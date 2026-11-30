@@ -55,18 +55,25 @@ use crate::exec_directly::{
 };
 /// Imports the reason a start did not happen and the two names its line carries.
 use crate::refused_start::StartFault;
-/// Imports the check of the chosen program and the arrival marker of its start.
+/// Imports the check of the chosen program and the arrival marker of its start:
+/// the variable the marker travels in,
+/// the two start modes,
+/// the value a marker holds,
+/// and the marker this process inherited, whose count a chain of starts carries on.
 use crate::shadow_identity::{
     ARRIVAL_VARIABLE,
     StartMode,
     Vetted,
+    arrival_at_this_process,
     arrival_value,
     vet,
 };
 
 /// What:
-/// `pub fn replace_process(program: &Path, arguments: &[OsString]) -> StartFault` starts the real tool and never
-/// returns at all when everything works.
+/// `pub fn replace_process(program: &Path, arguments: &[OsString], tool: &str) -> StartFault` starts the real tool
+/// and never returns at all when everything works.
+/// `tool` is the name this shadow was started under,
+/// which the arrival marker of the start names so the program reached can tell this tool from another.
 /// Why:
 /// On success the kernel swaps this process's code for the real tool,
 /// so there is no later line to run.
@@ -90,6 +97,7 @@ use crate::shadow_identity::{
 pub fn replace_process(
     program: &Path,
     arguments: &[OsString],
+    tool: &str,
 ) -> StartFault {
     // What:     `vet(program)` opens the chosen program and refuses it when it is a shadow or leads to one;
     // `vetted.exec_target()` then answers the path that starts the very file that was checked.
@@ -108,11 +116,11 @@ pub fn replace_process(
         Err(refusal) => return StartFault::from(refusal),
     };
 
-    // What:     `arrival_value(StartMode::Exec)` builds the marker a shadow further down reads to know that a shadow
-    // started it.
-    // Why:      The start does not go through `Command`, which is what adds that marker on the spawn path, so this
-    // path adds it to the environment itself.
-    let arrival: String = arrival_value(StartMode::Exec);
+    // What:     `arrival_for_exec(tool)` builds the marker a shadow further down reads to know that a shadow started
+    // it, under which name, and at which start of its chain.
+    // Why:      The start does not go through `Command`, which is what `mark_start` adds that marker to on the spawn
+    // path, so this path builds it and hands it to the environment itself.
+    let arrival: String = arrival_for_exec(tool);
 
     // What:     `vetted.exec_target()` is the path the kernel is given: `/proc/self/fd/<n>` for the file that was
     // checked while open, or the path the program was found at.
@@ -135,4 +143,42 @@ pub fn replace_process(
     return StartFault::System {
         error,
     };
+}
+
+/// What:
+/// `fn arrival_for_exec(tool: &str) -> String` is the arrival marker this start puts in the environment of the program
+/// it replaces itself with,
+/// naming the tool this start looked up.
+/// Why:
+/// The spawn path adds the same marker through `mark_start`,
+/// which writes it to a `Command`'s environment;
+/// this path has no `Command`, because it calls `execve` itself,
+/// so it builds the same value here:
+/// the count this shadow inherited, plus this start.
+/// `arrival_marker_tests.rs` fails when the two stop agreeing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function arrivalForExec(tool: string): string {
+///   const inherited = arrivalAtThisProcess()?.hops ?? 0;
+///   return arrivalValue('exec', tool, inherited + 1);
+/// }
+/// ```
+fn arrival_for_exec(tool: &str) -> String {
+    // What:     This starts at zero and is overwritten by the count this shadow inherited, when it inherited one.
+    // Why:      The first shadow of a chain writes one, and each further start of the same chain writes the next
+    // number, so the count never restarts inside a chain.
+    let mut hops_in: u32 = 0;
+    // What:     `if let Some(found) = ... && let Some(hops) = found.hops` runs the block when the marker names this
+    // very process and counts the starts of its chain.
+    // Why:      A marker meant for someone else was inherited by a process the shadow did not start, and its count
+    // would limit an unrelated run.
+    if let Some(found) = arrival_at_this_process()
+        && let Some(hops) = found.hops
+    {
+        hops_in = hops;
+    }
+    // What:     `hops_in + 1` counts this start, and the marker goes into the started program's environment only.
+    // Why:      A chain that changes its name at every start never repeats one, so only a count ends it.
+    return arrival_value(StartMode::Exec, tool, hops_in + 1);
 }

@@ -35,6 +35,17 @@ pub const LINGER_COMMAND: &str = "loginctl enable-linger";
 pub const RESTART_COMMAND: &str =
     "systemctl --user restart 'monochromatic-git-policy-cli@*.service'";
 
+/// The command that reads the number of open files the user's service manager gives a program it starts
+/// (Linux with systemd).
+/// Why:
+///   A program that cannot open the files it needs to load never starts,
+/// which reads as a service that failed with nothing of its own on its log.
+/// The service's unit names no limit of its own
+/// (`service_units/monochromatic-git-policy-cli@.service`),
+/// so this is the number that decides whether its program can load,
+/// and it is the manager's to answer.
+pub const DEFAULT_OPEN_FILES_COMMAND: &str = "systemctl --user show --property=DefaultLimitNOFILE";
+
 /// The command that stops the commit service,
 /// so the manager starts the one the installed units name on the next connection (Linux with systemd).
 /// Why:

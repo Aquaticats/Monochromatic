@@ -91,13 +91,6 @@ pub mod install_argument;
 /// trailing commas and order kept.
 pub mod plan_insert;
 
-/// Where in a plan's text the new entry goes,
-/// read from the parser's positions.
-mod plan_insert_place;
-
-/// Reading the parser's positions of a plan's values and keys in the order it reported them.
-mod plan_insert_spans;
-
 /// Where `cargo-binstall` tools live,
 /// and which version of a repository-published one runs.
 pub mod cargo_installs;
@@ -385,6 +378,14 @@ mod cargo_git_tests;
 #[cfg(test)]
 mod the_routes_a_failed_install_cannot_read_as_installed_tests;
 
+/// The controls of a `rustup-components` row,
+/// which is read from the toolchain its channel names:
+/// one per state,
+/// the answers that are not component names,
+/// and the install step that adds only a missing part.
+#[cfg(test)]
+mod a_rustup_components_row_is_read_from_the_toolchain_its_channel_names_tests;
+
 /// The unit tests of the record of manager installs,
 /// its retirement and the programs no record names.
 #[cfg(test)]
@@ -504,6 +505,10 @@ mod launcher_source_tests;
 /// The unit tests of the cleanup of unnamed cargo versions.
 #[cfg(test)]
 mod prune_cargo_tests;
+
+/// The unit tests of the removal of the version directories every other route installs into.
+#[cfg(test)]
+mod the_version_directories_under_the_toolchain_root_tests;
 
 /// The unit tests of the names that become directory names.
 #[cfg(test)]

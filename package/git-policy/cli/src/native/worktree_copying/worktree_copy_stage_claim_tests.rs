@@ -2232,14 +2232,15 @@ fn a_record_whose_named_git_still_runs_is_kept_while_its_destination_is_absent()
             .expect("claim");
     // The Git of a real `git worktree add` that has made nothing yet: `hash-object --stdin` needs no repository, which
     // the gate's container does not have around the test, and stays up until its input ends.
-    let mut git: std::process::Child = Command::new(crate::test_support::REAL_GIT)
+    let mut command: Command = Command::new(crate::test_support::REAL_GIT);
+    command
         .arg("hash-object")
         .arg("--stdin")
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("a real Git starts");
+        .stderr(Stdio::null());
+    let mut git: std::process::Child =
+        crate::test_support::spawn_owned(&mut command).expect("a real Git starts");
     claim.remember_running_child(destination.as_path(), git.id());
     let kept: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(

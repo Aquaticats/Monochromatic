@@ -1,0 +1,5 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh destroy yq-ins-r2-1113
+[info] [2026-11-30T16:46:15.922Z] [mvm] [ovhDestroy] destroying yq-ins-r2-1113 (id <identifier>)
+[info] [2026-11-30T16:46:16.262Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yq-ins-r2-1113; waiting for the project's listing to let it go
+[info] [2026-11-30T16:46:20.369Z] [mvm] [waitUntilDeleted] instance yq-ins-r2-1113 is DELETING
+[info] [2026-11-30T16:46:35.325Z] [mvm] [ovhDestroy] VM yq-ins-r2-1113 destroyed and gone from the project's listing

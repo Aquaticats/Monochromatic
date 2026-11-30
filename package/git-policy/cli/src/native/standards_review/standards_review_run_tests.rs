@@ -398,6 +398,26 @@ fn the_runner_waits_for_a_slow_job_and_contains_a_panic() {
 /// any longer,
 /// though it is working;
 /// the runner answers while the job still runs.
+///
+/// What:
+///  The runner promises an order and never a speed:
+/// the job is still running when the answer comes,
+/// and the answer carries the ceiling that ran out.
+/// Why:
+///   The wait asserted below is the control's own patience,
+/// so it is bounded as a multiple of the ceiling the runner owes (twenty times it)
+/// and never as a figure of the runner's.
+/// Measured 2026-11-30,
+/// in the round of runs that ended at 2026-11-30T09:34:05-05:00,
+/// at this host's load average of 46 to 97 on eight processors:
+/// twelve runs of this control in a scope of `MemoryMax=2G`,
+/// `TasksMax=256` and `IOWeight=10` under a `CPUQuota` of 3%,
+/// 1% and 0.2%,
+/// three of them threaded beside the module's other eighteen controls,
+/// ended their wait between 600.249 ms and 612.430 ms for this 600 ms ceiling,
+/// while the process around them took 8.5 s to 9.5 s at 0.2% against 0.61 s unstarved.
+/// A wait on the runner's timer costs the scope no processor time,
+/// so a quota moves it by under 13 ms and twenty times the ceiling is slack enough.
 #[test]
 fn the_runner_stops_waiting_for_a_job_at_its_ceiling() {
     static OWN: Containment = Containment::new();

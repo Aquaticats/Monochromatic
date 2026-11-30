@@ -1,0 +1,1 @@
+[//package/git-policy/cli:e2e:zfs-step-21-arms] $ node e2e/zfs-step-21-guest.ts tools --name yq-out-r1 --log-dir <round folder>/keep/logs/outside-standing-run1

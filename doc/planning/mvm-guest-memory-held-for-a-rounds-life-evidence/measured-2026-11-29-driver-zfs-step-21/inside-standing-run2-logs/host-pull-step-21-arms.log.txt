@@ -1,0 +1,1 @@
+pulled /mnt/shared/step-21-arms.log -> <round folder>/keep/logs/inside-standing-run2/step-21-arms.log from VM yq-ins-r2-1400

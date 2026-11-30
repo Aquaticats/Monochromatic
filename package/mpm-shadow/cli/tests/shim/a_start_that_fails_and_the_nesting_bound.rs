@@ -1,8 +1,8 @@
 //! What:
 //! The part of the shim tests that watches a start that cannot happen:
 //! a real `mpm` whose interpreter is missing gets the full explanation and the failure status,
-//! a real `mpm` whose file another process is writing is refused once,
-//! with what the refusal proves and what to do,
+//! a real `mpm` whose file another process is writing is tried again until its budget runs out,
+//! then refused with what was tried and with what the refusal proves and what to do,
 //! the program the shadow starts learns how deep the nesting is,
 //! and at the bound the shadow starts nothing and says why.
 //! Why:
@@ -31,6 +31,12 @@ use std::time::{
 
 use mpm_shadow::constants::EXEC_FAILED_EXIT_CODE;
 use mpm_shadow::nesting::MAX_NESTING as NESTING_LIMIT;
+/// Imports the busy file's terms and budget,
+/// which the retry of a start refused for it is held to.
+use mpm_shadow::start_retry::{
+    BUSY_FILE_RETRY_BUDGET,
+    BUSY_FILE_TERMS,
+};
 
 use crate::{
     fixture_root,
@@ -38,6 +44,7 @@ use crate::{
         hold_open_for_writing,
         hold_open_until,
     },
+    retry_lines,
     start_shadow,
     start_shadow_with,
     through_a_child_process::{
@@ -235,16 +242,16 @@ fn a_start_refused_because_the_program_is_being_written_says_what_the_refusal_pr
 }
 
 /// What:
-/// A start of a compiled program whose file another process holds open for writing is refused once,
+/// A start of a compiled program whose file another process holds open for writing says the refusal once,
 /// inside the time the holder states,
 /// with the words the unit test of the message also pins.
 /// Why:
 /// The refused start of a compiled program runs through the open file (`/proc/self/fd`),
 /// which no other test or unit test reaches,
-/// and a start that repeated the attempt would still be holding the file when the holder let it go,
-/// so it would start the program instead of being refused again.
+/// and the refusal is reported once however many tries it took,
+/// because a person reads one cause and not one line per attempt.
 #[test]
-fn a_refused_start_of_a_compiled_program_is_refused_once_inside_the_hold_with_the_words() {
+fn a_refused_start_of_a_compiled_program_says_the_refusal_once_inside_the_hold_with_the_words() {
     let root = fixture_root();
     let program: std::path::PathBuf = root.path().join("real").join("mpm");
     // What:     The program is copied by a child process, so this process holds no write descriptor on it.
@@ -296,5 +303,80 @@ fn a_refused_start_of_a_compiled_program_is_refused_once_inside_the_hold_with_th
     assert!(
         holder.still_holding(),
         "the start waited for the holder to release the file instead of giving up at once"
+    );
+}
+
+/// What:
+/// A start that stays busy ends after the busy file's budget,
+/// says how many tries it made and how long it waited,
+/// and only then prints the words the released tool printed,
+/// which say the same thing a person acts on.
+/// Why:
+/// The wait is new,
+/// and a message that waited without saying so would look like a stall;
+/// the same command has to keep working once the write is over,
+/// which is what those words tell a person to do.
+#[test]
+fn a_start_that_stays_busy_says_what_was_tried_before_the_words_and_starts_once_the_file_is_free() {
+    let root = fixture_root();
+    write_fake_mpm(&root.path().join("real"), "#!/bin/sh\nexit 0\n");
+    let program: std::path::PathBuf = root.path().join("real").join("mpm");
+
+    let started: Instant = Instant::now();
+    let refused: Output = {
+        // What:      The holder lives for this block only, so the file is being written for every try the
+        //            shadow makes and is free when the block ends.
+        // Why:       The run below is the cure the message names, so it has to run after this one.
+        let _held = hold_open_for_writing(&program);
+        start_shadow(root.path(), &["installed"])
+    };
+    let elapsed: Duration = started.elapsed();
+
+    let stderr: String = String::from_utf8_lossy(&refused.stderr).to_string();
+    assert_eq!(
+        refused.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{stderr}"
+    );
+    let (tries, waited): (u32, Duration) = retry_lines::tries_and_wait_the_message_says(&stderr);
+    assert!(
+        tries > 1,
+        "a start refused as busy is tried again, and the message says {tries} try(ies): {stderr}"
+    );
+    assert!(
+        waited >= BUSY_FILE_TERMS.first_pause,
+        "the message says it waited {waited:?}, which is less than one of the busy file's pauses: {stderr}"
+    );
+    assert!(
+        waited <= BUSY_FILE_RETRY_BUDGET,
+        "the message says it waited {waited:?}, which is more than the budget {BUSY_FILE_RETRY_BUDGET:?}: {stderr}"
+    );
+    assert!(
+        elapsed >= waited,
+        "the run took {elapsed:?} and the message says it waited {waited:?}: the words must follow the wait"
+    );
+    for expected in [
+        "mpm installed",
+        "Text file busy",
+        "is open for writing by some other process",
+        "the interpreter its first line names (`/bin/sh`)",
+        "cannot tell which process holds that file",
+        "run the same command again",
+        "126",
+    ] {
+        assert!(stderr.contains(expected), "{expected}: {stderr}");
+    }
+    assert_eq!(
+        stderr.matches("Text file busy").count(),
+        1,
+        "the refusal is reported once, not once per try: {stderr}"
+    );
+
+    let after: Output = start_shadow(root.path(), &["installed"]);
+    assert_eq!(
+        after.status.code(),
+        Some(0),
+        "the same command works once the write is over: {}",
+        String::from_utf8_lossy(&after.stderr)
     );
 }

@@ -22,7 +22,10 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
-import { existsSync, } from 'node:fs';
+import {
+  existsSync,
+  statSync,
+} from 'node:fs';
 import {
   delimiter,
   dirname,
@@ -36,10 +39,15 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-fixture.ts';
 import {
   CLOSED_POOL_EXIT_STATUS,
+  FLEX_FLOOR_ENDPOINT_VARIABLE,
+  FLEX_FLOOR_READ_MILLISECONDS_VARIABLE,
+  FLEX_LANE_MARGIN,
   KEPT_FOLDER_NAME,
   NEURALWATT_DEEPSEEK_FLEX,
+  NEURALWATT_KEY_VARIABLE,
   NEURALWATT_KIMI_FLEX,
   NEURALWATT_STANDARD,
   NO_SLOT_EXIT_STATUS,
@@ -98,6 +106,22 @@ const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,
  The code the operating system gives a path that is not there.
  */
 const MISSING_PATH_CODE = 'ENOENT';
+
+/**
+ The floor the stand-in endpoint publishes, which is the room the flex lane ships at plus the owner's margin: a launch in this file
+ counts the lane at the room the table gives it, so every count in this file reads as it did before the lane was read.
+ */
+const FLEX_FLOOR_OF_THE_SHIPPED_ROOM = NEURALWATT_DEEPSEEK_FLEX.limit + FLEX_LANE_MARGIN;
+
+/**
+ The bound this file gives a read, in milliseconds: long enough that a stall of a loaded machine is no failed read.
+ */
+const THE_BOUND_THIS_FILE_GIVES = 60_000;
+
+/**
+ The stand-in key the launcher reads the floor with, which no real account holds and which nothing may print.
+ */
+const A_STAND_IN_KEY = 'sk-stand-in-of-this-test-do-not-print';
 
 /**
  The wall clock every launch in this file asks for, in seconds, which a pool that answers more slowly stretches.
@@ -222,6 +246,31 @@ async function logIn(file: string,): Promise<string> {
 }
 
 /**
+ Reads a file's text, which is empty text when the path holds nothing.
+
+ @param file - the file to read
+
+ @returns its text, or empty text when there is no file there
+
+ @example
+ ```ts
+ const text = await textOrNothingIn(join(folder.path, 'a-file'));
+ ```
+ */
+async function textOrNothingIn(file: string,): Promise<string> {
+  try {
+    return await readFile(file, 'utf8',);
+  }
+  catch (error) {
+    // No file under the name is the empty answer this reads for; any other failure would hide what a start left there.
+    if ((error as NodeJS.ErrnoException).code !== MISSING_PATH_CODE) {
+      throw error;
+    }
+    return '';
+  }
+}
+
+/**
  What one run of the launcher ended with, whether it refused or answered.
 
  @param request - the stand-in folders the launcher's own search finds, the folder one run's files go in, the branch the run works on, the provider and model it names, the environment the launcher runs with, and the run folder number to ask for, when the run asks for one
@@ -244,6 +293,7 @@ async function launch({
   model,
   environment = {},
   runNumber,
+  name = 'refused',
 }: {
   readonly folder: string;
   readonly launcherBin: string;
@@ -255,6 +305,7 @@ async function launch({
   readonly model?: string;
   readonly environment?: Readonly<Record<string, string>>;
   readonly runNumber?: number;
+  readonly name?: string;
 }): Promise<{
   readonly code: number;
   readonly stdout: string;
@@ -266,7 +317,7 @@ async function launch({
      */
     const answered = await execFileAsync(process.execPath, [
       LAUNCHER,
-      '--name=refused',
+      `--name=${name}`,
       `--branch=${branch}`,
       `--prompt=${prompt}`,
       '--cpu=100',
@@ -322,14 +373,15 @@ async function launch({
  fails, and a session whose git is the wrapper and whose Pi prints its help.
 
  @param request - the folder the launcher's own search path finds, the session's own search path, the checkout folder, the prompt
- file, the marker the unit manager leaves, the file it writes the words it was asked with to, whether the manager lists no unit,
- and whether the checkout holds a plugin package that owes a build
+ file, the run's name, whose scratch folder the unit manager looks for, the marker the unit manager leaves, the file it writes the
+ words it was asked with to, the file it writes whether that folder was there to, whether the manager lists no unit, and whether the
+ checkout holds a plugin package that owes a build
 
  @returns nothing, once every program is written
 
  @example
  ```ts
- await standInsThatReachTheUnit({ launcherBin, sessionBin, checkout, prompt, unitMarker, unitWords });
+ await standInsThatReachTheUnit({ launcherBin, sessionBin, checkout, prompt, runName: 'refused', unitMarker, unitWords, scratchThereWhenTheUnitStarted });
  ```
  */
 async function standInsThatReachTheUnit({
@@ -337,8 +389,10 @@ async function standInsThatReachTheUnit({
   sessionBin,
   checkout,
   prompt,
+  runName,
   unitMarker,
   unitWords,
+  scratchThereWhenTheUnitStarted,
   unitsCannotBeListed = false,
   withAPluginThatOwesABuild = false,
 }: {
@@ -346,8 +400,10 @@ async function standInsThatReachTheUnit({
   readonly sessionBin: string;
   readonly checkout: string;
   readonly prompt: string;
+  readonly runName: string;
   readonly unitMarker: string;
   readonly unitWords: string;
+  readonly scratchThereWhenTheUnitStarted: string;
   readonly unitsCannotBeListed?: boolean;
   readonly withAPluginThatOwesABuild?: boolean;
 },): Promise<void> {
@@ -417,13 +473,17 @@ async function standInsThatReachTheUnit({
     },);
   }
   /**
-   The unit manager, which writes the words it was asked with, leaves the marker, writes what a driver writes for a run whose Pi
-   left, prints the block systemd-run prints for a failed unit, and ends with a failing status.
+   The unit manager, which writes the words it was asked with, leaves the marker, says whether the run's scratch folder was there as
+   the unit started, writes what a driver writes for a run whose Pi left, prints the block systemd-run prints for a failed unit, and
+   ends with a failing status.
+
+   The folder it looks for is under this run's home, named for this run, so the answer says the launcher made it and named it, and a
+   test that runs with no such folder is told so rather than reading a folder of the account's own.
    */
   await writeProgram({
     folder: launcherBin,
     name: 'systemd-run',
-    body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' "$@" > '${unitWords}'\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nprintf '%s\\n' '{"endReason":"pi-exited","piExit":{"code":1}}' > "$runFolder/summary.json"\nprintf '%s\\n' 'Pi left before it took the prompt' > "$runFolder/stderr.log"\nexit 1\n`,
+    body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n    --setenv=HOME=*)\n      unitHome="\${word#--setenv=HOME=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' "$@" > '${unitWords}'\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nif [ -d "\${unitHome}/temp/agent/${runName}${SCRATCH_FOLDER_NAME_END}" ]; then\n  printf '%s\\n' 'there' > '${scratchThereWhenTheUnitStarted}'\nfi\nprintf '%s\\n' '{"endReason":"pi-exited","piExit":{"code":1}}' > "$runFolder/summary.json"\nprintf '%s\\n' 'Pi left before it took the prompt' > "$runFolder/stderr.log"\nexit 1\n`,
   },);
   /**
    The git the session would find, which answers the policy namespace help as the wrapper does.
@@ -495,12 +555,12 @@ async function writeLauncherProcess({
  Launches one run through the stand-ins that reach its unit, in a folder of the test's own that goes when the answer is read.
 
  @param request - the provider and model the run names, when it names them; the environment the launcher runs with; the branch
- the run works on; the runs another launch has going, which the counts read; whether the manager lists no unit at all; whether the
- run's brief wrote in its scratch folder, which this test fills with the tree a run leaves there; whether a process the run left
- working works in its run folder; and whether the checkout holds a plugin package that owes a build
+ the run works on; the run's own name; the runs another launch has going, which the counts read; whether the manager lists no unit
+ at all; whether the run's brief wrote in its scratch folder, which this test fills with the tree a run leaves there; whether a
+ process the run left working works in its run folder; and whether the checkout holds a plugin package that owes a build
 
- @returns what the launcher ended with, whether its unit manager was reached, the words that manager was asked with, and what its
- runs, checkout and scratch folders hold
+ @returns what the launcher ended with, whether its unit manager was reached, the words that manager was asked with, what its
+ runs, checkout and scratch folders hold, and whether the run's scratch folder was there when the unit started
 
  @example
  ```ts
@@ -512,9 +572,11 @@ async function launchThroughTheStandIns({
   model,
   environment = {},
   branch = 'none',
+  name,
   otherLaunchers = [],
   unitsCannotBeListed = false,
   withScratchFolder = false,
+  scratchFolderIsAPath = false,
   withOwnWorkStillRunning = false,
   withAPluginThatOwesABuild = false,
 }: {
@@ -522,9 +584,20 @@ async function launchThroughTheStandIns({
   readonly model?: string;
   readonly environment?: Readonly<Record<string, string>>;
   readonly branch?: string;
+
+  /**
+   The run's own name, which names its unit, its run folder and its scratch folder. A control that reads a folder named for the
+   run passes its own, because the launcher's stand-ins here were written for a run named `refused`.
+   */
+  readonly name?: string;
   readonly otherLaunchers?: readonly OtherLauncher[];
   readonly unitsCannotBeListed?: boolean;
   readonly withScratchFolder?: boolean;
+
+  /**
+   Whether a file somebody else left stands under the run's scratch folder's name, which is a start that may make no folder there.
+   */
+  readonly scratchFolderIsAPath?: boolean;
   readonly withOwnWorkStillRunning?: boolean;
   readonly withAPluginThatOwesABuild?: boolean;
 },): Promise<{
@@ -533,10 +606,21 @@ async function launchThroughTheStandIns({
   readonly stderr: string;
   readonly unitWasReached: boolean;
   readonly unitWords: readonly string[];
+
+  /**
+   The home the launcher was given, which is where the folder every run's scratch lives in is under.
+   */
+  readonly home: string;
+  readonly scratchFolderWasThereWhenTheUnitStarted: boolean;
   readonly runsFolderHolds: readonly string[];
   readonly checkoutHolds: readonly string[];
   readonly scratchFolderHolds: readonly string[];
   readonly scratchFolderKeptHolds: readonly string[];
+
+  /**
+   The text under the run's scratch folder's name when that name holds a file rather than a folder, which a start may not replace.
+   */
+  readonly whatStandsUnderTheScratchFolderName: string;
 }> {
   await using folder = await makeFolder();
   /**
@@ -582,6 +666,14 @@ async function launchThroughTheStandIns({
     'unit-started',
   );
   /**
+   The marker the unit manager leaves when the run's scratch folder was there as the unit started, which is what says the folder
+   the launcher hands the unit is the folder it made rather than one the stand-in invented.
+   */
+  const scratchThereWhenTheUnitStarted = join(
+    folder.path,
+    'scratch-there-when-the-unit-started',
+  );
+  /**
    The words the unit manager was asked with, one per line, which is where a control reads what the unit was given.
    */
   const unitWords = join(
@@ -624,8 +716,10 @@ async function launchThroughTheStandIns({
     sessionBin,
     checkout,
     prompt,
+    runName: name ?? 'refused',
     unitMarker,
     unitWords,
+    scratchThereWhenTheUnitStarted,
     unitsCannotBeListed,
     withAPluginThatOwesABuild,
   },);
@@ -642,7 +736,7 @@ async function launchThroughTheStandIns({
    */
   const scratchFolder = join(
     agentScratchFolder,
-    `refused${SCRATCH_FOLDER_NAME_END}`,
+    `${name ?? 'refused'}${SCRATCH_FOLDER_NAME_END}`,
   );
   if (withScratchFolder) {
     // The tree a run leaves in its scratch folder: what a build and a fixture repository made, a file whose name only starts with
@@ -676,6 +770,11 @@ async function launchThroughTheStandIns({
       'keepsake',
     ), 'a file that only starts with keep',);
   }
+  if (scratchFolderIsAPath) {
+    // A file where the run's scratch folder's name goes, which is not this run's to replace: the start may make no folder there.
+    await mkdir(agentScratchFolder, { recursive: true, },);
+    await writeFile(scratchFolder, 'a file somebody else left',);
+  }
   if (withOwnWorkStillRunning) {
     // A process the run left working in its run folder. The folder itself is made by the launcher later, so this link names a path
     // that is not there yet; the read that weighs a run's own work follows the link and finds it.
@@ -704,6 +803,11 @@ async function launchThroughTheStandIns({
     );
   }
   /**
+   The stand-in Neuralwatt endpoint the launcher reads a flex floor from, which is a server of this test's own so no test reaches
+   Neuralwatt.
+   */
+  await using standIn = await startAFlexFloorStandIn({ floor: FLEX_FLOOR_OF_THE_SHIPPED_ROOM, },);
+  /**
    What the launcher ended with.
    */
   const ended = await launch({
@@ -713,13 +817,24 @@ async function launchThroughTheStandIns({
     checkout,
     prompt,
     branch,
+    name: name ?? 'refused',
     ...((provider === undefined) ? {} : { provider, }),
     ...((model === undefined) ? {} : { model, }),
     environment: {
       PI_RUNS_PROCESS_FOLDER: processes,
+      [FLEX_FLOOR_ENDPOINT_VARIABLE]: standIn.url,
+      // The read's bound is widened for this file, which checks the wiring of a launch: a scheduler stall of a loaded machine is
+      // the machine's and not the wiring's. The shipped bound is asserted in `flex-floor-of-a-lane.unit.test.ts`.
+      [FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]: String(THE_BOUND_THIS_FILE_GIVES,),
+      [NEURALWATT_KEY_VARIABLE]: A_STAND_IN_KEY,
       ...environment,
     },
   },);
+  /**
+   Whether the run's scratch folder is a folder, which a control whose start could not make it says it is not: a file or a link
+   under the name is no folder to read.
+   */
+  const scratchIsAFolder = statSync(scratchFolder, { throwIfNoEntry: false },)?.isDirectory() ?? false;
   return {
     ...ended,
     unitWasReached: existsSync(unitMarker,),
@@ -727,13 +842,22 @@ async function launchThroughTheStandIns({
       .filter(function isAWord(line,) {
         return line !== '';
       },),
+    home: folder.path,
+    scratchFolderWasThereWhenTheUnitStarted: (await logIn(scratchThereWhenTheUnitStarted,)).trim() === 'there',
     runsFolderHolds: await readdir(runs,),
     checkoutHolds: await readdir(checkout,),
-    scratchFolderHolds: (await entriesOrNothingIn(scratchFolder,)).toSorted(),
-    scratchFolderKeptHolds: (await entriesOrNothingIn(join(
-      scratchFolder,
-      KEPT_FOLDER_NAME,
-    ),)).toSorted(),
+    scratchFolderHolds: scratchIsAFolder
+      ? (await entriesOrNothingIn(scratchFolder,)).toSorted()
+      : [],
+    scratchFolderKeptHolds: scratchIsAFolder
+      ? (await entriesOrNothingIn(join(
+        scratchFolder,
+        KEPT_FOLDER_NAME,
+      ),)).toSorted()
+      : [],
+    // What a start that could make no folder left under its name, read here because this test's own folder goes when the launch
+    // returns.
+    whatStandsUnderTheScratchFolderName: scratchIsAFolder ? '' : await textOrNothingIn(scratchFolder,),
   };
 }
 
@@ -1767,6 +1891,100 @@ await describe({
         ],);
         expect(answered.stdout,).toContain('own work still runs',);
         expect(answered.stdout,).not.toContain('cleared beside',);
+      },
+    },),
+    it({
+      name: 'makes the run\'s scratch folder before its unit starts, and hands that same folder to the unit',
+      fn: async () => {
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+        },);
+        expect(answered.unitWasReached,).toBe(true,);
+        /**
+         The folder the launcher named to its unit.
+         */
+        const handed = answered.unitWords.find(function isTheScratchWord(word,) {
+          return word.startsWith('--scratch-folder=',);
+        },);
+        expect(handed,).toBe(`--scratch-folder=${join(answered.home, 'temp', 'agent', `refused${SCRATCH_FOLDER_NAME_END}`)}`,);
+        // The unit manager looked for the folder as it was asked to start the run, so this says the folder was there before the
+        // unit was, rather than one the run made later.
+        expect(answered.scratchFolderWasThereWhenTheUnitStarted,).toBe(true,);
+        expect(answered.stdout,).toContain(`scratch folder: ${join(answered.home, 'temp', 'agent', `refused${SCRATCH_FOLDER_NAME_END}`)} was made`,);
+      },
+    },),
+    it({
+      name: 'leaves a scratch folder that is already there as it is, and says it was already there rather than made',
+      fn: async () => {
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          withScratchFolder: true,
+        },);
+        expect(answered.unitWasReached,).toBe(true,);
+        expect(answered.scratchFolderWasThereWhenTheUnitStarted,).toBe(true,);
+        expect(answered.stdout,).toContain('was already there, and is left as it is',);
+        expect(answered.stdout,).not.toContain(' was made',);
+        // The folder the run left before this start wrote nothing of its own over: what it held went at the run's end as it does,
+        // and the kept folder is what stayed.
+        expect(answered.scratchFolderHolds,).toEqual([KEPT_FOLDER_NAME,],);
+        expect(answered.scratchFolderKeptHolds,).toEqual(['report.md',],);
+      },
+    },),
+    it({
+      name: 'refuses a start whose scratch folder\'s name a file of somebody else\'s holds, before a worktree, a run folder or a unit, and leaves that file',
+      fn: async () => {
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          scratchFolderIsAPath: true,
+        },);
+        expect(answered.code,).toBe(1,);
+        expect(answered.stderr,).toContain('was not started:',);
+        expect(answered.stderr,).toContain('the scratch folder');
+        expect(answered.stderr,).toContain('is not a folder');
+        expect(answered.unitWasReached,).toBe(false,);
+        // The checks passed before the folder was weighed, so their answer is kept beside the runs as it is for every start that
+        // gets that far; what no start makes is a run folder of its own or a worktree.
+        expect(answered.runsFolderHolds.filter(function isARunFolder(entry,) {
+          return entry.startsWith('refused-',);
+        },),).toEqual([],);
+        expect(answered.checkoutHolds,).toEqual([],);
+        // What stood under the name is still there, and this start wrote nothing of its own into it.
+        expect(answered.whatStandsUnderTheScratchFolderName,).toBe('a file somebody else left',);
+      },
+    },),
+    it({
+      name: 'refuses a home that is not an absolute path before it makes a worktree, a run folder or a unit, naming the folder every run\'s scratch lives in',
+      fn: async () => {
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          environment: { HOME: 'a-home-that-names-no-place', },
+        },);
+        expect(answered.code,).toBe(1,);
+        expect(answered.stderr,).toContain('the folder every run\'s scratch lives in is not an absolute path',);
+        expect(answered.stderr,).toContain('a-home-that-names-no-place');
+        expect(answered.unitWasReached,).toBe(false,);
+        expect(answered.runsFolderHolds,).toEqual([],);
+        expect(answered.checkoutHolds,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'refuses a run whose name holds a path separator before it makes a worktree, a run folder or a unit, saying where its scratch folder would land',
+      fn: async () => {
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          name: 'refused/outside',
+        },);
+        expect(answered.code,).toBe(1,);
+        expect(answered.stderr,).toContain('holds a path separator',);
+        expect(answered.stderr,).toContain('refused/outside',);
+        expect(answered.unitWasReached,).toBe(false,);
+        expect(answered.runsFolderHolds,).toEqual([],);
+        expect(answered.checkoutHolds,).toEqual([],);
       },
     },),
     it({

@@ -1588,10 +1588,296 @@ which `ThreadFixtures::drop` kills,
 and `spawn_owned_quiet` gives a stand-in whose output nobody reads all three streams on the null device,
 so it holds no pipe open even if it somehow survives.
 The forced-removal fixture of issue 6471 uses it.
+On this machine that group kill is also the only thing that ends a profiled stand-in,
+because the parent-death signal never reaches one:
+`/bin/sleep` runs under the enforced AppArmor profile `sleep`,
+and an `exec` that enters a profile clears the signal
+(the part "Why `/bin/sleep` outlived the parent-death signal here" below measures the four arms and the cause).
 
 ### What is not claimed
 
-- The cause of `/bin/sleep` outliving the parent-death signal is not established.
-  The measurement above is what a later round starts from,
-  and the probe sources are in
-  this round's `scratch/pdeath` folder under `${HOME}/temp/agent`.
+- The cause of `/bin/sleep` outliving the parent-death signal was not established by this part.
+  The measurement above is what the part
+  "Why `/bin/sleep` outlived the parent-death signal here (2026-11-30T12:37:10-05:00)" below starts from,
+  and its answer is the enforced AppArmor profile of that path.
+  The probe sources this part names are gone:
+  it kept them in its `scratch/pdeath` folder under `${HOME}/temp/agent`,
+  which expires a day after its last change.
+  The measurement is now a `#[ignore]`d test of the package,
+  named in that part with the command that repeats it.
+
+## Why `/bin/sleep` outlived the parent-death signal here (2026-11-30T12:37:10-05:00)
+
+UNAPPROVED and NON-FINAL:
+this part states what one round measured,
+and only the project's owner approves it.
+
+### The answer
+
+`/bin/sleep` on this host is `exec`ed into an enforced AppArmor profile,
+and an `exec` that enters a profile is a secure `exec`,
+which the kernel answers by zeroing the parent-death signal the `pre_exec` asked for
+(`fs/exec.c`,
+`begin_new_exec()`,
+lines 1240 to 1244 of upstream commit `8d7fe9885c62fc9a95bf55d9db244d9672a8aadc`,
+quoted with the two other rules in `doc/troubleshooting/pdeathsig-is-cleared-by-a-confined-exec.md`).
+Nothing of that signal is left to deliver when the middle process dies,
+so the `sleep` child outlives it.
+Every arm that outlives the middle ran under a profile and nothing else did:
+
+- `/usr/bin/sleep` is profiled,
+  as `/etc/apparmor.d/sleep` attaches the `sleep` profile to `/{,usr/}bin/sleep`,
+  and `/proc/<number>/attr/current` of that arm's child read `sleep (enforce)`.
+- The same bytes at a copy under the fixture,
+  and the same file reached through a link under the fixture,
+  ran unprofiled and profiled respectively;
+  the copy died with the middle and the link outlived it.
+- `tail` and a copy of `tail` and this crate's test binary carry no profile on this machine,
+  ran as `unconfined`,
+  and died with the middle.
+
+The two facts that make this the answer and not a coincidence:
+
+- The program is not the difference.
+  Two paths held the same bytes of GNU coreutils 9.12 `sleep`:
+  the copy died with the middle and the profiled file outlived it.
+- The `SIGKILL` is not refused.
+  A `SIGKILL` from an unconfined process to the group that surviving child led ended it in 5,079 to 11,498 µs,
+  and once in 2,917,808 µs while this host was busy,
+  so a profiled `sleep` does receive a `SIGKILL` on this machine.
+  What it does not have is the parent-death signal,
+  which the kernel sends to the child itself and not through a sender's profile.
+
+### What was measured
+
+One `#[ignore]`d measurement of this package,
+`testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal`
+in `package/git-policy/cli/src/native/testing/test_support_tests.rs`,
+taken in a scope of three processors on this host,
+kernel `7.3.6-3-cachyos`,
+with the command a reader repeats:
+
+```sh
+# run in package/git-policy/cli
+cargo test --locked --offline --lib --features test-only-switches \
+  measure_which_child_keeps_the_parent_death_signal -- --ignored --nocapture
+```
+
+Each arm starts a middle process of its own:
+this test binary running that same test,
+which starts the arm's child with `spawn_owned`
+and writes the child's number into the arm's fixture.
+The probe reads that number,
+then kills only the middle,
+by the number `spawn` answered,
+with `SIGKILL`,
+and watches the child every 5 ms for two seconds,
+then ends what the middle left with a `SIGKILL` to the group the child leads.
+
+The command printed this in one run of four:
+
+```text
+running 1 test
+/bin/sleep resolves to /usr/bin/sleep, device 32, inode 20484, links 1, size 59704, mode 100755
+/usr/bin/sleep resolves to /usr/bin/sleep, device 32, inode 20484, links 1, size 59704, mode 100755
+/usr/bin/tail resolves to /usr/bin/tail, device 32, inode 20493, links 1, size 104792, mode 100755
+/bin/sh resolves to /usr/bin/bash, device 32, inode 426150, links 1, size 1273072, mode 100755
+/home/user/.cargo/build/b6/19b43535ac8fea/debug/build/monochromatic-git-policy-cli/test-fixtures/process-2349062/native-unit-2349062-0-parent-death-arms/sleep-copy resolves to /home/user/.cargo/build/b6/19b43535ac8fea/debug/build/monochromatic-git-policy-cli/test-fixtures/process-2349062/native-unit-2349062-0-parent-death-arms/sleep-copy, device 64, inode 135002824, links 1, size 59704, mode 100755
+the profile list could not be read: Permission denied (os error 13)
+the sleep profile says: @{exec_path} = @{bin}/sleep
+the sleep profile says: profile sleep /{,usr/}bin/sleep flags=(attach_disconnected,attach_disconnected.path=@{att}) {
+the arm this-test-binary:
+  the middle 2349076 forked the child on its own test thread and kept 2 threads
+  the child 2349078 ran as git_policy_cli- under the profile `unconfined`, state S (sleeping), running true just before the middle was killed
+  after the middle was killed: gone within the watch of the middle's death
+  the watch ran 31 us
+  disposition-of-SIGKILL-in-the-middle=SIG_DFL
+  profile-of-the-middle=unconfined
+  disposition-of-SIGKILL-after-the-exec=SIG_DFL
+  profile-after-the-exec=unconfined
+the arm tail:
+  the middle 2349106 forked the child on its own test thread and kept 2 threads
+  the child 2349108 ran as tail under the profile `unconfined`, state S (sleeping), running true just before the middle was killed
+  after the middle was killed: gone within the watch of the middle's death
+  the watch ran 15 us
+  disposition-of-SIGKILL-in-the-middle=SIG_DFL
+  profile-of-the-middle=unconfined
+the arm sleep:
+  the middle 2349125 forked the child on its own test thread and kept 2 threads
+  the child 2349127 ran as sleep under the profile `sleep (enforce)`, state S (sleeping), running true just before the middle was killed
+  after the middle was killed: still running in state S (sleeping), reparented to 2588, and a `SIGKILL` to the group it leads ended it in 5079 us
+  the watch ran 2000425 us
+  disposition-of-SIGKILL-in-the-middle=SIG_DFL
+  profile-of-the-middle=unconfined
+the arm sh-exec-sleep:
+  the middle 2349396 forked the child on its own test thread and kept 2 threads
+  the child 2349398 ran as sleep under the profile `sleep (enforce)`, state S (sleeping), running true just before the middle was killed
+  after the middle was killed: still running in state S (sleeping), reparented to 2588, and a `SIGKILL` to the group it leads ended it in 5097 us
+  the watch ran 2000475 us
+  disposition-of-SIGKILL-in-the-middle=SIG_DFL
+  profile-of-the-middle=unconfined
+the arm sleep-copy:
+  the middle 2349977 forked the child on its own test thread and kept 2 threads
+  the child 2349982 ran as sleep-copy under the profile `unconfined`, state S (sleeping), running true just before the middle was killed
+  after the middle was killed: gone within the watch of the middle's death
+  the watch ran 18 us
+  disposition-of-SIGKILL-in-the-middle=SIG_DFL
+  profile-of-the-middle=unconfined
+the arm tail-copy:
+  the middle 2350158 forked the child on its own test thread and kept 2 threads
+  the child 2350160 ran as tail-copy under the profile `unconfined`, state S (sleeping), running true just before the middle was killed
+  after the middle was killed: gone within the watch of the middle's death
+  the watch ran 17 us
+  disposition-of-SIGKILL-in-the-middle=SIG_DFL
+  profile-of-the-middle=unconfined
+the arm sleep-by-a-link:
+  the middle 2350180 forked the child on its own test thread and kept 2 threads
+  the child 2350183 ran as sleep-link under the profile `sleep (enforce)`, state S (sleeping), running true just before the middle was killed
+  after the middle was killed: still running in state S (sleeping), reparented to 2588, and a `SIGKILL` to the group it leads ended it in 5100 us
+  the watch ran 2001861 us
+  disposition-of-SIGKILL-in-the-middle=SIG_DFL
+  profile-of-the-middle=unconfined
+the arm sleep-copy-from-a-thread-that-ends:
+  the middle 2350918 forked the child on a thread that ended, and 2 threads are left; the middle was running true
+  the child 2350921 ran as sleep-copy under the profile `unconfined`, state Z (zombie), running false just before the middle was killed
+  after the middle was killed: gone before the middle was killed, so the middle's death sent it nothing
+  the watch ran 23 us
+  disposition-of-SIGKILL-in-the-middle=SIG_DFL
+  profile-of-the-middle=unconfined
+the arm sleep-from-a-thread-that-ends:
+  the middle 2350930 forked the child on a thread that ended, and 2 threads are left; the middle was running true
+  the child 2350933 ran as sleep under the profile `sleep (enforce)`, state Z (zombie), running false just before the middle was killed
+  after the middle was killed: gone before the middle was killed, so the middle's death sent it nothing
+  the watch ran 16 us
+  disposition-of-SIGKILL-in-the-middle=SIG_DFL
+  profile-of-the-middle=unconfined
+test testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11749 filtered out; finished in 7.97s
+```
+
+Four other runs of the same probe,
+the first three written by the round's own copy before this shape was final and the last one after it,
+answered the same for every arm:
+the test binary's child went within the probe's first look in every one of them,
+`tail` likewise,
+the copy of `sleep` likewise,
+and the copy of `tail` likewise,
+and the two `sleep` arms and the link were still running in state `S` two seconds after the middle died,
+reparented to the same process,
+which is this session's subreaper and the account's `systemd --user` (`2588` in the log).
+The spread of the "gone" arms is how often this host woke the probe's thread,
+not a property of the arm:
+the watch's first look after the kill is 5 ms apart at the least.
+
+### Each candidate, one at a time
+
+The path is not a different file.
+`/bin` is a link to `usr/bin` on this machine,
+and `/bin/sleep` and `/usr/bin/sleep` resolve to the same file,
+the same device 32 and inode 20484,
+59704 bytes of GNU coreutils 9.12 with mode `100755`
+(the probe's `say_what_a_path_is` lines above).
+`/bin/sh` resolves to `/usr/bin/bash`.
+
+The action of `SIGKILL` does not change.
+This is refused as the mechanism and confirmed as a reading:
+the middle read `SIG_DFL` before it forked,
+and the child that is this test binary read `SIG_DFL` after its `exec`,
+with the profile `unconfined` on both sides.
+A parent-death signal is not one of the three actions that file reads:
+the kernel holds it in the task's own `pdeath_signal` beside its credentials,
+so no read of an action can see it being cleared,
+and the arms that compare two paths of one program are what measure the clearing.
+`sleep` and `tail` answer nothing of their own here,
+and `strace -f -e trace=prctl /bin/sleep 0.1` showed no `prctl` call of theirs
+(the earlier part of this record above).
+
+AppArmor confines the `exec` of the `sleep` path and of no other arm.
+`/etc/apparmor.d/sleep` holds `@{exec_path} = @{bin}/sleep` and
+`profile sleep /{,usr/}bin/sleep flags=(attach_disconnected,attach_disconnected.path=@{att}) {`
+(the probe read those two lines out of that file),
+and each child's `profile` line names what confined it:
+`sleep (enforce)` in every arm whose child was that file or a link to it,
+and `unconfined` in every other arm.
+There is no `/etc/apparmor.d/tail` and no `/etc/apparmor.d/bash` on this machine.
+The profile follows the file and not the name typed:
+the link under the fixture ran as `sleep (enforce)` and outlived the middle,
+and the copy of the same bytes ran `unconfined` and died.
+The profile list of the whole machine is not readable here:
+`cat /sys/kernel/security/apparmor/profiles` answered this:
+`Permission denied` at 2026-11-30T08:54:56-05:00,
+and `/proc/<number>/attr/current` answered per process without any privilege.
+AppArmor does not refuse the signal:
+the `SIGKILL` the probe sent to the surviving children's groups ended each of them,
+so a profiled `sleep` receives a `SIGKILL` here and only lacks the one the kernel would have sent.
+
+The parent thread that forked the middle is the same in every arm.
+The probe starts every middle through `child_test_process::started`,
+so one thread of the probe forks all of them,
+and each middle forked its child on its own test thread,
+which the probe read as two threads of every middle.
+`doc/troubleshooting/pdeathsig-fires-when-the-parent-thread-ends.md` is about a child of a worker thread
+that the kernel ends when that thread ends;
+the two arms `*from-a-thread-that-ends` were measured for it,
+and they answer for the crate rather than for the profile:
+each child was already a zombie before its middle was killed,
+for the profiled `sleep` as well as for the unprofiled copy,
+and the parent-death signal is not what ended the profiled one,
+because that arm above shows it is not delivered for that program at all.
+What ends a child when the thread that started it ends is `spawn_owned`'s own group kill:
+`OwnedGroups::drop` runs `killpg` on every group the ending thread registered
+(`package/git-policy/cli/src/native/testing/test_process_owner.rs`),
+and the probe's own `SIGKILL` to such a group ended the children of the arms that outlived their middle
+in the same few milliseconds.
+
+The child's own state at the kill is the same in every arm.
+Every child was in state `S` (sleeping) just before the middle was killed,
+the three that died with the middle and the four that outlived it alike,
+so the state is no difference between them.
+Both `sleep` arms and the link were in state `S` two seconds after the middle died,
+reparented to this session's subreaper,
+the account's `systemd --user` (`2588` in this log),
+which is a process with nothing waiting for its end.
+
+### What a stand-in may trust
+
+- The group kill is the guard a stand-in relies on,
+  and it is not optional here.
+  On this machine the parent-death signal does not reach a child whose `exec` enters an enforced profile,
+  and `git` and `sleep` and every other profiled program is such a child.
+- The parent-death signal does reach a child that runs this crate's test binary,
+  `/usr/bin/tail`,
+  or any other program with no profile on this machine,
+  so it still covers the shape every helper of a control has.
+- A stand-in that must not outlive its test must be in the group `spawn_owned` made,
+  which `ThreadFixtures::drop` kills,
+  and a control that starts a child of its own with `process_group(0)` must hand the number to
+  `own_group` or `own_group_of_number`,
+  as the guide's section on owning every child and ending it on every path says.
+- Nothing may be added to a control that rests on the parent-death signal alone for a profiled stand-in:
+  it is not delivered,
+  and the arm that proves the mechanism works is the one whose child is this test binary.
+
+### What is not established
+
+- The kernel's source was not read on this machine this round:
+  its `7.3.6-3-cachyos` source is not installed,
+  so the clearing is upstream's code at the commit quoted above,
+  and what this round measured is the host applying it.
+- No `prctl(PR_GET_PDEATHSIG)` reading is possible from `sleep` or `tail`,
+  and no program on this machine is both profiled and able to print what it reads,
+  so the value the kernel holds after the `exec` was not read directly.
+  The two paths of the same bytes are what stands in its place.
+- `aa-exec` cannot make this point without another profile:
+  `aa-exec -p sleep -- /bin/cat /proc/self/attr/current` answered
+  `cat: /proc/self/attr/current: Permission denied` at 2026-11-30T12:20:50-05:00,
+  which shows the profile attaching to a program of the round's choosing and refusing that program's read,
+  and no profile was edited or loaded by this round.
+- No other profiled program was measured this round.
+  The earlier part of this record measured `/usr/bin/git hash-object --stdin` alive under `git (enforce)`
+  and a copy of Git at an unprofiled path gone
+  (`doc/troubleshooting/pdeathsig-is-cleared-by-a-confined-exec.md`),
+  and this round's `/usr/bin/git` arm was not run:
+  this repository's Git guard refuses that spelling of `hash-object`,
+  and a profiled program that waits and can be started here through the wrapper was not found.

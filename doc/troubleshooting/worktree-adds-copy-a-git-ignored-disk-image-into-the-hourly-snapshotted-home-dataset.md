@@ -36,6 +36,17 @@ The second revision is unapproved and non-final as well,
 and the reader should not take it as a second pass over its own work:
 its figures are recomputed by `recompute-every-figure-the-pages-state.py` in the evidence folder,
 which prints the rows of the files each one comes from.
+The third revision,
+by a fourth Pi run,
+answers a third read of the proposal beside this page,
+twenty-five findings,
+begun at 2026-11-30T14:23:09-05:00 and written at 14:44:52,
+and records here only what bears on this page,
+in `The third gate read of 2026-11-30 and what it changed here` below;
+the finding-by-finding answer to all twenty-five stands on the proposal,
+which is where a reader should look for them.
+The proposal's question is withdrawn by that read,
+so the record's own account of a question at the end of the proposal is history.
 
 Conventions this page keeps:
 
@@ -72,7 +83,8 @@ Nothing here is another project's defect (`Upstream` below).
   and the pool's allocation does not fall by what they held
   (`A deleted file's space is still held` below measures one such folder).
 - The numbers do not agree with each other.
-  The four hourly snapshots taken between 19:00 and 23:00 that evening record 646.10 GiB written
+  The four hourly snapshots taken between 19:00 and 23:00 that evening record 693,738,405,888 bytes written,
+  646.09 GiB,
   (`zfs list -t snapshot -o name,creation,written,used -s creation zpcachyos/ROOT/cos/home`),
   while the pool lost 287.23 GiB.
   The first figure is the dataset's own accounting,
@@ -1010,26 +1022,31 @@ so the night's own split between home and the datasets without snapshots is not 
 ### The two gross figures this page can set beside the window's accounting
 
 Of the 646.10 GiB the four snapshots recorded,
-this page can set two parts beside it,
+this page can set two growths beside it,
 each by the `du` of both ends of the window,
-and each is a gross figure with the denominator named,
-not a share of the pool's growth:
+and each is a gross figure with its denominator named,
+and not a share of the pool's growth:
 
 - the worktrees place's growth,
   338.71 GiB
-  (460,716,622,848 bytes at 23:00 less 97,025,334,784 at 19:00),
-  which is 52.4 percent of the 646.10 GiB;
+  (460,716,622,848 bytes at 23:00 less 97,025,334,784 at 19:00);
 - `~/temp/agent`'s growth,
   4.37 GiB
   (32,103,989,248 less 27,411,723,776),
-  which is 0.68 percent of the 646.10 GiB.
+  against the 693,738,405,888 bytes,
+  646.09 GiB,
+  the four snapshots recorded as `written`.
 
-Those two ratios are ratios of two gross sums of the same accounting over the same window,
-and even so they overstate or understate what a reader may want from them:
+Neither is stated here as a percentage of that sum,
+which an earlier version of this page did,
+by writing 52.4 percent and 0.68 percent beside these two figures.
+The third read of 2026-11-30 held that those were ratios of unlike quantities,
+and the second gate read had asked for the same in its finding 4:
 a file rewritten in three hours counts in three snapshots' `written` and once in `du`,
-so `du` growth over a window is not the `written` sum of the same window.
-They are given because they compare like with like,
-and no reader should take either as a part of the pool's growth.
+so `du` growth over a window is not the `written` sum of the same window,
+and `written` also counts a cloned block at full size.
+The two growths stay because they are `du` readings of one place at two instants,
+and no reader should take either as a part of the pool's growth or of that sum.
 
 This page states no part of the 646.10 GiB as image copies.
 An earlier version did,
@@ -1357,20 +1374,21 @@ which supersedes the counts in the three before it wherever they disagree.
 ### The disk image moved out of the checkout at 02:54:48
 
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
-lines 2122 to 2195,
+lines 2282 to 2360,
+as read on 2026-11-30 at `b2a3330e14`,
 section "The old VM image is moved out of the checkout into the builder's cache folder:
 the session's pick,
 veto open",
 records it:
 the image and the two small files beside it were copied to `~/.cache/monochromatic-dev/vm-builder/output/` at 02:53:16,
 compared byte for byte,
-and the originals were removed at 02:54:48 (lines 2166 to 2170).
-That record says at line 2127,
+and the originals were removed at 02:54:48 (lines 2326 to 2330).
+That record says in its own words (line 2287 as read on 2026-11-30),
 "The owner did not decide this":
 it rests on the owner's standing instruction that the session make non-destructive choices itself,
 with the veto open.
 The dataset `zpcachyos/nosnap/vm-builder-output` and its mount point stay,
-"empty but for the folder `qcow2`" (lines 2171 to 2172).
+"empty but for the folder `qcow2`" (line 2332).
 The owner destroyed that dataset at 2026-11-30T05:24:32-05:00,
 and `package/vm-builder/cli/output` is an ordinary Git-ignored folder of the checkout since then
 (`What changed since this page was written` below).
@@ -1493,7 +1511,7 @@ and it is one of `3d083152cc`'s ancestors.
 
 ### A round mended the wrapper's copy, and its work is on `main`
 
-The same decision record says at lines 2191 to 2194 that the wrapper "still copies whatever large ignored file or mounted file system a checkout holds",
+The same decision record says at line 2351 that the wrapper "still copies whatever large ignored file or mounted file system a checkout holds",
 and that the round `git-policy-cli-an-ignored-state-copy-that-cannot-finish-stops-costing-and-never-takes-what-another-file-system-holds`,
 started at 02:55,
 mends that.
@@ -1789,11 +1807,11 @@ the reason is given.
 Held.
 The lines that decide:
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-lines 2166 to 2172,
-where the copy is made at 02:53:16 and the removal is at 02:54:48,
+lines 2282 to 2360 as read on 2026-11-30 at `b2a3330e14`,
+where the copy is made at 02:53:16 and the removal is at 02:54:48 (lines 2326 to 2330),
 and where it says "The dataset and its mount point stay,
-empty but for the folder `qcow2`";
-line 2127,
+empty but for the folder `qcow2`" (line 2332);
+line 2287 as read on 2026-11-30,
 where "The owner did not decide this";
 against this page's old lines 204 to 239 and 587 to 633,
 which described the mount as holding the image in the present tense.
@@ -2262,11 +2280,18 @@ The design that was accepted the next day uses that list
 Changed:
 the proposal's first question is now put as a change of that answer,
 quotes it with its path and lines,
-and gives what has been measured since that the answer could not know:
-the scratch place is 31.00 GiB in 3,711 top-level entries at 07:00:45
-where the comment beside that answer says 1.5 to 2.5 TB,
-and the evening's per-folder reading gives a floor of 9.16 GiB
-held in scratch snapshots that the 23:00 tree no longer holds.
+and gives what has been measured since that the answer could not know.
+An earlier version of this bullet added "where the comment beside that answer says 1.5 to 2.5 TB",
+which the third read of 2026-11-30 held does not support the ratio drawn from it:
+the comment's figure is measured by nothing on record,
+its file's modification time is a last write and not an authoring time,
+and the folder grew from 3.3 GiB on 2026-11-19
+(old handover at `c84e2f1dbf`,
+line 45228) to 31.00 GiB in 3,711 top-level entries at 07:00:45 on 2026-11-30,
+so the answer was not given with a folder of a different order of size in view.
+The ratio sentence the proposal drew from it is gone from both pages;
+what stands is the two dated figures and the comment's own words.
+The evening's per-folder reading gives 9.16 GiB held in scratch snapshots that the 23:00 tree no longer holds.
 The option the owner chose is offered first,
 as "Keep scratch snapshotted (Recommended)".
 
@@ -2346,6 +2371,11 @@ the bullet is withdrawn,
 and the section is now "The two gross figures this page can set beside the window's accounting",
 which states what each figure divides by what and says no part of the 646.10 GiB is stated as image copies.
 The old answer to the first read's finding 4 is corrected where it stands.
+The third read of 2026-11-30 then held that this page still states two ratios of unlike quantities,
+and this revision drops them:
+the section below keeps the two gross figures and their bytes,
+names the denominator,
+and states no percentage at all.
 
 ### Finding 5: Question 1 carries two figures the evidence contradicts and the wrong measure of what the change buys
 
@@ -2559,7 +2589,16 @@ because a copy between datasets with different master keys cannot share blocks
 (`Why a copy between these two datasets cannot be a clone` above);
 `man zfs-mount` documents `-O` as "Perform an overlay mount.
 Allows mounting in non-empty mountpoint",
-so the default does not mount over a populated folder;
+and an earlier version of this bullet drew from that quotation a claim the third read of 2026-11-30 showed false:
+that the default does not mount over a populated folder.
+The `overlay` property is `on` by default,
+`zfs get -Hp -o name,property,value,source overlay` reads it `on` from `default` on home and on two caches,
+`man zfsprops` says that is the default for Linux and FreeBSD file systems,
+and OpenZFS 2.4.4's `lib/libzfs/libzfs_mount.c` reaches its "directory is not empty" refusal only when the overlay flag is unset.
+So a mount over the populated folder succeeds,
+and the old files stay hidden under it,
+allocated and in every hourly snapshot until they are deleted;
+no mount was made here or by that read.
 home is `zstd-3` with a 32768-byte record size and `sync=standard`,
 while the two cache datasets beside it are `on` with 131072 and `sync=disabled`
 (`zfs-readings-of-2026-11-30.txt`);
@@ -2579,7 +2618,7 @@ and the guard's inability to reach a dataset with no snapshots.
 Held in part.
 What holds:
 Option 1's rule was the session's pick and not the owner's,
-which the decision record says in its own words at line 2127,
+which the decision record says in its own words (line 2287 as read on 2026-11-30),
 "The owner did not decide this";
 and the three stage folders still stood at 06:41:45,
 more than nine hours after the wrapper that made them was killed.
@@ -2773,8 +2812,13 @@ Each held:
   with the 00:00 reading of 33.90 GiB given separately,
   and the 39.30 GiB reading withdrawn for the reason in finding 18.
 - the `1.5-2.5 TB` comment in `/etc/sanoid/sanoid.conf` is now dated with the file's own `stat`,
-  2026-11-17 13:43:33,
-  and set against today's 31.00 GiB.
+  2026-11-17 13:43:33.
+  The third read of 2026-11-30 held that this reading was used to draw a ratio it cannot carry:
+  a modification time is a last write and not an authoring time,
+  the comment's figure is measured by nothing on record,
+  and the records show the folder growing,
+  from 3.3 GiB on 2026-11-19 to 31.00 GiB at 07:00:45 on 2026-11-30.
+  This revision therefore sets the two dated sizes beside each other and states no ratio.
 
 ### Finding 24: line citations that have drifted, and one reading stated as stronger than the lines
 
@@ -2878,3 +2922,128 @@ Whether the copies still standing under live worktrees are freed by a pruning.
 They are not,
 while the worktree references them,
 which is why the title no longer states a time anything comes free.
+
+## The third gate read of 2026-11-30 and what it changed here
+
+The proposal beside this page ends on no question now.
+A third read of it,
+begun at 2026-11-30T14:23:09-05:00 and written at 14:44:52,
+found that the question should not be asked,
+and the proposal's section `The third gate read of 2026-11-30, finding by finding` answers all twenty-five of its findings.
+This section records only what bears on this page and on the records it cites.
+The read is a second pass by a reader of the same vendor,
+never an independent review,
+and it lies in scratch that expires a day after its last change,
+so what this page takes from it stands here and in the evidence folder.
+
+### The two false statements, and where each stood
+
+- That scratch was fifty to eighty times larger when the owner answered on 2026-11-17.
+  It stood in the proposal's question,
+  in this page's answer to the second gate read's finding 1,
+  and in that answer's finding 23,
+  and it grew from the second gate read's own inference.
+  It is false because the records show the folder growing:
+  3.3 GiB on 2026-11-19 (old handover at `c84e2f1dbf`,
+  line 45228) and 31.00 GiB in 3,711 top-level entries at 07:00:45 on 2026-11-30.
+  The comment's `1.5-2.5 TB` is measured by nothing on record,
+  and the file's modification time is a last write and not an authoring time.
+  What stands now is those two dated figures and the comment's own words,
+  with no ratio.
+- That ZFS refuses a mount over a folder that holds files.
+  It stood in the proposal's Option 3 and its second answer,
+  and in this page's answer to the second gate read's finding 14.
+  It is false here because `overlay` is `on` by default:
+  `zfs get -Hp -o name,property,value,source overlay` reads `on` from `default` on home and on two caches at 2026-11-30T15:37:53-05:00,
+  `man zfsprops` says so for Linux and FreeBSD file systems,
+  and OpenZFS 2.4.4's `lib/libzfs/libzfs_mount.c` reaches its "directory is not empty" refusal only when the overlay flag is unset.
+  What stands now is that the mount succeeds and the old files stay under it,
+  hidden,
+  allocated and in every hourly snapshot,
+  until they are deleted.
+  No mount was made by that read or by this revision.
+
+### The reader's measurement, copied here so it outlives its scratch
+
+`third-read-of-2026-11-30-scratch-held-by-the-hourlies.txt` in the evidence folder holds it:
+the four `du` totals of the scratch place (25.28,
+45.96 and 32.11 GiB in three of the 25 snapshots,
+29.95 GiB live),
+the 22.51 GiB that the larger of the three snapshot sizes less the live size gives over the 27 folders where it is positive,
+home's `usedbysnapshots` of 1,131,925,692,416 bytes at 14:44:52,
+and the limits in each direction.
+No folder name stands in it.
+This revision did not measure it again:
+no command of it walked a `.zfs/snapshot` folder,
+and none changed a dataset,
+a snapshot or a mount.
+The counters this revision did read are in the same file,
+dated 2026-11-30T15:37:53-05:00.
+
+### The findings that bear on this page, one by one
+
+- Finding 14,
+  the mount mechanism:
+  held,
+  and corrected above and in the proposal's Option 3 and design section.
+- Finding 16,
+  drifted citations:
+  held.
+  This page cited "line 2127" three times and cites line 2287 now,
+  and the proposal cited `doc/planning/cli-git-zfs-worktree.md` lines 868 to 869 for a sentence at 873 to 875.
+  This revision also corrected three citations the read did not name,
+  because the decision record grew a section on 2026-11-30 and its line numbers moved:
+  what stood as 2122 to 2195,
+  2166 to 2170,
+  2171 to 2172 and 2191 to 2194 is now 2282 to 2360,
+  2326 to 2330,
+  2332 and 2351.
+- Finding 17,
+  the 52.4 and 0.68 percent ratios:
+  held,
+  and dropped.
+  The section `The two gross figures this page can set beside the window's accounting` keeps the two `du` growths and their bytes,
+  names the denominator,
+  and states no percentage.
+- Finding 18,
+  the withdrawn 48 copies,
+  177.3 GiB and 61.7 percent:
+  held.
+  The sentences that carried them outside this page were corrected in place,
+  each with a dated note saying what it said and why it changed:
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  under its heading `The old VM image is moved out of the checkout into the builder's cache folder: the session's pick, veto open`,
+  and `doc/handover/cli-git-rust-implementation.md`.
+  A third passage the read names,
+  the handover `what-the-merge-owners-of-2026-11-29-and-30-left-to-hand-on.md` in `doc/handover/`,
+  lists the proposal's three old questions and carries neither figure;
+  it was left as it stood,
+  and this line is why.
+- Finding 19,
+  the privacy decision with no owner:
+  held,
+  and nothing was changed in it.
+  The decision is the owner's:
+  may the names of services and of rented machines in round folder names stay in a public evidence folder?
+  What this page's answer to the second gate read's finding 20 already says is that it is,
+  and `rg -n 'evidence folder|folder names|service name' doc/handover/questions-for-the-owner.md` returns no line carrying it.
+- Finding 24,
+  646.10 against 646.09:
+  held.
+  The four `written` values in `zfs-readings-of-2026-11-30.txt` sum to 693,738,405,888 bytes,
+  which is 646.09 GiB,
+  and 646.10 is the sum of the four rounded figures.
+  This page now gives the bytes and 646.09 GiB where it states the sum,
+  and keeps 646.10 GiB in its dated uses as the sum of the rounded figures.
+
+### What this section does not do
+
+It does not measure the hold,
+scratch's share of what the snapshots hold,
+or what a pruning frees.
+It does not verify what the read's `du` saw inside the snapshots:
+that would walk the `.zfs/snapshot` folders,
+and the brief for this revision forbids it.
+It does not close the privacy decision,
+which is the owner's,
+and it does not amend the handover that lists the three old questions.

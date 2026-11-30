@@ -104,13 +104,14 @@ fn a_lock_a_live_process_has_open_is_named_and_left() {
     std::fs::write(&lock, "").expect("the lock");
     // The scan of the real judge ignores this process, so the holder is a child of this control, and the judge is told
     //  to look at that child alone.
-    let mut holder: std::process::Child = std::process::Command::new("sh")
-        .arg("-c")
-        .arg("exec 3<>\"$1\"; exec sleep 120")
-        .arg("sh")
-        .arg(lock.as_os_str())
-        .spawn()
-        .expect("a process that has the lock open");
+    let mut holder: std::process::Child = crate::test_support::spawn_owned(
+        std::process::Command::new("sh")
+            .arg("-c")
+            .arg("exec 3<>\"$1\"; exec sleep 120")
+            .arg("sh")
+            .arg(lock.as_os_str()),
+    )
+    .expect("a process that has the lock open");
     let holder_pid: i64 = i64::from(holder.id());
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{holder_pid}/fd"));
     let started: Instant = Instant::now();

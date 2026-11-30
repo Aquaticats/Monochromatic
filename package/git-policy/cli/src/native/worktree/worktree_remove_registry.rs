@@ -58,11 +58,6 @@ pub struct Registration {
     pub gitdir_text: Vec<u8>,
 }
 
-/// The line of a file without its final newline.
-fn without_newline(text: &[u8]) -> &[u8] {
-    return text.strip_suffix(b"\n").unwrap_or(text);
-}
-
 /// What:
 ///  Where `operand` starts inside `candidate` when the two meet at a directory boundary,
 /// or nothing when the operand is empty or longer than the path.
@@ -419,8 +414,10 @@ pub fn registered_worktree(
             ));
         }
     };
-    let line: &[u8] = without_newline(pointer.as_slice());
-    let Some(named) = line.strip_prefix(b"gitdir: ") else {
+    let line: &[u8] = pointer.as_slice();
+    // Git's own rule for the pointer, so the directory this reads is the one Git names: the eight bytes `gitdir: `,
+    //  then everything before the last carriage return or line feed (`git_directory_of_a_pointer_file`).
+    let Some(named) = crate::git_directory_of_a_pointer_file::the_bytes_it_names(line) else {
         return Err(format!(
             "{} does not start with `gitdir: `",
             pointer_path.display()
@@ -464,8 +461,9 @@ pub fn registered_worktree(
         Ok(bytes) => bytes,
         Err(refusal) => return Err(refusal.into_words()),
     };
-    let recorded: PathBuf =
-        PathBuf::from(OsStr::from_bytes(without_newline(gitdir_text.as_slice())));
+    let recorded: PathBuf = PathBuf::from(OsStr::from_bytes(
+        crate::git_directory_of_a_pointer_file::without_the_line_ends(gitdir_text.as_slice()),
+    ));
     // The registration may spell this worktree through a symbolic link or relative to itself; the question is which file it names.
     let recorded_pointer: PathBuf = if recorded.is_absolute() {
         recorded.clone()

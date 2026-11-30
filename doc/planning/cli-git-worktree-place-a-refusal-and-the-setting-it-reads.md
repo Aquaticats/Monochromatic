@@ -16,6 +16,22 @@ in the worktree `.claude/worktrees/pi-git-policy-cli-the-four-open-questions-of-
 The issue is open,
 and nothing here closes it.
 
+Revised 2026-11-30T14:53:12-05:00,
+in the worktree
+`.claude/worktrees/pi-git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy`,
+after a second read of the first draft
+(`/home/user/temp/agent/gate-read-of-the-worktree-place-proposal-2026-11-30/keep/review.md`,
+a second pass by a reader of the same vendor,
+never an independent review).
+The revision examines the refusal as a policy the wrapper already has a shape for
+(the heading "The refusal as a policy or a section of its own"),
+adopts what the records decide ("What this revision adopts from the records"),
+keeps one question about the shape of the setting and one about `doctor`'s report,
+and answers every finding of that read in its last section.
+The measurements both rounds rest on are in the folder beside this page,
+`cli-git-worktree-place-a-refusal-and-the-setting-it-reads-evidence/`,
+because the scratch folders they were made in expire.
+
 ## What the issue asks
 
 The issue's title is "git-policy-cli:
@@ -58,9 +74,9 @@ length is unconstrained."
 
 ### The rule this repository made
 
-`AGENTS.md` rule `WTU`,
-at `AGENTS.md:794`,
-binds people and agents in this repository:
+Rule `WTU` of `AGENTS.md` binds people and agents in this repository,
+and its line has moved since this page was written,
+so the code is the handle:
 
 > Every worktree of this repository,
 > Git's own or a Btrfs or ZFS clone,
@@ -124,25 +140,53 @@ The wait sentence is in the design record instead,
 at `doc/decision/cli-git-zfs-worktree-design.md:196`,
 quoted in "The owner's answer of 2026-11-18".
 
-The route has landed:
+What is on `main` is the route's add path:
 `run_a_zfs_add` (`worktree_clone_add_route/add_route_run.rs:107`) is called from the wrapper's one add path
 (`worktree_copying/worktree_copy_forward.rs:329`),
-and `package/git-policy/cli/README.md:838` to `:840` describes one case:
+and `package/git-policy/cli/README.md` describes one case:
   an add at `.claude/worktrees/<name>` on a checkout that is the mount of `monochromatic-git-checkout`.
-So the thing the issue waited for is here,
-and the refusal is the part still owed.
+
+What is not on `main` is the route itself.
+`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+heading "Status and sources",
+state at 2026-11-27T21:42:57-05:00,
+says of its steps:
+
+> the checks of steps 20 and 21 are merged and no command reaches them;
+> steps 22 and 23 are records of runs.
+> `SPEC.md`'s "What this release does not yet do" names each gap,
+> and nothing of the route is installed.
+> The checkout still lives on the home dataset,
+> and no pool,
+> dataset or unit on this host was changed while this plan was written.
+
+so this page does not say the wait is over.
+Whether it is over is the owner's to say,
+and the issue's own words make it a condition of the refusal
+("the refusal to follow once the ZFS route lands"),
+and not a fact an agent may declare,
+as `AGENTS.md` rule `SGO` says:
+only the owner declares work complete.
+The stated gate is therefore:
+**the refusal is built only when the owner says the route has landed.**
+What the page may say is narrower,
+and it is what the sentences above say:
+the route's add path is on `main`,
+the route is not installed,
+and the refusal does not depend on the route being installed to be designed,
+because a refusal of a destination outside the place stands ahead of whichever route fills the worktree.
 
 ### Every record that names the place after it
 
 Two searches measure the field,
-and both count this page,
-so each is stated with and without it:
+and both count this page and the evidence folder beside it,
+so each is stated with the command that answered it,
+run in this worktree on 2026-11-30:
 `rg -l "WTU" doc/decision doc/planning` names 11 files,
 this page among them,
 so 10 records cite the rule;
-`rg -l "claude/worktrees" doc/decision doc/planning` names 139 files,
-this page among them,
-and `rg -c "claude/worktrees" doc/decision doc/planning` counts 696 occurrences.
+`rg -l "claude/worktrees" doc/decision doc/planning` names 146 files,
+and `rg -c "claude/worktrees" doc/decision doc/planning` counts 717 occurrences.
 The ten records that cite the rule,
 and what each binds:
 
@@ -182,7 +226,8 @@ and what each binds:
   and every path comes from the injected home (rule `HOM` at `:1040`)."
   Binds as a design premise.
   Its `:758` no longer names the rule:
-  `WTU` stands at `AGENTS.md:794` today.
+  `WTU` stands at `AGENTS.md:817` today,
+  which is why this page names the rule by its code and not by a line.
 - `doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md:530`:
   "Worktrees live under `.claude/worktrees/` in the main checkout (rule `WTU`),
   and every path here comes from the injected home (rule `HOM`),
@@ -226,16 +271,46 @@ not a measurement.
 
 ### What nothing decides yet
 
-- Where a per-repository place would live.
-- What happens in a repository that names none.
-- Which add forms a refusal covers.
-- What the refusal says.
-- What `doctor` reports about a worktree that already stands outside the place.
+The issue's four open points,
+and where this revision puts each after reading the records:
+
+- Where a per-repository place lives,
+  and in what shape:
+  **still open**,
+  and asked below.
+  Two shapes survive in the one settings file,
+  an entry under `policies`,
+  and a section of its own,
+  compared below under the heading "The refusal as a policy or a section of its own".
+- What a repository that names no place does:
+  **adopted as "refuse none"**,
+  on the issue's own premise,
+  and on the records of an optional policy ("What this revision adopts from the records").
+- Which add forms a refusal covers:
+  **adopted** from rule `WTU`'s "Every worktree of this repository",
+  open to the owner's veto,
+  with the places no reading reaches stated as limits,
+  in the section "Where each shape's check stands and the adds nothing reaches".
+- What the refusal says:
+  **derived** from rule `DGT` and from the shape that is picked,
+  so the page shows the same content in the format each shape prints ("The refusal's words").
+- What `doctor` reports about a worktree that already stands outside the place:
+  **still open**,
+  and asked below.
 
 Nothing in `package/git-policy/cli/SPEC.md` or its `README.md` names a place:
 the one data file of repository settings the wrapper reads is the settings file,
-`package/git-policy/cli/README.md:6173`:
+`package/git-policy/cli/README.md`,
+heading "Configuration":
 "The wrapper reads `monochromatic-git-policy-cli.config.jsonc` at the repository top level."
+
+And Git itself has no placement setting and no hook to learn one:
+`man git-worktree` on the installed Git 2.56.1 names two configuration keys,
+`worktree.guessRemote` and `worktree.useRelativePaths`,
+in its "CONFIGURATION" section,
+and neither says where a worktree may be put.
+So the place can only come from the wrapper's own settings,
+which is the shape every candidate below reads.
 
 ## What each add form does today
 
@@ -302,8 +377,8 @@ Some("… is not a btrfs subvolume");
 clone:
 None)",
 so the clone rung had no refusal for either place.
-The full output is in the round's scratch folder,
-`keep/measurements-of-the-add-forms-and-doctor-2026-11-30.md`.
+The full output is in the folder beside this page,
+`cli-git-worktree-place-a-refusal-and-the-setting-it-reads-evidence/the-first-rounds-measurements-of-the-add-forms-and-doctor-2026-11-30.txt`.
 
 What the wrapper could refuse here:
 the destination,
@@ -494,16 +569,44 @@ and this page does not pretend otherwise.
 
 - It can refuse the destination of every add it reads,
   from the copy's reading of the command line,
-  before Git runs.
+  before Git runs,
+  when the check stands ahead of the forward decision.
+  Where that decision comes first,
+  nothing after it runs:
+  `invocation/entry_forward_action_planning.rs`,
+  `if !writes_index && copy_bypassed && !slot_command_the_global_hides`,
+  forwards before it reads `creates` and before it plans either destination.
+  Measured on a plain add and on the same add with `--no-worktree-copy`:
+  the second printed no ladder line,
+  no reservation and no copy line,
+  as the evidence folder beside this page records,
+  in `the-second-rounds-runs-of-the-installed-wrapper-2026-11-30.md`,
+  run 1.
 - It cannot refuse a destination the copy's reading does not answer,
   and it cannot name it either.
-- It cannot refuse an add behind a `!` shell alias,
+- It cannot refuse an add behind a `!` shell alias the wrapper cannot follow,
   nor one a tool makes with `/usr/bin/git` or a Git library.
-- It cannot refuse an add that `--no-worktree-copy` bypasses,
-  if the refusal is written where the copy runs:
+  The accepted record says the same as a non-goal of the whole platform:
+  `doc/decision/cli-git-policies-platform.md`,
+  heading "Non-goals",
+  "Making PATH shadowing impossible to bypass",
+  and heading "Why a PATH wrapper",
+  "Local enforcement remains best-effort fast feedback;".
+- A check seated where the copy runs cannot refuse an add that `--no-worktree-copy` bypasses:
   `entry_forward_action_planning.rs:325` builds the copy only `if !copy_bypassed`,
-  and `package/git-policy/cli/README.md:4081` says "`--no-worktree-copy` skips the ignored-state copy into a new linked worktree and the whole worktree ladder:
+  and `package/git-policy/cli/README.md`,
+  heading "Wrapper-only options",
+  says "`--no-worktree-copy` skips the ignored-state copy into a new linked worktree and the whole worktree ladder:
   Git alone makes an ordinary directory."
+  The same run measured that seat's limit:
+  with the control the wrapper forwarded the add before it read the destination.
+- The policy stage stands ahead of all of this,
+  and the wrapper's own controls are stripped before it runs.
+  Measured:
+  a policy refused `git switch -c topic`,
+  and the same refusal came for `git switch --no-worktree-copy -c topic`,
+  both in the evidence file `the-second-rounds-runs-of-the-installed-wrapper-2026-11-30.md`,
+  run 1c.
 
 ## Where the place could live
 
@@ -513,30 +616,53 @@ The issue's first question asks two things of a candidate:
 where the setting lives,
 and what happens in a repository that names nothing.
 The second has three answers,
-and a candidate does not choose it by itself:
+and the revision settles which one on the issue's own premise and on the records:
 
 - refuse none:
   a repository that names no place keeps every destination,
   as today.
+  **Adopted.**
 - refuse every add:
   a repository that names no place has every add refused until someone names one.
+  Not offered:
+  it is a built-in rule about every repository,
+  which the issue's premise excludes,
+  and it departs from the records that make an unlisted optional policy off.
 - refuse only this repository's own place:
   the wrapper builds `.claude/worktrees` in and refuses only there,
   which is a built-in place,
   not a setting.
+  Not offered:
+  it is the built-in place under another name.
 
-The value itself,
-in every candidate this page designs,
-is a path relative to the main checkout's top level,
+Seven candidates follow.
+One of them is still offered,
+the section of the settings file,
+and the next section puts it beside the entry under `policies`.
+The other six are recorded here with the source that leaves each out,
+because a reader who wants one should see what excluded it:
+`doc/decision/cli-git-policies-platform.md`,
+heading "Policy identifiers and configuration",
+"it holds one configuration with no inheritance,
+so a repository that needs a shared setting writes it into that file";
+rule `WTU`'s "Every worktree of this repository";
+and the issue's premise.
+
+What every candidate keeps:
+the value is a path relative to the main checkout's top level,
 because the rule's place is `.claude/worktrees/` in the main checkout,
 and an absolute value or one with `..` would put worktrees outside the repository the rule is about.
 Two more facts constrain all of them:
 
-- The main checkout is not always where the command runs.
-  An add can be run from a linked worktree,
-  whose root is not the main checkout,
-  so the refusal must ask Git which worktree is the main one,
-  and the wrapper already has that query:
+- The place is read from the worktree the command runs in,
+  which is measured:
+  an add in this repository's own settings file is read there and nowhere else
+  (the evidence folder beside this page,
+  run 2),
+  and an add from a bare repository reads no settings file at all (run 3).
+  So the place a refusal reads is the file at the commit checked out where the add runs,
+  and the main checkout is named only because the rule's place is relative to it.
+  The wrapper has the query that names it:
   `repo_read/repo_read_main_worktree.rs:57` builds it and `:96` reads the answer,
   with the reason at `:5` to `:7`:
   "A refusal in a linked worktree must name the checkout the shared settings belong to,
@@ -570,35 +696,35 @@ holding one key for the place:
 
 The file is data,
 its keys are a closed set,
-and a key the schema does not accept is already a configuration failure:
-`package/git-policy/cli/README.md:6206` to `:6207` says "An unknown key,
-a wrong type or an unknown policy id is a configuration failure that exits `2` before any policy runs.",
-and measured,
+and a key the schema does not accept is already a configuration failure.
+`package/git-policy/cli/README.md`,
+heading "Configuration",
+says "An unknown key,
+a wrong type or an unknown policy id is a configuration failure that exits `2` before any policy runs."
+Measured,
 a fixture whose settings file held `"worktrees": { "place": ".claude/worktrees" }`
-  had its `git worktree add` refused with status 2 and
+had its `git worktree add` refused with status 2 and
 `Unknown configuration key: worktrees. Accepted keys: policies, hooks, indexLock, landing, discardedCopies.`
 The add path already loads this file:
 the same measurement shows the settings file is read before an add runs,
 and the file's loader is `config/config_file.rs:373` through `config/invocation_config.rs:61`.
+It is read from the worktree the command runs in,
+which the runs in the evidence folder beside this page show:
+an add started in a linked worktree reads that worktree's file and not the main checkout's.
 
 What it changes for good:
 the place becomes part of the repository,
 versioned with it,
-so a fresh clone,
-another machine and a worktree made by any tool all read the same answer.
+so a clone reads the answer the commit it checked out carries,
+and a tool that runs the wrapper reads it there too.
 A wrong value gets the schema's own refusal,
 naming the key,
 before anything runs.
 
 A repository that names nothing:
-with "refuse none",
-nothing changes there;
-with "refuse every add",
-every add in that repository fails until the key is written,
-and the refusal has to say which file and which key to write;
-with "refuse only this repository's own place",
-the key cannot express that,
-because it is the built-in place that refuses.
+nothing changes there,
+because there is no place to hold an add to.
+That is the answer this page adopts ("What this revision adopts from the records").
 
 A worktree another tool makes:
 a tool that runs the wrapper reads the key and is refused like a person.
@@ -607,16 +733,19 @@ and `doctor` is the only place that can report it.
 
 What it gives up:
 the key has to be added to a closed schema,
-so an older wrapper meeting a repository that writes it refuses every command there,
+so an older wrapper meeting a repository that writes it refuses every command that reads the settings there,
 with the message this page measured.
+A read-only command still works,
+which the same runs measured,
+so `status` and `log` in such a repository are unaffected.
 That cost is real for a wrapper installed on another machine and pointed at a newer clone of this repository.
-It also gives up the promise that a repository without the file behaves exactly as before,
-if the owner chooses "refuse every add".
 
 Example:
 in this repository,
 writing `"place": ".claude/worktrees"` makes `git worktree add /var/lib/topic` refuse,
 and `git worktree add .claude/worktrees/topic` proceed exactly as it does today.
+In a repository with no settings file,
+the same first add succeeds.
 
 ### A Git configuration key
 
@@ -625,10 +754,14 @@ a key in the repository's own Git configuration,
 read with one `git config --get` before the add runs,
 for example `worktrees.place`.
 Every worktree of the repository shares `.git/config`,
-and the wrapper already reads single keys by name (`lfs/lfs_upload_settings.rs:211`,
-`merge/merge_second_pass_worktree.rs:381`),
-and already reads the whole listing on the add path for `checkout.workers` (`worktree/checkout_workers.rs:47`,
-`:221`).
+and the wrapper already reads single keys by name,
+as the `--type=bool --get` calls in `lfs/lfs_upload_settings.rs` do,
+and `merge/merge_second_pass_worktree.rs:381`,
+and already reads the whole listing on the add path for `checkout.workers`,
+in `worktree/checkout_workers.rs`.
+A plain `git config --get` reads the system and global files as well,
+and a `-c worktrees.place=…` on the command line would move the place for one command,
+so a read that means the repository's own answer would have to say `--local`.
 
 What it changes for good:
 one key,
@@ -636,6 +769,10 @@ no new file format,
 and a value a person can read and set with the tools they already use.
 Every worktree of this checkout sees it,
 so the answer cannot differ between two worktrees of one repository.
+That is also its cost,
+as the next paragraph says:
+the Git file is the one thing every worktree shares,
+so a worktree that should read a different place cannot.
 
 A repository that names nothing:
 same three answers as the settings-file candidate.
@@ -650,13 +787,29 @@ the key is not part of the repository,
 so a fresh clone has no place and the rule binds nobody there,
 and another machine's clone must be told again.
 It also gives the wrapper a second configuration channel beside its one data file,
-which contradicts the package's own statement at `config/config_file.rs:4`:
-"Configuration is one data file at one fixed place;".
+and the accepted record forbids exactly that,
+`doc/decision/cli-git-policies-platform.md`,
+heading "Policy identifiers and configuration":
+"it holds one configuration with no inheritance,
+so a repository that needs a shared setting writes it into that file".
+A key the wrapper names itself would also be its first,
+where it reads Git's own keys by name today (`checkout.workers` above).
+The package's own sentence about one data file at one fixed place is about something else,
+`config/config_file.rs`,
+and it is about retiring executable configuration,
+so this candidate is not a contradiction of it.
 
 Example:
 `git config worktrees.place .claude/worktrees` in this repository,
 then `git worktree add /var/lib/topic` refuses on this machine,
 and on no other clone of the repository until it is set there too.
+
+Why it is not offered:
+the accepted record above decides that a shared setting is written into the one settings file,
+and it is the only record in the repository that says where a shared setting goes.
+The owner may veto that reading of it,
+and then this candidate is back on the table,
+with the cost of a second configuration channel.
 
 ### A file under the repository's `.git`
 
@@ -690,6 +843,12 @@ not in a clone.
 Example:
 the same `git worktree add /var/lib/topic` refusal in this repository,
 and the same silence in a fresh clone.
+
+Why it is not offered:
+it is not the repository's one settings file,
+and the accepted record sends a shared setting there.
+It is also a file people would have to write by hand,
+into a folder the wrapper keeps for its own records.
 
 ### A place built from the source root
 
@@ -728,12 +887,25 @@ Example:
 `git worktree add /var/lib/topic` refuses in every repository,
 and there is no setting to change its mind.
 
+Why it is not offered:
+the issue's first question says the place has to come from a per-repository setting rather than be built in.
+That premise is the issue's own,
+and no record ratifies it,
+so an owner who vetoes it has this candidate back.
+
 ### A per-worktree Git configuration key
 
 How it works:
 the same Git configuration key,
 but in the per-worktree configuration that `extensions.worktreeConfig` enables,
 read with `git config --worktree`.
+That prerequisite is not optional:
+`man git-config` on the installed Git 2.56.1 says of `--worktree` that it is like `--local`,
+except that `$GIT_DIR/config.worktree` is read from or written to when `extensions.worktreeConfig` is enabled,
+and that it is the same as `--local` otherwise.
+So without `git config extensions.worktreeConfig true`,
+the command writes the file every worktree shares,
+and the example below cannot happen.
 
 What it changes for good:
 each worktree can name its own place,
@@ -751,10 +923,20 @@ the place is no longer a property of the repository,
 so two worktrees of one repository can disagree,
 and an add run from the main checkout can put a worktree where a linked worktree would refuse one.
 That is the opposite of what the rule says.
+It is also the record's second configuration channel,
+which the accepted record forbids.
 
 Example:
-`git config --worktree worktrees.place .claude/worktrees` in one worktree
+`git config --worktree worktrees.place .claude/worktrees` in one worktree,
+after the extension is turned on,
 refuses there and not in the checkout beside it.
+
+Why it is not offered:
+rule `WTU` is about every worktree of one repository,
+and this candidate lets two worktrees of it disagree about where worktrees go.
+It also departs from the accepted record's one configuration,
+and it needs a prerequisite the page's first draft left out,
+as the sentences above say.
 
 ### An environment variable or a command-line switch
 
@@ -786,11 +968,17 @@ It is not a per-repository setting at all.
 Example:
 `MONOCHROMATIC_WORKTREE_PLACE=.claude/worktrees git worktree add /var/lib/topic` refuses in that shell and nowhere else.
 
+Why it is not offered:
+the issue's first question says the place comes from a per-repository setting,
+and this is a per-process one.
+Two people in one repository get different answers,
+and a script that does not export it gets no refusal.
+
 ### A rule in `AGENTS.md` alone
 
 How it works:
 no wrapper change.
-The rule that already exists (`AGENTS.md:794`) is the whole mechanism,
+The rule that already exists is the whole mechanism (rule `WTU` in `AGENTS.md`),
 and people and agents who read it keep their worktrees under the place.
 
 What it changes for good:
@@ -817,83 +1005,401 @@ Example:
 `git worktree add /var/lib/topic` succeeds,
 and the person who ran it either read the rule or did not.
 
-## Which adds a refusal can cover
+Why it is not offered:
+the issue asks the wrapper to refuse,
+and this candidate refuses nothing.
+Rule `WTU` binds people and agents by being read,
+and no program parses it as a setting.
 
-The issue's second question.
-Three candidates,
-and one limit none of them removes.
+## The refusal as a policy or a section of its own
 
-### Every add the wrapper reads, before the copy is chosen
+The second read of this page found that the first draft never considered the shape the package already
+ships its optional rules in.
+This section considers it,
+puts it beside the section of the settings file the draft proposes,
+and says what each delivers.
+
+### What the package already settles for a rule like this
+
+The accepted record is `doc/decision/cli-git-policies-platform.md`.
+The sentences of it that decide this page:
+
+- heading "Policy identifiers and configuration":
+  "Every registered policy uses its declared default when omitted from `policies`."
+- the same heading:
+  "it holds one configuration with no inheritance,
+  so a repository that needs a shared setting writes it into that file".
+- heading "Escape hatches":
+  "A per-invocation policy escape hatch is `--no-enforce-<policy-id>` in flag position."
+  and "Persistent disable uses config severity `off`."
+- heading "Goals":
+  "Fail closed when an enabled policy cannot complete."
+- heading "Non-goals":
+  "Making PATH shadowing impossible to bypass".
+- heading "Why a PATH wrapper":
+  "Local enforcement remains best-effort fast feedback;
+  CI remains authoritative."
+
+The package restates the optional half.
+`package/git-policy/cli/SPEC.md`,
+the paragraph beginning "The optional policies":
+those "run only where `monochromatic-git-policy-cli.config.jsonc` lists them",
+and "A no-config invocation therefore runs the built-ins only."
+`package/git-policy/cli/README.md`,
+heading "Policies":
+"Listing one with a severity is the only way to turn it on,
+ and a configuration that does not name a policy behaves exactly as it did before the policy shipped."
+Two fields of a registry row carry that,
+`default_severity` and `off_unless_listed`
+(`policy/policy_registry.rs`),
+and `mono/catalog-specifiers` is the precedent:
+a repository-specific rule that ships off,
+and is turned on by a listing.
+So the wrapper already has a shape for a rule that refuses a command in one repository,
+with a severity,
+a documented escape,
+and findings every other refusal already uses.
+
+### Can a policy read an add's destination?
+
+Yes,
+and the pieces are in the wrapper today.
+
+- The pass runs for every command that reads the settings,
+  at `Trigger::PreForward`,
+  and it runs before the forward decision:
+  `run_wrapped_command` in `invocation/entry.rs` returns the pass,
+  and `forward_action` is asked after it.
+- The settings it uses were loaded from the worktree the command runs in,
+  in `prepare_guarded_command` (`invocation/wrapped_command.rs`),
+  which is the file the runs in the evidence folder measure.
+- A check is handed the facts,
+  the command's words,
+  and the directory the command started in:
+  `ShippedChecks` (`policy/policy_checks.rs`) holds `arguments`,
+  `start_directory` and `facts`,
+  and the comment on `start_directory` names its reader,
+  "a `worktree add` or `remove` reads its destination from there".
+- The destination readers exist in `worktree/`:
+  `parse_copy_destination` reads every form of Git's documented options,
+  and `parse_add_plan` reads the ladder's.
+- What is missing is the composition:
+  `plan_copy_destination` and `plan_worktree_add` (`invocation/entry_forward_action_planning.rs`) are private,
+  and they take a `ResolvedCommand`,
+  whose resolver is private in `invocation/` too.
+
+So the cost of the policy shape is a small refactor:
+expose the composition so a check can call it,
+with the subcommand's position from `global_layout`,
+and the directory from the same `-C` chain the add path reads,
+beside a descriptor row,
+an option schema,
+a check function,
+and its tests.
+
+The measured half of this is that the pass decides under `--no-worktree-copy`:
+the control is stripped before the pass,
+and a shipped policy refused `git switch -c topic`,
+and refused `git switch --no-worktree-copy -c topic` with one finding
+(the evidence folder beside this page,
+run 1c).
+So a policy sees the destination in `checks.arguments` in a form the draft's first seat never reached.
+
+What a policy cannot read is the same list the copy's reading cannot answer:
+a global option a later Git adds that the table does not know,
+a destination that is a symbolic link,
+and a `..` in a part that does not exist yet.
+The record's "Fail closed when an enabled policy cannot complete" decides what such a refusal does:
+it refuses and says it could not read the destination,
+which is the example under "An add whose destination the wrapper cannot read".
+
+### Shape A: an entry under `policies`
 
 How it works:
-one check in `forward_action` (`invocation/entry_forward_action_planning.rs`),
-after `creates` and before the copy is decided,
-refusing when the copy's destination is outside the place.
-It covers the plain add,
+the refusal is a shipped policy,
+listed with a severity and one option that names the place:
+
+```jsonc
+// monochromatic-git-policy-cli.config.jsonc
+{
+  "policies": {
+    // Every worktree of this repository lives under this folder, relative to the top level.
+    "worktree-place": ["error", { "place": ".claude/worktrees" }]
+  }
+}
+```
+
+The registry row that ships it has `off_unless_listed: true`,
+`accepts_options: true`,
+and `default_severity` of `error`.
+It runs in the policy stage,
+where a check reads the command's words and the directory it started in,
+and refuses a destination outside the place with a finding.
+
+What it changes for good:
+the place and the rule are one entry in the repository's one settings file,
+so a clone carries both,
+and a repository that names no place behaves as it did before the rule shipped.
+The wrapper's own machinery comes with it,
+a severity that can be `off` or `warn` or `error`,
+a per-invocation escape,
+and the JSONL finding that every other wrapper refusal prints.
+
+What it gives up:
+the policy id enters a closed schema,
+so an older wrapper meeting a repository that lists it refuses every command that reads the settings,
+and the run in the evidence folder measured exactly that,
+with `Unknown policy ID: worktree-place` and exit 2,
+run 4.
+A repository can also set the severity to `warn`,
+and then a worktree outside the place is made with a finding beside it,
+which is the wrapper's own way of letting a rule start soft.
+And the place is a policy option rather than a setting of its own,
+so nothing but the policy reads it.
+
+Example:
+in this repository,
+listing `worktree-place` at `error` with a place makes `git worktree add /var/lib/topic` exit 1 with the finding under "The refusal's words",
+and `git worktree add --no-enforce-worktree-place /var/lib/topic` makes it through.
+
+### Shape B: a `worktrees` section of the same file
+
+How it works:
+the place is a top-level section of the same settings file,
+`{"worktrees": {"place": ".claude/worktrees"}}`,
+read by the refusal itself.
+The refusal is the wrapper's own check,
+seated where the destination is read ("Where each shape's check stands").
+The draft's candidate "A key in the configuration file" is this shape,
+with its schema cost and its example.
+
+What it changes for good:
+the place is a setting of the repository and not a rule about a command,
+so a tool other than the refusal can read where worktrees go,
+and no policy id stands between a person and the setting.
+The file stays data,
+and a wrong value is a configuration failure that names the key.
+
+What it gives up:
+the key enters the same closed schema,
+so an older wrapper refuses every command that reads the settings in a repository that writes it,
+which the runs measured with the same exit 2,
+for `Unknown configuration key: worktrees` (run 2).
+There is no severity to start soft with,
+and no `--no-enforce-<policy-id>` escape,
+so a person who needs one add outside the place needs a new wrapper switch or `/usr/bin/git`.
+The seat needs a code change of its own,
+which the next section states.
+
+Example:
+the same `git worktree add /var/lib/topic` refusal,
+and a repository with no settings file keeps today's behaviour.
+
+### Where the two shapes differ
+
+#### How strict each can be
+
+Shape A carries a severity,
+so a repository can list the rule at `warn` and see the findings before it blocks anything,
+and the wrapper's own notice says a `warn` was set on a rule that is unsafe to soften.
+Shape B carries no severity,
+so it is on or off,
+and a repository that wants to see the finding without blocking has to be given a new switch for it.
+
+#### How a person skips it once, and stops it for good
+
+Shape A gives `--no-enforce-worktree-place`,
+which the accepted record already names as the escape of every policy,
+and `"off"` as the persistent stop.
+Shape B gives neither,
+so its reach for a new wrapper control is a design of its own,
+and the draft's own ranking put that cost inside its third question.
+
+#### What the refusal prints
+
+Shape A prints one JSONL finding with `policyId`,
+`severity`,
+`code`,
+`message`,
+`fix` and a `hint`,
+and exits 1,
+which is the shape the installed wrapper already prints for `branch-worktree-only`
+(the evidence folder beside this page,
+run 1c).
+Shape B prints the wrapper's own prose notice with status 1,
+which is the shape the ZFS route's refusals use today,
+and which nothing parses as a policy.
+
+#### Which adds each covers
+
+The next section answers that for both,
+because it turns on where the check stands rather than on which shape it is.
+
+## What this revision adopts from the records
+
+Each point below is a settled decision that determines one answer,
+so this revision adopts it and records it,
+and none of them is offered back as a question
+(`AGENTS.md` rule `QGR`).
+Every one is open to your veto.
+
+- The place is written in the repository's one settings file.
+  Record:
+  `doc/decision/cli-git-policies-platform.md`,
+  heading "Policy identifiers and configuration",
+  "it holds one configuration with no inheritance,
+  so a repository that needs a shared setting writes it into that file".
+  Adopted:
+  a candidate that keeps the place in Git's own configuration,
+  in a file under `.git`,
+  or in a per-worktree file is not offered,
+  and the survey keeps each one's cost so a veto can bring it back.
+- A repository that names no place refuses none.
+  Two grounds.
+  The deciding premise is the issue's own:
+  no record ratifies it,
+  and the triage record for the issue says of that first question "a decision no record makes".
+  Given that premise,
+  a repository that names no place has no place to hold an add to,
+  and the two other answers either build the place in or refuse every repository's work.
+  If the place is a policy option,
+  the records say the same thing:
+  `SPEC.md`'s "The optional policies ... run only where `monochromatic-git-policy-cli.config.jsonc` lists them,
+  A no-config invocation therefore runs the built-ins only",
+  and the accepted record's "Every registered policy uses its declared default when omitted from `policies`".
+  Adopted and open to your veto.
+- The refusal covers every add the wrapper can read a destination for.
+  Record:
+  rule `WTU`,
+  "Every worktree of this repository,
+  Git's own or a Btrfs or ZFS clone".
+  Adopted:
+  the refusal aims at every form,
+  not only the forms the ladder plans,
+  and each form no reading reaches is stated as a limit rather than offered as a weaker option.
+  The issue lists the coverage among its open questions,
+  so this veto is a real one.
+- A skip is a policy escape and a persistent stop is a severity.
+  Record:
+  heading "Escape hatches",
+  the two sentences quoted above.
+  Adopted for shape A,
+  and shape B is described with what it gives up instead.
+- The places no reading reaches are the platform's own non-goals.
+  Record:
+  heading "Non-goals",
+  "Making PATH shadowing impossible to bypass";
+  heading "Why a PATH wrapper",
+  "Local enforcement remains best-effort fast feedback;
+  CI remains authoritative."
+  Adopted:
+  the page does not ask whether `/usr/bin/git`,
+  a Git library,
+  or a `!` alias the wrapper cannot follow should be refused,
+  and it says they cannot be.
+- A refusal that cannot read its input fails closed.
+  Record:
+  heading "Goals",
+  "Fail closed when an enabled policy cannot complete."
+  Adopted for both shapes:
+  a destination the reading does not answer is refused with the reason,
+  never let through.
+- The owner declares when the route has landed.
+  Rule `SGO` of `AGENTS.md`:
+  only the owner declares work complete.
+  Adopted:
+  the page states the gate on the refusal and does not declare it met.
+
+## Where each shape's check stands and the adds nothing reaches
+
+The issue's second question asks which add forms a refusal covers.
+The revision adopts the answer from rule `WTU`,
+as "What this revision adopts from the records" says,
+so what is left is where the check stands,
+and the sets that no standing reaches.
+The draft's three seats are answered here one by one.
+
+### The seat of shape A
+
+The policy stage,
+which `invocation/entry.rs` reaches before `forward_action`,
+and which the wrapper's own controls cannot bypass.
+It covers every add Git starts through the wrapper whose settings file names a place:
+a plain add,
 every form the ladder serves,
 every form the copy's reading answers,
-an add from a linked worktree or a bare repository,
-and the ZFS clone route,
-because the route is asked after it.
-
-What it changes for good:
-one refusal for every form,
-in one place,
-with the same words,
-and `--no-worktree-copy` no longer skips it,
-because the copy is not what runs the check.
-The named bypass would then have to be a new switch,
-as the other guards have one
-(`--no-enforce-<policy id>`,
-`package/git-policy/cli/README.md:4071`).
+and an add run from a linked worktree.
+It also covers an add carrying `--no-worktree-copy`,
+which the draft's first seat did not,
+and that is measured in the evidence folder beside this page.
 
 What it gives up:
-`--no-worktree-copy` loses a meaning it has today (a way to have Git make the worktree alone),
-and a person who wants an add outside the place must use `/usr/bin/git` or the new bypass.
+an add whose destination neither reading answers is refused with the reason,
+as the fail-closed goal of the record requires,
+and a repository that lists the policy at `warn` gets findings and a worktree.
 
-### Every add the wrapper reads, where the copy runs
+### The seat of shape B
 
-How it works:
-the same check,
-seated in `run_served` (`worktree_copying/worktree_copy_forward.rs:314`),
-where `facts.destination` is already in hand.
-
-What it changes for good:
-no existing switch changes meaning,
-and `--no-worktree-copy` is the escape hatch the wrapper already documents
-(`package/git-policy/cli/README.md:4081`).
-
-What it gives up:
-the documented opt-out silently skips the repository's rule,
-so an agent that habitually passes `--no-worktree-copy` is never refused,
-and the rule's enforcement depends on a flag meant for something else.
-
-### Only the forms the ladder plans
-
-How it works:
-the check runs only when `add_plan.is_some()`,
-which is the narrowest set and the one the clone route already requires
-(`worktree_copying/worktree_copy_forward.rs:327`).
-
-What it changes for good:
-the smallest change,
-and no new reading of any command line.
+`forward_action` (`invocation/entry_forward_action_planning.rs`),
+after `creates` and before the copy is decided,
+with one code change the draft did not state:
+the early return,
+`if !writes_index && copy_bypassed && !slot_command_the_global_hides`,
+stands above `creates`,
+so a `--no-worktree-copy` add is forwarded before the destination is read.
+Measured:
+the same add with and without the control printed the ladder's lines,
+the reservation and the copy's lines in the first case,
+and nothing but Git's own lines in the second
+(the evidence folder beside this page,
+run 1).
+So this seat refuses every form only if that return moves below the destination read,
+and moving it is part of what this shape costs.
 
 What it gives up:
-a form the ladder does not read (`-f`,
+that change to the add path,
+which every forwarded command takes,
+and no escape hatch but the one shape B would have to invent.
+
+### The seat the draft called "where the copy runs"
+
+It is not offered.
+`run_served` is reached only when the copy runs,
+and the wrapper forwards a `--no-worktree-copy` add before it.
+The run in the evidence folder shows that add forwarded with no line from the copy.
+`copy_applies_with` (`worktree_copying/worktree_copy_forward.rs`) also answers false for
+`WorktreeIdentity::OutsideWorktree`,
+so an add started inside a Git directory never reaches that seat either.
+A seat that misses the very example the draft's first option rests on cannot be offered beside it.
+
+### The forms only the ladder plans
+
+Not offered as a seat of its own.
+It refuses only the forms the fast routes serve,
+and it leaves `-f`,
 `-B`,
 `--orphan`,
-a destination whose parent does not exist) is not refused,
-so the place binds only the forms the fast routes serve,
-and a person learns the rule by accident.
+and a destination whose parent does not exist outside the rule,
+which is the opposite of rule `WTU`'s "Every worktree of this repository".
+A reader who vetoes that reading of the rule has this option back,
+and its cost is that a person meets the rule's enforcement only on some forms.
 
-### The adds no reading reaches
+### The adds nothing reaches
 
-An add behind a `!` shell alias,
-an add a tool makes with `/usr/bin/git` or a Git library,
-and an add whose destination the copy's reading does not answer cannot be refused by any of the three.
-The only thing the wrapper can do about them is report them afterwards,
-which is "What `doctor` reports".
+- An add behind a `!` shell alias the wrapper cannot follow.
+- An add a tool makes with `/usr/bin/git` or with a Git library.
+- An add from a bare repository,
+  or from inside a Git directory,
+  because the settings file is not read there,
+  which the runs in the evidence folder measured for a bare repository (run 3).
+- An add whose destination the copy's reading does not answer,
+  which is refused with the reason rather than let through,
+  and which is not a place refusal at all.
+
+The first two are the platform's own non-goals,
+so this page does not pretend a refusal can reach them.
+`doctor` is the only place that can report them afterwards,
+and that is "What `doctor` reports".
 
 ## The refusal's words
 
@@ -935,11 +1441,35 @@ which is the status the ZFS route already answers with
 `pub const REFUSED_EXIT_CODE: i32 = 1;`,
 whose own doc says "a condition stood in the way and nothing was changed").
 
-Every example in this section is a proposal,
-written for the ranked-first candidate:
-a place in the settings file,
-"refuse none" for a repository that names nothing,
-and the check seated before the copy is chosen.
+### The same words in each shape's format
+
+Shape A prints the words as the `message` of one finding,
+with the wrapper's own fields beside it,
+and exits 1:
+
+```text
+{"schemaVersion":1,"sequence":0,"type":"finding","trigger":"pre-forward","policyId":"worktree-place","severity":"error","code":"worktree-place/outside-the-place","message":"monochromatic-git-policy-cli: refused `git worktree add /var/lib/topic -b topic`: this repository keeps its worktrees under \"/home/user/Monochromatic/.claude/worktrees\" (monochromatic-git-policy-cli.config.jsonc, option worktree-place), and \"/var/lib/topic\" is not under it. Nothing was created, no branch was made, and Git did not run. Ways forward: add the worktree under the place, as in `git worktree add .claude/worktrees/topic -b topic`; change the place for this repository in monochromatic-git-policy-cli.config.jsonc; pass --no-enforce-worktree-place for this one command; or run `/usr/bin/git worktree add /var/lib/topic -b topic`, which does not go through this wrapper.","fix":"none","hint":"Add the worktree under the place the message names, change the place, pass --no-enforce-worktree-place, or run /usr/bin/git for this one add."}
+```
+
+That is the envelope the installed wrapper already prints for a policy finding,
+with this policy's own values,
+which the evidence folder beside this page captures for `branch-worktree-only` (run 1c).
+
+Shape B prints the same words as one line on standard error,
+with status 1,
+and no field carries the reasons for a program.
+The rest of this section gives the words,
+so a reader can see them once in either envelope.
+
+Every example below is a proposal.
+The words name the settings file and its key,
+and under shape A the same words name the policy's option instead,
+as the finding above does.
+Each is written for the two shapes this page still offers,
+with "refuse none" for a repository that names nothing,
+which this page adopts.
+Where the two shapes differ in a way the words show,
+the example says so.
 
 ### An add the ladder serves
 
@@ -991,8 +1521,10 @@ and a global option a later Git adds that the copy's table does not know,
 and each needs the same honesty:
 say what could not be read and why.
 
-This is the only example whose refusal would be new behaviour for a form that works today,
-and it is the candidate "Only the forms the ladder plans" that avoids it.
+This is the only example whose refusal would be new behaviour for a form that works today.
+A check limited to the forms the ladder plans would avoid it,
+at the cost of leaving every other form unreported,
+and this page does not offer that check.
 
 ### A worktree another tool made
 
@@ -1001,44 +1533,62 @@ a Git library,
 or a `!` shell alias the wrapper did not read.
 The words that reach a person are `doctor`'s,
 and the issue says what they must not do:
+nothing is moved and nothing is refused after the fact.
+The line below is this page's proposal for a report `doctor` does not print today,
+as the first round's measurements record in their section 1,
+and "What `doctor` reports" asks whether it should:
 
 ```text
 monochromatic-git-policy-cli: doctor: the worktree "/var/lib/topic" is registered by this repository and is not under its place, "/home/user/Monochromatic/.claude/worktrees" (monochromatic-git-policy-cli.config.jsonc, key worktrees.place). A command this wrapper did not see made it: a tool that runs Git itself, `/usr/bin/git`, or an alias the wrapper could not read. Nothing was moved and nothing was refused. Ways forward: move it with `git worktree move /var/lib/topic .claude/worktrees/topic`; or remove it with `git worktree remove /var/lib/topic`; a worktree added later outside the place is refused.
 ```
 
-### What changes under another answer
+### What changes under the other shape
 
-- With "refuse every add" for a repository that names nothing,
+Each sentence here is a difference a reader can check in the section that compares the two shapes.
+
+- Under shape A,
+  every example gains the escape and the finding's envelope,
+  and the way forward that names `/usr/bin/git` is joined by `--no-enforce-worktree-place`.
+- Under shape B,
+  the examples lose that escape,
+  and the only way forward outside the place is `/usr/bin/git` or a switch shape B would have to invent.
+- Under a repository that names no place and refuses every add,
   the first example gains a clause naming the file and key to write,
   and every add in a repository without the file fails,
-  including the ones this page measured as succeeding today.
-- With a Git configuration key instead of the settings file,
-  every example names `git config worktrees.place .claude/worktrees` rather than the file and the key.
-- With the built-in place,
+  including the ones the runs in the evidence folder measured as succeeding today.
+  This page does not offer that answer.
+- Under the built-in place,
   the examples say the place is the wrapper's own and that there is no setting to change it,
   so the second way forward disappears.
-- With the check seated where the copy runs,
-  the examples name `--no-worktree-copy` as the bypass,
-  and the third way forward becomes that flag rather than `/usr/bin/git`.
+  This page does not offer that answer either.
 
 ## What `doctor` reports
 
 The issue's fourth question says what must not happen:
 nothing is moved and nothing is refused after the fact.
-The report itself has three candidates.
+It also asks for a report.
+`doctor` prints none today,
+which the first round's measurements record:
+a fixture with no worktree printed no line about one,
+and the absence is read from `health/doctor_filesystem.rs` and `health/doctor.rs`.
+So this is a decision no record makes,
+and it is asked below with two candidates and one arm that offers nothing.
+A fourth,
+a finding that changes the exit status,
+is not offered,
+and the section that used to offer it now says why.
 
 ### A line in the filesystem section
 
 How it works:
 `health/doctor_filesystem.rs` already renders the section that names the place
-(`:316` to `:330`,
-`zfs_lines`),
-and its own words at `:18` to `:20` say what it does:
+(`zfs_lines`),
+and its own words say what it does:
 "the section goes to standard error after the hook report and never changes the exit status."
 One more line,
 printed when a registered worktree lies outside the place,
 would name each such worktree and the command that moves it.
-The list of registered worktrees is already read by `worktree/worktree_audit.rs:354` (`worktree_paths`,
+The list of registered worktrees is already read by `worktree/worktree_audit.rs` (`worktree_paths`,
 private today) with `git worktree list --porcelain -z`.
 
 What it changes for good:
@@ -1060,32 +1610,32 @@ only when the place is named and at least one registered worktree lies outside i
 
 What it changes for good:
 the report has its own words,
-its own tests and its own place in the output,
+its own tests,
+and its own place in the output,
 and the filesystem section keeps its contract.
 
 What it gives up:
 one more section in a report that is already long,
-and one more thing to keep in step with the place's setting.
+and one more thing to keep in step with the place's setting,
+which `doctor` would have to read from the same file the refusal reads.
 
-### A finding that changes the exit status
+### Why a finding that changes the exit status is not offered
 
-How it works:
 `doctor` already exits non-zero when it finds traditional hooks (`HOOKS_FOUND_EXIT_CODE`,
 `health/doctor.rs`),
-so a worktree outside the place could be a finding of the same kind.
-
-What it changes for good:
-a script can tell that a repository has a worktree outside its place.
-
-What it gives up:
-it refuses a repository after the fact,
-which the issue rules out,
-and it turns every repository with one old worktree into a failing one for every script that runs `doctor`.
+so a worktree outside the place could be made a finding of the same kind,
+and a script could tell that a repository has one.
+It is not offered because the issue rules a refusal after the fact out,
+and a non-zero exit is that refusal in everything but name:
+every script that runs `doctor` would treat an old worktree as a failure.
+The first draft ranked it last for this reason and still offered it;
+this revision does not.
 
 ### Nothing
 
 How it works:
-the place is refused for new adds and existing worktrees are left to the person.
+the place is refused for new adds,
+and existing worktrees are left to the person.
 
 What it changes for good:
 nothing at all.
@@ -1097,73 +1647,59 @@ and a person who never reads the issue never learns which worktrees stand outsid
 ## The ranking
 
 The order is by what each candidate delivers of the rule for a person or an agent adding a worktree here,
-not by the work each one takes.
+as `AGENTS.md` rule `RBE` asks.
+The work each one takes is a cost,
+stated beside it,
+and never a reason to rank it lower.
 
-### The place candidates
-
-Ranking:
-A > B > C > D > E > G > F,
-where A is the settings-file key,
-B the Git configuration key,
-C the file under `.git`,
-D the built-in place,
-E the per-worktree Git configuration key,
-G the environment variable or switch,
-and F the `AGENTS.md` rule alone.
-
-- A > B:
-  both are per repository and both are read on the add path,
-  but A is versioned with the repository,
-  so a fresh clone,
-  another machine and a worktree made by another tool all read the same place,
-  while B lives in `.git/config`,
-  which a clone does not carry and a second machine must be told again.
-- B > C:
-  both are unversioned,
-  but B is a setting a person can read,
-  set and inspect with the tools they already use,
-  while C is a file in the wrapper's own record folder that nothing documents and nothing creates.
-- C > D:
-  both refuse an add outside the place,
-  but C refuses only in a repository that named the place,
-  while D refuses in every repository the wrapper serves,
-  which is the one thing the issue's first question forbids.
-- D > E:
-  both refuse without a committed setting,
-  but D refuses once for the whole repository,
-  while E needs the key in each worktree's configuration and lets two worktrees of one repository disagree.
-- E > G:
-  both are weaker than a repository setting,
-  but E is at least attached to the repository's worktrees and survives a new shell,
-  while G is per process and two people in one repository get different answers.
-- G > F:
-  G can refuse an add when the variable is set,
-  while F refuses nothing at the moment of the add
-  and asks people to obey a rule they must first read.
-
-### The add-form candidates
+### The place's shape
 
 Ranking:
-every add the wrapper reads,
-before the copy is chosen > the same check where the copy runs > only the forms the ladder plans.
+the entry under `policies` > the `worktrees` section.
 
-- Before the copy > where the copy runs:
-  both check the same destination,
-  but the first cannot be skipped by `--no-worktree-copy`,
-  so an agent that passes that flag out of habit is still refused,
-  while the second makes a flag meant for the ignored-state copy the repository's way around its own rule.
-- Where the copy runs > only the ladder's forms:
-  both are small changes,
-  but the second leaves every form the ladder does not read outside the rule,
-  and those are exactly the forms a person meets when the fast routes decline.
+Both put the place in the repository's one settings file,
+versioned with it,
+and read where the add runs,
+and both cost an older wrapper the same exit 2 that the evidence folder measures.
+The first delivers more of what the rule needs.
+A repository lists it in one clause,
+and with that listing it gets a severity that can start at `warn`,
+the escape the accepted record already documents,
+the JSONL finding and its hint that every other refusal prints,
+and the policy stage's seat,
+which reaches a `--no-worktree-copy` add that the second shape's seat does not reach until its early return moves.
+The second delivers the one thing the first does not:
+the place is a setting of the repository and not an option of a rule,
+so another tool can read it,
+and no policy id stands between a person and the place.
+
+What the first costs,
+and the ranking does not count:
+the destination reader has to be reachable from a check,
+which the section that compares the shapes spells out,
+and a repository can soften a rule the project means to enforce to `warn`.
+
+### The seats
+
+The draft ranked three seats for the check.
+There is no ranking left to give:
+one seat belongs to each shape (the section "Where each shape's check stands and the adds nothing reaches"),
+and the third,
+where the copy runs,
+is not offered,
+because the run in the evidence folder showed a `--no-worktree-copy` add forwarded before that seat.
+The forms only the ladder plans are a coverage answer rather than a seat,
+and rule `WTU`'s "Every worktree of this repository" leaves it out,
+as the same section says.
 
 ### The `doctor` candidates
 
 Ranking:
-a line in the filesystem section > a section of its own > nothing > a finding that changes the exit status.
+a line in the filesystem section > a section of its own > nothing.
 
 - A line in the section > a section of its own:
-  both report every worktree outside the place and neither changes the exit status,
+  both report every worktree outside the place,
+  and neither changes the exit status,
   but the first puts the report where a person already reads what the checkout's filesystem does with worktrees,
   while the second adds a section for one fact.
 - A section of its own > nothing:
@@ -1171,212 +1707,171 @@ a line in the filesystem section > a section of its own > nothing > a finding th
   but the first tells a person which worktrees stand outside the place,
   which is what the issue asks for,
   while the second tells nobody.
-- Nothing > a finding that changes the exit status:
-  both leave the worktrees where they are,
-  but a non-zero exit makes every script that runs `doctor` treat an old worktree as a failure,
-  which is a refusal after the fact in everything but name.
+
 
 ## The questions for the owner
 
-Three questions settle the four the issue leaves open.
-Each is answerable without reading this page,
+Two questions are left.
+The other points the issue leaves open are adopted from the records and stated above,
+or derived from a rule and stated where they are used.
+Each question is answerable without reading this page,
 and each option says how it works,
 what it changes for good,
 what it gives up,
 and one example.
 The examples use an add at `/var/lib/topic` through the wrapper,
-and a worktree an editor's plugin makes by running `/usr/bin/git worktree add`.
+and a registered worktree at that path that the wrapper did not see made.
 
-### Where the place comes from
+### Which shape the place and the refusal take
 
 Question:
-where should the wrapper learn the folder a repository keeps its worktrees under?
+the place is written in the repository's `monochromatic-git-policy-cli.config.jsonc` either way,
+because that file is where the wrapper reads a repository's shared settings.
+Which shape should the place and the refusal take there?
+The policy entry is recommended,
+because it brings the wrapper's own severity,
+escape and finding format,
+and because its check stands where the wrapper's own `--no-worktree-copy` cannot bypass it.
+The `worktrees` section delivers the place as a setting that any tool reading the file can see,
+and needs new code for everything else.
 
 - Option 1 (ranked first):
-  a key in the repository's `monochromatic-git-policy-cli.config.jsonc`.
+  a shipped policy,
+  listed in `policies` with a severity and one option that names the place.
   How:
-  a `worktrees.place` value such as `.claude/worktrees`,
-  read at the repository top level,
-  versioned with the repository.
+  the settings file holds `"worktree-place": ["error", {"place": ".claude/worktrees"}]`,
+  the policy ships off,
+  so listing it is what turns it on,
+  and its check reads each add's destination in the wrapper's policy stage,
+  before the forward decision and before anything about the copy.
   Changes for good:
-  a clone and another machine read the same place,
-  and a wrong value is a configuration failure that names the key before anything runs.
+  the place and the rule are one entry in the one file a repository already writes,
+  a repository that lists nothing behaves as it did before the rule shipped,
+  the severity can start at `warn`,
+  `--no-enforce-worktree-place` skips the refusal for one command,
+  `"off"` stops it for good,
+  and the refusal is the JSONL finding with a `hint` that every other wrapper refusal prints.
   Gives up:
-  an older wrapper pointed at a repository that writes the key refuses every command there.
+  a policy id enters the closed schema,
+  so an older wrapper in a repository that lists it exits 2 on every command that reads the settings
+  (measured for both shapes);
+  a repository can set the severity to `warn`,
+  and then a worktree outside the place is made with a finding beside it;
+  nothing but the policy reads the place;
+  and the function that reads a destination has to be made reachable from a check.
   Example:
-  if this repository writes `"place": ".claude/worktrees"`,
-  `git worktree add /var/lib/topic` is refused,
-  while a repository with no such file keeps today's behaviour.
+  in this repository,
+  `git worktree add /var/lib/topic` exits 1 with one JSONL finding that names the destination and the place,
+  `git worktree add --no-enforce-worktree-place /var/lib/topic` proceeds,
+  and a repository whose settings file lists nothing is untouched.
 - Option 2:
-  a Git configuration key in the repository's own `.git/config`.
+  a `worktrees` section of the same file,
+  read by the wrapper's own check in the add path.
   How:
-  `git config worktrees.place .claude/worktrees`,
-  read before the add runs.
+  the settings file holds `{"worktrees": {"place": ".claude/worktrees"}}`,
+  the check runs in `forward_action` after the command is known to create a worktree,
+  and the early return above that point moves below the destination read,
+  which is the code change this shape costs.
   Changes for good:
-  no new file format,
-  and every worktree of the checkout shares it.
+  the place is a setting of the repository rather than an option of a rule,
+  so a tool that reads the settings file can see where worktrees go,
+  and no policy id stands between a person and the place;
+  a wrong value is a configuration failure that names the key.
   Gives up:
-  a fresh clone has no place,
-  so the rule binds nobody there until someone sets it again.
+  no severity,
+  so the rule is on or off;
+  no `--no-enforce-*` escape,
+  so one add outside the place needs `/usr/bin/git` or a new switch of its own;
+  a prose refusal that no program parses;
+  the same closed-schema cost as Option 1;
+  and a change to the add path that every forwarded command takes.
   Example:
-  `git worktree add /var/lib/topic` refuses on this machine,
-  and a fresh clone of the same repository lets it through.
-- Option 3:
-  a file in the wrapper's folder inside `.git`.
-  How:
-  `<common-dir>/monochromatic-git-policy-cli/worktrees-place`,
-  read like the wrapper's own records.
-  Changes for good:
-  nothing in the working tree to commit or ignore.
-  Gives up:
-  nothing creates the file,
-  so a person must know its name and write it by hand.
-  Example:
-  the same refusal on this machine,
-  and the same silence in a fresh clone.
-- Option 4:
-  the wrapper builds `.claude/worktrees` in,
-  with no setting.
-  How:
-  a compiled-in place under the main checkout's root,
-  like `.claude/cli-git-trash` today.
-  Changes for good:
-  every repository gets the place,
-  with nothing to configure.
-  Gives up:
-  it refuses work in repositories that never chose this place,
-  which the issue says the place must not do.
-  Example:
-  `git worktree add /var/lib/topic` refuses in every repository,
-  and no setting can change it.
-- Option 5:
-  a per-worktree Git configuration key.
-  How:
-  `git config --worktree worktrees.place .claude/worktrees` in each worktree.
-  Changes for good:
-  two worktrees of one repository can stand in different filesystems on purpose.
-  Gives up:
-  the place stops being a property of the repository,
-  so the checkout and a linked worktree can disagree.
-  Example:
-  one worktree refuses an add at `/var/lib/topic` and the checkout beside it allows one.
+  `git worktree add /var/lib/topic` exits 1 with one prose refusal that names the destination and the place,
+  the only way through for one command is `/usr/bin/git worktree add /var/lib/topic`,
+  and a repository with no settings file is untouched.
 
 Ranking:
-Option 1 > Option 2 > Option 3 > Option 4 > Option 5,
-for the reasons in "The place candidates".
+Option 1 > Option 2,
+because Option 1 delivers a severity,
+a documented escape,
+the finding format every other refusal uses,
+and a check whose stage a `--no-worktree-copy` add cannot bypass,
+while Option 2 delivers only a place that another tool can read,
+and needs new code for the rest.
 
-### What a repository that names nothing does
+### What `doctor` prints about a worktree already outside the place
 
 Question:
-when a repository has no place written anywhere,
-what should the wrapper do with an add outside `.claude/worktrees`?
+when a registered worktree lies outside the repository's place,
+what should `git monochromatic-git-policy-cli doctor` print about it?
+Nothing may be moved or refused after the fact,
+which the issue settles,
+so the choice is where the report goes and what it says.
+A line in the filesystem section is recommended,
+because that section already names the place and never changes the exit status.
 
 - Option 1 (ranked first):
-  refuse none.
-  A repository that names no place keeps every destination,
-  as today,
-  so the wrapper changes nothing for repositories that never asked for a place.
-  Gives up:
-  a repository that never writes the place gets no refusal,
-  which includes a fresh clone of this repository until the key is committed.
-  Example:
-  `git worktree add /var/lib/topic` in a repository with no settings file succeeds,
-  and in this repository it is refused once the place is written.
-- Option 2:
-  refuse every add until a place is named.
-  Changes for good:
-  no repository can add a worktree anywhere without saying where its worktrees go.
-  Gives up:
-  every repository that uses the wrapper and has not written the key fails every add,
-  including repositories that never wanted a place,
-  and the failure arrives on the first add after an upgrade.
-  Example:
-  `git worktree add /var/lib/topic` fails in a repository with no settings file,
-  with a message naming the file and key to write.
-- Option 3:
-  refuse only this repository's own place.
+  a line in the filesystem section.
   How:
-  the wrapper builds `.claude/worktrees` in and refuses only there,
-  so a repository that names nothing still gets the built-in place.
-  Gives up:
-  it is the built-in place of Option 4 of the first question,
-  with the same cost,
-  and the setting exists only to move the place,
-  not to choose whether there is one.
-  Example:
-  `git worktree add /var/lib/topic` is refused in a repository that never configured anything.
-
-Ranking:
-Option 1 > Option 2 > Option 3,
-because Option 1 keeps the wrapper's promise that a repository without the file behaves as before,
-Option 2 makes an upgrade refuse work nobody asked to change,
-and Option 3 is a built-in place under another name.
-
-### Which adds are refused, and what skips the refusal
-
-Question:
-which adds should the refusal cover,
-and what should be able to skip it?
-
-- Option 1 (ranked first):
-  every add the wrapper reads,
-  checked before the copy is chosen,
-  skipped only by a new named switch such as `--no-enforce-worktree-place`.
+  the section that already names the place prints one more line for each registered worktree outside it,
+  with the command that moves it,
+  and the exit status stays 0.
   Changes for good:
-  one refusal for every form,
-  and no existing flag silently skips it.
+  the report appears where a person already reads what the checkout's filesystem does with worktrees,
+  and no script that runs `doctor` starts failing over an old worktree.
   Gives up:
-  `--no-worktree-copy` stops being a way to make a worktree anywhere with Git alone.
+  the section's title and its one-line contract stretch a little,
+  since a place report is about the repository's registrations rather than the checkout's filesystem.
   Example:
-  `git worktree add -f /var/lib/topic` is refused like the plain form,
-  and `git worktree add --no-worktree-copy /var/lib/topic` is refused too,
-  until `--no-enforce-worktree-place` is passed.
+  a repository holding a worktree at `/var/lib/topic` prints one line that names it and the place,
+  names `git worktree move /var/lib/topic .claude/worktrees/topic`,
+  and exits 0.
 - Option 2:
-  every add the wrapper reads,
-  checked where the copy runs,
-  with `--no-worktree-copy` as the skip.
+  a section of its own.
+  How:
+  a second section is printed after the filesystem section,
+  only when the place is named and at least one registered worktree lies outside it.
   Changes for good:
-  no switch changes meaning,
-  and the documented opt-out is the way around the rule.
+  the report has its own words,
+  its own tests,
+  and its own place in the output,
+  and the filesystem section keeps its contract.
   Gives up:
-  an agent that always passes `--no-worktree-copy` is never refused,
-  so the rule depends on a flag meant for the ignored-state copy.
+  one more section in a report that is already long,
+  and one more thing to keep in step with the place's setting.
   Example:
-  `git worktree add /var/lib/topic` is refused,
-  and `git worktree add --no-worktree-copy /var/lib/topic` succeeds.
+  the same worktree asks for the same move in a section of its own,
+  and the filesystem section prints what it prints today.
 - Option 3:
-  only the forms the ladder plans.
+  nothing.
+  How:
+  new adds are refused where they stand outside the place,
+  and a worktree that already stands outside it is left to the person.
   Changes for good:
-  the smallest change,
-  and no new reading of any command line.
+  nothing is added to `doctor`.
   Gives up:
-  a form the ladder does not read,
-  and a destination whose parent does not exist yet,
-  are not refused.
+  the issue asks for the report,
+  and a person who never reads the issue never learns which worktrees stand outside the place.
   Example:
-  `git worktree add -b topic /var/lib/topic` is refused,
-  and `git worktree add -f /var/lib/topic` succeeds.
-
-None of the three covers an add a tool makes with `/usr/bin/git` or a Git library,
-nor one behind a `!` shell alias the wrapper did not read.
-Those are reported by `doctor`,
-never refused,
-and the example is a worktree an editor's plugin makes by running `/usr/bin/git worktree add /var/lib/topic`:
-the add succeeds,
-and the next `doctor` names the worktree and the command that moves it.
+  the worktree at `/var/lib/topic` is named by no command this wrapper prints,
+  and a worktree added later outside the place is still refused.
 
 Ranking:
 Option 1 > Option 2 > Option 3,
-for the reasons in "The add-form candidates".
+because Option 1 and Option 2 both report every worktree outside the place without changing the exit status,
+and Option 1 puts that report where a person already reads what the checkout's filesystem does,
+while Option 3 tells nobody and is kept only so the choice to report nothing is on the table.
 
 ## What this page did not settle
 
-- Which candidate the owner takes.
+- Which of the two shapes the owner takes.
   The ranking is this page's,
   and it decides nothing.
-- The exact key name and its shape.
-  `worktrees.place` is the page's proposal;
-  the owner may want it under an existing section or named otherwise.
+- The names.
+  The policy id `worktree-place`,
+  its option `place`,
+  and the section's `worktrees.place` are this page's proposals;
+  the owner may want another name or another place in the file.
 - Whether the place is compared as a string or as a real path.
   The page proposes the real path,
   resolved like the destination,
@@ -1386,12 +1881,279 @@ for the reasons in "The add-form candidates".
   which is "A destination inside the place but not directly under it".
 - What `doctor` does with a worktree whose folder is gone but whose registration remains:
   the report would have to say which of the two it read.
-- Whether the refusal's seat changes `--no-worktree-copy` for other commands,
-  which is the third question's Option 1.
+- Whether an add started inside a Git directory is refused.
+  It reads no settings file today,
+  so under either shape the place it would be refused against is not learned there.
 - Nothing was measured on the ZFS clone route,
   because a route add needs a checkout mounted from a dataset whose leaf is `monochromatic-git-checkout`,
   and that needs a mount this round did not make.
-- No add behind a `!` shell alias,
-  no add with `--no-worktree-copy`,
-  and no add from a linked worktree was run:
-  those claims rest on the code lines this page names.
+- No add behind a `!` shell alias was run.
+  A `--no-worktree-copy` add,
+  a policy's behaviour under that control,
+  and an add from a linked worktree and from a bare repository were run,
+  and the evidence folder beside this page holds those runs.
+- Whether the policy stage's cost is visible.
+  A check that resolves a destination runs for every forwarded command,
+  and this round did not weigh that against the same command with no such policy.
+
+## What this revision did with the second pass's findings
+
+The second read of the first draft is at
+`/home/user/temp/agent/gate-read-of-the-worktree-place-proposal-2026-11-30/keep/review.md`,
+a second pass by a reader of the same vendor and not an independent review.
+It raised three findings it said block asking,
+ten to fix before asking,
+and nine minor ones.
+Each is answered here by its own label,
+with what this revision found when it opened the source the finding cites,
+and what the page now says.
+
+### The three that blocked asking
+
+#### B1: the accepted policy model was never applied
+
+Holds.
+The registry's `off_unless_listed` and `accepts_options` fields,
+the package's "A no-config invocation therefore runs the built-ins only",
+and the record's "Every registered policy uses its declared default when omitted from `policies`"
+are as the finding says.
+The page now examines that shape in "The refusal as a policy or a section of its own".
+It answers there whether a policy can read an add's destination,
+puts that shape beside the section shape,
+and neither remaining question asks what those records decide.
+
+#### B2: the second question was not independent
+
+Holds.
+Its third option was the first question's fourth,
+and its wording asked what happens "outside `.claude/worktrees`" in a repository that names no place.
+The question is gone.
+"Refuse none" is adopted under "What this revision adopts from the records".
+The issue's own premise is named there as the deciding one.
+
+#### B3: the third question bundled two decisions
+
+Holds.
+It was the strongest of the three.
+Coverage is now adopted from rule `WTU`'s "Every worktree of this repository",
+with the owner's veto open.
+The skip follows from the shape the first question asks about.
+The question is gone,
+and the section "Where each shape's check stands and the adds nothing reaches" says what each seat covers.
+
+### The ten to fix before asking
+
+#### F1: the seat the draft designed does not deliver its example
+
+Holds,
+and a run now shows it.
+The early return,
+`if !writes_index && copy_bypassed && !slot_command_the_global_hides`,
+stands above `creates` in `invocation/entry_forward_action_planning.rs`.
+So a `--no-worktree-copy` add is forwarded before the destination is read.
+Measured:
+the plain add printed the ladder's lines,
+the reservation and the copy's lines,
+and the same add with the control printed none of them
+(the evidence folder beside this page,
+run 1).
+The page now says that seat needs the early return moved below the destination read.
+It also says the policy shape needs no such change.
+
+#### F2: the first option overstated its cost
+
+Holds,
+and the runs measured both directions.
+A read-only command skips the settings,
+which is `classify_config_loading` in `config/config_loading.rs`.
+Measured:
+`git status` in a worktree whose settings file is invalid exits 0
+(the evidence folder beside this page,
+run 2's last step and run 4's second step).
+The page now says an older wrapper refuses every command that reads the settings.
+It also says `status`,
+`log` and `diff` are not among them.
+
+#### F3: the draft did not say which settings file is read
+
+Holds,
+and the runs show it in three directions.
+An add reads the file of the worktree it runs in.
+A worktree does not read the main checkout's file.
+A bare repository reads none at all
+(the evidence folder beside this page,
+run 2 and run 3).
+The page now says which file is read.
+It keeps a reason for one shape over the other only among the two shapes that remain.
+It also says the Git key's shared file is a cost rather than a merit.
+
+#### F4: the fifth option left out its prerequisite
+
+Holds.
+`man git-config` on the installed Git 2.56.1 says `--worktree` is `--local` unless
+`extensions.worktreeConfig` is enabled.
+The candidate now carries that sentence.
+Rule `WTU`'s "Every worktree of this repository" excludes it anyway.
+
+#### F5: the questions cited sections they did not contain
+
+Holds.
+It is moot for the questions that remain.
+Each one now carries its ranking and the reason for each adjacent pair in its own text.
+Neither names a section of this page.
+
+#### F6: options lacked the parts the preface promised
+
+Holds.
+Every option of the two questions now has How,
+Changes for good,
+Gives up,
+and Example.
+The one arm with nothing to add says what it adds and what it gives up.
+
+#### F7: facts their sources lack
+
+Holds in both places.
+The draft's sentence that "the next `doctor` names the worktree and the command that moves it"
+described something `doctor` does not print.
+It is now marked as this page's proposal.
+The sentence "Three questions settle the four the issue leaves open" is gone.
+What the page asks and what it adopts are now stated one by one at the top of "What nothing decides yet".
+
+#### F8: options the page itself disqualifies were offered
+
+Holds.
+The built-in place and the per-worktree key are no longer options.
+Each appears in the survey with the source that leaves it out.
+The record that bears on the place's home is quoted there and in "What this revision adopts from the records".
+The issue's premise is named as the issue's own,
+with no record ratifying it.
+
+#### F9: the page declared the ZFS route landed
+
+Holds.
+The plan's own state says "nothing of the route is installed".
+Only the owner declares work complete,
+which rule `SGO` of `AGENTS.md` says.
+The page now states what is on `main` and states the gate.
+It says whether the wait is over is the owner's to say.
+
+#### F10: "the smallest change" was offered as a merit
+
+Holds.
+The option that carried it is not offered.
+The ranking now states each shape's cost beside what it delivers,
+which rule `RBE` asks for.
+
+### The nine minor ones
+
+#### M1: line and count drift
+
+Holds.
+Rule `WTU` stands at `AGENTS.md:817` today.
+The count commands now answer 146 files and 717 occurrences,
+for `rg -l "claude/worktrees" doc/decision doc/planning`,
+with this page and its evidence folder standing.
+The page now names rules,
+headings and sentences instead of lines wherever a line had drifted.
+Every count is stated with the command and the day that answered it.
+
+#### M2: a wrong citation for single-key reads
+
+Holds.
+The `--get-regexp` listing is in `lfs/lfs_upload_settings.rs`,
+and single keys are read by name there at `:427` and `:455`.
+The page now names the single-key calls rather than the listing.
+
+#### M3: "contradicts" for a Git configuration key
+
+Holds.
+`config/config_file.rs` is about retiring executable configuration.
+The wrapper also already reads Git's own keys,
+`checkout.workers` among them.
+The page now says a key the wrapper names itself would be its first.
+It uses the accepted record rather than that comment to exclude the candidate.
+
+#### M4: a Git configuration key is not only `.git/config`
+
+Holds.
+A plain `--get` reads system and global values,
+and a `-c` moves the place for one command.
+The candidate now says so,
+and it says a repository answer would have to be `--local`.
+
+#### M5: the page cited a scratch folder with no path
+
+Holds.
+The measurements now live in the evidence folder beside the page,
+and the page cites that folder.
+
+#### M6: the seat where the copy runs does not see every add
+
+Holds.
+`copy_applies_with` answers false for `WorktreeIdentity::OutsideWorktree`
+(`worktree_copying/worktree_copy_forward.rs`).
+The seat is not offered,
+and the reason names that answer.
+The same run also showed a `--no-worktree-copy` add forwarded before that seat.
+
+#### M7: an example leaned on another question's answer
+
+Holds.
+It is moot.
+The question it leaned on is gone,
+and every example of the two that remain stands alone.
+
+#### M8: the page never said Git has no placement setting
+
+Holds.
+`man git-worktree` on the installed Git 2.56.1 names `worktree.guessRemote` and `worktree.useRelativePaths`,
+and neither places a worktree.
+The page now says so in the section that surveys the candidates.
+
+#### M9: the habit of passing `--no-worktree-copy` had no source
+
+Holds.
+The practice is recorded in four files of this repository,
+`package/translation-repair/doc/audit-ledger-process-shell-commands-and-tasks.md`,
+`package/translation-repair/doc/mistake-prevention-shell-edits-commits-and-agents.md`,
+`package/translation-repair/doc/audit-ledger-process-agents-and-briefs.md`,
+and `doc/troubleshooting/mise-detached-worktree-trust.md`.
+`doc/handover/cli-git-native-policy-engine.md`,
+heading "`--no-worktree-copy` is a general control",
+says it is "recognized wherever the other general controls are".
+The page no longer offers the seat that made that habit decisive,
+and it says the control is a general one.
+
+### What this revision did not verify
+
+- Nothing of the refusal exists,
+  so no run shows a refusal.
+  Every claim about what a refusal would do rests on the source this page names,
+  and it is marked as such where it is made.
+- The policy shape's cost was read from the source and not built.
+  No check was written,
+  and the claim that the destination reader and its resolver are private is a reading of them.
+- The local file's own version and Git's version were read from the installed wrapper.
+  Nothing of this repository and nothing of the wrapper's crate was compiled.
+- No ZFS route add,
+  no `!` alias add,
+  and no add from inside a Git directory were run.
+- The sentence that `doctor` prints no line about a worktree outside the place
+  rests on the first round's measurement and on the source it names.
+  This round did not register such a worktree and run `doctor`.
+- Every quoted sentence of a record was checked against its file with `grep` before this page was committed.
+
+## Decided on 2026-11-30T17:35:58-05:00
+
+The project chose the ordinary policy,
+with the shared points the question listed.
+The record is
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The shape of the worktree rule (issue 6313)".
+The page's second question is not asked:
+`doctor` reports only,
+in a section of its own,
+with its exit status unchanged.
+Nothing is built until the project says the ZFS clone route has landed.
+The sections of this page that still read as questions are kept as the record of how the choice was reached.
