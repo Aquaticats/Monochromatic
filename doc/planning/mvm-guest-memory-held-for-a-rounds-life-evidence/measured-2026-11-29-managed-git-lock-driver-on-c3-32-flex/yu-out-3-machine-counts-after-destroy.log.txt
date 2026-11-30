@@ -1,0 +1,3 @@
+# the project's listing after the destroy, counted and not kept: a listing names every machine another round made
+lines holding vCPUs: 7
+lines beginning with this round's prefix 'yu-': 0

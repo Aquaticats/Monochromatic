@@ -1,0 +1,3 @@
+# the project's listing before the create, counted and not kept: a listing names every machine another round made
+lines holding vCPUs: 5
+lines beginning with this round's prefix 'yu-': 0

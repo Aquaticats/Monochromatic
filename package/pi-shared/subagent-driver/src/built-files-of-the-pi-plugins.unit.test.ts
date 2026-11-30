@@ -20,6 +20,7 @@ import {
   lineOfAnUnreadableManifest,
   lineOfAnUnreadableRecord,
   lineOfARefreshAnotherStartIsDoing,
+  lineOfARefreshThatStopped,
   linesOfTheFilesRebuilt,
   readsAsBuiltFilesStamp,
   stampIsCurrentFor,
@@ -338,6 +339,22 @@ await describe({
 
             expect(line,).toContain('/repo',);
             expect(line,).toContain('loads the files that were there',);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: lineOfARefreshThatStopped.name,
+      children: [
+        it({
+          name: 'names the checkout and what stopped the refresh, and says the start went ahead on the files that are there',
+          fn: async () => {
+            const line = lineOfARefreshThatStopped({ mainCheckout: '/repo', reason: 'EACCES: permission denied', },);
+
+            expect(line,).toContain('/repo',);
+            expect(line,).toContain('EACCES: permission denied',);
+            expect(line,).toContain('loads the files that are there',);
           },
         },),
       ],

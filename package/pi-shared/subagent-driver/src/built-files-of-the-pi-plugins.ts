@@ -554,4 +554,30 @@ export function lineOfAnUnreadableRecord({
     + ' so every built file it names is built again';
 }
 
+/**
+ The line naming a refresh that ended on something it did not expect, which is every failure this work answers with rather than
+ letting it stop a start: a folder, a record or a claim the operating system refused.
+
+ @param mainCheckout - the checkout whose built files were being brought up to date
+
+ @param reason - what the refresh was stopped by
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = lineOfARefreshThatStopped({ mainCheckout: '/repo', reason: 'EACCES: permission denied, scandir', },);
+ ```
+ */
+export function lineOfARefreshThatStopped({
+  mainCheckout,
+  reason,
+}: {
+  readonly mainCheckout: string;
+  readonly reason: string;
+},): string {
+  return `pi plugins: the refresh of the built files in ${mainCheckout} stopped (${reason}),`
+    + ' so this start loads the files that are there';
+}
+
 //endregion The lines a start prints
