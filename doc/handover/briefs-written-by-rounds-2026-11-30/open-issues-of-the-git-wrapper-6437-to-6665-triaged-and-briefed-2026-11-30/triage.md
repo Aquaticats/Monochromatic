@@ -3,9 +3,13 @@
 Unapproved and non-final;
 a round wrote it on 2026-11-30,
 against `main` as this worktree has it
-(the branch point with `origin/main` is `c9e72edd1c`,
+(the branch point with `origin/main` was `c9e72edd1c`,
 2026-11-30T05:53:20-05:00,
-`git log -1 --format=%cI` of it).
+`git log -1 --format=%cI` of it,
+and a later merge in the same round brought `origin/main` to `e5082d47a9`,
+2026-11-30T07:15:33-05:00;
+every quotation was checked against the tree again after that merge,
+and the line numbers are the first branch point's).
 The owner declares completion.
 
 Every check below was made in this worktree,
