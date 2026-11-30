@@ -349,9 +349,9 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
     }
     if ((request.command === 'mise') && (request.words.at(0,) === 'run')) {
       /**
-       The step mise was asked to run, which is the word after `run`.
+       The step mise was asked to run, which is the last word: the ones before it are mise's own.
        */
-      const step = request.words.at(1,);
+      const step = request.words.at(-1,);
       return step === fixture.failingStep
         ? {
           status: 1,
@@ -420,6 +420,11 @@ function buildCountOf({ fixture, }: { readonly fixture: Fixture },): number {
 }
 
 /**
+ The words the refresh runs a declared step with, which are the ones `./steps-a-plugin-declares-before-its-bundle.ts` gives mise.
+ */
+const STEP_RUN_PREFIX = 'mise run --raw --quiet ';
+
+/**
  The steps mise was asked to run, in the order it was asked, which is how a case says which steps ran and in what order.
 
  @param fixture - the checkout whose commands are read
@@ -434,10 +439,10 @@ function buildCountOf({ fixture, }: { readonly fixture: Fixture },): number {
 function stepsRunOf({ fixture, }: { readonly fixture: Fixture },): readonly string[] {
   return fixture.commands
     .filter(function isAStepRun(command: string,): boolean {
-      return command.startsWith('mise run ',);
+      return command.startsWith(STEP_RUN_PREFIX,);
     },)
     .map(function stepOf(command: string,): string {
-      return command.slice('mise run '.length,);
+      return command.slice(STEP_RUN_PREFIX.length,);
     },);
 }
 
