@@ -1,0 +1,354 @@
+cell c4-copies-kept-fresh
+run at 2026-11-30T18:30:01-05:00
+container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
+the hook, the two units and the two programs are the ones under the-designs-files/, copied in
+unchanged; the copy step is the design's own
+
+=== the container's package set-up, which is part of the record of the versions that ran
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.lesviallon.fr/cachy/repo/$arch_v4/$repo
+Server = https://no.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://nl.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://ca.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.zyner.org/mirror/cachyos/repo/$arch_v4/$repo
+Server = https://at.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.mergedcloud.de/cachyos/repo/$arch_v4/$repo
+Server = https://us-mnz.soulharsh007.dev/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://cdn.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.nju.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.ustc.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.allthingslinux.org/cachyos/repo/$arch_v4/$repo
+Server = https://cachyos.next-works.it/repo/$arch_v4/$repo
+Server = https://cachyos-mirror.m1k.cloud/repo/$arch_v4/$repo
+Server = https://mirror.limda.net/cachy/repo/$arch_v4/$repo
+Server = https://cachyos.doridian.net/repo/$arch_v4/$repo
+Server = https://mirror.hb9hil.org/cachyos/repo/$arch_v4/$repo
+Server = https://archlinux.gay/cachy/repo/$arch_v4/$repo
+Server = https://mirror.jura12.ru/repo/$arch_v4/$repo
+Server = https://mirror.cachy-arch.ru/cachyos/repo/$arch_v4/$repo
+Server = https://wan.metrosg.ru/cachyos/repo/$arch_v4/$repo
+iwd 3.12-2.1
+networkmanager 1.58.1-3
+ell 0.83-1.1
+
+warning: networkmanager-1.58.1-3 is up to date -- skipping
+=== the copy set, worked out by the design's own copy step
+the copies hold, at the versions installed now:
+  gpm
+  lib32-libnm
+  libdaemon
+  libmm-glib
+  libndp
+  libnewt
+  libnm
+  libpgm
+  libsodium
+  libteam
+  mobile-broadband-provider-info
+  networkmanager
+  nspr
+  nss
+  pcre
+  pcsclite
+  slang
+  wpa_supplicant
+  zeromq
+15M	total
+the record beside the copies:
+gpm 1.20.7.r38.ge82d1a6-7.1
+lib32-libnm 1.58.1-2
+libdaemon 0.14-6.3
+libmm-glib 1.24.2-2.1
+libndp 1.9-1.2
+libnewt 0.52.25-2.1
+libnm 1.58.1-3
+libpgm 5.3.128-4.1
+libsodium 1.0.22-1.1
+libteam 1.32-3.1
+mobile-broadband-provider-info 20261111-1
+networkmanager 1.58.1-3
+nspr 4.41-1.1
+nss 3.134-1.1
+pcre 8.45-5.1
+pcsclite 2.5.4-1.1
+slang 2.3.3-4.1
+wpa_supplicant 2:2.12-2.1
+zeromq 4.3.5-3.1
+
+=== the state the second moment leaves: the daemon gone, the stand-in in, both libraries gone
+pacman --query networkmanager: error: package 'networkmanager' was not found
+pacman --query libnm: libnm-stand-in 1.0-1
+
+=== the four files, in the places the design puts them
+Created symlink '/etc/systemd/system/paths.target.wants/iwd-alone-copies.path' → '/etc/systemd/system/iwd-alone-copies.path'.
+iwd-alone-copies.path: active
+the marker: absent
+
+=== arm 1: an upgrade that changes a package of the set
+the record is put one version behind for libnewt, which stands in for a mirror that has published a
+newer one since the copies were made; nothing else about the transaction is staged
+libnewt 0.52.25-1.1
+loading packages...
+resolving dependencies...
+looking for conflicting packages...
+
+Package (1)  Old Version  New Version  Net Change
+
+libnewt      0.52.25-2.1  0.52.25-9.9   -0.30 MiB
+
+Total Removed Size:  0.30 MiB
+
+:: Proceed with installation? [Y/n] 
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+upgrading libnewt...
+:: Running post-transaction hooks...
+(1/2) Arming ConditionNeedsUpdate...
+(2/2) Mark the way back's package copies, so iwd-alone-copies.path refreshes them
+the marker the hook wrote:
+marked 2026-11-30T23:30:14+00:00
+touched libnewt
+the unit the path started:
+TriggeredBy=iwd-alone-copies.path
+ActiveState=activating
+after the wait:
+ActiveState=inactive
+Result=success
+the refresh's own output, from the unit's journal:
+Starting Refresh the way back's package copies and prepare the way back's transaction...
+ready 2026-11-30T23:30:14+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+the versions, from the repositories' database on disk:
+the copies are not what the repositories serve, for: libnewt
+fetching those, which is the step that needs the network
+resolving dependencies...
+Package (1)               Old Version  New Version  Net Change
+cachyos-extra-v4/libnewt  0.52.25-9.9  0.52.25-2.1    0.30 MiB
+Total Download Size:  0.00 MiB
+:: Proceed with download? [Y/n]
+checking keyring...
+checking package integrity...
+the copies are at the versions the repositories serve:
+  1.20.7.r38.ge82d1a6-7.1 gpm
+  1.58.1-2 lib32-libnm
+  0.14-6.3 libdaemon
+  1.24.2-2.1 libmm-glib
+  1.9-1.2 libndp
+  0.52.25-2.1 libnewt
+  1.58.1-3 libnm
+  5.3.128-4.1 libpgm
+  1.0.22-1.1 libsodium
+  1.32-3.1 libteam
+  20261111-1 mobile-broadband-provider-info
+  1.58.1-3 networkmanager
+  4.41-1.1 nspr
+  3.134-1.1 nss
+  8.45-5.1 pcre
+  2.5.4-1.1 pcsclite
+  2.3.3-4.1 slang
+  2:2.12-2.1 wpa_supplicant
+  4.3.5-3.1 zeromq
+ready 2026-11-30T23:30:19+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+the stand-in is installed: the way back installs these copies first and removes the stand-in after
+them, because its removal with the dependency check on is refused while it is the only provider of
+lib32-libnm (see the way back's own text)
+iwd-alone-copies.service: Deactivated successfully.
+Finished Refresh the way back's package copies and prepare the way back's transaction.
+iwd-alone-copies.service: Consumed 5.005s CPU time over 5.196s wall clock time, 80.8M memory peak.
+the line a person reads:
+ready 2026-11-30T23:30:19+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+the copies are now:
+gpm 1.20.7.r38.ge82d1a6-7.1
+lib32-libnm 1.58.1-2
+libdaemon 0.14-6.3
+libmm-glib 1.24.2-2.1
+libndp 1.9-1.2
+libnewt 0.52.25-2.1
+libnm 1.58.1-3
+libpgm 5.3.128-4.1
+libsodium 1.0.22-1.1
+libteam 1.32-3.1
+mobile-broadband-provider-info 20261111-1
+networkmanager 1.58.1-3
+nspr 4.41-1.1
+nss 3.134-1.1
+pcre 8.45-5.1
+pcsclite 2.5.4-1.1
+slang 2.3.3-4.1
+wpa_supplicant 2:2.12-2.1
+zeromq 4.3.5-3.1
+the marker after a refresh that finished: removed
+
+=== arm 2: a copy taken out of the folder, which the next refresh reports and then repairs
+the name is taken out of the machine first, as the orphan clean-up takes it, and then out of the
+copies: a copy missing for a package that is still installed changes nothing, which the first run of
+this arm showed
+pacman --query libndp: error: package 'libndp' was not found
+gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst
+lib32-libnm-1.58.1-2-x86_64.pkg.tar.zst
+libdaemon-0.14-6.3-x86_64_v4.pkg.tar.zst
+libmm-glib-1.24.2-2.1-x86_64_v4.pkg.tar.zst
+libnewt-0.52.25-2.1-x86_64_v4.pkg.tar.zst
+libnm-1.58.1-3-x86_64.pkg.tar.zst
+libpgm-5.3.128-4.1-x86_64_v4.pkg.tar.zst
+libsodium-1.0.22-1.1-x86_64_v4.pkg.tar.zst
+libteam-1.32-3.1-x86_64_v4.pkg.tar.zst
+mobile-broadband-provider-info-20261111-1-any.pkg.tar.zst
+networkmanager-1.58.1-3-x86_64.pkg.tar.zst
+nspr-4.41-1.1-x86_64_v4.pkg.tar.zst
+nss-3.134-1.1-x86_64_v4.pkg.tar.zst
+pcre-8.45-5.1-x86_64_v4.pkg.tar.zst
+pcsclite-2.5.4-1.1-x86_64_v4.pkg.tar.zst
+slang-2.3.3-4.1-x86_64_v4.pkg.tar.zst
+the-set
+the-versions
+wpa_supplicant-2:2.12-2.1-x86_64_v4.pkg.tar.zst
+zeromq-4.3.5-3.1-x86_64_v4.pkg.tar.zst
+the refresh's own output:
+  0.52.25-2.1 libnewt
+  1.58.1-3 libnm
+  5.3.128-4.1 libpgm
+  1.0.22-1.1 libsodium
+  1.32-3.1 libteam
+  20261111-1 mobile-broadband-provider-info
+  1.58.1-3 networkmanager
+  4.41-1.1 nspr
+  3.134-1.1 nss
+  8.45-5.1 pcre
+  2.5.4-1.1 pcsclite
+  2.3.3-4.1 slang
+  2:2.12-2.1 wpa_supplicant
+  4.3.5-3.1 zeromq
+ready 2026-11-30T23:30:19+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+the stand-in is installed: the way back installs these copies first and removes the stand-in after
+them, because its removal with the dependency check on is refused while it is the only provider of
+lib32-libnm (see the way back's own text)
+iwd-alone-copies.service: Deactivated successfully.
+Finished Refresh the way back's package copies and prepare the way back's transaction.
+iwd-alone-copies.service: Consumed 5.005s CPU time over 5.196s wall clock time, 80.8M memory peak.
+Starting Refresh the way back's package copies and prepare the way back's transaction...
+refused 2026-11-30T23:30:20+00:00: pacman would not prepare the way back's transaction: error: '/var/cache/iwd-alone-way-back/libndp-1.9-1.2-x86_64_v4.pkg.tar.zst': could not find or read package
+the versions, from the repositories' database on disk:
+the copies are not what the repositories serve, for: libndp
+fetching those, which is the step that needs the network
+resolving dependencies...
+Package (1)              New Version  Net Change
+cachyos-extra-v4/libndp  1.9-1.2        0.06 MiB
+Total Download Size:  0.00 MiB
+:: Proceed with download? [Y/n]
+checking keyring...
+checking package integrity...
+the copies are at the versions the repositories serve:
+  1.20.7.r38.ge82d1a6-7.1 gpm
+  1.58.1-2 lib32-libnm
+  0.14-6.3 libdaemon
+  1.24.2-2.1 libmm-glib
+  1.9-1.2 libndp
+  0.52.25-2.1 libnewt
+  1.58.1-3 libnm
+  5.3.128-4.1 libpgm
+  1.0.22-1.1 libsodium
+  1.32-3.1 libteam
+  20261111-1 mobile-broadband-provider-info
+  1.58.1-3 networkmanager
+  4.41-1.1 nspr
+  3.134-1.1 nss
+  8.45-5.1 pcre
+  2.5.4-1.1 pcsclite
+  2.3.3-4.1 slang
+  2:2.12-2.1 wpa_supplicant
+  4.3.5-3.1 zeromq
+ready 2026-11-30T23:30:25+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+the stand-in is installed: the way back installs these copies first and removes the stand-in after
+them, because its removal with the dependency check on is refused while it is the only provider of
+lib32-libnm (see the way back's own text)
+iwd-alone-copies.service: Deactivated successfully.
+Finished Refresh the way back's package copies and prepare the way back's transaction.
+iwd-alone-copies.service: Consumed 5.007s CPU time over 5.196s wall clock time, 79.2M memory peak.
+the line a person reads:
+ready 2026-11-30T23:30:25+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+every refusal this machine has recorded:
+refused 2026-11-30T23:30:20+00:00: pacman would not prepare the way back's transaction: error: '/var/cache/iwd-alone-way-back/libndp-1.9-1.2-x86_64_v4.pkg.tar.zst': could not find or read package
+the copies hold every name of the set again:
+gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst
+lib32-libnm-1.58.1-2-x86_64.pkg.tar.zst
+libdaemon-0.14-6.3-x86_64_v4.pkg.tar.zst
+libmm-glib-1.24.2-2.1-x86_64_v4.pkg.tar.zst
+libndp-1.9-1.2-x86_64_v4.pkg.tar.zst
+libnewt-0.52.25-2.1-x86_64_v4.pkg.tar.zst
+libnm-1.58.1-3-x86_64.pkg.tar.zst
+libpgm-5.3.128-4.1-x86_64_v4.pkg.tar.zst
+libsodium-1.0.22-1.1-x86_64_v4.pkg.tar.zst
+libteam-1.32-3.1-x86_64_v4.pkg.tar.zst
+mobile-broadband-provider-info-20261111-1-any.pkg.tar.zst
+networkmanager-1.58.1-3-x86_64.pkg.tar.zst
+nspr-4.41-1.1-x86_64_v4.pkg.tar.zst
+nss-3.134-1.1-x86_64_v4.pkg.tar.zst
+pcre-8.45-5.1-x86_64_v4.pkg.tar.zst
+pcsclite-2.5.4-1.1-x86_64_v4.pkg.tar.zst
+slang-2.3.3-4.1-x86_64_v4.pkg.tar.zst
+the-set
+the-versions
+wpa_supplicant-2:2.12-2.1-x86_64_v4.pkg.tar.zst
+zeromq-4.3.5-3.1-x86_64_v4.pkg.tar.zst
+
+=== arm 3: the same refresh with the container's own link down
+the container's own link is wlan0; it is taken down
+pacman --query libteam: error: package 'libteam' was not found
+a marker is written as a transaction writes it:
+Job for iwd-alone-copies.service failed because the control process exited with error code.
+See "systemctl status iwd-alone-copies.service" and "journalctl -xeu iwd-alone-copies.service" for details.
+the start answered 1
+the refresh's own output:
+warning: fatal error from mirror.mergedcloud.de, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from us-mnz.soulharsh007.dev : Could not resolve host: us-mnz.soulharsh007.dev
+warning: fatal error from us-mnz.soulharsh007.dev, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from mirrors.lansing2600.org : Could not resolve host: mirrors.lansing2600.org
+warning: fatal error from mirrors.lansing2600.org, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from cdn.lansing2600.org : Could not resolve host: cdn.lansing2600.org
+warning: fatal error from cdn.lansing2600.org, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from mirror.nju.edu.cn : Could not resolve host: mirror.nju.edu.cn
+warning: fatal error from mirror.nju.edu.cn, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from mirrors.ustc.edu.cn : Could not resolve host: mirrors.ustc.edu.cn
+warning: fatal error from mirrors.ustc.edu.cn, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from mirror.allthingslinux.org : Could not resolve host: mirror.allthingslinux.org
+warning: fatal error from mirror.allthingslinux.org, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from cachyos.next-works.it : Could not resolve host: cachyos.next-works.it
+warning: fatal error from cachyos.next-works.it, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from cachyos-mirror.m1k.cloud : Could not resolve host: cachyos-mirror.m1k.cloud
+warning: fatal error from cachyos-mirror.m1k.cloud, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from mirror.limda.net : Could not resolve host: mirror.limda.net
+warning: fatal error from mirror.limda.net, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from cachyos.doridian.net : Could not resolve host: cachyos.doridian.net
+warning: fatal error from cachyos.doridian.net, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from mirror.hb9hil.org : Could not resolve host: mirror.hb9hil.org
+warning: fatal error from mirror.hb9hil.org, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from archlinux.gay : Could not resolve host: archlinux.gay
+warning: fatal error from archlinux.gay, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from mirror.jura12.ru : Could not resolve host: mirror.jura12.ru
+warning: fatal error from mirror.jura12.ru, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from mirror.cachy-arch.ru : Could not resolve host: mirror.cachy-arch.ru
+warning: fatal error from mirror.cachy-arch.ru, skipping for the remainder of this transaction
+error: failed retrieving file 'libteam-1.32-3.1-x86_64_v4.pkg.tar.zst' from wan.metrosg.ru : Could not resolve host: wan.metrosg.ru
+warning: fatal error from wan.metrosg.ru, skipping for the remainder of this transaction
+warning: failed to retrieve some files
+error: failed to commit transaction (invalid url for server)
+Errors occurred, no packages were upgraded.
+nothing could be fetched, so no copy is replaced and the copies are exactly as they were;
+the marker stays, and the next boot tries again
+iwd-alone-copies.service: Main process exited, code=exited, status=1/FAILURE
+iwd-alone-copies.service: Failed with result 'exit-code'.
+Failed to start Refresh the way back's package copies and prepare the way back's transaction.
+iwd-alone-copies.service: Consumed 4.574s CPU time over 4.695s wall clock time, 80.3M memory peak.
+the line a person reads:
+refused 2026-11-30T23:30:26+00:00: the way back's transaction would need libteam, which is not among the copies, and the way back runs with no network to fetch one.  Add the name to /var/cache/iwd-alone-way-back/the-set and run this again.
+the marker after a refresh that could not fetch: present
+the copies still hold 18 package files, and libteam is not one of them:
+  no libteam copy
+the record still names libteam: 1
+
+the cell ended with status 0
