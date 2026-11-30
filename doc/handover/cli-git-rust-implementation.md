@@ -4755,10 +4755,22 @@ the session wrote it.
   on memory `avg10=1.55 avg60=1.45`,
   and 9.3 GiB of memory available.
   The session's own Git commands took tens of seconds then.
-  Which of the rounds' work the drive's share is (the adds' copies,
-  the builds,
-  the commit service's relinks) was not split;
-  the open task on the pool's slow syncs under round load is where it belongs.
+  A ten-second sample ending 2026-11-30T09:10:47-05:00 split it by program,
+  from each process's own `/proc/<pid>/io`:
+  this account's processes read 2,620 MiB and wrote 373 MiB;
+  the Git wrapper's 115 processes read 656 MiB and wrote 180 MiB,
+  Pi's 69 read 645 MiB,
+  Node's 406 read 520 MiB,
+  and `cargo`,
+  `cargo-shadow`,
+  `rustc` and `clippy-driver` together read 539 MiB and wrote 178 MiB.
+  No worktree add was in flight during the sample.
+  So the drive's load at a mass start is mostly reads by the wrapper,
+  by Pi and by Node as rounds start,
+  and the figure for all tasks stalled on the drive was falling by then
+  (10.40 over ten seconds against 12.94 over a minute).
+  What the wrapper's 115 processes were reading is not split further;
+  the open task on the pool's slow syncs under round load is where that belongs.
 - **The eight fix rounds on the wrapper's alpha.58 reads**,
   at 08:53:
   four merged,
