@@ -62,6 +62,17 @@ export {
 } from './virtual-models.ts';
 
 /**
+ Pi's own fallback window and output cap, as the build read them from the installed release, exported
+ so the suites hold the pool's advertisement to what the build took rather than to a typed copy.
+
+ @internal
+ */
+export {
+  PI_FALLBACK_CONTEXT_WINDOW,
+  PI_FALLBACK_MAX_TOKENS,
+} from './pi-fallback-limits.generated.ts';
+
+/**
  Response timing parsed into a reset time, exported so the built-artifact tests reach it.
 
  @internal
