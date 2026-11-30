@@ -524,13 +524,17 @@ The compiler it names is `rustc 1.102.0-nightly (6181cc4f0 2026-11-28)`,
 and `dylint_linting` 6.4.0 does not compile on it.
 A run then reports one `core/processing-failure` per package with status `2`.
 `doc/dylint-on-this-machine-2026-11-29/README.md` holds that measurement and the arms beside it.
-Without the tools,
+Without `cargo-dylint`,
+without a compiler that carries `rustc-dev`,
 or without `cargo` itself,
 every package is skipped with one warning finding each,
 and the run keeps status `0`:
 that gap is named by neither the amendment of 2026-11-07 nor the answer of 2026-11-29,
 and this tool reads the answer narrowly,
 so only a driver gap has a status of its own.
+No `rustup` is a driver gap instead,
+because no toolchain of that machine can be named,
+and the run then ends `3`.
 The only evidence of a missing `cargo-dylint` is cargo's own `no such command` for `dylint`.
 Any other failure of `cargo dylint --version`,
 including the statuses 126 and 127 of a launcher that cannot start its program,
@@ -693,7 +697,9 @@ a directory that selects no toolchain at all,
 and a download error after a progress note were each skipped with exit status `0`
 and an install command that fills none of them.
 A `rustup` that is not installed keeps that skip with `mise run toolchain:install`,
-because no toolchain of the machine can be named without it.
+because no toolchain of the machine can be named without it,
+and it is a driver gap,
+so the run ends `3`.
 A `rustup` that exists and cannot start,
 and one that exits `0` naming no toolchain,
 are checks that could not be made instead:

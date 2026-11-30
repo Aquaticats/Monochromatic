@@ -246,6 +246,8 @@ fn a_missing_prerequisite_skips() {
         "{:?}",
         outcome.skips
     );
+    // The package's own prerequisite keeps the run's status at `0`, so the skip carries no driver gap.
+    assert!(!outcome.skips[0].closure_driver_gap);
     assert!(!kinds(&stub).contains(&String::from("dylint")));
 }
 
@@ -365,6 +367,8 @@ fn a_missing_cargo_skips_everything_with_one_warning_per_package() {
         "{:?}",
         outcome.skips
     );
+    // A `cargo` that is not on the machine is a machine-wide gap, and never a driver gap.
+    assert!(!outcome.skips[0].closure_driver_gap);
 }
 
 /// A machine-wide gap names every package it skips,
@@ -651,6 +655,34 @@ fn a_missing_driver_skips_with_the_warm_command() {
         "{:?}",
         stub.calls()
     );
+}
+
+/// A machine with no `rustup` cannot name a toolchain,
+///  so no driver can exist there.
+///  That makes the skip a driver gap,
+///  which is the cause the run's status is keyed on,
+///  and the message keeps the command that installs the tools.
+#[test]
+fn a_machine_without_rustup_is_a_driver_gap() {
+    let fixture: Fixture = fixture();
+    let stub = scenario(&[VERSIONED]);
+    let rustup = toolchain_stub();
+    // What: the machine facts with a `rustup` that is not there.
+    // Why: the driver check asks `rustup` first, so an absent program is the state this control stands in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const absent = { ...driverSite(stub, rustup), rustup: '/nonexistent/monochromatic-lint/rustup' };
+    // ```
+    let absent: DriverSite = DriverSite {
+        rustup: std::path::PathBuf::from("/nonexistent/monochromatic-lint/rustup"),
+        ..driver_site(&stub, &rustup)
+    };
+    let outcome = run_at(&fixture, &stub, &absent);
+    assert_eq!(outcome.skips.len(), 1, "{:?}", outcome.skips);
+    let message: &String = &outcome.skips[0].message;
+    assert!(message.contains("mise run toolchain:install"), "{message}");
+    assert!(outcome.skips[0].closure_driver_gap);
 }
 
 /// A current driver is the control:
