@@ -4698,11 +4698,9 @@ the session wrote it.
   Issue 6749:
   every running round's unit sat in `app.slice` at 08:49,
   though the freeze record says the launcher puts rounds in `agent-work.slice`.
-  Two rounds whose branches conflict with `main` in
-  `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`
+  Two rounds whose branches conflict with `main` in `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`
   (the alpha.58 round on another file system,
-  and the holder scan's budget)
-  were resumed at 08:50 with a note to merge `main` and keep both sides;
+  and the holder scan's budget) were resumed at 08:50 with a note to merge `main` and keep both sides;
   their worktrees had been removed after they ended,
   so each is made again from its branch.
   A rented machine with the prefix `yq` stood at 08:47,
