@@ -85,6 +85,9 @@
 //! - `worktree_copy_vanished_entry.rs`:
 //!   whether an entry a walk of a live checkout listed is still there when the walk reaches it,
 //!   and that its absence is no failure.
+//! - `worktree_copy_other_file_systems.rs`:
+//!   whether one entry of a source worktree lies on the file system that worktree itself is on,
+//!   so a mount point inside a checkout is left out whole.
 //! - `worktree_copy_selection.rs`:
 //!   the ignored source paths a linked-worktree copy selects,
 //!   and the path validation every selection passes.
@@ -392,6 +395,10 @@ pub mod worktree_copy_repository_path;
 /// Whether an entry a walk of a live checkout listed is still there when the walk reaches it,
 /// and that its absence is no failure.
 pub mod worktree_copy_vanished_entry;
+
+/// Whether one entry of a source worktree lies on the file system that worktree itself is on,
+/// so a mount point inside a checkout is left out whole.
+pub mod worktree_copy_other_file_systems;
 
 /// The ignored source paths a linked-worktree copy selects,
 /// and the path validation every selection passes.

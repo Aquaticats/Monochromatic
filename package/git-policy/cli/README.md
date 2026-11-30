@@ -7725,12 +7725,19 @@ so a credential is never readable at a wider mode than its source,
 not even while the copy runs,
 and a copy killed at any moment leaves nothing at a file's real name for the next command to refuse.
 
-A worktree whose ignored-state copy ended before it finished is filled by the next command run in that worktree,
+A worktree whose ignored-state copy ended before it finished is named by every command of the repository,
+and only a command run in that worktree can fill it again.
+A copy a kill cut off is finished by the next command run in that worktree,
 from the source its add recorded,
 unless its snapshot was swapped into place already,
-in which case the ignored state came with the files and no command copies anything,
-and only a copy that truly cannot be made leaves the worktree named,
-with `git worktree remove --force <path>` and the same `git worktree add` line that copies the ignored state again.
+in which case the ignored state came with the files and no command copies anything.
+A copy that ended is not made again:
+a ceiling that stopped it does not move,
+and an entry the worktree holds with other bytes than the source's is still not replaced,
+so a second attempt would read and write the same gigabytes and stop for the same reason.
+Its record says what ended it and what mends it by hand,
+with `git worktree remove --force <path>` and the same `git worktree add` line that copies the ignored state again,
+and that is the whole of what a person is told.
 A command in another worktree never pays for that copy:
 it names the worktree whose files are missing,
 that the first command run there makes the copy,
@@ -7748,12 +7755,13 @@ The add's own record is written before real Git runs and is handed to the copy r
 done,
 so a command killed between the checkout and the copy's own records still leaves a record that names the worktree.
 The copy writes its own record before its first entry and removes it when it completes,
-so a copy killed at any moment is resumed by the next command run in that worktree and a copy that truly cannot
-finish leaves the worktree
+so a copy killed at any moment is named by that record and finished by the next command run in that worktree,
+and a copy that ended leaves the worktree
 named instead of forgetting what is missing there,
 with what ended it in that record,
 so the later lines say which entry differs,
-not only that files are missing.
+not only that files are missing,
+and no later command stages the source again for it.
 An add records the worktree its ignored state comes from and which of that worktree's ignored paths it takes,
 so a command killed after the checkout and before the copy's own records leaves enough for the next command run in that
 worktree to make
@@ -7841,7 +7849,16 @@ and one stderr line
  says which ones:
 `monochromatic-git-policy-cli: left out 1 ignored entry that cannot be copied into a worktree from
  "/path/to/source": "node_modules/dev.sock"`.
-The rest of the ignored state is copied.
+The rest of the ignored state is copied,
+and a directory that another file system is mounted on is left out whole:
+the copy stays on the checkout's own file system,
+so an image or another data set mounted inside a checkout costs a new worktree nothing to read,
+because a copy that crossed into another data set would pay for every byte
+(`FICLONE` answers `EXDEV` across two of them and `copy_file_range` copies the whole file),
+and one stderr line says which mount points were left out:
+`monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than
+ "/path/to/source" does: "package/vm-builder/cli/output".
+The new worktree stays on the checkout's own file system, and those entries stay where they are.`
 The copy clones files with a copy-on-write request,
 in parallel on a large tree,
 and trusts the clone:
