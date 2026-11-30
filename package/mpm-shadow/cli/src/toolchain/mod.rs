@@ -505,6 +505,10 @@ mod launcher_source_tests;
 #[cfg(test)]
 mod prune_cargo_tests;
 
+/// The unit tests of the removal of the version directories every other route installs into.
+#[cfg(test)]
+mod the_version_directories_under_the_toolchain_root_tests;
+
 /// The unit tests of the names that become directory names.
 #[cfg(test)]
 mod segment_tests;
