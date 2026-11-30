@@ -667,6 +667,232 @@ and the `300 ms` bound is unchanged.
 Reading the suite as green therefore still depends on the host,
 which is what this document says at its top.
 
+### What lost the race, and the clock the four controls were given instead
+
+Recorded 2026-11-29T21:04:08-05:00,
+on branch `fix/pi-shared-subagent-driver-the-connections-compaction-control-no-longer-decides-its-ending-on-a-300-ms-race`,
+whose fix is `250a9ba21d`.
+This subsection answers the open question above and records what was changed;
+it is unapproved and non-final,
+and the owner declares completion.
+
+#### The chain, and the timestamps taken inside it
+
+The bound a wait is given starts when `send` is called,
+before anything is written to Pi.
+The report that stops it counting has to travel from there:
+Pi's own read of the command,
+its write of `compaction_start`,
+and the connection's read of that record.
+The record above could not say which of those spent the bound.
+
+Two timestamps separate the legs of that chain,
+and a probe took both 16 rounds at a time,
+the count this file runs tests at once.
+The stand-in took its own:
+when it read the prompt,
+and when the bytes of the report left its write callback,
+which is the moment they reached the pipe,
+through `stdout.write`'s completion callback in `src/stand-in-pi-compaction-plays-fixture.ts`.
+The test's own `onEvent` listener took the other:
+when the connection's read of the payload ran over that record.
+Every round sent one `get_state` first,
+under a bound the stand-in's start-up cannot spend,
+because a stand-in that has not started spends the bound before any report exists,
+which is a different failure and is measured on its own below.
+The probe is `/home/user/temp/agent/pi-shared-subagent-driver-the-connections-compaction-control-no-longer-decides-its-ending-on-a-300-ms-race-scratch/keep/probe/rounds-of-the-compaction-control.ts`;
+it is scratch,
+deleted a day after its last change,
+and what this record uses from it is stated here.
+Every figure below is milliseconds after the bound started.
+
+- `CPUQuota=400%`:
+  16 of 16 rounds answered,
+  command read 0 to 2,
+  report read 0 to 3.
+- `CPUQuota=50%`:
+  16 of 16 answered,
+  command read at most 1,
+  report read at most 8.
+- `CPUQuota=25%`:
+  16 of 16 answered,
+  command read 1 in the median and 200 at the most,
+  report flushed 1 and 201,
+  report read 93 in the median and 201 at the most.
+- `CPUQuota=15%`:
+  16 of 16 answered,
+  command read 3 in the median and 97 at the most,
+  report read 4 and 97.
+- `CPUQuota=10%` and `CPUQuota=5%`:
+  0 of 16 first commands answered inside 120 s,
+  so the stand-in's start-up is what fails there and nothing about the bound is measured.
+
+The leg that spends the time is Pi's own read of the command,
+and the report's write and the connection's read of it are within a millisecond or two of it.
+At the tightest cap that still lets a stand-in start,
+the bound kept 99 ms of its 300,
+which is one period of a throttled control group:
+a report one period later ends the wait as silence.
+
+#### The run shape that makes it common, and the bound ending before the report
+
+This repository's rules name a planted delay as a run shape that makes a rare failure common,
+and no host load was made.
+The stand-in waited two seconds before reporting,
+and ran the compaction after that report,
+so the report was later than the bound with nothing about the host deciding anything:
+
+- 16 of 16 rounds ended `silence` with `no answer in 300 ms`,
+  which the wait builds as `no answer in ${String(answerMilliseconds,)} ms`
+  (`src/wait-for-an-answer.ts`,
+  `settleAtSilence`),
+  the wait settling at 302 ms,
+  while the stand-in read the command at 5 to 8 and flushed the report at 2020,
+  which the connection read at 2020.
+- The same 16 rounds with the delay set to zero answered 16 of 16,
+  the report read at 23 in the median and 39 at the most.
+
+With the delay in place the wait ended 1718 ms before the report it never saw was read,
+which is the sentence above measured rather than inferred:
+a report that reaches the connection after the bound has expired is indistinguishable from silence.
+
+#### The other way this control lost, and the second reason it was fragile
+
+`sendTo` gave a command with no bound of its own the deadline of `ANSWER_MILLISECONDS` but the silence of
+`COMMAND_ANSWER_MILLISECONDS`,
+which is the `30 s` the driver ships,
+while its own comment says the bound is generous because the bound only matters when the connection failed.
+On a capped processor the stand-in's start-up alone can spend 30 s.
+At `CPUQuota=30%` that is what the failure was:
+the test took 36.9 s and the warm `get_state` reported `no answer in 30000 ms`,
+that same template with the shipped `30_000`,
+while the four controls of this file all failed in the same run.
+The recorded failure took 37.0 s,
+which is that shape to within a tenth of a second,
+and this round cannot say which of the two shapes the run of 2026-11-28 was,
+because that run kept no timestamps either.
+So `sendTo` now asks `ANSWER_MILLISECONDS` of silence as well,
+which is the bound its own comment already claimed,
+and the four controls ask the clock below.
+
+#### The connection does not have this race
+
+Nothing in `src/connection-to-pi.ts` or `src/wait-for-an-answer.ts` decides its ending on how fast the host runs
+beyond the bound it was asked for:
+a wait stops counting silence when Pi reports a compaction,
+and reads Pi's compaction again whenever a bound comes due,
+so a report read late pauses the bound just as one read early does.
+A real run asks for `COMMAND_ANSWER_MILLISECONDS`,
+which is `30_000 ms` in `src/driver-constants.ts`,
+and the worst report this round measured at the tightest cap a stand-in starts under was 201 ms,
+which is 149 times inside that bound.
+The shipped bound is therefore unchanged,
+and nothing here says a real Pi's compaction report can lose its bound.
+
+#### The clock the controls now count on
+
+`StartWaitingRequest`,
+`ConnectionRequest` and `PiRecordsRequest` take an optional `now`.
+Absent,
+it is `machineClock` in `src/the-clock-a-connection-reads.ts`,
+which reads `Date.now()` on every call,
+so a shipped caller keeps the machine's clock and the test that replaces `Date.now` in
+`src/wait-for-an-answer.unit.test.ts` still owns the time a wait reads.
+The clock moves nothing by itself:
+it stamps the silence served,
+the moment a compaction's start is reported,
+and the deadline a wait may not pass.
+
+Each of the four controls in `src/connection-to-pi.unit.test.ts` hands in a clock it moves itself,
+waits until the connection has read the record that moves the bound,
+and only then spends that bound in the clock,
+so the ending no longer depends on how fast the host carries the report:
+
+- `a compaction under way is not silence` advances a compaction's worth of clock once the report has been read,
+  then lets the machine's own clock pass the bound,
+  so a wait that counted that time as silence ends on its bound.
+- `a compaction that never ends` advances the deadline while the compaction is under way.
+- `a compaction Pi reports twice` waits for both reports before advancing,
+  so a wait that armed a fresh bound on the second one is caught.
+- `a failed compaction` advances a compaction's worth once the connection has read the failure,
+  because the silence the bound ends is counted from the compaction's end.
+
+The way not taken:
+the stand-in could have reported its compaction before the test asked for the bound,
+which needs no change to shipped code,
+but the report then arrives by construction and the control stops proving that a report read while the wait runs
+moves the bound it is counting.
+Two tests already cover that seam from below,
+`src/wait-for-an-answer.unit.test.ts` by calling `pauseSilence` itself,
+and this file's `a compaction Pi reports twice` by sending its second report into a wait that is already armed.
+The cost of the way taken is a field on three shipped types that only a test passes.
+
+Removal check,
+run 2026-11-29T20:52:33-05:00,
+20:54:27-05:00 and 20:55:24-05:00 with the file alone at `CPUQuota=300%`:
+the guard lives in two places,
+`silence` answering none for a compaction and `arm` arming the deadline while one runs,
+and the first two runs above took one out each and left this control green,
+so the third took both out.
+It then fails with `expected 'silence' to equal 'answered'` in 6.1 s,
+which is the assertion the recorded failure made,
+and `a compaction Pi reports twice` fails with the same text.
+The guards were put back and both pass again.
+Not claimed:
+that this control says which of the two places does the work,
+only that the pair stops the bound counting.
+
+#### The arms, as counts
+
+Every run is the one file,
+`package/pi-shared/subagent-driver/src/connection-to-pi.unit.test.ts`,
+in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=20G`,
+`TasksMax=3072` and `IOWeight=1`,
+and every count is of the four compaction controls of that file,
+not of one of them.
+Three rounds per arm,
+interleaved,
+a round being one run of the file:
+
+- Before the fix at `CPUQuota=30%`,
+  this control failed 3 of 3 rounds,
+  the other three failed 3 of 3,
+  and the file scored 7 in the first round,
+  7 in the second and 6 in the third,
+  out of the 17 `[PASS]` lines a whole file gives.
+- Before the fix at `CPUQuota=300%`,
+  all four passed 3 of 3,
+  and the file scored 15 in the first round,
+  17 in the second and 17 in the third.
+- After the fix at `CPUQuota=30%`,
+  all four passed 3 of 3,
+  and the file scored 14 in the first round,
+  17 in the second and 17 in the third.
+- After the fix at `CPUQuota=300%`,
+  all four passed 3 of 3,
+  and the file scored 17 in all three rounds.
+
+The one run after the fix at 30% lost three other tests:
+`a Pi that ignores SIGTERM is ended with SIGKILL`,
+`a standard error copy that cannot finish is reported, and ending the run still returns`,
+and `a tool still holding the output open does not keep the driver waiting`,
+each of them a stage bound of `1_500 ms` or `5_000 ms` in the file,
+and none of them this control.
+
+#### What this subsection does not prove
+
+- It does not show the connection itself failing on a real Pi.
+  No real Pi was run with a compaction,
+  so what a real report costs is the `30_000 ms` bound above,
+  compared against a stand-in.
+- It does not say which shape the suite run of 2026-11-28 was.
+  Both shapes fail this control the same way,
+  and the start-up of a stand-in has no timestamps in that run to say which it was.
+- It does not claim the harness's own starved shapes are gone:
+  at `CPUQuota=30%` the file still loses tests to its stage bounds,
+  and `sops --encrypt` still meets the fixture deadline at a high load,
+  which the section above on the fixture deadline at a small cap measures and sizes.
+
 ## A killed child a suite found still there, 2026-11-29
 
 The control this section is about is
