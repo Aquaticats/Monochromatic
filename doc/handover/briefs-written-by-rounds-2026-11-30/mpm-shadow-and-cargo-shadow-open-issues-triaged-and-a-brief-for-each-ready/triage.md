@@ -11,6 +11,13 @@ and each was checked against `main` at `699ac574cf3ff4d6c050afa22ff24643a8b02c8e
 read in this round's worktree,
 which was made from that commit.
 
+After merging `origin/main` at `56eca3df91` (2026-11-30T06:11:27-05:00) every check was run again:
+`git diff --name-only 699ac574cf..56eca3df91 -- package/mpm-shadow package/cargo-shadow AGENTS.md` answers nothing,
+and so does the same command for `doc/handover/questions-for-the-owner.md` and
+`doc/planning/cli-git-spawn-and-sync-reduction.md`,
+so every path and line this file and the three briefs name still stands.
+Every `QUOTE` line was checked against its file again by the script after that merge.
+
 Nothing was built for this triage:
 each verdict rests on a read of the code and the records,
 on a search,
