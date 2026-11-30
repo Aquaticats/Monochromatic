@@ -1,13 +1,31 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { validateName, } from './config.ts';
+import {
+  validateName,
+  VM_PREFIX,
+} from './config.ts';
+import {
+  DestructionUnknownError,
+  FolderLeftError,
+  type FailedStep,
+  StopFailedError,
+  StorageLeftError,
+  UndefineFailedError,
+} from './destroy-errors.ts';
+import {
+  domainPresence,
+  STATE_UNKNOWN_TO_LIBVIRT,
+} from './guest-exec-status.ts';
 import { pathExists, } from './path-exists.ts';
 import {
-  destroyVm,
+  destroyVmAnswer,
+  DOMAIN_STOPPED_STATES,
   listVms,
-  undefineVm,
+  type VirshAnswer,
+  virshAnswer,
 } from './virsh.ts';
 import {
+  machineDiskPath,
   machineFolder,
   machineFolderNames,
   namesWithNoMachine,
@@ -25,6 +43,56 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 //region One machine
+
+/**
+ Reads the machines libvirt lists after a failed undefine, which says whether the
+ definition still stands.
+
+ The listing is what decides whether the folder may go: a definition pointing at a
+ removed disk is worse than a folder left behind. A listing that cannot be read
+ leaves that unknown, which is a sentence of its own rather than a guess.
+
+ @param diskPath - path of the disk this host made for the machine, named in a failure
+
+ @param folder - path of the machine's folder, named in a failure
+
+ @param name - VM name without the mvm- prefix
+
+ @param step - the failed undefine, quoted in a failure
+
+ @returns the machine names libvirt lists
+
+ @throws {@link DestructionUnknownError} when the listing itself failed
+
+ @example
+ ```ts
+ const names = await definitionsAfterFailedUndefine({ diskPath, folder, name: 'dev-01', step });
+ ```
+ */
+async function definitionsAfterFailedUndefine({
+  diskPath,
+  folder,
+  name,
+  step,
+}: {
+  readonly diskPath: string;
+  readonly folder: string;
+  readonly name: string;
+  readonly step: FailedStep;
+},): Promise<readonly string[]> {
+  try {
+    return await listVms();
+  }
+  catch (listingFailure) {
+    throw new DestructionUnknownError({
+      diskPath,
+      folder,
+      listingFailure,
+      name,
+      undefine: step,
+    },);
+  }
+}
 
 /**
  Removes a machine's libvirt definition, if libvirt has one, and reports whether
@@ -46,10 +114,14 @@ const l = tagged({ tag: 'mvm', },);
 
  @param rl - tagged logger the steps are reported through
 
- @returns whether libvirt had a definition to remove
+ @returns whether libvirt had a definition to remove, and the undefine whose
+ storage removal failed when the definition went anyway
 
- @throws Error when libvirt still defines the machine after the undefine, so
- nothing of it may be removed from this host
+ @throws {@link StopFailedError} when the force-stop failed and libvirt still reports the domain up
+
+ @throws {@link UndefineFailedError} when libvirt still defines the machine after the undefine
+
+ @throws {@link DestructionUnknownError} when the undefine failed and the listing that would say whether the definition stands failed too
 
  @example
  ```ts
@@ -65,39 +137,115 @@ async function undefineIfDefined({
     readonly debug: (message: string,) => void;
     readonly info: (message: string,) => void;
   };
-},): Promise<boolean> {
+},): Promise<{
+  readonly defined: boolean;
+  readonly storageLeft?: FailedStep;
+}> {
+  /**
+   Folder holding everything this host kept for the machine, named in a failure.
+   */
+  const folder = machineFolder({ name, },);
+  /**
+   Disk this host made for the machine, which a definition points at.
+   */
+  const diskPath = machineDiskPath({ name, },);
   /**
    What the two calls proved about libvirt's definition of this machine.
    */
-  const found = { defined: false, };
-  try {
-    await destroyVm({ name, },);
-    found.defined = true;
-  }
-  catch (error) {
-    if (!(Error.isError(error,)))
-      throw error;
+  const found: {
+    defined: boolean;
+    storageLeft?: FailedStep;
+  } = { defined: false, };
 
-    rl.debug('VM was not running, proceeding with undefine',);
-  }
-
-  try {
-    await undefineVm({ name, },);
+  /**
+   Everything the force-stop answered.
+   */
+  const stop = await destroyVmAnswer({ name, },);
+  if (stop.failure === undefined)
     found.defined = true;
-  }
-  catch (error) {
+  else {
     /**
-     Whether libvirt still defines the machine, which decides whether the folder
-     may go: a definition pointing at a removed disk is worse than a folder left.
+     The failed force-stop, quoted in whichever message ends this destroy.
      */
-    if ((await listVms()).includes(name,))
-      throw error;
-
-    rl.debug(`libvirt lost the definition of ${name} while it was removed`,);
+    const stopStep: FailedStep = {
+      commandLine: stop.commandLine,
+      failure: stop.failure,
+    };
+    rl.debug(`the force-stop of ${name} failed: ${stopStep.failure.message}`,);
+    /**
+     What libvirt reports about the machine now, which says whether it is still up.
+     */
+    const reported = await domainPresence(`${VM_PREFIX}${name}`,);
+    /**
+     Whether libvirt answered with a state at all, which a domain it does not define prevents.
+     */
+    const known = reported.state !== STATE_UNKNOWN_TO_LIBVIRT;
+    if (known && (!DOMAIN_STOPPED_STATES.has(reported.state,))) {
+      throw new StopFailedError({
+        diskPath,
+        folder,
+        name,
+        state: reported.state,
+        step: stopStep,
+      },);
+    }
+    // A domain libvirt reports as stopped, or does not report at all, leaves the
+    // undefine below to settle whether anything of the machine stands.
+    found.defined = known;
   }
+
+  /**
+   Everything the undefine answered.
+   */
+  const undefine = await virshAnswer({ args: [
+    'undefine',
+    `${VM_PREFIX}${name}`,
+    '--remove-all-storage',
+  ], },);
+  if (undefine.failure === undefined)
+    found.defined = true;
+  else {
+    /**
+     The failed undefine, quoted in whichever message ends this destroy.
+     */
+    const step: FailedStep = {
+      commandLine: undefine.commandLine,
+      failure: undefine.failure,
+    };
+    /**
+     The machines libvirt still defines, asked only because the undefine failed.
+     */
+    const stillDefined = await definitionsAfterFailedUndefine({
+      diskPath,
+      folder,
+      name,
+      step,
+    },);
+    if (stillDefined.includes(name,)) {
+      throw new UndefineFailedError({
+        diskPath,
+        folder,
+        name,
+        step,
+        ...((stop.failure === undefined) ? {} : { stop: stopStep, }),
+      },);
+    }
+    if (found.defined) {
+      // The definition stood when this destroy began and is gone now, so this very
+      // undefine dropped it and the storage removal is the part that failed.
+      rl.debug(`libvirt dropped the definition of ${name} and reported a failure removing its storage`,);
+      found.storageLeft = step;
+    }
+    else {
+      // No definition stood before the undefine either, which is the machine a
+      // create left behind before it defined one.
+      rl.debug(`libvirt defines no machine named ${name}, so its undefine had nothing to remove`,);
+    }
+  }
+
   if (!found.defined)
     rl.info(`libvirt defines no machine named ${name}`,);
-  return found.defined;
+  return found;
 }
 
 /**
@@ -116,6 +264,16 @@ async function undefineIfDefined({
 
  @throws Error when the name is neither defined by libvirt nor present on disk,
  or when libvirt still defines the machine after the undefine
+
+ @throws {@link StopFailedError} when the force-stop failed and libvirt still reports the domain up
+
+ @throws {@link UndefineFailedError} when libvirt still defines the machine after the undefine
+
+ @throws {@link DestructionUnknownError} when the undefine and the listing after it both failed
+
+ @throws {@link StorageLeftError} when the definition went but libvirt reported that the storage removal failed
+
+ @throws {@link FolderLeftError} when everything libvirt held of the machine is gone and its folder is still there
 
  @example
  ```ts
@@ -146,23 +304,46 @@ async function destroyOne(
   const heldOnDisk = await pathExists(folder,);
 
   /**
-   Whether libvirt had a definition to remove.
+   Whether libvirt had a definition to remove, and the undefine whose storage
+   removal failed when the definition went anyway.
    */
   const wasDefined = await undefineIfDefined({
     name,
     rl,
   },);
 
-  if ((!wasDefined) && (!heldOnDisk)) {
+  if ((!wasDefined.defined) && (!heldOnDisk)) {
     throw new Error(
       `no VM named ${name}: libvirt defines none, and ${folder} does not exist`,
     );
   }
 
-  await removeMachineFolder({
-    name,
-    rl,
-  },);
+  try {
+    await removeMachineFolder({
+      name,
+      rl,
+    },);
+  }
+  catch (error) {
+    if (!(Error.isError(error,)))
+      throw error;
+
+    throw new FolderLeftError({
+      cause: error,
+      folder,
+      name,
+      ...((wasDefined.storageLeft === undefined) ? {} : { storageLeft: wasDefined.storageLeft, }),
+    },);
+  }
+
+  if (wasDefined.storageLeft !== undefined) {
+    throw new StorageLeftError({
+      diskPath: machineDiskPath({ name, },),
+      folder,
+      name,
+      step: wasDefined.storageLeft,
+    },);
+  }
 
   rl.info(`VM ${name} destroyed`,);
 }
