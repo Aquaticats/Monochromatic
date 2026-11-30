@@ -1,8 +1,7 @@
 //! What:
 //!  The forced act's guest arm:
 //!  every kernel call the act makes,
-//!  run by the route's own code in one
-//!  throwaway guest,
+//!  run by the route's own code in one throwaway guest,
 //!  phase by phase,
 //!  for every kind of holder the earlier arm measured,
 //!  and the mount namespace no task holds,
@@ -139,8 +138,7 @@ const THE_RESERVED_NAME: &str = ".git-worktree-clone-removal-0";
 ///  One holder the phase started,
 ///  which the phase ends on every path.
 /// Why:
-///  A holder that outlived its phase would hold a copy in a namespace the next
-///  phase cannot see,
+///  A holder that outlived its phase would hold a copy in a namespace the next phase cannot see,
 ///  and the release's own rule is that a child is ended by what started it.
 ///
 /// In TS you'd write (pseudocode):
@@ -189,12 +187,10 @@ pub(crate) enum AShape {
     /// A mount namespace of its own,
     /// copied after the clone was mounted.
     NamespaceOfItsOwn,
-    /// A mount namespace of its own whose checkout is shared with a group of
-    /// its own,
+    /// A mount namespace of its own whose checkout is shared with a group of its own,
     /// which is the shape systemd leaves a unit's parent.
     NamespaceOfItsOwnAndShared,
-    /// A mount namespace of its own whose checkout is a slave of the host's
-    /// group,
+    /// A mount namespace of its own whose checkout is a slave of the host's group,
     /// which is the shape a unit started while the checkout was shared keeps.
     NamespaceOfItsOwnAsSlave,
     /// A user namespace and a mount namespace of its own,
@@ -206,8 +202,7 @@ pub(crate) enum AShape {
 ///  Start one holder in a session of its own,
 ///  with its working directory inside the clone where the shape says so.
 /// Why:
-///  A holder in the caller's own session is the protected set the act never
-///  ends,
+///  A holder in the caller's own session is the protected set the act never ends,
 ///  so every holder here is outside it by its own session,
 ///  which is the shape the earlier arm measured.
 pub(crate) fn hold(
@@ -355,12 +350,10 @@ fn a_harness_window() -> TimeoutWindow {
 }
 
 /// What:
-///  Start one job in the caller's own session and keep it alive to the phase's
-///  end,
+///  Start one job in the caller's own session and keep it alive to the phase's end,
 ///  which every phase checks.
 /// Why:
-///  The design's one promise to the person is that the caller's session's other
-///  jobs live through the act,
+///  The design's one promise to the person is that the caller's session's other jobs live through the act,
 ///  and a phase that did not have one could not show it.
 pub(crate) fn a_job_of_the_callers_session() -> AHolder {
     // SAFETY: `fork` takes no argument, and the child below returns through `_exit` only.
@@ -920,8 +913,7 @@ fn the_forced_act_guest_arm_tests() {
 /// Why:
 ///  `fork` returns in the parent before the child has run a line,
 ///  so a phase that read the holder's session at once would read the caller's:
-///  the arm's own log shows the parent printing the caller's session before the
-///  child had moved,
+///  the arm's own log shows the parent printing the caller's session before the child had moved,
 ///  and the child then killed by its own recheck because the parent had gone.
 ///  A holder that never gets there is a failure with what it waited for.
 pub(crate) fn wait_for_the_holder(
@@ -1232,8 +1224,7 @@ fn the_unit_is_active(unit: &str) -> bool {
 ///  A unit's task descends from process 1,
 ///  so the copy has to be in that namespace for the task to hold it at all,
 ///  and the phase asks its unmount and its destroy there too:
-///  an unmount asked in a namespace that holds no copy of the mount answers
-///  `ENOENT` whatever the holder does,
+///  an unmount asked in a namespace that holds no copy of the mount answers ///  `ENOENT` whatever the holder does,
 ///  which is a control that cannot fail for the reason it was written for
 ///  (the alpha.58 read's ninth finding,
 ///  and the line `unmount=errno 2` the arm printed from 2026-11-30).
@@ -1446,10 +1437,8 @@ fn phase_path_holder(
 /// Why:
 ///  The act takes the namespace's descriptor and the identity the report names,
 ///  and the descriptor must be dropped when the phase's act is over:
-///  it is a
-///  reference to that namespace,
-///  and a namespace kept alive keeps its mounts and
-///  the dataset their superblock holds.
+///  it is a reference to that namespace,
+///  and a namespace kept alive keeps its mounts and the dataset their superblock holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1488,8 +1477,7 @@ impl AHeldCopy {
 ///  Read one holder namespace's copy through its own table,
 ///  with the host's table beside it for the closure.
 /// Why:
-///  The closure needs both namespaces' rows and each namespace's topmost mount at
-///  the slot,
+///  The closure needs both namespaces' rows and each namespace's topmost mount at the slot,
 ///  and the identity is the one the journal and the report name.
 fn a_copy_in_the_holder(
     fixture: &Fixture,
@@ -2102,8 +2090,7 @@ fn a_namespace_no_task_holds(checkout: &Path) -> std::fs::File {
 ///  as the act's own shapes name it.
 /// Why:
 ///  The act reads the checkout's mount,
-///  the slot's own dentry and the add's
-///  handle inside that namespace,
+///  the slot's own dentry and the add's handle inside that namespace,
 ///  and a taskless namespace has no `/proc/<pid>` path to read them beside,
 ///  so the walk's own descriptor is the one the stages use.
 fn the_copy_a_walk_found<'a>(
@@ -2132,8 +2119,7 @@ fn the_copy_a_walk_found<'a>(
 /// Why:
 ///  This is the measurement the owner's answer of 2026-11-26 waited for:
 ///  the kind is ended where the kernel lists namespaces,
-///  and on a kernel without `listns` the same phase reports the refusal
-///  `holder-unendable` instead.
+///  and on a kernel without `listns` the same phase reports the refusal `holder-unendable` instead.
 fn phase_taskless(fixture: &Fixture) -> String {
     let mut fields: Vec<(&str, &str)> = Vec::new();
     // What: the clone's dataset name as text, made once.

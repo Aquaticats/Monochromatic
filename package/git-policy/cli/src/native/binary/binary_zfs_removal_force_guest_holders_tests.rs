@@ -4,22 +4,19 @@
 //!  a file of the clone open,
 //!  and a mount namespace of its own that holds only a copy of the slot's mount.
 //! Why:
-//!  Every run of the forced removal on record drives the act through an arm that
-//!  calls the stage itself,
-//!  and no committed arm typed `git worktree remove --force --force` at a clone
-//!  something held,
+//!  Every run of the forced removal on record drives the act through an arm that calls the stage itself,
+//!  and no committed arm typed `git worktree remove --force --force` at a clone something held,
 //!  so what a person's own command prints,
 //!  what it ends,
 //!  what it spares and what the pool answers afterwards were recorded by nothing
 //!  (the alpha.58 read's fourteenth finding).
 //!  The three shapes are the design's own rows:
-//!  a task of the same account in a session of its own that works inside the
-//!  clone,
+//!  a task of the same account in a session of its own that works inside the clone,
 //!  a task of the same account holding a file of it,
-//!  and a task of the same account in a mount namespace of its own whose copy of
-//!  the mount is the only one left
+//!  and a task of the same account in a mount namespace of its own whose copy of the mount is the only one left
 //!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-//!  "Holder classes against no force, one force and two forces").
+//!  "Holder classes against no force,
+//!  one force and two forces").
 //!  Every arm runs where the guest's own variable names the machine,
 //!  prints `SKIP` everywhere else,
 //!  and ends every child it started on every path.
@@ -70,8 +67,8 @@ const THE_WORKING_DIRECTORYS_POOL: usize = 13;
 /// What:
 ///  The pool the arm about a file of the clone held open builds.
 /// Why:
-///  The same reason as the working directory's pool: an arm's wreckage must not
-///  be the next arm's fixture.
+///  The same reason as the working directory's pool:
+///  an arm's wreckage must not be the next arm's fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,7 +79,8 @@ const THE_OPEN_FILES_POOL: usize = 14;
 /// What:
 ///  The pool the arm about a holder's own mount namespace builds.
 /// Why:
-///  The same reason as the other two: one pool per arm.
+///  The same reason as the other two:
+///  one pool per arm.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,8 +92,7 @@ const THE_NAMESPACES_POOL: usize = 15;
 ///  How long one holder of these arms waits before the kernel ends it by itself,
 ///  in seconds.
 /// Why:
-///  A holder that outlived its arm would hold a copy in a namespace the next arm
-///  cannot see,
+///  A holder that outlived its arm would hold a copy in a namespace the next arm cannot see,
 ///  so each one carries its own end as a backstop for a run that was killed,
 ///  and the arm ends it much sooner on every path it takes.
 ///
@@ -107,12 +104,10 @@ const A_HOLDERS_OWN_END: &str = "600";
 
 /// What:
 ///  How long a wait for a holder's own mount namespace may take,
-///  which is a stop for a start that never unshared and never a deadline the
-///  guest is expected to meet.
+///  which is a stop for a start that never unshared and never a deadline the guest is expected to meet.
 /// Why:
 ///  `spawn` answers once the program it started is exec'd,
-///  and `unshare` makes the namespace between its own start and the `sleep` it
-///  execs,
+///  and `unshare` makes the namespace between its own start and the `sleep` it execs,
 ///  so an arm that read the link once could read this process's own.
 ///
 /// In TS you'd write (pseudocode):
@@ -126,8 +121,7 @@ const THE_NAMESPACES_OWN_DEADLINE: Duration = Duration::from_secs(10);
 ///  which is the checkout's own one file.
 /// Why:
 ///  The clone is the checkout's content at its snapshot,
-///  so the file a holder opens is a file the fixture wrote and not a name this
-///  arm invented.
+///  so the file a holder opens is a file the fixture wrote and not a name this arm invented.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,9 +147,11 @@ const THE_FILES_NAME: &str = "a.txt";
 /// type TheReading = { line: string; exit?: number; said: string; holderEnded: boolean; … };
 /// ```
 struct TheReading {
-    /// The line the arm prints, which names every fact of the run.
+    /// The line the arm prints,
+    /// which names every fact of the run.
     line: String,
-    /// What the command's process exited with, which a signal leaves nothing for.
+    /// What the command's process exited with,
+    /// which a signal leaves nothing for.
     exit: Option<i32>,
     /// Whether the holder was already gone when the arm read it,
     /// which is the act's own ending and not the arm's cleanup.
@@ -164,7 +160,8 @@ struct TheReading {
     clone_stands: bool,
     /// Whether a mount of the clone still stands at the slot.
     mounted_at_the_slot: bool,
-    /// The command's own standard output and error, joined.
+    /// The command's own standard output and error,
+    /// joined.
     said: String,
 }
 
@@ -192,10 +189,8 @@ fn the_word_of(pid: u32) -> String {
 ///  Whether one process's mount namespace is another one's,
 ///  read by the two links the kernel publishes.
 /// Why:
-///  A holder whose namespace is this process's own holds a copy of the same
-///  mount,
-///  and a copy in a namespace of its own is the shape this arm's third phase is
-///  about,
+///  A holder whose namespace is this process's own holds a copy of the same mount,
+///  and a copy in a namespace of its own is the shape this arm's third phase is about,
 ///  so the arm proves the link differs before it asks the removal anything.
 ///
 /// In TS you'd write (pseudocode):
@@ -246,9 +241,9 @@ fn wait_for_its_own_namespace(pid: u32) -> bool {
 /// What:
 ///  One child of this run that keeps a working directory inside the clone.
 /// Why:
-///  A working directory inside a mount is one of the two ways a task keeps a
-///  mount busy,
-///  and it is the commonest holder of a clone: a shell standing in the slot.
+///  A working directory inside a mount is one of the two ways a task keeps a mount busy,
+///  and it is the commonest holder of a clone:
+///  a shell standing in the slot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -269,8 +264,7 @@ fn a_child_whose_working_directory_is(slot: &Path) -> Child {
 ///  and a working directory outside it.
 /// Why:
 ///  An open file is the other way a task keeps a mount busy,
-///  and this arm keeps it apart from the working-directory shape by starting
-///  the child in `/`:
+///  and this arm keeps it apart from the working-directory shape by starting the child in `/`:
 ///  a holder that did both could not say which of the two the pool answered.
 ///
 /// In TS you'd write (pseudocode):
@@ -288,11 +282,7 @@ fn a_child_holding_a_file_in(slot: &Path) -> Child {
     // ```
     let script: String = format!("exec 3<\"$0\" || exit 9; exec sleep {A_HOLDERS_OWN_END}");
     return Command::new("sh")
-        .args([
-            "-c",
-            script.as_str(),
-            file.as_str(),
-        ])
+        .args(["-c", script.as_str(), file.as_str()])
         .current_dir(Path::new("/"))
         .spawn()
         .unwrap_or_else(|error| {
@@ -302,14 +292,11 @@ fn a_child_holding_a_file_in(slot: &Path) -> Child {
 
 /// What:
 ///  One child of this run in a mount namespace of its own,
-///  which inherited its own copy of the slot's mount and holds nothing else of
-///  the clone.
+///  which inherited its own copy of the slot's mount and holds nothing else of the clone.
 /// Why:
-///  The design's third row is a copy of the mount that only another namespace
-///  holds:
+///  The design's third row is a copy of the mount that only another namespace holds:
 ///  `--propagation private` makes that copy unshared,
-///  so the removal's own unmount at the slot takes this process's copy and
-///  leaves the namespace's one standing,
+///  so the removal's own unmount at the slot takes this process's copy and leaves the namespace's one standing,
 ///  which is exactly the state the act has to end a task to free.
 ///
 /// In TS you'd write (pseudocode):
@@ -354,8 +341,7 @@ fn a_bystander_of_the_run() -> Child {
 ///  named by its command word,
 ///  and whether it was already gone before the arm ended it.
 /// Why:
-///  The reading the record needs is which program the act ended and which it
-///  spared,
+///  The reading the record needs is which program the act ended and which it spared,
 ///  so the word and the ending are read before the arm's own cleanup,
 ///  and the child is ended and reaped here whatever the arm then proves.
 ///
@@ -402,13 +388,11 @@ fn the_acts_own_line(said: &str) -> String {
 }
 
 /// What:
-///  Run the typed command at the slot beside the handler that answers its
-///  unmount request,
+///  Run the typed command at the slot beside the handler that answers its unmount request,
 ///  and read every fact the record needs.
 /// Why:
 ///  The subject is the command a person types,
-///  so the words are `git worktree remove --force --force <slot>` through the
-///  program the driver built,
+///  so the words are `git worktree remove --force --force <slot>` through the program the driver built,
 ///  and the handler runs beside it because a removal files one unmount request
 ///  and waits for its answer.
 ///
@@ -589,8 +573,7 @@ fn zfs_removal_force_guest_a_working_directorys_arm() {
 /// Why:
 ///  An open file is the second way a task keeps a mount busy,
 ///  and the release lists no process by its open files either,
-///  so this arm is the same reading as the working directory's with the other
-///  kind of handle.
+///  so this arm is the same reading as the working directory's with the other kind of handle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -635,8 +618,7 @@ fn zfs_removal_force_guest_an_open_files_arm() {
 /// What:
 ///  Arm 7c:
 ///  a child of the run in a mount namespace of its own,
-///  which is the only thing left holding a copy of the slot's mount once the
-///  removal unmounts this process's one,
+///  which is the only thing left holding a copy of the slot's mount once the removal unmounts this process's one,
 ///  and the typed command at that clone with two forces.
 /// Why:
 ///  This is the shape the act was built for:

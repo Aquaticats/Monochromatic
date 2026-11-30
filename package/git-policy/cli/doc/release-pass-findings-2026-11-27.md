@@ -5302,7 +5302,8 @@ and a script checked each against that file before this part was committed.
 
 ### F9, held: the phase mounted in one namespace and asked its unmount in another, and its control could not fail for the reason it was written for
 
-The claim, in this round's words:
+The claim,
+in this round's words:
 the arm's line `unmount=errno 2 destroy=refused` was produced by the phase's own arrangement
 rather than by the wrapper,
 and the phase's positive control printed the same word for every errno,
@@ -5311,15 +5312,24 @@ so it could not fail for the reason it was written for.
 The read says it in these words:
 
 > What the line is:
-> it is printed by the guest arm's phase 11, which mounts the checkout and the clone in the guest's root namespace
-> (so the system manager's unit can see them), starts a transient system unit there, calls
-> `end_the_holders_the_request_names` itself, and then calls `unmount_the_slot` and `destroy_the_clone` from the phase's
+> it is printed by the guest arm's phase 11,
+> which mounts the checkout and the clone in the guest's root namespace
+> (so the system manager's unit can see them),
+> starts a transient system unit there,
+> calls
+> `end_the_holders_the_request_names` itself,
+> and then calls `unmount_the_slot` and `destroy_the_clone` from the phase's
 > own private namespace.
-> It is the arm's stand-in for the removal, not a run of the wrapper.
+> It is the arm's stand-in for the removal,
+> not a run of the wrapper.
 > The unit's task ended (`end=exited-after-the-ask unit-after=gone`).
-> `umount2` of the slot answered errno 2, `ENOENT`, from that private namespace,
-> and the destroy was refused, which is what a copy still standing in the root namespace gives.
-> I read the arrangement, not a trace of why the path is absent from the private namespace.
+> `umount2` of the slot answered errno 2,
+> `ENOENT`,
+> from that private namespace,
+> and the destroy was refused,
+> which is what a copy still standing in the root namespace gives.
+> I read the arrangement,
+> not a trace of why the path is absent from the private namespace.
 > The positive control cannot show what it was written to show:
 > `control` prints `refused` for any error (`the_forced_act_guest_arms_tests.rs:1301` to `:1315`),
 > so the line does not say which errno the pre-end unmount answered,
@@ -5340,7 +5350,8 @@ which is the line the read predicted from the code.
 `ENOENT` is what a private namespace's `umount2` of a path it does not hold answers,
 and the destroy was refused because the root namespace still held the copy the phase had mounted there.
 
-What changed, and where.
+What changed,
+and where.
 `the_forced_act_guest_arms_tests.rs` no longer runs that phase in a private namespace:
 it runs in the namespace the guest's own system manager and its units stand in,
 mounts the checkout and the clone there with the same helpers every other phase uses,
@@ -5350,7 +5361,8 @@ so the copy and the unmount are in one namespace.
 `the_forced_act_guest_fixture_tests.rs` gained `in_the_namespace_the_units_see`,
 which enters the first process's mount namespace with `setns` in the forked child,
 and the two entry points now share one frame,
-so the fork, the report pipe and the wait stay in one place;
+so the fork,
+the report pipe and the wait stay in one place;
 the `nsenter` helper the phase used went with its last caller.
 The phase's line carries two new fields,
 `copy-in=the-namespace-the-units-see` and `unmount-asked-in=the-namespace-the-units-see`,
@@ -5379,9 +5391,12 @@ and the first is the red the round began from:
   `FORCEDACT phase=arm-finished phases=12 result=every-phase-held`,
   and `test result: ok. 1 passed; 0 failed; ... finished in 79.29s`.
 
-The runs, their machines and the lines whole are in
-`package/git-policy/cli/e2e/README.md`,
-section "The system unit's phase, its control's red, and a typed two-force removal against a held clone, 2026-11-30T08:04:56-05:00".
+The runs,
+their machines and the lines whole are in `package/git-policy/cli/e2e/README.md`,
+section "The system unit's phase,
+its control's red,
+and a typed two-force removal against a held clone,
+2026-11-30T08:04:56-05:00".
 
 What this does not mend.
 The read's own closing sentence for this finding asks for the arm to be run "as a state with a holder whose task is signalable by an unprivileged caller";
@@ -5393,7 +5408,8 @@ and this round named it in its report instead of changing it.
 
 ### F14, held: no committed run of the typed command against a held clone
 
-The claim, in this round's words:
+The claim,
+in this round's words:
 every run of the forced removal on record drives the act through an arm that calls the stage itself,
 and no committed run types `git worktree remove --force --force` at a clone that something holds,
 so what a person's own command prints,
@@ -5401,13 +5417,18 @@ what it ends and what the pool answers were recorded by nothing.
 
 The read says it in these words:
 
-> The guest arms list (`e2e/README.md`, "The forced removal's guest arms") has no arm with a holder;
+> The guest arms list (`e2e/README.md`,
+> "The forced removal's guest arms") has no arm with a holder;
 > the act's phases call the stage directly.
 > No test forks the detached child from a process with other threads and runs the real rest of the removal in it
 > (`the_detached_child.rs` says the child makes calls `fork(2)` allows only async-signal-safe ones before `execve`).
-> The act's order, its claim, its receipt and its output after a detach have only been run with scripted arms.
-> What would mend it: a guest arm that runs the typed command with one holder of each shape the scan can name,
-> as an unprivileged account, and one detach.
+> The act's order,
+> its claim,
+> its receipt and its output after a detach have only been run with scripted arms.
+> What would mend it:
+> a guest arm that runs the typed command with one holder of each shape the scan can name,
+> as an unprivileged account,
+> and one detach.
 
 What showed it.
 The arms catalog `e2e/removal-force-guest-arms.ts` held twelve arms before this round,
@@ -5418,17 +5439,23 @@ and the wrapper's `removal_command_path.rs` is reached by no arm of that folder.
 A search for a holder in the arms' own scripts found the one bystander job
 (`a_job_of_the_callers_session`) and no holder of a clone.
 
-What changed, and where.
+What changed,
+and where.
 `src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs` is new,
 on the fixture the forced removal's arms already build
-(a file-backed pool, a real registration, a real clone and the records an add writes),
-and `e2e/removal-force-guest-arms.ts` gained its three arms as `7a`, `7b` and `7c`,
+(a file-backed pool,
+a real registration,
+a real clone and the records an add writes),
+and `e2e/removal-force-guest-arms.ts` gained its three arms as `7a`,
+`7b` and `7c`,
 with pools of their own in `e2e/removal-force-guest-arm-scripts.ts`.
 Each arm starts one child of the run and one bystander,
 prints its whole reading before it judges any of it,
 and ends and reaps both children on every path.
 
-What the run showed, arm by arm, is in the `e2e/README.md` part this finding's runs and the ninth finding's runs share.
+What the run showed,
+arm by arm,
+is in the `e2e/README.md` part this finding's runs and the ninth finding's runs share.
 In one sentence each:
 a working directory in the clone and a file of the clone held open are not holders any production code lists,
 so the command's unmount is refused,
@@ -5465,7 +5492,12 @@ stated rather than left to a reader:
   a round runs the modules it touched and the controls of every sentence it changed,
   and one gate runs on `main` for each batch of merges.
   What ran here is named in the round's report.
-- Any ZFS call, mount, unmount or pinned signal on this workstation:
+- Any ZFS call,
+  mount,
+  unmount or pinned signal on this workstation:
   every one of them is a guest's,
   and this machine's pool is untouched.
-- One arm as an unprivileged guest account, and one detach, for the reasons each finding's own paragraph gives.
+- One arm as an unprivileged guest account:
+  the reason each finding's own paragraph gives.
+- One detach:
+  the same.

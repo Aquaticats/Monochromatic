@@ -8,13 +8,11 @@
 //! Why:
 //!  Every call the act makes is a mount change,
 //!  so no control on a person's machine may run it,
-//!  and the arm runs only inside the throwaway `mvm` guest the package's e2e
-//!  recipe drives
+//!  and the arm runs only inside the throwaway `mvm` guest the package's e2e recipe drives
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "Measurements owed",
 //!  and this round's brief).
-//!  Each phase runs in a forked child that unshares a private mount namespace
-//!  first,
+//!  Each phase runs in a forked child that unshares a private mount namespace first,
 //!  so the phase's mounts die with it and no phase can see another's.
 //!  A run on this machine prints one `SKIPPED` line,
 //!  which the recipe reads as a failure when it meant the arm to run.
@@ -299,14 +297,12 @@ pub(crate) fn phase_line(
 }
 
 /// What:
-///  Run one phase in a forked child that unshares a private mount namespace
-///  first,
+///  Run one phase in a forked child that unshares a private mount namespace ///  first,
 ///  and answer the line it wrote.
 /// Why:
 ///  A phase's mounts must die with it,
 ///  and the child is single-threaded,
-///  so a mount change there can never reach the arm's own or the guest's
-///  namespaces.
+///  so a mount change there can never reach the arm's own or the guest's ///  namespaces.
 ///  The child ends at once and never returns through the arm's frames,
 ///  and the parent waits for it on every path.
 pub(crate) fn in_a_private_namespace(
@@ -322,13 +318,11 @@ pub(crate) fn in_a_private_namespace(
 ///  and answer the line it wrote.
 /// Why:
 ///  A unit of the system manager descends from process 1,
-///  so a copy of a mount made in a phase's own namespace is one that unit's task
-///  can never see,
+///  so a copy of a mount made in a phase's own namespace is one that unit's task ///  can never see,
 ///  and a phase about such a task asks its mounts,
 ///  its unmounts and its pool calls in that namespace and nowhere else.
 ///  The child is single-threaded after the fork,
-///  which is the only state in which the kernel lets `setns` change a mount
-///  namespace.
+///  which is the only state in which the kernel lets `setns` change a mount ///  namespace.
 pub(crate) fn in_the_namespace_the_units_see(
     phase: &str,
     body: &dyn Fn() -> String,
@@ -337,16 +331,13 @@ pub(crate) fn in_the_namespace_the_units_see(
 }
 
 /// What:
-///  Run one phase in a forked child that first makes its mount namespace what
-///  the caller asks for,
+///  Run one phase in a forked child that first makes its mount namespace what ///  the caller asks for,
 ///  and answer the line the child wrote.
 /// Why:
 ///  The fork,
 ///  the report pipe,
-///  the caught panic and the wait are the same whichever namespace the phase is
-///  to run in,
-///  so one frame holds them and each caller names only how its namespace is
-///  made.
+///  the caught panic and the wait are the same whichever namespace the phase is ///  to run in,
+///  so one frame holds them and each caller names only how its namespace is ///  made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -476,12 +467,9 @@ fn in_a_child_that_makes_its_namespace(
 ///  which is the one its system manager and every unit's task stand in.
 /// Why:
 ///  A unit's task descends from process 1,
-///  so the copy of a mount such a task holds is the copy in that namespace and
-///  no other,
-///  and a phase that mounted one for itself would measure a task holding
-///  nothing.
-///  The mount tables of a process this account may read are where the kernel
-///  publishes them,
+///  so the copy of a mount such a task holds is the copy in that namespace and ///  no other,
+///  and a phase that mounted one for itself would measure a task holding ///  nothing.
+///  The mount tables of a process this account may read are where the kernel ///  publishes them,
 ///  and `/proc/1/ns/mnt` is the first process's own.
 fn enter_the_root_namespace() -> Result<(), std::io::Error> {
     // What: the first process's mount namespace, as a descriptor the call takes.
@@ -495,7 +483,8 @@ fn enter_the_root_namespace() -> Result<(), std::io::Error> {
     let path: std::ffi::CString =
         std::ffi::CString::new("/proc/1/ns/mnt").expect("no NUL in the namespace's path");
     // SAFETY: the path outlives the call and the flags ask for one readable descriptor that no child keeps.
-    let opened: libc::c_int = unsafe { libc::open(path.as_ptr(), libc::O_RDONLY | libc::O_CLOEXEC) };
+    let opened: libc::c_int =
+        unsafe { libc::open(path.as_ptr(), libc::O_RDONLY | libc::O_CLOEXEC) };
     if opened < 0 {
         return Err(std::io::Error::last_os_error());
     }
@@ -623,8 +612,7 @@ pub(crate) fn a_row(
 /// What:
 ///  Whether one table holds a mount of the dataset at the slot.
 /// Why:
-///  The two facts every phase judges are whether the copy is there and whether
-///  it is gone,
+///  The two facts every phase judges are whether the copy is there and whether it is gone,
 ///  and both are asked of the kernel's rows.
 pub(crate) fn holds_the_copy_at(
     rows: &[MountRow],
@@ -692,8 +680,7 @@ pub(crate) fn make_the_checkout_a_slave(checkout: &Path) -> Result<(), std::io::
 ///  naming the guest and the release that answered.
 /// Why:
 ///  Every sentence of the arm is about a kernel and an OpenZFS release,
-///  and a record that did not name them could not be compared with another
-///  run.
+///  and a record that did not name them could not be compared with another run.
 pub(crate) fn the_versions(fixture: &Fixture) -> String {
     let (_, kernel) = fixture.ask("uname", &["-r"]);
     let (_, zfs) = fixture.ask("zfs", &["version"]);

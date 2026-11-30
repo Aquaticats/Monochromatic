@@ -3237,16 +3237,17 @@ which the read found arranged so that its control could not fail for the reason 
 and three arms of the forced removal's driver that type
 `git worktree remove --force --force` at a clone a child of the run holds.
 The wrapper the arms exercised is `main`'s code at `012c437ae4`,
-and the arm's own files are this branch's at `3ce6bdb865`, which changes no release source.
+and the arm's own files are this branch's at `3ce6bdb865`,
+which changes no release source.
 The same guest carried every run:
 an OVHcloud instance of the size every guest round names,
 Ubuntu 24.04,
 kernel `6.8.0-136-generic`,
-OpenZFS `2.4.4-1` (userspace and module, which `zfs version` answered).
+OpenZFS `2.4.4-1` (userspace and module,
+which `zfs version` answered).
 Its own name was `zb-1`,
 and it was destroyed by that name at 2026-11-30T08:03:54-05:00,
-after which the project's listing asked for this round's prefix answered
-`no VM begins this round's prefix`.
+after which the project's listing asked for this round's prefix answered `no VM begins this round's prefix`.
 
 ### Phase 11 before this round: `unmount=errno 2`, and a control that could not fail
 
@@ -3313,7 +3314,8 @@ which is the `EINVAL` the release's own `release-own-namespace-*` phases print f
 
 The forced removal's driver gained three arms
 (`e2e/removal-force-guest-arms.ts`,
-`7a`, `7b` and `7c`),
+`7a`,
+`7b` and `7c`),
 each on its own pool,
 each starting one child of the run and one bystander of the run,
 and each typing the person's own words through the built wrapper with the handler's sweep beside it:
@@ -3335,27 +3337,51 @@ REMOVAL-FORCE arm=15 holder-shape=own-mount-namespace holder-word=sleep holder-a
 What each row says,
 with the command's own words after the lines:
 
-- `7a`, a working directory in the clone.
+- `7a`,
+  a working directory in the clone.
   A `sleep` whose working directory is the slot;
   two forces were given and nothing was handed to the act.
-  The command exited `1` and printed
-  "removal of `fix-flaky-test` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot.",
-  followed by
-  "Ways forward: end that job and run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to read the state and put the clone back."
-  Ended by number and command word: nothing.
-  Spared: the holder (`sleep`) and the run's own bystander (`sleep`).
-  The pool's state after: the clone's dataset stands, mounted at the slot, no plan.
-- `7b`, a file of the clone held open on a descriptor, with the holder's working directory in `/`.
-  The same three facts, in the same words, with its own pool and its own numbers.
-- `7c`, a child in a mount namespace of its own,
+  The command exited `1`.
+  Its own words:
+  ```text
+  removal of `fix-flaky-test` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot.
+  The request that was blocked is the removal's `unmount`; the removal wrote a fresh `mount` request under nonce `a57c211f368b0e89b23a9ad2fddc9d02` and the handler answered it, observing mount 340. The clone's dataset is `removalforce13/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` (GUID `16188164839596651037`).
+  The staging folder, its record and its claim are kept and reported (claim-folder: the claim folder /root/removal-force-arm-13/checkout/.git/monochromatic-git-policy-cli-worktree-copy/staging could not be held (No such file or directory (os error 2))).
+  Ways forward: end that job and run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to read the state and put the clone back.
+  ```
+  Ended by number and command word:
+  nothing.
+  Spared:
+  the holder (`sleep`) and the run's own bystander (`sleep`).
+  The pool's state after:
+  the clone's dataset stands,
+  mounted at the slot,
+  no plan.
+- `7b`,
+  a file of the clone held open on a descriptor,
+  with the holder's working directory in `/`.
+  The same three facts,
+  in the same words,
+  with its own pool and its own numbers.
+- `7c`,
+  a child in a mount namespace of its own,
   whose copy of the slot's mount is the only one left once the removal takes this process's copy out.
-  The command exited `0`, destroyed the clone,
+  The command exited `0`,
+  destroyed the clone,
   and printed the act's own sentence naming the namespace and the mount point,
   then
-  "the ZFS worktree clone at `fix-flaky-test` (dataset `removalforce15/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test`) is destroyed, with 0 of the snapshot(s) this removal recorded."
-  Ended by number and command word: the holder, a `sleep` of 600 seconds, by the act's `SIGTERM`.
-  Spared: the run's own bystander.
-  The pool's state after: the clone's dataset gone, nothing mounted at the slot, no plan.
+  "the ZFS worktree clone at `fix-flaky-test` (dataset `removalforce15/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test`) is destroyed,
+  with 0 of the snapshot(s) this removal recorded."
+  Ended by number and command word:
+  the holder,
+  a `sleep` of 600 seconds,
+  by the act's `SIGTERM`.
+  Spared:
+  the run's own bystander.
+  The pool's state after:
+  the clone's dataset gone,
+  nothing mounted at the slot,
+  no plan.
 
 The three arms ran 79 s together.
 What they show is the wrapper of `012c437ae4` as it stands:
@@ -3379,7 +3405,8 @@ whose one task the act ends by its number so the destroy finishes.
 - The read's first two findings.
   Nothing here mends them,
   and the two path shapes are the state which shows the second:
-  the act is never reached, so no process is chosen at all.
+  the act is never reached,
+  so no process is chosen at all.
 
 ### The commands
 
@@ -3403,10 +3430,26 @@ MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:f
 The steps' own wall times,
 each from the run's log folder:
 
-- `create` and `prepare`: 2026-11-30T05:41:06-05:00 to 2026-11-30T05:55:24-05:00 (858 s);
-- `main`'s `run`: 05:56:34 to 06:24:23 (1069 s), of which the crate's test build took most;
-- this branch's `run`: 06:29:34 to 06:49:10 (1176 s), the test itself 79.29 s;
-- the other target's `build`: 06:56:23 to 07:14:45 (1102 s; the guest's own line said 16m 54s);
-- its three arms: 07:28:18 to 07:29:37 (79 s);
-- the planted `run`: 07:35:46 to 07:55:25 (1179 s);
-- `destroy`: 08:03:36 to 08:03:54.
+- `create` and `prepare`:
+  2026-11-30T05:41:06-05:00 to 2026-11-30T05:55:24-05:00,
+  which is 858 s;
+- `main`'s `run`:
+  05:56:34 to 06:24:23,
+  which is 1069 s,
+  most of it the crate's test build;
+- this branch's `run`:
+  06:29:34 to 06:49:10,
+  which is 1176 s,
+  79.29 s of it the test itself;
+- the other target's `build`:
+  06:56:23 to 07:14:45,
+  which is 1102 s,
+  and the guest's own line said 16m 54s;
+- its three arms:
+  07:28:18 to 07:29:37,
+  which is 79 s;
+- the planted `run`:
+  07:35:46 to 07:55:25,
+  which is 1179 s;
+- `destroy`:
+  08:03:36 to 08:03:54.
