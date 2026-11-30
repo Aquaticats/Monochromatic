@@ -83,8 +83,6 @@ use crate::management::{
 };
 /// How many finishes are entered and have not answered.
 use crate::merge_second_pass_finish_nesting::FinishingDepth;
-/// The question whose answer is a constant, which makes no pass over the repository's Git directories.
-use crate::namespace_help_question::asks_for_the_namespace_help;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
 use crate::policy_checks::{
@@ -142,6 +140,7 @@ use crate::wrapper_controls::{
 };
 use crate::wrapper_invocation::{
     StrippedInvocation,
+    asks_for_the_namespace_help,
     strip_wrapper_controls,
 };
 use crate::wrapper_names_old_and_new::COMMAND_WORD;
