@@ -39,11 +39,11 @@
 //! ```
 
 use super::add_git_words::person_lock_word;
+use super::add_plan_stop::refuse_while_a_plan_stands;
 use super::add_route_decline::{
     Answered,
     Decline,
 };
-use super::add_plan_stop::refuse_while_a_plan_stands;
 use super::add_route_gate::RouteFacts;
 use super::add_route_steps::StepRefusal;
 use super::add_zfs::{

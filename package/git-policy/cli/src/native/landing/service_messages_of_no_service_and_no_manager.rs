@@ -37,8 +37,7 @@ use crate::service_messages_what_a_failure_gives_a_person::{
 };
 
 /// The words a person reads whether a program that cannot load its own files never starts at all.
-const A_PROGRAM_THAT_CANNOT_LOAD: &str =
-    "A program that cannot open the files it needs to load never reaches its first line, so a service manager can start \
+const A_PROGRAM_THAT_CANNOT_LOAD: &str = "A program that cannot open the files it needs to load never reaches its first line, so a service manager can start \
      it and see it fail while nothing of the service is ever there:";
 
 /// What:

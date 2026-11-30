@@ -422,9 +422,8 @@ pub fn queued_push_notices(
     //  one this command's wake can help, so it is named here and left out of the line and the wake below.
     let waiting_for_programs: Vec<crate::push_record_waiting_for_its_programs::Reading> =
         crate::push_record_waiting_for_its_programs::waiting_records(work_dir.as_path());
-    let mut lines: Vec<String> = crate::push_record_waiting_for_its_programs::waiting_lines(
-        waiting_for_programs.as_slice(),
-    );
+    let mut lines: Vec<String> =
+        crate::push_record_waiting_for_its_programs::waiting_lines(waiting_for_programs.as_slice());
     let mut waiting: Vec<(std::time::SystemTime, String, String)> = Vec::new();
     // The pending push records this command settles here, by the id the service holds their values against.
     let mut forgotten: Vec<String> = Vec::new();

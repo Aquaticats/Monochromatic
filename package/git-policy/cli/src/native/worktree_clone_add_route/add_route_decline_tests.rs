@@ -102,7 +102,10 @@ fn a_source_the_proof_could_not_read_says_the_check_and_the_question() {
     let expected: String = format!(
         "managed add declined: the source the fill's own restore must prove could not be read ({reason}); this slot takes the reflink or ordinary Git route.\n"
     );
-    assert_eq!(line, expected, "the decline's line names the check and the question");
+    assert_eq!(
+        line, expected,
+        "the decline's line names the check and the question"
+    );
 }
 
 /// What:
@@ -122,7 +125,9 @@ fn the_line_ends_with_its_own_newline_and_carries_no_other() {
     // What: a decline of a source the proof could not read, ...
     let line: String = Decline::a_source_the_proof_could_not_read(String::from("a reason")).line();
     // What: `.strip_suffix("\n")` proves the only newline is the one the line ends with, ...
-    let without_the_end: &str = line.strip_suffix("\n").expect("the line ends with a newline");
+    let without_the_end: &str = line
+        .strip_suffix("\n")
+        .expect("the line ends with a newline");
     assert!(
         !without_the_end.contains('\n'),
         "the line is one line: {line}"

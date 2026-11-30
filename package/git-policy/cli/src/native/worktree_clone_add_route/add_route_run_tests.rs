@@ -21,10 +21,6 @@ use super::fresh_the_record;
 use super::resume_the_record;
 use super::run_a_zfs_add;
 use super::run_the_route;
-use crate::worktree_clone_add_route::add_route_decline::{
-    Answered,
-    Decline,
-};
 use crate::test_support::{
     REAL_GIT,
     fixture,
@@ -40,6 +36,10 @@ use crate::testing::the_destruction_plan_a_control_plants::{
 };
 use crate::transaction_git::GitContext;
 use crate::worktree_clone_add_route::add_preflight::Preflight;
+use crate::worktree_clone_add_route::add_route_decline::{
+    Answered,
+    Decline,
+};
 use crate::worktree_clone_add_route::add_route_gate::RouteFacts;
 use crate::worktree_clone_add_route::add_route_steps::StepRefusal;
 use crate::worktree_clone_add_route::add_zfs::OpenedDevice;
