@@ -642,7 +642,7 @@ grep -oE '\b([0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b' <file> | grep -vE '^[0-9
 grep -oEi '\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b' <file> | wc -l
 grep -oEi '\b[0-9a-f]{32,}\b' <file> | wc -l
 grep -oEi '[a-z0-9.-]+\.ovh\b' <file> | wc -l
-grep --count 'SHA256:'' <file>
+grep --count 'SHA256' <file>
 grep -oE '(ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp256) [A-Za-z0-9+/=]{20,}' <file> | wc -l
 grep -oE 'ephemeral-[0-9a-f]{8}' <file> | wc -l
 ```
