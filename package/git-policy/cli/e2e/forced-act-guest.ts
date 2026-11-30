@@ -29,7 +29,7 @@
  after it. It makes the state twice, once with `PrivateMounts=yes` alone and once with `PrivateUsers=yes` as well,
  and the arm makes it a third time.
 
- Usage: node e2e/forced-act-guest.ts <create|prepare|user-manager|run|arm|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: node e2e/forced-act-guest.ts <create|prepare|user-manager|run|arm|release|destroy|all> [--name <guest>] [--log-dir <dir>]
         [--image <mvm template>] [--kernel-release <release>]
  `--image` names a custom `mvm` template, such as step 23's CachyOS one, and the recipe then checks what the template
  already carries instead of installing OpenZFS into an Ubuntu guest; `--kernel-release` names the release that template
@@ -87,6 +87,7 @@ import {
 import {
   armScript,
   buildScript,
+  releaseArmScript,
 } from './forced-act-guest-arm-scripts.ts';
 import {
   measureTheStop,
@@ -132,15 +133,22 @@ const EXPECTED_MARKERS = [
   // The taskless namespace's one marker covers both kernels: a kernel without `listns` writes
   // `phase=taskless-namespace-unlistable`, which holds this text and states the refusal word.
   'FORCEDACT phase=taskless-namespace',
-  // The destroy the act asks again after the last holder has left: one holder of each kind the act ends, ended by each
-  // of the two signals, which is the reading `T_release` is sized from.
+  'FORCEDACT phase=arm-finished',
+] as const;
+
+/**
+ The lines the guest's `release-*` phases must write, one per shape and signal.
+
+ They are a step of their own and not a marker of the arm's list, because they are the reading the destroy's re-ask bound
+ is sized from and the arm's own test stops at its first failing phase.
+ */
+const RELEASE_MARKERS = [
   'FORCEDACT phase=release-cwd-term',
   'FORCEDACT phase=release-cwd-kill',
   'FORCEDACT phase=release-open-file-term',
   'FORCEDACT phase=release-open-file-kill',
   'FORCEDACT phase=release-own-namespace-term',
   'FORCEDACT phase=release-own-namespace-kill',
-  'FORCEDACT phase=arm-finished',
 ] as const;
 
 /**
@@ -357,7 +365,18 @@ async function runTheArm(chosen: GuestDriverOptions,): Promise<void> {
   await startDetachedGuestScript({
     chosen,
     script: armScript({
-      name: chosen.name,
+      // What: the arm refuses a machine whose host name is not the one it was handed, and a backend's host name is its
+      //  own spelling of the guest's name: an OVHcloud instance answers `mvm-<name>` where a libvirt domain answers
+      //  `<name>`, so the driver hands it the backend's answer and never the name the person typed.
+      // Why:  the arm was written against a libvirt guest and, on the first OVHcloud run of 2026-11-29, refused with
+      //  "CLI_GIT_ZFS_FORCED_ACT_GUEST names the guest `qt-release-wait` and this machine calls itself
+      //  `mvm-qt-release-wait`", so no phase ran.
+      //
+      // In TS you'd write (pseudocode):
+      // ```ts
+      // armScript({ name: backend.hostnameOf(chosen.name), markers });
+      // ```
+      name: backend.hostnameOf(chosen.name,),
       markers: EXPECTED_MARKERS,
     },),
     log: 'guest-forced-act-shell.log',
@@ -387,6 +406,63 @@ async function runTheArm(chosen: GuestDriverOptions,): Promise<void> {
     word: 'SKIPPED',
   },))
     throw new Error('the pulled arm log holds a SKIPPED line, so the arm did not run',);
+}
+
+/**
+ What:
+  Run the arm's `release-*` phases alone and refuse a run that lacks one of their lines.
+ Why:
+  Those six phases are the reading the destroy's re-ask bound is sized from,
+  and the arm's own test stops at its first failing phase,
+  so the reading is taken by a test of its own and a step of its own.
+
+ @param chosen - the run's options
+
+ @throws Error naming the marker the pulled log lacks, or the guest script that refused
+
+ @example
+ ```ts
+ await runTheReleasePhases({ name: 'forced-act', logDir: '/logs', step: 'release' });
+ ```
+ */
+async function runTheReleasePhases(chosen: GuestDriverOptions,): Promise<void> {
+  await removeTheOldSharedLog({
+    chosen,
+    log: 'guest-forced-act-release-shell.log',
+  },);
+  await startDetachedGuestScript({
+    chosen,
+    script: releaseArmScript({
+      name: backend.hostnameOf(chosen.name,),
+      markers: RELEASE_MARKERS,
+    },),
+    log: 'guest-forced-act-release-shell.log',
+    timeoutMilliseconds: ARM_TIMEOUT_MS,
+    nameCheck: 'none',
+  },);
+  await awaitDetachedGuestScript({
+    chosen,
+    log: 'guest-forced-act-release-shell.log',
+    finishTimeoutMilliseconds: ARM_TIMEOUT_MS + FINISH_MARGIN_MS,
+  },);
+  /**
+   The phases' own log, pulled back out of the guest.
+   */
+  const pulled: string = await pullGuestLog({
+    chosen,
+    file: '/forced-act-release.log',
+    log: 'host-pull-release.log',
+  },);
+  for (const marker of RELEASE_MARKERS) {
+    if (!pulled
+      .includes(marker,))
+      throw new Error(`the pulled release log lacks ${marker}; the guest ran the phases without performing it`,);
+  }
+  if (holdsLineStartingWith({
+    text: pulled,
+    word: 'SKIPPED',
+  },))
+    throw new Error('the pulled release log holds a SKIPPED line, so the phases did not run',);
 }
 
 /**
@@ -426,6 +502,7 @@ const steps: Record<string, (chosen: GuestDriverOptions,) => Promise<void>> = {
   'user-manager': measureTheStop,
   run,
   arm: runTheArm,
+  release: runTheReleasePhases,
   destroy,
   all,
 };
@@ -451,7 +528,7 @@ const chosen = guestDriverOptions({
 const step = steps[chosen.step];
 
 if (step === undefined)
-  throw new Error(`unknown step '${chosen.step}'; use create, prepare, run, destroy or all`,);
+  throw new Error(`unknown step '${chosen.step}'; use create, prepare, user-manager, run, arm, release, destroy or all`,);
 await mkdir(
   chosen.logDir,
   {

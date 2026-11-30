@@ -826,60 +826,6 @@ fn the_forced_act_guest_arm_tests() {
         "the caller's session's other job lived through the act: {units_task}"
     );
 
-    // Phase 12: the destroy the act asks again after the last holder has left. One holder of each kind the act ends,
-    // ended by each of the two signals, with a destroy asked while it still holds as the positive control, and the
-    // time to the first destroy the pool took, which is the reading `T_release` is sized from.
-    for (shape, ending) in [
-        (
-            super::the_forced_act_guest_arms_release::AHeldShape::WorkingDirectoryInTheClone,
-            super::the_forced_act_guest_arms_release::AnEnding::TheAsk,
-        ),
-        (
-            super::the_forced_act_guest_arms_release::AHeldShape::WorkingDirectoryInTheClone,
-            super::the_forced_act_guest_arms_release::AnEnding::TheKill,
-        ),
-        (
-            super::the_forced_act_guest_arms_release::AHeldShape::AFileOfTheCloneOpen,
-            super::the_forced_act_guest_arms_release::AnEnding::TheAsk,
-        ),
-        (
-            super::the_forced_act_guest_arms_release::AHeldShape::AFileOfTheCloneOpen,
-            super::the_forced_act_guest_arms_release::AnEnding::TheKill,
-        ),
-        (
-            super::the_forced_act_guest_arms_release::AHeldShape::AMountNamespaceOfItsOwn,
-            super::the_forced_act_guest_arms_release::AnEnding::TheAsk,
-        ),
-        (
-            super::the_forced_act_guest_arms_release::AHeldShape::AMountNamespaceOfItsOwn,
-            super::the_forced_act_guest_arms_release::AnEnding::TheKill,
-        ),
-    ] {
-        let phase: String = format!("release-{}-{}", shape.word(), ending.word());
-        let released: String = in_a_private_namespace(phase.as_str(), &|| {
-            return super::the_forced_act_guest_arms_release::a_release_measurement(
-                &fixture, shape, ending,
-            );
-        });
-        println!("{released}");
-        assert!(
-            released.contains("while-held=refused"),
-            "the pool refuses a destroy while the holder still holds: {released}"
-        );
-        assert!(
-            released.contains("answer=gone"),
-            "the pool takes the destroy once the last holder has left: {released}"
-        );
-        assert!(
-            released.contains("tries=") && released.contains("to-accepted-ms="),
-            "the phase's own count and its time to the first accepted destroy are in the line: {released}"
-        );
-        assert!(
-            released.contains("pool-answers-the-clone=no"),
-            "the pool no longer answers the clone: {released}"
-        );
-    }
-
     println!(
         "{}",
         phase_line(

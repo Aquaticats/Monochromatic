@@ -45,7 +45,9 @@ use super::the_forced_act_guest_fixture::{
     Fixture,
     SLOT,
     end_now,
+    in_a_private_namespace,
     phase_line,
+    the_versions,
 };
 use crate::worktree_clone_forced_removal::forced_arm_numbers::{
     RELEASE_ASK_PAUSE,
@@ -186,6 +188,26 @@ fn end_the_holder(
 /// const holder = holdTheFileOpen(path.join(slot, NAME));
 /// ```
 fn hold_the_file_open(file: &Path) -> AHolder {
+    // What: the child says it holds the descriptor through a pipe of its own, so the phase never asks the pool before
+    //  the shape it is about stands.
+    // Why:  a holder that had not opened the file yet would leave the phase measuring our own mount's refusal and
+    //  reading it as the holder's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [theChildTells, theParentHears] = aPipe();
+    // ```
+    let mut ends: [libc::c_int; 2] = [0; 2];
+    // SAFETY: `ends` is a live two-element array the call fills with the two descriptors it makes.
+    let piped: libc::c_int = unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC) };
+    assert_eq!(
+        piped,
+        0,
+        "the open-file holder's pipe: {}",
+        std::io::Error::last_os_error()
+    );
+    let read_end: std::os::fd::RawFd = ends[0];
+    let write_end: std::os::fd::RawFd = ends[1];
     // SAFETY: `fork` takes no argument, and the child below returns through `_exit` only.
     let child: libc::pid_t = unsafe { libc::fork() };
     assert!(
@@ -194,10 +216,20 @@ fn hold_the_file_open(file: &Path) -> AHolder {
         std::io::Error::last_os_error()
     );
     if child > 0 {
+        // SAFETY: the write end belongs to the child and this parent closes its own copy exactly once.
+        unsafe { libc::close(write_end) };
+        let mut said: [u8; 1] = [0];
+        // SAFETY: the read end is this call's own, the buffer is its own byte, and the child writes the other end.
+        let _read: libc::ssize_t =
+            unsafe { libc::read(read_end, said.as_mut_ptr().cast(), said.len()) };
+        // SAFETY: the read end is this call's own and nothing else reads it.
+        unsafe { libc::close(read_end) };
         return AHolder {
             pid: child,
         };
     }
+    // SAFETY: the read end belongs to the parent and this child closes its own copy exactly once.
+    unsafe { libc::close(read_end) };
     // SAFETY: `prctl` reads its four words and touches no memory of ours.
     let _death: libc::c_int =
         unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL, 0, 0, 0) };
@@ -214,6 +246,18 @@ fn hold_the_file_open(file: &Path) -> AHolder {
         );
         end_now(1);
     };
+    // What: one byte says the descriptor is open, and the parent's read returns when this child writes it or ends.
+    // Why:  the phase's positive control is about the holder and not about our own mount.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeSync(theChildTells, Buffer.from([1]));
+    // ```
+    let told: [u8; 1] = [1];
+    // SAFETY: the write end is this child's, the buffer is its own byte, and the parent reads the other end.
+    let _wrote: libc::ssize_t = unsafe { libc::write(write_end, told.as_ptr().cast(), told.len()) };
+    // SAFETY: the write end is this child's and it is closed once the parent has its byte.
+    unsafe { libc::close(write_end) };
     // What: `_kept` is the descriptor itself, which lives until the task does and is closed by the kernel then.
     // Why:  a holder that closed it before the signal would hold nothing at the moment the destroy is asked.
     //
@@ -357,4 +401,61 @@ pub(crate) fn a_release_measurement(
         format!("release-{}-{}", shape.word(), ending.word()).as_str(),
         fields.as_slice(),
     );
+}
+
+/// What:
+///  The six `release-*` phases,
+///  one per shape and signal,
+///  each in a private mount namespace of its own.
+/// Why:
+///  The reading `T_release` is sized from is these six and nothing else,
+///  and the arm's own test stops at its first failing phase,
+///  so a test of its own is what keeps this reading from standing behind a phase
+///  of another round.
+///  A run on this machine returns without a line and prints one `SKIPPED` line the
+///  recipe reads as a failure when it meant the phase to run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the forced act guest arm release tests', () => { for (const phase of PHASES) expect(phase()).toContain('answer=gone'); });
+/// ```
+#[test]
+#[ignore = "live: needs the mvm guest fixture; run it through the package's e2e recipe"]
+fn the_forced_act_guest_arm_release_tests() {
+    let Some(fixture) = Fixture::from_environment("the_forced_act_guest_arm_release_tests") else {
+        return;
+    };
+    println!("FORCEDACT {}", the_versions(&fixture));
+    fixture.build_the_pool();
+    for (shape, ending) in [
+        (AHeldShape::WorkingDirectoryInTheClone, AnEnding::TheAsk),
+        (AHeldShape::WorkingDirectoryInTheClone, AnEnding::TheKill),
+        (AHeldShape::AFileOfTheCloneOpen, AnEnding::TheAsk),
+        (AHeldShape::AFileOfTheCloneOpen, AnEnding::TheKill),
+        (AHeldShape::AMountNamespaceOfItsOwn, AnEnding::TheAsk),
+        (AHeldShape::AMountNamespaceOfItsOwn, AnEnding::TheKill),
+    ] {
+        let phase: String = format!("release-{}-{}", shape.word(), ending.word());
+        let released: String = in_a_private_namespace(phase.as_str(), &|| {
+            return a_release_measurement(&fixture, shape, ending);
+        });
+        println!("{released}");
+        assert!(
+            released.contains("while-held=refused"),
+            "the pool refuses a destroy while the holder still holds: {released}"
+        );
+        assert!(
+            released.contains("answer=gone"),
+            "the pool takes the destroy once the last holder has left: {released}"
+        );
+        assert!(
+            released.contains("tries=") && released.contains("to-accepted-ms="),
+            "the phase's own count and its time to the first accepted destroy are in the line: {released}"
+        );
+        assert!(
+            released.contains("pool-answers-the-clone=no"),
+            "the pool no longer answers the clone: {released}"
+        );
+    }
+    fixture.teardown();
 }

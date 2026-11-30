@@ -1650,7 +1650,17 @@ and the run passes only when the pulled log holds every line and no `SKIPPED` li
   the two ways answer `holder-locked` before it,
   the unit,
   its control group and its namespace go with it,
-  and the host's unmount and the head destroy follow.
+  and the host's unmount and the head destroy follow;
+- the destroy the act asks again after the last holder has left,
+  one `release-*` phase per shape and signal:
+  a holder of each kind the act ends (a working directory in the clone,
+  a file of the clone open,
+  and a mount namespace of its own),
+  ended by each of the two signals,
+  with the pool's destroy asked while the holder still holds as the positive control,
+  and the count of asks and the time from the `waitpid` that reported the exit to the
+  first destroy the pool took,
+  which is the reading `T_release` is sized from.
 
 ### The measurement that step the arms owed
 

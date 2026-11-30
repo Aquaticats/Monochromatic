@@ -2828,6 +2828,16 @@ and the binding record Git's own removal leaves is the settling command's,
 which the management grammar admits as well.
 
 The forced arm is built beside the cancel command and reached by `git worktree remove --force --force`.
+The destroy that follows the last holder is asked again until the pool takes it:
+a mount's last reference can be released after the task that held it has gone,
+so one ask at the instant of that exit can be refused with nothing left holding the clone
+(`fs/namespace.c`'s `mntput_no_expire`,
+which may park the release on a work item due at the next tick).
+`T_release` bounds that asking,
+and its value is 1,000 ms with a pause of one millisecond between two asks,
+measured on a guest against a real pool and cited beside it in `forced_arm_numbers.rs`;
+a destroy that has still met a holder when the bound passes stops the removal with a sentence that says
+`holder-still-holds` and the pool's own words.
 With `--force`,
 a removal may end the holders other than the caller and its session,
 once the owed measurement shows it works,
