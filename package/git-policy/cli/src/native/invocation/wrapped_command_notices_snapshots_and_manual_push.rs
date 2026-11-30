@@ -197,6 +197,7 @@ pub(crate) fn record_escape_use<F: RepositoryFacts>(
 /// because the records live under that worktree's own Git directory.
 ///  A command whose output a program reads shows nothing and takes
 ///  nothing,
+/// and neither does a command whose standard error goes nowhere,
 /// and neither does a command run where the repository is not found without starting Git.
 ///  Its worktree's held records are still settled:
 /// a record whose command died after it recorded a pass is
@@ -222,9 +223,12 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     if let Some(git_dir) = checks.facts.known_git_dir() {
         crate::earlier_push_programs_record::remove_what_an_earlier_branch_wrote(git_dir.as_path());
     }
-    // A notice is the person's, so a command whose output a program reads shows none and takes none; the held records are not a
-    //  notice, and the state they settle is not the command's to keep from the repository.
-    let silent: bool = is_machine_read(command_word(stripped), command_region(stripped));
+    // A notice is the person's, so a command whose output a program reads shows none and takes none, and neither does a
+    //  command whose standard error goes nowhere: a prompt's `status --short --branch 2>/dev/null` takes a record whose
+    //  words the kernel threw away, and the record is the person's only statement that the commit is not on the remote.
+    //  The held records are not a notice, and the state they settle is not the command's to keep from the repository.
+    let silent: bool = is_machine_read(command_word(stripped), command_region(stripped))
+        || !crate::standard_error_a_reader_can_read::standard_error_carries_its_words();
     // The records are the worktree's own, so a notice shows in the worktree whose push failed.
     let Some(git_dir) = checks.facts.known_git_dir() else {
         return;

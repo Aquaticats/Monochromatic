@@ -952,6 +952,7 @@ await describe({
               idleSeconds: 0,
               runsFolder: join(process.env.HOME ?? '', 'temp', 'agent', 'pi-runs',),
               checkoutFolder: '/repo',
+              waitForTheGitWrapper: false,
             },);
           },
         },),
@@ -996,6 +997,7 @@ await describe({
               idleSeconds: 5,
               runsFolder: '/runs',
               checkoutFolder: '/elsewhere',
+              waitForTheGitWrapper: false,
             },);
           },
         },),
