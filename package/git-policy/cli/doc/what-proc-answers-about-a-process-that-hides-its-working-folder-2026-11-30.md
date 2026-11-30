@@ -12,7 +12,7 @@ so the rule in `src/native/worktree/worktree_process_inside.rs` and
 
 ## How it was measured
 
-One Python process of this account started every process the table names,
+One Python process of this account started every process this record describes,
 read each of them,
 and ended each one,
 on a CachyOS host whose kernel has Yama at `ptrace_scope` 1.
@@ -43,8 +43,7 @@ starts a real mount namespace and compares the two tables.
 
 ## What a non-dumpable process answers
 
-Exactly one of these holds in all seven shapes,
-so each line below is one answer for every hidden shape in the table:
+Each line below held in every hidden shape this round measured:
 the hidden process in the worktree,
 the hidden process elsewhere,
 the hidden one that changed into the worktree,
@@ -72,8 +71,7 @@ for every hidden shape:
   `ns/uts`,
   `ns/ipc`,
   `ns/cgroup`,
-  `ns/time` and
-  `ns/pid_for_children`,
+  `ns/time` and `ns/pid_for_children`,
   so the namespace a process stands in is not readable as a link either.
 - `maps`,
   `smaps`,
@@ -81,11 +79,13 @@ for every hidden shape:
   `io`,
   `pagemap`,
   `personality`,
-  `stack` and
-  `syscall`.
-- `stat` through the path (`stat("/proc/<pid>/cwd")` and `O_PATH` on it),
-  and `lstat` of `ns/mnt` is answered with the link's own inode,
-  whose number is the same for every process and so names no namespace.
+  `stack` and `syscall`.
+- `stat` of the paths `cwd`,
+  `root`,
+  `exe` and `ns/mnt`,
+  which follows the link and is refused like the link itself.
+  `lstat` of `ns/mnt` is answered with the inode of the link,
+  which says nothing about the namespace behind it.
 
 Answered,
 for every hidden shape:
@@ -115,15 +115,13 @@ for every hidden shape:
   `uid_map`,
   `gid_map`,
   `oom_score`,
-  `oom_score_adj` and
-  `loginuid`.
+  `oom_score_adj` and `loginuid`.
 - `timerslack_ns` only inside a user namespace the process owns,
   and `EPERM` outside one.
 
 ## What the mount table says, and what it cannot
 
-`proc_pid_mountinfo(5)` gives a mount's number as
-"a unique ID for the mount (may be reused after `umount(2)`)".
+`proc_pid_mountinfo(5)` gives a mount's number as "a unique ID for the mount (may be reused after `umount(2)`)".
 Two mounts that stand at once therefore never share a number,
 so two processes whose tables share no number stand in different mount namespaces,
 and the folder at a path in one of them is not the folder at that path in the other.

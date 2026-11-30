@@ -233,8 +233,8 @@ fn a_hidden_process_in_another_mount_namespace_does_not_stop_the_removal_on_the_
 ///  and the reason names the program beside the number.
 /// Why:
 ///  This is the shape of the screen locker of 2026-11-20,
-///  and the words a person reads are what tells them whether the program could have been working in a worktree at
-///  all.
+///  and the words a person reads say what the program is,
+///  which is what tells them whether it could have been working in a worktree at all.
 #[test]
 fn a_hidden_process_in_this_namespace_stops_the_second_look_and_names_its_program() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-hidden-here", ".claude/\n");
