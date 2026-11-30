@@ -1,0 +1,10 @@
+hostname=mvm-yq-ins-r1
+release=Ubuntu 24.04.4 LTS
+kernel=6.8.0-136-generic
+vcpus=2
+MemTotal:        7937928 kB
+SwapTotal:             0 kB
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1
+/dev/sda1        48G  4.2G   44G   9% /
+DONE=0

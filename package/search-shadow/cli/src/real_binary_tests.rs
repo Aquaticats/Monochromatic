@@ -25,8 +25,12 @@ use crate::real_binary::find_in_path;
 /// Imports the file-system module (write fixture files / set permissions / make symlinks).
 use std::fs;
 
-/// Imports the trait that adds `from_mode` to permissions (needed to mark a fixture file executable).
-use std::os::unix::fs::PermissionsExt;
+/// Imports the trait that adds `from_mode` to permissions (needed to mark a fixture file executable)
+/// and the trait that adds `uid()` to file metadata (needed to ask whether this caller is root).
+use std::os::unix::fs::{
+    MetadataExt,
+    PermissionsExt,
+};
 
 /// Imports the borrowed path type.
 use std::path::Path;
@@ -58,6 +62,40 @@ fn write_tool(
 }
 
 /// What:
+///     `fn the_caller_is_root() -> bool` declares a helper that answers whether this process runs as root.
+/// Why:
+///     Root may execute any file that carries at least one execute bit,
+///     whatever the owner's own bits say,
+///     so the three fixtures below,
+///     which deny a caller the owner's bits deny,
+///     describe no caller at all when the tests run as root.
+///     They say so and stop rather than assert something root would rightly contradict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theCallerIsRoot(): boolean { return process.geteuid() === 0; }
+/// ```
+fn the_caller_is_root() -> bool {
+    // What:     `/proc/self` is a link to this process's own folder in `/proc`, and the kernel gives that folder the
+    // owner of the process's effective user; `.uid()` reads that owner number, which is 0 for root.
+    // Why:      One `stat` answers the question, with no extra library call and no spawned command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owner = fs.statSync('/proc/self').uid;
+    // ```
+    let owner: u32 = fs::metadata("/proc/self").expect("read /proc/self").uid();
+    // What:     `owner == 0` is the tail expression, so it is the answer.
+    // Why:      Only root owns files as user 0.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return owner === 0;
+    // ```
+    return owner == 0;
+}
+
+/// What:
 /// `#[test]` is an attribute marking the next function as a test case the test runner should run.
 /// The function takes nothing and passes if it does not panic.
 /// Why:
@@ -81,6 +119,112 @@ fn finds_the_first_executable_on_path() {
 
     // `assert_eq!` stops the test with a message when the two values differ (a macro, hence `!`).
     assert_eq!(found, Some(first.path().join("rg")));
+}
+
+/// What:
+///     `fn skips_a_candidate_the_caller_may_not_execute()` is a test:
+///     the first candidate carries an execute bit,
+///     but only for the group and for other users,
+///     so the owner of the file may not run it,
+///     and the lookup must answer the tool behind it.
+/// Why:
+///     A shell and `execvp` test the caller's right to execute the file,
+///     so they pass this candidate over and run the next one;
+///     the shadow used to stop at the first candidate with any execute bit,
+///     fail to start it and end the search with status 126 (issue 6774).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('skips a candidate the caller may not execute', () => { ... });
+/// ```
+#[test]
+fn skips_a_candidate_the_caller_may_not_execute() {
+    if the_caller_is_root() {
+        eprintln!("skipped: root may execute a file with any execute bit, so mode 011 does not deny root");
+        return;
+    }
+    let owned_by_others = crate::test_scratch::scratch();
+    let real = crate::test_scratch::scratch();
+    // Mode 011: the group and other users may execute it, the owner may not.
+    write_tool(owned_by_others.path(), "rg", 0o011);
+    write_tool(real.path(), "rg", 0o755);
+    let path_variable = format!(
+        "{}:{}",
+        owned_by_others.path().display(),
+        real.path().display()
+    );
+
+    let found = find_in_path("rg", &path_variable, Path::new(""));
+
+    assert_eq!(found, Some(real.path().join("rg")));
+}
+
+/// What:
+///     `fn skips_a_candidate_whose_owner_may_not_execute_it()` is a second test of the same rule with mode 411:
+///     the owner's bit is the set-user-identifier bit and no execute right,
+///     which is the other mode issue 6774 measured.
+/// Why:
+///     A mode test that keeps any execute bit is fooled by both modes,
+///     and the two reach the kernel by different bits,
+///     so both are pinned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('skips a candidate whose owner bit is set-uid and not execute', () => { ... });
+/// ```
+#[test]
+fn skips_a_candidate_whose_owner_may_not_execute_it() {
+    if the_caller_is_root() {
+        eprintln!("skipped: root may execute a file with any execute bit, so mode 411 does not deny root");
+        return;
+    }
+    let set_user_identifier = crate::test_scratch::scratch();
+    let real = crate::test_scratch::scratch();
+    // Mode 411: the owner's slot holds only the set-user-identifier bit; the group and other users may execute.
+    write_tool(set_user_identifier.path(), "rg", 0o411);
+    write_tool(real.path(), "rg", 0o755);
+    let path_variable = format!(
+        "{}:{}",
+        set_user_identifier.path().display(),
+        real.path().display()
+    );
+
+    let found = find_in_path("rg", &path_variable, Path::new(""));
+
+    assert_eq!(found, Some(real.path().join("rg")));
+}
+
+/// What:
+///     `fn keeps_a_candidate_the_caller_may_execute_but_may_not_read()` is the positive control of the two tests above:
+///     the first candidate may be executed and not read,
+///     and the lookup must choose it rather than the tool behind it.
+/// Why:
+///     The right that decides is the right to execute,
+///     never the right to read,
+///     and the identity check reads the file,
+///     so an unreadable candidate is where "cannot read" could be mistaken for "cannot run".
+///     A lookup that skipped everything it could not read would pass the two tests above and break this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps a candidate the caller may execute but may not read', () => { ... });
+/// ```
+#[test]
+fn keeps_a_candidate_the_caller_may_execute_but_may_not_read() {
+    let execute_only = crate::test_scratch::scratch();
+    let real = crate::test_scratch::scratch();
+    // Mode 111: execute for everyone and read for nobody.
+    write_tool(execute_only.path(), "rg", 0o111);
+    write_tool(real.path(), "rg", 0o755);
+    let path_variable = format!(
+        "{}:{}",
+        execute_only.path().display(),
+        real.path().display()
+    );
+
+    let found = find_in_path("rg", &path_variable, Path::new(""));
+
+    assert_eq!(found, Some(execute_only.path().join("rg")));
 }
 
 /// The lookup must not return a file without execute bits.

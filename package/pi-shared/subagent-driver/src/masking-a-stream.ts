@@ -78,7 +78,7 @@ export function createStreamMatcher({ mask, }: { readonly mask: TextMasking },):
   }
 
   return {
-    push: function push(chunk,) {
+    push: function push(chunk,): string {
       held.text += chunk;
       /**
        How many of its last characters could still become a match, which must not be written yet.
@@ -98,7 +98,7 @@ export function createStreamMatcher({ mask, }: { readonly mask: TextMasking },):
         .slice(-keep,);
       return (writable === '') ? '' : maskedOrRefused({ text: writable, },);
     },
-    flush: function flush() {
+    flush: function flush(): string {
       /**
        What was held back when nothing more will arrive.
        */
@@ -106,7 +106,7 @@ export function createStreamMatcher({ mask, }: { readonly mask: TextMasking },):
       held.text = '';
       return (rest === '') ? '' : maskedOrRefused({ text: rest, },);
     },
-    heldLength: function heldLength() {
+    heldLength: function heldLength(): number {
       return held.text
         .length;
     },

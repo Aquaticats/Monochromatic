@@ -1846,3 +1846,8 @@ that the 2026-11-21 files hold.
 The two harnesses are therefore kept for their shape and not for a figure:
 every number this document states still rests on the row files under "Where the numbers are",
 which no run of today can reproduce.
+
+The two host harnesses and the three modules under `package/git-policy/cli/bin/` that only they used,
+with those modules' unit tests,
+were removed on 2026-11-30 in `2c8c8d945c`,
+and the five row files under "Where the numbers are" and the guest harness `-guest-measure.py` stay.

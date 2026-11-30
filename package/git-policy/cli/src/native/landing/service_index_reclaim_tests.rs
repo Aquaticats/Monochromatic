@@ -14,8 +14,7 @@ use crate::test_support::{
 /// A killed service's lock for batch `seq`:
 /// a marker whose holder is not any running process.
 fn stale_lock_text(seq: u64) -> String {
-    let mut child = std::process::Command::new("true")
-        .spawn()
+    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
         .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");

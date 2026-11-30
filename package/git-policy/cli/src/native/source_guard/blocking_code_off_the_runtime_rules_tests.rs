@@ -516,6 +516,26 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between looks at whether the manager dropped this worktree's units, on the synchronous face of provisioning",
     },
     Allowed {
+        file: "landing/service_index_prestage_making_control_window.rs",
+        rule: "blocking-sleep",
+        why: "the pause between looks for a control's release file while the step a making takes is parked, and only the control \
+              variable `PARK_VARIABLE` (`CLI_GIT_TEST_ONLY_PRESTAGE_MAKING_PARK`) arms it: a making without it passes at once. \
+              The park runs inside the job `run_blocking_job` wraps, on a thread of the blocking pool and never on a worker of \
+              the runtime, and it ends at the control's release file or at `CONTROL_PARK_CEILING` (60 s), so a control that \
+              ended leaves no job parked. The entry goes when the park is replaced by a signal the control sends rather than a \
+              file the making polls",
+    },
+    Allowed {
+        file: "service/service_sweep_of_the_markers_at_the_stop.rs",
+        rule: "thread-start",
+        why: "the removal of the markers the service made ahead, on a thread the stop starts before its settle bound and asks \
+              afterwards within `SWEEP_CEILING`. The thread must exist before the grace the last-resort alarm leaves, because a \
+              start inside that grace is one more step after the service's own line that no ceiling of the shutdown bounds, \
+              and it waits on one message and ends with the process; no job of the blocking pool can be started earlier than \
+              the ask either, which is the wait this exists to keep out of the grace. The entry goes when the sweep is a step \
+              the shutdown can await under a ceiling from where the stop is told",
+    },
+    Allowed {
         file: "service/service_warm_request_control_window.rs",
         rule: "blocking-sleep",
         why: "the pause between looks for a control's release file while the warm request's look at the processes is parked, and only the control variable `PARK_VARIABLE` (`CLI_GIT_TEST_ONLY_WARM_SCAN_PARK`) arms it: a request without it passes at once. The pause runs inside the job `work_within` wraps, not on a worker of the runtime, and it ends at the control's release file or at `CONTROL_PARK_CEILING` (60 s), so a control that ended leaves no thread parked. The entry goes when the park is replaced by a signal the control sends rather than a file the request polls",

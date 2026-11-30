@@ -1,0 +1,1 @@
+pushed <round folder>/keep/logs/inside-standing-run1/step-21-guest-memory.log.launch.sh -> /mnt/shared/step-21-guest-memory.log.launch.sh in VM yq-ins-r1

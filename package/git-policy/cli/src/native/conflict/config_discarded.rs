@@ -1,7 +1,6 @@
 //! What:
 //!  The `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`:
-//! how long and how much the folder of saved copies of conflicted
-//!  files may keep (`maxAgeDays`,
+//! how long and how much the folder of saved copies may keep (`maxAgeDays`,
 //! `maxSize`).
 //! Why:
 //!  The settings of the wrapper live in one file with one validation,

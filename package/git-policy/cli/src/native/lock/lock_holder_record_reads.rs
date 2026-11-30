@@ -137,6 +137,129 @@ fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
 }
 
 /// What:
+///  Every record of one repository, read once,
+///  so one pass judges every lock of a Git directory against one picture of what the
+///  commands of this repository started.
+/// Why:
+///  A pass judges every lock file it found and asks the same question of the same folder each time,
+///  and a lookup that reads the whole folder per lock costs whatever the folder holds for every lock
+///  (`abandoned_locks.rs`,
+///  `clear_abandoned_locks`).
+///  One read serves them all,
+///  and every lock of the pass is judged against the same records,
+///  so a record a sweep removes between two locks cannot make two locks of one pass disagree.
+///  The folder is read once per pass even when it does not exist,
+///  which is the one failed lookup a repository that holds no lock pays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const records = RecordedHolders.read(commonDir); records.identitiesOf(42); records.provedGone(42);
+/// ```
+pub(crate) struct RecordedHolders {
+    /// Every record file with the holders it names,
+    ///  in file-name order.
+    records: Vec<(PathBuf, Vec<(i64, String)>)>,
+}
+
+impl RecordedHolders {
+    /// What:
+    ///  The records of `common_dir`, read once.
+    /// Why:
+    ///  Every judgement of one pass takes this value,
+    ///  so the folder is read once and every lock meets the same records.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// RecordedHolders.read(commonDir); // { records: [...] }
+    /// ```
+    pub(crate) fn read(common_dir: &Path) -> Self {
+        return Self {
+            records: every_holder(common_dir),
+        };
+    }
+
+    /// What:
+    ///  Every identity these records name for `pid`,
+    ///  in file-name order.
+    /// Why:
+    ///  Two records may name one number:
+    ///  the process that had it before,
+    ///  and a later one after a reuse,
+    ///  and a caller deciding a lock judges them all.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// records.identitiesOf(42); // ['linux:1234#…', …]
+    /// ```
+    pub(crate) fn identities_of(
+        &self,
+        pid: i64,
+    ) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        for (_, holders) in &self.records {
+            for (holder, identity) in holders {
+                if *holder == pid && !found.contains(identity) {
+                    found.push(identity.clone());
+                }
+            }
+        }
+        return found;
+    }
+
+    /// What:
+    ///  `proved_gone_writer`'s answer from these records,
+    ///  which asks the process table now.
+    /// Why:
+    ///  The proof is one rule,
+    ///  and a pass that judged two locks at two instants must still read the process table at each of them:
+    ///  a number that was free for the first lock may be taken when the second is judged.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// records.provedGone(42); // 'linux:1234#…' | undefined
+    /// ```
+    pub(crate) fn proved_gone(
+        &self,
+        pid: i64,
+    ) -> Option<String> {
+        return proved_gone_among(self.identities_of(pid).as_slice(), pid);
+    }
+
+    /// What:
+    ///  Remove every record whose holders are all gone
+    ///  and whose numbers no standing lock of the repository names.
+    /// Why:
+    ///  The sweep is the pass's last step,
+    ///  and it decides from the picture the pass judged its locks against,
+    ///  so it cannot remove a record a lock of that same pass still needs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// records.sweep(pidsInUse);
+    /// ```
+    pub(crate) fn sweep(
+        &self,
+        pids_in_use: &[i64],
+    ) {
+        for (path, holders) in &self.records {
+            let mut explainable: bool = false;
+            for (pid, identity) in holders {
+                if pids_in_use.contains(pid)
+                    || holder_state(Some(&(*pid, identity.clone()))) != HolderState::Gone
+                {
+                    explainable = true;
+                    break;
+                }
+            }
+            if explainable {
+                continue;
+            }
+            let _removed = std::fs::remove_file(path.as_path());
+        }
+    }
+}
+
+/// What:
 ///  Every identity the records of this repository name for `pid`,
 ///  in file-name order.
 /// Why:
@@ -145,6 +268,8 @@ fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
 ///  and a later one after a reuse.
 ///  A caller deciding a lock judges them all,
 ///  because the first one found is not the only fact about the number.
+///  A pass over many locks asks `RecordedHolders` instead,
+///  because this call reads the whole folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,15 +279,7 @@ pub fn identities_recorded(
     common_dir: &Path,
     pid: i64,
 ) -> Vec<String> {
-    let mut found: Vec<String> = Vec::new();
-    for (_, holders) in every_holder(common_dir) {
-        for (holder, identity) in holders {
-            if holder == pid && !found.contains(&identity) {
-                found.push(identity);
-            }
-        }
-    }
-    return found;
+    return RecordedHolders::read(common_dir).identities_of(pid);
 }
 
 /// What:
@@ -204,7 +321,22 @@ pub fn proved_gone_writer(
     common_dir: &Path,
     pid: i64,
 ) -> Option<String> {
-    let identities: Vec<String> = identities_recorded(common_dir, pid);
+    return RecordedHolders::read(common_dir).proved_gone(pid);
+}
+
+/// What:
+///  `proved_gone_writer` for the identities one read of the records gave.
+/// Why:
+///  One rule decides, and a pass that read the folder once asks it per lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// provedGoneAmong(identities, pid);
+/// ```
+fn proved_gone_among(
+    identities: &[String],
+    pid: i64,
+) -> Option<String> {
     if identities.is_empty() {
         return None;
     }
@@ -216,12 +348,12 @@ pub fn proved_gone_writer(
         Err(_unreadable) => return None,
     }
     // Every record for the number must be a process of this boot, this PID namespace and this machine that has ended.
-    for identity in &identities {
+    for identity in identities {
         if holder_state(Some(&(pid, identity.clone()))) != HolderState::Gone {
             return None;
         }
     }
-    return identities.into_iter().next();
+    return identities.first().cloned();
 }
 
 /// What:
@@ -242,21 +374,7 @@ pub fn sweep(
     common_dir: &Path,
     pids_in_use: &[i64],
 ) {
-    for (path, holders) in every_holder(common_dir) {
-        let mut explainable: bool = false;
-        for (pid, identity) in &holders {
-            if pids_in_use.contains(pid)
-                || holder_state(Some(&(*pid, identity.clone()))) != HolderState::Gone
-            {
-                explainable = true;
-                break;
-            }
-        }
-        if explainable {
-            continue;
-        }
-        let _removed = std::fs::remove_file(path.as_path());
-    }
+    RecordedHolders::read(common_dir).sweep(pids_in_use);
 }
 
 /// What:
