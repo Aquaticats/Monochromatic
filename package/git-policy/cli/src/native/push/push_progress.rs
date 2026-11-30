@@ -138,6 +138,7 @@ pub use crate::push_progress_meter::{
     WaitReport,
 };
 pub(crate) use crate::push_progress_meter::{
+    RemoteConnection,
     is_working,
     parse_activity,
 };
@@ -224,9 +225,15 @@ pub struct Clock {
     patience: Patience,
     /// When the child started.
     started: Instant,
-    /// When the tree last moved bytes (or the start,
-    /// before it first does).
-    last_progress: Instant,
+    /// When the stall window this clock judges began:
+    /// the last look that showed work,
+    /// found the connection open,
+    /// or found it shut after one that found it open (issue 6350).
+    window_began: Instant,
+    /// Whether a look has found the connection open since this window began,
+    /// so the look that finds it shut is taken as the moment the remote closed it;
+    /// a tree that never held a connection starts no window at a shut look.
+    connection_was_open: bool,
     /// When the counters are next read.
     next_sample: Instant,
     /// The counters,
@@ -241,10 +248,8 @@ pub struct Clock {
     /// Whether the wait has been handed to the caller (`take_wait_note`),
     /// which says so once.
     wait_noted: bool,
-    /// The longest stretch between two samples that showed a sign of work,
-    /// as far as the samples saw (the resolution is
-    ///  `SAMPLE_INTERVAL`);
-    /// a connected wait is not a quiet stretch.
+    /// The longest stretch with no sign of work and no open connection so far,
+    /// the one still running included.
     longest_quiet: Duration,
     /// Whether the first look,
     /// which is of the root alone,
@@ -279,7 +284,8 @@ impl Clock {
             root: i32::try_from(pid).unwrap_or(i32::MAX),
             patience,
             started: now,
-            last_progress: now,
+            window_began: now,
+            connection_was_open: false,
             next_sample: now,
             looked: false,
             meter: if measured { Some(Meter::new()) } else { None },
@@ -326,7 +332,7 @@ impl Clock {
         return self.meter.is_some();
     }
 
-    /// The longest stretch with no sign of work so far,
+    /// The longest stretch with no sign of work and no open connection so far,
     /// the one still running included.
     /// A step that ended by itself gives the
     ///  figure of a healthy step,
@@ -334,7 +340,14 @@ impl Clock {
     pub fn longest_quiet(&self) -> Duration {
         return self
             .longest_quiet
-            .max(Instant::now().saturating_duration_since(self.last_progress));
+            .max(Instant::now().saturating_duration_since(self.window_began));
+    }
+
+    /// When the stall window now being judged began,
+    /// for the control that names the moment a push whose remote closed is owed a whole window from (issue 6350).
+    #[cfg(test)]
+    pub(crate) fn window_began(&self) -> Instant {
+        return self.window_began;
     }
 
     /// The same clock as on a system that counts no bytes,
@@ -430,7 +443,7 @@ impl Clock {
             };
             let carried: u64 = meter.carried_last_sample();
             let other: bool = meter.other_work_last_sample();
-            let connected: bool = meter.connected();
+            let connection: RemoteConnection = meter.connection();
             self.looked = true;
             // What the transport carried is judged over the window that bounds silence in the state the run is in
             //  (`push_minimum_rate.rs`): the connected window while a connection is open, and the stall window while none is,
@@ -443,15 +456,17 @@ impl Clock {
             if progressed {
                 self.longest_quiet = self
                     .longest_quiet
-                    .max(now.saturating_duration_since(self.last_progress));
-                self.last_progress = now;
+                    .max(now.saturating_duration_since(self.window_began));
+                self.window_began = now;
+                self.connection_was_open = connection == RemoteConnection::Open;
                 self.waiting_since = None;
                 self.carried = 0;
-            } else if connected {
+            } else if connection == RemoteConnection::Open {
                 // The connection to the remote is open: the remote has not answered yet, which shows nothing here. The silence of
                 //  a wait is not counted against the window, so a connection that closes gets a whole window.
                 let since: Instant = *self.waiting_since.get_or_insert(now);
-                self.last_progress = now;
+                self.window_began = now;
+                self.connection_was_open = true;
                 if self.waited.is_none() && now.duration_since(since) >= stall {
                     self.waited = Some(WaitReport {
                         silent: now.duration_since(since),
@@ -469,11 +484,27 @@ impl Clock {
                     )));
                 }
             } else {
+                // What:
+                //  No connection to a remote is open now. A look that found it shut after one that found it open is the
+                //  moment the remote closed it, and the stall window starts there.
+                // Why:
+                //  The window ran from the last look that saw the connection open: up to a sampling interval before the
+                //  close, and most of a window before it when two looks that could not read the kernel's socket list came
+                //  between, so a push whose remote hung up was stopped a fraction of a window after the close
+                //  (issue 6350). A whole window is owed from the close.
+                //  Every other look spends the window as it always did, including one that could not tell, so a tree whose
+                //  socket list can never be read is still ended.
+                let closed_now: bool =
+                    connection == RemoteConnection::Shut && self.connection_was_open;
+                if closed_now {
+                    self.window_began = now;
+                    self.connection_was_open = false;
+                }
                 self.waiting_since = None;
             }
             self.next_sample = now + SAMPLE_INTERVAL;
         }
-        if now.duration_since(self.last_progress) >= stall {
+        if now.duration_since(self.window_began) >= stall {
             return Some(StopCause::Stalled(self.report(
                 StopWindow::Stall,
                 stall,
