@@ -595,8 +595,11 @@ UQT:
  transcript prose may go unread.
 
 YKZ:
- Before ranking several options:
- widen to plausible alternatives (with their libraries and repo incumbents);
+ Before ranking options:
+ widen to plausible alternatives
+ (their libraries,
+ repo incumbents,
+ more of a resource the owner called unconstrained);
  design each until disqualifying problems surface.
 
 ODM:
