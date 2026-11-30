@@ -177,6 +177,10 @@ The owner's decision of 2026-11-12T11:58:45-05:00 is "Memory only".
 `doc/` and this record hold what was run,
 not the round's scratch folder,
 which expires a day after its last change.
+An ellipsis inside a quotation stands for a value this record leaves out:
+the push record's own id,
+the process number of the command that wrote it,
+and the repository's path.
 
 - The window holds on `main`.
   With the claim step's guard removed,
@@ -187,7 +191,7 @@ which expires a day after its last change.
   "The backup push of branch main for commit 9d547e1 was not made, so that commit exists only on this computer for
   now",
   then the stop with its reason and
-  "Run this in <the repository>: git push origin refs/heads/main:refs/heads/main",
+  "Run this in ...: git push origin refs/heads/main:refs/heads/main",
   and the stand-in `git-lfs` of the shell's list never ran.
   The service's own line about the push says
   `outcome=skipped push_ms=0` and the same stop.
@@ -198,13 +202,16 @@ which expires a day after its last change.
   once per look while the command lived,
   "the look left 1 push record waiting for the programs of the command that asked for their push,
   so the push cannot search or speak as that command would until they arrive or that command ends:
-  push-<the merge's commit>-<branch digest> (process <the merging command's number>);
+  ... (process ...);
   the look is made again in 5 seconds".
   After the release the push landed,
   the stand-in recorded `request-mark=set`, `path-has-the-shell-folder=yes` and `ssh-command=the-fake`,
   and the person's next command printed
-  "the push of <the merge's commit> of refs/heads/main waits for the programs of the command that asked for it
-  (process <number>), which still runs and has not handed them over yet; ...".
+  "the push of ... of refs/heads/main waits for the programs of the command that asked for it
+  (process ...), which still runs and has not handed them over yet;
+  no round of the commit service runs that push with its own list while that command lives,
+  and a push whose command chose GIT_SSH, GIT_SSH_COMMAND or GIT_PROXY_COMMAND stops rather than speaking another
+  transport once that command is gone".
 - What was not measured:
   a production cold start through socket activation.
   The fixture starts the service itself and has no user manager,
