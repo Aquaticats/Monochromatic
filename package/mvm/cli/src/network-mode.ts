@@ -117,7 +117,7 @@ export function refuseNetworkNoneOnRentedMachine({
     return;
   }
   throw new Error(
-    `--network none asks for a guest with no network device, and a ${backend} machine is an instance the provider starts with a network interface of its own that nothing here can remove, so the guest would reach the network while you asked it not to: drop --network none to accept the interface the provider gives, or use --backend libvirt, whose guest's domain is written here and can leave the device out`,
+    `--network none asks for a guest with no network device, and a machine on the ${backend} backend is an instance the provider starts with a network interface of its own that nothing here can remove, so the guest would reach the network while you asked it not to: drop --network none to accept the interface the provider gives, or use --backend libvirt, whose guest's domain is written here and can leave the device out`,
   );
 }
 

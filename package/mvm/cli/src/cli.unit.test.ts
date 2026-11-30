@@ -255,5 +255,88 @@ await describe({
     },),
 
     //endregion Backend selection
+
+    //region What the built command does with --network, without making a machine
+
+    it({
+      name: 'prints the network option in both commands\' own help',
+      fn: async () => {
+        for (const command of ['create', 'run',]) {
+          const result = await runMvm({ args: [command, '--help',], },);
+          expect(result.exitCode,).toBe(0,);
+          // The line names the mode word, the default, and what `none` takes away.
+          expect(result.stdout,).toContain('--network MODE',);
+          expect(result.stdout,).toContain('user (the default)',);
+        }
+      },
+    },),
+
+    it({
+      name: 'refuses a network mode this build does not implement, naming the ones it does',
+      fn: async () => {
+        const result = await runMvm({
+          args: ['create', '--network', 'bridge', 'dev-01',],
+          env: NO_BACKEND_ENV,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        // The words come from the option's own list, so the refusal is about the value
+        // rather than about anything a backend would have been asked.
+        expect(result.stderr,).toContain('Expected one of "user" and "none", but got "bridge"',);
+        expect(result.stderr,).not.toContain('virsh',);
+      },
+    },),
+
+    it({
+      name: 'refuses --network none beside --from on create before the clone is read',
+      fn: async () => {
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'libvirt', 'create', '--from', 'base-01', '--network', 'none', 'clone-01',],
+          env: NO_BACKEND_ENV,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        // A clone's definition takes the user-mode interface, so the ask cannot be
+        // honoured. Nothing was defined or copied: the local backend's own tool is never
+        // looked for.
+        expect(result.stderr,).toContain('base-01',);
+        expect(result.stderr,).toContain('network device',);
+        expect(result.stderr,).not.toContain('virsh',);
+        expect(result.stderr,).not.toContain('qemu-img',);
+      },
+    },),
+
+    it({
+      name: 'refuses --network none beside --from on run before the clone is read',
+      fn: async () => {
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'libvirt', 'run', '--from', 'base-01', '--network', 'none', '--', 'echo', 'hi',],
+          env: NO_BACKEND_ENV,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('base-01',);
+        expect(result.stderr,).toContain('network device',);
+        expect(result.stderr,).not.toContain('virsh',);
+      },
+    },),
+
+    it({
+      name: 'refuses --network none on a rented backend, naming the one whose domain is written here',
+      fn: async () => {
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'ovh', 'create', '--network', 'none', 'quiet-01',],
+          env: {
+            ...NO_BACKEND_ENV,
+            OVH_ENDPOINT: '',
+          },
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        // Refused before the OVHcloud keys are read, so a missing key cannot be what
+        // stopped it.
+        expect(result.stderr,).toContain('network interface',);
+        expect(result.stderr,).toContain('--backend libvirt',);
+        expect(result.stderr,).not.toContain('OVH_APPLICATION_KEY',);
+      },
+    },),
+
+    //endregion What the built command does with --network, without making a machine
   ],
 },);
