@@ -27,7 +27,6 @@ import {
   REPLACED_LAUNCHER_ENTRY_NAMES,
 } from './going-runs.ts';
 import {
-  type PoolGateOptions,
   POOL_GATE_USAGE,
   type PoolGateOptions,
   PoolGateOptionsError,
