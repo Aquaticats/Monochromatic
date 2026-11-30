@@ -437,8 +437,11 @@ as the page's ways go:
   without its guessing:
   a word that fits one reading is read that way,
   and a word that is both is refused with the two commands printed;
-- B survives narrowed:
-  `mvm list` prints an identifier at the end of a row whose name another row holds,
+- B survives narrowed,
+  and what it adds is not the first view of two rows:
+  the listing already printed two rows of one name before this build,
+  so what a person lacked was an identifier a command takes;
+  `mvm list` prints that identifier at the end of a row whose name another row holds,
   and on no other row,
   so a listing of one machine a row keeps the shape it always had;
 - C survives as written:
@@ -465,11 +468,14 @@ file by file:
   and removes this host's folder for the name only when that listing holds no machine of the name;
 - `package/mvm/cli/src/backend/ovh/delete-wait.ts` answers the listing that let the machines go,
   so the folder check costs no second read;
-- `package/mvm/cli/src/index-parsers-destroy.ts` and `package/mvm/cli/src/destroy-command.ts` hold the grammar and the dispatch;
+- `package/mvm/cli/src/index-parsers-destroy.ts` holds the destroy grammar with its `--by` reading;
+- `package/mvm/cli/src/destroy-command.ts` holds what the command does with them;
 - `package/mvm/cli/src/backend/ovh/instances.ts` carries the identifiers and statuses in the `ambiguous` sentence,
   and the two commands in the create's refusal of a held name;
-- `package/mvm/cli/src/backend/ovh/destroy-and-list.ts` (`ovhList`) and `package/mvm/cli/src/cli.ts` fill and print the identifier of a shared name's rows;
-- `package/mvm/cli/src/backend/hetzner/destroy-and-list.ts` and `package/mvm/cli/src/destroy.ts` refuse `--by id` in their own words;
+- `package/mvm/cli/src/backend/ovh/destroy-and-list.ts` fills each listed row's identifier in `ovhList`;
+- `package/mvm/cli/src/cli.ts` prints it on a row whose name another row of the listing holds;
+- `package/mvm/cli/src/backend/hetzner/destroy-and-list.ts` refuses `--by id` in its own words;
+- `package/mvm/cli/src/destroy.ts` refuses it for the libvirt backend in its own;
 - `package/mcp/mvm/src/tools-lifecycle-mutate.ts` keeps `destroy_vm`'s `name` or `all` union,
   and passes the name as the one word,
   so an OVHcloud caller follows the same rule.
@@ -482,7 +488,8 @@ and `package/mvm/cli/src/list-shows-a-shared-names-identifier.unit.test.ts` for 
 Two facts from the page's second read bear on the build.
 The create still makes a pair,
 because the create's name check and the create itself are two calls with nothing claiming the name between them,
-so the state this page is about can still arise by that road.
+so the state this page is about can still arise by that road,
+which is also why the live arm of this build could not make one on purpose.
 And the boundary an identifier is looked up in is the project the credentials name,
 narrowed by mvm's `mvm-` prefix:
 an identifier of another instance of the same project is refused,

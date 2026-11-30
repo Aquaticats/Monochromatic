@@ -1244,6 +1244,41 @@ await describe({
     },),
 
     it({
+      name: 'waitUntilDeleted names one destroy command for two machines a timeout left under one name',
+      fn: async () => {
+        await using _env = await installEnv();
+        using _standIn = installStandIn(() => jsonAnswer([
+          instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETING',
+          },),
+          instanceAnswer({
+            id: 'instance-2',
+            name: 'mvm-dev',
+            status: 'DELETING',
+          },),
+        ],),);
+        const error = await errorFrom({
+          run: () => waitUntilDeleted({
+            instances: [
+              { id: 'instance-1', name: 'dev', },
+              { id: 'instance-2', name: 'dev', },
+            ],
+            pollIntervalMs: 1,
+            timeoutMs: 20,
+          },),
+        },);
+        /**
+         The message the bound's passing throws.
+         */
+        const message = caughtValueText(error,);
+        // One command, because a name reaches every machine the listing holds
+        // under it, and two of them would be the same sentence twice.
+        expect(message.split('mvm --backend ovh destroy dev',),).toHaveLength(2,);
+      },
+    },),
+    it({
       name: 'waitUntilDeleted reads again when the provider fails a read of the listing, and stops when a later read names no machine',
       fn: async () => {
         await using _env = await installEnv();

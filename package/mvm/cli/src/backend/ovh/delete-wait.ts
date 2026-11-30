@@ -174,9 +174,13 @@ export function destructionTimeoutMessage({
     },),);
   }
   /**
-   One command per machine, so a reader can repeat any of them.
+   One command per name, so a reader can repeat any of them: a name a destroy
+   reaches ends every machine the listing holds under it, so two machines of one
+   name need one command and not two.
    */
-  const commands = names.map(function destroyCommand(name,) {
+  const commands = [
+    ...new Set(names,),
+  ].map(function destroyCommand(name,) {
     return `mvm --backend ovh destroy ${name}`;
   },);
   return `${known.join('; ',)}. OVHcloud bills an instance until it is deleted, so every machine the project still lists is still being paid for. Check the listing with mvm --backend ovh list, and delete again with ${commands.join(', ',)}.`;
