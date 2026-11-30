@@ -911,6 +911,134 @@ await describe({
       },
     },),
     it({
+      name: 'refuses a session-of value that names no run folder of the runs folder in one line, before it counts a pool or runs the launcher',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The values that name no run folder of the runs folder: a folder beside it, a name holding a separator, and nothing at
+         all.
+         */
+        const refused: readonly string[] = [
+          join(folder.path, 'elsewhere', 'earlier-run-1',),
+          join('elsewhere', 'earlier-run-1',),
+          '',
+        ];
+        for (const value of refused) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- one gate run after another, each refused before it counts anything; see doc/lint/sequential-awaits.md
+          const ran = await runTheGate({
+            folder,
+            words: [
+              '--name=new-run',
+              `--runs-folder=${folder.runs}`,
+              '--branch=feat/new-run',
+              `--prompt=${join(folder.path, 'prompt.md',)}`,
+              '--cpu=800',
+              '--memory=1G',
+              '--tasks=100',
+              '--wall=600',
+              `--checkout-folder=${folder.path}`,
+              `--session-of=${value}`,
+            ],
+          },);
+          expect(ran.status,).toBe(1,);
+          expect(ran.stdout,).toBe('',);
+          expect(ran.stderr,).toBe(
+            `--session-of=${JSON.stringify(value,)} names no run folder, so the run new-run was not started: give a run folder's name, or a path inside ${folder.runs}.\n`,
+          );
+        }
+        // The value is refused as it is read, so nothing of this machine is counted and no launcher is run: the one line is the
+        // whole of what the gate answers, and no program of this machine was asked anything.
+        expect(await programsAsked(folder,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'starts the run a session-of value names, by the folder it names, whichever spelling of that folder the value uses',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The session file of the run the values resume.
+         */
+        const resumed = join(folder.path, 'resumed-session.jsonl',);
+        /**
+         The session file of another finished run, which no value of this test names.
+         */
+        const another = join(folder.path, 'another-session.jsonl',);
+        await writeFile(resumed, '{"type":"session"}\n',);
+        await writeFile(another, '{"type":"session"}\n',);
+        for (const [runFolder, sessionFile,] of [['earlier-run-1', resumed,], ['another-run-1', another,],] as const) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the finished runs are written one after the other; see doc/lint/sequential-awaits.md
+          await mkdir(join(folder.runs, runFolder,), { recursive: true, },);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- as above
+          await writeFile(join(folder.runs, runFolder, 'summary.json',), JSON.stringify({
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile, },
+          },),);
+        }
+        /**
+         A finished run of the new run's own name, which is what a launch sizes the run's turn cap from.
+         */
+        await mkdir(join(folder.runs, 'new-run-1',), { recursive: true, },);
+        await writeFile(join(folder.runs, 'new-run-1', 'summary.json',), JSON.stringify({
+          endReason: 'idle',
+          turns: 40,
+        },),);
+        /**
+         The spellings of the one folder the resumed run holds, each of which names it.
+         */
+        const theSameFolder: readonly string[] = [
+          join(folder.runs, 'earlier-run-1',),
+          `${join(folder.runs, 'earlier-run-1',)}/`,
+          'earlier-run-1',
+        ];
+        for (const value of theSameFolder) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- one gate run after another, each starting one run of its own; see doc/lint/sequential-awaits.md
+          const ran = await runTheGate({
+            folder,
+            words: [
+              '--name=new-run',
+              `--runs-folder=${folder.runs}`,
+              '--branch=feat/new-run',
+              `--prompt=${join(folder.path, 'prompt.md',)}`,
+              '--cpu=800',
+              '--memory=1G',
+              '--tasks=100',
+              '--wall=600',
+              `--checkout-folder=${folder.path}`,
+              `--session-of=${value}`,
+            ],
+          },);
+          expect(ran.status,).toBe(0,);
+          expect(ran.stdout,).toContain('slot free:');
+        }
+        /**
+         The words the launcher's units were started with, which is where the run each value named shows.
+         */
+        const units = (await programsAsked(folder,)).filter(function isAUnit(line,) {
+          return line.startsWith('systemd-run --user --wait',);
+        },);
+        expect(units,).toHaveLength(theSameFolder.length,);
+        for (const unit of units) {
+          expect(unit,).toContain(`--session=${resumed}`,);
+          // The other finished run's session file names a folder no value of this test named, so a run that carried it would have
+          // resumed a run the value does not name.
+          expect(unit,).not.toContain(another,);
+        }
+      },
+    },),
+    it({
       name: 'closes and reopens a pool from the environment alone, which is how a spent weekly quota is set aside',
       fn: async () => {
         await using folder = await makeBareFolder();
