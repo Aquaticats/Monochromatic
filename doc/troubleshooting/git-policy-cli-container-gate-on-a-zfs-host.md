@@ -4319,8 +4319,9 @@ and it was made from `main` `1b5bc6b672`.
 
 ### The symptom the gate reader saw
 
-One whole container gate on 2026-11-22 failed
-`push::push_wait_tests::a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again`,
+One whole container gate failed
+`push::push_wait_tests::a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again`
+on 2026-11-22 at 18:49:06-05:00,
 as test 4977 of 9880.
 The same control passed alone in the gate's own image,
 with that gate's limits and its fixture tmpfs,
