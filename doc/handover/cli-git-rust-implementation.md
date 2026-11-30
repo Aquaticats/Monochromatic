@@ -3553,6 +3553,21 @@ its place is the driver package).
   a watch waits for them and then looks for overdue rounds again.
 - The third merge owner runs since about 21:32.
 
+#### Rounds that end on a member's size refusal, and typed context windows, written 2026-11-29T22:22:56-05:00
+
+Three rounds ended on `400 "Context limit exceeded"` on 2026-11-29;
+the cause is in
+`doc/troubleshooting/pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`
+and the owner's words on typed limits in the decision record's last section.
+Started for it:
+a round on the fallback plugin
+(a size refusal goes to the next member and the bound is learned,
+never typed),
+a round on the driver
+(a run goes on after Pi's compaction),
+and a planning round that lists every typed window and how each would be read from its owner.
+Whether the owner's sentence becomes rule text is put to them through the question tool.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
