@@ -2626,17 +2626,35 @@ from one list in the code.
   a mount point whose file system is not mounted,
   a link whose target is not there,
   and a machine where nobody ever ran `mpm-shadow install --global` all answer "no such file or directory".
-  The rule asks four facts about the deepest folder above the lock that is there:
-  a folder that is a symbolic link whose target is not there is a lock this run could not read,
-  and so is a folder it cannot list;
-  a folder the kernel's own mount table names is a file system that is there now,
-  so a lock missing below it is a lock that is not there;
-  a lock path this tool has read before is a lock that existed,
-  which it knows from its own record of the locks it has read,
-  `<data home>/monochromatic-dev/mpm-shadow/read-locks`;
-  and a folder inside this tool's own config area that holds nothing may be the mount point of a file system that is
-  not mounted.
-  It keeps too.
+  The rule asks about the deepest folder above the lock that is there,
+  in this order,
+  and the first question that answers decides:
+
+  1.  Is that folder a symbolic link whose target is not there,
+      a folder this run cannot list,
+      or is a component above the lock a file?
+      The lock could not be read, and the line names that folder.
+  2.  Could the kernel's own mount table not be read, for a folder inside this tool's own config area?
+      The lock could not be read, and the line names what could not be read.
+  3.  Can the record of the locks this tool has read be read,
+      and does it name a lock at or below that folder?
+      A record this run cannot read, and a record that names a lock there,
+      are both a lock this run could not read:
+      a lock was read below that folder before,
+      so what holds that folder now is not the file system that held the lock,
+      and the line names the folder and the two ways out.
+  4.  Does the kernel's own mount table name that folder?
+      A file system is mounted there now and holds no lock,
+      so the lock names nothing.
+      For the lock's own folder this question is asked before the record,
+      and its answer stands whatever the record names below it;
+      for a folder above the lock's own folder it is asked after the record,
+      because a file system mounted above that folder can hide the folder the lock was read in.
+  5.  Is that folder inside this tool's own config area and empty?
+      It may be the mount point of a file system that is not mounted,
+      so the lock could not be read,
+      and the line names `mpm-shadow install --global` and that folder as the ways out.
+
   Anything else is the state before anyone ran `--global`.
   That lock names nothing.
   Each state a person meets keeps every install that lock may name.
