@@ -230,6 +230,7 @@ the daemon unloads a rule when its file is removed.
 - Give the check a home in the repository.
   `package/wg/cli-quicker` owns the generated allow rules and already inspects the rules folder;
   a subcommand that takes program paths and prints the daemon's answer for each would replace the script this session ran from scratch.
+  Issue 6787 asks for it.
 - Before any hand-out of rounds,
   run that check over the programs the rounds' briefs name,
   and add what is missing first.
