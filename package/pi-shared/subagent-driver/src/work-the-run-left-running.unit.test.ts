@@ -512,15 +512,15 @@ async function cgroupShownByMachine({ pid, }: { readonly pid: number },): Promis
  The number a test holds is not the process. A look at the process folder answers for a process that ended and was not yet reaped
  exactly as it answers for one that runs, so a wait built out of the driver's looks waits on whoever reaps that process, which for the
  work this helper leaves behind is the user manager and no party to the test. The work is no child of the test either, so the kernel
- reports no event of its end here, and the wait this file has for a process the test does own, `endWithinTheHandoverWait`, has nothing
- to race. What this reads instead is the state the kernel writes for the process itself, after the program's
- name in `/proc/<pid>/stat`: `Z` is a process that ended and was not yet reaped, `X` one the kernel reports dead, and a folder that no
- longer holds the entry (`ENOENT`, or `ESRCH` for a record whose task the kernel released) is a process that ended too.
+ reports no event of its end here, and `endWithinTheHandoverWait`, the wait this file has for a process the test does own, has nothing
+ to race. What this reads instead is the state the kernel writes for the process itself, after the program's name in
+ `/proc/<pid>/stat`: `Z` is a process that ended and was not yet reaped, `X` one the kernel reports dead, and a folder that no longer
+ holds the entry (`ENOENT`, or `ESRCH` for a record whose task the kernel released) is a process that ended too.
 
  The bound is not the subject of any test here: it is what turns a process that never ends into a failed test rather than a held
  suite. A killed process is `Z` at the look after its signal, and its entry left the folder 0 to 27 ms later over six rounds at
  `CPUQuota=100%` (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`, "What was measured: who ends the child, and
- when"), so the figure costs a state that lingers nothing.
+ when"), so the figure costs a state that lingers nothing at all.
 
  @param pid - the process's number
 
