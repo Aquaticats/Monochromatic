@@ -425,7 +425,7 @@ a `b3-8-flex`,
 
 The first outside run's guest samples were not pulled:
 the round's own outside arm pulled them from the second run on,
-so this folder holds `guest-memory.log` for `outside-standing` run 2 alone,
+so this folder holds `guest-memory.log.txt` for `outside-standing` run 2 alone,
 and the outside arm's peak is the container's own `memory.peak` in both runs.
 
 **`inside-b3-16-flex`,
@@ -737,16 +737,16 @@ and 15,989,956 and 15,989,964 kB on the two `b3-16-flex` machines.
   what the machine answered about itself,
   the create's line that named its size with any address masked,
   and the OpenZFS the preparation built.
-- `<arm>-run-<n>-guest-memory.log`:
+- `<arm>-run-<n>-guest-memory.log.txt`:
   the machine's own `/proc/meminfo`,
   sampled every five seconds by this round's sampler.
-- `<arm>-run-<n>-crate-build.log`:
+- `<arm>-run-<n>-crate-build.log.txt`:
   the guest's own log of the driver's build,
   ending with the status line the host reads.
-- `<arm>-run-<n>-arm.log`:
+- `<arm>-run-<n>-arm.log.txt`:
   the arm's own log as the host pulled it back,
   which is what the driver's marker checks and this round's own check read.
-- `<arm>-run-<n>-arm-step.log`:
+- `<arm>-run-<n>-arm-step.log.txt`:
   the arm step's whole output,
   the driver's own marker checks included.
 - `<arm>-run-<n>-arm-check.txt`:
@@ -754,11 +754,11 @@ and 15,989,956 and 15,989,964 kB on the two `b3-16-flex` machines.
   how many marker lines were expected,
   how many were missing,
   and whether a line beginning `SKIPPED` stood in it.
-- `<arm>-run-<n>-create.log`,
-  `<arm>-run-<n>-destroy.log`:
+- `<arm>-run-<n>-create.log.txt`,
+  `<arm>-run-<n>-destroy.log.txt`:
   `mvm`'s own lines for the create and the destroy,
   with any address and the provider's own instance identifiers masked.
-- `outside-standing-run-<n>-container-build.log`:
+- `outside-standing-run-<n>-container-build.log.txt`:
   the container build's own output,
   its first and last clock lines,
   its `cargo` line and the artifacts it reported;
@@ -769,7 +769,11 @@ and 15,989,956 and 15,989,964 kB on the two `b3-16-flex` machines.
   the container's `memory.peak`,
   the host's load and free memory when the build ran,
   and the artifact lines.
+Every file whose name ends `.log` in other folders of this evidence directory is named `.log.txt` here,
+because the repository ignores `*.log` and a log that never reached the commit is no evidence.
+
 - `outside-standing-run-<n>-artifacts.txt`:
+
   the two files the container built,
   their sizes,
   sha256 digests,
