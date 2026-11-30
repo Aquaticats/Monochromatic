@@ -726,17 +726,15 @@ so a file deleted afterwards stays allocated until that snapshot is pruned,
 15 minutes and 37 seconds after it was taken.
 
 On 2026-11-17 you were asked which folders get a dataset without snapshots,
-and you chose,
-in `doc/decision/cachyos-zfs-desktop.md` lines 340 to 344:
+and you chose the option labelled `A: ~/.cargo/build only (Recommended)`:
+one folder,
+the one the caches dataset mounts on,
+gets a dataset without snapshots.
+The answer's own words for this folder are in `doc/decision/cachyos-zfs-desktop.md` lines 340 to 344:
 
-- "A:
-  the cache folder the caches dataset mounts on,
-  and that folder only (Recommended)":
-  `~/temp/agent` stays snapshotted.
+- "`~/temp/agent` stays snapshotted."
 
-The option's label as the record prints it is `A: ~/.cargo/build only (Recommended)`;
-the folder it names is the one the caches dataset mounts on,
-and this page does not repeat that path because it is not this project's.
+This page does not repeat the cache folder's path because it is not this project's.
 
 Nothing recorded since then changes that answer,
 and two things measured since are new to it:
