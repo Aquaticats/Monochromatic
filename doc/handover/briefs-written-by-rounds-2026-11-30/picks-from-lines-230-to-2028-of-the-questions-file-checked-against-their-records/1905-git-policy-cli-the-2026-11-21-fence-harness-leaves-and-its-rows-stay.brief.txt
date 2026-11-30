@@ -1,0 +1,148 @@
+NAME: git-policy-cli-the-2026-11-21-fence-harness-leaves-and-its-row-files-stay
+KIND: docs
+ISSUES: none
+TITLE: The two host fence harnesses of 2026-11-21 and the three modules under `bin/` that only they use leave the package, and the five row files, the guest harness and the record's figures stay
+  CPU: 400
+MEMORY: 24G
+QUOTE: doc/handover/questions-for-the-owner.md :: remove them. The record keeps what they found; nothing has to keep dead scripts lint-clean.
+QUOTE: doc/planning/cli-git-fence-size-read-beside-source-check.md :: So both arms of the control run one behaviour, and a run of it says the two arms agreed without having compared two behaviours.
+QUOTE: doc/planning/cli-git-fence-size-read-beside-source-check.md :: The two harnesses are therefore kept for their shape and not for a figure: every number this document states still rests on the row files under "Where the numbers are", which no run of today can reproduce.
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: two readers of this package list a folder recursively and each follows a link it meets,
+QUOTE: doc/planning/cli-git-fence-size-read-beside-source-check.md :: The harness after 2026-11-27
+QUOTE: doc/planning/cli-git-fence-size-read-beside-source-check.md :: Where the numbers are
+REPORT: each file removed, with the search that showed nothing else reads it; each file kept and why; what the package's guide now says and what it said before; that the record's five row files are byte for byte as they were; each task you ran with its own last line; what you did not verify, and why
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`,
+written in Rust with TypeScript scripts beside it under `bin/`, `e2e/` and `perf/`.
+
+On 2026-11-21 a round measured one thing about it:
+whether reading a worktree's file sizes beside the source check rather than before it shortens
+`git worktree add`.
+The measurement shipped as two host harnesses under `package/git-policy/cli/perf/`, each one script and a
+run of named modules beside it, plus the pure logic of both under `package/git-policy/cli/bin/`,
+because a unit test may import only the package's artifact directories.
+The record is `doc/planning/cli-git-fence-size-read-beside-source-check.md`,
+which lists the harnesses and the five row files its numbers come from at lines 1712 to 1728,
+and whose section "The harness after 2026-11-27" (lines 1791 to 1850) says what became of them.
+
+Both harnesses set `MONOCHROMATIC_CLONE_SIZE_READ_BESIDE`,
+and nothing in the crate reads that name any more:
+`rg -n "MONOCHROMATIC_CLONE_SIZE_READ_BESIDE" package/git-policy/cli/src` answers nothing,
+and `src/native/worktree/worktree_clone_conversion_fence_measurement_routes.rs:139` reads only
+`MONOCHROMATIC_CLONE_FENCE`.
+So both arms of the control now run one behaviour, and the record says what that makes of a run of it:
+
+> So both arms of the control run one behaviour,
+> and a run of it says the two arms agreed without having compared two behaviours.
+
+(lines 1832 to 1834).
+The record also says which files the numbers rest on, and that no run today can reproduce them:
+
+> The two harnesses are therefore kept for their shape and not for a figure:
+> every number this document states still rests on the row files under "Where the numbers are",
+> which no run of today can reproduce.
+
+(lines 1846 to 1848).
+This host does not take the rung they measured either (record :1835 to :1844).
+
+## The pick, as the project's own
+
+The coordinating session took it on 2026-11-27 with the veto open,
+in the questions file's section
+"Open: four choices the release passes of 2026-11-27 left, with five picks beside them":
+
+> remove them.
+> The record keeps what they found;
+> nothing has to keep dead scripts lint-clean.
+
+(lines 1914 to 1917).
+Its ranking, in the same entry:
+"A > B, because a script that cannot run its measurement misleads the next reader more than its absence
+would, and the record says how the measurement was made." (lines 1923 to 1926).
+The pick stays open to the owner's veto.
+
+## Your task
+
+One thing: the two host harnesses of 2026-11-21 leave the package, because neither can run its own
+measurement, and everything the record's figures rest on stays.
+
+1.  **Remove the two harnesses and the modules only they use.**
+    Under `package/git-policy/cli/perf/` these ten scripts:
+    `fence-size-read-beside-the-check-2026-11-21-host-measure.ts` with
+    `-host-measure-paths.ts`, `-host-measure-source.ts`, `-host-measure-add.ts`,
+    `-host-measure-phases.ts` and `-commands.ts`,
+    and `fence-size-read-beside-the-check-2026-11-21-control-identical-fence.ts` with
+    `-identical-fence-paths.ts`, `-identical-fence-source.ts` and `-identical-fence-add.ts`.
+    Under `package/git-policy/cli/bin/` these three modules and their three unit tests:
+    `fence-size-read-beside-the-check-2026-11-21-add-timing-record.ts`,
+    `-host-measure-phase.ts` and `-identical-fence-report.ts`, each with its `.unit.test.ts`.
+    Before each removal, search the whole repository for the file's name and show in your report that
+    nothing but the other files of this set, the record and the package's guide names it.
+2.  **Keep what the numbers rest on**: the five row files
+    (`-guest-loose-adds.jsonl`, `-guest-packed-adds.jsonl`, `-host-loose-adds.jsonl`,
+    `-host-packed-adds.jsonl` and `-host-refused-adds.jsonl`, record :1723 to :1728),
+    the guest harness `-guest-measure.py`, and the record itself.
+    Change none of their bytes except where step 4 asks.
+3.  **The package's guide says what stands.**
+    `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:1302` names the
+    identical-fence control as one of two readers that follow a link:
+
+    > two readers of this package list a folder recursively and each follows a link it meets,
+
+    With the control gone, the sentence says what is true of the one reader that stays
+    (`e2e/observation-fixture.ts`, named at :1303 to :1304).
+    Read the paragraph whole before you change it, and keep its claim and its date.
+4.  **The record keeps its account and gains one line of what happened.**
+    It is a planning record and unapproved and non-final;
+    add, in its section "The harness after 2026-11-27", that the two host harnesses and the modules
+    under `bin/` that only they used were removed on this work's date, with the commit,
+    and that the row files and the guest harness stay.
+    Change no figure and no other sentence of it.
+5.  **Say what you found about the guest harness, and change nothing for it.**
+    `-guest-measure.py` sets the same unread switch (:30), so it cannot measure what it measured either,
+    and the entry's pick names two scripts and not this one.
+    Whether it goes is a question no record answers: say so in your report, in one sentence, with the
+    line you read.
+
+## What the build has to meet
+
+- **The control, shown red first.** The pick's own reason is that a script which cannot run its
+  measurement misleads its reader, so the evidence is a run of one harness before it goes:
+  run the two arms' entry script from the package folder
+  (`node perf/fence-size-read-beside-the-check-2026-11-21-control-identical-fence.ts`,
+  whose own header says what it prints), and put its output in your report.
+  A run that works and measures one behaviour twice is the defect;
+  where it refuses to run at all, quote that instead, whole.
+  Keep the run's folder inside your scratch folder, and remove it afterwards.
+- **Nothing else changes**: the package's remaining scripts, its Rust code and its tests are as they
+  were, and the five row files are byte for byte what they were
+  (say how you showed that, with `git status --short` after the removal and a checksum before it).
+- **Once, after your last change**, each in its own capped scope from the package folder:
+  `mise run //package/git-policy/cli:lint:oxlint` (it fails on an import of a file that is gone),
+  `mise run //package/git-policy/cli:lint:monochromatic-lint` (Markdown and rustdoc, warnings denied)
+  and `mise run //package/git-policy/cli:test:unit` (the package's TypeScript unit tests).
+  Quote each run's own last line.
+  Where a task needs a tool your worktree does not have, quote the tool's own error and run the ones
+  that can run.
+
+## How this package's code and tests are written
+
+Read `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` whole before your first
+change: it is how this package's scripts, fixtures and tests are shaped, and this task edits it.
+Read `.agents/skills/testing-practices/SKILL.md` for the TypeScript test shape the three removed unit
+tests were written in, so that you can say whether anything of their coverage belonged to code that
+stays (it does not, by the record's account, but say what you checked).
+
+## What your report must say
+
+Each file removed, with the search that showed nothing else reads it;
+each file kept, with the figure or the record that needs it;
+the harness's run before it went, quoted;
+the guide's paragraph before and after, with its line numbers;
+the record's line you added, quoted;
+the sentence about the guest harness, with the line you read;
+that the five row files are unchanged and how you showed that;
+each task you ran, with its own last line;
+what you did not verify, and why.

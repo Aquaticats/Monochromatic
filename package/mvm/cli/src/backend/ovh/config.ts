@@ -156,7 +156,7 @@ export const REGION_STATUS_UP = 'UP';
  `services` of the schema's `cloud.Region` carry it. The schema types the name
  as a bare string, so this value is from a live project's answer of 2026-11-28:
  every region that listed it answered the flavor list, and every region that
- did not answered 404 to it.
+ did not answer 404 to it.
  */
 export const REGION_INSTANCE_SERVICE = 'instance';
 
