@@ -1,0 +1,12 @@
+image=localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29
+jobs=4
+status=0
+memory-peak-bytes=4284293120
+host-load-before=13.32 12.29 15.35 11/4593 3200525
+host-mem-available-before-kib=21564956
+host-load-after=4.62 6.37 10.14 1/4273 3329209
+host-mem-available-after-kib=25893572
+wrapper=package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+arm=package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/8d0a31310c210d49/out/native_binary-8d0a31310c210d49
+artifact=package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli size=32544144 sha256=ccf342d1b08e00b363d4c72616dd480fecb569e3dff90d8a72965e6316dfb66a floor=GLIBC_2.39
+artifact=package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/8d0a31310c210d49/out/native_binary-8d0a31310c210d49 size=18367544 sha256=97ddb3d2665f49d14a4709d9a6bc43c3c06fd2dfedd71e55330aff13c3a48245 floor=GLIBC_2.39

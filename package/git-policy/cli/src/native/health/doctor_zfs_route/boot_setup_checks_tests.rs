@@ -60,7 +60,7 @@ use std::path::{
     PathBuf,
 };
 
-/// The dataset this machine keeps inside the checkout.
+/// The dataset this machine kept inside the checkout until 2026-11-30.
 const NESTED_DATASET: &str = "zpcachyos/nosnap/vm-builder-output";
 
 /// The route's boot facts as the design states them on this machine.

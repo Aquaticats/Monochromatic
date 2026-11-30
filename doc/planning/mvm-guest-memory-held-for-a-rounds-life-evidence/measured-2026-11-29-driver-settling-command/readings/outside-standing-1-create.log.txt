@@ -1,0 +1,2 @@
+[//package/git-policy/cli:e2e:settling-command] $ node e2e/settling-command-guest.ts create --name yl-o1 --log-dir <round folder>/round/logs/outside-standing-1
+zfs step 2 fixture: step 'create' finished; logs in <round folder>/round/logs/outside-standing-1

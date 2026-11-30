@@ -2,39 +2,68 @@
 
 Unapproved and not final.
 Written 2026-11-29T23:36:05-05:00,
-revised 2026-11-30T03:11:36-05:00 against the gate read of 2026-11-30,
-both by Pi runs reading the branch's own worktree.
-The gate read is kept whole beside this page,
+revised 2026-11-30T03:11:36-05:00 against the first gate read of 2026-11-30,
+revised again 2026-11-30T05:02:54-05:00 against the second gate read of 2026-11-30,
+and revised again 2026-11-30T06:25:36-05:00 against the third gate read of 2026-11-30,
+each time by a Pi run reading the branch's own worktree.
+Each revision time is the commit time of a commit that carries that revision's text
+(`git log --format=%cI` over this page's own commits:
+04:49:46,
+04:52:11,
+05:00:20,
+05:02:02 and 05:02:54 for the revision that answered the second read,
+and `58ab0afea3` at 06:25:36 for this one).
+The three gate reads are kept whole beside this page,
 as `every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/gate-read-of-2026-11-30-a-second-pass-read.md`,
-and its seventeen findings are answered one by one in "The gate read of 2026-11-30,
+`every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/second-gate-read-of-2026-11-30-a-second-pass-read.md`
+and
+`every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/third-gate-read-of-2026-11-30-a-second-pass-read.md`,
+the last with the two scripts and two outputs of its own check of the Qwen table beside it.
+Their findings are answered one by one,
+the first read's seventeen in "The gate read of 2026-11-30,
+finding by finding",
+the second read's seventeen in "The second gate read of 2026-11-30,
+finding by finding",
+and the third read's twenty-five in "The third gate read of 2026-11-30,
 finding by finding".
+Each of the three is a second pass by the same model vendor as the others and not an
+independent review in the project's sense (rule `IRW`),
+so each finding was weighed against the record or the code line it rests on,
+and the section says which did not hold.
 The owner has not declared this page complete,
 and nothing in it is a decision:
 no code and no configuration is changed by it.
 Open:
-the owner's answers to the five questions at the end,
-three readings only the owner's session can make
-(the account's Token Plan key against Model Studio's model list,
-the account's own `GET /v1/rate_limits`,
-and whether a learned size should ever lapse inside a session),
-and the two questions of scope the rule's words leave open.
+the owner's answers to the eight questions at the end,
+two readings named under "Waits on a reading" that no task here can make,
+and what this page did not determine.
 
 Every statement here about a package is about the commit named beside it.
 The fallback plugin is described as it stands at merge `d4d72a0c5a`
 (2026-11-30T02:10:41-05:00),
 an ancestor of `main` at `b0dcc80a57`,
 because that merge is what shipped the handoff of a size refusal and the size it teaches.
+The driver is described as it stands at `c3bab4715d`,
+a merge of `main` at 2026-11-30T04:59:26-05:00,
+merged into this branch,
+whose driver changes since `059db1f982`,
+the commit the second read read,
+touch the plugin refresh and the system-manager guard and neither `pool-limits.ts`,
+`driver-constants.ts` nor `retries-of-a-model-error.ts`;
+its README's retry section moved to lines 2795 to 2804,
+which is the citation here.
 Of the other source packages this page cites,
-none changed since this page was written:
-`git log --since='2026-11-29 22:00' --format='%h %cI %s' origin/main -- <each cited package path>`
-printed no line for the Qwen listing package,
+none changed after this page was written:
+`git log --since='2026-11-30 03:42' --format='%h %cI %s' origin/main -- <each cited package path>`
+printed nothing for the Qwen listing package,
 the Qwen plugin,
 the Neuralwatt listing package,
 the Neuralwatt plugin,
 the goal plugin,
 the advisor package,
 the terminal-title package,
-the truncate package or the statusline plugin.
+the truncate package or the statusline plugin,
+and for the driver it printed the guard's and the plugin-refresh files alone.
 
 What it holds,
 in the order a reader needs it:
@@ -62,11 +91,16 @@ in the order a reader needs it:
   each design followed until its disqualifying problem shows,
   and which of them shipped;
 - what each of those costs a run;
-- the gate read's seventeen findings,
+- the first gate read's seventeen findings,
   each with the lines that decided it;
+- the second gate read's seventeen findings,
+  each with the lines that decided it and what changed;
+- the third gate read's twenty-five findings,
+  each with the record or the code line that decided it and what changed;
 - the questions for the owner,
   ranked,
-  and the questions withdrawn because a record or a measurement answers them;
+  the questions withdrawn because a record or a measurement answers them,
+  and the readings that wait;
 - what this page did not determine.
 
 The record under all of this is
@@ -122,7 +156,7 @@ None of them is a decision of the owner's except the first.
   (lines 1803 to 1810).
   The option the owner chose had said what that would cover:
   "the driver's pool table of how many runs each provider takes at once becomes a finding too,
-  and that table holds numbers you gave or that a refusal measured" (lines 1778 to 1781).
+  and that table holds numbers you gave or that a refusal measured" (lines 1781 and 1782).
   So the driver's run counts are inside this page's subject,
   and so are every typed quota,
   rate and output cap.
@@ -164,13 +198,17 @@ it handed a size refusal to the next member that can hold the request
 and made the member remember the size it refused,
 so that size and larger are not asked of it again in the session
 (`package/pi-plugin/rate-limit-fallback/README.md`,
-"A refusal for the size of the request" and the paragraph at line 501 onward;
+"A refusal for the size of the request" and the paragraph at line 507 onward;
 the troubleshooting record's section "The plugin hands the refusal on and remembers the size (landed)").
 When no member can hold the request the pool raises a failure Pi reads as a context overflow,
 so Pi compacts and asks the turn again.
-The driver's own half landed earlier,
-in `41e87033c7` (2026-11-29T23:42:30-05:00):
+The driver's own half is the earlier commit,
+`41e87033c7` (2026-11-29T23:42:30-05:00),
+which reached `main` later than the plugin's merge,
+with merge `e0dbf4d325` (2026-11-30T02:43:19-05:00):
 a run whose turn ended on a refusal for size that Pi compacted after is asked to go on once.
+So the commit is earlier and the landing is later,
+and the page first had it the other way round.
 
 The one tradeoff that shipped without the owner's word on it,
 reported here rather than asked,
@@ -189,45 +227,15 @@ Say if a learned size should ever lapse inside a session.
 Each of these decides something no record decides.
 Each is offered with its reason,
 and each is the owner's to overturn.
+Two things that were picks in the first revision are questions now,
+because the second read is right that the owner meets a veto only by reading the page
+and that the two class the largest blocks on the list:
+the status of a recording of a provider's listing is Question 6,
+and the status of the Qwen facts table is Question 3.
+A third went the same way in this revision:
+whether a number copied from a document with no machine form may stay typed with a note is Question 7,
+and the picks below that would have decided it by paragraph point at that question instead.
 
-- A recording of a provider's own listing is a cache,
-  and not the typed number the rule forbids,
-  when three things hold:
-  a task that fetches the owner's endpoint produced it,
-  the file names that task and the date it ran,
-  and a live read replaces it at run time or at each start.
-  Both recordings in this tree meet the first two,
-  and both are served before any live read (`neuralwatt/src/provider.ts`,
-  `if (!context.allowNetwork)` returns before the fetch;
-  the Qwen package's `snapshot.ts` says "Facts come from `qwenTokenPlanIndividualFacts`,
-  so this snapshot pins membership only").
-  So the Neuralwatt snapshot is a cache with a citation,
-  and the Qwen facts table is a typed number with a citation,
-  by the same three tests and for the reason given in "The Qwen Token Plan facts table".
-  The page's earlier wording called the Neuralwatt recording a cache and the Qwen table a typed
-  number from a three-part test that its own text contradicted;
-  the contradiction is gone,
-  and what separates them is the three tests this pick states:
-  a task produces the one and a person extracted the other.
-  Veto open:
-  the owner may hold that a recording served before a live read is a typed number whatever produced it,
-  which would put both recordings in the same class and make both a question instead of one.
-- A task a person runs counts as the build-time read the owner's note allows,
-  provided the file names the task and the fetch date,
-  the build depends on nothing of the task,
-  and the task is the only way the numbers change.
-  The Neuralwatt listing's `refresh-snapshot` task is that shape
-  (`package/agent-harness-shared/neuralwatt-listing/mise.toml`,
-  `depends = ["build"]`,
-  and its last line asks a person to update the date in `src/snapshot.ts` by hand),
-  and so is the Qwen package's.
-  The reason is the alternative's cost:
-  a build that runs the fetch itself fails on a host with no network or no credential,
-  which is every build of the Qwen package that has neither.
-  Veto open:
-  read strictly,
-  the owner's example is a build that produces the number itself,
-  and a task a person remembers to run is not that.
 - A stand-in's limit is the test's own input only where the number is the test's,
   which `MGN`'s words allow:
   derived from the relation under test (`100_000` in `verify-stand-in-members.ts`
@@ -245,18 +253,65 @@ and each is the owner's to overturn.
   `limit.context` 1000000 and `limit.output` 384000 for `deepseek-v4.1-flash`).
   The reason is that Pi's row is a deferred read of the same number,
   so a check turns a silent mismatch into a failing test for one network test.
+  The second read is right that reading Pi's copy is deferring and not reading from the owner,
+  which is why the check holds Pi's row to OpenCode's own list rather than to itself.
+  This pick waits for Question 1's answer and follows it:
+  if the owner chooses a build-time read there for the copies of Pi's pair,
+  the same read is what this row gets,
+  and this pick is void.
   Veto open:
   the alternative is to declare the provider's models from OpenCode's own list at each start,
   which takes a provider Pi ships into our hands.
+- Pi's two tool-output ceilings and the driver's three retry defaults are checked against Pi's
+  own exports rather than retyped by hand.
+  Pi exports `DEFAULT_MAX_BYTES` and `DEFAULT_MAX_LINES` from `@earendil-works/pi-coding-agent`
+  (`dist/index.d.ts` line 26),
+  so the truncate package's check is one import,
+  and `@earendil-works/pi-ai/utils/retry` exports `DEFAULT_MAX_AGENT_RETRY_DELAY_MS`,
+  which is the number `MODEL_ERROR_RETRY_MAX_DELAY_MILLISECONDS` copies
+  (`dist/utils/retry.js` line 155).
+  The driver's other two retry constants copy `retry.maxRetries` and `retry.baseDelayMs`,
+  whose defaults sit in `@earendil-works/pi-coding-agent`'s `dist/core/settings-defaults.js`,
+  a path that package does not export,
+  so their check reads the installed settings defaults rather than importing them.
+  A check compares and does not read,
+  which is the cost this pick states.
+  These picks wait for Question 1's answer and follow it:
+  if the owner chooses a build-time read there,
+  the truncate ceilings and the retry constants get that read where Pi exports the value,
+  and these picks are void.
+  Veto open.
+- Where a provider publishes no output cap,
+  the listing leaves `maxTokens` unset
+  and the Neuralwatt plugin serves Pi's 16,384 for that row.
+  Neuralwatt's field table says `null` "means no separate output cap:
+  prompt and output together must fit within `max_context_length`" (`https://docs.neuralwatt.com/api/models.md`,
+  read by the second read on 2026-11-30),
+  `listing.ts` lines 476 to 483 leave `maxTokens` undefined for such a row,
+  and `projection.ts` lines 155 and 156 serve `PI_SCHEMA_DEFAULT_MAX_TOKENS`.
+  So for those rows the typed number stands in for an absence the owner defines,
+  which is a different thing from keeping a copy equal to Pi:
+  it asks whether "no separate cap" should mean the window alone rather than Pi's default.
+  The pick is to keep the present behaviour and state it here,
+  because what Pi composes for an extension model that declares no `maxTokens` was not measured this round,
+  and a change would rest on that guess.
+  Veto open.
 - The goal reviewer's and the advisor's own reserves stay typed until the owner answers Question 4,
-  and each gets a measurement from the recorded reviews and answers cited beside it,
-  because `LQM` asks that of any shipped limit and none of the five has one.
+  and each gets the record that gives its origin cited beside it:
+  the goal's three are copies of the advisor's defaults by decision
+  (`doc/planning/pi-goal-stop-hook.md` lines 643 to 656),
+  and the advisor's 32,000 replaced 16,384 after a Kimi K3 call ended on `stopReason: "length"`
+  (`doc/troubleshooting/pi-advisor-reasoning-output-exhaustion.md`,
+  "Resolution and remaining work").
   That is a citation to write,
   not a number to change.
+  The advisor's context budget subtracting its configured 32,000 while its request is clamped to a
+  route's smaller cap is a defect in code we own (rule `WDQ`),
+  so it is work for a later round and not a question here.
 
 What is open is how each of the rest is done,
 what each way costs,
-and the five questions at the end.
+and the eight questions at the end.
 
 ## How the list was searched, and what the search cannot see
 
@@ -398,19 +453,23 @@ and what a reader should therefore not read as an absence:
 
 ## The list: shipping code that carries a limit someone else owns
 
-108 token-limit literals in 14 shipping files,
-the inventory's third pass in "How the list was searched,
-and what the search cannot see",
-of which 106 are nonzero
-(the two zeros are the router's "no limits" sentinel and are a shape,
-not a bound).
-What that 108 holds:
+The shipping code on the list is these,
+each at the line this section names,
+from the inventory's second pass in "How the list was searched,
+and what the search cannot see":
 69 recorded Neuralwatt values,
 26 Qwen facts values,
 four from two scripted verification providers whose file names carry no `verify-` prefix,
 one documentation example (`review-contract.ts` line 439),
 two Qwen schema defaults and two Neuralwatt ones,
 and four in `model-pools.ts`.
+Two of those literals are zero,
+the router's "no limits" sentinel,
+which is a shape and not a bound.
+The total an earlier revision printed for this group (108 in 14 files) does not reproduce from the rule as written,
+and "The counts,
+measured" states what does;
+what this section holds is the entries themselves.
 What it leaves out,
 and the rest of this section lists them separately:
 the six pool counts,
@@ -449,17 +508,21 @@ and thirteen `maxTokens` values beside them:
 `131_072` on five rows,
 `65_536` on two,
 `384_000` on five,
-`393_216` on `qwen4-max-preview`.
+`393_216` on `qwen4-max-preview` (line 253).
 
-The file's own header says where each group came from:
+The file's own header says where each group came from (lines 23 to 34):
 the builtin rows from pi-ai 1.5.2's bundled `dist/providers/data/qwen-token-plan-individual.json`,
 extracted 2026-11-11 and pinned in `src/test-fixtures/fixture.pi-ai-qwen-token-plan-individual-catalog.ts`;
-the one documented row (`qwen4-max-preview`) from `doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md`,
-question 2.
+the sibling catalog rows from pi-ai 1.5.2's `qwen-token-plan.json`,
+whose 384,000 max output wins over the research report's 393,216;
+and the one documented row (`qwen4-max-preview`) from `doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md`,
+question 2,
+"with no catalog row anywhere".
 
-#### What made the table what it is, in the project's own words
+#### A disagreement the 2026-11-11 decision recorded and settled, not drift
 
-The table is not an accident of copying.
+The table is not an accident of copying,
+and the 384,000 against 393,216 pair is not news.
 A settled decision of 2026-11-11 says a Pi catalog row wins over the provider's documentation:
 "Facts priority" reads "a pi-ai catalog row (builtin or the sibling `qwen-token-plan` catalog) wins,
 then documented facts,
@@ -468,42 +531,95 @@ then pi's schema defaults (128000 context,
 16384 max output)",
 and "Known rows keep the builtin's numbers byte for byte so the override changes membership,
 not facts."
-It names this very case:
-"the research report documents 393,216 max output for the `deepseek-v4.1-flash` family while pi-ai's
+It names this very pair:
+"The one recorded discrepancy:
+the research report documents 393,216 max output for the `deepseek-v4.1-flash` family while pi-ai's
 sibling catalog records 384,000;
-the catalog row wins" (`doc/planning/qwen-token-plan-individual-provider.md`,
-section "Settled decisions",
-the bullet list under "New for this provider").
-That decision and rule `OLR` are in tension:
-one says a typed copy of Pi's row governs,
-the other says a limit someone else owns is never typed.
-Which governs is Question 3.
+the catalog row wins" (`doc/planning/qwen-token-plan-individual-provider.md` lines 251 to 267).
+The table's own header says the same at lines 28 to 30,
+and the audit recorded Alibaba's 393216 for the model and its `-1017` snapshot on 2026-11-11
+(`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` lines 324 to 332 and 369 to 375).
+The page's first revision called this "the clearest evidence on the whole list that a typed copy drifts",
+and the second read is right that it is not:
+the pair was known when the row was chosen,
+and nothing has moved since.
 
-#### What the provider publishes today, and where the table disagrees
-
+What the two figures are is worth saying,
+because it is why a check against the owner's page would fail on a rounding.
 Alibaba's page for the model,
 read 2026-11-30T03:08:36-05:00,
-states for `deepseek-v4.1-flash` and for its `-1017` snapshot Max Input Length 1000000,
-Max Output Length 393216,
-Context Window 1000000.
-So two of the table's thirteen output caps disagree with the owner's page today:
-`deepseek-v4.1-flash` and `deepseek-v4.1-flash-1017` both hold `384_000` here,
-and the page says `393216`.
-This is the clearest evidence on the whole list that a typed copy drifts,
-because the drift is inside the family the settled decision was written about.
+states Max Output Length 393216 in its limits table,
+and its own prose beside it says "With a 1M-token context window and up to 384K-token maximum output"
+(the audit quotes the same sentence with its text fragment,
+`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` line 324).
+384 times 1024 is 393,216,
+so "384K" is 393,216 tokens and 384,000 is the same 384K read as a decimal thousand.
+That 384,000 is a decimal rounding of the provider's own "384K" is an inference,
+not something checked against the source that writes Pi's catalogs,
+and this page keeps it one.
 
-The table does have a build-time comparison,
-against a third source rather than against the owner:
+#### The read on disk: the installed Pi catalog reproduces twelve of the rows
+
+The decision of 2026-11-11 names Pi's catalog row as the authority,
+and the installed `@earendil-works/pi-ai` 1.7.0 still carries such a row for twelve of the thirteen:
+its `dist/providers/data/qwen-token-plan-individual.json` holds thirteen models,
+and each of the table's twelve builtin and sibling rows equals its row there in both numbers.
+That measurement needs no key and no provider call:
+it reads two files.
+Run from the worktree at 2026-11-30T04:42:53-05:00 against
+`package/pi-plugin/neuralwatt/node_modules/@earendil-works/pi-ai`,
+it gave thirteen catalog models,
+thirteen table chat rows,
+twelve equal in both numbers,
+and one row that differs:
+
+- `qwen4-max-preview` is absent from the installed catalog.
+  It is the table's one documented row,
+  whose header says it has no catalog row anywhere,
+  and the installed catalog carries a different id instead,
+  `qwen4-max`,
+  at a window of 1,000,000 and a cap of 262,144.
+  So the row that differs is the row the decision never covered,
+  and the reason is that it has no Pi row to keep byte for byte.
+
+The same measurement shows the table's other twelve rows have needed no edit since 2026-11-11,
+which is what "byte for byte" was for.
+What it does not show is whether a later Pi release would keep them,
+and that is what a read at build or test time would catch.
+
+#### The comparison the table has today, and what it cannot see
+
+The table has a build-time comparison,
+against a third source rather than against the owner or Pi:
 the package's `refresh-snapshot` task fetches models.dev's `alibaba-token-plan` slice and prints a
-`drift: changed facts` line wherever `contextWindow` or `maxTokens` differs
-(`mise.toml` lines 55 and 107 to 108).
-models.dev is an aggregator,
-and it holds `384000` for both DeepSeek V4.1 Flash rows and `393216` for `qwen4-max-preview`
-(read 2026-11-30T03:08:41-05:00),
-so today that check prints nothing for either row:
-the one comparison the table has agrees with the table and disagrees with the owner's page.
-The task also prints drift it finds and exits zero,
-so nothing fails.
+`drift: changed facts` line wherever `contextWindow`,
+`maxTokens`,
+name,
+image input or efforts differ
+(`mise.toml` lines 37 to 175,
+the comparisons at 105 to 116).
+Three things about it matter to this page,
+and the first revision said none of them:
+
+- It throws unless `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY` is set in the environment
+  (`mise.toml` lines 57 to 60),
+  and it rewrites `src/snapshot.ts` as it runs (line 172).
+  It is a task a person runs with the account's key,
+  not a gate.
+- Nothing runs it:
+  the package's `buildAndTest` is `build` then `test:unit` (`mise.toml` lines 34 and 35),
+  `test:unit` extends the shared task,
+  and no other task calls it.
+- It compares with an aggregator,
+  which today holds `384000` for both DeepSeek V4.1 Flash rows and `393216` for `qwen4-max-preview`
+  (read 2026-11-30T03:08:41-05:00),
+  so on the one disagreement that exists it agrees with the table and cannot see the owner's page at all.
+  A check shown unable to see the single known disagreement has not been shown able to see any
+  (rule `QPC`).
+
+So the honest sentence is:
+the table has a hand-run comparison with an aggregator that today prints nothing for these rows,
+and it has no comparison with the authority its own decision names.
 
 #### What a read from the provider would need, and what is known about it
 
@@ -517,9 +633,10 @@ The run-time refresh in `package/pi-plugin/qwen-token-plan-individual/src/provid
 around line 334) calls the same fetch,
 so a window cannot arrive from that read as the code stands.
 
-The only shape proposed for reading the facts is `model_info` from Model Studio's `ListModels`,
+The only shape proposed for reading the facts from Alibaba is `model_info` from Model Studio's `ListModels`,
 and the audit this page cites for that shape had already measured the answer on 2026-11-11,
-with the account's own key:
+from the requesting session,
+key not recorded:
 "`GET /models` on both Token Plan `/compatible-mode/v1` endpoints returned the same 21 bare model ids with only `id`,
 `created`,
 `owned_by`,
@@ -527,14 +644,16 @@ with the account's own key:
 and "no Token Plan document describes a per-model metadata endpoint on `token-plan.maas.qwencloudapi.com`"
 (`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md`,
 "What the OpenAI-compatible surface returns").
-Whether a Token Plan `sk-sp-` key may call `GET /api/v1/models` at all is recorded there as unknown,
-because the documentation says Token Plan and pay-as-you-go keys cannot be used interchangeably.
-So the field a build-time read would need is,
-on the evidence this page cites,
-absent where the code reads,
-and the one path left is a call only the owner's key can make:
-this page therefore offers no read it can name as workable,
-and puts the table to the owner as Question 3 after that one measurement.
+Model Studio's list is another host and another credential:
+the audit records that its request URL is per region and carries a workspace id
+(`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/models` and its siblings,
+lines 61 to 67),
+that it authenticates with a key from the Model Studio console,
+and that Token Plan and pay-as-you-go keys "are separate and cannot be used interchangeably" (lines 190 and 191),
+with whether a Token Plan `sk-sp-` key may call it recorded as unknown.
+No task in this repository makes that call,
+so the reading waits,
+and what it would settle is named under "Waits on a reading".
 
 ### The Neuralwatt recording
 
@@ -551,9 +670,13 @@ which the provider's documentation says matches.
 `src/snapshot.ts` names the source and the date:
 "fetched from GET `https://api.neuralwatt.com/v1/models` on 2026-10-22",
 with pricing merged on 2026-11-07T22:41:21-05:00.
-A `refresh-snapshot` task regenerates it (`mise.toml`,
-line 37) and its last line asks a person to update the fetch date by hand,
-so the recording is produced by a read but its date is maintained by hand.
+A `refresh-snapshot` task would regenerate it (`mise.toml`,
+line 37) and its last line asks a person to update the fetch date by hand.
+The task first appears in `6d998b589a` (2026-11-07T22:52:44-05:00),
+the commit that moved this listing into the shared core,
+and nothing shows it has rewritten these chunks:
+the entry file keeps the entries the endpoint has since dropped,
+as its own header says it does.
 
 `package/pi-plugin/neuralwatt/src/provider.ts` serves this snapshot as the baseline catalog
 and replaces it from the live listing in `refreshModels`,
@@ -617,7 +740,7 @@ What is still open is not a fact but a policy:
 whether a typed copy held to the installed Pi by a control counts as reading the number from its owner.
 That is Question 1.
 
-### Pi's schema defaults, copied into two packages
+### Pi's schema defaults, copied into three packages
 
 `package/pi-plugin/neuralwatt/src/constants.ts` lines 22 and 28:
 `PI_SCHEMA_DEFAULT_CONTEXT_WINDOW = 128_000` and `PI_SCHEMA_DEFAULT_MAX_TOKENS = 16_384`,
@@ -650,8 +773,11 @@ not because they are wrong.
 Only one of the five is held to Pi by anything:
 the pool's pair,
 through `src/verify-provisional-limits.ts`,
-which composes a window-less model through the installed release's own `models.json` reader and compares
-(invoked from `src/verify-pi-session.ts`).
+which composes a window-less model through the installed release's own `models.json` reader and compares.
+That control is not a unit test:
+it runs from `src/verify-pi-session.ts`,
+which the package's `verify:extension` task runs
+(`mise.toml` lines 35 to 37).
 The other four are not:
 their unit tests,
 `neuralwatt/src/projection.unit.test.ts` lines 148 and 149 and
@@ -681,9 +807,8 @@ Three things the page first got wrong about this table:
 
 - It counted four providers and wrote "four of the six rows".
   Synthetic's member belongs to no pool of this table:
-  `pool-limits.ts` says so at lines 301,
-  312 and 333
-  ("Synthetic's member belongs to no pool of this table"),
+  the words "Synthetic's member belongs to no pool of this table" stand at `pool-limits.ts` line 312,
+  lines 301 and 333 say the same in other words,
   and the writer's `memberPools` lists only those three pools.
 - Its "(5,
   20,
@@ -702,11 +827,56 @@ Three things the page first got wrong about this table:
   So a published concurrency and a row here are not interchangeable,
   and nothing on the list says how to convert one into the other.
 
+What the table can be changed by,
+and what the owner has already said about it:
+
+- `PI_RUNS_POOL_LIMITS` sets one or more pools' limits for one command,
+  as `name=<n>` pairs
+  (`pool-limits.ts` lines 354 to 362),
+  and the launcher that starts a batch in its own unit uses it
+  (`src/start-a-batch-in-its-own-unit.ts`).
+  It is the one carrier that exists today for "this pool,
+  this run".
+- On 2026-11-11 the owner overturned a refusal-driven downgrade of this very table.
+  Asked "What is going on?
+  Why did you downgrade everything to 6 and 7?",
+  the owner decided "I've re-enabled auto-renew.
+  Treat the prev Neuralwatt 429s void."
+  (`doc/decision/pi-driver-and-provider-owner-answers-2026-11-09-to-2026-11-11.md` lines 36 to 43,
+  and the same words in `pool-limits.ts` lines 126 to 128).
+  The refusal the table had followed named 6 of 6 slots in use while the subscription was in overage
+  with auto-renew off (`pool-limits.ts` lines 103 to 105),
+  which is the account state the owner then made void.
+- The rule of lowering a row by one at each such ending was withdrawn,
+  in the file's own words:
+  "A first form of this comment said to lower the number by one at each such ending;
+  that rule is withdrawn,
+  because the answer comes at any count and the rule would only walk the pool down to nothing"
+  (`pool-limits.ts` lines 248 to 250).
+- A 429 is Pi's to answer,
+  not the driver's:
+  the driver's README says so and quotes the owner's 2026-11-11 words
+  ("It's Pi's native retry's responsibility to deal with 429s.")
+  at `package/pi-shared/subagent-driver/README.md` lines 2795 to 2804,
+  and the classifier's module doc adds "A 429 in any form is not the driver's to answer"
+  (`src/retries-of-a-model-error.ts` line 24).
+  That is about who retries,
+  and it says which component the owner gave 429s to.
+
+The code's own comment still holds a slip this page corrected once:
+it says five "stays as a number inside what the largest tier is recommended" (`pool-limits.ts` line 247),
+while the plan's largest tier recommends six to eight Agents.
+That is a wrong sentence in the driver,
+not a wrong number,
+and the round that next changes the driver fixes it;
+this page changes no code.
+
 Which rows rest on the owner's words and which on a measured refusal:
 
 - `qwen-plan-deepseek`,
   5,
-  from the owner's words about a sibling model on the same plan,
+  a copy of the `qwen4-max-preview` row's measured 5 on the same plan,
+  not the owner's words and not a measurement of this model,
   as the code's comment puts it,
   "taken from {@link QWEN_PLAN_QWEN4_MAX_PREVIEW} on the same plan rather than measured on this model",
   and the record of 2026-11-26
@@ -714,7 +884,7 @@ Which rows rest on the owner's words and which on a measured refusal:
   the figure the pool table took from another model on the same plan,
   until a run measures this model's".
   Not measured on this model.
-  Five is below the largest personal tier's published "Pro 6-8 Agents" and above Standard's "3-4 Agents"
+  Five is below the largest personal tier's published "6-8 Agents" and above Standard's "3-4 Agents"
   (`https://www.alibabacloud.com/help/en/model-studio/token-plan-faq`,
   "How many concurrent Agents are supported?",
   read 2026-11-30T03:08:40-05:00),
@@ -737,16 +907,25 @@ Which rows rest on the owner's words and which on a measured refusal:
   quoting Neuralwatt,
   "a slot frees up a moment after your client sees the response finish,
   so a request sent straight away can land as the 23rd".
-  The 22 under it came from a refusal that named it
-  ("max 22 in flight at once",
-  the Kimi flex 429 of 2026-11-11T21:4xZ),
-  so this row is part owner's words and part measured refusal.
+  The 22 under it is the owner's own words of 2026-11-10,
+  "They have their own separate pool of 22 slots" (`pool-limits.ts` line 147),
+  and it matches the one reading of this account on record,
+  `flex_floor` 22 at 2026-11-09T06:19:41Z
+  (`doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md` lines 10 to 16).
+  The later Kimi flex 429 naming "max 22 in flight at once" "was that race",
+  that is,
+  a refusal that met the number and did not make it
+  (`pool-limits.ts` lines 151 to 154);
+  the page first read that comment backwards.
   Its `wallFactor` of 2 is the owner's words of 2026-11-10
   ("They're around 100% slower than standard in practice").
 - `opencode-go`,
   20,
-  the number it had before it was closed,
-  carried across the owner's reopen of 2026-11-16.
+  with no record of where 20 came from:
+  it is the number the row carried from `ff2c70c106` (2026-11-11T11:19:28-05:00),
+  before the owner closed the pool,
+  and he reopened it on 2026-11-16 with "My opencode-go limits have been reset.",
+  naming no number.
   No measurement.
   Its `wallFactor` of 2 is a floor taken from the owner's words that its speed may be worse than flex's.
 - `neuralwatt-kimi-flex`,
@@ -765,9 +944,14 @@ Which rows rest on the owner's words and which on a measured refusal:
   and the two differ:
   the plan's largest tier recommends six to eight.
 
-So four of the six rows rest on the owner's words alone,
-one rests on a refusal and the owner's words,
-and one rests on a measured set of refusals.
+So three rows carry the owner's number (standard's 18,
+flex's 20 and Kimi flex's 20),
+one carries a number whose origin no record shows (`opencode-go`'s 20),
+one carries a session's reading of refusals beside the owner's delegation (`qwen4-max-preview`'s 5),
+and one carries a copy of that reading (`qwen-plan-deepseek`'s 5).
+Which policy governs the two that a refusal moved is the file's own statement of it,
+"Only a measured refusal seen since sets any lower number" (`pool-limits.ts` line 207),
+and Question 2b asks whether it continues.
 
 #### What Neuralwatt publishes, and what it guarantees
 
@@ -803,22 +987,60 @@ in two sentences:
   and "Do not hard-code the burst number."
 
 So the only number the provider guarantees is the floor,
-and the account-level table publishes both numbers per level:
+and the guide's own words for the flex field are not "a minimum" but the enforced number:
+"`flex_floor` is the concurrency enforced for flex-lane (low-priority) requests"
+(`https://docs.neuralwatt.com/guides/rate-limits.md`,
+"Checking your current limit"),
+which is why the flex rows are the ones where a read would say something the page cannot.
+The account-level table publishes both numbers per level:
 Standard floor 5 and ceiling 10,
 Pro floor 10 and ceiling 14,
 Max floor 15 and ceiling 20.
 The guide's own sample reading is a Standard account with `floor` 5 and `flex_floor` 7.
+That sample is another account's row,
+and the 7 the table once carried was a cap a refusal named,
+which is a different number from a different source;
+the page's first revision ran the two together.
 The driver's 20 for the flex rows equals Max's burst ceiling and sits five above Max's floor;
 the 5 for the qwen model is below the plan's largest tier's 6 to 8.
-Which level this account holds,
-and what its own readings are,
-is not something this page can see:
-it is one authenticated call away,
+Which level this account holds on a given day,
+and what its own readings are now,
+is not something this page can see;
+one reading is on record,
+of 2026-11-09T06:19:41Z:
+"`deepseek-ai/DeepSeek-V4.1-Flash` read `effective_concurrency` 20,
+`floor` 15,
+`flex_floor` 22,
+`burst_ceiling` 20 and `burst_active` true,
+on tier `max`" (`doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md` lines 10 to 16),
+and a current one is one authenticated call away,
 in the owner's session.
+What the same record measured is how many requests a run holds:
+with up to twenty agents running,
+the open model calls were a median of 7 and never reached 20 (lines 26 to 31),
+so a row of 20 runs sat beside a provider count that stayed well under it.
 
 #### What the owner already decided about reading such a number
 
-Two answers of 2026-11-19 bear on this table even though they were given about the router:
+Three answers bear on this table.
+Two were given on 2026-11-19 about the router,
+and one came first,
+on 2026-11-18,
+about the virtual provider as a whole:
+
+- "Some providers do have published rate limits or end points.
+  These should be preferred and called at key times.",
+  and,
+  in the same answer,
+  "a lot of these providers limit rates according to weather,
+  so we need to account for that as well"
+  (`doc/decision/pi-virtual-provider-fallback-owner-answers-2026-11-18.md` lines 69 to 71 and 51 to 55).
+  The session's reading beside them,
+  "a member's published limit or limit endpoint is used over guessing from refusals",
+  is marked open to the owner's veto,
+  so the sentences are the owner's and the reading is not.
+  This is the owner's own preference between a typed row and a published endpoint,
+  and the table has never been held to it.
 
 - "Read at refusal,
   quota endpoints have separate extremely high rate limits",
@@ -827,20 +1049,36 @@ Two answers of 2026-11-19 bear on this table even though they were given about t
   or on reentry" (`package/pi-plugin/rate-limit-fallback/README.md`,
   "Authenticated quota endpoints are read when a member refuses").
 - "Refusal's number",
-  chosen from a list:
-  a cap a 429 reports governs even below a published ceiling,
-  because "the refusal's own number describes the account as it stands,
-  while the published number is the plan's promise" (`README.md`,
-  "If a 429 names that exception and reports a lower concurrency").
+  chosen from a list,
+  with its condition and its end written beside it:
+  "If a 429 names that exception and reports a lower concurrency,
+  the cap that refusal reports governs until the period ends or a quota read confirms the exception cleared,
+  even when it sits below a published ceiling:
+  the refusal's own number describes the account as it stands,
+  while the published number is the plan's promise.
+  The owner decided this on 2026-11-19 ("Refusal's number (Recommended)").
+  The program does not hard-code the historical cap or extrapolate it to another provider or lane"
+  (`README.md` lines 819 to 831).
+  "That exception" is the one named two lines above,
+  the pay-as-you-go limit during overage with auto-renew off (`README.md` lines 814 to 818).
 
-Those two bind the router,
+The 2026-11-19 answers bind the router,
 not the driver's table,
-so they do not settle Question 2.
+so they do not settle Question 2a.
 They are the owner's own principle on exactly this choice,
 and the page offers them as that rather than as an answer.
+Read closely,
+they are narrower than the page first put them:
+the cap governs while the overage exception lasts,
+and the program neither hard-codes it nor carries it to another provider or lane.
 They also make the page's earlier fault-finding wrong:
 it said the plugin does not use the endpoint "to admit",
 which is precisely what the owner decided against.
+The 2026-11-18 answer came before them and is wider than either:
+it prefers a provider's published limit or endpoint to a guess from refusals,
+and asks that a limit which changes "according to weather" be accounted for.
+Question 2a is the choice between that preference and the table as it stands,
+and it is the first time the owner has been shown the sentence beside the rows.
 
 #### `wallFactor`, and who owns it
 
@@ -893,6 +1131,31 @@ so a route advertising less than 32,000 still loses 32,000 of its window to the 
 The page first said "the route's number wins where there is one",
 which is true of the request and false of the budget.
 
+#### Where each of these numbers came from
+
+None of the five has a record cited beside it,
+but each has a record of its origin,
+which the page's first revision did not look for:
+
+- The goal's three are copies of the advisor's calculation by decision,
+  not unexplained choices:
+  "Use these repository precedents as fixed review constants:
+  ...
+  16,384 output tokens for request budgeting and cost ranking,
+  matching Advisor's default maximum secondary-review output.
+  256 reserved framing tokens and four estimated characters per token,
+  matching Advisor's context-budget calculation ...
+  Do not add global or project goal configuration for these values in this implementation"
+  (`doc/planning/pi-goal-stop-hook.md` lines 643 to 656).
+- The advisor's 32,000 has a recorded failure behind it:
+  its earlier 16,384 ended a Kimi K3 call with `stopReason: "length"` because reasoning had spent
+  15,664 of the 16,384 output tokens before any answer,
+  and the default and the account's configuration were raised to 32,000
+  (`doc/troubleshooting/pi-advisor-reasoning-output-exhaustion.md`,
+  "Resolution and remaining work").
+  So the goal's 16,384 copies the value that failure replaced,
+  which is worth knowing before either is cited as measured.
+
 #### Who owns these five, and which rule governs them
 
 Ours,
@@ -904,13 +1167,24 @@ So rule `OLR` does not reach them:
 nobody publishes a reviewer's output need.
 Rule `LQM` does reach them,
 because they are shipped limits:
-each should cite a workload measurement or an owner decision beside it.
-None of the five does.
-The docstrings say what each number is for and nothing about why that value.
-So the honest reading is that these five are the list's own `LQM` debt,
-and whether the owner also wants them inside `OLR`,
-or derived from the candidate's own cap,
-is Question 4.
+each should cite a workload measurement or an owner decision beside it,
+and the two records above are the citations to write.
+The project's working reading of the owner's sentence is wider than the sentence,
+and it names reserves:
+"no fix types a window,
+a margin or a reserve"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"What the session takes from that,
+as the project's decision",
+line 1725).
+So whether these five are the kind of limit that working decision names is the owner's to say,
+which is Question 4,
+and the ratio is one of the five rather than a separate decision.
+
+The advisor's budget subtracting its configured 32,000 while its request is clamped to a route's
+smaller cap is a defect in code we own (rule `WDQ`),
+so it is work for a later round and not a question:
+the fix is to subtract the value the request actually asks for.
 
 ### Scripted models in verification sessions
 
@@ -967,7 +1241,7 @@ never whether a request is sent.
 These are the fifth pass's finds,
 and none was on this page when it was written.
 Each is a number someone else owns,
-each is outside the inventory's 108 because the inventory's rule looks for token words,
+each is outside the inventory's twelve names because they look for token words,
 and each is named with the owner and the cheapest honest read.
 
 #### Ghostty's title buffer
@@ -1038,6 +1312,8 @@ Owner Pi's catalog,
 or Alibaba behind it;
 the page cannot tell which of the two chose them,
 and says so rather than guessing.
+They are among the entries Question 7 asks about,
+because neither document exports a value a program can read.
 
 #### Waits and holds quoted from a provider's documentation
 
@@ -1046,11 +1322,20 @@ and says so rather than guessing.
   quoting the Token Plan FAQ's "Wait about 1 minute before retrying"
   (that sentence stands twice in the FAQ's error table,
   read 2026-11-30T03:08:40-05:00).
+  The FAQ is the owner of the one minute,
+  and it exports nothing;
+  this wait is one of the entries Question 7 asks about.
 - The same file,
   line 607:
   `BODY_DELAY_CAP_MS = 60_000`,
   from Neuralwatt's documented retry strategies,
   `"max_delay_s": 60` in the uncached-TPM case's `retry_strategy` block.
+  Neuralwatt's guide is the owner of the 60,
+  and it exports nothing either;
+  this cap is one of the entries Question 7 asks about,
+  and the plugin already reads a refusal's own
+  `retry_strategy.suggested_initial_delay_s` first (`README.md` lines 619 to 621),
+  so the typed 60 is what stands when a refusal names no delay.
 - The same file,
   line 623:
   `UNREACHABLE_MEMBER_HOLD_MS = BODY_DELAY_CAP_MS`.
@@ -1067,28 +1352,45 @@ and says so rather than guessing.
   from Neuralwatt's guide,
   "This endpoint is rate-limited to 2 requests per second per customer",
   and asks a client to "poll at most once per second".
-  That is a number read from its owner and written down,
-  which is what `OLR` asks.
+  Written down from a document it does not become a read:
+  by this page's own standard it is a typed copy with a citation,
+  the same kind as Pi's schema defaults and the retry counts,
+  because the guide's sentence has no machine form to import.
+  What the package does with it is what `OLR` asks of a copy it must keep:
+  it names the owner and the sentence,
+  and the value is the owner's.
   The page first left it out of the list because counting it twice "would double the question",
   and a page's convenience is not a reason to shorten a list the owner's choice of "Any limit someone
   else owns" widened.
   It belongs here,
-  and Question 2 is about the driver's table rather than this interval.
+  and Question 7 is about a value written down from a document rather than about this interval.
 
 #### Retry counts copied from Pi
 
 `package/pi-shared/subagent-driver/src/driver-constants.ts`:
 `MODEL_ERROR_RETRY_CAP = 3` (line 204),
 `MODEL_ERROR_RETRY_BASE_SECONDS = 2` (line 222),
-and `MODEL_ERROR_RETRY_MAX_DELAY_MILLISECONDS = 60_000`,
-each "chosen to match" a default of Pi's own retry.
-Pi 1.7.0 holds `maxRetries: 3`,
-`baseDelayMs: 2000` and `provider.maxRetryDelayMs: 60000`
-(`dist/core/settings-defaults.js` lines 18 to 23),
-so all three copies are exact today,
-and nothing holds them to Pi.
+and `MODEL_ERROR_RETRY_MAX_DELAY_MILLISECONDS = 60_000` (line 230),
+each "chosen to match" a default of Pi's own retry,
+named in its docstring as `retry.maxRetries`,
+`retry.baseDelayMs` and `retry.maxAgentDelayMs`.
+Pi 1.7.0 holds `maxRetries: 3` and `baseDelayMs: 2000`
+(`@earendil-works/pi-coding-agent`,
+`dist/core/settings-defaults.js` lines 18 to 20),
+and `DEFAULT_MAX_AGENT_RETRY_DELAY_MS = 60_000`
+(`@earendil-works/pi-ai`,
+`dist/utils/retry.js` line 155),
+so all three copies are exact today.
+The page's first revision cited `provider.maxRetryDelayMs` for the third,
+which is another setting in the same file;
+the constant copies `retry.maxAgentDelayMs`.
+One of the three has a cheap read:
+`DEFAULT_MAX_AGENT_RETRY_DELAY_MS` is importable as `@earendil-works/pi-ai/utils/retry`,
+which the package's exports map allows (`utils/*`).
+The other two are in a file `@earendil-works/pi-coding-agent` does not export,
+so a check reads the installed file rather than importing a value.
 They are the same kind as the four Pi schema defaults in "Pi's schema defaults,
-copied into two packages",
+copied into three packages",
 and the page first excluded them as "the copy exact" while listing those four,
 which classified one kind of number two ways.
 
@@ -1110,30 +1412,32 @@ the day's length is a product rather than a literal.
 `package/pi-plugin/statusline/src/rate-limit-types.ts` line 17 types Anthropic's per-minute token bucket the same way.
 These classify a window a provider reports and never bound a request,
 so they are labels rather than bounds,
-the weakest candidates on this list.
-They are named here so that a reader knows they were weighed and why they rank last,
-not left out.
+and that is their disposition here:
+they are outside the rule's reach because they bound nothing,
+which is a statement and not a pick.
+They are named so that a reader knows they were weighed and why they are not in the question set.
 
 ## The list: tests, fixtures and stand-ins
 
-128 limit literals in 36 test files,
-63 in 10 fixture files,
-8 in 2 stand-in files,
-and 4 in the two verification files,
-`model-retirement`'s `mise.verify-extension.ts` and its `disposable-host.ts`,
-300 nonzero numbers in 311 occurrences over 64 files,
-measured 2026-11-30T03:14.
-The page first printed six stand-in literals and 298 nonzero numbers,
-which was the tree before the fallback plugin's size-refusal arms landed two more.
+Most of the literals the twelve names find are here,
+which is why the split by path matters.
+The earlier revisions' totals for these files do not reproduce from the rule as written,
+and "The counts,
+measured" says so;
+what this section holds is the entries themselves,
+each read at the line it names.
 
 Where those are fine,
-by rule `MGN` and by the split this page picks for a stand-in's numbers:
+by rule `MGN` and by the split this page picks for a stand-in's numbers
+(the pick is in "What this page picked for itself,
+with the veto open",
+and not a rule of this repository):
 
 - A stand-in whose window exists to make a behaviour reachable:
-  `package/pi-plugin/rate-limit-fallback/src/verify-stand-in-members.ts` lines 38 and 39
+  `package/pi-plugin/rate-limit-fallback/src/verify-stand-in-members.ts` lines 42 and 43
   (`1_048_560`,
   `65_536`,
-  "the size of a modern DeepSeek lane") and lines 47 and 48 (`contextWindow: 100_000`,
+  "the size of a modern DeepSeek lane") and lines 51 and 52 (`contextWindow: 100_000`,
   `32_768`,
   "small enough to sit under Pi's built-in members of the same pool,
   so a stale provisional window cannot pass for the registry's value").
@@ -1252,7 +1556,7 @@ The path every member's window travels:
    a bundled catalog row,
    then `models.json` custom rows,
    then the extension's own list,
-   then `models.json` `modelOverrides` on top (line 380 to 383 proves the order:
+   then `models.json` `modelOverrides` on top (lines 355 to 370 prove the order:
    `applyModelsJson` then `applyExtension` then the override map).
    An extension model's limits come from its own definition and nothing else:
    `extensionModelFromDefinition` (line 133) spreads the definition it was handed.
@@ -1301,7 +1605,8 @@ Its `extensions/models.ts` maps the provider's own listing:
 (lines 265 and 266),
 and when that fetch fails it serves `getFallbackModels()`,
 which for this id holds `contextWindow: 524288`,
-`maxTokens: 65536` (lines 441 to 448).
+`maxTokens: 65536` (the entry at lines 439 to 452,
+the window at line 450 and the cap at line 451).
 So on a normal start the number is the provider's own,
 read at start;
 on a failed read it is this package's typed copy of a past reading,
@@ -1374,7 +1679,7 @@ New files carry the pool's own parts:
 The two lists that name the members,
 the driver's `memberPools` and the plugin's member order,
 still point at each other by comment,
-which is why Question 2's answer about the driver's table is read beside this one.
+which is why Question 2a's answer about the driver's table is read beside this one.
 
 ## For each number: its owner, and whether the owner publishes it
 
@@ -1533,7 +1838,7 @@ Every endpoint and the time it was read are in "Evidence".
   (`provider-composer.js` lines 110 and 111).
 - Copied exactly in three of our packages,
   as listed in "Pi's schema defaults,
-  copied into two packages",
+  copied into three packages",
   and held to Pi by a control in only one of them.
 
 ### The driver's pool counts
@@ -1543,14 +1848,18 @@ the provider accounts,
 as the owner described them,
 plus the owner's own words.
 Published by their owners:
-only Neuralwatt publishes per-account numbers at all,
+only Neuralwatt publishes a concurrency number for an account,
 and what it guarantees is its floor rather than its ceiling.
 Qwen publishes a recommendation by tier;
-OpenCode publishes none.
+OpenCode publishes none for concurrency,
+though both it and Synthetic publish other per-account numbers
+(`/inference/go/v1/usage` and `/v2/quotas`),
+which are not this quantity.
 Synthetic has no row here.
-So four of the six rows rest on the owner's words alone,
-one rests on a refusal and the owner's words,
-and one rests on a measured set of refusals,
+So three of the six rows carry the owner's number,
+one carries a number whose origin no record shows,
+one carries a session's reading of refusals,
+and one carries a copy of that reading,
 and the table counts runs rather than requests in flight.
 
 ## What a published window counts, where the provider says
@@ -1767,6 +2076,13 @@ the handoff in `src/member-attempt.ts`,
 and the record's section "The plugin hands the refusal on and remembers the size (landed)".
 Its own merge did not take effect until the main checkout's built file was rebuilt at 02:16:39,
 which is a fact about how Pi loads a plugin and not about this design.
+That gap closed the same night:
+the launcher now brings the built files Pi loads up to the commit the main checkout stands at,
+before it asks Pi whether it loads what the session's settings name
+(`package/pi-shared/subagent-driver/README.md`,
+"The built files Pi loads",
+lines 162 to 190,
+landed in `f0e0683b9c` at 2026-11-30T02:47:50-05:00).
 
 Its costs,
 which stand and are not a question:
@@ -1851,7 +2167,7 @@ by `MGN`:
 
 - it is the input that makes the behaviour reachable and the assertion names the same constant
   (`test-fixtures.ts` line 123,
-  `verify-stand-in-members.ts` line 47);
+  `verify-stand-in-members.ts` line 51);
 - it is a boundary value chosen so it cannot be confused with a real one
   (`654_321`,
   `987_654`,
@@ -1981,6 +2297,8 @@ and it names seventeen findings,
 of which it says six block asking the owner.
 Its own page line numbers refer to the page as committed 2026-11-29T23:36:39-05:00,
 so this section names a heading of the revised page rather than a line.
+The question numbers this section uses are the ones that revision had;
+where the questions stand now is the set at the end of the page.
 
 Each entry here gives the finding as this page reads it in one sentence,
 whether it held when I read the lines it rests on,
@@ -2043,8 +2361,9 @@ The record's section "The plugin hands the refusal on and remembers the size (la
 including the sentence the page needed:
 "that size and larger are not asked of it again in the session".
 `README.md` line 507 onward says the same in the package's own words,
-and it names the same limit:
-"The learned size is per session and never widens while the session lives."
+and names the same limit at line 548,
+"It holds for the session and never widens".
+The sentence this page quoted as the README's is the record's line 320.
 
 Changed:
 "What the session read into those words,
@@ -2086,7 +2405,7 @@ the four copies in the two listing packages have tests that compare each with it
 Changed:
 "The router's provisional window" now states the three settled facts and says what is left is a policy;
 the asymmetry is in "Pi's schema defaults,
-copied into two packages";
+copied into three packages";
 the bullet in "What this page did not determine" that this finding answered is gone;
 the question is replaced by Question 1,
 which is the policy question and not a fact question.
@@ -2136,7 +2455,8 @@ four parts about the largest typed block on the list.
 
 Held:
 yes,
-on all four.
+except the words "drift" and "no workable read",
+which the second gate read corrected.
 The audit the page cites measured the answer on 2026-11-11 from a session that requested those endpoints with a key:
 "`GET /models` on both Token Plan `/compatible-mode/v1` endpoints returned the same 21 bare model ids with only `id`,
 `created`,
@@ -2165,6 +2485,13 @@ Changed:
 "The Qwen Token Plan facts table" is rewritten with four subsections and the measurement that would change it,
 and the table is now Question 3;
 the same audit evidence also replaces the page's "not verified here" in "Qwen Token Plan individual".
+Read again against the second gate read,
+two of this answer's sentences did not stand and are gone:
+the pair 384,000 against 393,216 is not drift but a disagreement the 2026-11-11 decision recorded and settled,
+and a workable read is on disk in the installed Pi catalog,
+which reproduces twelve of the thirteen rows.
+The section above says both,
+with the measurement.
 
 ### Finding 6: entries have no proposed read and no question, and the budgets are never held to `LQM`
 
@@ -2262,16 +2589,20 @@ the budgets and the usage thresholds it lists in the same section.
 
 Held:
 yes.
-Re-run at 2026-11-30T03:14 by the rule the page now states,
-the totals are 108 in 14 shipping files,
+Re-run at 2026-11-30T03:14 by the rule the page then stated,
+the totals were 108 in 14 shipping files,
 63 in 10 fixture files,
 8 in 2 stand-in files,
 128 in 36 test files,
 4 in 2 verification files:
 311 occurrences in 64 files,
-300 of them nonzero.
-The breakdown is exactly as the finding says,
-and "the file's fourteenth literal" was a muddle.
+300 of them nonzero,
+and the breakdown was exactly as the finding said,
+while "the file's fourteenth literal" was a muddle.
+Those totals do not reproduce from the rule as it is written,
+which the third gate read measured and this revision states in "The counts,
+measured";
+they are kept here as what that round measured and are not the page's numbers now.
 
 Changed:
 the opening paragraph of the list says what the 108 holds and what it leaves out,
@@ -2362,11 +2693,21 @@ and `request-too-large.ts`,
 
 Changed:
 the preamble says which commit the page describes;
-every citation is refreshed;
+the plugin's citations are refreshed;
 "What the pool advertises,
 what the run meets,
 and what has changed since" replaces the page's pre-merge picture;
 "Option C" is the shipped behaviour.
+
+The sentence "every citation is refreshed" was false,
+which the second gate read measured:
+the stand-in limits still read lines 38 and 39 and 47 and 48 instead of 42,
+43,
+51 and 52,
+`provider-composer.js` was cited at lines 380 to 383 instead of 355 to 370,
+and the Synthetic package's row at lines 441 to 448 instead of 439 to 452.
+All three are corrected in this revision,
+and the second read's finding 9 lists the rest it found.
 
 ### Finding 13: the questions are not yet in a form an owner can answer cold
 
@@ -2417,6 +2758,8 @@ which only the owner's session can make.
 Changed:
 question 4 is withdrawn with its measurement;
 question 2's facts are stated with the plugin's text as their source;
+and the reading this answer called one authenticated call away is now under "Waits on a reading",
+where the package's live check that reads those endpoints is named for what it does and does not record;
 and two authenticated readings are named as the first step of Questions 2 and 3 rather than as the owner's choice.
 I did not run Pi with `--list-models`:
 it loads the account's own configuration,
@@ -2494,13 +2837,1095 @@ with the review's finding recorded here as the reason a later round should fetch
 ### What the seventeen findings leave open
 
 Nothing they name as blocking.
-What they do not settle is the five questions at the end,
+What they do not settle is the questions at the end,
 which are the page's own subject and not the read's,
-and the readings only the owner's session can make.
+and the two readings under "Waits on a reading",
+which no task in this repository makes.
 
+## The second gate read of 2026-11-30, finding by finding
+
+The read is kept whole beside this page,
+at
+`every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/second-gate-read-of-2026-11-30-a-second-pass-read.md`,
+unchanged except for line breaks the linter asked for.
+It was made by a Claude Sonnet session that did not write the page,
+it calls itself a second pass and not an independent review,
+and it names seventeen findings:
+three it says block asking the owner,
+nine to fix first,
+and five minor.
+Its page line numbers refer to the page as committed at `c10d194074`,
+so this section names a heading of this page rather than a line.
+Its question numbers are that revision's;
+where the questions stand now is the set at the end of the page,
+whose second is two.
+
+Each entry gives the finding as this page reads it in one sentence,
+whether it held when I read the lines it rests on,
+the lines that decided,
+and what changed.
+Where a detail of a finding did not hold,
+the entry says which.
+
+### Second finding 1: the second question's recommended option has the driver act on a 429, and the question states the owner's decision wider than the record
+
+The claim:
+option A of the second question would have the driver lower a pool's run count from a cap a refusal names,
+after the owner had already overturned exactly such a downgrade of this table,
+and the question quotes the 2026-11-19 decision without the condition it was made under.
+
+Held:
+yes,
+on every part.
+
+- The owner overturned a refusal-driven downgrade of this table on 2026-11-11:
+  "What is going on?
+  Why did you downgrade everything to 6 and 7?",
+  then "I've re-enabled auto-renew.
+  Treat the prev Neuralwatt 429s void."
+  (`doc/decision/pi-driver-and-provider-owner-answers-2026-11-09-to-2026-11-11.md` lines 36 to 43,
+  and the same words in `package/pi-shared/subagent-driver/src/pool-limits.ts` lines 126 to 128).
+  The refusal that downgrade followed named 6 of 6 slots in use while the subscription was in overage
+  with auto-renew off (`pool-limits.ts` lines 103 to 105),
+  which is the state the owner then declared void.
+- A rule of lowering a row by one at each such ending was withdrawn in the file itself
+  (`pool-limits.ts` lines 248 to 250),
+  and the page never mentioned either record.
+- The 2026-11-19 decision reads,
+  in the plugin's README,
+  "If a 429 names that exception and reports a lower concurrency,
+  the cap that refusal reports governs until the period ends or a quota read confirms the exception
+  cleared" (`package/pi-plugin/rate-limit-fallback/README.md` lines 819 to 831),
+  where "that exception" is the pay-as-you-go limit during overage with auto-renew off
+  (lines 814 to 818),
+  and the same paragraph ends "The program does not hard-code the historical cap or extrapolate it to
+  another provider or lane."
+  The page quoted the middle of it as a general rule and dropped the condition,
+  the end and the bar on extrapolation.
+- A 429 is Pi's to answer rather than the driver's:
+  the driver's README says "a 429 is Pi's" and quotes the owner's 2026-11-11 words
+  (`package/pi-shared/subagent-driver/README.md` lines 2795 to 2804),
+  and the classifier's module doc says "A 429 in any form is not the driver's to answer"
+  (`src/retries-of-a-model-error.ts` line 24).
+  Those settle who retries,
+  and they are why option A's second reader of a 429 had to be named.
+- The per-command setting the finding says is not named is `PI_RUNS_POOL_LIMITS`
+  (`pool-limits.ts` lines 354 to 362),
+  used by `src/start-a-batch-in-its-own-unit.ts`.
+  It is now named in "The driver's pool table".
+
+What changed:
+the second question is asked about the one thing that is open,
+whether anything may lower a row because a refusal named a smaller cap at all,
+with the 2026-11-11 voiding,
+the withdrawn rule,
+the 2026-11-19 decision with its condition and end,
+and "a 429 is Pi's" all stated;
+the labels the option bundled are now a page change nobody has to decide;
+the reader of the 429 and its lifetime are stated for the option that needs them;
+which runs it touches is stated (in a writer run the router hands a 429 to the next member,
+so the cost falls on runs pinned to one provider);
+and the option that reads Neuralwatt's own numbers at launch is out of the question and under "Waits on a reading",
+because the reading it needs is not one this repository's tasks make.
+
+### Second finding 2: the third question's heading recommends what its ranking refuses, and the ranking waits on a call nobody made
+
+The claim:
+the heading said "recommended unless the account's key cannot call Model Studio's list" while the
+ranking made that option the answer exactly when the key cannot,
+the options were listed against the page's own best-first rule,
+and both candidate readings were unmade.
+
+Held:
+yes.
+The heading and the ranking said opposite things about the same option,
+a reader had two rankings and no way to choose,
+and the page's own "What comes next" said two readings should be made before the question was put.
+
+What changed:
+the third question is rebuilt on a read that is already on disk,
+so it has one ranking with no condition;
+the Model Studio option moved to "Waits on a reading" with what it needs and what it would settle;
+and the two candidate readings are no longer conditions of a question.
+Only one reading was made this round,
+and it is the repository's own task,
+named in "Waits on a reading".
+
+### Second finding 3: the third question rests on a "drift" the 2026-11-11 decision recorded, recommends a check that cannot see it, and says no workable read exists when one is on disk
+
+The claim:
+four parts about the Qwen facts table.
+
+Held:
+yes,
+on all four.
+
+- It is not drift.
+  The settled decision records the pair:
+  "the research report documents 393,216 max output for the `deepseek-v4.1-flash` family while pi-ai's
+  sibling catalog records 384,000;
+  the catalog row wins" (`doc/planning/qwen-token-plan-individual-provider.md` lines 263 to 267),
+  and the table's own header says the same at lines 28 to 30.
+  The audit recorded Alibaba's 393216 on 2026-11-11
+  (`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` lines 324 to 332).
+- The check the page recommended cannot see the one disagreement that exists:
+  it compares with the models.dev slice,
+  which holds 384000 for both DeepSeek V4.1 Flash rows
+  (read 2026-11-30T03:08:41-05:00),
+  and it lives in `refresh-snapshot`,
+  which throws without the account's Qwen key
+  (`package/agent-harness-shared/qwen-token-plan-individual-listing/mise.toml` lines 57 to 60),
+  rewrites `src/snapshot.ts` (line 172),
+  prints its drift and exits zero (lines 105 to 116),
+  and is called by no task and no gate (the package's `buildAndTest` is lines 34 and 35).
+- A workable read is on disk:
+  the installed `@earendil-works/pi-ai` 1.7.0 catalog,
+  which reproduces twelve of the table's thirteen rows in both numbers and has no `qwen4-max-preview` row,
+  measured at 2026-11-30T04:42:53-05:00 and stated row by row in "The read on disk:
+  the installed Pi catalog reproduces twelve of the rows".
+- On 384,000 against 393,216 the reading the finding offers is right and is an inference:
+  Alibaba's own prose says "up to 384K-token maximum output" beside 393216 in its limits table,
+  and 384 times 1024 is 393,216,
+  so the two are one figure rounded two ways,
+  with which one a catalog writer used unchecked against Pi's source.
+  The page marks it an inference and does not decide it.
+- The third answer the finding says is missing is now the first option:
+  generate the twelve rows from the installed catalog,
+  which honours the 2026-11-11 decision and the rule's build-time allowance,
+  leaves one documented row typed,
+  and needs no credential.
+  Its cost,
+  that it defers to Pi rather than to Alibaba and couples a harness-neutral package to Pi,
+  is stated in the option.
+
+What changed:
+"The Qwen Token Plan facts table" is rewritten,
+the third question is rebuilt on the installed catalog,
+and the page says what the hand-run check can and cannot see.
+
+### Second finding 4: the fourth question does not look for the records that give each reserve's origin, and asks an owner question about a defect
+
+The claim:
+five parts about the budgets.
+
+Held:
+yes,
+on every part.
+
+- The origins are recorded:
+  the goal's three constants are copies of the advisor's calculation by decision
+  (`doc/planning/pi-goal-stop-hook.md` lines 643 to 656),
+  and the advisor's 32,000 replaced 16,384 after a Kimi K3 call ended on `stopReason: "length"`
+  because reasoning spent 15,664 of the 16,384 output tokens before any answer
+  (`doc/troubleshooting/pi-advisor-reasoning-output-exhaustion.md`,
+  "Resolution and remaining work").
+  "None of the five has one" was true of a citation beside the value and false of a record of its origin.
+- The page's own working decision names reserves:
+  "no fix types a window,
+  a margin or a reserve"
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` line 1728),
+  and the question did not tell the owner that.
+- The clamped request against the unclamped budget is a defect in code we own
+  (`advisor-client.ts` lines 253 to 270 clamp the request;
+  `context.ts` lines 240 to 248 subtract the configured 32,000),
+  so it is work,
+  not a choice.
+- The five constants have three different kinds of owner and one question asked all of them,
+  while the ratio was decided separately.
+
+What changed:
+"Where each of these numbers came from" cites both records;
+the defect is stated as work for a later round;
+the ratio is inside the question rather than beside it;
+and the examples no longer use an unmeasured verdict length.
+
+### Second finding 5: the first question bundles three more decisions, settles notes as reads, and misdescribes two things
+
+The claim:
+four parts about the first question and its tail.
+
+Held:
+yes,
+on all four.
+
+- The tail carried the truncate ceilings,
+  the `opencode-go` row,
+  and Ghostty's and Node's maxima,
+  as if one answer about five copies also decided those.
+- The reach list omitted the driver's three retry copies and the Qwen image block.
+- The check that holds the pool's pair to Pi is not a unit test:
+  it runs from `src/verify-pi-session.ts` under the package's `verify:extension` task
+  (`package/pi-plugin/rate-limit-fallback/mise.toml` lines 35 to 37),
+  so "four more tests" and "the test run fails in four packages" misdescribed both the task and the count:
+  the four unchecked copies sit in two packages.
+- Not every copy is held equal to Pi's in the same sense,
+  because twelve entries of the Neuralwatt snapshot publish no output cap,
+  `listing.ts` lines 476 to 483 leave `maxTokens` unset for them,
+  and `projection.ts` lines 155 and 156 serve Pi's 16,384 where the owner defines the absence.
+  On today's live list eight entries publish no cap:
+  six of the snapshot's twelve and two ids the snapshot never held,
+  measured at 2026-11-30T04:45:06-05:00.
+
+What changed:
+the first question asks about the five copies only;
+the tail's three decisions are page picks with the veto open,
+or are stated;
+the task that runs the check is named;
+and the models that publish no cap are a statement plus a pick of this page.
+
+### Second finding 6: the second question's third option is mischaracterised, its example conflates two numbers, and its ranking rests on fidelity and cost
+
+The claim:
+five parts about that option and the ranking.
+
+Held:
+yes,
+on every part.
+
+- The guide's own word for `flex_floor` is "the concurrency enforced for flex-lane (low-priority)
+  requests" (`https://docs.neuralwatt.com/guides/rate-limits.md`,
+  "Checking your current limit",
+  quoted in the read's own captured page),
+  and the page had cited the field list and not that sentence.
+- The sample reading of `flex_floor` 7 is another account's row,
+  while the 7 this table once carried was a cap a refusal named,
+  which is a different number from a different source.
+- "changes nothing you decided" is fidelity to the incumbent and "puts a credential in the driver" is a cost;
+  rule `RBE` says neither ranks an option.
+- The labels were a documentation change bundled into an option that also decided something else.
+
+What changed:
+the `flex_floor` sentence is quoted in "What Neuralwatt publishes,
+and what it guarantees";
+the example is gone with the option,
+which now waits on a reading;
+the labels are a page change;
+and the rebuilt question ranks its two options by what each delivers.
+The pair the finding calls complements cannot be offered together while the reading waits,
+and "Waits on a reading" says so.
+
+### Second finding 7: the page's veto-open picks are not where the owner answers, and one omits the decision it would overturn
+
+The claim:
+five picks decided the status of the two largest typed blocks,
+the stand-ins and the `opencode-go` row,
+none was among the questions,
+and the recording pick did not cite the settled decision that adopted its shape.
+
+Held:
+yes.
+The two largest blocks are the 69 Neuralwatt values and the 26 Qwen facts values,
+and a veto a reader has to find in prose is not the question tool's,
+which rules `QGR` and `UQT` ask for.
+
+What changed:
+the status of a recording is Question 6,
+which cites the adopted shape,
+"Snapshot first,
+bounded live fetch,
+zero serviceable models keeps the snapshot" (`doc/planning/qwen-token-plan-individual-provider.md` lines 174 to 176);
+the status of the Qwen table is Question 3;
+the picks that remain say in one line each that they are picks and not rules,
+and the body no longer uses the stand-in exemption as if it were a rule.
+
+### Second finding 8: list entries still have no proposed read and no question, and the poll interval is misread against `OLR`
+
+The claim:
+three parts about the list's dispositions.
+
+Held:
+yes.
+`QUOTA_READ_INTERVAL_MS` was called "a number read from its owner and written down,
+which is what `OLR` asks",
+while by the page's own standard a number written down from a document is a typed copy,
+because the guide's sentence has no machine form;
+the retry constants,
+the Qwen image block,
+the two 60,000 waits and the hold had neither a read nor a question;
+and Ghostty and Node were settled by a note the page decided.
+The third retry constant copies `retry.maxAgentDelayMs`,
+which `@earendil-works/pi-ai/utils/retry` exports as `DEFAULT_MAX_AGENT_RETRY_DELAY_MS`,
+and the page had cited `provider.maxRetryDelayMs`,
+another setting.
+
+What changed:
+one disposition per entry,
+in "What this page picked for itself,
+with the veto open" or in the entry's own paragraph:
+a check against Pi's export for the truncate ceilings and the retry max delay,
+a cited note where no machine form exists (Ghostty,
+Node's timer,
+the two provider waits,
+the Codex window labels),
+and a check that reads the installed settings defaults for the two retry constants Pi does not export.
+None of those is a read,
+and each says so.
+
+### Second finding 9: citations in owner-facing text are wrong, and the revision said every citation was refreshed
+
+The claim:
+five citations and one date,
+against the page's claim that every citation was refreshed.
+
+Held:
+yes,
+on all six.
+
+- The installed `provider-composer.js` lines 380 to 383 are the body of `streamWith`;
+  the order the page says they prove is lines 355 to 370.
+- The stand-in limits are at lines 42,
+  43,
+  51 and 52,
+  not 38,
+  39,
+  47 and 48,
+  which the page's own first-read finding 12 already gave.
+- The sentence "The learned size is per session and never widens while the session lives" is the
+  troubleshooting record's line 320;
+  the README's own words are "It holds for the session and never widens" (line 548).
+- `41e87033c7` is the earlier commit and reached `main` later,
+  with merge `e0dbf4d325` (2026-11-30T02:43:19-05:00),
+  after `d4d72a0c5a` (02:10:41).
+- The Synthetic package's fallback row is lines 439 to 452,
+  the window at 450 and the cap at 451,
+  not 441 to 448.
+- The page's stated revision time,
+  2026-11-30T03:11:36-05:00,
+  was earlier than reads the page itself
+  cites at 03:14 and 03:17:42-05:00 and earlier than its last commit at 03:30:33-05:00.
+
+What changed:
+each citation is re-pinned against the file at the commit named in the preamble;
+the commit's landing is stated as it happened;
+the revision time is the time of this revision;
+and the first-read answer that claimed every citation refreshed says which were not.
+
+### Second finding 10: the third question's Model Studio option omits what the read needs
+
+The claim:
+the option asked only whether "the account's key" can call Model Studio's list,
+while the audit records a per-region host carrying a workspace id and a key from the Model Studio console,
+and that Token Plan and pay-as-you-go keys are not interchangeable.
+
+Held:
+yes.
+The audit says the request URL is per region and carries a workspace id
+(`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` lines 61 to 67),
+that it authenticates with a key from the Model Studio console,
+and that the two key kinds "are separate and cannot be used interchangeably" (lines 190 and 191),
+with a Token Plan `sk-sp-` key's right to call it unknown.
+
+What changed:
+the Model Studio read is not an option any more;
+it is under "Waits on a reading",
+where the workspace id,
+the region and the key kind are named,
+with what it would settle and which question waits on it.
+
+### Second finding 11: the fifth question asserts the owner's own act, and uses the wrong lines
+
+The claim:
+"these are your own hand edits" was asserted rather than shown,
+the count of overrides was an inference from a key,
+and the composer lines were wrong.
+
+Held:
+yes.
+Nothing in this repository writes the account's file;
+the model-retirement package writes overrides only into a disposable host.
+The count of lines naming `contextWindow` is measurable,
+and calling them overrides is an inference from the key.
+
+What changed:
+the question says which lines match and that they look like overrides,
+and leaves the owner to confirm they are hand edits;
+the composer lines are 355 to 370.
+
+### Second finding 12: the recommended answers keep typed numbers in four of five questions, and the reasons lean on cost
+
+The claim:
+a pattern rather than one defect,
+with lenient readings recommended and strict readings second,
+and several ranking reasons about cost or disruption.
+
+Held:
+yes as a pattern,
+with one correction of emphasis.
+Some of the recommended options do keep a typed number,
+and that is deliberate where the number's owner is the owner answering the question:
+the pool rows are the owner's own scheduling numbers,
+the account's overrides are the owner's own acts,
+and the reserves are ours with a record of origin behind each.
+The correction is that the page's first revision also ranked on cost,
+and the new set states cost as a cost and ranks by what each option delivers.
+
+What changed:
+the rebuilt questions' rankings give a delivery reason for each adjacent pair;
+two lenient recommendations are left (the account's overrides and the recording),
+and both say what they give up in what the owner loses,
+not in what the work costs.
+
+### Second finding 13: one README line number is off
+
+The claim:
+the page said "the paragraph at line 501 onward" in one place and 507 elsewhere.
+
+Held:
+yes.
+README line 507 starts "What is kept is a size a member itself refused".
+
+What changed:
+the one place says 507.
+
+### Second finding 14: Synthetic's fallback row and its documentation host
+
+The claim:
+the fallback row is at lines 439 to 452,
+and the documentation host `docs.synthetic.new` does not resolve from this machine.
+
+Held:
+yes on the lines.
+On the host,
+the page already says it read that page through a search engine's copy rather than fetching it,
+and this round did not fetch it either;
+the review's own attempt failed with curl exit 6.
+
+What changed:
+the lines are corrected;
+the Evidence section keeps saying the page was read through a search-engine copy,
+and now says the second read could not reach the host either,
+so a later round should fetch the quotas page's sibling directly.
+
+### Second finding 15: wording and headings
+
+The claim:
+the heading over the Pi defaults said two packages where the text says three,
+the inventory's pass was numbered wrong,
+the endpoint re-read count was wrong,
+and the counting script was deleted so the counts cannot be re-run.
+
+Held:
+yes,
+on all four.
+
+What changed:
+the heading says three packages,
+the pass number is corrected,
+the count of endpoints read again is three,
+and "The counts,
+measured" carried the exact identifier list the inventory searches,
+so a reader re-runs the count from the page rather than from a deleted script.
+The third gate read then showed the classified totals do not reproduce from that list,
+so this revision withdraws them there and prints the count that does.
+
+### Second finding 16: the code comment the page corrected is still wrong in the code
+
+The claim:
+`pool-limits.ts` still says five "stays as a number inside what the largest tier is recommended",
+and five is below the tier's 6 to 8.
+
+Held:
+yes.
+The comment stands at `pool-limits.ts` line 247.
+
+What changed:
+"The driver's pool table" says the code's sentence is wrong and that the round which next changes the driver fixes it;
+this page changes no code.
+
+### Second finding 17: quoted-line coverage
+
+The claim:
+the words "Synthetic's member belongs to no pool of this table" stand at line 312 only,
+while the page cited lines 301,
+312 and 333 for them.
+
+Held:
+yes.
+Lines 301 and 333 say the same in other words.
+
+What changed:
+the quotation is cited to line 312 and the other two are described as saying the same.
+
+### What the second read's seventeen findings leave open
+
+Nothing it names as blocking,
+once these changes are made.
+It does not settle the questions at the end,
+which are the page's own subject,
+and it could not make the two readings the page wanted before asking,
+which is why one of them is now a question's missing input rather than a condition on a question.
+
+The read's own "What is sound" and its three checks were weighed too,
+and this page keeps the distinctions it found right:
+runs against requests in flight,
+the zero as a closure,
+Synthetic having no row,
+Neuralwatt guaranteeing a floor and not a ceiling,
+and the plan's 5 sitting between tiers.
+Its "The seventeen first findings" list is answered where it disagrees with the first read:
+first findings 5 and 12 do not stand as worded,
+and the first-read answers say why.
+
+## The third gate read of 2026-11-30, finding by finding
+
+The read is kept whole beside this page,
+at
+`every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/third-gate-read-of-2026-11-30-a-second-pass-read.md`,
+unchanged except for line breaks the linter asked for,
+with the two scripts and two outputs of its own check of the Qwen table beside it.
+It was made by a Claude Sonnet session that did not write the page,
+it calls itself a second-pass read,
+unapproved and not final,
+and it names twenty-five findings:
+six it says block asking the owner,
+eleven to fix before asking,
+and eight minor.
+Its page line numbers refer to the page as merged at `77052990c2`,
+so this section names a heading of this page rather than a line.
+
+Each entry gives the finding as this page reads it in one sentence,
+whether it held when I opened the record or the code line it cites,
+the lines that decided,
+and what changed.
+Two things the read confirmed stand:
+the installed Pi reproduces twelve of the thirteen rows of the Qwen table with no key,
+and the page proposes no typed number of its own.
+Its Question 4 stands as it was,
+with one wording change.
+
+### Third finding 1: Question 2 attaches a withdrawn rule to the wrong row, and calls six rows "your numbers" when two came from refusals
+
+The claim:
+three parts about the question's account of the table's history.
+
+Held:
+yes,
+on all three.
+
+- The sentence "A first form of this comment said to lower the number by one at each such ending;
+  that rule is withdrawn,
+  because the answer comes at any count and the rule would only walk the pool down to nothing"
+  is the last sentence of the comment on `QWEN_PLAN_QWEN4_MAX_PREVIEW`
+  (`package/pi-shared/subagent-driver/src/pool-limits.ts` lines 248 to 250),
+  and "such ending" there is a run ended by the plan's "429 ... Allocated quota exceeded" (lines 228 to 233).
+  The withdrawal's reason is the comment author's,
+  not an owner's word,
+  and the Neuralwatt voiding is a different record about a different provider.
+- The `qwen4-max-preview` row is not the owner's number any more:
+  it is 5,
+  a session's reading of eighteen quota 429s on 2026-11-13,
+  which lowered the owner's 18 ("Make the Qwen 4 pool 18",
+  line 225),
+  with the owner's delegation recorded beside it (line 235).
+  The DeepSeek row's 5 is that number carried across,
+  in the file's own words "taken from {@link QWEN_PLAN_QWEN4_MAX_PREVIEW} on the same plan rather than
+  measured on this model" (line 78).
+  The Kimi flex comment states the policy the table has followed since:
+  "Only a measured refusal seen since sets any lower number" (line 207).
+- Option B treated the voiding as a standing bar,
+  while the voiding named the overage episode's 429s after the owner fixed the account state it named.
+
+Changed:
+Question 2 is now two,
+2a for the Neuralwatt rows and 2b for the Qwen plan's,
+2b quotes the withdrawn rule in its own row's terms,
+names which rows carry the owner's number and which carry a session's reading,
+quotes line 207,
+and asks whether a measured refusal may keep setting a row;
+"Which rows rest on the owner's words and which on a measured refusal" in "The driver's pool table"
+now says three rows carry the owner's number,
+one carries a number whose origin no record shows,
+one carries a session's reading of refusals and one a copy of that reading.
+
+### Third finding 2: Question 2 and "Waits on a reading" call known numbers unknown, and omit two owner statements about published limits
+
+The claim:
+the account's tier and `flex_floor` are on record,
+the run-to-request conversion was measured,
+the 22's origin is misread,
+and the owner's 2026-11-18 words are never cited.
+
+Held:
+yes,
+on every part.
+
+- `doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md` lines 10 to 16 record `flex_floor` 22,
+  `floor` 15,
+  `burst_ceiling` 20,
+  `effective_concurrency` 20 and tier `max` at 2026-11-09T06:19:41Z,
+  and lines 26 to 31 record the trial's open calls:
+  "a median of 7,
+  a 99th percentile of 13 and a highest of 15" with up to twenty agents running.
+- The 22 in the owner's "22-2=20" matches his own 2026-11-10 words,
+  "They have their own separate pool of 22 slots" (`pool-limits.ts` line 147),
+  and the later Kimi flex 429 naming "max 22 in flight at once" "was that race" (lines 151 to 154),
+  which is a refusal that met the number rather than made it.
+  The page's "The 22 under it came from a refusal that named it" read the comment backwards.
+- The owner's 2026-11-18 sentences are in `doc/decision/pi-virtual-provider-fallback-owner-answers-2026-11-18.md`:
+  "a lot of these providers limit rates according to weather,
+  so we need to account for that as well"
+  (lines 51 to 55) and "Some providers do have published rate limits or end points.
+  These should be preferred and called at key times."
+  (lines 69 to 71).
+  The session's reading beside them is marked open to the owner's veto,
+  so the sentences are his and the reading is not.
+
+Changed:
+Question 2a quotes the 2026-11-09 reading and the trial's measured open calls,
+quotes both 2026-11-18 sentences,
+and offers the read of `flex_floor` as its recommended option;
+"The 22 under it" now names the owner's words and the dated reading;
+"Which level this account holds" cites the record instead of calling the numbers unknown;
+"What this page did not determine" no longer says the conversion is unmeasured;
+and "Waits on a reading" says a dated reading exists and what a fresh one would add.
+
+### Third finding 3: Question 3 says "you settled" what the Qwen plan's design record ruled
+
+The claim:
+the "Facts priority" rule is the design record's own,
+under "Settled decisions" then "New for this provider",
+and the record's two owner answers are `dsh-model-list` and `unknown-facts`.
+
+Held:
+yes.
+The rule is `doc/planning/qwen-token-plan-individual-provider.md` lines 251 to 267,
+the record opens by naming its two owner answers (lines 3 to 7),
+"Owner answers" (lines 142 to 162) lists those two,
+"Adopted from the NeuralWatt plan unasked" is labelled as adoption without asking,
+and "Accepted risks and limits" attributes only the freshness-over-accuracy trade to the owner
+(line 568) while saying the discrepancy "resolves to the catalog row" (line 579).
+No later owner statement of the ruling was found in `doc/decision` or `doc/handover`.
+
+Changed:
+Question 3 says "the design record ... rules" and "no answer on file says the ruling is yours",
+keeps the owner's `unknown-facts` words as that record's only owner words,
+and cites lines 563 to 580 for the accepted trade.
+The recommendation does not rest on the ruling being the owner's:
+it rests on the rule's build-time allowance,
+which is why the question survives the correction.
+
+### Third finding 4: Question 6 cites a weaker record and leaves out the owner's answer on the very snapshot it asks about
+
+The claim:
+the Neuralwatt snapshot's governing record is `doc/planning/neuralwatt-pi-plugin.md`,
+whose `parity` answer is the owner's,
+whose proposal he accepted,
+and which the Qwen plan's line copies.
+
+Held:
+yes.
+"Owner answers" (lines 99 to 112) records `parity` as "full behavioral parity.
+Snapshot first,
+bounded live listing fetch,
+every mapping rule of `package/dsh-plugin/neuralwatt/src/listing.ts`,
+and the compat pins.",
+the owner accepted the proposal at 2026-11-07T22:33:58-05:00 (line 8),
+the offline rule is lines 277 to 280,
+the accepted risk is lines 456 to 458,
+and the Qwen plan's line is the later copy under "just like how we did it for neuralwatt" (lines 174 to 176).
+
+Changed:
+Question 6 is now "does your rule of 2026-11-29 change what you answered on 2026-11-07",
+and quotes the `parity` answer,
+the acceptance,
+the offline rule and the accepted risk,
+and says the Qwen plan's line is a copy.
+
+### Third finding 5: Question 6 says the `refresh-snapshot` task fetched the snapshot, and the task did not exist on 2026-10-22
+
+The claim:
+the task first appears on 2026-11-07,
+after the fetch,
+and the file's header says entries the endpoint dropped are kept,
+which the task would not write.
+
+Held:
+yes.
+`package/agent-harness-shared/neuralwatt-listing/src/snapshot.ts` lines 17 to 24 say the snapshot was
+fetched on 2026-10-22,
+that the pricing block was "merged from the live endpoint on 2026-11-07T22:41:21-05:00",
+and that "entries the endpoint has since dropped carry no pricing block";
+the file does not name a task.
+The task is in `6d998b589a` (2026-11-07T22:52:44-05:00,
+`git log -S'refresh-snapshot' -- package/agent-harness-shared/neuralwatt-listing/mise.toml`),
+and the 2026-10-22 fetch was committed in `2b9dea7609`
+(2026-10-22T04:43:22-04:00) in the DSH plugin,
+whose `mise.toml` has no such task.
+The task as written rewrites every chunk from the live list and asks a person to
+"update the fetch-date header in src/snapshot.ts" (its own last line),
+so the data reads as a 2026-10-22 recording with a 2026-11-07 pricing merge,
+laid out in the task's four-entries-per-chunk format,
+and nothing shows the task has regenerated it:
+`git log` over `src/snapshot-chunk-1.ts` holds one commit,
+`6d998b589a`.
+
+Changed:
+Question 6 states the fetch date,
+the pricing merge,
+the task's first commit and its date,
+that nothing shows the task has rewritten the chunks,
+and that the file keeps entries the endpoint has since dropped.
+Option A no longer says a task produced the file;
+it says a person runs the task,
+which is what the task is.
+
+### Third finding 6: Question 5 narrows the owner's sentence to "code" and so pre-answers its own scope
+
+The claim:
+the record's sentences are "Nothing should manually set context limits to a number.
+I consider that a code smell.",
+and the question said the sentence "was about code".
+
+Held:
+yes.
+The words are at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
+lines 1722 to 1724,
+and the rule text answer with its note is at lines 1756 onward.
+The page's premise decided the scope the question exists to ask.
+
+Changed:
+Question 5 quotes both sentences,
+drops "was about code",
+says the overrides' author is unconfirmed and that nothing in this repository writes that file,
+and ranks by what each option delivers.
+
+### Third finding 7: Question 2's Option B names a carrier that does not exist
+
+The claim:
+the launcher forwards only the caller's `PI_RUNS_POOL_LIMITS`,
+and nothing reads a run's refusal back into a pool limit.
+
+Held:
+yes.
+`package/pi-shared/subagent-driver/src/start-a-batch-in-its-own-unit.ts` lines 161 to 163 forward the
+caller's own value
+(`...((env[POOL_LIMITS_VARIABLE] === undefined) ? {} : { poolLimits: env[POOL_LIMITS_VARIABLE] })`),
+and `unit-command-of-a-run.ts` line 181 hands it to the unit as `--setenv=PI_RUNS_POOL_LIMITS=...` at the unit's start.
+A refusal reaches the router inside a run after its batch's unit has started,
+in another process,
+and no file under `package/pi-shared/subagent-driver/src` carries a cap back.
+
+Changed:
+the option that needed that channel is gone from the question,
+which is now Question 2a's Option A and Question 2b's Option B,
+and neither needs a channel from a run to its launcher:
+2a's read happens before the batch starts,
+and 2b's change is a commit to the table.
+
+### Third finding 8: Option A still carries the labels the page says it moved out
+
+The claim:
+the source labels were said to be a page change and were still inside Option A.
+
+Held:
+yes.
+The labels were in that option's "How" and "Stores",
+and no comment in the driver carries them.
+
+Changed:
+no option carries them.
+The lead-in of Question 2a's Option B says each row's comment will be corrected to say where its number came from,
+whichever answer the owner gives,
+so the labels are a page change and not a thing to decide.
+
+### Third finding 9: the rankings of Questions 2 and 6 lean on fidelity to the incumbent and on a cost premise that fails
+
+The claim:
+rule `RBE` makes cost and disruption costs to state and never reasons to rank an option lower,
+and two rankings broke that.
+
+Held:
+yes.
+"A beats B because it keeps the table as your own numbers" is fidelity,
+and it was false for two rows (third finding 1);
+"adding a conversion nobody has measured" was contradicted by the 2026-11-09 record (third finding 2);
+"keeps the adopted shape" was fidelity,
+and the shape was the owner's own answer (third finding 4).
+
+Changed:
+every ranking in the question set now gives,
+for each adjacent pair,
+what one option delivers that the other does not,
+and puts costs in "Gives up".
+Question 2a's ranking says in as many words that B's cheaper start is a cost of A and not a thing B delivers.
+
+### Third finding 10: Question 1 states Pi's behaviour wider than its source, and offers no way to drop four of the copies
+
+The claim:
+the default pair is applied by `modelFromJson` to a model declared in `models.json`,
+an extension's model gets nothing,
+and the five copies serve extension models.
+
+Held:
+yes.
+`provider-composer.js` `modelFromJson` (lines 84 to 111) reads
+`definition.contextWindow ?? 128000` and `definition.maxTokens ?? 16384`,
+`applyModelsJson` calls it at line 181,
+and `extensionModelFromDefinition` (lines 133 to 150) spreads the definition it was handed and applies
+no default (lines 144,
+147 and 149).
+So the question's opening sentence and its following one contradicted each other.
+
+Changed:
+Question 1 opens with the reader of `models.json` and says an extension's model gets nothing unless
+its code declares it;
+the writer's copy is the one that cannot be dropped,
+with the comment's measured reason;
+dropping the four plugin copies is not offered because what Pi composes for an extension model that
+declares neither limit was not measured,
+and the question says so.
+
+### Third finding 11: Questions 1 and 3 offer readings the rule's words rule out, and Option A of Question 3 depends on Question 6
+
+The claim:
+the rule already answers "may they stay typed",
+Question 3's Option A bundled a build step with a person-run task,
+and neither question says whether the generated file is checked in.
+
+Held:
+yes.
+`OLR` reads "read from its owner at build or run time or learned from its refusal;
+never typed as a number",
+and the owner's note adds "build time is fine too.
+Example:
+Rust macros."
+(record lines 1756 onward).
+
+Changed:
+both headings ask how the read is to be made;
+Question 3's person-run form is out of Option A and named after the ranking,
+with the sentence that Question 6 governs it;
+each generated file is stated as not checked in,
+and Question 3's Option A says which fields the build writes and which stay typed
+(the effort maps and the compatibility pins are not in the catalog's shape).
+
+### Third finding 12: Question 6 Option B bundles two mechanisms, and its "gives up" is wrong for one
+
+The claim:
+"the build produces the file itself" and "the snapshot serves only when the live read fails" are two
+decisions with different costs,
+and "a start with no network has no catalog at all" is false for the second.
+
+Held:
+yes.
+The offline rule already serves the snapshot whenever the fetch fails (plan lines 277 to 280),
+so the second mechanism cannot lose the offline catalog.
+
+Changed:
+the two are Options B and C,
+each with its own How and Gives up,
+and C's cost is the launch-time one:
+a start that names a Neuralwatt model resolves the model before an extension's live read answers,
+which is shown for the writer (`verify-held-model.ts` line 37) and not measured for Neuralwatt.
+
+### Third finding 13: the tail of the list still has no disposition for several entries
+
+The claim:
+the Qwen image block,
+the two 60,000 waits and the Codex and Anthropic window labels have no disposition,
+and the rest is decided by paragraph with no question.
+
+Held:
+yes.
+In the entries' own text the image block ends at "the page cannot tell which of the two chose them",
+the two waits quote their documents and stop,
+and the labels are "named here so that a reader knows they were weighed and why they rank last".
+
+Changed:
+Question 7 is new and is that policy;
+the image block,
+the two waits and the labels are named in it with their values and sources;
+and the entries' paragraphs point at it rather than deciding it.
+
+### Third finding 14: the picks that adopt "compare, do not read" are the same policy Question 1 ranks last
+
+The claim:
+the `opencode-go` row and Pi's tool-output ceilings and retry constants are picks that adopt the
+comparison Question 1 ranks below the build-time read.
+
+Held:
+yes.
+"What this page picked for itself,
+with the veto open" says of the `opencode-go` row and of the
+truncate and retry copies that "a check compares and does not read,
+which is the cost this pick states",
+while Question 1's ranking puts the build-time read first for that reason.
+
+Changed:
+the picks section says these picks follow Question 1's answer and are void if the owner chooses the
+build-time read for them.
+
+### Third finding 15: terms a reader who has not read the page does not have, and a glossary entry that conflicts with a use
+
+The claim:
+"pool" was defined as a count of runs and used for the virtual writer's catalog entry,
+and router,
+driver,
+launcher,
+batch,
+unit and DSH were unglossed.
+
+Held:
+yes.
+The glossary said "a **pool** is how many Pi runs may be on one provider account at once",
+which is a run limit rather than a pool,
+and Question 1 used "the pool's catalog entry" for the model `writer`.
+
+Changed:
+the question set's own glossary names a run limit row and the virtual writer's catalog entry as two things,
+and glosses driver,
+batch,
+unit,
+member,
+router,
+refusal,
+catalog row and the DSH plugin in one clause each.
+
+### Third finding 16: the headline counts cannot be re-run from the page, and the explanation of the gap is backwards
+
+The claim:
+the twelve names run without the classifier gave 268 lines in 53 files,
+which is smaller than the page's 311 occurrences in 64 files,
+not larger as the page said.
+
+Held:
+yes on the sentence and the numbers,
+and the totals are not re-runnable from the page as written.
+Run at 2026-11-30T06:11:15-05:00 with the page's own pattern over the three package trees
+(`.ts`,
+`.tsx` and `.json`,
+`node_modules` and `dist` skipped),
+the twelve names as a field or constant assigned a numeric literal give 248 lines in 52 files,
+not 311 in 64;
+the broad seven-identifier pass still gives 586 lines in 103 files,
+which is the control that the tree has not moved.
+
+Changed:
+"The counts,
+measured" states the 248 and 52 this round measured,
+says the earlier classified totals do not reproduce from the rule as written,
+and keeps the two counts that do reproduce.
+No question rested on the totals.
+
+### Third finding 17: dates and cross-references that were fixed in one place and left in another
+
+The claim:
+the header's revision time is the merge's commit time and precedes three of the page's own commits,
+and two references still name the old heading.
+
+Held:
+yes.
+`04:59:26-05:00` is `c3bab4715d`'s commit time,
+the page's own commits are 04:49:46,
+04:52:11,
+05:00:20,
+05:02:02 and 05:02:54,
+and the merge to `main` is 05:07:09.
+Lines 1747 and 2308 said "copied into two packages" after the heading was corrected.
+
+Changed:
+the header dates each revision by its own commit,
+this one included,
+and the two references name the corrected heading.
+
+### Third finding 18: Question 1 counts "five places" for six literals
+
+Held:
+yes.
+Five declarations hold six numbers:
+the writer's pair is two literals in one declaration.
+
+Changed:
+Question 1 says "five declarations holding six numbers".
+
+### Third finding 19: "Only Neuralwatt publishes a number about an account" is wider than the page's own list
+
+Held:
+yes.
+"For each number" lists Synthetic's `/v2/quotas` and OpenCode's usage meters,
+which are numbers about an account and not about concurrency.
+
+Changed:
+Question 2a says only that Neuralwatt publishes a concurrency number for an account.
+
+### Third finding 20: Question 4's heading quotes a shortened rule, and one claim of absence has no search behind it
+
+Held:
+yes.
+The record's words are "no fix types a window,
+a margin or a reserve" (lines 1728 and 1729),
+and the page named no search of the goal plugin's records for verdict length.
+
+Changed:
+the heading carries the full wording,
+and the claim is now "I found no record that measures how long a verdict actually is",
+with the folders searched named.
+
+### Third finding 21: a few line citations are one to three lines off
+
+Held:
+yes.
+The option's sentence is at lines 1781 and 1782 (the option's text runs 1771 to 1782),
+and the audit's "separate and cannot be used interchangeably" is at lines 190 and 191.
+
+Changed:
+both citations are corrected wherever the page makes them.
+
+### Third finding 22: "with the account's own key" is not in the audit it cites
+
+Held:
+yes.
+The audit says "(observation from the requesting session)"
+(`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` lines 167 to 173),
+and no record says which key was used.
+
+Changed:
+the page says "from the requesting session,
+key not recorded".
+
+### Third finding 23: "calls no provider by hand" sits beside a live run of two providers' authenticated endpoints
+
+Held:
+yes.
+The introduction said the round "writes no task and calls no provider by hand",
+and two paragraphs later reported the quota-deadline check reading Synthetic's and Neuralwatt's
+authenticated endpoints.
+
+Changed:
+"Waits on a reading" says no provider was called other than by the repository's own quota-deadline check.
+
+### Third finding 24: Question 3 leaves out the one sentence that makes the 384,000 against 393,216 pair readable
+
+Held:
+yes.
+The section carries the inference that 384 times 1,024 is 393,216 and marks it an inference;
+the question carried only the two numbers.
+
+Changed:
+Question 3 carries the sentence and its inference label.
+
+### Third finding 25: the handover's list of this page's questions is already stale
+
+Held:
+yes.
+`doc/handover/what-the-merge-owners-of-2026-11-29-and-30-left-to-hand-on.md` item 63 lists five earlier
+question headings and points at page line 2775.
+
+Changed:
+nothing here.
+The handover is the coordinating session's to keep current (rule `H0P`),
+and this round may not edit `doc/handover/`.
+It is named in the report as work for the round that puts these questions.
+
+### What the twenty-five findings leave open
+
+The owner's answers to the eight questions,
+and two readings under "Waits on a reading".
+Nothing the read names as blocking is left unanswered above,
+and where its wording did not hold I say so in the report rather than here.
 ## Questions withdrawn, and what answers them
 
-- The first question,
+- The first question of the first revision,
   "does the pool remember a member's size refusal,
   and for how long":
   withdrawn.
@@ -2512,7 +3937,7 @@ and the readings only the owner's session can make.
   and what has since shipped",
   not asked:
   a learned size never lapses inside a session.
-- The second question,
+- The second question of the first revision,
   "what the pool advertises before a session binds":
   withdrawn as a question of fact.
   Pi resolves `--provider=rate-limit-fallback --model=writer` before `session_start`
@@ -2526,18 +3951,18 @@ and the readings only the owner's session can make.
   the paragraph at line 74 onward),
   and the comment beside the pair names `--list-models` as what prints it
   (`src/model-pools.ts` line 131).
-  What was left of it is Question 1,
+  What was left of it is the first question of this revision,
   which is a policy and not a fact.
-- The third question,
+- The third question of the first revision,
   "how the pool's run counts are read":
-  withdrawn and replaced by Question 2,
+  withdrawn and replaced by this revision's second question,
   because its facts were wrong:
   Neuralwatt guarantees a floor and not a ceiling,
   its `effective_concurrency` is not live,
   Synthetic has no row,
   the 0 is a closure,
-  and two owner decisions of 2026-11-19 bear on it.
-- The fourth question,
+  and the owner's 2026-11-19 decision is narrower than the page put it.
+- The fourth question of the first revision,
   "what the router compares a window with":
   withdrawn.
   Adding Pi's output cap to the comparison was measured on 2026-11-30 and decides nothing:
@@ -2551,7 +3976,7 @@ and the readings only the owner's session can make.
   the record's "What does not work").
   The handoff and the learned size already answer a refusal below a published window,
   and what Synthetic's `context_length` counts is Synthetic's to state.
-- The fifth question,
+- The fifth question of the first revision,
   "where the two members this repository does not register keep their windows":
   withdrawn,
   split into a page pick and a statement.
@@ -2564,6 +3989,132 @@ and the readings only the owner's session can make.
   with the veto open".
   Reading Pi's copy is still deferring rather than reading from the owner,
   which is why the pick adds the owner's own list as the number a check holds it to.
+- The first question's tail from the first revision,
+  which carried the truncate ceilings,
+  the `opencode-go` row and the notes for Ghostty and Node:
+  withdrawn as part of that question,
+  which the second read is right to say it did not belong to.
+  Each is now its own page pick with the veto open,
+  and the picks section says what each reads or checks and what it gives up.
+- The second question's third option from the first revision,
+  "read Neuralwatt's published floors at each launch":
+  it is not withdrawn any more.
+  The reading it needs is this account's own numbers,
+  and on the third gate read's finding 2 a dated one turned out to be on record
+  (`doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md` lines 10 to 16),
+  so what it would give this account is visible,
+  and it is Question 2a's Option A.
+  What still waits is a current reading rather than any reading,
+  with what a fresh one would add,
+  under "Waits on a reading".
+- The second question of the previous revision,
+  "may anything ever lower a driver pool's run count because a refusal named a smaller cap":
+  split into Question 2a and Question 2b,
+  because the two providers' records differ.
+  Neuralwatt publishes a number about an account and the Qwen plan publishes none;
+  the voiding of 2026-11-11 is about Neuralwatt's overage episode,
+  and the withdrawn rule is the `qwen4-max-preview` comment's own,
+  about Alibaba's quota 429s.
+  Neither half asks about the other's provider.
+- The third question's second option from the first revision,
+  "generate the rows from Model Studio's model list at build time":
+  withdrawn from the question for the same reason,
+  with its workspace id,
+  region and key kind named under "Waits on a reading".
+- The fourth question's second half,
+  the advisor's context budget subtracting its configured output reserve while its request is clamped to the route's:
+  withdrawn as a question.
+  It is a defect in code we own (rule `WDQ`),
+  and the fix is the work of a later round,
+  not a choice for the owner.
+
+## Waits on a reading
+
+Two readings are named here.
+No task in this repository makes either,
+and this round writes no task for them and calls no provider by hand,
+other than through the repository's own quota-deadline check described below.
+The first is the input of a question that is asked (Question 2a),
+and the second would settle whether a third option exists for Question 3.
+
+### This account's own Neuralwatt rate-limit numbers
+
+What is missing:
+a current `GET https://api.neuralwatt.com/v1/rate_limits` for this account,
+which returns `floor`,
+`flex_floor`,
+`burst_ceiling` and `effective_concurrency` per model.
+The plugin already calls it at a refusal (`src/quota-endpoints.ts`),
+and Question 2a's Option A would have the driver call it at a batch start,
+which needs the account's key.
+
+What exists instead:
+a dated reading of this account,
+`effective_concurrency` 20,
+`floor` 15,
+`flex_floor` 22,
+`burst_ceiling` 20 and `burst_active` true,
+on tier `max`,
+at 2026-11-09T06:19:41Z
+(`doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md` lines 10 to 16),
+taken after the owner found that this endpoint reports the account's limits
+(`GET https://api.neuralwatt.com/v1/rate_limits`,
+the same record line 10,
+whose words are "The owner found that `GET https://api.neuralwatt.com/v1/rate_limits` reports the account's limits.").
+So the reading Question 2a needs is not missing;
+what is missing is a current one,
+because a limit the owner's own 2026-11-18 words say providers change "according to weather" can move,
+and nothing in this repository re-reads it.
+The plugin also takes `flex_floor` for the flex member when a member refuses
+(`package/pi-plugin/rate-limit-fallback/README.md` lines 803 to 813).
+
+What a fresh read would add:
+the account's values today,
+and so whether the flex rows' 20 still equals `flex_floor` minus two.
+The package's live check,
+`mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline`,
+which reads every pool member's quota endpoint once per round under the shipped deadline and records the member,
+the round,
+the milliseconds and how the read ended.
+Run once from this worktree at 2026-11-30T04:44:58-05:00,
+it answered every member that publishes an endpoint inside the 2,000 ms deadline:
+Synthetic's 97,
+43 and 40 ms,
+Neuralwatt's 597,
+93 and 166 ms,
+no request for the qwen plan or `opencode-go` because neither publishes one,
+and the control abandoned at the deadline.
+So the endpoints answer for this account,
+and the check records no number they return,
+which is why it cannot supply the row's number.
+
+What it would settle:
+Question 2a's Option A rests on this read being makeable at a batch start,
+and its example uses the dated reading.
+A fresh one would show whether the numbers have moved since 2026-11-09,
+and it is what a build-time or start-time read of the row would carry.
+
+### Alibaba's own model list for the Token Plan ids
+
+What is missing:
+`GET https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/models`,
+or its sibling in another region,
+with a key from the Model Studio console.
+The audit records the host shape and the workspace id
+(`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` lines 61 to 67),
+that the two key kinds cannot be used interchangeably (lines 190 and 191),
+and that whether a Token Plan `sk-sp-` key may call it at all is unknown.
+No task in this repository makes that call;
+the Qwen package's `refresh-snapshot` reads the Token Plan listing,
+which returns ids and stamps only.
+
+What it would settle:
+whether the facts table's thirteen rows can be generated from the owner's own list,
+which would be a third option to the third question,
+and whether that list carries a row for `qwen4-max-preview`,
+the table's one documented row and the one the installed catalog does not hold.
+Until it is read,
+the third question offers only the two options that need no credential.
 
 ## What this page did not determine
 
@@ -2571,18 +4122,31 @@ and the readings only the owner's session can make.
   the plugin's README records a run that printed it.
   What this page did not do is run it again,
   because Pi loads this account's configuration and may read provider catalogs,
-  and I was told neither to print that configuration nor to spend a provider's quota.
+  and this round was told neither to print that configuration nor to spend a provider's quota.
   So the reading that stands here is the package's own recorded measurement,
   not one of mine.
-- The account's own Neuralwatt readings.
-  `floor`,
-  `flex_floor` and `effective_concurrency` for this account are one authenticated call away,
-  which only the owner's session can make.
-  Nothing here rests on a number this page did not read.
+- This account's Neuralwatt numbers as they stand today.
+  One dated reading exists and is cited where it is used
+  (`doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md` lines 10 to 16:
+  tier `max`,
+  `floor` 15,
+  `flex_floor` 22,
+  `burst_ceiling` 20),
+  no task in this repository re-reads them,
+  and whether they have moved is not known here;
+  what a fresh read would add is under "Waits on a reading".
 - Whether this account's Token Plan key may call Model Studio's `GET /api/v1/models`.
   The 2026-11-11 audit records it as unknown,
   the documentation says the two key kinds are not interchangeable,
-  and Question 3's option B depends on it.
+  and the reading waits;
+  "Waits on a reading" says what it would settle.
+- What Pi composes for an extension model that declares no `maxTokens`.
+  Neuralwatt publishes no output cap for eight of its twenty-four live entries,
+  the plugin serves Pi's 16,384 for them,
+  and whether Pi would treat an extension model with no cap at all as having none was not measured.
+  The pick in "What this page picked for itself,
+  with the veto open" keeps the present behaviour
+  because a change would rest on that guess.
 - The plan tier this account holds.
   The pool's 5 for the qwen model sits between the published tiers rather than inside one,
   and the repository holds no tier.
@@ -2591,9 +4155,16 @@ and the readings only the owner's session can make.
   and its documentation states no relation between `context_length` and `max_output_length`.
   The record's reading stays an inference,
   and this page keeps it one.
-- How a run's requests map onto a provider's concurrency.
+- How many requests one run holds at once,
+  beyond the one trial that measured it.
   The driver's table counts runs and Neuralwatt counts requests in flight,
-  and nothing here measures how many requests one run holds at once.
+  and the trial of 2026-11-09 measured the two side by side once:
+  with up to twenty agents running,
+  open calls were a median of 7 and never reached 20
+  (lines 26 to 31 of the same record).
+  That is one measurement of the ratio under one workload,
+  so the rows and the provider's numbers are still not the same quantity,
+  and Question 2a's example rests on the dated reading rather than on a conversion.
 - What the third-party Synthetic package does when its read succeeds but the model is absent.
   I read its fallback path and its live path,
   and a model missing from a successful read is simply not registered,
@@ -2606,25 +4177,58 @@ and the readings only the owner's session can make.
 ## The counts, measured
 
 - The inventory's rule is in "How the list was searched,
-  and what the search cannot see".
-  Run at 2026-11-30T03:14 over the three trees,
-  it gives 108 token-limit literals in 14 shipping files (106 nonzero),
+  and what the search cannot see",
+  and its names are these twelve,
+  matched as a field or a constant assigned a numeric literal:
+  `contextWindow`,
+  `maxTokens`,
+  `max_context_length`,
+  `max_output_tokens`,
+  `max_model_len`,
+  `context_length`,
+  `max_output_length`,
+  `PI_SCHEMA_DEFAULT_CONTEXT_WINDOW`,
+  `PI_SCHEMA_DEFAULT_MAX_TOKENS`,
+  `QWEN_TOKEN_PLAN_DEFAULT_CONTEXT_WINDOW`,
+  `QWEN_TOKEN_PLAN_DEFAULT_MAX_TOKENS` and `OVERRIDDEN_CONTEXT_WINDOW`,
+  over `.ts`,
+  `.tsx` and `.json` with `node_modules` and `dist` skipped,
+  each hit sorted by its path into shipping code,
+  test,
+  fixture,
+  stand-in or verification driver.
+  The classified totals the earlier revisions printed (108 in 14 shipping files,
   128 in 36 test files,
   63 in 10 fixture files,
   8 in 2 stand-in files,
-  4 in 2 verification files:
+  4 in 2 verification files,
   311 occurrences in 64 files,
-  300 of them nonzero.
-  The page first printed 6 and 309 and 298,
-  which was the tree before the fallback plugin's size-refusal arms.
+  300 of them nonzero,
+  from a script the first round kept in its own scratch folder and did not keep)
+  do not reproduce from this rule as written.
+  Run at 2026-11-30T06:11:15-05:00 with the twelve names as a field or constant assigned a numeric literal,
+  over the same three trees and the same skips,
+  the count is 248 lines in 52 files
+  (`rg --line-number --no-heading --glob '*.ts' --glob '*.tsx' --glob '*.json'
+  --glob '!**/node_modules/**' --glob '!**/dist/**' -e '(?:<the twelve names>)\s*[:=]\s*-?[0-9]'
+  package/pi-plugin package/pi-shared package/agent-harness-shared | wc --lines`).
+  The earlier totals are therefore larger than this rule finds,
+  not smaller,
+  and this revision prints only the counts a reader can re-run.
+  How the earlier classifier split the 311 is not recorded,
+  so no reader can check the split,
+  and no question rested on it.
 - The broad pass,
   `rg --line-number --no-heading --glob '*.ts' --glob '*.tsx' --glob '*.json' --glob '!**/node_modules/**'
   --glob '!**/dist/**' -e '<the seven identifiers>' package/pi-plugin package/pi-shared
   package/agent-harness-shared | wc --lines`,
   gives 586 lines in 103 files,
   and `cut -d: -f1 | sort -u | wc --lines` gives the file count.
+  Both reproduce at 2026-11-30T04:52:54-05:00,
+  which is this round's control that the tree has not moved under the page.
 - The same seven identifiers over `.toml` give 2 lines,
-  both field names inside the Qwen drift check (`mise.toml` lines 107 and 108).
+  both field names inside the Qwen drift check (`mise.toml` lines 107 and 108),
+  and that reproduces too.
 - The fifth pass:
   153 lines for the top-level constants and 11 for the object fields,
   with Ghostty's `256`,
@@ -2633,15 +4237,34 @@ and the readings only the owner's session can make.
 - The Neuralwatt snapshot's field counts:
   `rg -o 'max_context_length' ... | wc -l` gives 27,
   `rg -o 'max_model_len' ... | wc -l` gives 27,
-  `rg -o 'max_output_tokens' ... | wc -l` gives 15.
+  `rg -o 'max_output_tokens' ... | wc -l` gives 15,
+  so twelve of its twenty-seven entries carry no output cap.
 - The Neuralwatt drift:
-  24 live ids at 2026-11-30T03:17:42-05:00 against 27 recorded,
+  24 live ids at 2026-11-30T04:45:06-05:00 against 27 recorded,
   six gone and three arrived,
   by comparing the endpoint's ids with `rg -o "id: '[^']+'"` over the snapshot chunks.
+- The live Neuralwatt entries with no published output cap:
+  8 of the 24 at the same reading,
+  six of them ids the snapshot holds and two the snapshot never held.
+- The Qwen table against the installed Pi catalog:
+  thirteen catalog models and thirteen table chat rows,
+  twelve equal in both numbers,
+  `qwen4-max-preview` absent and `qwen4-max` at 1,000,000 and 262,144 present,
+  from the script this round kept beside its report.
+- The live quota-deadline check:
+  every member with an endpoint answered inside the 2,000 ms deadline (Synthetic 97,
+  43 and 40 ms,
+  Neuralwatt 597,
+  93 and 166 ms),
+  the two without an endpoint sent no request,
+  and the control was abandoned at the deadline,
+  measured 2026-11-30T04:44:58-05:00.
 - The four members' windows:
   read from the files named in each member's section.
 - The account's Pi configuration:
   `grep -c 'contextWindow' ~/.pi/agent/models.json` answers 5,
+  `grep -c '' ~/.pi/agent/models.json` answers 36 lines,
+  of which `grep -c modelOverrides` answers 2,
   and no line names one of the writer's members.
   No value was printed.
 
@@ -2650,13 +4273,16 @@ and the readings only the owner's session can make.
 Provider endpoints,
 fetched with `curl` from the worktree.
 The page's first round read three of them on 2026-11-29,
-and this revision read four of them again on 2026-11-30:
+the revision of 2026-11-30 read three of them again,
+and the round that answered the second read read one again:
 
 - `GET https://api.neuralwatt.com/v1/models`,
-  2026-11-30T03:17:42-05:00,
+  2026-11-30T04:45:06-05:00,
   HTTP 200,
-  24 entries.
-  The page's first round read the same endpoint at 2026-11-29T23:17:54-05:00 and got 24 as well.
+  24 entries,
+  8 of them with no published output cap.
+  The revision before read the same endpoint at 2026-11-30T03:17:42-05:00 and got 24 as well,
+  and the first round got 24 at 2026-11-29T23:17:54-05:00.
 - `GET https://opencode.ai/inference/go/v1/models`,
   2026-11-30T03:08:41-05:00,
   HTTP 200,
@@ -2681,10 +4307,11 @@ and the three marked here were read again on 2026-11-30:
   Max Input Length 1000000,
   Max Output Length 393216,
   Context Window 1000000,
-  for the model and for its `-1017` snapshot.
+  for the model and for its `-1017` snapshot,
+  with "up to 384K-token maximum output" in the prose beside the table.
 - `https://www.alibabacloud.com/help/en/model-studio/token-plan-faq`,
   read 2026-11-30T03:08:40-05:00:
-  "Pro 6-8 Agents" and "Standard 3-4 Agents" by tier,
+  the tier table's "3-4 Agents" for Standard and "6-8 Agents" for Pro,
   "Rate limits are adjusted dynamically based on overall load",
   "Wait about 1 minute before retrying",
   and the four failure classes.
@@ -2693,6 +4320,7 @@ and the three marked here were read again on 2026-11-30:
   the account-level table (Max floor 15 and ceiling 20,
   Standard floor 5 and ceiling 10),
   the sample reading with `floor` 5 and `flex_floor` 7,
+  "`flex_floor` is the concurrency enforced for flex-lane (low-priority) requests",
   "`effective_concurrency` ... does not reflect live shedding",
   "The burst ceiling is an upper bound,
   not a guarantee",
@@ -2701,7 +4329,9 @@ and the three marked here were read again on 2026-11-30:
 - `https://docs.synthetic.new/docs/openai/models`,
   read in the first round through a search engine's copy of the page rather than fetched directly:
   the listing's shape and the `hf:moonshotai/Kimi-K3.1-Pro` example with `context_length: 524288`.
-  The gate read fetched the quotas page directly and found it agrees with what this page says of it.
+  The gate read fetched the quotas page directly and found it agrees with what this page says of it,
+  and the second read could not resolve that host either (curl exit 6),
+  so a later round should fetch it directly before relying on it.
 - `https://dev.synthetic.new/docs/synthetic/quotas`,
   read:
   `/v2/quotas` and its `subscription` fields,
@@ -2719,6 +4349,8 @@ and the three marked here were read again on 2026-11-30:
   read:
   `max_context_length` is "Maximum tokens (prompt + completion) the API will accept",
   `max_output_tokens` lowers a larger `max_tokens`,
+  `null` output means "no separate output cap:
+  prompt and output together must fit within `max_context_length`",
   and the `scope` field.
 - `https://pi.dev/docs/latest/models-configuration`,
   read:
@@ -2734,318 +4366,522 @@ read at the version named:
   its two margins and the branch that drops the ratio),
   `dist/utils/estimate.js` (3.5 characters per token),
   `dist/utils/overflow.js` (the wordings Pi recovers from),
+  `dist/utils/retry.js` line 155 (`DEFAULT_MAX_AGENT_RETRY_DELAY_MS`),
   `dist/providers/data/opencode-go.json` (`chat:deepseek-v4.1-flash`).
 - `package/agent-harness-shared/advisor/node_modules/@earendil-works/pi-coding-agent` 1.7.0:
   `dist/core/provider-composer.js` lines 67,
-  110 to 111,
-  133 to 150,
-  380 to 383,
+  84 to 111 (the `modelFromJson` defaults),
+  133 to 150 (an extension's model,
+  which gets none),
+  181,
+  355 to 370,
   `dist/core/model-runtime.js` lines 519 to 526,
-  `dist/core/settings-defaults.js` lines 18 to 23,
+  `dist/core/settings-defaults.js` lines 18 to 20,
   `dist/core/tools/truncate.js` lines 10 and 11,
   `dist/index.d.ts` line 26,
   `dist/main.js` lines 326 and 810 to 813,
   `dist/cli/list-models.js` lines 24 to 47.
+- `package/pi-plugin/neuralwatt/node_modules/@earendil-works/pi-ai` 1.7.0:
+  `dist/providers/data/qwen-token-plan-individual.json`,
+  thirteen models,
+  read against the facts table at 2026-11-30T04:42:53-05:00.
 - `~/.pi/agent/npm/node_modules/@benvargas/pi-synthetic-provider` 1.2.8:
   `extensions/models.ts` lines 265 to 266,
   294 to 300,
-  441 to 448.
+  and the fallback entry at 439 to 452.
 
 This repository's own files are cited by path and line where each claim is made.
+
+Records this revision opened for the third gate read,
+each at the lines the finding that cites it needed:
+
+- `doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md` whole (lines 10 to 16 and 26 to 31
+  are the reading and the open-call measurement Question 2a quotes).
+- `doc/decision/pi-virtual-provider-fallback-owner-answers-2026-11-18.md` (lines 44 to 74,
+  the owner's two sentences and the session's reading of them).
+- `doc/planning/qwen-token-plan-individual-provider.md` (lines 142 to 162,
+  196 to 292 and 555 to 590).
+- `doc/planning/neuralwatt-pi-plugin.md` (lines 1 to 20,
+  99 to 112,
+  231 to 234,
+  277 to 280,
+  413 to 420
+  and 449 to 460).
+- `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
+  (lines 1700 to 1820).
+- `doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` (lines 160 to 195).
+- `package/pi-shared/subagent-driver/src/pool-limits.ts` lines 60 to 365,
+  `start-a-batch-in-its-own-unit.ts` lines 150 to 180 and `unit-command-of-a-run.ts` lines 170 to 195,
+  for the carrier finding 7 says does not exist.
+- `package/pi-plugin/rate-limit-fallback/README.md` lines 790 to 840,
+  for the 2026-11-19 decision and the flex field.
+- `package/agent-harness-shared/neuralwatt-listing/src/snapshot.ts` lines 1 to 37 and
+  `package/agent-harness-shared/neuralwatt-listing/mise.toml` lines 30 to 60 and 100 to 160,
+  for what produced the checked-in snapshot.
+- `git log` over `package/agent-harness-shared/neuralwatt-listing/mise.toml`
+  (`-S'refresh-snapshot'`) and over `src/snapshot-chunk-1.ts`,
+  and `git show 2b9dea7609:package/dsh-plugin/neuralwatt/mise.toml`,
+  for when the task first existed and whether it has run since.
 
 ## What comes next
 
 Nothing until the owner answers.
 The fixes are not this page's,
-and the rounds that carry them start from the answers to Questions 1,
-2 and 3:
-whether a typed copy held by a check counts as read,
-what sets the driver's run counts,
-and which governs the Qwen facts table.
-Question 4 decides whether five of our own reserves need a citation or a derivation;
-Question 5 decides whether the rule reaches this account's configuration.
-Two readings are worth making before Questions 2 and 3 are put,
-and only the owner's session can make them:
-one authenticated call to Neuralwatt's `/v1/rate_limits`,
-and one to Model Studio's model list with the Token Plan key.
+and the rounds that carry them start from the answers to the eight questions:
+how the plugins' five declarations of Pi's default pair are made,
+whether the Neuralwatt flex rows follow the number Neuralwatt enforces,
+whether a measured refusal may keep setting a Qwen plan row,
+how the Qwen table is kept,
+whether the reserves count under the working decision,
+whether the rule reaches this account's own configuration,
+whether the rule changes what the owner answered on 2026-11-07 about the checked-in snapshot,
+and whether a number from a document with no machine form may stay typed with a cited note.
+Two readings wait,
+and neither is the owner's choice:
+a current reading of this account's Neuralwatt numbers and Alibaba's own model list,
+with what each would settle under "Waits on a reading".
+The picks in "What this page picked for itself,
+with the veto open" wait for Question 1's answer where they take the comparison route.
 Until then,
 the list,
-the shipped behaviour and the seventeen findings are what the page holds.
+the shipped behaviour,
+and the three reads' findings are what the page holds.
 
 ## Questions for the owner
 
-Five,
-each a real choice between ways that differ in what they do.
+Seven decisions,
+put as eight questions.
+The second is two,
+because one provider in it publishes a number about an account and the others publish none,
+and the two choices rest on different records.
+
 Each question says in plain words what the choice is,
-so a reader who has not read this page can answer it,
+so a reader who has not read the page can answer it,
 and each option says how it works,
 what it stores or changes for good,
 and what it gives up,
 with a concrete example.
 The options are listed best first,
-and the ranking gives the reason for every adjacent pair.
-Two things are not questions because a record or a measurement answers them,
-and where that is so the page says which:
+and the ranking gives the reason for every adjacent pair by what each option delivers,
+never by what it costs to build.
+
+Words the questions use,
+because a reader who did not write this repository does not have them:
+
+- a **run** is one Pi process working on one task.
+- the **driver** starts runs,
+  a **batch** is the set of runs one launcher command starts,
+  and a **unit** is the systemd unit that holds one run.
+- a **run limit row** is one provider account's count of runs allowed at once in the driver's table,
+  `package/pi-shared/subagent-driver/src/pool-limits.ts`.
+- a **member** is one provider and model a virtual model may send a request to.
+- the **virtual writer** is the plugin's model named `writer`,
+  which tries its members in order until one answers;
+  the **router** is the part of that plugin that chooses the next member,
+  and a **refusal** is a provider's error answer,
+  of which a 429 is one kind.
+- a plugin's **catalog** is the list of models it registers with Pi at start,
+  and a **catalog row** is one entry in it.
+- the **DSH plugin** is this repository's second harness,
+  beside Pi.
+
+Two of these words were one in an earlier revision of this page and are not one here:
+the **virtual writer's catalog entry** is the model `writer` itself,
+before any session binds,
+and the **run limit row** is a count of runs in the driver.
+They were both called a pool,
+which named neither.
+
+Two things that could have been questions are not,
+because a record or a measurement answers them:
 what a size refusal does (merge `d4d72a0c5a`),
 and whether adding Pi's output cap to the admission comparison helps (it does not,
 measured 2026-11-30).
+The two readings that wait are under "Waits on a reading";
+one of them,
+this account's own Neuralwatt numbers,
+is Question 2a's input,
+and the dated reading of 2026-11-09 that exists is quoted in the question rather than waited for.
+Whether a number copied from a document that has no machine form may stay typed with a note is Question 7.
 
-### Question 1: may a typed copy of Pi's own default window stay in the code, held to Pi by a check?
+### Question 1: how should the plugins' copies of Pi's default window and output cap be made?
 
 As put to the owner:
-Pi gives any model that declares no window a context window of 128,000 tokens and an output cap of 16,384.
-This repository writes those two numbers in five places:
-the virtual writer's placeholder before any session starts
-(`package/pi-plugin/rate-limit-fallback/src/model-pools.ts` line 141),
-twice in the Neuralwatt plugin (`src/constants.ts` lines 22 and 28),
-and twice in the Qwen listing package (`src/model-facts.ts` lines 126 and 134).
-Only the writer's copy is held to Pi by a test that fails when Pi's number changes.
+Pi's reader of `models.json` gives a model that declares no window a context window of 128,000 tokens
+and an output cap of 16,384
+(`provider-composer.js`,
+`modelFromJson`,
+lines 84 to 111,
+which `applyModelsJson` calls at line 181).
+An extension's model gets nothing unless its own code declares it:
+`extensionModelFromDefinition` (lines 133 to 150) spreads the definition it was handed and applies no default.
+So each plugin writes the pair itself,
+and this repository writes it in five declarations holding six numbers:
+the virtual writer's catalog entry before any session starts
+(`package/pi-plugin/rate-limit-fallback/src/model-pools.ts` line 141,
+two numbers),
+the Neuralwatt plugin (`package/pi-plugin/neuralwatt/src/constants.ts` lines 22 and 28),
+and the Qwen listing core (`package/agent-harness-shared/qwen-token-plan-individual-listing/src/model-facts.ts`
+lines 126 and 134).
+The writer's copy cannot be left out:
+Pi resolves `--provider=rate-limit-fallback --model=writer` before `session_start`
+(`package/pi-plugin/rate-limit-fallback/src/verify-held-model.ts` line 37 onward),
+and "a zero window would make it compact on any non-empty context" (the comment beside `PROVISIONAL_LIMITS`,
+`model-pools.ts` lines 119 to 140).
+Only the writer's copy is held to Pi,
+by a control that runs under the package's `verify:extension` task rather than its unit tests;
+the four copies in the two listing packages are compared with themselves in their own unit tests.
 Your rule says a limit someone else owns is read from its owner at build or run time and never typed.
-The writer cannot announce none:
-Pi resolves `--provider=rate-limit-fallback --model=writer` before it starts the session,
-so the pool's catalog entry has to carry some window at that moment.
-How should the five copies be kept equal to Pi's?
+How should each of the five be made?
 
-#### Option A: generate them at build time from the installed Pi (recommended)
+#### Option A: generate the pair at build time from Pi's reader (recommended)
 
 - How:
   a build step asks the installed Pi,
   through its public `ModelRuntime`,
-  which window it gives a model that declares none,
-  and writes the two numbers into a generated file that each place imports.
-  No source file types them.
+  which window and cap it gives a model that declares neither,
+  and writes a file the package imports;
+  the file is not checked in,
+  so no source types the numbers and nothing in the repository records them.
+  The control that already does the asking,
+  `src/verify-provisional-limits.ts`,
+  is the shape the step reuses.
 - Example:
-  with Pi 1.7.0 the step writes 128000 and 16384.
-  If the Pi installed in 2027 gave such a model 200000,
-  the next build would write 200000 with no edit.
-- Stores:
-  one generated file per package,
-  rewritten on each build.
-- Gives up:
-  each package needs the installed Pi when it builds,
-  and a Pi release that changes how the default is composed fails the build until a person repairs the step.
-  The Qwen listing package is harness-neutral (its README says it carries no Pi types and is shared with the DSH plugin),
-  so for that package this couples a neutral package to Pi.
-
-#### Option B: keep the five typed numbers and add the existing check to the four unchecked copies
-
-- How:
-  each package gets the check the writer's pair already has:
-  compose a model that declares no window through the installed Pi and compare the pair it gets.
-- Example:
-  with a Pi that gave 200000,
-  the test run fails in four packages and a person edits five places.
-- Stores:
-  five typed numbers and four more tests.
-- Gives up:
-  the rule's word "read":
-  a test compares and does not read,
-  so a copy can be stale between test runs.
-
-Ranking:
-A > B.
-A beats B because A leaves no typed value to go stale and is what your note about build time allows,
-while B keeps five numbers a person must edit on every Pi change.
-B stays an option because it costs one test per package and nothing at build time.
-A mixed answer is reachable:
-A for the two plugins,
-B for the neutral listing package.
-Leaving the copies out is not offered:
-an extension's model gets only the limits in its own definition
-(`provider-composer.js` lines 133 to 150,
-`extensionModelFromDefinition` spreads what it was handed),
-and a window the pool advertises as zero makes Pi compact on any non-empty context
-(`src/model-pools.ts`,
-the comment beside `PROVISIONAL_LIMITS`).
-
-Where the owner exposes the number,
-this answer reaches three more places,
-which is why they are stated here rather than asked separately:
-
-- Pi's tool-output ceilings in `package/agent-harness-shared/truncate`
-  (`50` kibibytes and `2_000` lines):
-  Pi exports both,
-  so a check is one import and generation is one build step.
-- `opencode-go`'s row in Pi's bundled catalog:
-  OpenCode's own list states the same two numbers,
-  so a check compares Pi's registry with OpenCode's list,
-  which is this page's pick in "What this page picked for itself,
-  with the veto open".
-- Ghostty's title buffer and Node's timer maximum have no exposed value to read,
-  so no answer here changes them;
-  they get a note naming their owner.
-
-### Question 2: what sets how many Pi runs the driver puts on one provider account at once?
-
-As put to the owner:
-the driver limits how many Pi runs may be on one provider account at once from a table
-(`package/pi-shared/subagent-driver/src/pool-limits.ts`):
-the qwen plan's DeepSeek model 5,
-the qwen plan's `qwen4-max-preview` 5,
-Neuralwatt standard 0 (you closed it),
-Neuralwatt flex 20 (your 22 minus 2),
-Neuralwatt Kimi flex 20 (closed,
-and that is the number it returns to),
-and `opencode-go` 20.
-Synthetic's member has no row.
-The only provider of the three that publishes a number about an account is Neuralwatt:
-`GET /v1/rate_limits` returns,
-per model,
-`floor`,
-`flex_floor`,
-`burst_ceiling` and `effective_concurrency`,
-and the guide says the ceiling is "an upper bound,
-not a guarantee",
-that `effective_concurrency` "does not reflect live shedding",
-and to plan steady-state around the floor.
-The table counts runs,
-while that endpoint counts requests in flight for one model.
-On 2026-11-19 you decided the router reads such an endpoint at refusal and not at admission,
-and that a cap a refusal reports governs even below a published ceiling,
-because "the published number is the plan's promise".
-What should set the Neuralwatt rows?
-
-#### Option A: keep your numbers, label each row by its source, and let a cap a refusal names govern that pool for the rest of the batch (recommended)
-
-- How:
-  the rows stay,
-  each with a label saying whether it came from your words,
-  from a refusal,
-  or from a measurement;
-  when a run ends on a 429 that names a concurrency cap (such as "max 22 in flight at once"),
-  the driver uses that cap for that pool until the batch ends.
-- Example:
-  flex stays 20.
-  A refusal naming 15 makes flex 15 for that batch,
-  and the next batch starts at 20 again.
-- Stores:
-  the six numbers and one label each.
-- Gives up:
-  the numbers stay typed,
-  justified by your words rather than read,
-  and the first refusal in a batch still ends one run.
-- Proposed,
-  not verified:
-  the driver reads no cap a 429 names today.
-  `rg` over the driver's non-test sources for "in flight",
-  "slots in use" and "Concurrent limit" finds only comments in `pool-limits.ts`.
-  The refusal lands in the router,
-  so carrying its cap to the pool table is new work.
-
-#### Option B: keep your numbers and labels, and learn nothing
-
-- How:
-  labels only.
-- Example:
-  a refusal naming 15 changes nothing,
-  and the next run still goes to 20.
-- Stores:
-  the same six numbers with their labels.
-- Gives up:
-  the table stays as stale as it is today,
-  with its reasons now readable.
-
-#### Option C: read Neuralwatt's published floors at each launch
-
-- How:
-  before admitting a run,
-  the driver calls `/v1/rate_limits` with the account's key and takes `flex_floor`
-  for the flex rows and `floor` for the standard row.
-- Example:
-  the guide's sample reading for a Standard account shows `flex_floor` 7,
-  which would cut the flex row from 20 to 7,
-  a number you overturned on 2026-11-11 as an assumption;
-  a Max account's floor is 15 and its ceiling 20,
-  and which level this account holds is not something this page knows.
+  with Pi 1.7.0 it writes 128,000 and 16,384.
+  With a Pi that gave such a model 200,000,
+  the next build writes 200,000 with no edit.
 - Stores:
   nothing for good.
 - Gives up:
-  the driver would need the Neuralwatt key,
-  which nothing here establishes it can read,
-  one request per launch,
-  and your 22 minus 2 would give way to a published floor.
+  each of the three packages needs the installed Pi when it builds,
+  so a build without the workspace's Pi fails where it used to succeed,
+  and the Qwen listing core,
+  which carries no Pi types today because the DSH plugin shares it,
+  gains that dependency.
+
+#### Option B: keep the six numbers typed and compare each copy with the installed Pi
+
+- How:
+  each package gets the comparison the writer's copy already has:
+  compose a model that declares neither limit through the installed Pi,
+  and fail when the pair differs from the copy.
+  The four copies in the listing packages go in those packages' unit tests,
+  which makes the installed Pi a test dependency there.
+- Example:
+  with a Pi that gave 200,000 the check fails,
+  and a person edits five declarations holding six numbers.
+- Stores:
+  the six numbers and four more comparisons.
+- Gives up:
+  the rule's word "read":
+  a comparison reports a difference and does not supply the number,
+  so between runs of the check a copy can be wrong and nothing notices,
+  and a person still edits five declarations on every Pi change.
 
 Ranking:
-A > B > C.
-A beats B because it follows your 2026-11-19 principle that a refusal describes the account as it stands,
-at the price of one ended run per refusal.
-B beats C because it changes nothing you decided,
-while C replaces your number with a minimum the provider calls a floor and puts a credential in the driver.
+A > B.
+A beats B because no typed value is left to go stale and Pi's number arrives at each build,
+which is what your note about build time allows;
+B delivers a diagnosis when someone runs the check,
+at the price of six typed numbers a person must edit and two packages tied to Pi's test dependencies anyway.
+A mixed answer is reachable:
+A for the plugins and B for the neutral listing core.
 
-Before this question is put,
-one reading is worth making,
-and only the owner's session can make it:
-one authenticated call to `/v1/rate_limits` for this account,
-so that these examples show this account's numbers rather than a sample page's.
+Dropping the four plugin copies is not offered,
+because what Pi composes for an extension model that declares neither limit was not measured this round;
+it can be put to you once it is measured.
+Dropping the writer's copy is not offered at all:
+a window of zero would make Pi compact on any non-empty context,
+which the comment beside `PROVISIONAL_LIMITS` gives as the reason.
 
-### Question 3: which governs the Qwen Token Plan facts table, the 2026-11-11 decision that a Pi catalog row wins, or the rule that a limit someone else owns is never typed?
+### Question 2a: should the Neuralwatt flex run limits follow the number Neuralwatt publishes?
 
 As put to the owner:
-the head member's window and output cap come from a table of thirteen chat rows
+the driver's run limit row for Neuralwatt's DeepSeek flex lane is 20,
+from your "Change flex concurrency to 22-2=20 per model" (`pool-limits.ts` line 151,
+the owner's words of 2026-11-11T17:0x),
+and the Kimi flex row is 20,
+the number the closed pool returns to.
+The 22 under them is your own words of 2026-11-10,
+"They have their own separate pool of 22 slots" (`pool-limits.ts` line 147),
+and it matches the one reading of this account on record,
+at 2026-11-09T06:19:41Z:
+"`deepseek-ai/DeepSeek-V4.1-Flash` read `effective_concurrency` 20,
+`floor` 15,
+`flex_floor` 22,
+`burst_ceiling` 20 and `burst_active` true,
+on tier `max`" (`doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md` lines 10 to 16).
+The same record measured what a run holds:
+over the first 28 minutes,
+with up to twenty agents running,
+"the open model calls were a median of 7,
+a 99th percentile of 13 and a highest of 15" (lines 26 to 31),
+so a row of 20 runs and a provider count of requests in flight were measured side by side,
+and the provider count never reached the row.
+Neuralwatt publishes a number for the account,
+`GET /v1/rate_limits` per model:
+`floor`,
+`flex_floor` ("the concurrency enforced for flex-lane (low-priority) requests"),
+`burst_ceiling` ("an upper bound,
+not a guarantee") and `effective_concurrency`
+("does not reflect live shedding").
+On 2026-11-18 you said "Some providers do have published rate limits or end points.
+These should be preferred and called at key times."
+and "a lot of these providers limit rates according to weather,
+so we need to account for that as well"
+(`doc/decision/pi-virtual-provider-fallback-owner-answers-2026-11-18.md` lines 69 to 71 and 51 to 55).
+On 2026-11-11 you voided the overage episode's 429s,
+"I've re-enabled auto-renew.
+Treat the prev Neuralwatt 429s void."
+(`pool-limits.ts` lines 126 to 128),
+and on 2026-11-19 you decided,
+for the router only,
+that a cap a 429 names during that overage exception governs
+"until the period ends or a quota read confirms the exception cleared"
+(`package/pi-plugin/rate-limit-fallback/README.md` lines 819 to 831).
+Should the two flex rows follow the number Neuralwatt enforces for this account?
+
+#### Option A: read `flex_floor` at each batch start and take your two slots off it (recommended)
+
+- How:
+  before a batch starts,
+  the launcher calls `/v1/rate_limits` with the account's key,
+  reads the flex lane's `flex_floor`,
+  and sets the flex row to it minus two,
+  which is the margin your own words keep
+  ("Neuralwatt said to keep 1 to 2 below the limit",
+  `pool-limits.ts` line 151).
+  The plugin already reads this endpoint,
+  but only at a refusal (`README.md`,
+  "Neuralwatt",
+  the paragraph at line 794 onward),
+  so the start-time read is new in the driver.
+- Example:
+  on the 2026-11-09 reading it gives 20,
+  the same number as today;
+  if Neuralwatt lowers the enforced number for the lane,
+  the next batch follows it.
+- Stores:
+  nothing for good.
+  The margin of two stays typed,
+  and whether it should itself be read or dropped is a separate decision,
+  which I would put after this one.
+- Gives up:
+  a credential in the driver,
+  which holds none today;
+  one read per batch start;
+  and a start that fails when the endpoint refuses,
+  which is a new way for a start to fail and would need a stated fallback.
+
+#### Option B: keep 20 as your number
+
+- How:
+  the row stays as it is,
+  and each row's comment is corrected to say where its number came from
+  (your words,
+  a measured refusal,
+  or a copy),
+  whichever answer you give here.
+- Example:
+  flex stays 20 whatever Neuralwatt enforces,
+  and a batch that must be lower sets `PI_RUNS_POOL_LIMITS=neuralwatt-flex=<n>` by hand.
+- Stores:
+  the number.
+- Gives up:
+  a number the provider changes is followed only when you change the table or a batch overrides it,
+  so a lower enforced number shows up as refusals the router hands on.
+
+Ranking:
+A > B.
+A beats B because the row follows the account in every state the account can be in,
+including a lowered floor,
+where B delivers your number in every state and never moves;
+both keep the margin of two typed,
+so this choice does not teach anything about margins.
+B is the cheaper answer to a start that must not fail,
+which is what A's last "Gives up" names,
+and that is a cost of A,
+not a thing B delivers.
+
+### Question 2b: may a measured refusal keep setting a run limit on the Qwen plan's rows?
+
+As put to the owner:
+two rows are on the Qwen Token Plan:
+`qwen-plan-deepseek` at 5 and `qwen-token-plan` (`qwen4-max-preview`) at 5.
+The plan publishes no concurrency number a client can read;
+its FAQ recommends "6-8 Agents" on the largest personal tier and "3-4 Agents" on the smallest.
+The `qwen4-max-preview` row was your 18,
+"Make the Qwen 4 pool 18,
+and use it for reviews INSTEAD of Kimi."
+(`pool-limits.ts` line 225),
+until 2026-11-13,
+when a session lowered it to 5 from eighteen quota 429s measured between 13:56:41 and 15:15:53,
+with your delegation recorded beside it,
+"You're responsible for the driver,
+the wrapper,
+mpm,
+cargo.
+If you find a issue you or a subagent fix it."
+(`pool-limits.ts` lines 228 to 235),
+and corrected the same day at 15:45 when three more endings came with only two and three runs going.
+The row's comment then withdrew its own first rule,
+in its own words:
+"A first form of this comment said to lower the number by one at each such ending;
+that rule is withdrawn,
+because the answer comes at any count and the rule would only walk the pool down to nothing"
+(`pool-limits.ts` lines 248 to 250).
+The DeepSeek row's 5 is that measurement carried across,
+not a measurement of its own:
+"taken from {@link QWEN_PLAN_QWEN4_MAX_PREVIEW} on the same plan rather than measured on this model"
+(`pool-limits.ts` line 78),
+which the record of 2026-11-26 repeats
+("Qwen's room is 5 runs at once,
+the figure the pool table took from another model on the same plan,
+until a run measures this model's.",
+`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`).
+The Kimi flex comment states the policy the table has followed since a measured refusal first moved it:
+"Only a measured refusal seen since sets any lower number" (`pool-limits.ts` line 207).
+`opencode-go` is 20 and no refusal has ever moved it.
+The 2026-11-11 voiding you gave was of the Neuralwatt overage episode's 429s and named no other provider.
+May a measured refusal keep setting a row's number?
+
+#### Option A: no; only your words change a row, and a refusal is reported to you
+
+- How:
+  the rows stay as they are,
+  a refusal is reported with its counts and the runs going at the time,
+  and the router hands a refused request to the next member,
+  which is what it does today.
+- Example:
+  the next quota 429 on the plan is reported,
+  the row stays 5,
+  and the writer's request goes on to Synthetic.
+- Stores:
+  nothing new.
+- Gives up:
+  a row that follows a measured answer you have not answered for,
+  so a row stays above what a session measured until you say otherwise.
+
+#### Option B: yes; a session may lower a row from measured refusals and records the measurement
+
+- How:
+  the row's comment carries the measurement and its counts,
+  and the table changes in a commit,
+  as it did on 2026-11-13.
+- Example:
+  eighteen quota 429s between 13:56:41 and 15:15:53 took the `qwen4-max-preview` row from 18 to 5.
+- Stores:
+  the number and its measurement.
+- Gives up:
+  capacity the row's own comment says the change did not buy back,
+  because it found the answer comes at any count:
+  after the correction,
+  endings came with two and three runs going as well,
+  so a lower row spends room without buying fewer refusals.
+
+Ranking:
+A > B.
+A beats B because the row's own measurement says a lower count does not prevent the answer,
+so lowering spends capacity and buys nothing the router's handoff does not already buy;
+B delivers a row that follows what a session saw,
+at that price.
+What neither option decides is anything about the Neuralwatt rows;
+Question 2a carries those.
+
+### Question 3: how should the thirteen rows of the Qwen Token Plan facts table be kept?
+
+As put to the owner:
+the window and output cap of the writer's first member come from a table of thirteen chat rows
 (`package/agent-harness-shared/qwen-token-plan-individual-listing/src/model-facts.data.ts`),
-each at a window of 1,000,000 tokens,
+each at 1,000,000 tokens,
 with output caps of 131,072,
 65,536,
 384,000 or 393,216.
-On 2026-11-11 you settled that a Pi catalog row wins and keeps Pi's numbers byte for byte
-(`doc/planning/qwen-token-plan-individual-provider.md`,
-"Settled decisions").
-Since then your rule of 2026-11-29 says such a number is read from its owner at build or run time.
-The Token Plan list the code reads returns bare ids,
-measured on 2026-11-11 from a session that requested those endpoints with a key,
-so a read from that host is not available.
-Alibaba's own model page states an output cap of 393216 for this family today,
-while the table holds 384,000 for `deepseek-v4.1-flash` and `deepseek-v4.1-flash-1017`.
-Which governs the table?
+The design record `doc/planning/qwen-token-plan-individual-provider.md` rules,
+under "Settled decisions" then "New for this provider" (lines 251 to 267),
+that a pi-ai catalog row "wins,
+then documented facts,
+then sibling inheritance,
+then pi's schema defaults",
+that "Known rows keep the builtin's numbers byte for byte so the override changes membership,
+not facts.",
+and it names the one disagreement it knew:
+"the research report documents 393,216 max output for the `deepseek-v4.1-flash` family while pi-ai's
+sibling catalog records 384,000;
+the catalog row wins".
+That record's own owner answers are two others,
+`dsh-model-list` and `unknown-facts` (lines 142 to 162),
+and no answer on file says the ruling is yours;
+the record's "Accepted risks and limits" attributes only the freshness-over-accuracy trade to you
+("the owner's chosen freshness-over-accuracy trade"),
+and says the discrepancy "resolves to the catalog row".
+Alibaba's page also says "up to 384K-token maximum output" beside its 393,216,
+and 384 times 1,024 is 393,216,
+so the two may be one figure rounded two ways;
+that is an inference,
+and it is not checked against Pi's source.
+The installed `@earendil-works/pi-ai` 1.7.0 holds twelve of the thirteen rows with both numbers equal,
+and has no row for the thirteenth,
+`qwen4-max-preview`,
+which the table carries from a documented audit.
+Your rule of 2026-11-29 says such a number is read from its owner at build or run time or learned from its refusal.
+How should the table be kept?
 
-#### Option A: keep the table as a recorded exception, and make the existing drift check fail on a difference (recommended unless the account's key cannot call Model Studio's list)
+#### Option A: generate the twelve catalog rows from the installed Pi at build time, and keep the documented row typed (recommended)
 
 - How:
-  the `refresh-snapshot` task already compares each chat row's `contextWindow` and `maxTokens` with the
-  models.dev `alibaba-token-plan` slice and prints a `drift: changed facts` line.
-  It would exit non-zero on a difference,
-  and the table's header would say it is an exception and why.
+  a build step reads `dist/providers/data/qwen-token-plan-individual.json` of the installed
+  `@earendil-works/pi-ai` and writes the twelve rows' name,
+  window,
+  output cap,
+  input kinds and reasoning flag;
+  the effort maps and the compatibility pins are not in that catalog's shape and stay typed;
+  the generated file is not checked in;
+  `qwen4-max-preview` stays one typed row citing the 2026-11-11 audit.
 - Example:
-  it would fail wherever models.dev's `limit.output` differs from the table's `maxTokens`.
-  Today it would print nothing for these rows,
-  because models.dev also holds 384,000 for both DeepSeek V4.1 Flash rows.
+  today it writes 1,000,000 and 384,000 for `deepseek-v4.1-flash-1017`;
+  a later pi-ai carrying 393,216 writes that with no edit.
 - Stores:
-  the table and a failing check.
+  nothing for good but one typed row.
 - Gives up:
-  the numbers stay typed,
-  and the comparison is an aggregator's copy rather than the owner's page:
-  Alibaba's own 393,216 is a number this check would not see.
+  the table follows Pi's catalog and not Alibaba's page;
+  the listing core,
+  which the DSH plugin shares and which carries no Pi types today,
+  gains Pi at build time;
+  and whether a later Pi that drops a row changes membership is unmeasured.
 
-#### Option B: generate the rows from Model Studio's model list at build time, if the account's key can call it
+#### Option B: keep all thirteen rows typed and compare the twelve with the installed catalog in the unit tests
 
 - How:
-  a build step reads `model_info` per model from Model Studio's `GET /api/v1/models`
-  and writes the rows,
-  refusing to guess where a field is absent.
+  a test reads the installed catalog and fails when any of the twelve rows differs in either number;
+  no key and no network.
 - Example:
-  the step would write 393216 for the two DeepSeek V4.1 Flash rows where the table holds 384,000,
-  and the 2026-11-11 decision would be retired.
+  a pi-ai release that changed one row fails that test and a person edits the table.
 - Stores:
-  a generated file.
+  the table and one test.
 - Gives up:
-  the build needs the account's key and the network,
-  and the Token Plan host the code reads publishes no facts at all,
-  so a key that cannot call Model Studio leaves no read.
+  thirteen typed rows,
+  where the rule asks for none;
+  a test compares and does not read,
+  so the table is wrong between test runs;
+  and the package needs the installed Pi as a test dependency anyway.
 
 Ranking:
-B > A if the measurement succeeds,
-A otherwise.
-B beats A when it is available because it reads the owner and ends the drift,
-where A keeps a typed table and checks it against an aggregator.
-A is the only option left when B is not:
-the measurement is whether this account's Token Plan key may call Model Studio's `GET /api/v1/models`,
-which the 2026-11-11 audit records as unknown,
-and only the owner's session can make that call.
-Learning this window from a refusal is not offered:
-Pi needs a window when the model is registered,
-to decide when to compact.
+A > B.
+A beats B because twelve rows then carry no typed number and the table follows the catalog Pi itself ships,
+which is the owner the 2026-11-11 design defers to,
+where B delivers a diagnosis when the test runs and keeps every row typed until a person edits it.
 
-### Question 4: do the goal reviewer's and the advisor's own typed reserves count under your rule?
+A third form exists and is not offered here:
+a person-run task that regenerates the rows and names its date.
+Whether that counts as read from the owner is Question 6,
+and if you answer Question 6 "no",
+that form is a typed number whatever produced it.
+Generating the rows from Alibaba's own model list is not offered,
+because nobody has made the call that would show it returns these ids;
+"Waits on a reading" names what the call needs and what it would settle.
+
+### Question 4: do the goal reviewer's and the advisor's own reserves count under "no fix types a window, a margin or a reserve"?
 
 As put to the owner:
 the goal reviewer subtracts 16,384 tokens of output room and 256 of framing from a model's window,
@@ -3055,30 +4891,44 @@ the advisor subtracts 32,000 and 256 the same way
 60 and 65;
 `package/agent-harness-shared/advisor/src/constants.ts` lines 51 and 56).
 Their owner is us:
-no provider publishes a reviewer's need for room.
-So the rule about a limit someone else owns does not reach them,
-while the rule that a shipped limit cite a measurement beside it does,
-and none of the five has one.
-The advisor also subtracts its configured 32,000 from the window even when the route it talks to advertises
-a smaller cap,
-because the request is clamped and the budget is not.
-Do they count as limits your rule forbids?
+no provider publishes how much room a reviewer needs.
+Two records give their origin:
+the goal's three copy the advisor's calculation by decision
+(`doc/planning/pi-goal-stop-hook.md` lines 643 to 656),
+and the advisor's 32,000 replaced 16,384 after a Kimi K3 call ended on `stopReason: "length"`
+because reasoning had spent 15,664 of the 16,384 output tokens before any answer
+(`doc/troubleshooting/pi-advisor-reasoning-output-exhaustion.md`,
+"Resolution and remaining work").
+The project's working reading of your sentence is "no fix types a window,
+a margin or a reserve"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"What the session takes from that,
+as the project's decision",
+line 1725).
+Do these count?
 
-#### Option A: no, they are our own requests, so cite a measurement beside each (recommended)
+#### Option A: no; they are our own requests, so cite each record beside its value (recommended)
 
 - How:
-  keep the values and write beside each the measured length that justifies it,
-  as the rule for shipped limits asks.
+  keep the five values and write beside each the record that explains it,
+  which is what the rule for a shipped limit asks.
+  A comment beside 32,000 cites the exhaustion record;
+  beside 16,384 the goal planning record and the advisor value it copies;
+  beside 256 and the four the same two records.
 - Example:
-  beside 16,384 would stand the longest verdict measured in the recorded goal reviews,
-  and beside 32,000 the longest advisor answer recorded.
+  the advisor's 32,000 keeps a comment naming the call that ended on length,
+  and a reader can see why the number is larger than the goal's copy.
 - Stores:
   one citation per value.
 - Gives up:
-  the values stay typed,
-  and the advisor's reserve stays larger than some routes' output cap.
+  the goal's 16,384 keeps copying a value the advisor has since raised,
+  so the reviewer reserves less output room than the advisor does;
+  and I found no record that measures how long a verdict actually is
+  (a search of `doc/planning/`,
+  `doc/troubleshooting/` and `doc/decision/` for the goal reviewer's verdict length found none,
+  and this round ran none).
 
-#### Option B: yes, derive them from the model
+#### Option B: yes; derive them from the model
 
 - How:
   take the output reserve from the candidate's own published output cap,
@@ -3086,55 +4936,72 @@ Do they count as limits your rule forbids?
   which counts 3.5 characters per token,
   in place of a typed four.
 - Example:
-  a candidate whose cap is 65,536 would reserve 65,536 of its window for a verdict that is a few hundred tokens long.
+  a candidate whose output cap is 65,536 reserves 65,536 of its window for a verdict.
 - Stores:
   nothing.
 - Gives up:
-  evidence room,
+  evidence room by an amount nobody has measured,
   because a model's cap is a ceiling and a reviewer's need is far smaller;
   and the 256-token framing allowance still has no owner to read from.
 
 Ranking:
 A > B.
-A beats B because a reviewer's need is the reviewer's own and a model's cap is not that need,
-so B spends evidence room to avoid a typed number that a cited measurement makes honest.
-
-Separately,
-and not a question:
-the four characters per token could be Pi's estimator,
-which the router already uses (`src/request-size.ts`).
+A beats B because the reserve is the reviewer's own need,
+which no provider publishes,
+and the advisor's value has a recorded failure behind it that a model's published cap would not have prevented:
+the cap was 16,384 and reasoning spent it anyway;
+B delivers a number that is not the reviewer's need and spends evidence room nobody has measured.
 
 ### Question 5: does the rule reach this account's own Pi configuration?
 
 As put to the owner:
-`~/.pi/agent/models.json` holds five model overrides that name `contextWindow`,
-counted by matching lines with no value read,
-and none of them names one of the writer's four members.
-Pi applies those overrides last,
+`~/.pi/agent/models.json` holds 36 lines,
+by `grep -c ''`,
+5 of which name `contextWindow`,
+by `grep -c contextWindow`,
+and 2 of which name `modelOverrides`.
+Which models those five lines name was not read,
+and none of them matches one of the virtual writer's members,
+counted by lines alone.
+They look like model overrides,
+and whether they are your own hand edits is yours to confirm;
+nothing in this repository writes that file.
+Pi applies an override last,
 after the bundled catalog and after any extension's own list
-(`provider-composer.js` lines 380 to 383).
-The decision record of 2026-11-29 says this account's Pi configuration "holds no model with a typed window",
-which those five contradict.
-Your sentence was about code setting context limits by hand,
-and these are your own hand edits,
-which are also the only way to correct a catalog that is wrong without waiting for a release.
+(`provider-composer.js` lines 355 to 370).
+The decision record of 2026-11-29 says this account's Pi configuration
+"holds no model with a typed window (three providers,
+no model rows)" (line 1747),
+which those five lines are the difference from.
+Your two sentences were "Nothing should manually set context limits to a number.
+I consider that a code smell."
+(lines 1722 to 1724),
+and then "Any limit someone else owns",
+with the note "build time is fine too.
+Example:
+Rust macros."
+(lines 1756 onward).
+An override a person types into that file is a manual setting of a context limit to a number in the
+plain sense of the first sentence,
+and it is also the only way to correct a catalog Pi ships wrong without waiting for a release.
 Is the rule meant to reach them?
 
-#### Option A: no, the rule covers the repository, and the overrides stay (recommended)
+#### Option A: no; the rule covers the repository, and the overrides stay (recommended)
 
 - How:
   the page records the five as outside its scope,
   and a person changing one reads the provider's own number as they would in code.
 - Example:
   an override that raises a model's window stays,
-  and every Pi session on this machine uses it.
+  and every Pi session on this machine uses it,
+  including writer runs.
 - Stores:
   nothing.
 - Gives up:
   five typed windows keep serving every session,
   and nothing compares them with a provider's number.
 
-#### Option B: yes, the rule reaches the account's configuration too
+#### Option B: yes; the rule reaches the account's configuration too
 
 - How:
   each override either goes or is replaced by a value a start reads from the provider.
@@ -3145,10 +5012,194 @@ Is the rule meant to reach them?
   nothing.
 - Gives up:
   a start needs a provider read for each overridden model,
-  and an override is sometimes the only way to correct a catalog Pi ships wrong.
+  and an override stops being the local correction of a catalog Pi ships wrong,
+  so a wrong bundled row stays wrong until a Pi release.
 
 Ranking:
 A > B.
-A beats B because an override is a person's deliberate correction applied last on purpose,
-and B would remove the only way to correct a wrong catalog without a Pi release;
-B is the stricter reading of your sentence and costs a provider read per overridden model at every start.
+A beats B because it keeps the one correction that does not wait for a Pi release and needs no provider read at start;
+B delivers a configuration with no manually typed window,
+at the price of that correction and of a read per overridden model at every start.
+
+### Question 6: does your rule of 2026-11-29 change what you answered on 2026-11-07, that the Neuralwatt plugin serves a checked-in snapshot first?
+
+As put to the owner:
+two recordings are served before any live read.
+One is the Neuralwatt snapshot:
+27 entries and 69 window and cap values,
+fetched from GET `https://api.neuralwatt.com/v1/models` on 2026-10-22,
+with "The listing's `metadata.pricing` block was merged from the live endpoint on 2026-11-07T22:41:21-05:00",
+and "entries the endpoint has since dropped carry no pricing block"
+(`package/agent-harness-shared/neuralwatt-listing/src/snapshot.ts` lines 17 to 24).
+On 2026-11-07 you accepted the plan for that plugin
+(`doc/planning/neuralwatt-pi-plugin.md` line 8,
+2026-11-07T22:33:58-05:00),
+whose "Owner answers" list records your answer `parity` as "full behavioral parity.
+Snapshot first,
+bounded live listing fetch,
+every mapping rule of `package/dsh-plugin/neuralwatt/src/listing.ts`,
+and the compat pins."
+(lines 99 to 112),
+and the accepted proposal's offline rule,
+"the checked-in snapshot serves whenever the fetch fails,
+times out,
+or maps to zero serviceable models."
+(lines 277 to 280),
+and its accepted risk,
+"The snapshot can serve stale models during an outage until someone runs `refresh-snapshot`.
+The fetch-date header makes the staleness visible."
+(lines 456 to 458),
+with "no hard freshness limit ships,
+since no measured cadence justifies one" (lines 231 to 234).
+The `refresh-snapshot` task that would regenerate the snapshot first appears in the commit that moved
+this listing into the shared core,
+`6d998b589a` (2026-11-07T22:52:44-05:00,
+`package/agent-harness-shared/neuralwatt-listing/mise.toml` line 37),
+sixteen days after the 2026-10-22 fetch was committed
+(`2b9dea7609`,
+2026-10-22T04:43:22-04:00,
+in the DSH plugin,
+whose `mise.toml` has no such task),
+and nothing shows it has rewritten the chunks since:
+it rewrites every entry from the live list and closes with
+"update the fetch-date header in src/snapshot.ts to the current timestamp" (its own last line),
+while the file keeps the entries the endpoint has since dropped and the header still says 2026-10-22.
+The live list holds 24 ids against the snapshot's 27.
+The Qwen listing's snapshot pins membership only,
+and its plan copied your Neuralwatt answer
+("just like how we did it for neuralwatt",
+`doc/planning/qwen-token-plan-individual-provider.md` lines 174 to 176).
+Your rule of 2026-11-29 came later.
+Does it change that answer?
+
+#### Option A: no; the snapshot stays first and offline, and a person regenerates it (recommended)
+
+- How:
+  unchanged;
+  a person or a later round runs `refresh-snapshot`,
+  which rebuilds the chunks from the live list and leaves the fetch date to that person.
+- Example:
+  the next refresh drops the six ids that are gone
+  (`deepseek-v4-flash`,
+  `deepseek-v4-flash-flex`,
+  `deepseek-v4-flash-speed`,
+  `kimi-k3`,
+  `kimi-k3-fast` and `kimi-k3-flex`) and adds the three that arrived
+  (`kimi-k3.1-pro`,
+  `kimi-k3.1-pro-flex` and `mammoth-1`).
+- Stores:
+  the snapshot,
+  69 typed values between refreshes,
+  and the fetch date a person edits by hand.
+- Gives up:
+  between refreshes a value can be about an id the provider no longer serves,
+  and the fetch date is a person's edit rather than the task's own record.
+
+#### Option B: yes; the build fetches the list and writes the chunks
+
+- How:
+  a build step replaces the person-run task,
+  so the file is generated from the live list whenever the package builds and is not checked in.
+- Example:
+  a build with no network fails rather than serving the 2026-10-22 copy.
+- Stores:
+  nothing for good.
+- Gives up:
+  every build and every test run of that package needs the network,
+  which the offline gate your plan recorded does not:
+  "`pi --list-models` serves the 27 neuralwatt models from the snapshot" (lines 415 to 418).
+
+#### Option C: yes; the snapshot is served only after the live read fails
+
+- How:
+  a normal start takes every window from the provider,
+  and the snapshot serves only when the read fails,
+  times out,
+  or maps to zero serviceable models,
+  which is what the plan's offline rule already says.
+- Example:
+  with network,
+  a member's window arrives after the listing read answers,
+  within its bound.
+- Stores:
+  nothing for good.
+- Gives up:
+  a start that names a Neuralwatt model resolves the model before an extension's live read can answer,
+  which is the mechanism shown for the writer (`verify-held-model.ts` line 37) and not measured for Neuralwatt,
+  so such a launch would resolve nothing at that moment.
+
+Ranking:
+A > B > C.
+A beats B because the offline gate your plan recorded stays a gate,
+where B's builds and tests fail without network;
+B beats C because B's start still resolves a model before any read,
+and C's does not.
+A's price is a hand-kept date and values that can go stale between refreshes;
+that is a cost of A,
+and it is why the task exists.
+
+### Question 7: may a number copied from a document with no machine form stay typed when a note cites it?
+
+As put to the owner:
+some limits someone else owns have no value a program can read,
+because the owner publishes them as a sentence and exports nothing:
+Ghostty's 256-byte title buffer
+(`package/agent-harness-shared/terminal-title/src/constants.ts` line 30),
+Node's largest millisecond timer,
+2,147,483,647 (`package/agent-harness-shared/advisor/src/constants.ts` line 46),
+Alibaba's "Wait about 1 minute before retrying" (`QWEN_REQUEST_RATE_WAIT_MS = 60_000`,
+`package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts` line 51),
+Neuralwatt's `"max_delay_s": 60`
+(`BODY_DELAY_CAP_MS`,
+the same file line 607),
+Neuralwatt's "poll at most once per second" (`QUOTA_READ_INTERVAL_MS = 1_000`,
+`package/pi-plugin/rate-limit-fallback/src/member-capacity.ts` line 162),
+and the Qwen image block (width 2,000,
+height 2,000,
+4,718,592 bytes and JPEG quality 80,
+`package/pi-plugin/qwen-token-plan-individual/src/projection.ts` lines 56 to 65),
+whose chooser,
+Pi's catalog or Alibaba behind it,
+the page could not tell.
+Your rule says read or learn from a refusal.
+May these stay typed with a note beside each that names the owner and quotes the sentence?
+
+#### Option A: yes, with the owner and the sentence beside each (recommended)
+
+- How:
+  a comment beside each constant names the document and quotes the sentence,
+  and where the producer exports the value (the truncate ceilings,
+  the third retry constant) a check holds the copy to that export instead.
+- Example:
+  Ghostty's 256 stays,
+  with a note naming Ghostty's source as the number's home.
+- Stores:
+  the numbers and their notes.
+- Gives up:
+  the rule's word "read" for each of them,
+  so a document that changes its sentence leaves the copy wrong until someone re-reads it.
+
+#### Option B: no; each is removed, or read at run time, or learned from a refusal
+
+- How:
+  where the producer exports the value it is imported or generated,
+  and where a refusal names its own delay it is read first,
+  as Neuralwatt's `retry_strategy.suggested_initial_delay_s` already is
+  (`package/pi-plugin/rate-limit-fallback/README.md` lines 619 to 621).
+- Example:
+  the one-minute fallback wait goes,
+  and a refusal with no delay field is retried at Pi's own pace.
+- Stores:
+  nothing.
+- Gives up:
+  for Ghostty's buffer,
+  Node's timer and the image block no run-time source to read and no refusal to learn from was found,
+  so B means removing the guard or the cap itself and the behaviour the notes keep today.
+
+Ranking:
+A > B.
+A beats B because it keeps each source named and checked where a machine form exists,
+so every copy has a stated owner a reader can test;
+B delivers the strict reading of the rule at the price of removing guards no source shows a way to learn.
+A page pick for the entries with no machine form is not needed once you answer this,
+because this question is that policy.

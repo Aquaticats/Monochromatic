@@ -1703,35 +1703,102 @@ Six mechanisms
   the source a dependency file lists and the registered checkout all read as confirmed gone
   and the tree went at the seven-day bar while the nightly their lock pins was retired
   (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
-  What the pass can tell apart,
-  without mounting anything:
-  an absent path whose nearest existing folder holds anything is gone,
-  because that folder's own file system is mounted;
-  an absent path whose nearest existing folder is a mount point of `/proc/self/mountinfo` is gone too,
-  because a file system that is mounted and empty answers exactly as one that is not mounted;
-  and an absent path whose nearest existing folder is empty and no mount table names it is **not** confirmed gone,
-  so nothing is removed on it.
-  What it cannot tell apart is that last state from a folder that was emptied on a mounted file system,
-  and from a mount point that is not there at all,
-  which reads as gone;
-  the register at `/etc/fstab` is read to say whether a file system was meant to be at that folder,
-  and it names no ZFS dataset on this machine (measured 2026-11-29),
-  so on this account the empty folder is what decides.
-  The line names the workspace,
-  the folder that held it,
-  which of the two readings it cannot choose between,
+  Four facts are what the pass can tell that state by,
+  without mounting anything
+  (`src/lean_mounts.rs` and the rule in `src/lean_mounts/absence.rs`):
+  a folder at or above the path is a mount point of `/proc/self/mountinfo`,
+  so a file system is mounted there and what is missing below it is missing;
+  a register of mounts (`/etc/fstab`) names such a folder,
+  so a file system is meant to be there;
+  a pass of this tool saw a file system mounted at such a folder,
+  which is what the record `lean-mount-points` in its state directory holds;
+  or the folder that held the path holds nothing,
+  so a file system that is not mounted there answers exactly as the folder does.
+  After the first of those,
+  an absence is gone only when no other fact names the folder that held the path or a folder above it,
+  and the line names the workspace,
+  the folder the fact is about,
+  which fact leaves it open,
   and what a person does about it:
   mount the file system and run again,
-  or delete what the line keeps if nothing will be mounted there again.
+  or remove the line in the record,
+  the register's row or the empty folder the line names
+  if nothing will be mounted there again.
+  The mount point is the fact and the folder the pass happens to stop at is not,
+  because an unmounted file system leaves an empty folder and two things then put other folders in the way:
+  something that writes into the bare mount point itself (cargo recreating its registry,
+  a tool recreating a cache folder),
+  and something that writes a folder below it and then a workspace below that
+  (`~/.cache` holding `monochromatic-dev/test-scratch/<run>/package/...`)
+  (Medium 2 of the second-pass read of `0.1.5-alpha.26`,
+  and Medium 2 of the second-pass read of `0.1.5-alpha.27`,
+  where the deepest folder that was there was a stray folder below the recorded mount point,
+  so trees under it went at the seven-day bar and a registered worktree below it was dropped with the nightly it pinned).
+  So every folder at or above a path is asked about,
+  deepest first,
+  and a folder the mount table names is passed over:
+  what is missing below a mounted file system is missing.
+  A path whose entry is there is asked about the same way,
+  because a bare mount point is an ordinary folder that holds whatever a build wrote into it while its file system was away,
+  and `Present` there would be the copy the outage made and not the file system:
+  that is why the folder the ledgers live in is not read as present in a base a pass saw mounted
+  (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
+  Every pass adds the mount points of the table it reads to that record and never drops one,
+  so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it;
+  a person removes a line of it when nothing will be mounted there again,
+  and a record this pass cannot read keeps every absence it would have qualified open,
+  with one line naming the record.
+  A dry run writes the record too,
+  because a dry run reads the same table and the pass after it is the one that needs the memory
+  (Low 2 of the second-pass read of `0.1.5-alpha.27`),
+  and a pass with no state directory at all cannot keep one and says what that costs the rule.
+  What the record closes:
+  every path at or below a mount point a pass of this tool saw a file system mounted at,
+  whatever folders stand on the bare mount point and however deep the path below it lies,
+  and whether the mount point's own folder is still there or went with its dataset.
+  What it does not close:
+  a mount point that neither the register nor the record names,
+  where a file system was mounted once and no pass of this tool ever saw it mounted,
+  still reads as gone with whatever stands on it;
+  a path reached under a spelling the mount table does not use
+  (a symbolic link that leads to a mount point,
+  a bind mount of a path written another way)
+  is not matched with the record at all,
+  and under an empty mount point the pass keeps what it cannot judge;
+  and a mount point whose folder went with its dataset and that no line of the record names reads as gone.
+  The record closes the first of those on any machine whose passes ran while the file system was mounted,
+  which is every pass but the first after an outage here,
+  and it does not close it for that first pass:
+  a person mounts the file system,
+  or removes the strays it wrote,
+  before the pass runs.
+  A folder that will never hold a file system again keeps every absence below it open until a person removes its line of the record,
+  because the record drops nothing
+  (Low 4 of the second-pass read of `0.1.5-alpha.27`),
+  and a pass whose record,
+  register or table cannot be read keeps everything and says which file it was.
+  [doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md](doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md)
+  says what each way of asking a host about its mounts costs and what each one reads wrongly.
   The same state reaches the toolchains pass through the pin files:
   the pin files of a checkout or a workspace whose folder is not confirmed gone are files the pass could not read,
   so every dated nightly is kept and one line says so,
   and the trees of that base are then judged by their own evidence alone.
-  A build base that the configuration names and that holds nothing is that same state when a register names it,
-  and a build base that no register names is read as a base nothing was built in yet,
-  so a fresh install does not freeze retirement.
-  A mount point that is not there at all cannot be told from a folder that was deleted,
-  and the pass reads it as gone:
+  A build base that the configuration names and that a register or the record names as a mount point,
+  and that no file system is mounted at now,
+  keeps every dated nightly whatever it holds,
+  and one line names the base:
+  that is what a base whose dataset is away looks like once a build has recreated the folder the ledgers live in
+  (Medium 1 of the second-pass read of `0.1.5-alpha.27`,
+  which is Medium 1 of the read of `0.1.5-alpha.26` one step on).
+  The same question is asked about a base that exists and holds nothing,
+  where a base nothing was built in and a base whose file system is away answer alike
+  (Medium 1 of the second-pass read of `0.1.5-alpha.26`,
+  where the base's dataset mounted by its own property and no register named it,
+  so a guard that asked only the register never fired).
+  A base the mount table names is judged as before,
+  and so is a base that holds what a build wrote into it while no fact said a file system belongs there.
+  A mount point that is not there at all is kept when the record names it,
+  and read as gone when no line names it:
   a unit that requires the mount,
   or a person who mounts it before the pass runs,
   is what covers that state
@@ -1933,6 +2000,21 @@ what that keeps is every dated nightly and every tree the retired-toolchain arm 
 for as long as the record cannot be read,
 and a folder the pass may not search is the same freeze through the pin files inside it
 (Medium 4 of the same read).
+The line that counts the nightlies says how many files froze them,
+`toolchains: 4 dated nightlies judged; would retire 0 (0.00 GiB); retirement frozen by 1232 pin file(s) or ledger(s) this pass could not read`,
+so a pass that retired nothing because it could not read a file is not read as a pass with nothing to retire.
+An empty folder the record and the register do not name is kept from because it is the one shape a bare mount point has,
+and a pin file whose folder is empty freezes the retirement the same way,
+which is what a test that removes a worktree leaves behind:
+the line names that folder,
+and the remedy is to remove it,
+after which the next pass reads the file it held as absent
+(Medium 5 of the second-pass read of `0.1.5-alpha.27`,
+where 154 ledger workspaces under one empty test-scratch root kept the retirement frozen on this account).
+The two directions are weighed,
+and the keep wins:
+telling an empty folder of a file system that is away from a folder a test emptied costs a retirement that waits,
+and the other reading removes what a live file system holds.
 A toolchain folder or a shard folder of the base that is there and cannot be listed is that freeze one folder up,
 because the ledgers behind it are never read and the pin of a live workspace would vanish with no line:
 every dated nightly is kept and the line names the folder,
@@ -2053,7 +2135,10 @@ Read "the rule" below as any such deletion.
 A case it does not decide is `lean`'s own removal:
 `lean` still removes the trees this file's sections above say it removes,
 decided by a ledger and by every dependency-information file of the tree,
-never by a file's age.
+never by a file's age,
+while the units pass of the shared build folder removes a unit whole by access time,
+as the section above states
+(Low 3 of the second-pass read of `0.1.5-alpha.26`).
 
 - A tree whose ledger and dependency-information files are gone is one nothing identifies,
   and it goes twenty-one days after its last write
@@ -2150,8 +2235,13 @@ What a person needs from this section:
 - Nothing is removed by age until the bar has passed since this tool first saw the build folder's file system record reads.
   The moment is kept in `lean-access-times` under `$XDG_STATE_HOME/cargo-shadow`
   (or `$HOME/.local/state/cargo-shadow`),
-  written by an atomic rename,
+  written by an atomic rename into a staging name the pass makes for itself and creates,
   and a record that cannot be read starts the wait again.
+  A dry run writes that record:
+  it is a reading of the mount,
+  not a change to the build folder,
+  and the wait it starts is the wait a real pass needs
+  (Low 2 of the second-pass read of `0.1.5-alpha.26`).
   The mount's own options are read from `/proc/self/mountinfo`:
   under `noatime` no read is recorded at all,
   so nothing is removed by age there and one line says so.
@@ -2169,6 +2259,12 @@ What a person needs from this section:
 - It cannot see a ZFS snapshot or clone,
   which keeps the origin's status-change time,
   and it cannot see any read on a mount that records none.
+- Its bar is the shortest in the tool,
+  two days,
+  and the times it weighs are the wall clock's:
+  a clock stepped two days or more forward puts every unit past the bar at once,
+  which is the same gap the idle-trees pass states for its own bars
+  (Low 7 of the second-pass read of `0.1.5-alpha.26`).
 
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,
@@ -2251,6 +2347,16 @@ and each of the two long passes continues where it stopped:
   Both files are created readable and writable by this user alone (`0600`).
   A staging name that cannot be created is reported once and costs the run its position,
   never the run itself.
+- The third record is `lean-mount-points` in the same directory,
+  one mount point a line,
+  holding every mount point a pass of this tool has seen a file system mounted at.
+  It is written the same way,
+  into a staging name the pass makes for itself and creates,
+  and a pass adds the mount points it reads and drops none,
+  so the file is a memory of mounts and not a second reading of a table.
+  A pass that saw nothing new writes nothing,
+  a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified,
+  and a person removes a line when nothing will be mounted there again.
 - Every pass reads the ledger of every tree of the base before it judges the first,
   and a resumed pass holds the whole base's workspaces as guards the same way.
   The trees before the recorded position are not judged again,

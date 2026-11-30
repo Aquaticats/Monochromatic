@@ -74,3 +74,7 @@ description = "Run the live, BILLED OVHcloud provisioning test using root SOPS s
 # The file imports `selectBackend` from the built entry, as the Hetzner one does.
 depends = ["build"]
 run = "node src/backend/ovh/provision.expensive.unit.test.ts"
+
+[tasks."scan:branch"]
+description = "Scan what this branch adds for the traces of a rented machine, before it is pushed"
+run = "node src/scan-a-branch.ts"

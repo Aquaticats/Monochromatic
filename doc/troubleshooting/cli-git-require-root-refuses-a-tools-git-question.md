@@ -57,3 +57,48 @@ so ten different failures read as ten identical version strings.
 The package now prints the error's own message and appends the whole of what the start printed to
 `<runs-folder>/<name>-start-failure.log`,
 which the printed line names.
+
+## The same closed loop, met by the branch scan of 2026-11-30
+
+`package/mvm/cli` gained `mise run //package/mvm/cli:scan:branch` on 2026-11-30,
+in merge `b32e075356`,
+and a round runs it before every push.
+On its first real use the merging session ran the README's own line in a round's worktree,
+and the command ended with its refusal status,
+2,
+and scanned nothing:
+
+```text
+mvm-scan-a-branch: Command exited with status 1: git -C <worktree>/package/mvm/cli log --format=@%h%n%B origin/main..HEAD
+{"schemaVersion":1,"sequence":0,"type":"finding","trigger":"pre-forward","policyId":"require-root","severity":"error","code":"require-root/not-at-root","message":"monochromatic-git-policy-cli: not at the root of the git repository. Repo root is <worktree> but effective cwd is <worktree>/package/mvm/cli. This rule exists because agents and humans frequently forget which directory they are in. Tip: cd to <worktree> or pass -C <worktree> before the subcommand.","fix":"none"}
+```
+
+The scan asked Git in the folder it was started in,
+which `mise` sets to the package's own folder for a package task,
+and named that folder with `-C`.
+The refusal above is the wrapper's own line,
+and the scan read it as Git failing,
+never as a refusal of its working folder.
+
+Two things made it pass every control the package already had,
+and both are worth knowing before the next tool does the same:
+
+- the controls started the command at the fixture repository's own top,
+  where the policy allows a command,
+  and none started it in a folder below a repository's top;
+- the unit controls hand the scan stand-in readers,
+  so no Git ran at all.
+
+So the scan now finds the checkout's top itself,
+by walking up to the nearest folder holding `.git`,
+and names that folder in every Git read
+(`package/mvm/cli/src/folder-git-reads-run-in.ts`).
+That is the same fix as the one above,
+and it is the second consumer of it:
+a tool that must ask Git and cannot choose its working folder asks for the root by reading the filesystem,
+never by asking Git.
+
+A control that would have caught it runs the built command from a folder below a made-up worktree's top,
+through the command's own `mise` task,
+with the wrapper as its `git`
+(`package/mvm/cli/src/the-scan-reads-the-checkout-it-was-started-in.unit.test.ts`).

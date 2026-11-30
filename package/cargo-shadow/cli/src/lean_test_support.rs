@@ -488,3 +488,36 @@ pub fn make_tree(
     }
     return tree;
 }
+
+/// What:
+/// `pub fn no_mount_named() -> MountTable` is a mount table,
+/// a register and a record that name no mount point,
+/// which a control installs so that the only fact about a fixture's absent path is the folder it is missing from.
+/// Why:
+/// A control of the absence rule must not read this machine's mounts,
+/// and a fixture folder this account's `findmnt` has no row for would make the test's answer depend on the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noMountNamed = (): MountTable => fromParts(names([]), names([]), names([]));
+/// ```
+pub fn no_mount_named() -> crate::lean_mounts::MountTable {
+    return crate::lean_mounts::MountTable::from_parts(named(&[]), named(&[]), named(&[]));
+}
+
+/// What:
+/// `pub fn named(points: &[&Path]) -> DeclaredMounts` is one of the three readings,
+/// naming exactly these mount points.
+/// Why:
+/// A control of the rule that keeps a nightly for a folder a pass saw mounted hands in the record itself,
+/// because no test may write this account's record or mount anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const named = (points: string[]): DeclaredMounts => ({ kind: 'names', names: points });
+/// ```
+pub fn named(points: &[&Path]) -> crate::lean_mounts::DeclaredMounts {
+    return crate::lean_mounts::DeclaredMounts::Names(points.iter().map(|point| {
+        return (*point).to_path_buf();
+    }).collect());
+}

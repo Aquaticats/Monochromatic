@@ -9,6 +9,7 @@
  */
 
 import {
+  chmod,
   mkdir,
   mkdtempDisposable,
   readFile,
@@ -114,6 +115,9 @@ type Fixture = {
 /**
  Makes a fixture checkout holding one plugin package that owes a build, and no record of any refresh.
 
+ @param holdsAPluginFolder - whether the checkout holds the folder of plugin packages at all, which a checkout of another shape does
+ not
+
  @returns the fixture, whose folder is removed when the test's scope ends
 
  @example
@@ -121,23 +125,27 @@ type Fixture = {
  await using fixture = await makeFixture();
  ```
  */
-async function makeFixture(): Promise<Fixture & AsyncDisposable> {
+async function makeFixture({ holdsAPluginFolder = true, }: { readonly holdsAPluginFolder?: boolean } = {},): Promise<
+  Fixture & AsyncDisposable
+> {
   await mkdir(SCRATCH_ROOT, { recursive: true, },);
   /**
    The checkout this test reads and writes, made fresh so no earlier case's record or claim reaches it.
    */
   const checkout = await mkdtempDisposable(join(SCRATCH_ROOT, CHECKOUT_FOLDER_PREFIX,),);
-  /**
-   The folder of the one plugin package it holds.
-   */
-  const packageFolder = join(
-    checkout.path,
-    'package',
-    'pi-plugin',
-    PLUGIN_NAME,
-  );
-  await mkdir(packageFolder, { recursive: true, },);
-  await writeFile(join(packageFolder, 'package.json',), MANIFEST, 'utf8',);
+  if (holdsAPluginFolder) {
+    /**
+     The folder of the one plugin package it holds.
+     */
+    const packageFolder = join(
+      checkout.path,
+      'package',
+      'pi-plugin',
+      PLUGIN_NAME,
+    );
+    await mkdir(packageFolder, { recursive: true, },);
+    await writeFile(join(packageFolder, 'package.json',), MANIFEST, 'utf8',);
+  }
   return {
     mainCheckout: checkout.path,
     head: FIRST_HEAD,
@@ -272,6 +280,7 @@ await describe({
 
             expect(refresh.rebuilt,).toStrictEqual([PLUGIN_NAME,],);
             expect(refresh.failed,).toStrictEqual([],);
+            expect(refresh.current,).toBe(true,);
             expect(refresh.head,).toBe(FIRST_HEAD,);
             expect(linesOf({ refresh, },),).toContain('1 of 1',);
             expect(buildCountOf({ fixture, },),).toBe(1,);
@@ -328,6 +337,7 @@ await describe({
             },);
 
             expect(refresh.failed,).toStrictEqual([PLUGIN_NAME,],);
+            expect(refresh.current,).toBe(false,);
             expect(linesOf({ refresh, },),).toContain(`could not rebuild ${PLUGIN_NAME}`,);
             expect(linesOf({ refresh, },),).toContain('mise run //package/pi-plugin/stand-in-plugin:build',);
             /**
@@ -450,6 +460,83 @@ await describe({
             },);
 
             expect(linesOf({ refresh, },),).toContain('another start is still rebuilding',);
+            expect(buildCountOf({ fixture, },),).toBe(0,);
+          },
+        },),
+        it({
+          name: 'says nothing and builds nothing in a checkout that holds no folder of plugin packages',
+          fn: async () => {
+            await using fixture = await makeFixture({ holdsAPluginFolder: false, },);
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            // A checkout of another shape owes no built file: no line, no build, and no record of a refresh that built nothing.
+            expect(refresh.lines,).toStrictEqual([],);
+            expect(refresh.rebuilt,).toStrictEqual([],);
+            expect(refresh.current,).toBe(true,);
+            expect(refresh.head,).toBe(FIRST_HEAD,);
+            expect(buildCountOf({ fixture, },),).toBe(0,);
+            /**
+             What the checkout's record says, which a refresh that built nothing must not have written.
+             */
+            const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
+            expect(record.stamp,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'names a refresh that stopped when the folder of plugin packages cannot be read, and records nothing',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            /**
+             The folder of plugin packages, which this account may not read while the refresh runs.
+             */
+            const packagesFolder = join(
+              fixture.mainCheckout,
+              'package',
+              'pi-plugin',
+            );
+            await chmod(packagesFolder, 0o000,);
+            try {
+              const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+                mainCheckout: fixture.mainCheckout,
+                run: runnerFor({ fixture, },),
+              },);
+
+              expect(linesOf({ refresh, },),).toContain('stopped',);
+              // The line names the folder the operating system refused, which is where a reader mends it.
+              expect(linesOf({ refresh, },),).toContain('pi-plugin',);
+              expect(refresh.current,).toBe(false,);
+              expect(buildCountOf({ fixture, },),).toBe(0,);
+              /**
+               What the checkout's record says, which a refresh that read nothing must not have written.
+               */
+              const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
+              expect(record.stamp,).toBeUndefined();
+            }
+            finally {
+              // The folder is given back its mode first, so this test's own removal of the checkout reaches what is inside it.
+              await chmod(packagesFolder, 0o700,);
+            }
+          },
+        },),
+        it({
+          name: 'names a refresh that stopped when the checkout leaves no place to keep its record',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            // A checkout whose `.cache` is a file cannot hold the record or the claim, which is a refresh that cannot record itself
+            // and so must not claim its files are the ones this commit would produce.
+            await writeFile(join(fixture.mainCheckout, REFRESH_FOLDER_NAME,), 'not a folder', 'utf8',);
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(linesOf({ refresh, },),).toContain('stopped',);
+            expect(refresh.current,).toBe(false,);
             expect(buildCountOf({ fixture, },),).toBe(0,);
           },
         },),
