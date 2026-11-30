@@ -12,15 +12,17 @@
 //! (Medium 2 of the second-pass read of `0.1.5-alpha.25`,
 //! and Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`).
 //! The rule a pass can keep is a rule about what it can tell apart:
-//! an entry is there;
-//! the deepest folder above it is a mount point of a file system mounted now,
+//! a folder at or above the path is a mount point of a file system mounted now,
 //! so what is missing below it is missing;
-//! a register of mounts names that folder,
+//! a register of mounts names such a folder,
 //! so a file system is meant to be there;
 //! a pass of this tool saw a file system mounted there,
 //! so one was and is not now;
-//! or the folder holds nothing,
+//! or the folder that held the path holds nothing,
 //! so a file system that is not mounted there answers exactly as the folder does.
+//! The mount point is asked about wherever it stands above the path and whether the path is there or not,
+//! because a bare mount point is an ordinary folder that holds whatever was written into it while its file system was away
+//! (Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.27`).
 //! The rule is written in `src/lean_mounts/absence.rs`,
 //! the two files a host declares and mounts its file systems through in `src/lean_mounts/declared_and_mounted.rs`,
 //! and this tool's own record of the mount points it has seen in `src/lean_mounts/remembered_mount_points.rs`,
@@ -32,6 +34,7 @@
 //! export type Absence = { kind: 'present' } | { kind: 'gone' } | { kind: 'maybe-not-mounted'; folder: string; why: WhyNotConfirmed };
 //! export const table = (): MountTable
 //! export const absenceOf = (path: string): Absence
+//! export const absentFileSystemAt = (folder: string): Absence | undefined
 //! export const confirmedGone = (path: string): boolean
 //! export const readingNotes = (): string[]
 //! export const rememberWhatIsMounted = (state: string | undefined): string[]
@@ -89,6 +92,16 @@ pub use self::absence::{
 /// import { absenceOfThePath } from './lean_mounts/absence.ts'
 /// ```
 use self::absence::absence_of_the_path;
+/// Imports the question whether a folder that is there is a mount point nothing is mounted at now.
+/// Why:
+/// A bare mount point is an ordinary folder,
+/// so the question about a missing path cannot answer for the build base it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fileSystemNotMountedAt } from './lean_mounts/absence.ts'
+/// ```
+use self::absence::file_system_not_mounted_at;
 /// Imports the two answers those files give,
 /// and re-exports what a caller outside this module hands in.
 /// Why:
@@ -220,6 +233,34 @@ impl MountTable {
             &self.declared,
             &self.remembered,
             path,
+        );
+    }
+
+    /// What:
+    /// `pub fn absent_file_system_at(&self, folder: &Path) -> Option<Absence>` is whether the folder itself,
+    /// or a folder above it,
+    /// is a mount point a register or a pass names
+    /// and no file system is mounted at now.
+    /// Why:
+    /// The rule answers about a path that is missing,
+    /// and a bare mount point is a folder that is there:
+    /// the build base whose dataset is away is an ordinary folder that holds whatever a build wrote into it while it was away,
+    /// and a pass that asked only whether an entry is there retired the nightly a ledger on that dataset pinned
+    /// (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const absentFileSystemAt = (t: MountTable, folder: string): Absence | undefined => fileSystemNotMountedAt(t.mounted, t.declared, t.remembered, folder);
+    /// ```
+    pub fn absent_file_system_at(
+        &self,
+        folder: &Path,
+    ) -> Option<Absence> {
+        return file_system_not_mounted_at(
+            &self.mounted,
+            &self.declared,
+            &self.remembered,
+            folder,
         );
     }
 
@@ -370,6 +411,25 @@ pub fn absence_of(path: &Path) -> Absence {
 }
 
 /// What:
+/// `pub fn absent_file_system_at(folder: &Path) -> Option<Absence>` is whether the folder itself,
+/// or a folder above it,
+/// is a mount point a register or a pass names
+/// and no file system is mounted at now.
+/// Why:
+/// The build base,
+/// a checkout,
+/// a workspace and a cache folder are all folders that are there,
+/// and whether their file system is mounted is a question this rule answers about a path only when that path is missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const absentFileSystemAt = (folder: string): Absence | undefined => table().absentFileSystemAt(folder);
+/// ```
+pub fn absent_file_system_at(folder: &Path) -> Option<Absence> {
+    return table().absent_file_system_at(folder);
+}
+
+/// What:
 /// `pub fn confirmed_gone(path: &Path) -> bool` says whether a path's absence is one a removal may rest on.
 /// Why:
 /// Most callers ask only this,
@@ -411,9 +471,23 @@ pub fn reading_notes() -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const rememberWhatIsMounted = (state: string | undefined): string[] => { const mounted = readMounted(); if (mounted.kind !== 'names') return [`mount table: ${mounted.why}, so the mount points this pass saw were not kept`]; return remember(state, mounted.names); };
+/// const rememberWhatIsMounted = (state: string | undefined): string[] => { if (state === undefined) return ['mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept ...']; const mounted = readMounted(); if (mounted.kind !== 'names') return [`mount table: ${mounted.why}, so the mount points this pass saw were not kept`]; return remember(state, mounted.names); };
 /// ```
 pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
+    // What: a pass with no state directory says in one line that the record cannot exist, and what that costs the mount rule.
+    // Why: the line the pass prints about its progress names a starting position, and says nothing about a file system that is not mounted:
+    // a person reading it cannot tell that an absence under a mount point no register names is read as gone
+    // (Low 1 of the second-pass read of `0.1.5-alpha.27`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (state === undefined) return ['mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept, and a file system unmounted from now on is a folder this tool will not know'];
+    // ```
+    let Some(directory) = state else {
+        return vec![String::from(
+            "mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept, and a file system unmounted from now on is a folder this tool will not know",
+        )];
+    };
     let mounted: DeclaredMounts = read_mounted();
     let DeclaredMounts::Names(points) = mounted else {
         return match mounted {
@@ -423,7 +497,7 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
             DeclaredMounts::Names(_) => Vec::new(),
         };
     };
-    return remembered_mount_points::remember(state, &points);
+    return remembered_mount_points::remember(Some(directory), &points);
 }
 
 /// What:
