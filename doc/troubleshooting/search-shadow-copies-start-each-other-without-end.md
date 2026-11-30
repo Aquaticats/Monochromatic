@@ -202,6 +202,9 @@ issue 6609):
     and a shadow that finds it left for its own process or its direct parent stops at once with one line and exit status 2.
     This catches what no check of a file sees (a script that runs a shadow).
     A script that the real tool runs is further down and passes.
+    Since 2026-11-30 the marker also names the tool that start looked up and counts the starts of its chain,
+    so a script that reaches another tool of the family runs
+    (section "The marker names the tool a start looked up and counts its chain").
 
 `mpm-shadow`'s launcher additionally refuses a record chain that leads back to the launcher,
 in a circle,
@@ -244,6 +247,97 @@ A shared crate is the broader option and is left to the owner.
   run under `env`):
   mean 2.2 ms for the installed 0.2.2 against 2.3 ms for the change,
   and 2.1 ms against 2.4 ms in the repeat.
+
+## The marker names the tool a start looked up and counts its chain
+
+Recorded 2026-11-30T12:32:14-05:00 (issue 6769).
+
+GNU installs `/usr/bin/egrep` and `/usr/bin/fgrep` as four-line shell scripts
+whose last line is `exec grep -E "$@"` and `exec grep -F "$@"`.
+`exec` keeps the process number and birth identity,
+so the `grep` the script reaches is the very process the arrival marker named,
+and the `grep` on `PATH` is this shadow's own link.
+The marker named no tool,
+so that `grep` shadow could not tell an arrival that reaches another tool from one that reaches the same tool,
+and it stopped:
+every `egrep` and `fgrep` run through the shadow ended with status 2 and no search,
+while `grep` itself was fine.
+
+Red, from the release this branch starts at,
+in a fixture with its own `HOME`,
+`XDG_RUNTIME_DIR` and `PATH` (the fixture's shadow links first,
+then copies of `/usr/bin/egrep`,
+`/usr/bin/fgrep` and `/usr/bin/grep`):
+
+```text
+$ egrep needle FILE
+egrep: warning: egrep is obsolescent; using grep -E
+monochromatic-search-shadow 0.2.3-alpha.2: stopped at once, before doing anything, because it was started by monochromatic-search-shadow 0.2.3-alpha.2 (process 1175832) as the real `grep`; a shadow never starts a shadow. Put the real `grep` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status 2 means this stop.
+[exit status 2]
+```
+
+`fgrep` printed the same line with its own name,
+and `egrep --version` printed GNU's version on standard output,
+the warning and that stop on standard error,
+and exited 2.
+With `SEARCH_SHADOW_ALLOW_WIDE=1`,
+`egrep -r needle` at a repository root stopped the same way,
+where `grep -r needle` searched and exited 0.
+
+### What changed
+
+The marker carries two more fields after the four it had:
+`hop=<n>`,
+how many shadow starts this chain has made (the first counted as one),
+and `tool=<name>`,
+the name the starting shadow looked up.
+A shadow stops on an arrival meant for its own process or its direct parent when
+`tool` is the name it runs as,
+because looking the real tool up again would reach this very program once more;
+when `hop` has reached eight,
+because a chain that changes names never repeats one;
+and when the marker names no tool at all.
+A name that differs below the limit is a script that runs another tool of the family,
+and that run goes on.
+
+A shadow that a script of the family reached also leaves the version and help announcement to the shadow of the name a person typed,
+so `egrep --version` prints GNU's version and one line,
+not one line per shadow the chain started.
+
+### Why the fields go at the end
+
+`splitn(4, ' ')` in every installed release reads the fourth field as the rest of the marker,
+so an older program reads `hop=8 tool=grep` as part of the starter's identity,
+still matches the process number and birth identity,
+and still stops with exit status 2.
+Measured on a copy of the release this branch starts at:
+the four-field marker stopped it (exit status 2),
+and a marker that put the tool name before the identity did not (exit status 0,
+the real tool ran),
+so a name in an earlier field would have made every installed shadow run the real tool again.
+For the same reason a newer shadow stops on a marker with neither field instead of running it,
+which is what `ArrivalStop::NoToolName` says.
+The other side is free:
+the four crates carry the rule as byte-identical copies,
+so all four copies of the marker changed in one round and every installed release still reads the new marker.
+
+### Green
+
+`egrep needle FILE` and `fgrep needle FILE` print the real script's warning on standard error and the match on standard output,
+byte for byte as a direct run of the same script does,
+and exit 0.
+`egrep --version` prints GNU's version and then the one line naming `egrep`,
+and exits 0.
+`SEARCH_SHADOW_ALLOW_WIDE=1 egrep -r needle` at a repository root prints the same matches as
+`SEARCH_SHADOW_ALLOW_WIDE=1 grep -r needle` does through the shadow,
+with GNU's warning from the real script on standard error,
+and exits 0.
+The stop still ends a script that starts a shadow under the shadow's own name (one line,
+status 2),
+a ring of scripts whose names keep changing (one line,
+status 2,
+at eight starts),
+and a copy of an older release reached through such a script.
 
 ## Upstream filing decision
 
