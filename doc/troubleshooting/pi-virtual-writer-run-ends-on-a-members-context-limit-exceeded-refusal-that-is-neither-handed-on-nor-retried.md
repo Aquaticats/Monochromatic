@@ -4,10 +4,12 @@ Unapproved and non-final.
 Written 2026-11-29T22:22:56-05:00 by the coordinating session from the runs' own files and the installed sources.
 The owner has not declared it complete.
 Open:
-the fixes,
 which three rounds are started for;
 links to the selections in Pi's repository;
 and the upstream decision.
+The driver's own part landed in commit `41e87033c7`
+(2026-11-29T23:42:30-05:00),
+and the section "The driver ends the run" says what it does now.
 
 ## Symptom
 
@@ -112,7 +114,9 @@ and does not ask the turn again.
 
 ### The driver ends the run
 
-`package/pi-shared/subagent-driver/src/retries-of-a-model-error.ts` files this under the kind another attempt cannot fix:
+What stood when this was written,
+2026-11-29T22:22:56-05:00:
+`package/pi-shared/subagent-driver/src/retries-of-a-model-error.ts` filed this under the kind another attempt cannot fix,
 "Everything else,
 such as a missing key,
 an unknown provider or model,
@@ -121,6 +125,27 @@ or an abort the coordinator asked for:
 another attempt cannot fix it."
 Pi had just compacted,
 so another attempt would have been asked with a small transcript.
+
+What the driver does now,
+since commit `41e87033c7`:
+a refusal for size is the kind `refused-for-size`,
+read before the status the text starts with,
+and the driver reads the run's own events beside it.
+An assistant message that ended in an error,
+a compaction that started after it and finished with a result,
+and nothing asked since,
+is a refusal for size Pi compacted the transcript after,
+and the driver asks the session to go on once with a prompt that says what happened and asks for nothing new
+(`askToGoOnAfterARefusal` and `promptThatSendsTheSessionOn` in that file,
+and `package/pi-shared/subagent-driver/README.md`,
+"The driver's ask after a refusal for size").
+A compaction that failed,
+was aborted,
+or never came keeps the ending above,
+because the request a new attempt builds is the one that was refused.
+A session that meets the same refusal again ends the run,
+and its `summary.json` names the refusal and the compaction in `asksToGoOn` and `askToGoOnProblem`.
+The router's part and Pi's own overflow list are untouched by that commit.
 
 ## Verification
 
