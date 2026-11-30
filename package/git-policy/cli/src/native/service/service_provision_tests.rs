@@ -2519,3 +2519,252 @@ fn a_shared_earlier_socket_file_without_unit_files_retires_the_service_at_its_ow
     remove(machine.root.as_path());
 }
 //endregion
+
+//region the line a program that is not the installed wrapper says
+//  The owner answered on 2026-11-30 that a program which is not the install says so in one line when it moves the link the
+//  commit service is started from, once per change of the link and never for the installed wrapper
+//  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "Whether a
+//  program that is not the install says so when it moves the link"). The link is one per runtime directory and the manager
+//  starts every worktree's service from it, so these controls read the one line where a person meets it.
+
+/// What:
+///  A checkout the machine's Git directory belongs to,
+///  with the launcher record `mpm-shadow` writes and the file that record names.
+/// Why:
+///   The line is said only where the repository names an install,
+///  so a control about it must build that state the way an install leaves it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scene = aCheckoutWithAnInstall(machine); // { record real, this program, install }
+/// ```
+struct CheckoutWithAnInstall {
+    /// The file the record names,
+    /// which is the install.
+    install: PathBuf,
+    /// This machine's program,
+    /// which is a build at another path.
+    build: PathBuf,
+}
+
+/// The record of this tool beside the checkout's launchers,
+/// written as `package/mpm-shadow/cli/src/toolchain/launcher.rs`'s `render_record` writes it.
+fn a_record_naming(
+    lock_file: &Path,
+    real: &Path,
+) -> String {
+    return format!(
+        "{{\"toolId\":\"cargo:monochromatic-git-policy-cli\",\"lockFile\":\"{}\",\"real\":\"{}\",\"scope\":\"repo\"}}",
+        lock_file.display(),
+        real.display()
+    );
+}
+
+/// A checkout around the machine's Git directory,
+/// its launcher record naming `install`,
+/// and the machine's program moved to `build`.
+fn a_checkout_with_an_install(
+    root: &Path,
+    git_dir: &Path,
+    name: &str,
+    install: &Path,
+    build: &Path,
+) -> CheckoutWithAnInstall {
+    let checkout: PathBuf = root.join(name);
+    let admin: PathBuf = git_dir.to_path_buf();
+    std::fs::create_dir_all(admin.as_path()).expect("the administrative directory");
+    std::fs::create_dir_all(checkout.join(".cache/toolchain-launchers").as_path())
+        .expect("the launcher folder");
+    std::fs::create_dir_all(install.parent().expect("the install's folder"))
+        .expect("the install's folder");
+    std::fs::write(install, b"#!/bin/sh\n").expect("the installed wrapper");
+    std::fs::create_dir_all(build.parent().expect("the build's folder"))
+        .expect("the build's folder");
+    std::fs::write(build, b"#!/bin/sh\n").expect("the build");
+    std::fs::write(
+        admin.join("gitdir").as_path(),
+        format!("{}/.git\n", checkout.display()),
+    )
+    .expect("the pointer back");
+    let lock: PathBuf = checkout.join("toolchain.lock.json");
+    std::fs::write(lock.as_path(), b"{\"tools\":[]}\n").expect("the lock file");
+    std::fs::write(
+        checkout
+            .join(".cache/toolchain-launchers/monochromatic-git-policy-cli.launch")
+            .as_path(),
+        a_record_naming(lock.as_path(), install).as_bytes(),
+    )
+    .expect("the record");
+    return CheckoutWithAnInstall {
+        install: install.to_path_buf(),
+        build: build.to_path_buf(),
+    };
+}
+
+/// The entries of one provisioning that name the link this account's commit service is started from.
+fn entries_about_the_link(entries: &[crate::service_timing::capture::Captured]) -> Vec<String> {
+    return entries
+        .iter()
+        .map(|entry| {
+            return entry.message.clone();
+        })
+        .filter(|message| {
+            return message.contains("not the installed wrapper");
+        })
+        .collect();
+}
+
+/// What:
+///  A program that is not the install moves the link and says so once,
+///  naming the file it runs,
+///  the file the link named before,
+///  the link,
+///  and the install;
+///  the same program provisioning again says nothing more.
+/// Why:
+///  This is the whole of the owner's answer for the case it is about:
+///  one line per change of the link,
+///  and none for a commit that finds the link already naming its program.
+#[test]
+fn a_program_that_is_not_the_install_moves_the_link_and_says_so_once() {
+    let mut machine: Machine = machine("provision-not-the-install-line-lib");
+    let root: PathBuf = machine.root.clone();
+    let build: PathBuf = root.join("builds/topic/target/release/monochromatic-git-policy-cli");
+    let scene: CheckoutWithAnInstall = a_checkout_with_an_install(
+        root.as_path(),
+        machine.host.git_dir.as_path(),
+        "checkout",
+        root.join("toolchain/current/monochromatic-git-policy-cli")
+            .as_path(),
+        build.as_path(),
+    );
+    machine.host.service_binary = build;
+    let link: PathBuf = crate::service_instance::program_link(machine.host.runtime_dir.as_path());
+    let earlier: PathBuf = machine
+        .root
+        .join("toolchain/0.6.1-alpha.56/monochromatic-git-policy-cli");
+    crate::service_provision_unit_file_ownership_and_writes::link_atomically(
+        link.as_path(),
+        earlier.as_path(),
+    )
+    .expect("the link of a program that committed before");
+    let entries = crate::service_timing::capture::entries_of(|| {
+        provision_with(&machine.host, &mut Recorder::default()).expect("provisioned");
+    });
+    let said: Vec<String> = entries_about_the_link(entries.as_slice());
+    assert_eq!(said.len(), 1, "one line for the one move: {entries:?}");
+    for named in [&scene.build, &earlier, &link, &scene.install] {
+        assert!(
+            said[0].contains(named.to_string_lossy().as_ref()),
+            "the line names {}: {}",
+            named.display(),
+            said[0]
+        );
+    }
+    assert!(
+        said[0].contains("nothing is asked of you"),
+        "and says nothing is asked: {}",
+        said[0]
+    );
+    assert!(
+        !said[0].contains('\n'),
+        "one entry, one line: {:?}",
+        said[0]
+    );
+    let again = crate::service_timing::capture::entries_of(|| {
+        provision_with(&machine.host, &mut Recorder::default()).expect("provisioned again");
+    });
+    assert!(
+        entries_about_the_link(again.as_slice()).is_empty(),
+        "the link already names this program, so it says nothing: {again:?}"
+    );
+    remove(machine.root.as_path());
+}
+
+/// What:
+///  The installed wrapper moves the link back and says nothing,
+///  even where it runs the versioned file through the toolchain's `current` link.
+/// Why:
+///  The owner's answer is a line for a program that is not the install and none for the install,
+///  and the install runs the file `current` names while the record names `current` itself.
+#[test]
+fn the_installed_wrapper_moves_the_link_back_and_says_nothing() {
+    let mut machine: Machine = machine("provision-the-install-silent-lib");
+    let root: PathBuf = machine.root.clone();
+    let build: PathBuf = root.join("builds/topic/target/release/monochromatic-git-policy-cli");
+    let scene: CheckoutWithAnInstall = a_checkout_with_an_install(
+        root.as_path(),
+        machine.host.git_dir.as_path(),
+        "checkout",
+        root.join("toolchain/current/monochromatic-git-policy-cli")
+            .as_path(),
+        build.as_path(),
+    );
+    machine.host.service_binary = build;
+    provision_with(&machine.host, &mut Recorder::default()).expect("the build provisioned");
+    let from_the_build = crate::service_timing::capture::entries_of(|| {
+        provision_with(&machine.host, &mut Recorder::default())
+            .expect("the build provisioned again");
+    });
+    assert!(
+        entries_about_the_link(from_the_build.as_slice()).is_empty(),
+        "the second provisioning moves nothing, so it says nothing: {from_the_build:?}"
+    );
+    // What: The install started the way the toolchain's launcher starts it: through `current`, which names the versioned file.
+    // Why:  That is the file every session's `git` runs, so the control proves the comparison is of files and not of spellings.
+    let versioned: PathBuf = machine.root.join(
+        "toolchain/cargo-monochromatic-git-policy-cli/0.6.1-alpha.57/monochromatic-git-policy-cli",
+    );
+    std::fs::create_dir_all(versioned.parent().expect("the install's folder"))
+        .expect("the install's folder");
+    std::fs::write(versioned.as_path(), b"#!/bin/sh\n").expect("the installed wrapper");
+    std::fs::remove_file(scene.install.as_path()).expect("the path the record named is a link");
+    std::os::unix::fs::symlink(versioned.as_path(), scene.install.as_path())
+        .expect("the current link");
+    machine.host.service_binary = versioned.clone();
+    let entries = crate::service_timing::capture::entries_of(|| {
+        provision_with(&machine.host, &mut Recorder::default()).expect("the install provisioned");
+    });
+    assert_eq!(
+        std::fs::read_link(crate::service_instance::program_link(
+            machine.host.runtime_dir.as_path()
+        ))
+        .expect("the link"),
+        versioned,
+        "the link names the install again"
+    );
+    assert!(
+        entries_about_the_link(entries.as_slice()).is_empty(),
+        "the installed wrapper says nothing: {entries:?}"
+    );
+    remove(machine.root.as_path());
+}
+
+/// What:
+///  No line is said where no install is known,
+///  which is a checkout the install never filled:
+///  the program moves the link and the person hears nothing.
+/// Why:
+///  A program that cannot tell what the install is cannot say that it is not it,
+///  and guessing would name a file the account never installed.
+#[test]
+fn no_line_is_said_where_no_install_is_known() {
+    let machine: Machine = machine("provision-no-install-silent-lib");
+    let checkout: PathBuf = machine.root.join("checkout");
+    std::fs::create_dir_all(checkout.as_path()).expect("the checkout");
+    std::fs::create_dir_all(machine.host.git_dir.as_path()).expect("the administrative directory");
+    std::fs::write(
+        machine.host.git_dir.join("gitdir").as_path(),
+        format!("{}/.git\n", checkout.display()),
+    )
+    .expect("the pointer back");
+    let entries = crate::service_timing::capture::entries_of(|| {
+        provision_with(&machine.host, &mut Recorder::default()).expect("provisioned");
+    });
+    assert!(
+        entries_about_the_link(entries.as_slice()).is_empty(),
+        "no record names an install, so nothing is said: {entries:?}"
+    );
+    remove(machine.root.as_path());
+}
+//endregion

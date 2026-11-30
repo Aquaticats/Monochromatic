@@ -3567,3 +3567,102 @@ now in `AGENTS.md`:
   A question reworded for the owner adds no fact its source lacks:
   check every added who,
   where and to-whom against the source before asking."
+
+## What `prune` leaves of a `rustup-components` row, and two picks the session made itself: 2026-11-30 at about 14:35
+
+Unapproved and non-final.
+Written 2026-11-30T14:29:09-05:00 by the coordinating session.
+
+### Whether `mpm-shadow prune --toolchain` removes the parts a `rustup-components` row added
+
+Asked:
+a row of that route adds components and targets to the toolchain its channel names and writes nothing of its own to disk,
+so when no lock names the row and the toolchain stays,
+the prune leaves them.
+No plan or lock in this repository uses the route.
+The options were "Remove what it added (Recommended)",
+"Leave them,
+and say so" and "Remove all the row named".
+The owner chose,
+against the session's recommendation:
+
+> Leave them,
+> and say so
+
+whose text read:
+"nothing is removed.
+The README says that the parts a `rustup-components` row added outlive the row until the toolchain itself goes."
+
+The same round's second point is no question and is fixed as a defect (issue 6789):
+`list` reads such a row from a directory no install creates,
+so the row reads absent and its step runs on every install.
+
+### Two picks the session made itself, each open to a veto
+
+The owner's standing words for this session:
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."
+
+- Whether `mise run toolchain:install` in one checkout also repairs the `search-shadow` links of the other checkouts.
+  A round asked it with three options and ranked the documented step first
+  (`package/search-shadow/cli/README.md`:
+  "Run `search-shadow link .cache/search-shadow-bin` in each of them after an upgrade.").
+  The pick is that step and nothing more,
+  because a link written since merge `2b8fa45c8a` survives an upgrade,
+  so the repair is needed once for each checkout and not at every install.
+  The session ran it at 2026-11-30T14:33-05:00 in the 12 worktrees that held a dangling link:
+  96 of 472 links dangled before,
+  0 of 464 after.
+  The installed release is `0.2.3-alpha.2`,
+  whose links name its own version folder,
+  so the same run is owed once more in every checkout after the next release is installed.
+- Whether the sweep `remove-finished-worktrees` also clears a scratch folder whose launcher was killed.
+  A round wrote the question out and ranked the sweep first,
+  "because the sweep keeps a killed run's `keep/` for a reader while the expiry keeps nothing of it".
+  That reason does not hold:
+  `/etc/tmpfiles.d/temp.conf` reads `d /home/user/temp - - - 24h -`,
+  and a file under it survives only if it changed in the last 24 hours
+  (`doc/decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md`),
+  so a `keep/` the sweep leaves is taken a day after its last change all the same.
+  What the sweep would buy is the folder's disk some hours earlier,
+  at the price of a second owner of one folder.
+  The pick is to build nothing:
+  the daily expiry,
+  which the owner set for this,
+  takes such a folder,
+  and each folder keeps one owner.
+  The other half of that entry is built:
+  since merge `ec99783291` the launcher makes each run's scratch folder and names it in the run's first prompt.
+
+## The owner confirms the two picks: the documented link step, and the expiry for a killed launcher's scratch: 2026-11-30 at about 14:36
+
+Unapproved and non-final.
+Written 2026-11-30T14:33:21-05:00 by the coordinating session.
+
+The section "What `prune` leaves of a `rustup-components` row,
+and two picks the session made itself" recorded two picks as the session's own.
+Both were then put to the owner through the question tool,
+each with what the session had done and its ranking,
+and both are the owner's answers now.
+
+What repairs `search-shadow`'s links in the other checkouts after an upgrade.
+The options were "The documented step (Recommended)",
+"Install repairs every checkout" and "Keep the old version folder".
+The owner chose:
+
+> The documented step (Recommended)
+
+whose text read:
+"nothing is built.
+I run the README's step once in every checkout after the next release is installed;
+links written from then on survive later upgrades."
+So that one run is owed after `0.2.3-alpha.3` is installed.
+
+Whether the sweep that removes finished worktrees also clears a scratch folder a killed launcher left.
+The options were "Let the expiry take it (Recommended)" and "The sweep clears it too".
+The owner chose:
+
+> Let the expiry take it (Recommended)
+
+whose text read:
+"nothing is built.
+A folder a killed launcher left goes when the 24-hour rule reaches its files."

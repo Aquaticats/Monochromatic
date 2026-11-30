@@ -215,6 +215,30 @@ export {
 } from './program-on-a-path.ts';
 export { siblingCommandEntry, } from './sibling-command-entry.ts';
 export {
+  type AnEntryThatStayed,
+  type EntryTheRemovalTook,
+  type RemovalOfAnEntry,
+  foldersTextOf,
+  removeAnEntry,
+  sentenceOfARemoval,
+} from './an-entry-the-operating-system-refused-to-remove.ts';
+export {
+  type EntriesOfTheScratchFolder,
+  detailOfTheLine,
+  entriesOrTheAnswer,
+  entriesTextOf,
+  removedClauseOf,
+} from './words-of-a-cleared-scratch-folder.ts';
+export {
+  type BitsOfAFolder,
+  type OwnerBitsGivenBack,
+  type OwnerBitsInsideAnEntry,
+  giveBackOwnerBitsInside,
+  giveBackOwnerBitsOf,
+  modeShownAs,
+} from './giving-back-the-owner-bits-of-a-refused-folder.ts';
+export { shellWordOf, } from './shell-word-of-a-path.ts';
+export {
   AGENT_SCRATCH_FOLDER_PARTS,
   KEPT_FOLDER_NAME,
   SCRATCH_FOLDER_NAME_END,

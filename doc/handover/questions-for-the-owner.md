@@ -1239,67 +1239,41 @@ which was true when it was written and is not true of `0.6.1-alpha.56`.
 
 ### What a landing writes for a path it has not read (issue 6566)
 
-A landing records a path's stat data only when the file provably holds the bytes the commit stores,
-and the proof reads and hashes the file.
-For a change list of 4,097 paths that was 33.5 s and 34.9 s through the service,
-against native Git's 0.595 s and 0.607 s for the same change,
-measured once on 2026-11-27 on a loaded host
-(`doc/troubleshooting/git-policy-cli-landing-index-reset-reads-every-changed-path.md`).
-A proposal round wrote the options (`5bf07aef72`,
-`doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`),
-with Git's own behaviour cited from its source at `v2.56.1`.
-It found the form the issue named changes nothing:
-the entries it would spare are the ones the reset already leaves alone,
-and a staged change list already costs no read.
-The shapes that do read are `git commit -a`,
-an amend,
-a merge,
-a rebase,
-an import,
-and every commit past `MAX_CHANGES` that real Git builds.
+Superseded by the page,
+which now carries the question and its ranking:
+`doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`,
+section "The questions only the owner can answer".
+The figures and the ranking this entry carried are withdrawn:
 
-- A:
-  today's proof,
-  one read and one hash for every path the reset writes.
-- B:
-  keep the live index's stat data where the blob already matches,
-  the form the issue named.
-- C:
-  carry the stat data of the index the commit was staged through.
-  A landing costs one `lstat` a path and the next command finds the entries clean;
-  it needs a field on the wire and in the journal.
-- D:
-  write the zero value,
-  as `git reset --no-refresh` does,
-  and let the person's next command pay the hash.
-- E:
-  write the zero value,
-  then refresh through Git after the lock is released,
-  which adds a second writer of the live index.
-- F:
-  a flag that picks between the proof and the zero value for one commit.
+- the 33.5 s and 34.9 s for a change list of 4,097 paths,
+  measured once on 2026-11-27 on a loaded host,
+  are not a cost of this read:
+  the release build of 2026-11-30 measured the same shape at 2.8 to 7.6 s of landing,
+  and the proof in it reads one written path in about 17 microseconds,
+  with a cap of 32 MiB of reading for a whole landing.
+  The record's figure is compatible with the per-name tree walk this page files as issue 6744,
+  which is a defect apart from this question.
+- the shapes that read are `git commit -a`,
+  an amend,
+  a merge,
+  a rebase and an import,
+  and not "every commit past `MAX_CHANGES` that real Git builds":
+  the staged shape of 4,200 paths that past-`MAX_CHANGES` commit builds writes no entry and reads no file,
+  measured 2026-11-30.
+- the ranking is the page's `C > A > D > E > F > B`,
+  not this entry's `C > D > E > A > F > B`.
+  Carrying and the proof reach the same clean entries for the wrapper's own next commit,
+  and carrying does it with one `lstat` a path instead of a read,
+  and describes the paths past the proof's 32 MiB cap,
+  while a recorded entry spares a plain `git status` nothing after a `git commit -a`
+  (measured 2026-11-30 on seven shapes).
 
-Ranking,
-the round's:
-C > D > E > A > F > B.
-C beats D because both hold a landing to one `lstat` a path and only C leaves entries the next command finds clean.
-D beats E because E buys the same speed with a writer that races what the person stages next.
-E beats A because E hashes outside the index lock,
-so another client's commit is not held behind a vendor drop.
-A beats F because F is A plus a switch only a person who knows it gains from.
-F beats B because B changes nothing for anyone.
-
-The proposal's own questions,
-which the choice rests on:
-which measurement is the cost to beat (the record's 30 s,
-or the round's 3.06 s and 7.00 s);
-whether the landing may take stat data from the staging index (without that,
-C cannot be built);
-whether the zero value is acceptable for a path the landing cannot prove;
-whether any of it is a flag;
-which entries' stat data the differential controls must pin;
-and whether `SPEC.md` gains the fifth condition the source has and it lacks
-(the file's change time carries nanoseconds).
+The second question this entry listed,
+what a landing writes where the staging index cannot be used,
+is no longer asked:
+the page adopts today's proof for those paths with the owner's veto open.
+The question that remains is the page's first one,
+and the owner decides it there.
 
 ### Two bounds no round may size (issue 6556)
 
@@ -2361,43 +2335,6 @@ the second because one check serves both reads and the other read needs it;
 the third because a control that passes under the edit it guards protects nothing.
 Not measured:
 how often a real run's read meets a removal.
-
-### The driver: who makes a run's scratch folder, and who clears one a launcher never reached
-
-Issue 6618 is merged (`a40a99467c`):
-the launcher clears a finished run's scratch folder beside `keep/`.
-Two points of the record's sentence it left,
-each a choice:
-
-- The launcher does not make the folder;
-  the brief tells the round to.
-  A,
-  leave it:
-  nothing more to build,
-  and a round that never makes one costs nothing.
-  B,
-  the launcher makes it and names it to the round in its prompt:
-  the record's sentence becomes true as written,
-  and a round cannot choose another place.
-  Ranking:
-  B > A,
-  because a folder the launcher made is one it can always find and clear,
-  where a round that writes somewhere else leaves a folder nothing clears.
-- A launcher killed before its unit ends,
-  and a run started by hand,
-  clear nothing;
-  those folders stay until `~/temp` expires them.
-  A,
-  `remove-finished-worktrees` also clears such folders,
-  by the same conditions:
-  nothing is left,
-  at the price of a second owner of the same folder.
-  B,
-  leave them to the daily expiry.
-  Ranking:
-  A > B,
-  because the conditions are already one function both can call,
-  and a killed launcher is an ordinary event on this machine.
 
 ### The linter: a byte order mark is named, not taken off (pick, veto open)
 
