@@ -19,16 +19,35 @@
  @module
  */
 
-import { spawnSync, } from 'node:child_process';
-import { mkdirSync, } from 'node:fs';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import { mkdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import {
   argv,
-  exitCode,
   stderr,
-  exit,
 } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
+
+/**
+ Milliseconds in one second, which the notice's figure is counted in.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ Which of the words the fixture hands over names the scenario, after the program's own name and the one Node puts first.
+ */
+const THE_SCENARIO_ARGUMENT = 2;
+
+/**
+ Which of them names the folder the add would fill.
+ */
+const THE_FOLDER_ARGUMENT = 3;
+
+/**
+ The status this stand-in ends with when a fixture names a scenario it does not play.
+ */
+const EXIT_CODE_OF_A_STAND_IN_THAT_KNOWS_NO_SCENARIO = 2;
 
 /**
  Milliseconds the stand-in waits between two of its lines, and between two of its file writes.
@@ -73,10 +92,15 @@ const COPYING_STEP = 'it is copying the ignored files into the new worktree';
 const SILENT_MILLISECONDS = 15_000;
 
 /**
- The 64-kilobyte blocks one write of the `copying` scenario puts on the disk, which is one file of a checkout's ignored state: two
+ The bytes one block of the `copying` scenario's write holds, which is the block size `dd` writes a file in.
+ */
+const BYTES_PER_BLOCK = 65_536;
+
+/**
+ How many blocks one write of the `copying` scenario puts on the disk, which is one file of a checkout's ignored state: two
  megabytes is a file big enough that the kernel writes it out instead of holding it in a cache.
  */
-const COPIED_KILOBYTES_PER_WRITE = 32;
+const COPIED_BLOCKS_PER_WRITE = 32;
 
 /**
  How many writes the `copying` scenario makes, which outlasts several windows of a control.
@@ -134,15 +158,13 @@ function noticeLine({
   readonly waited: number;
   readonly step: string;
 },): string {
-  return `${NOTICE_HEAD}${String(Math.floor(waited / 1_000,),)} seconds; ${step}${NOTICE_TAIL}`;
+  return `${NOTICE_HEAD}${String(Math.floor(waited / MILLISECONDS_PER_SECOND,),)} seconds; ${step}${NOTICE_TAIL}`;
 }
 
 /**
  Prints one line of the standard error, which is where the wrapper prints its own.
 
  @param line - the line to print
-
- @returns nothing, because the line is the whole effect
 
  @example
  ```ts
@@ -154,9 +176,41 @@ function say({ line, }: { readonly line: string },): void {
 }
 
 /**
- Runs the scenario the fixture named, in the folder the fixture named.
+ Writes one file of a copy and syncs it, so its bytes reach the disk rather than a cache alone.
 
- @returns nothing, because a stand-in ends when its scenario ends or when the launcher ends it
+ It is a program's own call and not this one's: node refuses `sync` in a child whose permission model is on, and `dd` writes and
+ syncs a file the way a copy of a worktree's ignored state does.
+
+ @param path - the file that stands for one file of a checkout's ignored state
+
+ @example
+ ```ts
+ await writeOnTheDisk({ path: join(folder, 'stand-in-copied-file') });
+ ```
+ */
+async function writeOnTheDisk({ path, }: { readonly path: string },): Promise<void> {
+  /**
+   The `dd` that writes the file, and its arguments.
+   */
+  const writing = spawn(
+    'dd',
+    [
+      'if=/dev/zero',
+      `of=${path}`,
+      `bs=${String(BYTES_PER_BLOCK,)}`,
+      `count=${String(COPIED_BLOCKS_PER_WRITE,)}`,
+      'conv=fsync',
+      'status=none',
+    ],
+  );
+  await once(
+    writing,
+    'close',
+  );
+}
+
+/**
+ Runs the scenario the fixture named, in the folder the fixture named.
 
  @example
  ```ts
@@ -167,15 +221,15 @@ async function play(): Promise<void> {
   /**
    The scenario the fixture named.
    */
-  const named = argv[2] ?? '';
+  const named = argv[THE_SCENARIO_ARGUMENT] ?? '';
   /**
    The worktree the add would make, which the copying scenario writes its bytes into.
    */
-  const folder = argv[3] ?? '';
+  const folder = argv[THE_FOLDER_ARGUMENT] ?? '';
   if (!isAScenario(named,)) {
     say({ line: `stand-in: ${named} is no scenario this stand-in plays`, });
     // A name no scenario answers is this stand-in's own fault, and a status is how a caller reads it.
-    exit(2,);
+    process.exitCode = EXIT_CODE_OF_A_STAND_IN_THAT_KNOWS_NO_SCENARIO;
     return;
   }
   /**
@@ -204,7 +258,7 @@ async function play(): Promise<void> {
   }
   if (named === 'copying') {
     // An add makes the worktree it fills, so this stands the folder up as the one an add would leave behind.
-    mkdirSync(
+    await mkdir(
       folder,
       { recursive: true, },
     );
@@ -221,14 +275,7 @@ async function play(): Promise<void> {
       // The bytes reach the disk and not a cache alone, because the launcher's bound counts the bytes a process moves there and a
       // notice written to a pipe is no such byte. `dd` writes them and syncs them, which is a program's own call and not this
       // script's: node refuses `fsync` in a child whose permission model is on.
-      spawnSync('dd', [
-        'if=/dev/zero',
-        `of=${copying}`,
-        'bs=65536',
-        `count=${String(COPIED_KILOBYTES_PER_WRITE,)}`,
-        'conv=fsync',
-        'status=none',
-      ],);
+      await writeOnTheDisk({ path: copying, },);
       await wait(STEP_MILLISECONDS,);
       /* oxlint-enable eslint/no-await-in-loop */
       say({ line: noticeLine({

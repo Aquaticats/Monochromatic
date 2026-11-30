@@ -66,7 +66,7 @@ const STAND_IN_SILENT_LIFETIME_MILLISECONDS = 10_000;
 /**
  The program the stand-in `git` hands a scenario to, which is this package's own stand-in.
  */
-const STAND_IN_PROGRAM = fileURLToPath(new URL('./stand-in-git-add-plays-fixture.ts', import.meta.url,),);
+const STAND_IN_PROGRAM = fileURLToPath(new URL('stand-in-git-add-plays-fixture.ts', import.meta.url,),);
 
 /**
  The name of the shell a control does not need, kept out of the environment the stand-in runs in.

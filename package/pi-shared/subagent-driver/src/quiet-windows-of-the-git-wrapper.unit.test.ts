@@ -249,7 +249,7 @@ await describe({
             expect([...(namesOf({
               source,
               name: 'PLUMBING_SUBCOMMANDS',
-            },) ?? []),].sort(),).toEqual([...QUICK_STEP_SUBCOMMANDS,].sort(),);
+            },) ?? []),].toSorted(),).toEqual([...QUICK_STEP_SUBCOMMANDS,].toSorted(),);
           },
         },),
         it({

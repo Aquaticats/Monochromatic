@@ -56,7 +56,7 @@ const STAT_LINE = '12345 (a stand-in) S 1 12345 12345 0 -1 4194560 0 0 0 0 0 0 0
 
  @example
  ```ts
- await writeAProcess({ folder, pid: 12345, readBytes: 0, writeBytes: 1024 });
+ await writeAProcess({ folder, pid: 12_345, readBytes: 0, writeBytes: 1_024 });
  ```
  */
 async function writeAProcess({
@@ -143,14 +143,18 @@ await describe({
             await using folder = await makeFolder();
             await writeAProcess({
               folder: folder.path,
-              pid: 12345,
+              pid: 12_345,
               readBytes: 4_096,
               writeBytes: 8_192,
             },);
             expect(await lookAtTheTreeOfAnAdd({
-              rootPid: 12345,
+              rootPid: 12_345,
               processFolder: folder.path,
-            },),).toEqual([{ pid: 12345, started: 4_711, bytes: 12_288, },],);
+            },),).toEqual([{
+              pid: 12_345,
+              started: 4_711,
+              bytes: 12_288,
+            },],);
           },
         },),
         it({
@@ -159,14 +163,14 @@ await describe({
             await using folder = await makeFolder();
             await writeAProcess({
               folder: folder.path,
-              pid: 12345,
+              pid: 12_345,
               readBytes: 0,
               writeBytes: 0,
               children: '23456',
             },);
             await writeAProcess({
               folder: folder.path,
-              pid: 23456,
+              pid: 23_456,
               readBytes: 1_024,
               writeBytes: 2_048,
             },);
@@ -174,12 +178,12 @@ await describe({
              Every process of the tree, by its number.
              */
             const tree = await lookAtTheTreeOfAnAdd({
-              rootPid: 12345,
+              rootPid: 12_345,
               processFolder: folder.path,
             },);
             expect(tree.map(function itsNumber(process: ProcessOfAnAddsTree,) {
               return process.pid;
-            },),).toEqual([12345, 23456,],);
+            },),).toEqual([12_345, 23_456,],);
           },
         },),
         it({
@@ -205,7 +209,11 @@ await describe({
              */
             const look = movedSinceTheLookBefore({
               tree: aTreeNoLookHasSeen(),
-              processes: [{ pid: 12345, started: 7, bytes: 0, },],
+              processes: [{
+                pid: 12_345,
+                started: 7,
+                bytes: 0,
+              },],
             },);
             expect(look.moved,).toBe(true,);
           },
@@ -218,14 +226,22 @@ await describe({
              */
             const first = movedSinceTheLookBefore({
               tree: aTreeNoLookHasSeen(),
-              processes: [{ pid: 12345, started: 7, bytes: 4_096, },],
+              processes: [{
+                pid: 12_345,
+                started: 7,
+                bytes: 4_096,
+              },],
             },);
             /**
              What the next look says of a tree that moved nothing.
              */
             const next = movedSinceTheLookBefore({
               tree: first.tree,
-              processes: [{ pid: 12345, started: 7, bytes: 4_096, },],
+              processes: [{
+                pid: 12_345,
+                started: 7,
+                bytes: 4_096,
+              },],
             },);
             expect(next.moved,).toBe(false,);
           },
@@ -238,16 +254,28 @@ await describe({
              */
             const first = movedSinceTheLookBefore({
               tree: aTreeNoLookHasSeen(),
-              processes: [{ pid: 12345, started: 7, bytes: 4_096, },],
+              processes: [{
+                pid: 12_345,
+                started: 7,
+                bytes: 4_096,
+              },],
             },);
             expect(movedSinceTheLookBefore({
               tree: first.tree,
-              processes: [{ pid: 12345, started: 7, bytes: 8_192, },],
+              processes: [{
+                pid: 12_345,
+                started: 7,
+                bytes: 8_192,
+              },],
             },).moved,).toBe(true,);
             // A process the kernel started again at that number is another process, and its bytes are work.
             expect(movedSinceTheLookBefore({
               tree: first.tree,
-              processes: [{ pid: 12345, started: 8, bytes: 0, },],
+              processes: [{
+                pid: 12_345,
+                started: 8,
+                bytes: 0,
+              },],
             },).moved,).toBe(true,);
           },
         },),
@@ -260,13 +288,25 @@ await describe({
             const first = movedSinceTheLookBefore({
               tree: aTreeNoLookHasSeen(),
               processes: [
-                { pid: 12345, started: 7, bytes: 4_096, },
-                { pid: 23456, started: 7, bytes: 4_096, },
+                {
+                  pid: 12_345,
+                  started: 7,
+                  bytes: 4_096,
+                },
+                {
+                  pid: 23_456,
+                  started: 7,
+                  bytes: 4_096,
+                },
               ],
             },);
             expect(movedSinceTheLookBefore({
               tree: first.tree,
-              processes: [{ pid: 12345, started: 7, bytes: 4_096, },],
+              processes: [{
+                pid: 12_345,
+                started: 7,
+                bytes: 4_096,
+              },],
             },).moved,).toBe(false,);
           },
         },),

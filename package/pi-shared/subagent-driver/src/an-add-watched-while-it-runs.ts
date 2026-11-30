@@ -257,10 +257,16 @@ async function endedWhenClosed({
   readonly closed: Promise<unknown[]>;
   readonly exited: Promise<unknown[]>;
 },): Promise<'ended'> {
-  await Promise.race([exited, closed,],);
+  await Promise.race([
+    exited,
+    closed,
+  ],);
   // The streams of a command whose own children hold them may never close, so the last bytes of a pipe are given this grace and no
   // more: an add that was ended for its silence is answered at once rather than when its Git children finally go.
-  await Promise.race([closed, wait(STREAM_DRAIN_MILLISECONDS,),],);
+  await Promise.race([
+    closed,
+    wait(STREAM_DRAIN_MILLISECONDS,),
+  ],);
   return 'ended';
 }
 

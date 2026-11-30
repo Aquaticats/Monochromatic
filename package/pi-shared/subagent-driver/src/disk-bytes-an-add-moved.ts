@@ -2,8 +2,8 @@
  The bytes an add moved on the disk, read from its process tree the way the wrapper reads a process it watches.
 
  The owner's answer of 2026-11-29 makes the wrapper's own rule the add's, and the wrapper counts a child's work in `/proc`, because
- a child whose output goes to a pipe prints nothing while it moves
- (`package/git-policy/cli/src/native/push/push_progress_meter.rs`). One step of an add needs that reading and no line can give it:
+ a child whose output goes to a pipe prints nothing while it moves (`package/git-policy/cli/src/native/push/child_watch.rs`,
+ "The signs of work are those the push reads"). One step of an add needs that reading and no line can give it:
  the copy of the checkout's ignored files runs inside the wrapper and prints only its standing notice, and on 2026-11-27 an add
  spent 801 to 891 seconds inside that copy while it moved bytes
  (`~/temp/agent/pi-runs/issue-6534-trash-removal-control-holds-threaded-start-failure.log`, quoted in the package's README). A bound
@@ -18,8 +18,9 @@
 
  Processor time is left out for the same reason: the wrapper found that a helper charged one tick every three seconds while it
  polled a silent server "never reaches its connected window", so a process's own ticks are its report of waiting and not work. A
- task able to run or waiting for the disk is left out because the second deciding sentence of the answer must stay true: a stuck add
- is noticed after the window, and a process wedged in the kernel is in neither bytes nor lines.
+ task able to run or waiting for the disk, the wrapper's third sign ("state `R` or `D` in `/proc/<pid>/task/<tid>/stat`" of
+ `push_progress.rs`), is left out because the second deciding sentence of the answer must stay true: a stuck add is noticed after the
+ window, and a process wedged in the kernel is in neither bytes nor lines.
 
  No environment is read (`/proc/<pid>/environ` is never opened), and every read is one a process's own folder keeps.
 
