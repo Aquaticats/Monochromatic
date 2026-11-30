@@ -101,6 +101,25 @@ export { QUOTA_READ_INTERVAL_MS, } from './member-capacity.ts';
 export { estimateRequestTokens, } from './request-size.ts';
 
 /**
+ The failure a pool raises when no member can hold a request, and its wording, exported so a control
+ can hold both against Pi's own overflow detector instead of a copy of its list.
+
+ @internal
+ */
+export {
+  RequestTooLargeError,
+  requestTooLargeMessage,
+} from './request-too-large.ts';
+
+/**
+ Whether one refusal is the member saying the request outgrew its window, exported so the suites drive
+ the shipped reading rather than a copy of it.
+
+ @internal
+ */
+export { isSizeRefusal, } from './rate-limit-evidence.ts';
+
+/**
  Reads one member's limits from the session registry.
 
  @param registry - the session's live model registry

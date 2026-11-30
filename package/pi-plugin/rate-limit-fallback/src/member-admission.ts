@@ -8,7 +8,10 @@ import {
   type MemberCapacity,
   observedCeiling,
 } from './member-capacity.ts';
-import { UNREACHABLE_MEMBER_HOLD_MS, } from './rate-limit-evidence.ts';
+import {
+  exceedsLearnedBound,
+  UNREACHABLE_MEMBER_HOLD_MS,
+} from './rate-limit-evidence.ts';
 
 //region One admission decision
 
@@ -34,6 +37,14 @@ export type Admission = {
    one a reading found no capacity for: the request names it and its state when nothing answers.
    */
   readonly stop: string;
+  /**
+   Whether that sentence is about the request's size rather than the member's own state.
+
+   A pool whose every skip is about size has a request no member can hold, which Pi answers by
+   compacting; a skip for a provider's hold or a local ceiling is not that, so the difference decides
+   which failure the pool raises.
+   */
+  readonly tooLarge: boolean;
 };
 
 /**
@@ -45,6 +56,10 @@ export type Admission = {
  (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
  "Skip a member too small for the request, and advertise the head's window"). It is decided per
  request and nothing about it is kept, so the same member is asked again for the next request.
+
+ A size the member itself refused is the second size check: that size and larger are not asked of it
+ again this session, because the member has already said what it holds. A request below that size is
+ asked as before, and a member whose refusal came with no learned size is not covered at all.
 
  The provider's own statements come next: a hold it named, then the ceiling its refusal or quota
  reading reported. Only then does the pool's own unreachability hold apply, because that one is a
@@ -104,6 +119,21 @@ export function admissionOf({
     return {
       deferMember: false,
       stop: `${label} was not asked: its window is ${String(memberWindow)} tokens and this request is estimated at ${String(requestTokens)} tokens`,
+      tooLarge: true,
+    };
+  }
+  if (exceedsLearnedBound({
+    bound: capacity.size,
+    requestTokens,
+  },)) {
+    // The member itself refused a request of this size or a smaller one, so its published window is
+    // more than it holds. Nothing is stored for this request: the bound is the member's own evidence
+    // and outlives it.
+    rl.debug(`${id}: ${label} refused a request of ${String(capacity.size?.refusedAtTokens,)} tokens earlier this session and this request is estimated at ${String(requestTokens)} tokens; trying the next member`,);
+    return {
+      deferMember: false,
+      stop: `${label} was not asked: it refused a request of ${String(capacity.size?.refusedAtTokens,)} tokens earlier this session and this request is estimated at ${String(requestTokens)} tokens`,
+      tooLarge: true,
     };
   }
   if (capacity.retryAt > now) {
@@ -111,6 +141,7 @@ export function admissionOf({
     return {
       deferMember: false,
       stop: `${label} is held until ${new Date(capacity.retryAt,).toISOString()}`,
+      tooLarge: false,
     };
   }
   if ((!askHeld) && (capacity.unreachableUntil > now)) {
@@ -121,6 +152,7 @@ export function admissionOf({
     return {
       deferMember: true,
       stop: '',
+      tooLarge: false,
     };
   }
   /**
@@ -147,6 +179,7 @@ export function admissionOf({
     return {
       deferMember: false,
       stop: '',
+      tooLarge: false,
     };
   if (ceiling === 0) {
     // A reading that reports no capacity excludes the member for the rest of the session, because
@@ -161,6 +194,7 @@ export function admissionOf({
     stop: ceiling === 0
       ? `${label} has a published concurrency ceiling of zero`
       : `${label} is at its local concurrency ceiling (${capacity.active} of ${ceiling} in use)`,
+    tooLarge: false,
   };
 }
 

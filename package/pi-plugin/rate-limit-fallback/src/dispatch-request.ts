@@ -19,6 +19,7 @@ import {
 import {
   capacityOf,
   noteRateLimit,
+  noteSizeRefusal,
   noteUnreachable,
   occupySeat,
   readAtRefusal,
@@ -36,7 +37,12 @@ import {
   type RoutingSession,
 } from './routing-session.ts';
 import {
+  RequestTooLargeError,
+  requestTooLargeMessage,
+} from './request-too-large.ts';
+import {
   hasOpenAiPolicyOpening,
+  isSizeRefusal,
   refusalReset,
   headerReset,
   isPolicyStop,
@@ -123,7 +129,10 @@ export async function* dispatchRequest({
   /**
    Observations to report if the pool cannot answer, one kind per way a request can fail to settle.
    */
-  const unavailable: PoolObservations = { admissionStops: [], };
+  const unavailable: PoolObservations = {
+    admissionStops: [],
+    everyStopTooLarge: true,
+  };
   /**
    Members this request passes over because their last request could not be delivered, kept so the
    pool can ask them anyway when no other member was tried. A member whose own window cannot hold
@@ -204,6 +213,8 @@ export async function* dispatchRequest({
     if (admission.stop !== '') {
       unavailable.admissionStops
         .push(admission.stop,);
+      if (!admission.tooLarge)
+        unavailable.everyStopTooLarge = false;
       return false;
     }
     rl.debug(`${id}: dispatching to ${label}`,);
@@ -430,6 +441,28 @@ export async function* dispatchRequest({
           unavailable.lastRefusal = event;
           return false;
         }
+        // A refusal for the size of the request is the member saying what it holds, not a failure of
+        // the request: another member may still hold it, exactly as after a 429. The size it refused is
+        // recorded against this member, so the next request of that size or larger is not asked of it.
+        if (isSizeRefusal({ message: event.error, },) && (!committed)
+          && (event.error
+            .content
+            .length
+            === 0))
+          {
+          signal?.throwIfAborted();
+          noteSizeRefusal({
+            capacity,
+            requestTokens,
+          },);
+          rl.debug(`${id}: ${label} refused this request of ${String(requestTokens)} estimated tokens for its size before output; trying the next member`,);
+          unavailable.lastRefusal = event;
+          unavailable.sizeRefusal = {
+            label,
+            window: physical.contextWindow,
+          };
+          return false;
+        }
         // A terminal failure Pi may not re-ask elsewhere: the request ends at this member.
         lease.release();
         yield event;
@@ -456,13 +489,26 @@ export async function* dispatchRequest({
         return;
     }
   }
-  /**
-   The failure the pool owes: a stop it set aside, which ends the run so Pi's own retry cannot
-   restart at the member that refused, then the last refusal as it arrived.
-   */
-  const owed = unavailable.policyStop ?? unavailable.lastRefusal;
-  if (owed !== undefined) {
-    yield owed;
+  // A stop the pool set aside ends the run here, so Pi's own retry cannot restart at the member that
+  // produced it.
+  if (unavailable.policyStop !== undefined) {
+    yield unavailable.policyStop;
+    return;
+  }
+  // Nothing answered and the request's size is why: a member refused it for its size, or no member's
+  // window could hold it. Pi answers that by compacting the transcript and asking the turn again, and
+  // it reads the event only from the message text, so the pool raises its own failure rather than
+  // passing up a member's wording Pi may not know.
+  if ((unavailable.sizeRefusal !== undefined)
+    || ((unavailable.admissionStops.length > 0) && unavailable.everyStopTooLarge))
+    throw new RequestTooLargeError(requestTooLargeMessage({
+      requestTokens,
+      poolId: id,
+      admissionStops: unavailable.admissionStops,
+      ...(unavailable.sizeRefusal === undefined ? {} : { sizeRefusal: unavailable.sizeRefusal, }),
+    },),);
+  if (unavailable.lastRefusal !== undefined) {
+    yield unavailable.lastRefusal;
     return;
   }
   if (unavailable.admissionStops
