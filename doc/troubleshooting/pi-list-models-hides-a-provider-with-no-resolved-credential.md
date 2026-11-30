@@ -2,8 +2,9 @@
 
 ## Symptom
 
-A Pi extension registers a provider from its factory, with a complete model
-catalog, and `pi --list-models` answers:
+A Pi extension registers a provider from its factory,
+with a complete model catalog,
+and `pi --list-models` answers:
 
 ```text
 No models available. Use /login to log into a provider via OAuth or API key. See:
@@ -11,19 +12,23 @@ No models available. Use /login to log into a provider via OAuth or API key. See
   <agent dir>/docs/models.md
 ```
 
-and exits 0. The same start's `--model <provider>/<id>` resolves, and the
-provider's models appear nowhere in the listing, so the model list reads as
-empty even though the provider served a catalog.
+and exits 0.
+The same start's `--model <provider>/<id>` resolves,
+and the provider's models appear nowhere in the listing,
+so the model list reads as empty although the provider served a catalog.
 
-Seen on 2026-11-30 in a disposable home with
-`@earendil-works/pi-coding-agent` 1.7.0, an extension registering provider
-`stand-in` from an asynchronous factory, `--no-extensions --extension
-<path>/index.mjs --list-models`, and no credential for that provider.
+Seen on 2026-11-30,
+in a disposable home,
+with `@earendil-works/pi-coding-agent` 1.7.0,
+an extension registering provider `stand-in` from a synchronous factory,
+`--no-extensions --extension <path>/extension.ts --list-models`,
+and no credential for that provider.
 
 ## Root cause
 
-`--list-models` lists the runtime's **available** models, not its registered
-ones, and availability means the provider's authentication resolved.
+`--list-models` lists the runtime's **available** models,
+not its registered ones,
+and availability means the provider's authentication resolved.
 
 `dist/cli/list-models.js:24`:
 
@@ -35,8 +40,8 @@ if (models.length === 0) {
 }
 ```
 
-`dist/core/model-runtime.js:313-331` answers that call from the availability
-snapshot it refreshes:
+`dist/core/model-runtime.js:313-331` answers that call,
+from the availability snapshot it refreshes:
 
 ```js
 async getAvailable(providerId, options) {
@@ -46,35 +51,35 @@ async getAvailable(providerId, options) {
 }
 ```
 
-A provider with no resolvable credential contributes no available models, so
-the snapshot is empty and the message above is the whole output.
+A provider with no resolvable credential contributes no available model,
+so the snapshot is empty and the message above is the whole output.
 
-What does *not* depend on availability is model **resolution**:
-`dist/core/model-resolver.js:314` builds from every registered model.
+Model **resolution** does not depend on availability:
+`dist/core/model-resolver.js:314` builds its pool from every registered model.
 
 ```js
 const models = [...modelRuntime.getModels()];
 ```
 
-That is why `--model stand-in/<id>` still resolves while `--list-models` shows
-nothing.
+That is why `--model stand-in/<id>` still resolves while `--list-models` shows nothing.
 
-Pi's own documentation states the part that matters for an extension:
-`docs/custom-provider.md:21` says Pi waits for asynchronous factories before
-startup continues, "so providers registered there are available to startup model
-selection and `pi --list-models`";
-`docs/cli.md:75-76` says `--list-models` "Lists available models".
-Neither passage says that a provider without a resolved credential is left out of
-that listing, which is what this doc records.
+Pi's documentation states the part that matters for an extension:
+`docs/custom-provider.md:21` says Pi waits for asynchronous factories,
+before startup continues,
+"so providers registered there are available to startup model selection,
+and `pi --list-models`",
+and `docs/cli.md:75-76` says `--list-models` "Lists available models".
+Neither passage says that a provider without a resolved credential is left out of that listing,
+which is what this doc records.
 
 ## Verification
 
-Version under test: `@earendil-works/pi-coding-agent` 1.7.0, resolved at
-`package/agent-harness-shared/advisor/node_modules/@earendil-works/pi-coding-agent`
-of this repository's checkout.
+Version under test:
+`@earendil-works/pi-coding-agent` 1.7.0,
+resolved from this checkout's own `package/agent-harness-shared/advisor/node_modules`.
 
-A minimal harness: an extension whose factory registers one model and nothing
-else.
+A minimal harness:
+an extension whose factory registers one model and nothing else.
 
 ```ts
 // Fixture extension, written under the run's scratch folder: <fixture>/extension.ts
@@ -92,8 +97,9 @@ export default function register(pi: ExtensionAPI,): void {
 }
 ```
 
-Run it in a disposable home, once with the provider's credential name set to a
-made-up value and once without it:
+Run it in a disposable home,
+once with the provider's credential name set to a made-up value,
+and once without it:
 
 ```sh
 # with a value under the name $STAND_IN_KEY reads
@@ -105,55 +111,66 @@ pi --no-extensions --extension <fixture>/extension.ts --list-models
 # No models available. Use /login to log into a provider via OAuth or API key. ...
 ```
 
-The name the provider's `apiKey` interpolation reads decides it:
-`$STAND_IN_KEY` for a static provider, and for a native `auth` object whatever
-that object's `resolve` returns.
+Measured 2026-11-30T14:52Z:
+the first run printed `stand-in  fifth-model  4.1K  1.0K  no  no`,
+and the second printed the `No models available` lines above,
+so the credential name alone decides it.
 
 ## Verified workarounds
 
-Set the provider's credential name to any non-empty value for the run whose model
-list is being read:
+Set the provider's credential name to any non-empty value,
+for the run whose model list is being read:
 
 ```sh
 STAND_IN_KEY=stand-in-not-a-secret pi --no-extensions --extension <fixture>/extension.ts --list-models
 ```
 
-Tradeoffs: the value is a fixture, not a credential, and it must not be a real
-token, because it becomes the credential every request of that run would send.
-A verification task that reads the model list therefore needs a made-up value
+Tradeoffs:
+the value is a fixture,
+not a credential,
+and it must not be a real token,
+because it becomes the credential every request of that run would send.
+A verification task that reads the model list therefore needs a made-up value,
 and must say so where it sets it.
 
 ## What does not work
 
-- `--no-extensions` alone: the listing still filters by availability.
-- Registering the provider from `session_start` instead of the factory: the
-  provider then misses startup model resolution as well, which is a worse
-  failure than an empty list.
-- Treating the empty list as a failure: both runs exit 0, so a task that only
-  checks the exit status reads an unlisted catalog as success.
+- `--no-extensions` alone:
+  the listing still filters by availability.
+- Registering the provider from `session_start` instead of the factory:
+  the provider then misses startup model resolution as well,
+  which is a worse failure than an empty list.
+- Treating the empty list as a failure:
+  both runs exit 0,
+  so a task that checks only the exit status reads an unlisted catalog as success.
 
 ## Upstream filing decision
 
 Nothing to add.
 
-- Constraint 1 (upstream's behavior): the filter is in upstream's code and its
-  docs call the listing "available models", so the behavior is deliberate rather
-  than a defect of wording; what is missing is a sentence about the credential,
+- Constraint 1 (is it upstream's behaviour):
+  the filter is in upstream's code,
+  and its documentation names the listing "available models",
+  so the behaviour is deliberate;
+  what is missing is a sentence about the credential,
   not a fix.
-- Constraint 2 (upstream can fix it): a documentation sentence could be added,
+- Constraint 2 (can upstream fix it):
+  a documentation sentence could be added,
   and no architectural limit blocks it.
-- Constraints 3 to 5 were not researched: no duplicate search and no
-  contribution-policy read was made for this note, so nothing here is a filing
-  recommendation.
-- Constraint 6 (a prototyped fix): no patch exists, and a documentation-only
-  change needs none.
+- Constraints 3 to 5 were not researched:
+  no duplicate search and no contribution-policy read was made for this note,
+  so nothing here is a filing recommendation.
+- Constraint 6 (a prototyped fix):
+  no patch exists,
+  and a documentation-only change needs none.
 
-The upstream tracker was not searched, and no draft exists, so nothing is ready
-to post.
+The upstream tracker was not searched,
+and no draft exists,
+so nothing is ready to post.
 
 ## Where this is used
 
-- `package/pi-plugin/neuralwatt`'s offline gate reads the recording's models
-  with `--list-models`, so its disposable home sets `NEURALWATT_API_KEY` to a
-  made-up value; without one the gate would read `No models available` and prove
-  nothing.
+`package/pi-plugin/neuralwatt`'s offline gate reads the recording's models,
+with `--list-models`,
+so its disposable home sets `NEURALWATT_API_KEY` to a made-up value.
+Without one the gate would read `No models available` and prove nothing.
