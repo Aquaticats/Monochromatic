@@ -1697,3 +1697,114 @@ and fails its screenshot step.
 A probe at about 21:03 showed that `lumine-capture --full --nonotify --to o` writes the whole workspace as one PNG on standard output,
 with no file saved and the clipboard untouched:
 one route for that step when the package resumes.
+
+## Context limits are never typed as a number: the owner's words of 2026-11-29 at about 22:12 and 22:17
+
+Recorded 2026-11-29T22:22:56-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The session had told the owner that two rounds ended on a model error.
+The owner:
+"What model error?
+Shouldn't the virtual model deal with it automatically?"
+
+What the session found is in
+`doc/troubleshooting/pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`:
+the error was `400 "Context limit exceeded"` from one member of the virtual writer,
+and the plugin,
+Pi and the driver each let it end the run.
+Its first plan for the plugin's part was to leave room for the answer when the router admits a member.
+
+The owner,
+before any brief was written:
+"Nothing should manually set context limits to a number.
+I consider that a code smell."
+
+What the session takes from that,
+as the project's decision:
+
+- no fix types a window,
+  a margin or a reserve;
+  a member's bound is what its owner publishes at run time,
+  or what its own refusal shows;
+- a refusal for size is handed to the next member,
+  so the run never sees it while any member can hold the request.
+
+Where a window is typed today,
+outside tests and stand-ins,
+counted at about 22:20:
+
+- `package/agent-harness-shared/qwen-token-plan-individual-listing/src/model-facts.data.ts`:
+  thirteen rows of `contextWindow: 1_000_000`,
+  a curated table copied from Pi's own catalog;
+- `package/pi-plugin/rate-limit-fallback/src/model-pools.ts` line 129:
+  `contextWindow: 128_000`,
+  the window the virtual model carries before a session binds;
+- `package/agent-harness-shared/neuralwatt-listing/src/snapshot-chunk-2.ts` and `snapshot-chunk-3.ts`:
+  `max_context_length` values in a recorded copy of the provider's own listing;
+- this account's Pi configuration holds no model with a typed window
+  (three providers,
+  no model rows).
+
+Synthetic's 524,288 is in none of those,
+so it comes from outside this repository;
+a provider's published number is therefore not enough by itself,
+since that member refuses below it.
+
+### The rule text: `OLR`, for any limit someone else owns
+
+Recorded 2026-11-29T22:30:56-05:00.
+The session asked through the question tool whether the sentence becomes rule text,
+ranked:
+context limits only,
+any limit someone else owns,
+package documents only.
+The owner's answer:
+"Any limit someone else owns",
+with the note
+"build time is fine too.
+Example:
+Rust macros."
+
+The option's text:
+"How:
+the same place in AGENTS.md,
+with wider words:
+context windows,
+quotas and a tool's maximum alike.
+Stores:
+one rule.
+Gives up:
+it reaches further than your sentence,
+so the driver's pool table of how many runs each provider takes at once becomes a finding too,
+and that table holds numbers you gave or that a refusal measured."
+
+The rule as written,
+with the note's "build or run time" in it:
+
+```text
+OLR:
+ A limit someone else owns (a model's context window,
+ a provider's quota,
+ a tool's maximum) is read from its owner at build or run time
+ or learned from its refusal;
+ never typed as a number.
+```
+
+It stands in `AGENTS.md` after `LQM`,
+under "Package completeness".
+The session's question placed `MGN` under "Before editing code";
+`MGN` and `LQM` are under "Package completeness",
+and the rule went beside them,
+which is the place the option named.
+
+What follows from the wider words,
+as the question said it would:
+the driver's table of how many runs each provider takes at once
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`)
+is in the rule's reach,
+and so is every typed quota,
+rate and output cap.
+The planning round's list is widened to all of them.
