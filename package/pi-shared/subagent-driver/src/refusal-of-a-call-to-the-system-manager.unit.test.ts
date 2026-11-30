@@ -255,10 +255,34 @@ const CALLS_THAT_END_THE_MACHINE: readonly {
     program: 'systemd-run',
     words: ['--user', '--scope', '--', '/usr/bin/reboot',],
   },
+];
+
+/**
+ Every `systemd-run` whose command word is a manager client of this guard: the unit is handed the manager's `PATH`, so the call
+ inside it reaches the real tool, and a `--user` in front selects which manager starts the unit rather than which `PATH` the unit gets.
+
+ Found by the control for `systemd-run --user -- systemctl suspend`, which a guard reading only the four names that end the machine let
+ through.
+ */
+const CALL_COMMAND_WORDS_A_UNIT_GETS_A_PATH_FOR: readonly {
+  readonly what: string;
+  readonly program: AProgramTheGuardStandsInFor;
+  readonly words: readonly string[];
+}[] = [
   {
-    what: 'a systemd-run of suspend through an option and the -- separator',
+    what: 'a systemd-run of `systemctl suspend` through the -- separator',
     program: 'systemd-run',
-    words: ['--user', '--', 'suspend',],
+    words: ['--user', '--', 'systemctl', 'suspend',],
+  },
+  {
+    what: 'a systemd-run of an absolute path to `systemctl reboot`',
+    program: 'systemd-run',
+    words: ['--user', '--slice=agent-work.slice', '--', '/usr/bin/systemctl', 'reboot',],
+  },
+  {
+    what: 'a systemd-run service of a `systemctl` call that says --user for itself',
+    program: 'systemd-run',
+    words: ['--user', 'systemctl', '--user', 'status', 'a.service',],
   },
 ];
 
@@ -443,7 +467,7 @@ await describe({
               if (isRefused(answer,)) {
                 expect(answer.refused,).toContain('is refused',);
                 expect(answer.refused,).toContain('nothing was sent',);
-                expect(answer.refused,).toContain('no run may power this machine off, reboot it, halt it or put it to sleep',);
+                expect(answer.refused,).toContain('power this machine off, reboot it, halt it or put it to sleep',);
                 expect(answer.refused,).toContain('not from the service manager',);
               }
             },
@@ -459,6 +483,7 @@ await describe({
             expect(isRefused(answer,),).toBe(true,);
             if (isRefused(answer,)) {
               expect(answer.refused,).toContain('`reboot now`',);
+              expect(answer.refused,).toContain('no run may power this machine off, reboot it, halt it or put it to sleep',);
               expect(answer.refused,).toContain('the owner decides',);
               // The reason a run may not do it is this machine's own record, so the sentence carries it rather than a rule number.
               expect(answer.refused,).toContain('permanently unreadable',);
@@ -492,6 +517,29 @@ await describe({
         },),
 
         //endregion The calls that end the machine
+
+        //region A command word a unit gets the manager's PATH for
+
+        ...CALL_COMMAND_WORDS_A_UNIT_GETS_A_PATH_FOR.map(function oneUncoveredCommandWord(one,) {
+          return it({
+            name: `refuses ${one.what}`,
+            fn: async () => {
+              /**
+               What the guard answered this call with.
+               */
+              const answer = answerOf({ program: one.program, words: one.words, },);
+              expect(isRefused(answer,),).toBe(true,);
+              if (isRefused(answer,)) {
+                expect(answer.refused,).toContain('is refused',);
+                expect(answer.refused,).toContain('nothing was sent',);
+                expect(answer.refused,).toContain('rather than this run\'s',);
+                expect(answer.refused,).toContain('not which `PATH` the unit gets',);
+              }
+            },
+          },);
+        },),
+
+        //endregion A command word a unit gets the manager's PATH for
 
         //region The calls that run
 

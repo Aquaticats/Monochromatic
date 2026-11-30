@@ -257,9 +257,10 @@ export {
 } from './environment-of-a-run.ts';
 
 /**
- The system-manager guard a run is armed with: the links that stand in for `systemctl` and `systemd-run` first on its `PATH`, the
- table of options those tools read, the reading of one call, the decision about it, and what a stand-in does with the call it was
- given. The entry itself is `system-manager-guard-stand-in.ts`, which is not exported: it runs a program and replaces its process.
+ The system-manager guard a run is armed with: the links that stand in front of `systemctl`, `systemd-run` and the four names this
+ machine links to `systemctl`, the table of options those tools read, the reading of one call, the decision about it, and what a
+ stand-in does with the call it was given. The entry itself is `system-manager-guard-stand-in.ts`, which is not exported: it runs a
+ program and replaces its process.
  */
 export {
   type ArmingOfTheStandIns,
@@ -269,12 +270,17 @@ export {
 export {
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
+  isAProgramThatEndsTheMachine,
+  LINK_NAMES_OF_THE_GUARD,
+  PROGRAMS_THAT_END_THE_MACHINE,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
   REAL_TOOL_VARIABLE_OF,
   STAND_IN_ENTRY_NAME,
   STAND_IN_FOLDER_NAME,
   STAND_IN_PROGRAMS,
+  type AProgramTheGuardStandsInFor,
+  type MachineEndingProgram,
 } from './names-of-the-stand-ins.ts';
 export {
   type DecisionOfACallToTheSystemManager,
