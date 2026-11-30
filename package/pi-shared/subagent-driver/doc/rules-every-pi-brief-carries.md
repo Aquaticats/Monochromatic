@@ -180,6 +180,23 @@ Each rule is the project's own requirement.
   a bare `virsh` starts the session daemon inside the capped scope of whichever command called it,
   and every guest on the machine then lives and dies with that scope
   (`doc/troubleshooting/libvirt-session-daemon-runs-in-the-capped-scope-of-whichever-command-starts-it.md`).
+- A branch that rented a machine is scanned before every push,
+  because a pushed branch is public at once,
+  and what it may hold is the project's rule
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "A destroyed machine's label may stay in evidence"):
+  never the label of a machine that is alive,
+  and never an address,
+  a provider's identifier,
+  a project,
+  an account or a key.
+  Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`
+  before each push and mend what it names by file and line;
+  it prints a place and a class and never the value it matched,
+  so its own log may be committed.
+  Commit no listing of rented machines but your own round's
+  (`mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`),
+  which counts the machines of other rounds and names none of them.
 - AppArmor enforces on this machine.
   If a command fails with a permission error the run did not expect,
   write the command,
