@@ -17,12 +17,8 @@ import {
 } from './verify-pi-command-line-session.ts';
 import { overflowSession, } from './verify-overflow-session.ts';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
-import { paddingOf, } from './member-limits-fixture.ts';
-import {
-  ENFORCED_CHARS,
-  SIZE_ARM_ENFORCED_CHARS,
-} from './verify-stand-in-member-extension.ts';
 import { UNRECOGNIZED_REFUSAL, } from './size-refusal-fixture.ts';
+import { runSinglePromptArms, } from './verify-single-prompt-arms.ts';
 
 //region What the sessions select and who answers
 
@@ -110,64 +106,6 @@ function baseArguments(): string[] {
 
 //endregion What the sessions select and who answers
 
-//region Single-prompt arms
-
-/**
- One prompt against one member behaviour.
- */
-type SinglePromptArm = Readonly<{
-  name: string;
-  behaviour: string;
-  answers: string;
-  answersProvider: string
-  /**
-   Prompt this arm sends, or absent for the short prompt every other arm sends.
-   */
-  prompt?: string
-}>;
-
-/**
- Prompts whose member behaviour answers, refuses, or overflows.
- */
-const SINGLE_PROMPT_ARMS: readonly SinglePromptArm[] = [
-  {
-    name: 'answers a turn through the writer pool',
-    behaviour: 'answer',
-    answers: HEAD_MEMBER,
-    answersProvider: HEAD_TARGET.provider,
-  },
-  {
-    name: 'moves on from a member’s 429 and still answers',
-    behaviour: 'refuse-429',
-    answers: SECOND_MEMBER,
-    answersProvider: SECOND_PROVIDER,
-  },
-  {
-    name: 'moves on from a member’s 503 and still answers',
-    behaviour: 'refuse-503',
-    answers: SECOND_MEMBER,
-    answersProvider: SECOND_PROVIDER,
-  },
-  {
-    name: 'moves on from Cloudflare 523 and still answers',
-    behaviour: 'refuse-523',
-    answers: SECOND_MEMBER,
-    answersProvider: SECOND_PROVIDER,
-  },
-  {
-    // The recorded failure at the real Pi boundary: a member refuses a request for its size, below the
-    // window it publishes, and the turn still ends in an answer from the member that can hold it.
-    name: 'moves on from a member’s refusal for the size of the request and still answers',
-    behaviour: REFUSING_SIZE_AT_THE_HEAD,
-    answers: SECOND_MEMBER,
-    answersProvider: SECOND_PROVIDER,
-    prompt: paddingOf(SIZE_ARM_ENFORCED_CHARS * SIZE_PROMPT_SHARE_ABOVE_ENFORCED,),
-  },
-];
-
-//endregion Single-prompt arms
-
-
 /**
  Disposable home this run writes under the test scratch root.
  */
@@ -180,67 +118,10 @@ await installPackageList(join(
   'agent',
 ),);
 
-for (const arm of SINGLE_PROMPT_ARMS) {
-  // One Pi process per arm, so the next arm starts only after this one's settings and logs settle.
-  /**
-   That arm's session.
-   */
-  // oxlint-disable-next-line no-await-in-loop -- arms share one disposable home, one process at a time
-  const run = await runPiSession({
-    home,
-    behaviour: arm.behaviour,
-    args: [
-      ...baseArguments(),
-      '--no-session',
-      arm.prompt ?? 'Reply with the single word ready.',
-    ],
-  },);
-  assert.equal(
-    run.exitCode,
-    0,
-    `${arm.name}: Pi exited ${run.exitCode}: ${run.stderr}`,
-  );
-  assert.ok(
-    run.stderr
-      .includes(`${SELECTION_MARKER} ${PACKAGE_PROVIDER}/writer`,),
-    `${arm.name}: the selection must stay the writer virtual model`,
-  );
-  /**
-   Final assistant messages the arm produced.
-   */
-  const answered = assistantMessages(run.records,);
-  assert.equal(
-    answered.length,
-    1,
-    `${arm.name}: one assistant record, found ${answered.length}`,
-  );
-  assert.equal(
-    answered[0]
-      ?.stopReason,
-    'stop',
-  );
-  assert.equal(
-    answered[0]
-      ?.provider,
-    arm.answersProvider,
-  );
-  assert.equal(
-    answered[0]
-      ?.model,
-    arm.answers,
-    `${arm.name}: the recorded member answers`,
-  );
-  assert.deepEqual(
-    recordTypes(run.records,)
-      .filter(function retriedOrCompacted(type,) {
-        return type.startsWith('auto_retry',) || type.startsWith('compaction',);
-      },),
-    [],
-    `${arm.name}: the pool must consume the refusal, so Pi never retries or compacts`,
-  );
-  process.stdout
-    .write(`PASS hybrid session: ${arm.name}\n`,);
-}
+await runSinglePromptArms({
+  home,
+  baseArguments: baseArguments(),
+},);
 
 {
   /**

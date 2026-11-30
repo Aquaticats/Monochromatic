@@ -60,6 +60,14 @@ export type TooLargeFacts = Readonly<{
 const RECOVERY_SENTENCE = 'Pi compacts the transcript and asks this turn again.';
 
 /**
+ The phrase both message shapes carry, which is the one Pi's installed overflow detector reads.
+
+ A test removes exactly this phrase to show the control moves with it, so the wording lives in one
+ place rather than being restated in the test.
+ */
+export const OVERFLOW_WORDING = 'exceeds the context window';
+
+/**
  Word the failure so Pi's own overflow detector reads it, saying which evidence the pool holds.
 
  Two shapes, because the evidence differs: no member's window held the request at all, or a member
@@ -67,7 +75,14 @@ const RECOVERY_SENTENCE = 'Pi compacts the transcript and asks this turn again.'
  exceeds the window it holds it in, because the recorded refusals came below the published window and
  claiming otherwise would misstate what was measured.
 
- @param facts - sizes and per-member state this request recorded
+ @param requestTokens - input tokens this request was estimated to carry
+
+ @param poolId - selected pool, so the message names the selection the caller made
+
+ @param admissionStops - named reasons each member was not admitted, or was passed over
+
+ @param sizeRefusal - member that refused the request for its size, with the window it publishes, or
+ absent when none did
 
  @returns message text Pi's overflow detector reads as a context overflow
 
@@ -89,9 +104,9 @@ export function requestTooLargeMessage({
     ? ''
     : ` (${admissionStops.join('; ',)})`;
   if (sizeRefusal === undefined) {
-    return `No ${poolId} member's window holds this request: it is estimated at ${String(requestTokens,)} tokens, which exceeds the context window of every member${states}. ${RECOVERY_SENTENCE}`;
+    return `No ${poolId} member's window holds this request: it is estimated at ${String(requestTokens,)} tokens, which ${OVERFLOW_WORDING} of every member${states}. ${RECOVERY_SENTENCE}`;
   }
-  return `A ${poolId} member refused this request for its size: it is estimated at ${String(requestTokens,)} tokens and ${sizeRefusal.label} refused a request of that size instead of answering it, so the request exceeds the context window that member holds it in, below the ${String(sizeRefusal.window,)} tokens it publishes${states}. ${RECOVERY_SENTENCE}`;
+  return `A ${poolId} member refused this request for its size: it is estimated at ${String(requestTokens,)} tokens and ${sizeRefusal.label} refused a request of that size instead of answering it, so the request ${OVERFLOW_WORDING} that member holds it in, below the ${String(sizeRefusal.window,)} tokens it publishes${states}. ${RECOVERY_SENTENCE}`;
 }
 
 //endregion The failure Pi answers with a compact-and-retry

@@ -6,17 +6,18 @@
  */
 
 import {
+  isContextOverflow,
   normalizeContext,
   type Api,
   type Model,
   type TranscriptContext,
 } from '@earendil-works/pi-ai';
-import { isContextOverflow, } from '@earendil-works/pi-ai';
 import { clampMaxTokensToContext, } from '@earendil-works/pi-ai/api/simple-options';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, {
   estimateRequestTokens,
   isSizeRefusal,
+  OVERFLOW_WORDING,
 } from '../dist/final/node/index.mjs';
 import { labelOf, WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
@@ -35,6 +36,12 @@ import {
   type MemberCall,
   poolModel,
 } from './stand-in-pi-fixture.ts';
+
+/**
+ Wording a control substitutes for the overflow phrase: it still reports the size, but states no
+ overflow, so Pi's installed detector must not read the result as one.
+ */
+const NOT_AN_OVERFLOW_WORDING = 'is larger than the limit of';
 
 //region The members these cases ask
 
@@ -467,7 +474,7 @@ await describe({
          The raised message with its overflow wording replaced by one that states no overflow.
          */
         const withoutTheWording = (result.errorMessage ?? '')
-          .replace(/exceeds the context window/iu, 'is larger than the limit of',);
+          .replace(OVERFLOW_WORDING, NOT_AN_OVERFLOW_WORDING,);
         // The control: the same message, with only that wording changed, is no longer an overflow Pi
         // would recover from. A release that stops reading the phrase fails the assertion above and
         // this one together, which is why the wording cannot drift silently.

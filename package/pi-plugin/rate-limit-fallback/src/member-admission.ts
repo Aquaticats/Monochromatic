@@ -122,17 +122,25 @@ export function admissionOf({
       tooLarge: true,
     };
   }
-  if (exceedsLearnedBound({
-    bound: capacity.size,
+  /**
+   Bound this member learned earlier in this session, before it refused any request for its size.
+   */
+  const bound = capacity.size;
+  if ((bound !== undefined) && exceedsLearnedBound({
+    bound,
     requestTokens,
   },)) {
     // The member itself refused a request of this size or a smaller one, so its published window is
     // more than it holds. Nothing is stored for this request: the bound is the member's own evidence
     // and outlives it.
-    rl.debug(`${id}: ${label} refused a request of ${String(capacity.size?.refusedAtTokens,)} tokens earlier this session and this request is estimated at ${String(requestTokens)} tokens; trying the next member`,);
+    /**
+     Size the member refused earlier, the evidence this request is measured against.
+     */
+    const { refusedAtTokens, } = bound;
+    rl.debug(`${id}: ${label} refused a request of ${String(refusedAtTokens,)} tokens earlier this session and this request is estimated at ${String(requestTokens)} tokens; trying the next member`,);
     return {
       deferMember: false,
-      stop: `${label} was not asked: it refused a request of ${String(capacity.size?.refusedAtTokens,)} tokens earlier this session and this request is estimated at ${String(requestTokens)} tokens`,
+      stop: `${label} was not asked: it refused a request of ${String(refusedAtTokens,)} tokens earlier this session and this request is estimated at ${String(requestTokens)} tokens`,
       tooLarge: true,
     };
   }

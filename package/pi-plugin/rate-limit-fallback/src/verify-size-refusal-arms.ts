@@ -42,6 +42,11 @@ import { compactionCount, } from './verify-session-turns.ts';
 const PROVIDER_ID = 'rate-limit-fallback';
 
 /**
+ The pool's head member, as `provider/id`, the only member the head-only arm refuses at.
+ */
+const HEAD_LABEL: string = labelOfMember(WRITER_TARGETS[0],);
+
+/**
  Pool selection these arms drive, whose router every request passes through.
  */
 const WRITER_SELECTION = 'writer';
@@ -123,32 +128,58 @@ function promptTokens(prompt: string,): number {
 /**
  Refuse the recorded size refusal at the head when the request outgrows what it holds.
 
- @param call - member request the stand-in host is answering
+ @param label - member the pool resolved, as `provider/id`
 
- @returns the recorded refusal, or undefined for the member that answers
+ @param requestTokens - what the stand-in host measured this request to carry
+
+ @returns the recorded refusal, or the empty string for the member that answers
+
+ @example
+ ```ts
+ REFUSE_AT_THE_HEAD_FOR_SIZE({ label: HEAD_LABEL, requestTokens: SIZE_ARM_REFUSAL_TOKENS + 1 }); // SIZE_REFUSAL
+ ```
  */
-const REFUSE_AT_THE_HEAD_FOR_SIZE: MemberBehaviour = function refuseAtTheHeadForSize({ model, context, },) {
-  /**
-   Whether Pi dispatched the pool's head.
-   */
-  const isHead = labelOfMember(model,) === labelOfMember(WRITER_TARGETS[0],);
-  return (isHead && (estimateRequestTokens(context,) > SIZE_ARM_REFUSAL_TOKENS))
+function refuseAtTheHeadForSize({
+  label,
+  requestTokens,
+}: {
+  readonly label: string;
+  readonly requestTokens: number;
+},): string {
+  return ((label === HEAD_LABEL) && (requestTokens > SIZE_ARM_REFUSAL_TOKENS))
     ? SIZE_REFUSAL
-    : undefined;
-};
+    : '';
+}
 
 /**
  Refuse the recorded size refusal at every member whose room the request outgrows.
 
- @param call - member request the stand-in host is answering
+ @param requestTokens - what the stand-in host measured this request to carry
 
- @returns the recorded refusal, or undefined for a member that can hold the request
+ @returns the recorded refusal, or the empty string for a member that can hold the request
+
+ @example
+ ```ts
+ refuseEverywhereForSize({ label: HEAD_LABEL, requestTokens: SIZE_ARM_REFUSAL_TOKENS + 1 }); // SIZE_REFUSAL
+ ```
  */
-const REFUSE_EVERYWHERE_FOR_SIZE: MemberBehaviour = function refuseEverywhereForSize({ context, },) {
-  return estimateRequestTokens(context,) > SIZE_ARM_REFUSAL_TOKENS
+function refuseEverywhereForSize({ requestTokens }: {
+  readonly requestTokens: number;
+},): string {
+  return requestTokens > SIZE_ARM_REFUSAL_TOKENS
     ? SIZE_REFUSAL
-    : undefined;
-};
+    : '';
+}
+
+/**
+ The two behaviours, which the fixtures pass by name.
+ */
+const REFUSE_AT_THE_HEAD_FOR_SIZE: MemberBehaviour = refuseAtTheHeadForSize;
+
+/**
+ The every-member behaviour, which the fixtures pass by name.
+ */
+const REFUSE_EVERYWHERE_FOR_SIZE: MemberBehaviour = refuseEverywhereForSize;
 
 //endregion Members
 
@@ -307,7 +338,13 @@ export async function verifySizeRefusalArms({
     behaviour: REFUSE_AT_THE_HEAD_FOR_SIZE,
   },);
   {
-    const { session, sessionManager, } = await openWriterSession(modelRuntime,);
+    /**
+     The arm's own session and the record its turns are read from.
+     */
+    const {
+      session,
+      sessionManager,
+    } = await openWriterSession(modelRuntime,);
     /**
      Dispose this arm's session on every exit from it.
      */
@@ -325,6 +362,9 @@ export async function verifySizeRefusalArms({
       'the handoff arm must send a request inside the window the head publishes',
     );
     await session.prompt(OVERGROWN_PROMPT,);
+    /**
+     Every assistant answer the arm's one turn produced.
+     */
     const answers = assistantAnswers(sessionManager,);
     assert.equal(
       answers.at(-1,)
@@ -335,7 +375,8 @@ export async function verifySizeRefusalArms({
     assert.equal(
       answers.at(-1,)
         ?.model,
-      WRITER_TARGETS[1]?.id,
+      WRITER_TARGETS[1]
+        ?.id,
       'the member after the head must answer the request the head refused for size',
     );
     assert.equal(
@@ -345,7 +386,10 @@ export async function verifySizeRefusalArms({
     );
     assert.deepEqual(
       calls,
-      [labelOfMember(WRITER_TARGETS[0],), labelOfMember(WRITER_TARGETS[1],),],
+      [
+        labelOfMember(WRITER_TARGETS[0],),
+        labelOfMember(WRITER_TARGETS[1],),
+      ],
       'the pool must ask the head and then the member that can hold the request',
     );
     // A larger request in the same session: the head refused a size, so it is not asked for that size
@@ -370,7 +414,10 @@ export async function verifySizeRefusalArms({
     );
     assert.deepEqual(
       answered,
-      [labelOfMember(WRITER_TARGETS[1],), labelOfMember(WRITER_TARGETS[1],),],
+      [
+        labelOfMember(WRITER_TARGETS[1],),
+        labelOfMember(WRITER_TARGETS[1],),
+      ],
       'the member that answered must answer both turns',
     );
   }
@@ -390,7 +437,13 @@ export async function verifySizeRefusalArms({
     behaviour: REFUSE_EVERYWHERE_FOR_SIZE,
   },);
   {
-    const { session, sessionManager, } = await openWriterSession(modelRuntime,);
+    /**
+     The recovery arm's own session and the record its turns are read from.
+     */
+    const {
+      session,
+      sessionManager,
+    } = await openWriterSession(modelRuntime,);
     /**
      Dispose this arm's session on every exit from it.
      */
@@ -436,8 +489,10 @@ export async function verifySizeRefusalArms({
       'Pi must ask the turn again after compacting, and the retried turn must be answered',
     );
     assert.equal(
-      last?.model,
-      WRITER_TARGETS[0]?.id,
+      last
+        ?.model,
+      WRITER_TARGETS[0]
+        ?.id,
       'the retried turn must reach the pool head again',
     );
     assert.ok(

@@ -107,6 +107,7 @@ export { estimateRequestTokens, } from './request-size.ts';
  @internal
  */
 export {
+  OVERFLOW_WORDING,
   RequestTooLargeError,
   requestTooLargeMessage,
 } from './request-too-large.ts';

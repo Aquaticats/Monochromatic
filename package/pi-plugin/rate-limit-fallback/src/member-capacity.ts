@@ -15,8 +15,10 @@ import {
   type QuotaEvidence,
   type RoutingRegistry,
 } from './quota-endpoints.ts';
-import { UNREACHABLE_MEMBER_HOLD_MS, } from './rate-limit-evidence.ts';
-import type { SizeBound, } from './rate-limit-evidence.ts';
+import {
+  type SizeBound,
+  UNREACHABLE_MEMBER_HOLD_MS,
+} from './rate-limit-evidence.ts';
 import { digitsEnd, } from './provider-wire-text.ts';
 
 //region One live view per exact member
@@ -93,7 +95,11 @@ export function noteSizeRefusal({
   capacity: MemberCapacity;
   readonly requestTokens: number;
 },): void {
-  if ((!!capacity.size) && (capacity.size.refusedAtTokens <= requestTokens))
+  /**
+   Bound this member had learned, which a larger request does not tighten.
+   */
+  const known = capacity.size;
+  if ((known !== undefined) && (known.refusedAtTokens <= requestTokens))
     return;
   capacity.size = { refusedAtTokens: requestTokens, };
 }

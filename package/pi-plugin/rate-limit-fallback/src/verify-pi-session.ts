@@ -5,6 +5,8 @@
  */
 
 import assert from 'node:assert/strict';
+import { mkdtempDisposable, } from 'node:fs/promises';
+import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 import {
   InMemoryCredentialStore,
@@ -17,8 +19,10 @@ import {
   SessionManager,
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
 import { verifyHeldModelArm, } from './verify-held-model.ts';
+import { verifyProvisionalLimits, } from './verify-provisional-limits.ts';
 import { verifySizeRefusalArms, } from './verify-size-refusal-arms.ts';
 import {
   labelOfMember,
@@ -102,6 +106,13 @@ globalThis.fetch = refuseProviderRequest;
  Working directory in the disposable verification home.
  */
 const cwd = process.cwd();
+/**
+ Directory the provisional-limits control composes its probe catalog in, removed when this check ends.
+ */
+await using probeHome = await mkdtempDisposable(join(
+  scratchRoot(),
+  'pi-rate-limit-fallback-provisional-probe-',
+),);
 /**
  In-memory credential storage for stand-in providers only.
  */
@@ -326,6 +337,9 @@ assert.equal(
     calls.length > callsBeforeTranscript,
     'the pool answered none of the long transcript turns',
   );
+  // Before anything binds, the pool's pair is Pi's own fallback; the control proves it against the
+  // installed release rather than against a comment.
+  await verifyProvisionalLimits({ cwd: probeHome.path, },);
   // The size arms run before the held-model arm, which re-registers the same members with limits of
   // its own: each arm reads its own labels, and the extension's per-session capacity map starts empty
   // in each session this check opens.

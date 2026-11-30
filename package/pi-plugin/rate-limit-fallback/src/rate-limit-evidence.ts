@@ -471,7 +471,7 @@ export type SizeBound = {
 /**
  Whether a member's learned bound covers this request.
 
- @param bound - learned bound, absent while the member has refused nothing for size
+ @param bound - learned bound, which the caller reads only after the member refused for size
 
  @param requestTokens - input tokens this request is estimated to carry
 
@@ -486,10 +486,10 @@ export function exceedsLearnedBound({
   bound,
   requestTokens,
 }: {
-  readonly bound?: SizeBound | undefined;
+  readonly bound: SizeBound;
   readonly requestTokens: number;
 },): boolean {
-  return (bound !== undefined) && (requestTokens >= bound.refusedAtTokens);
+  return requestTokens >= bound.refusedAtTokens;
 }
 
 //endregion Provider error and timestamp formats

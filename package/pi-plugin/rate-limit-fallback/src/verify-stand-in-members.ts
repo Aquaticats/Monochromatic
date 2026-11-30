@@ -5,11 +5,14 @@
 
 import type {
   Api,
+  AssistantMessageEventStream,
   Model,
   Provider,
+  SimpleStreamOptions,
   TranscriptContext,
 } from '@earendil-works/pi-ai';
 import type { ModelRuntime, } from '@earendil-works/pi-coding-agent';
+import { estimateRequestTokens, } from '../dist/final/node/index.mjs';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   immediate,
@@ -73,16 +76,20 @@ export const SIZE_ARM_LIMITS: WriterLimits = {
 export const SIZE_ARM_REFUSAL_TOKENS: number = SIZE_ARM_LIMITS.contextWindow - SIZE_ARM_LIMITS.maxTokens;
 
 /**
- What one stand-in member answers with, given the request it received.
+ What one stand-in member answers with, given what the host measured of the request.
 
- A behaviour returns the refusal text for a member that refuses before producing anything, or
- undefined for one that answers. It is a function rather than a fixed arm so each verifier states the
- case it measures: the 429 handoff, a refusal for size, or every member refusing for size.
+ A behaviour returns the refusal text for a member that refuses before producing anything, or the empty
+ string for one that answers: the empty string, never a nullish value, is how this repository writes
+ absence. It is a function rather than a fixed arm so each verifier states the case it measures: the 429
+ handoff, a refusal for size, or every member refusing for size.
+
+ The call carries the member's own label and the request's measured size, so a behaviour decides from
+ values this repository owns rather than from Pi's mutable model object.
  */
 export type MemberBehaviour = (call: {
-  readonly model: Model<Api>;
-  readonly context: TranscriptContext;
-}) => string | undefined;
+  readonly label: string;
+  readonly requestTokens: number;
+}) => string;
 
 /**
  First two writer members, registered as stand-ins before extension loading.
@@ -92,15 +99,21 @@ const [refusingMember, answeringMember,] = WRITER_TARGETS;
 /**
  The behaviour every earlier arm played: the head refuses a 429, and the member after it answers.
 
- @param model - member the pool resolved
+ @param label - member the pool resolved, as `provider/id`
 
- @returns the head's 429 text, or undefined for the member that answers
+ @returns the head's 429 text, or the empty string for the member that answers
+
+ @example
+ ```ts
+ const refusal = RATE_LIMIT_AT_THE_HEAD({ label: labelOfMember(refusingMember), requestTokens: 10 });
+ assert.notEqual(refusal, '');
+ ```
  */
-export const RATE_LIMIT_AT_THE_HEAD: MemberBehaviour = function rateLimitAtTheHead({ model, },) {
-  return model.id === refusingMember.id
-    ? rateLimitRefusal({ model, },)
-    : undefined;
-};
+export function RATE_LIMIT_AT_THE_HEAD({ label }: { readonly label: string },): string {
+  return label === labelOfMember(refusingMember,)
+    ? rateLimitRefusal({ model: refusingMember, },)
+    : '';
+}
 
 /**
  Exact member label, so two members of one provider stay distinguishable in the call record.
@@ -202,17 +215,18 @@ export async function registerWriterProvider({
    and a built-in member with no credential ends a turn on its own error, so an arm that needs every
    member to answer or refuse must hold all of them.
    */
-  const standIns: readonly Model<Api>[] = WRITER_TARGETS.map(function standing(target,) {
-    return {
+  const standIns: Model<Api>[] = [];
+  for (const target of WRITER_TARGETS) {
+    standIns.push({
       ...target,
       baseUrl: STAND_IN_ORIGIN,
       contextWindow: limits.contextWindow,
       maxTokens: limits.maxTokens,
-    };
-  },);
+    },);
+  }
   // A Pi provider holds only the models that carry its own id, so each provider the writer order
   // asks is registered on its own.
-  for (const providerId of new Set(WRITER_TARGETS.map(function providerOf(target,) {
+  for (const providerId of new Set(WRITER_TARGETS.map(function providerOf(target: ModelIdentity,) {
     return target.provider;
   },),)) {
     /**
@@ -245,25 +259,25 @@ export async function registerWriterProvider({
       },
       stream: streamUnsupported,
       streamSimple(
-        physical: Model<Api>,
+        physical: ModelIdentity,
         context: TranscriptContext,
-        options,
-      ) {
+        options?: SimpleStreamOptions,
+      ): AssistantMessageEventStream {
         if (options?.apiKey !== MEMBER_KEY)
           throw new Error('Pi registry did not resolve the stand-in credential',);
         calls.push(labelOfMember(physical,),);
         /**
-         Refusal this behaviour gives the member, or undefined for one that answers.
+         Refusal this behaviour gives the member, empty for one that answers.
          */
         const refusal = behaviour({
-          model: physical,
-          context,
+          label: labelOfMember(physical,),
+          requestTokens: estimateRequestTokens(context,),
         },);
-        if (refusal === undefined)
+        if (refusal === '')
           answered?.push(labelOfMember(physical,),);
         return immediate({
           model: physical,
-          ...(refusal === undefined ? {} : { errorMessage: refusal, }),
+          ...(refusal === '' ? {} : { errorMessage: refusal, }),
         },);
       },
     };
