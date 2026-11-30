@@ -17,19 +17,39 @@ extends = "watch:build:js"
 extends = "watch:build:js:browser"
 
 [tasks.lint]
-extends = "lint"
+description = "Type check this package and lint it, each after the build both read"
+# Not the shared fanout template: that starts its two children at once, and each child builds before it reads, so two builds would write
+# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent.
+run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+# The same stale copy reaches the type-aware rules, which resolve the same imports, so every name an older build lacks reads as an unsafe
+# value in a test file this branch never touched.
+depends = ["build:js:browser"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"
+# The fixer runs the same rules with `--fix`, so a stale copy has it rewrite test files with fixes for findings these sources do not have.
+depends = ["build:js:browser"]
 
 [tasks."lint:types"]
 extends = "lint:types"
+# The type check reads the declarations beside `dist/final/neutral/index.mjs`, which 26 unit test files import and
+# `src/test-support.ts` imports for the rest (counted 2026-11-30), so it answers for what was last built rather than
+# for the sources it is asked about: against the copy a fresh worktree came with, this task failed with
+# `src/file-io.unit.test.ts(23,3): error TS2305: Module '"../dist/final/neutral/index.mjs"' has no exported member
+# 'isFileStateEqual'` (issue 6707). `build:js:browser` is the task that writes the neutral bundle, named here instead of
+# `build:js:node` because this package builds no node bundle.
+depends = ["build:js:browser"]
 
 [tasks."test:unit"]
 extends = "test:unit"
+# The suites import the built neutral bundle, so a copy older than the sources stops them to load: against the copy this worktree came
+# with, `src/file-io.unit.test.ts` stopped with `SyntaxError: The requested module '../dist/final/neutral/index.mjs' does not provide an
+# export named 'isFileStateEqual'` (issue 6707). `depends` and not a `run` array entry, because mise hands a `depends` task none of the
+# post-`--` words that name test files.
+depends = ["build"]
 
 [tasks.buildAndTest]
 description = "Build the neutral bundle, then run every *.unit.test.ts against the built dist"
@@ -45,6 +65,9 @@ run = ["mise run build", "mise run test:unit"]
 # ERR_MODULE_NOT_FOUND (package/test-harness/core-matrix/src/pnpm-store-mount.ts).
 [tasks."test:container"]
 description = "Run every *.unit.test.ts in a 2 GiB / 2 CPU podman container with a disposable HOME and tmpdir"
+# The container mounts this checkout read-only and runs the same unit test files against the built neutral bundle, so a copy older
+# than the sources stops them to load inside the container after the image work is paid for; the build is what writes that copy.
+depends = ["build"]
 usage = 'arg "[args]" var=#true help="Test file paths to run (when provided, only those files run)"'
 shell = "node --input-type=module-typescript -e"
 run = """
