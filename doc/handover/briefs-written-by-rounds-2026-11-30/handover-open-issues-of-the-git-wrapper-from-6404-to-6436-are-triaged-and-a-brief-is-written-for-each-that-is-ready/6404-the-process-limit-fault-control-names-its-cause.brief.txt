@@ -3,7 +3,7 @@ NAME: git-policy-cli-a-process-limit-fault-control-that-failed-once-names-its-ca
 KIND: test
 ISSUES: 6404
 TITLE: The process-limit fault control that failed once in a gate is reproduced, its cause is named, and its claim follows the cause
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/src/native/binary/binary_fault_limits_tests.rs :: A process limit that is exhausted for the commit service: the commit fails with a message and ends; once the limit is raised in place (the service is not restarted), the next commit lands through the same service and nothing is left behind.
 QUOTE: package/git-policy/cli/src/native/binary/binary_fault_limits_tests.rs :: A failure of these controls carries what the service itself logged.
