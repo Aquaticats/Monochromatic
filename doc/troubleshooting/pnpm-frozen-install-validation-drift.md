@@ -259,6 +259,54 @@ and the session that merges rounds refuses a branch whose added manifest has no 
 Neither is a guard in code;
 a check that fails a merge by itself is not built.
 
+## An install ahead of the lock after a failed daily update, 2026-11-30
+
+Written 2026-11-30T08:38:49-05:00 by the session that met it;
+unapproved and non-final.
+
+The main checkout's installed dependencies named newer versions than its `pnpm-lock.yaml`
+from 01:56 until 08:37 (-05:00) on 2026-11-30.
+`node_modules/.pnpm/lock.yaml`,
+which pnpm writes from the lock it installed,
+carried that day's 01:56 as its time,
+and differed from `pnpm-lock.yaml` in three families:
+`@luma.gl/engine` 10.0.0 against 9.4.2,
+`sharp` 0.35.6 against 0.35.5,
+and `jsonc-eslint-parser` 3.3.2 against 3.3.1.
+
+The cause is in the journal of `toolchain-daily-update.service`:
+the daily update's `pnpm update --recursive --no-save` installed what it resolved,
+then failed,
+and at 02:48:35 the update said
+`"update the pnpm lock" failed and its files were put back`.
+The files it puts back are the tracked ones.
+The install stayed.
+
+What it broke:
+since the merge `8a5b19f582` the Pi driver's refresh of the built Pi plugins compares the two lock files
+(`installDiffersFromTheLock` in `package/pi-shared/subagent-driver/src/reading-the-main-checkout-before-a-refresh.ts`)
+and builds nothing while they differ,
+saying so in one line:
+`the dependencies installed in <checkout>/node_modules were not installed from <checkout>/pnpm-lock.yaml`.
+So no merged plugin change reached a new run,
+among them the change that moves a request on from a pool member's server error.
+
+The repair is the one the line names:
+`mise run prepare:pnpm:install` in the main checkout.
+It took three seconds,
+moved the three families back,
+left `pnpm-lock.yaml` and every tracked file unchanged,
+and `cmp` then found the two lock files equal.
+Nine rounds were running before and after it,
+and no unit of a round failed.
+Pi's own package (`@earendil-works/pi-coding-agent`) and the driver's nine dependencies were not among the lines that differed,
+checked before the install with a count of each name in the lock as the positive control.
+
+Open,
+as issue 6748:
+the daily update leaves this state whenever its pnpm step fails after installing,
+so it returns at the next such failure.
+
 ## Verification
 
 Version under test:

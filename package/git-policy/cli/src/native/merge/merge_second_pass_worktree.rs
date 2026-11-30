@@ -62,6 +62,12 @@ use crate::merge_second_pass_finish::{
 /// The finish a resolved operation is ended by,
 /// and the words of one that failed.
 use crate::merge_second_pass_finish_step::finishing;
+use crate::merge_second_pass_message::{
+    a_merge_is_waiting,
+    keep_the_pass_lines,
+    part_lines_block,
+    prepare_the_message,
+};
 use crate::merge_second_pass_tree::announce;
 /// What a second pass leaves for the caller that ends the operation,
 /// and the words a finish that failed adds.
@@ -286,8 +292,36 @@ pub(crate) fn resolve_after(
         );
     }
     let Some(plan) = planned else {
+        // What: a merge the pass settled parts of and no finish concludes gains the lines in the message that the commit
+        //       concluding it reads.
+        // Why:  The person may still have files to resolve, or an option the wrapper does not read leaves Git's own
+        //       completion in their hands; whichever command commits the merge, it reads `MERGE_MSG`, and that is where
+        //       the lines go. A cherry-pick or a rebase leaves no merge waiting there, so its message stays as it is.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (aMergeIsWaiting(layout.gitDir)) keepThePassLines(layout.gitDir, installed);
+        // ```
+        if a_merge_is_waiting(layout.git_dir.as_path())
+            && let Err(reason) = keep_the_pass_lines(layout.git_dir.as_path(), installed.as_slice())
+        {
+            warn(TAG, reason.as_str());
+        }
         return Resolution::Nothing;
     };
+    // What: the message the commit that ends this operation reads, written before the top level runs that commit.
+    // Why:  The conflict hint names files the pass has just resolved, so it goes; and a merge's message then carries one
+    //       line per part the pass settled, which is what the owner asked a reader of the history to see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // prepareTheMessage(plan.gitDir, plan.operation, partLinesBlock(installed));
+    // ```
+    prepare_the_message(
+        plan.git_dir.as_path(),
+        plan.operation,
+        part_lines_block(installed.as_slice()).as_deref(),
+    );
     // What: the finish runs as a step of the top level, so the pass answers with what the words of a failed finish read.
     // Why:  The commit and the continuation are commands only the top level runs; the index of a failed finish is read after it answers, never now.
     //

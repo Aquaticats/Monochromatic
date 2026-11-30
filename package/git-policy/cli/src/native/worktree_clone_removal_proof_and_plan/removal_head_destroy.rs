@@ -253,6 +253,15 @@ pub struct TheDestroyAwaited {
     /// How long the asking took,
     /// measured from the first ask's start to the last ask's end.
     pub waited: std::time::Duration,
+    /// What:
+    ///  The GUID the clone's name held when the asking stopped,
+    ///  where that is another object and no destroy was sent.
+    /// Why:
+    ///  A name cannot be reused while the dataset that held it stands,
+    ///  so a name that answers another GUID is a dataset made again after a proof,
+    ///  and a destroy sent to it would destroy an object this plan never named
+    ///  (the alpha.58 read's finding 11).
+    pub(crate) the_name_now_holds: Option<DatasetGuid>,
 }
 
 impl TheDestroyAwaited {
@@ -295,6 +304,54 @@ pub fn ask_the_destroy_again(request: &TheDestroyReAsk<'_>) -> TheDestroyAwaited
     let started: std::time::Instant = std::time::Instant::now();
     let mut asks: u32 = 0;
     loop {
+        // What: the clone's name read back as the GUID it holds now, before the destroy is asked.
+        // Why:  the destroy names the clone and not the GUID,
+        //  and the act's own waits stand between the proof that made this plan and the ask,
+        //  so a name that now holds another object must stop the asking rather than lose that object
+        //  (the alpha.58 read's finding 11).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const holding = readTheNamesGuid(probe, clone);
+        // if (holding.reused) return { theNameNowHolds: holding.reused, asks, waited };
+        // ```
+        match request.probe.identity(request.clone) {
+            Ok(identity) => {
+                let live: Option<DatasetGuid> =
+                    DatasetGuid::parse(identity.stats.dds_guid.to_string().as_str()).ok();
+                if live != Some(request.clone_guid) {
+                    return TheDestroyAwaited {
+                        errno: None,
+                        said: String::new(),
+                        asks,
+                        waited: started.elapsed(),
+                        the_name_now_holds: live,
+                    };
+                }
+            }
+            // The name answered nothing, so the property was destroyed by another command or by this
+            // act's earlier ask: the absence proof that follows decides the head's word.
+            Err(failure) if failure.errno == Some(libc::ENOENT) => {
+                return TheDestroyAwaited {
+                    errno: None,
+                    said: String::new(),
+                    asks,
+                    waited: started.elapsed(),
+                    the_name_now_holds: None,
+                };
+            }
+            // A read the pool refused proves nothing about the name, so no destroy is sent and the
+            // refusal travels as the answer.
+            Err(failure) => {
+                return TheDestroyAwaited {
+                    errno: failure.errno,
+                    said: failure.message(),
+                    asks,
+                    waited: started.elapsed(),
+                    the_name_now_holds: None,
+                };
+            }
+        }
         asks = asks.saturating_add(1);
         let answer: Result<Option<NvList>, DeviceError> =
             request.device.destroy_the_dataset(request.clone);
@@ -311,6 +368,7 @@ pub fn ask_the_destroy_again(request: &TheDestroyReAsk<'_>) -> TheDestroyAwaited
                 said,
                 asks,
                 waited: spent,
+                the_name_now_holds: None,
             };
         }
         // What: the pause is never longer than what the wait has left, so the bound is the wait and not the pause.
@@ -339,8 +397,13 @@ pub fn ask_the_destroy_again(request: &TheDestroyReAsk<'_>) -> TheDestroyAwaited
 pub struct TheDestroyReAsk<'a> {
     /// The device the destroy is sent to.
     pub device: &'a dyn DatasetDestroyDevice,
+    /// The pool reads that prove the name still holds this clone.
+    pub(crate) probe: &'a dyn DatasetReader,
     /// The clone the destroy names.
     pub clone: &'a str,
+    /// The GUID this plan proved the clone by,
+    /// which every ask reads the name back against.
+    pub(crate) clone_guid: DatasetGuid,
     /// How long the asking may take.
     pub wait: std::time::Duration,
     /// How long one pause between two asks is.
@@ -461,11 +524,30 @@ pub fn destroy_the_head(
     // ```
     let asked: TheDestroyAwaited = ask_the_destroy_again(&TheDestroyReAsk {
         device: request.device,
+        probe: request.probe,
         clone: clone.as_str(),
+        clone_guid,
         wait: request.wait,
         pause: request.pause,
         sleep: request.sleep,
     });
+    // What: a name that answered another GUID stops the removal before its absence is proved.
+    // Why:  nothing was destroyed by this act,
+    //  and the sentence that names the reused name is the one a person acts on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (asked.theNameNowHolds !== undefined) return refuseTheReusedName(clone, cloneGuid, asked.theNameNowHolds);
+    // ```
+    if let Some(held) = asked.the_name_now_holds {
+        request.plan.head = HeadWord::Unknown;
+        publish(request)?;
+        return Err(RemovalStop::TheCloneNameWasReused {
+            name: clone,
+            recorded_guid: clone_guid.file_name(),
+            live_guid: held.file_name(),
+        });
+    }
     let errno: Option<u32> = asked.errno_word();
     return match the_clone_absence(request.probe, clone.as_str(), clone_guid) {
         // What: a clone the pool still answers is the word `refused`, and how many asks it took travels with it.

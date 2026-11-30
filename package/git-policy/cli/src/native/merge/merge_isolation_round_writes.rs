@@ -66,6 +66,11 @@ use crate::merge_isolation_run_types::{
 use crate::merge_options::MergeShape;
 /// The word-level second pass over the conflicts of the merge tree.
 use crate::merge_second_pass::Merged;
+/// The block a merge commit's message carries for every part the pass settled.
+use crate::merge_second_pass_message::{
+    message_with_the_block,
+    part_lines_block,
+};
 /// The lines that name the files the word pass merged.
 use crate::merge_second_pass_tree::announce;
 /// Real Git.
@@ -153,7 +158,7 @@ pub(crate) fn write_the_rounds_merge(
     // The message a merge that opens an editor is committed with is the person's: their editor reads the merge's own
     //  message in `<git-dir>/MERGE_MSG`, as native Git writes it, and its cleanup is the one an edited commit gets. The
     //  editor runs before the capture, so a message that is never written leaves no object and no ref behind.
-    let message: Vec<u8> = if opens_editor {
+    let mut message: Vec<u8> = if opens_editor {
         let place: EditorPlace<'_> = EditorPlace {
             session,
             git_dir,
@@ -176,6 +181,17 @@ pub(crate) fn write_the_rounds_merge(
             return Err(Bail::Forward(None));
         }
     };
+    // What: the lines that name the files the word pass merged are added to the message after the message's own bytes.
+    // Why:  A merge the pass finished says what the pass decided, and a message of the person's own (`-m`, `-F`, an
+    //       edited one) keeps every byte of theirs because the block goes after it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const committed = Buffer.concat([message, partLinesBlock(secondPassFiles) ?? '']);
+    // ```
+    if let Some(block) = part_lines_block(second_pass_files) {
+        message = message_with_the_block(message.as_slice(), block.as_str());
+    }
     let new_oid: String = match commit_merge(session, shape, config, (head, target, tree), message)
     {
         Ok(created) => created,

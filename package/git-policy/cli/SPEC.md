@@ -1222,7 +1222,7 @@ and configured excludes files.
 The source set includes ignored regular files,
 directories,
 and symbolic links,
-and an ignored entry that stands on another file system than the source root's own is left out whole:
+and an ignored entry that a copy would have to read real blocks from another file system for is left out whole:
 a checkout can hold the mount point of another dataset,
 and a copy that read behind it costs what that dataset holds,
 which is a disk image of 3,966,238,720 bytes on the checkout measured on 2026-11-29
@@ -1235,10 +1235,23 @@ and one copy of that image raised the pool's allocated space by 3,744,153,600 by
 2026-11-30;
 OpenZFS refuses a clone between data sets whose master keys differ,
 `module/zfs/zfs_vnops.c` of 2.4.4).
-The walk reads each entry's file system from the metadata it already took,
-so the rule costs no second lookup,
-and one stderr line names the first mount points it left out and says that the new worktree stays on the
+An entry that answers the device number the walk's root answers is copied,
+which settles every ordinary entry and every bind mount of the checkout's own file system with one comparison of two numbers
+the metadata already holds,
+and only an entry that answers a different number is asked about further:
+an entry of the walk's own mount is copied,
+which keeps every object of an overlay whose layers lie on two file systems
+(the kernel's `Documentation/filesystems/overlayfs.rst` says a non-directory there reports the layer's `st_dev`)
+and a btrfs subvolume nested in a checkout
+(a subvolume has a device number of its own and a clone crosses it,
+`subvolume/fs_beneath_identity.rs` and `worktree/worktree_clone_domain.rs`);
+two mounts are still one file system when both are btrfs and the mount table names one source for them;
+every other pair is two file systems and the entry is left out.
+The mount table is read once for the walk and only when an entry first answers another device number.
+One stderr line names the first mount points it left out and says that the new worktree stays on the
 checkout's own file system.
+An entry the walk cannot place because the mount table could not be read is left out as well,
+and a separate line names the state that made the copy leave it out rather than calling the entry another file system's.
 Ignored sockets,
 FIFOs and device nodes cannot be copied into another worktree and mean nothing there,
 so the walk leaves each of them out before anything is opened,
@@ -15083,7 +15096,9 @@ and the upstream a push follows comes from that one read.
   in a sentence that names the branch the merge was into,
   the same name the merge's subject carries and never the destination ref.
   A merge whose conflicted files all resolved is published with the list of merged parts appended to the merge commit's message
-  (the lines `word-level merge: <path>: part <n> of <m>: ...`),
+  (the lines `word-level merge: <path>: part <n> of <m>: ...`,
+  with the path written the way Git writes a path into a message read by line and never a raw line feed,
+  see "What the commit of a merge carries"),
   the same lines in the report after the push (each begins with `monochromatic-git-policy-cli: auto-push: `),
   and one journal entry per merged file after the push succeeded.
   A push that is refused as stale again repeats the fetch,
@@ -23297,6 +23312,13 @@ Standard error gets one line per part,
 and one sentence for the reader:
 the part lines end with the three blobs they came from,
 and `git cat-file blob <oid>` shows one.
+The path is written the way Git writes a path into a message read by line,
+because these same lines stand in the merge commit's message (see "What the commit of a merge carries"):
+a name holding a line feed,
+a tab,
+a quote or a byte above 0x7f is quoted and escaped (`quote_c_style`,
+`core.quotePath` on),
+so no line of the list is cut in two and no part of a name reads as commentary or as the scissors line.
 The spans locate the part in the three texts,
 and the object names are the whole stage blobs those spans index into:
 the pass replaces the stages when it stages the file as resolved,
@@ -23457,11 +23479,13 @@ from the Git 2.56.0 source:
   standard error and exits 0 (lines 1867 to 1873).
   The wrapper does the same for those two options,
   and otherwise runs
-  `git commit` through its own path with `--no-edit --cleanup=whitespace` (the prepared message as it is,
+  `git commit` through its own path with `--no-edit --cleanup=whitespace` (the prepared message,
   with the conflict hint
   cut from `MERGE_MSG`,
   `append_conflicts_hint`,
-  `sequencer.c` line 722) or,
+  `sequencer.c` line 722,
+  and the lines of every part the pass settled added after it,
+  see "What the commit of a merge carries") or,
   when the editor is wanted,
   plain `git commit`.
   The editor is wanted by `--edit`/`-e`,
@@ -23595,6 +23619,7 @@ Options are read by exact spelling,
   a command line with an option this reader does not know
 leaves the operation stopped with the files staged and Git's exit status,
   as before the finish existed.
+
 A file that does not resolve keeps the stop of Git for every operation.
 A merge that Git completes costs one in-process read of the index before Git starts and nothing after it;
   the Git starts above happen only after a conflict,
@@ -23606,6 +23631,56 @@ and they run from the top of the worktree with the invocation's configuration op
   because `check-attr` and `checkout-index` read paths relative to the directory they run in,
   and because every one of those options can name the attribute tree the person chose:
   a pass that dropped one read attributes from another source and merged a file their rules exclude.
+
+What the commit of a merge carries
+(`src/native/merge/merge_second_pass_message.rs`):
+a merge the word-level pass settled parts of is committed with one line per part after its message,
+as the auto-push reconcile merge is,
+because the owner decided on 2026-11-30 that the pass appends its per-part lines to the merge commit's message
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"What a merge the word-level pass finished says in its commit").
+The message Git prepared,
+or the one the person gave (`-m`,
+`-F`,
+the editor's),
+is kept byte for byte;
+one blank line separates it from the block,
+the block is the same list standard error gets (the part lines and the sentence about the blobs),
+and a merge the pass did not touch gains nothing.
+The block goes into `MERGE_MSG`,
+which is the message every command that concludes the merge reads:
+the finish's own `git commit --no-edit`,
+a `git commit` typed after `--no-commit` or `--squash` (Git reads `SQUASH_MSG` and then `MERGE_MSG`),
+the editor `--edit` opens,
+which opens on the message with the block already in it,
+and a `git commit` after the person resolved the remaining files by hand.
+When a finish is planned the block is written after the conflict hint is cut from that file;
+when none is,
+Git's hint stands and the block follows it,
+so a merge the person finishes by hand with files still conflicted keeps the hint that names them.
+A merge the wrapper computes in isolation because the checkout held the person's own work in the merge's paths
+adds the same block to the message it builds and commits (`merge_isolation_round_writes.rs`).
+One run of this build as an example (2026-11-30,
+in a throwaway repository whose `HOME` and `XDG_RUNTIME_DIR` are its own;
+real Git stopped on the merge,
+the pass settled `notes.md`,
+and the commit was made with the words the finish's own commit carries):
+
+```text
+Merge branch 'topic'
+
+word-level merge: notes.md: part 1 of 1: base lines 3 to 4, ours lines 3 to 4, theirs lines 3 to 5 became "Flags are required.\nExit code is zero on success.\nRetries are bounded.\n" from base blob 6db139ac510a8e7ae02ffeba07fc2116a0b360f5, ours blob d9ad5bc16a03387ef62311a080e2e5deef4db70e, theirs blob 6d19a4e67e4fe239af900ed1f4142aac35172555
+Each part line ends with the three blobs it came from; `git cat-file blob <oid>` shows one.
+```
+
+Two routes are left out.
+A `git commit -m` or `git commit -F` typed after `--no-commit` or `--squash` names a message of its own,
+and Git reads no prepared message then,
+so the block would have to be added to a message Git never mixed with the prepared one:
+the commit path hands the message the person typed to real Git unchanged.
+A cherry-pick's,
+a revert's and a rebase's commit message stays as it was,
+because the owner's decision is about a merge and a pick's message is the picked commit's.
 
 Merges from objects (the isolated merge,
 the auto-push reconcile merge,
@@ -23742,7 +23817,10 @@ so a merge driver that never returns ends the merge and is named as a stopped qu
 and the push worker,
 its claim and the drain of that repository are not held for good.
 The isolated merge prints the part lines before Git's own words and sends the journal entries after the merge is in the checkout;
-the reconcile merge appends the part lines to the merge commit's message,
+the reconcile merge appends the part lines to the merge commit's message
+(the path written as Git writes one into a message read by line,
+and the block added to a message a person-run merge committed the same way,
+see "What the commit of a merge carries"),
 prints them with the push report and sends the entries after the push succeeded,
 under `SYSLOG_IDENTIFIER` `monochromatic-git-policy-cli-service` for the auto-push,
 which runs inside the service,

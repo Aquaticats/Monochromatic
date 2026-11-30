@@ -429,10 +429,10 @@ pub use forced_arm_numbers::{
 pub use forced_receipt::{
     FilingRefusal,
     TheActsAnswer,
-    file_the_receipt,
     receipt_of,
     refusal_answer,
 };
+
 /// Every word this arm writes or answers.
 pub use forced_removal_words::{
     CALLER_PROPERTY,

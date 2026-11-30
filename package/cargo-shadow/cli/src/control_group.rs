@@ -124,8 +124,10 @@ pub(crate) use crate::control_group_route_discovery::{
 pub(crate) use crate::control_group_records::{
     Membership,
     Record,
+    ScopeState,
     parse_record,
     query,
+    recorded_scope_state,
 };
 
 /// The end of a run's scope unit after its control group is shown empty (split out of this module).

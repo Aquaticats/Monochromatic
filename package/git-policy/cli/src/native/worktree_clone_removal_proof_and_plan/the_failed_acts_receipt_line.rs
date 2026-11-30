@@ -32,8 +32,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const line = theFailedActsLine(plan, receipts);              // undefined when nothing is printed
-//! const line = theFailedActsLineBesideAPlanFile(planPath, receipts);
+//! const line = theFailedActsLine(plan, traces);              // undefined when nothing is printed
+//! const line = theFailedActsLineBesideAPlanFile(planPath, traces);
 //! ```
 
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
@@ -42,8 +42,7 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
+use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan_at;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
@@ -66,28 +65,28 @@ use std::path::Path;
 ///  so the receipt is one more read of a folder that command already opened,
 ///  and the answer is one line rather than a state each caller must branch on.
 ///  Nothing to print is the ordinary answer of every machine that ran no forced act:
-///  no receipts folder,
+///  no answer filed,
 ///  no receipt under this clone's GUID,
 ///  a receipt of an act that finished,
 ///  or one that answers another request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = theFailedActsLine(plan, ReceiptsFolder.live()); // string | undefined
+/// const line = theFailedActsLine(plan, ForcedActTraces.home(commonDir)); // string | undefined
 /// ```
 pub(crate) fn the_failed_acts_line(
     plan: &DestructionPlan,
-    receipts: &ReceiptsFolder,
+    traces: &ForcedActTraces,
 ) -> Option<String> {
-    // What: the receipt filed under this clone's GUID, which is the only name a receipt is filed under.
-    // Why:  a slot's receipt is its clone's, so another slot's receipt is never read as this one's.
+    // What: the answer filed under this clone's GUID, which is the only name an answer is filed under.
+    // Why:  a slot's answer is its clone's, so another slot's answer is never read as this one's.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const read = receipts.read(plan.facts.cloneGuid); // CloneMountReceipt | undefined, or a refusal
+    // const read = traces.readReceipt(plan.facts.cloneGuid); // CloneMountReceipt | undefined, or a reason
     // ```
-    let read: Result<Option<CloneMountReceipt>, ReceiptsRefusal> =
-        receipts.read(plan.facts.clone_guid);
+    let read: Result<Option<CloneMountReceipt>, String> =
+        traces.read_receipt(plan.facts.clone_guid);
     return match read {
         // What: nothing is filed under this GUID, which is every slot no act touched.
         // Why:  a command that printed a line here would say something about nothing.
@@ -97,18 +96,8 @@ pub(crate) fn the_failed_acts_line(
         // case undefined: return undefined;
         // ```
         Ok(None) => None,
-        // What: no results directory at all, which on a machine that ran no forced act is the healthy state.
-        // Why:  every command that reads a slot would otherwise say a folder that no act ever made could not be read.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // case 'directory-absent': return undefined;
-        // ```
-        Err(ReceiptsRefusal::DirectoryAbsent {
-            path: _absent,
-        }) => None,
-        // What: a receipt this reader cannot read is said to be so, and stops nothing.
-        // Why:  a file under a clone's GUID that is no receipt is a person's mistake or a damaged file, and a command that
+        // What: a file this reader cannot read is said to be so, and stops nothing.
+        // Why:  a file under a clone's GUID that is no answer is a person's mistake or a damaged file, and a command that
         //       refused on it would refuse the slot for a trace rather than for the slot's own records; the sentence names the
         //       file and what the read answered.
         //
@@ -122,36 +111,48 @@ pub(crate) fn the_failed_acts_line(
                 refusal: &refusal,
             },
         )),
-        // What: the receipt this clone's own act would have filed, judged by what it says the act came to.
-        // Why:  an act that finished is no news, and a receipt of another request is another run's and no answer to this plan.
+        // What: the answer this clone's own act would have filed, judged by what it says the act came to.
+        // Why:  an act that finished is no news, and an answer to another request is another run's and no answer to this plan.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case (receipt): return answersThisPlan(plan, receipt) ? theFailedActsReceiptSentence(plan, receipt) : undefined;
+        // case (receipt): return answersThisPlan(plan, receipt) ? theFailedActsReceiptSentence(plan, receipt, lines) : undefined;
         // ```
         Ok(Some(receipt)) => answers_this_plan(plan, &receipt).then(|| {
+            // What: the lines the act filed beside its answer, and the file they stand in.
+            // Why:  the sentence names that file, and a person who opens it reads which holders were
+            //  ended and which step stopped the rest (the alpha.58 read's finding 5).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const lines = traces.readLines(plan.facts.cloneGuid) ?? undefined;
+            // ```
+            let lines: Option<Vec<String>> =
+                traces.read_lines(plan.facts.clone_guid).ok().flatten();
             return the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
                 slot: the_slots_name(plan).as_str(),
                 receipt: &receipt,
+                lines: lines.as_deref(),
+                lines_path: traces.lines_path(plan.facts.clone_guid),
             });
         }),
     };
 }
 
 /// What:
-///  The same line over the receipts folder a caller names,
-///  which is how a control hands in a folder of its own.
+///  The same line over the folder a caller names,
+///  which is how a control hands in a repository of its own.
 /// Why:
-///  The release reads one folder and a control may not write under it,
-///  so the folder travels as a value and the release's own call names it.
+///  The release reads the account's own record home of the repository it is asked about,
+///  and a control's fixture repository is one, so the folder travels as a value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = theFailedActsLineBesideAPlanFile(planPath, receiptsFolder);
+/// const line = theFailedActsLineBesideAPlanFile(planPath, traces);
 /// ```
 pub(crate) fn the_failed_acts_line_beside_a_plan_file(
     plan_path: &Path,
-    receipts: &ReceiptsFolder,
+    traces: &ForcedActTraces,
 ) -> Option<String> {
     // What: the plan's file name, which is the clone's GUID and the key its receipt is filed under.
     // Why:  the plan's reader proves the name is the canonical GUID it says it is, so the plan is read under its own name.
@@ -170,7 +171,7 @@ pub(crate) fn the_failed_acts_line_beside_a_plan_file(
     // const plan = readThePlanAt(planPath, name); // throws on a record the grammar refuses
     // ```
     let plan: DestructionPlan = read_the_plan_at(plan_path, Some(name)).ok()?;
-    return the_failed_acts_line(&plan, receipts);
+    return the_failed_acts_line(&plan, traces);
 }
 
 /// What:
@@ -186,7 +187,7 @@ pub(crate) fn the_failed_acts_line_beside_a_plan_file(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = theFailedActsLineOfASlot({ commonDir, slot, receipts }); // string | undefined
+/// const line = theFailedActsLineOfASlot({ commonDir, slot }); // string | undefined
 /// ```
 pub(crate) fn the_failed_acts_line_of_a_slot(ask: &TheSlotsReceiptLine<'_>) -> Option<String> {
     // What: the record that names this slot's clone, or the refusal its own reader answers.
@@ -206,69 +207,32 @@ pub(crate) fn the_failed_acts_line_of_a_slot(ask: &TheSlotsReceiptLine<'_>) -> O
     // ```
     let plan_path: std::path::PathBuf =
         plans_folder(ask.common_dir).join(recorded.clone_guid.file_name());
-    return the_failed_acts_line_beside_a_plan_file(plan_path.as_path(), ask.receipts);
+    // What: the folder this clone's forced act filed its answer and its lines in.
+    // Why:  the answer lives in the account's own record home,
+    //  which the caller's common directory names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const traces = ForcedActTraces.home(ask.commonDir);
+    // ```
+    let traces: ForcedActTraces = ForcedActTraces::home(ask.common_dir);
+    return the_failed_acts_line_beside_a_plan_file(plan_path.as_path(), &traces);
 }
 
 /// What:
-///  The slot,
-///  its repository and the receipts folder one command asks about.
+///  The slot one command asks about and its repository.
 /// Why:
-///  The three are the whole question,
+///  The two are the whole question,
 ///  and they travel as one value,
 ///  so no caller can pair a slot with another repository's plan folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheSlotsReceiptLine = { commonDir: string; slot: string; receipts: ReceiptsFolder };
+/// type TheSlotsReceiptLine = { commonDir: string; slot: string };
 /// ```
 pub(crate) struct TheSlotsReceiptLine<'a> {
     /// The repository's common Git directory,
-    /// whose plans folder holds the record.
-    pub(crate) common_dir: &'a Path,
-    /// The slot the command's own words name.
-    pub(crate) slot: &'a str,
-    /// The folder the act files its receipt in.
-    pub(crate) receipts: &'a ReceiptsFolder,
-}
-
-/// What:
-///  The line a management word prints about the slot its own words name,
-///  read from the folder this boot files a forced act's receipt in.
-/// Why:
-///  The two words' folder of uses is one of the loops the crate's allow list
-///  tolerates and may only lose uses,
-///  so neither word names the receipts folder's type:
-///  the live folder is named here,
-///  where the plan and the receipt are read together.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const line = theFailedActsLineOfTheLiveSlot({ commonDir, slot }); // string | undefined
-/// ```
-pub(crate) fn the_failed_acts_line_of_the_live_slot(
-    ask: &TheLiveSlotsReceiptLine<'_>
-) -> Option<String> {
-    return the_failed_acts_line_of_a_slot(&TheSlotsReceiptLine {
-        common_dir: ask.common_dir,
-        slot: ask.slot,
-        receipts: &ReceiptsFolder::live(),
-    });
-}
-
-/// What:
-///  The repository and the slot a management word reads,
-///  which are the two facts the live read needs.
-/// Why:
-///  The folder is this boot's own,
-///  so no caller may name it,
-///  and the two facts travel as one value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheLiveSlotsReceiptLine = { commonDir: string; slot: string };
-/// ```
-pub(crate) struct TheLiveSlotsReceiptLine<'a> {
-    /// The repository's common Git directory.
+    /// whose plans folder holds the record and whose record home holds the answer.
     pub(crate) common_dir: &'a Path,
     /// The slot the command's own words name.
     pub(crate) slot: &'a str,

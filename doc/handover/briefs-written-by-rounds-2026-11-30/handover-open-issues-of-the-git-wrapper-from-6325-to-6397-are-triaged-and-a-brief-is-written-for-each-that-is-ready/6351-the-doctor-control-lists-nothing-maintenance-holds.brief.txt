@@ -3,7 +3,7 @@ NAME: git-policy-cli-the-doctor-control-lists-nothing-gits-automatic-maintenance
 KIND: test
 ISSUES: 6351
 TITLE: The control that proves the doctor wrote nothing no longer fails on the lock Git's own automatic maintenance takes.
-CPU: 400
+PROCESSOR: 400
 MEMORY: 24G
 QUOTE: doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md :: The file is not one any test wrote: Git's own automatic maintenance creates it and removes it again.
 QUOTE: doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md :: the fixture is then not the repository a person's Git makes, which matters here because controls read the fixture's configuration and because a fixture's commits are made by a commit service whose environment the test does not set, so an environment-only setting does not reach the writer.

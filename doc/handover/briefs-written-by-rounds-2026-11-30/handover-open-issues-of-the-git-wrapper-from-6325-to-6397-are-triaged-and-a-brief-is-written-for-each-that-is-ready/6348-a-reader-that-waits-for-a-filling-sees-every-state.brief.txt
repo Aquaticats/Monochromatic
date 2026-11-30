@@ -3,7 +3,7 @@ NAME: git-policy-cli-a-reader-that-waits-for-a-filling-sees-every-state-it-moves
 KIND: test
 ISSUES: 6348
 TITLE: The wait a filling's reader uses never answers that the record stands in no state while the queue does hold it.
-CPU: 400
+PROCESSOR: 400
 MEMORY: 24G
 QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise; report the measured cause, never host load.
 QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail: commit it, remove the guard, rebuild, run, restore; restoring discards uncommitted work on that file.
