@@ -32,6 +32,7 @@ use crate::start_failure::{
     describe_start_failure,
 };
 use crate::start_retry::{
+    BUSY_FILE_RETRY_BUDGET,
     RetryReport,
     RetryTally,
 };
@@ -286,6 +287,50 @@ fn a_refusal_because_a_script_is_being_written_names_the_interpreter_its_first_l
     assert!(
         !text.contains("by hand"),
         "running the program by hand shows nothing once the write is over: {text}"
+    );
+}
+
+/// What:
+/// A refusal that a start was tried again for says so before the words for its cause,
+/// and a refusal nothing was tried again for says nothing of tries.
+/// Why:
+/// The message is the whole of what a person reads,
+/// so the advice to run the command again has to be read beside the wait the tool already took.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_refusal_because_a_file_is_being_written_says_what_was_tried_before_giving_up() {
+    let (_directory, program) = script_whose_interpreter_names("/bin/sh");
+    let error = Error::from_raw_os_error(LINUX_ETXTBSY);
+    let refusals: u32 = 5;
+    let retry: RetryReport = RetryReport {
+        process_limit: RetryTally::default(),
+        file_busy: RetryTally {
+            refusals,
+            paused: BUSY_FILE_RETRY_BUDGET,
+        },
+    };
+    let text = message_for(&program, error, retry, 0);
+    let tried: String = format!(
+        "The start was tried again {refusals} times over {} ms of waiting",
+        BUSY_FILE_RETRY_BUDGET.as_millis()
+    );
+    for expected in [
+        tried.as_str(),
+        "and the file was still open for writing when that ran out",
+        "run the same command again",
+    ] {
+        assert!(text.contains(expected), "{expected}: {text}");
+    }
+    let (_directory, program) = script_whose_interpreter_names("/bin/sh");
+    let untried = message_for(
+        &program,
+        Error::from_raw_os_error(LINUX_ETXTBSY),
+        no_retry(),
+        0,
+    );
+    assert!(
+        !untried.contains("tried again"),
+        "a start nothing was tried again for says nothing of tries: {untried}"
     );
 }
 

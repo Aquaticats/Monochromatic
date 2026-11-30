@@ -36,6 +36,12 @@ use mpm_shadow::named_interpreter::{
     NamedInterpreter,
     named_interpreter,
 };
+/// Imports the busy file's terms and budget,
+/// which a launcher's retry of a start refused for it is held to.
+use mpm_shadow::start_retry::{
+    BUSY_FILE_RETRY_BUDGET,
+    BUSY_FILE_TERMS,
+};
 use mpm_shadow::toolchain::launcher::{
     LaunchRecord,
     record_path,
@@ -56,6 +62,11 @@ mod through_a_child_process;
 /// shared with the crate's other test binaries.
 #[path = "held_programs/through_a_child_process.rs"]
 mod held_programs;
+
+/// The reader of the sentence a refusal's message prints about the tries it made,
+/// shared with the crate's other test binaries.
+#[path = "retry_lines/read_from_a_message.rs"]
+mod retry_lines;
 
 use held_programs::{
     hold_open_for_writing,
@@ -315,6 +326,78 @@ fn a_real_program_whose_file_is_being_written_is_explained_and_the_same_command_
         Some(0),
         "the same command works once the write is over: {}",
         String::from_utf8_lossy(&after.stderr)
+    );
+}
+
+/// What:
+/// A launcher that replaces itself with a program whose file another process holds open for writing
+/// tries again until the busy file's budget runs out,
+/// says what it tried,
+/// and only then prints the words the released tool printed.
+/// Why:
+/// `exec` meets the same refusal `spawn` does,
+/// and a message that waited without saying so would look like a stall;
+/// the launcher cannot report a start that a later try started,
+/// since `exec` never returns on success,
+/// so this is the only line its retry has.
+#[test]
+fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_it_tried() {
+    let tree = Tree::new("0.4.4", "0.4.4");
+
+    let mut holder = hold_open_until(&tree.real(), HELD_FOR);
+    let started: Instant = Instant::now();
+    let refused: Output = run(&tree.launcher(), &["x"], &[]);
+    let elapsed: Duration = started.elapsed();
+
+    let stderr: String = String::from_utf8_lossy(&refused.stderr).to_string();
+    assert_eq!(
+        refused.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{stderr}"
+    );
+    assert!(
+        refused.stdout.is_empty(),
+        "a failed start writes nothing on standard output: {stderr}"
+    );
+    let (tries, waited): (u32, Duration) = retry_lines::tries_and_wait_the_message_says(&stderr);
+    assert!(
+        tries > 1,
+        "a start refused as busy is tried again, and the message says {tries} try(ies): {stderr}"
+    );
+    assert!(
+        waited >= BUSY_FILE_TERMS.first_pause,
+        "the message says it waited {waited:?}, which is less than one of the busy file's pauses: {stderr}"
+    );
+    assert!(
+        waited <= BUSY_FILE_RETRY_BUDGET,
+        "the message says it waited {waited:?}, which is more than the budget {BUSY_FILE_RETRY_BUDGET:?}: {stderr}"
+    );
+    assert!(
+        elapsed >= waited,
+        "the run took {elapsed:?} and the message says it waited {waited:?}: the words must follow the wait"
+    );
+    for expected in [
+        &format!("could not start {}:", tree.real().display()),
+        "Text file busy",
+        "the program itself, or the interpreter its first line names (`/bin/sh`)",
+        "cannot tell which process holds that file",
+        "run the same command again",
+        "what to do:",
+    ] {
+        assert!(stderr.contains(expected), "{expected}: {stderr}");
+    }
+    assert_eq!(
+        stderr.matches("Text file busy").count(),
+        1,
+        "the refusal is reported once, not once per try: {stderr}"
+    );
+    assert!(
+        elapsed < HELD_FOR,
+        "the start ended {elapsed:?} after it began, and the holder states it keeps the file open for {HELD_FOR:?}: a start that waited for the write to end would end after the hold"
+    );
+    assert!(
+        holder.still_holding(),
+        "the start waited for the holder to release the file instead of giving up once its budget ran out"
     );
 }
 

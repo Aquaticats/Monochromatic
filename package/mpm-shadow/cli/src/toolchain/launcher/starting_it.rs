@@ -26,6 +26,10 @@
 //! function reportProgramNotFound(record: LaunchRecord, program: string, lockText?: string): number
 //! ```
 
+/// Imports `Infallible`,
+/// the type of a value that cannot exist,
+/// which is what a successful `exec` would answer if it ever returned.
+use std::convert::Infallible;
 /// Imports `OsString` from `std::ffi`.
 use std::ffi::OsString;
 /// Imports `fs` from `std`.
@@ -77,6 +81,13 @@ use crate::named_interpreter::{
 };
 /// Imports the shared words for a start refused because the program's file is being written.
 use crate::start_failure::being_written_cause_and_remedy;
+/// Imports the retry of a start the kernel refused as busy,
+/// and the report it answers,
+/// which the words for a start that never worked state.
+use crate::start_retry::{
+    RetryReport,
+    retry_busy_refused_start,
+};
 
 /// Replaces this process with `program`,
 /// keeping `arguments` (argv[0] included) as they were;
@@ -259,7 +270,9 @@ fn missing_lines(
 /// What:
 /// Runs a launcher:
 /// warns when the lock pins an older version than the one that runs,
-/// then becomes the real binary.
+/// then becomes the real binary,
+/// trying that start again inside the busy file's budget while the kernel refuses it because a file is being
+/// written.
 /// Why:
 /// Standard output is never written here,
 /// since the wrapped tool's own output (the git wrapper prints JSON lines) must reach the caller unchanged.
@@ -302,13 +315,28 @@ pub fn run_launcher(
             "mpm-shadow: warning: could not update the launcher record, so it keeps naming a program that no longer exists: {error}"
         ));
     }
-    let error: std::io::Error = exec_program(&launch.program, arguments);
+    // What:     `attempt` is one replacement of this process with the program, which answers only when it failed.
+    // Why:      The busy file's retry repeats the attempt, and `exec` never returns when it works.
+    let mut attempt = || -> std::io::Result<Infallible> {
+        return Err(exec_program(&launch.program, arguments));
+    };
+    // What:     `retry_busy_refused_start` replaces this process again while the kernel refuses it because a file
+    //           the start needs is open for writing, inside the busy file's own budget.
+    // Why:      That refusal is a write that ends in milliseconds, and the released launcher reported it at once.
+    let (outcome, retry): (std::io::Result<Infallible>, RetryReport) =
+        retry_busy_refused_start(&mut attempt);
+    // What:     `match never {}` on the success arm states that `exec` cannot answer it: `Infallible` has no value.
+    // Why:      A launcher that replaced itself is gone, so only the failure arm has anything to do.
+    let error: std::io::Error = match outcome {
+        Ok(never) => match never {},
+        Err(error) => error,
+    };
     // What:     A refusal because another process holds a file this start needs open for writing is explained in the
-    //           same words the shadow mode uses: what the refusal proves, and both remedies.
+    //           same words the shadow mode uses: what the refusal proves, what was already tried, and both remedies.
     // Why:      `execve` cannot start a file that is being written either, and the bare operating-system text read
     //           as a permanent fault when the same command works a moment later.
     if error.kind() == std::io::ErrorKind::ExecutableFileBusy {
-        let (cause, remedy) = being_written_cause_and_remedy(&launch.program, &error);
+        let (cause, remedy) = being_written_cause_and_remedy(&launch.program, &error, &retry.file_busy);
         crate::notices::say(&format!(
             "mpm-shadow: could not start {}: {cause}",
             launch.program.display()

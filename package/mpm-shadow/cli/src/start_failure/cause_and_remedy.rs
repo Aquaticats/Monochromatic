@@ -38,6 +38,9 @@ use crate::named_interpreter::{
     missing_interpreter,
     named_interpreter,
 };
+/// Imports the count of the tries a start refused for a written file already made,
+/// which this cause's words state.
+use crate::start_retry::RetryTally;
 
 /// Imports the failure the arms describe and its two kinds of refusal.
 use super::{
@@ -108,21 +111,55 @@ fn needed_files(program: &Path) -> String {
 /// It never names a usual cause and never claims a replacement is in progress:
 /// the refusal proves a write,
 /// and nothing about who writes or why.
+/// It says how often the start was already tried again and how long those pauses took,
+/// which is what the advice to run the command again is read beside.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function beingWrittenCauseAndRemedy(program: string, error: Error): [string, string]
+/// export function beingWrittenCauseAndRemedy(program: string, error: Error, retries: RetryTally): [string, string]
 /// ```
 pub fn being_written_cause_and_remedy(
     program: &Path,
     error: &Error,
+    retries: &RetryTally,
 ) -> (String, String) {
     let needed: String = needed_files(program);
+    // What:     `tried` is the sentence about the tries this start already made, or nothing when it made none.
+    // Why:      The advice below says to run the command again, and a person has to read that beside the wait
+    //           the tool already took.
+    let tried: String = tried_again_note(retries);
     let cause: String = format!(
-        "the system refused to start it because a file this start needs is open for writing by some other process ({error}): {needed}. mpm-shadow cannot tell which process holds that file, or why it holds it"
+        "the system refused to start it because a file this start needs is open for writing by some other process ({error}): {needed}. mpm-shadow cannot tell which process holds that file, or why it holds it{tried}"
     );
     let remedy: String = "run the same command again once that process has finished with the file: nothing of this command ran, so nothing has to be undone, and the start succeeds as soon as the file is free and whole. If a write was cut short, the file is a broken program or interpreter, and starting it again will not work: install or upgrade it again, which writes a whole new copy into place".to_string();
     return (cause, remedy);
+}
+
+/// What:
+/// The sentence that says how often this start was tried again and how long those pauses took,
+/// or nothing when it was not tried again.
+/// Why:
+/// The words for this cause tell a person to run the command again,
+/// and the wait the tool already took is part of what that person has to know:
+/// it is why the message came late,
+/// and that the file was still open for writing when the budget ran out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function triedAgainNote(tally: RetryTally): string {
+///   if (tally.refusals === 0) return '';
+///   return ` The start was tried again ${tally.refusals} times over ${tally.paused} ms of waiting (pauses that grow), and the file was still open for writing when that ran out.`;
+/// }
+/// ```
+fn tried_again_note(tally: &RetryTally) -> String {
+    if tally.refusals == 0 {
+        return String::new();
+    }
+    return format!(
+        " The start was tried again {} times over {} ms of waiting (pauses that grow), and the file was still open for writing when that ran out.",
+        tally.refusals,
+        tally.paused.as_millis()
+    );
 }
 
 /// What:
@@ -288,7 +325,9 @@ fn system_cause_and_remedy(
                 "wait for other work under the same user, service or container to finish, or raise the limit (`ulimit -u` for the user, `TasksMax` for a systemd unit, `--pids-limit` for a container), then run the command again; nothing was started, so there is nothing to clean up".to_string(),
             )
         }
-        ErrorKind::ExecutableFileBusy => being_written_cause_and_remedy(failure.program, error),
+        ErrorKind::ExecutableFileBusy => {
+            being_written_cause_and_remedy(failure.program, error, &failure.retry.file_busy)
+        }
         ErrorKind::PermissionDenied => (
             format!("the operating system denied permission to run the program ({error})"),
             format!(
