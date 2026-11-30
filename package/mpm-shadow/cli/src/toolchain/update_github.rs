@@ -63,7 +63,7 @@ pub use self::releases::{
 /// Re-exports the bounds of the prefix search,
 /// which its tests state alone.
 #[cfg(test)]
-pub(crate) use self::tag_names::{
+pub(in crate::toolchain) use self::tag_names::{
     PREFIX_SEARCH_PAGES,
     RELEASES_PER_PAGE,
 };

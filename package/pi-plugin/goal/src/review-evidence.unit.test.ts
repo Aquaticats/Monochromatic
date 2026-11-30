@@ -588,9 +588,91 @@ await describe({
         expect(standInBudgeted.estimatedInputTokens,).toBe(
           threeCharacterEstimator(`${standInBudgeted.systemPrompt}${standInBudgeted.userContent}`,),
         );
+        expect(piBudgeted.framingTokens,).toBe(
+          estimateTextTokens(piBudgeted.framingText,),
+        );
+        expect(standInBudgeted.framingTokens,).toBe(
+          threeCharacterEstimator(standInBudgeted.framingText,),
+        );
       },
     },),
 
     //endregion Output reserve read from the candidate
+
+    //region Framing counted with the estimator
+
+    it({
+      name: 'counts its own framing with the estimator and reserves nothing else',
+      fn: async () => {
+        /** Evidence shared by both session capabilities, longer than either budget. */
+        const evidence = {
+          objective: 'Objective',
+          transcriptChunks: ['Evidence '.repeat(12_000,),],
+        };
+        /** Candidate record shared by both session capabilities. */
+        const model = reviewerModel({ maxTokens: 1_024, },);
+        /** Prompt whose rubric may offer the user question tool. */
+        const interactive = buildBudgetedGoalReviewPrompt({
+          evidence,
+          model,
+          humanInputAvailable: true,
+        },);
+        /** Prompt whose rubric forbids asking the user. */
+        const nonInteractive = buildBudgetedGoalReviewPrompt({
+          evidence,
+          model,
+          humanInputAvailable: false,
+        },);
+        // The framing figure is the estimator's own count of the request's fixed text.
+        expect(interactive.framingTokens,).toBe(estimateTextTokens(interactive.framingText,),);
+        expect(nonInteractive.framingTokens,).toBe(estimateTextTokens(nonInteractive.framingText,),);
+        // A framing text made longer moves the evidence budget the other way.
+        expect(nonInteractive.framingText.length,).toBeGreaterThan(interactive.framingText.length,);
+        expect(interactive.evidenceRoom.evidenceCharacters,).toBeGreaterThan(
+          nonInteractive.evidenceRoom.evidenceCharacters,
+        );
+        // The whole request fits the window beside the verdict, so the framing was counted
+        // rather than reserved by a typed allowance of its own.
+        for (const prompt of [interactive, nonInteractive,]) {
+          expect(prompt.estimatedInputTokens + prompt.maxOutputTokens,).toBeLessThanOrEqual(
+            model.contextWindow,
+          );
+        }
+      },
+    },),
+    it({
+      name: 'leaves the evidence room to the estimator in hand',
+      fn: async () => {
+        /** Candidate record shared by both estimators. */
+        const model = reviewerModel({ maxTokens: 1_024, },);
+        /** Prompt budgeted with Pi's own estimator. */
+        const piBudgeted = buildBudgetedGoalReviewPrompt({
+          evidence: {
+            objective: 'Objective',
+            transcriptChunks: ['Evidence '.repeat(12_000,),],
+          },
+          model,
+          humanInputAvailable: true,
+        },);
+        /** Same request budgeted by a stand-in counting three characters per token. */
+        const standInBudgeted = buildBudgetedGoalReviewPrompt({
+          evidence: {
+            objective: 'Objective',
+            transcriptChunks: ['Evidence '.repeat(12_000,),],
+          },
+          model,
+          humanInputAvailable: true,
+          estimateTokens: threeCharacterEstimator,
+        },);
+        // A tighter estimator counts the same framing text as more tokens, so the framing
+        // costs more of the same window and leaves less of the evidence.
+        expect(standInBudgeted.framingTokens,).toBeGreaterThan(piBudgeted.framingTokens,);
+        expect(standInBudgeted.evidenceRoom.evidenceCharacters,).toBeLessThan(
+          piBudgeted.evidenceRoom.evidenceCharacters,
+        );
+      },
+    },),
+
+    //endregion Framing counted with the estimator
   ],
 },);

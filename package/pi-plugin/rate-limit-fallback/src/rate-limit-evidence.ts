@@ -32,9 +32,9 @@ type FailureEvidence = Pick<Readonly<AssistantMessage>, 'errorMessage' | 'stopRe
 const l = tagged({ tag: 'rate-limit-fallback', },);
 
 /**
- Milliseconds per second, for HTTP and header timestamps.
+ Milliseconds per second, for HTTP and header timestamps and for the wait a person reads.
  */
-const SECOND_MS = 1_000;
+export const SECOND_MS = 1_000;
 
 /**
  First HTTP status that refuses a request, where a `Retry-After` header applies.
@@ -524,19 +524,19 @@ export type ResponseEvidence = {
 };
 
 /**
- Milliseconds per minute in a reset duration.
+ Milliseconds per minute in a reset duration and in the wait a person reads.
  */
-const MINUTE_MS = 60_000;
+export const MINUTE_MS = 60_000;
 
 /**
- Milliseconds per hour in a reset duration.
+ Milliseconds per hour in a reset duration and in the wait a person reads.
  */
-const HOUR_MS = 3_600_000;
+export const HOUR_MS = 3_600_000;
 
 /**
- Milliseconds per day in a reset duration.
+ Milliseconds per day in a reset duration and in the wait a person reads.
  */
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 /**
  Per-unit multipliers for durations such as OpenAI's `6m0s`.

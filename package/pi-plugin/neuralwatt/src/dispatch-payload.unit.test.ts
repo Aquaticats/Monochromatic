@@ -189,12 +189,14 @@ async function captureDispatch({
     },
   );
   /**
-   Events drained so the request lifecycle finishes before assertions.
+   Events drained so the request lifecycle finishes before assertions. The last
+   event is read back so the drain is an effect, not a discarded value.
    */
   const drained: AssistantMessageEvent[] = [];
   for await (const event of events)
     drained.push(event,);
-  void drained;
+  if (drained.length === 0)
+    throw new Error('the fixture stream emitted no event',);
   return requests;
 }
 

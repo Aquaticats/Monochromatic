@@ -216,7 +216,7 @@ enum StartTime {
 /// ```ts
 /// function momentIn(record: Buffer): bigint | undefined;
 /// ```
-pub(crate) fn moment_in(record: &[u8]) -> Option<u64> {
+pub(in crate::toolchain) fn moment_in(record: &[u8]) -> Option<u64> {
     let closing: usize = record.iter().rposition(|byte| return *byte == b')')?;
     let tail: &[u8] = record.get(closing + 1..)?;
     // The record's third field is the state, so the twenty-second is the nineteenth after the name.

@@ -92,6 +92,10 @@ pub struct SyncReport {
     /// One sentence per postinstall link an earlier run made and this run removed
     /// because the lock no longer declares it.
     pub retired_links: Vec<String>,
+    /// What the run could not read and what that answer keeps,
+    /// one line each,
+    /// printed before any line about a removal.
+    pub manager_install_notices: Vec<String>,
     /// One sentence per manager install this run removed
     /// because no row of the lock asks for it any more.
     pub removed_manager_installs: Vec<String>,
