@@ -1,0 +1,19 @@
+pi-ai version 1.7.0
+catalog models 13 deepseek-v4-flash-0731 deepseek-v4-pro deepseek-v4-pro-0813 deepseek-v4.1-flash deepseek-v4.1-flash-1017 glm-5.2 glm-5.3 qwen3.6-flash qwen3.7-max qwen3.7-plus qwen3.8-flash qwen3.8-max qwen4-max
+table rows parsed 20 kinds chat,image,video,tts,asr,realtime
+table chat rows 13
+equal  qwen3.8-max table 1000000 131072 catalog 1000000 131072
+equal  qwen3.8-flash table 1000000 131072 catalog 1000000 131072
+equal  qwen3.7-max table 1000000 131072 catalog 1000000 131072
+equal  qwen3.7-plus table 1000000 65536 catalog 1000000 65536
+equal  qwen3.6-flash table 1000000 65536 catalog 1000000 65536
+equal  glm-5.2 table 1000000 131072 catalog 1000000 131072
+equal  glm-5.3 table 1000000 131072 catalog 1000000 131072
+equal  deepseek-v4-flash-0731 table 1000000 384000 catalog 1000000 384000
+equal  deepseek-v4-pro table 1000000 384000 catalog 1000000 384000
+equal  deepseek-v4-pro-0813 table 1000000 384000 catalog 1000000 384000
+equal  deepseek-v4.1-flash table 1000000 384000 catalog 1000000 384000
+equal  deepseek-v4.1-flash-1017 table 1000000 384000 catalog 1000000 384000
+ABSENT in catalog: qwen4-max-preview 1000000 393216
+equal in both numbers 12
+in catalog, not in table chat rows: qwen4-max 1000000 262144 type chat

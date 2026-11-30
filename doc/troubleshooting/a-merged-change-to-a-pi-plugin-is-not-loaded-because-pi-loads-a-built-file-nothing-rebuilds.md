@@ -103,12 +103,16 @@ and Git ignores it (`.gitignore:111`,
 The account's Pi settings name the plugin folders of the main checkout,
 `/home/user/Monochromatic`,
 so every Pi run on this machine loads the built files that stand there,
-whatever worktree the run works in
-(the count of lines in `~/.pi/agent/settings.json` naming a `package/pi-plugin/` folder is 16,
-which is every plugin of this repository except `auto-mode`,
-which declares no `pi.extensions`,
-and `current-time-context`,
-which declares one and is not in those settings).
+whatever worktree the run works in.
+Counted on 2026-11-30 (counts of matching lines only):
+16 lines name a `package/pi-plugin/` folder,
+1 names `package/search-fetch/pi-plugin`,
+and 17 name a path under the checkout.
+`auto-mode` declares no `pi.extensions`,
+and `current-time-context` declares one and is not in those settings.
+The seventeenth folder is the one that matters here:
+a plugin Pi loads from this checkout can sit outside `package/pi-plugin`,
+so a refresh that reads that one folder does not cover every plugin the account's Pi loads.
 
 Nothing in that path rebuilds anything.
 A merge changes `src/`,
@@ -290,13 +294,23 @@ including a person's own session,
 loads `main` as soon as one run has started after the merge.
 
 What it costs:
-the first start after a merge pays the builds,
-seventeen packages at once,
+the first start after a move of `main` that touches `package/` or either root lock file pays the builds,
+eighteen packages at once,
 measured at 3.03 s on 2026-11-30 under this machine's load,
-and its own check costs 8 to 12 ms when nothing changed
-(one `git rev-parse`,
-one file read,
-measured in one running process over five calls).
+and that trigger is a move,
+not a merge:
+`main` moved 234 times in the 24 hours to 2026-11-30T11:29 and 104 of those moves touch `package/`,
+`pnpm-lock.yaml` or `pnpm-workspace.yaml`
+(`git rev-list --first-parent --count --since='24 hours ago' HEAD`
+for the first,
+and `git log --first-parent --since='24 hours ago' --name-only -- package pnpm-lock.yaml pnpm-workspace.yaml`
+counting its `@@` lines for the second).
+Its own check,
+when every file is current,
+costs one walk of `package/` for the manifests (39.8 to 57.9 ms),
+one `git rev-parse` (40.4 to 43.7 ms) and one hash of each built file (1.4 to 9.6 ms),
+measured interleaved in one capped scope on that machine;
+the working-tree and install questions (97.7 to 230.8 ms for the first) are asked only when a build is due.
 A person's own Pi session that starts after a merge and before any run does loads the previous file:
 the refresh runs where a run starts,
 and `mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand.
@@ -309,6 +323,87 @@ The record is a cache of one question and not a lock on the answer:
 a refresh another start holds is waited for,
 and the wait is bounded
 (`CLAIM_WAIT_SECONDS` in `src/the-record-and-the-claim-of-a-pi-plugins-refresh.ts`).
+
+## What a start says when it cannot bring a file up to date
+
+Every state in which a file Pi loads could stay older than its sources ends in one line naming the plugin,
+the reason and what the run will load,
+printed on the start's standard error and kept in `pi-plugins-refresh.txt` of the run folder,
+where a batch entry that succeeded still carries it.
+A start is never refused for any of them.
+
+- A commit no reader could read:
+  `could not read the commit <checkout> stands at (<what git said>), so no built file was checked or rebuilt,
+  and this start loads the files that are there`.
+  Before this change that state printed nothing and a test asserted the silence.
+- A working tree holding changes no commit covers:
+  nothing is built,
+  because a build reads the tree and would put another writer's unfinished work into the files every
+  Pi on the machine loads,
+  and the line says how many paths there are and what the files were built for.
+- An install that was not made from the checkout's lock file
+  (`node_modules/.pnpm/lock.yaml` differing from `pnpm-lock.yaml`):
+  nothing is built,
+  and the line says so.
+- A manifest no reader could read;
+  a build that failed,
+  naming `mise run //<the plugin's own folder>:build`;
+  a build that exited 0 and left no file,
+  which is a failure because Pi drops a plugin whose entry is missing;
+  a claim that could not be made;
+  another start still rebuilding at the bound;
+  and anything else this work did not expect.
+
+A built file whose bytes are not the record's is rebuilt even when the commit has not moved,
+which is the state a hand rebuild,
+a deletion or another tool's write leaves.
+
+A merge that lands between the first check and the unit's start is covered by asking the same question again just before
+the unit starts;
+both answers print,
+and the run folder keeps both.
+
+## The closure gate that was proposed and not built
+
+A gate that rebuilt a plugin only when a move of `main` touched a folder in its workspace dependency closure,
+plus the two lock files,
+and rebuilt everything when a manifest could not be read,
+was measured and left unbuilt.
+
+Measured on 2026-11-30:
+first-parent moves of `main` in 24 hours,
+18 plugins,
+and each plugin's closure read from every `package.json` under `package/` whose `workspace:*` entries name another
+package,
+once over `dependencies` and once with `devDependencies` and `peerDependencies` added:
+
+- it would have rebuilt after 6 moves (dependencies only) or 9 moves (dev and peer added) of 234 in a day,
+  against 104 today;
+- the one undeclared workspace import found in 5 963 scanned source files is in a package no plugin inlines,
+  so the manifest edges are complete for the plugins as they stand.
+
+It was not built because it cannot be shown never to leave a bundle older than its sources:
+
+- the build reads root files that no manifest closure names.
+  `.browserslistrc` decides `transform.target` for every bundle
+  (`package/config/rolldown/src/browserslist-targets.ts`,
+  and `transform: { target: [...target] }` in
+  `package/config/rolldown/src/index.node.ts`),
+  and it is neither under `package/` nor a lock file,
+  so a move that changes it changes every bundle while the gate rebuilds none.
+- the build reads the installed `node_modules`,
+  whose state a commit does not name,
+  which is why this round asks that question of every start instead.
+- a per-plugin gate needs a per-plugin record of the commit each file was built at;
+  one commit for all of them leaves a plugin whose build failed looking current at the next commit.
+
+What would make it safe:
+those root files in the gate's own path list,
+the install state as this round reads it,
+a per-plugin record,
+and a measured arm showing a bundle changed with nothing in its closure having moved.
+Until then,
+rebuilding everything after a move is the shape that cannot silently skip a plugin.
 
 ## What does not work
 
@@ -420,9 +515,19 @@ The driver's start brings the built files up to the commit `main` stands at:
 `package/pi-shared/subagent-driver/src/bringing-the-built-files-of-the-pi-plugins-up-to-date.ts`,
 `src/building-every-pi-plugin-that-owes-a-build.ts`,
 `src/built-files-of-the-pi-plugins.ts`,
+`src/reading-the-plugin-packages-of-a-checkout.ts`,
 `src/the-record-and-the-claim-of-a-pi-plugins-refresh.ts`,
-wired in `src/start-pi-run-in-a-worktree.ts` before the question about Pi,
+wired in `src/start-pi-run-in-a-worktree.ts` before the question about Pi and again before its unit starts,
 and reachable by hand as `mise run //package/pi-shared/subagent-driver:refresh-pi-plugins`.
+
+The set of plugins is read from the checkout (every `package.json` below `package/` whose `pi.extensions` names a
+built entry),
+so the plugin at `package/search-fetch/pi-plugin` is covered;
+a commit no reader could read,
+a working tree holding uncommitted changes under `package/`,
+an install not made from the checkout's lock file,
+a built file whose bytes are not the record's,
+and a build that left no file each end in one line named in the section above.
 Its limits are stated where they are built:
 
 - a person's own Pi session is covered only once a run has started after the merge,
@@ -430,4 +535,20 @@ Its limits are stated where they are built:
 - the builds are rolldown's own,
   so a package whose `build` task adds a gate does not get that gate here
   (`agent-settled-notification` adds one);
-  the start's question about Pi still loads every plugin and reports one that cannot load.
+  the start's question about Pi still loads every plugin and reports one that cannot load;
+- a plugin a Pi loads from outside the checkout is not built and nothing is said about it,
+  because the refresh reads the checkout's manifests and never the account's settings,
+  so it never learns that such a plugin exists;
+- a session started before a merge keeps the code it loaded.
+
+What the refresh reads,
+and what it says in every state it cannot mend,
+is `package/pi-shared/subagent-driver/README.md`,
+"The built files Pi loads".
+
+The gate read of the questions this work answered is kept beside this record:
+`a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds-evidence/gate-read-of-2026-11-30-a-second-pass-read.md`,
+unchanged but for the line breaks the repository's Markdown linter asks for;
+it was searched first for a host name,
+an address,
+an account name and any path under `~/.pi` (see the round's report).

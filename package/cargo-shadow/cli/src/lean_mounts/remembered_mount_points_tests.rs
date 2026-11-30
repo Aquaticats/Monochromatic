@@ -160,18 +160,27 @@ fn a_record_that_cannot_be_read_is_reported_and_never_overwritten() {
 }
 
 #[test]
-fn a_state_directory_that_is_not_named_keeps_no_record_and_says_nothing() {
-    // What: a pass with no state directory cannot keep a record, and answers no line.
-    // Why: the pass already says in one line that neither variable names a state directory, and a second line saying the same thing
-    // twice is a line a person learns to read past.
+fn a_state_directory_that_is_not_named_keeps_no_record_and_says_what_that_costs() {
+    // What: a pass with no state directory cannot keep a record, and says in one line that the mount rule has nowhere to remember a mount
+    // point.
+    // Why: the line about the progress record names a starting position and says nothing about a file system that is not mounted, so a
+    // person reading a pass with no state directory could not tell that an absence under a mount point no register names reads as gone
+    // (Low 1 of the second-pass read of `0.1.5-alpha.27`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // assert(remember(undefined, [aFolder]) === []); assert(readApart(undefined)[0].size === 0);
+    // const notes = remember(undefined, [aFolder]); assert(notes.length === 1 && notes[0].includes('a folder this tool will not know')); assert(readApart(undefined)[0].size === 0);
     // ```
     let root = scratch();
     let folder: PathBuf = root.path().join("mounted-now");
     fs::create_dir_all(&folder).expect("a folder");
-    assert_eq!(remember(None, &[folder]), Vec::<String>::new());
+    let notes: Vec<String> = remember(None, &[folder]);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(
+        notes[0].contains("mount record")
+            && notes[0].contains("the mount points this pass saw are not kept")
+            && notes[0].contains("a folder this tool will not know"),
+        "the line says the record cannot exist and what that costs: {notes:?}"
+    );
     assert!(read_apart(None).0.is_empty());
 }

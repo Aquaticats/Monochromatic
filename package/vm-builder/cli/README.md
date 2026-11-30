@@ -198,8 +198,13 @@ and no command in this package writes there any more.
 `:import` names that path when it finds no image in the cache folder,
 and prints the `sudo cp` that promotes an older image by hand,
 because from a worktree that folder is a copy of whatever the checkout held when the worktree was made.
-The ZFS dataset mounted at one machine's `package/vm-builder/cli/output` has no use left,
-and destroying it is a separate decision the owner has not made.
+On one machine `package/vm-builder/cli/output` was a ZFS dataset of its own,
+mounted so the disk images stayed out of the home dataset's hourlies;
+the owner destroyed it on 2026-11-30 at 05:24:32,
+and the folder is an ordinary Git-ignored folder of the checkout now
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Four answers of 2026-11-30 at about 05:22",
+its subsection on that dataset).
 
 ### The virt-manager Flatpak grant
 

@@ -120,8 +120,40 @@ use rustix::process::{
     pidfd_open,
 };
 
+/// The number the kernel gives `SIGKILL`
+/// (`signal(7)`,
+/// "Standard signals").
+/// Why:
+/// The stop of a scope sends that one signal,
+/// and a pending-signal mask names a signal by its number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SIGKILL_NUMBER = 9;
+/// ```
+const SIGKILL_NUMBER: u32 = 9;
+
+/// The bit of `SIGKILL` in a pending-signal mask:
+/// signal number `n` is bit `n - 1` of the mask,
+/// counted from the lowest bit.
+/// Why:
+/// `proc_pid_status(5)` writes `SigPnd` and `ShdPnd` as hexadecimal masks,
+/// so the one bit this file asks about has to be named once.
+/// Measured on this machine at 2026-11-30T06:47:44-05:00 (kernel 7.3.5-2-cachyos):
+/// a process that blocked `SIGUSR1` and sent it to itself read `SigPnd: 0000000000000200` in `/proc/<pid>/status`,
+/// which is bit 9 of the mask for signal number 10,
+/// so signal `n` is bit `n - 1`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SIGKILL_BIT = 1 << (SIGKILL_NUMBER - 1); // 0x100
+/// ```
+const SIGKILL_BIT: u64 = 1 << (SIGKILL_NUMBER - 1);
+
 /// How one process stood when the stop last looked at it.
-#[derive(Debug, Eq, PartialEq)]
+/// `Clone` is derived because a control hands one state to a stop as the answer for every member it lists,
+/// and a state that cannot be copied would have to be rebuilt for each of them.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum MemberStanding {
     /// No process with that id exists any more:
     /// it ended and was reaped,
@@ -136,6 +168,10 @@ pub(crate) enum MemberStanding {
     /// At least one of its threads runs,
     /// so it can still write.
     Alive,
+    /// Every thread of it is in an uninterruptible disk wait,
+    /// and the `SIGKILL` every signal of this stop sends is still pending for it,
+    /// so only the kernel's own operation can end it.
+    StopPendingInADiskWait,
     /// Its threads could not be read,
     /// with the reason;
     /// an unreadable member may still write,
@@ -163,6 +199,8 @@ impl MemberStanding {
     /// A member that ended can write nothing,
     /// whatever a busy host did to the stop's bound,
     /// and only the other states need the journal to be settled.
+    /// A member the kernel holds in a disk wait is alive and may write as soon as the kernel lets it go,
+    /// so its long wait is no reason to call it stopped.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -171,9 +209,10 @@ impl MemberStanding {
     pub(crate) fn can_still_write(&self) -> bool {
         return match self {
             MemberStanding::Gone | MemberStanding::Exited => false,
-            MemberStanding::ThreadLives | MemberStanding::Alive | MemberStanding::Unknown(_) => {
-                true
-            }
+            MemberStanding::ThreadLives
+            | MemberStanding::Alive
+            | MemberStanding::StopPendingInADiskWait
+            | MemberStanding::Unknown(_) => true,
         };
     }
 
@@ -200,6 +239,9 @@ impl MemberStanding {
                     .to_string()
             }
             MemberStanding::Alive => "it is alive, so it can still write".to_string(),
+            MemberStanding::StopPendingInADiskWait => {
+                "it has the stop pending in an uninterruptible disk wait, so it can still write".to_string()
+            }
             MemberStanding::Unknown(reason) => {
                 format!("its threads could not be read ({reason}), so it may still write")
             }
@@ -212,6 +254,9 @@ impl MemberStanding {
 /// with the group below the scope it stands in,
 /// when it stands in one,
 /// and the state its threads were in.
+/// `Clone` is derived because a control names the same member in more than one listing it builds,
+/// and a listing that could not be copied would have to spell that member out again.
+#[derive(Clone)]
 pub(crate) struct MemberListing {
     /// The process id the scope listed.
     pub(crate) pid: i32,
@@ -276,6 +321,12 @@ impl MemberListing {
 /// is not gone,
 /// and the descriptor says so:
 /// it is not readable when the process has not ended.
+/// Each thread's `status` file is read beside its `stat` file,
+/// because a member the kernel is holding is told from one that will act on the stop by two facts of its record:
+/// the state letter (`D` is an uninterruptible wait,
+/// `proc_pid_stat(5)`,
+/// field 3) and the pending-signal masks,
+/// `SigPnd` for the thread and `ShdPnd` for the process (`proc_pid_status(5)`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -327,6 +378,18 @@ pub(crate) fn standing_of_within(
     };
     let mut leading_state: Option<char> = None;
     let mut a_thread_lives: bool = false;
+    // What:     `every_live_thread_in_a_disk_wait` starts as yes and is turned off by the first living thread in any other
+    //           state. `the_stop_is_pending` starts as no and is turned on by any thread whose masks carry `SIGKILL`.
+    // Why:      A member is held by the kernel only when both hold for it: every thread of it is waiting inside a kernel
+    //           call, and the signal this stop sends has nowhere to act until that call returns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let everyLiveThreadInADiskWait = true;
+    // let theStopIsPending = false;
+    // ```
+    let mut every_live_thread_in_a_disk_wait: bool = true;
+    let mut the_stop_is_pending: bool = false;
     let mut threads: usize = 0;
     for listed in entries {
         if Instant::now() >= deadline {
@@ -363,24 +426,134 @@ pub(crate) fn standing_of_within(
             Ok((_, found)) => found,
             Err(error) => return MemberStanding::Unknown(error.to_string()),
         };
+        // What:     `let status_path: PathBuf = entry.path().join("status")` is this thread's `status` file, the sibling of
+        //           its `stat` file.
+        // Why:      The pending-signal masks are written there and nowhere else, and a thread that ended between the read of
+        //           the folder and this read is not a thread that is left.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const statusPath = join(entry.path(), 'status');
+        // ```
+        let status_path: std::path::PathBuf = entry.path().join("status");
+        let status: String = match fs::read_to_string(&status_path) {
+            Ok(found) => found,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => {
+                return MemberStanding::Unknown(format!(
+                    "{} cannot be read ({error}), so whether the stop is pending for it cannot be told",
+                    status_path.display()
+                ));
+            }
+        };
+        // What:     `let pending: bool = ...` is whether this thread's own mask or the process's shared mask carries `SIGKILL`.
+        // Why:      A `?` would turn a record this file cannot read into the caller's failure, and an unreadable mask is a
+        //           state of this member alone: it is read as unknown, never as a stop that is pending or as one that is not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let pending: boolean;
+        // try { pending = stopIsPending(status) } catch (reason) { return { unknown: reason } }
+        // ```
+        let pending: bool = match stop_is_pending(&status) {
+            Ok(found) => found,
+            Err(reason) => {
+                return MemberStanding::Unknown(format!(
+                    "{} cannot be read as a pending-signal mask ({reason})",
+                    status_path.display()
+                ));
+            }
+        };
         threads += 1;
         if thread == pid {
             leading_state = Some(state);
         }
         if state != 'Z' && state != 'X' {
             a_thread_lives = true;
+            if state != 'D' {
+                every_live_thread_in_a_disk_wait = false;
+            }
+        }
+        if pending {
+            the_stop_is_pending = true;
         }
     }
     if threads == 0 {
         return MemberStanding::Unknown(format!("{folder} holds no thread"));
     }
     if a_thread_lives {
+        if every_live_thread_in_a_disk_wait && the_stop_is_pending {
+            return MemberStanding::StopPendingInADiskWait;
+        }
         return match leading_state {
             Some('Z') | Some('X') => MemberStanding::ThreadLives,
             _ => MemberStanding::Alive,
         };
     }
     return MemberStanding::Exited;
+}
+
+/// What:
+/// `pub(crate) fn stop_is_pending(status: &str) -> Result<bool, String>` reads the two pending-signal masks of one thread's
+/// `status` file and says whether either of them carries `SIGKILL`.
+/// Why:
+/// The masks are the kernel's own record of a stop that has arrived and has not yet been acted on,
+/// and they are the second of the two facts that tell a member the kernel holds from one that will die at its next
+/// instruction.
+/// Both masks are read,
+/// because a signal sent to a process is queued for the whole process (`ShdPnd`) until a thread takes it up,
+/// and one already taken up by a thread of it stands in that thread's own mask (`SigPnd`);
+/// a record with neither line is answered as unreadable rather than as a stop that is not pending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stopIsPending(status: string): boolean  // throws when a mask line is missing or not hexadecimal
+/// ```
+pub(crate) fn stop_is_pending(status: &str) -> Result<bool, String> {
+    // What:     `let mut shared: Option<u64> = None` and `let mut own: Option<u64> = None` are the two masks as the numbers
+    //           they are written as, or nothing while a line has not been seen.
+    // Why:      Both lines must be found, and a mask that did not parse is not a mask that is empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let shared: number | undefined;
+    // let own: number | undefined;
+    // ```
+    let mut shared: Option<u64> = None;
+    let mut own: Option<u64> = None;
+    for line in status.lines() {
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        let slot: &mut Option<u64> = match name.trim() {
+            "ShdPnd" => &mut shared,
+            "SigPnd" => &mut own,
+            _other => continue,
+        };
+        let read: u64 = u64::from_str_radix(value.trim(), 16)
+            .map_err(|error| format!("its `{name}` mask holds {value:?} ({error})"))?;
+        *slot = Some(read);
+    }
+    // What:     `let (Some(shared_mask), Some(own_mask)) = (shared, own)` binds the two masks under names of their own and
+    //           answers the record as unreadable when either line was missing.
+    // Why:      Both lines must be there before anything is said about a stop, and a mask that did not parse is not a mask that
+    //           is empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (sharedMask === undefined || ownMask === undefined) throw new Error('no mask line')
+    // ```
+    let (Some(shared_mask), Some(own_mask)) = (shared, own) else {
+        // What: `Err(...)` is the failure variant of `Result`, which the caller reads as an unreadable record.
+        // Why:  "No mask line" and "no stop pending" are different facts, and only the second may let a member be read as alive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('the record holds no `SigPnd` and `ShdPnd` line of its own')
+        // ```
+        return Err("the record holds no `SigPnd` and `ShdPnd` line of its own".to_string());
+    };
+    return Ok(shared_mask & SIGKILL_BIT != 0 || own_mask & SIGKILL_BIT != 0);
 }
 
 /// What:

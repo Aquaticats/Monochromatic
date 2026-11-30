@@ -33,8 +33,9 @@
 //!  the pin is taken before any signal,
 //!  and the authority is the pinned requester's,
 //!  read before every signal and after the wait.
-//!  No command reaches this stage in this build,
-//!  so the request is a value a control drives and the act does not.
+//!  and a two-force removal reaches it:
+//!  the act's own caller asks the request for every holder the table ends by ending its blockers,
+//!  so this stage's endings are a command's and a control's alike.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -595,6 +595,37 @@ Before the first commit on any branch other than the one the worktree came with,
 `git rev-parse --abbrev-ref @{upstream}` either fails or names that same branch on the remote.
 Quote each new test's failing output in the report.
 
+Nothing a run commits holds an identifier of the machine it ran on:
+its host name,
+its `/etc/machine-id`,
+a boot id of it (`/proc/sys/kernel/random/boot_id`,
+the `boot=` field of its journal),
+an address of it,
+or a hardware address.
+Read a journal with `--no-hostname` or `--output=cat`,
+write `<host name>`,
+`<machine id>` and `<boot id>` where a line kept as evidence held one,
+and give a test that needs a boot id a made-up one.
+A guest that no longer exists is another matter:
+its boot ids and unit invocation ids may stand.
+On 2026-11-30 nine files on `main` were found to hold this workstation's host name,
+machine id and boot id,
+committed between 2026-11-18 and 2026-11-29,
+five of them tests that used the boot id of the day as their fixture.
+
+A branch that adds a workspace package (a new `package.json` under `package/`),
+or changes the dependencies a `package.json` names,
+regenerates `pnpm-lock.yaml` with `mise exec -- pnpm install --lockfile-only` from the worktree's root
+and commits the lock in that same branch.
+Every workflow on `main` installs with `--frozen-lockfile`,
+and one package with no entry in the lock fails all of them
+(`doc/troubleshooting/pnpm-frozen-install-validation-drift.md`).
+On 2026-11-30 a merged plugin package without its entry stopped two release dry runs with
+`ERR_PNPM_PACKAGE_MANAGER_NO_IMPORTER`.
+Read the lock's diff before you commit it:
+it holds your package's entry and what your manifest change asks for,
+and anything else in it is named in your report.
+
 A commit is public the moment it is pushed,
 and a push follows every commit here,
 so nothing a run commits lists what the home folder holds beside this project.
