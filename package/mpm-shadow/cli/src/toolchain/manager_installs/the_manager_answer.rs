@@ -19,8 +19,12 @@
 /// The sorted map a listing is read into.
 use std::collections::BTreeMap;
 
-/// Imports `Context` from `super::super::context`.
-use super::super::context::Context;
+/// Imports `Context` from `super::super::context`,
+/// and what a run learned when it asked rustup for the host tuple.
+use super::super::context::{
+    Context,
+    TheRustupHostTuple,
+};
 /// Imports what an answer is read from.
 use super::super::runner::{
     RunOutcome,
@@ -29,9 +33,11 @@ use super::super::runner::{
 /// Imports `find_bin_under` from `super::super::layout`.
 use super::super::layout::find_bin_under;
 /// Imports the channel a listed rustup toolchain's name stands for,
+/// the channel text rustup settles a version on,
 /// and the directory name rustup resolves a channel to on this host.
 use super::what_a_rustup_name_names::{
     the_channel_a_listed_toolchain_names,
+    the_channel_rustup_settles_on,
     the_directory_a_channel_resolves_to,
     the_host_tuple_rustup_prints,
 };
@@ -242,12 +248,34 @@ fn the_warning_in(stderr: &str) -> Option<String> {
 ///   return theHostTupleRustupPrints(outcome.stdout);
 /// }
 /// ```
-pub(super) fn the_host_tuple(ctx: &Context) -> Option<String> {
-    let outcome: RunOutcome = ctx.run(&ctx.rustup_query(&["show"]));
-    if !outcome.succeeded() {
-        return None;
-    }
-    return the_host_tuple_rustup_prints(&outcome.stdout);
+pub(super) fn the_host_tuple(ctx: &Context) -> TheRustupHostTuple {
+    // What: the question, asked only when no earlier caller in this run has asked it.
+    // Why: one `rustup show` answers every entry and every read-back of the run, and a caller that meets an answer
+    //  already in hand starts nothing (the second-pass read of `0.2.7-alpha.28`, L5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ctx.host.rustupHostOrAsk(() => {
+    //   const outcome = ctx.run(ctx.rustupQuery(['show']));
+    //   if (!outcome.succeeded()) return { kind: 'unreadable', why: failedQuestion('rustup', outcome) };
+    //   const tuple = theHostTupleRustupPrints(outcome.stdout);
+    //   return tuple ? { kind: 'answered', tuple } : { kind: 'unreadable', why: '...' };
+    // });
+    // ```
+    return ctx.host.the_rustup_host_tuple(|| {
+        let outcome: RunOutcome = ctx.run(&ctx.rustup_query(&["show"]));
+        if !outcome.succeeded() {
+            return TheRustupHostTuple::Unreadable(the_failed_question(Manager::Rustup, &outcome));
+        }
+        let Some(tuple) = the_host_tuple_rustup_prints(&outcome.stdout) else {
+            return TheRustupHostTuple::Unreadable(
+                "`rustup show` printed no line beginning `Default host: `, so the tuple it resolves a channel \
+                 with cannot be read"
+                    .to_string(),
+            );
+        };
+        return TheRustupHostTuple::Answered(tuple);
+    });
 }
 
 /// What:
@@ -305,7 +333,7 @@ fn the_rustup_answer(
     // ```ts
     // const wanted = (() => { const host = theHostTuple(ctx); return host ? theDirectoryAChannelResolvesTo(entry.package, host) : undefined; })();
     // ```
-    if let Some(host) = the_host_tuple(ctx)
+    if let TheRustupHostTuple::Answered(host) = the_host_tuple(ctx)
         && let Some(wanted) = the_directory_a_channel_resolves_to(&entry.package, &host)
     {
         if names.contains(&wanted.as_str()) {
@@ -324,8 +352,17 @@ fn the_rustup_answer(
     // for (const name of names) if (theChannelAListedToolchainNames(name) === entry.package) return { kind: 'listed', version: entry.package };
     // return { kind: 'absent' };
     // ```
+    // What: the channel text the entry's own name stands for, with rustup's rewrite of `1.0` to `1.8` applied.
+    // Why: a listing row of `1.8.0` was printed from the channel rustup settled `1.8` on, so the two texts are one
+    //  channel only after the same rewrite (the second-pass read of `0.2.7-alpha.28`, L4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wanted = theChannelRustupSettlesOn(entry.package);
+    // ```
+    let wanted: String = the_channel_rustup_settles_on(&entry.package);
     for name in names {
-        if the_channel_a_listed_toolchain_names(name).as_deref() == Some(entry.package.as_str()) {
+        if the_channel_a_listed_toolchain_names(name).as_deref() == Some(wanted.as_str()) {
             return ManagerAnswer::Listed {
                 version: entry.package.clone(),
             };

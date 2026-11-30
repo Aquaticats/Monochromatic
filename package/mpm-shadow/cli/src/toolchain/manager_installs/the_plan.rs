@@ -84,8 +84,12 @@ use std::collections::BTreeMap;
 /// Imports the path type the records are held by.
 use std::path::PathBuf;
 
-/// Imports `Context` from `super::super::context`.
-use super::super::context::Context;
+/// Imports `Context` from `super::super::context`,
+/// and what a run learned when it asked rustup for the host tuple.
+use super::super::context::{
+    Context,
+    TheRustupHostTuple,
+};
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
 /// Imports `LockedTool` from `super::super::model`.
@@ -129,6 +133,7 @@ use super::the_sentences::{
     the_replacement_needs_install_sentence,
     the_row_moved_sentence,
     the_unasked_sentence,
+    the_host_tuple_could_not_be_read_sentence,
     the_unreadable_lock_sentence,
     the_unreadable_locks_sentences,
 };
@@ -465,7 +470,25 @@ pub fn plan_the_retirement(
     let rustup_host: Option<String> = if judged.iter().any(|one| {
         return one.entry.manager == Manager::Rustup && !is_a_dated_nightly(&one.entry.package);
     }) {
-        the_host_tuple(ctx)
+        // What: rustup's own answer about the host tuple, or one line saying it could not be read.
+        // Why: the tuple is what `rustup toolchain uninstall` resolves a channel with, so without it every entry is
+        //  compared by channel text alone, which is what every release before alpha.28 did; a run that said nothing
+        //  about it made a person believe the comparison this release describes had happened
+        //  (the second-pass read of `0.2.7-alpha.28`, L3).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = theHostTuple(ctx);
+        // if (answer.kind === 'unreadable') plan.left.push(theHostTupleCouldNotBeReadSentence(answer.why));
+        // return answer.kind === 'answered' ? answer.tuple : undefined;
+        // ```
+        match the_host_tuple(ctx) {
+            TheRustupHostTuple::Answered(tuple) => Some(tuple),
+            TheRustupHostTuple::Unreadable(why) => {
+                plan.left.push(the_host_tuple_could_not_be_read_sentence(&why));
+                None
+            }
+        }
     } else {
         None
     };

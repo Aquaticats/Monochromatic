@@ -69,6 +69,7 @@ use super::super::request::Request;
 use super::super::worktrees::{
     KnownLocks,
     UnreadableLock,
+    the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
 };
 /// Imports the rule that says whether a row applies on this machine.
 use super::super::layout::applies_to_family;
@@ -275,7 +276,32 @@ pub fn named_installs(
     for (file, named_by_the_caller) in to_read {
         let text: String = match fs::read_to_string(file) {
             Ok(text) => text,
-            Err(error) if error.kind() == ErrorKind::NotFound && !named_by_the_caller => continue,
+            Err(error) if error.kind() == ErrorKind::NotFound && !named_by_the_caller => {
+                // What: the same answer for a path that is not there and for a path that is there and cannot be read
+                //  through, which is a lock behind a symbolic link whose target is missing.
+                // Why: the second state may name any install, so it keeps what it may ask for and says which file it
+                //  is and why, where the first one names nothing and is skipped (the second-pass read of
+                //  `0.2.7-alpha.28`, M1).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const state = theStateOfALockThatIsThereAndCannotBeReadThrough(file, error);
+                // if (!state) continue;
+                // named.unreadable.push({ file, state, remedy: 'put the link\'s target back, or replace the link with the lock' });
+                // continue;
+                // ```
+                let Some(state) = the_state_of_a_lock_that_is_there_and_cannot_be_read_through(file, &error) else {
+                    continue;
+                };
+                named.unreadable.push(UnreadableLock {
+                    file: file.clone(),
+                    state,
+                    remedy: "check where the link points and put its target back, or replace the link with the lock \
+                             itself"
+                        .to_string(),
+                });
+                continue;
+            }
             // What: a lock the caller named, which is not there.
             // Why: the path came from a person's own command line, and only they can say which file they meant.
             //
