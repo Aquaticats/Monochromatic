@@ -4197,11 +4197,13 @@ the session wrote it.
   The repository is public with 5 forks.
   `main`'s branch protection forbids a forced push,
   and `git-filter-repo` is not installed.
-- **Open:**
-  whether the listings are purged from the public history is the owner's,
-  put through the question tool at about 05:45.
-  Whatever the answer,
-  the merged branches whose tips hold a listing are deleted from the remote,
+- **The owner's answer,
+  at about 05:47:**
+  "Leave history"
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "The home folder listings that reached the public history").
+  No history is rewritten.
+  The merged branches whose tips hold a listing are deleted from the remote,
   and the open ones take the reduction at their next merge of `main`.
 - **Another finding of that owner's stretch:**
   the repository's scan command ends with status 2 under the Git wrapper when run through its `mise` task;
