@@ -213,9 +213,13 @@ because a merge can land while the worktree is made.
   bounded by `CLAIM_WAIT_SECONDS`,
   and then goes ahead on the files that are there.
   The claim is an ordering and not a safety property:
-  each package's rolldown config renames its emitted file into place
-  (`package/config/rolldown/src/atomic-output-dir.ts`),
-  so two refreshes of the same sources write the same bytes.
+  every package's rolldown config renames each emitted file into place,
+  whichever of the two config families it builds with
+  (`nodeConfig` into `<parent>/.<name>.building`,
+  `perEntryNodeConfig` into a folder per entry inside it;
+  `package/config/rolldown/src/atomic-output-dir.ts`),
+  so a Pi that loads a plugin while another refresh writes it reads one whole file,
+  and two refreshes of the same sources write the same bytes.
 - Nothing here refuses a start,
   and no state in which a file could not be brought up to date is silent.
   Every such state ends in one line naming what could not be done,
