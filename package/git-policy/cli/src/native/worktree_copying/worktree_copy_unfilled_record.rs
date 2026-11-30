@@ -171,7 +171,7 @@ pub fn forget_unfilled(journal: &Path) -> Result<(), WorktreeCopyError> {
 /// ```ts
 /// if (await endedCopyOf(commonDir, destination)) return; await rememberUnfilledWith({ journal, destination, identity, source, reason });
 /// ```
-pub fn remember_a_copy_that_ended(
+pub(crate) fn remember_a_copy_that_ended(
     common_dir: &Path,
     journal: &Path,
     destination: &Path,
@@ -185,14 +185,7 @@ pub fn remember_a_copy_that_ended(
     if ended_copy_of(common_dir, destination)?.is_some() {
         return Ok(());
     }
-    return remember_unfilled_with(
-        journal,
-        destination,
-        identity,
-        source,
-        None,
-        reason,
-    );
+    return remember_unfilled_with(journal, destination, identity, source, None, reason);
 }
 
 /// What:
@@ -213,7 +206,7 @@ pub fn remember_a_copy_that_ended(
 /// ```ts
 /// const ended = await endedCopyOf(commonDir, destination); // undefined unless a record for that worktree says its copy ended
 /// ```
-pub fn ended_copy_of(
+pub(crate) fn ended_copy_of(
     common_dir: &Path,
     destination: &Path,
 ) -> Result<Option<UnfilledCopy>, WorktreeCopyError> {

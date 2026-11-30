@@ -97,7 +97,9 @@ pub(super) fn finish_one_owed_copy(
     // ended that copy and the two commands that settle it, so nothing is staged for it a second time. The claim goes with
     // it, because the copy it named is over; the record stays and every command names the worktree until it is removed or
     // replaced.
-    if crate::worktree_copy_unfilled_record::ended_copy_of(common_dir, add.destination.as_path())?.is_some() {
+    if crate::worktree_copy_unfilled_record::ended_copy_of(common_dir, add.destination.as_path())?
+        .is_some()
+    {
         crate::diagnostic_log::debug(
             "worktreeCopyOwed",
             format!(

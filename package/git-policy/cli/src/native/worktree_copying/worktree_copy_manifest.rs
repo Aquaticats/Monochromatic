@@ -140,7 +140,7 @@ pub struct LeftOut {
     pub uncopiable: Vec<Vec<u8>>,
     /// The entries that stand on a file system other than the walked root's own,
     /// such as the mount point of another dataset inside a checkout.
-    pub other_file_system: Vec<Vec<u8>>,
+    pub(crate) other_file_system: Vec<Vec<u8>>,
 }
 
 /// What:

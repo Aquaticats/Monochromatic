@@ -139,7 +139,7 @@ pub struct UnfilledCopy {
     pub owner: Option<String>,
     /// Whether the copy ended rather than being cut off;
     /// a record written before this field existed reads as one whose copy did not end.
-    pub ended: bool,
+    pub(crate) ended: bool,
 }
 
 /// What:

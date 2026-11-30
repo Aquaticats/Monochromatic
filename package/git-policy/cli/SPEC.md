@@ -1228,6 +1228,12 @@ and a copy that read behind it costs what that dataset holds,
 which is a disk image of 3,966,238,720 bytes on the checkout measured on 2026-11-29
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "What was found").
+Such a copy pays for every byte on this machine:
+`FICLONE` answers `EXDEV` across two data sets and `copy_file_range` copies the whole file,
+and one copy of that image raised the pool's allocated space by 3,744,153,600 bytes with `bclonesaved` unchanged
+(a gate read of the free-space record, 2026-11-30;
+OpenZFS refuses a clone between data sets whose master keys differ,
+`module/zfs/zfs_vnops.c` of 2.4.4).
 The walk reads each entry's file system from the metadata it already took,
 so the rule costs no second lookup,
 and one stderr line names the first mount points it left out and says that the new worktree stays on the

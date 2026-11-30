@@ -53,5 +53,5 @@ pub struct StagedSnapshot {
     /// such as the mount point of another dataset inside it,
     /// left out of the stage;
     ///  empty for a stage rebuilt from a journal.
-    pub other_file_system: Vec<Vec<u8>>,
+    pub(crate) other_file_system: Vec<Vec<u8>>,
 }

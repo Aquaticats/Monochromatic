@@ -7761,6 +7761,8 @@ The rest of the ignored state is copied,
 and a directory that another file system is mounted on is left out whole:
 the copy stays on the checkout's own file system,
 so an image or another data set mounted inside a checkout costs a new worktree nothing to read,
+because a copy that crossed into another data set would pay for every byte
+(`FICLONE` answers `EXDEV` across two of them and `copy_file_range` copies the whole file),
 and one stderr line says which mount points were left out:
 `monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than
  "/path/to/source" does: "package/vm-builder/cli/output".

@@ -32,13 +32,13 @@ use crate::worktree_copy_journal_removal::{
     remove_file_if_present,
     remove_stage,
 };
+use crate::worktree_copy_owed_copy_making_it::settle_unfilled;
+use crate::worktree_copy_owed_copy_records::owed_add_of;
 use crate::worktree_copy_owed_taking::{
     Filling,
     the_command_filling_the_stage,
 };
 use crate::worktree_copy_recovery_destinations::RecoveryDestinations;
-use crate::worktree_copy_owed_copy_records::owed_add_of;
-use crate::worktree_copy_owed_copy_making_it::settle_unfilled;
 use crate::worktree_copy_stage_claim::{
     COMPLETE_SUFFIX,
     DESTINATION_SUFFIX,

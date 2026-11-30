@@ -734,9 +734,11 @@ fn a_copy_that_passes_its_ceiling_ends_named_and_is_not_staged_again() {
         .flatten()
         .map(|entry| return entry.path())
         .filter(|path: &PathBuf| {
-            return path
-                .file_name()
-                .is_some_and(|name| return name.to_string_lossy().starts_with(".cli-git-worktree-copy-"));
+            return path.file_name().is_some_and(|name| {
+                return name
+                    .to_string_lossy()
+                    .starts_with(".cli-git-worktree-copy-");
+            });
         })
         .collect();
     assert!(
