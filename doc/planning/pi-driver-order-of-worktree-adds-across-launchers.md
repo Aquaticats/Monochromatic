@@ -7,12 +7,15 @@ first written 2026-11-27T04:31:05-05:00
 (when the file last changed before this revision,
 reached `main` at 2026-11-27T04:48:21-05:00 as merge `cd418f9477`),
 revised 2026-11-29T07:12:40-05:00 against a gate read of 2026-11-29,
-for [issue 6563](https://github.com/Aquaticats/Monochromatic/issues/6563).
+and revised 2026-11-30T09:09:29-05:00 so that what it says about an add's bound,
+its attempts and its cancellation is what the driver does,
+for [issue 6563](https://github.com/Aquaticats/Monochromatic/issues/6563)
+and [issue 6741](https://github.com/Aquaticats/Monochromatic/issues/6741).
 Unapproved and non-final:
-nothing here is built,
-no code and no test changed,
+this revision builds nothing,
+changes no code and no test,
 and the owner decides what happens about starts.
-This round read the proposal,
+The round of 2026-11-29 read the proposal,
 the gate read,
 the sources in its worktree and the records quoted below,
 measured the one record that outlives its scratch folder,
@@ -20,6 +23,13 @@ and changed no behaviour.
 It started no add,
 no round and no launcher,
 and ran no `git worktree` command.
+The round of 2026-11-30 read the driver's own account of the add
+and changed this page alone.
+One thing this page treated as open is built,
+and neither round built it:
+the add's bound,
+which `f5b16c52ba` (2026-11-29T22:45:28-05:00) made the wrapper's silence,
+as "What is in force today" says.
 
 What this revision is:
 
@@ -37,7 +47,12 @@ What this revision is:
   a real example,
   and a ranking whose every adjacent pair says what it delivers;
 - the order the questions must be answered in,
-  at the head of this page.
+  at the head of this page;
+- what the driver does now about an add's bound,
+  its attempts and its cancellation,
+  in "What is in force today",
+  each sentence naming the commit that made it so,
+  and a mark with the commit and the date on every sentence of the page that still described the fifteen-minute clock.
 
 Two reviews of an earlier version are folded in.
 The independent one,
@@ -55,9 +70,12 @@ What is still not known,
 said again under "What the figures support,
 and what they do not":
 
-- the number of adds in flight at which an add starts to miss a bound of fifteen minutes,
+- the number of adds in flight at which an add starts to miss its bound,
   because the count of adds is one cause among others and the same shape of crowd spans
-  22 s to 684 s of copy across one day on this machine;
+  22 s to 684 s of copy across one day on this machine.
+  The bound this was measured against was a clock of fifteen minutes,
+  and `f5b16c52ba` (2026-11-29T22:45:28-05:00) made it the wrapper's silence,
+  so what a crowd has to do to end an add is now leave it a whole window with no sign of work;
 - which part of the ignored-state copy holds the time,
   the walk of the source's tree,
   the staging of its entries,
@@ -94,16 +112,25 @@ in this order:
 
 - question 3,
   what holds the order of adds today and what should hold it,
-  because the answer decides whether question 4's bound and question 5's move of the copy are working on a crowd or on nothing;
+  because the answer decides whether question 4's second attempt and question 5's move of the copy are working on a crowd or on nothing;
 - question 4,
-  the add's fifteen-minute bound and its second attempt,
-  because both are decided by how a slow add is to be judged and need no figure from the order;
+  the add's second attempt,
+  because whether one start tries twice is decided by how a slow add is judged,
+  and needs no figure from the order.
+  The bound half of that question was the owner's,
+  and the owner answered it on 2026-11-29
+  ("How a slow `git worktree add` is judged:
+  a bound on silence",
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`);
+  `f5b16c52ba` (2026-11-29T22:45:28-05:00) built it;
 - question 5,
   whether the ignored-state copy leaves the add's waiting path before the migration,
   because it is a stopgap for question 2's answer and it changes what a run starts with;
 - questions 6 and 7,
   the 360-second ceiling on a copy one command did not start,
-  and the preflight's ten-second bound,
+  and the bound on the wrapper's `--help` answer,
+  which was ten seconds when this page was written,
+  and is three minutes since `5a07c5c8f4` (2026-11-29T23:16:12-05:00),
   which stand alone and may be answered in either order or not at all.
 
 Answered by the owner's words already on record,
@@ -116,13 +143,19 @@ and so not asked:
   Only the moment itself is open,
   which question 2 asks;
 - that the add's bound is a wall clock at all.
-  Changing it is question 4's third answer,
-  and nothing recorded decides it either way.
+  That was open when this page was written:
+  changing it was question 4's third answer,
+  and nothing recorded decided it either way.
+  The owner answered it on 2026-11-29
+  ("How a slow `git worktree add` is judged:
+  a bound on silence"),
+  and `f5b16c52ba` (2026-11-29T22:45:28-05:00) built the answer,
+  so an add is now ended only after it has shown no sign of work for one of the wrapper's two windows.
 
 Taken off the owner's list and named as work,
 because they are a defect or the author's own to correct,
 under "Work this page takes off the owner's list":
-the accounting line an add should write when it is killed,
+the accounting line an add should write when it is ended for showing no sign of work,
 the launcher clearing what its own last attempt left,
 and the four wrong or aged passages the gate read found.
 
@@ -439,6 +472,7 @@ and the commands are named so a later reader can repeat each.
 So every line this page cites in those files still stands where it says:
 the twenty-second stagger at `package/pi-shared/subagent-driver/src/batch-list.ts:23`,
 the fifteen-minute bound at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:48`,
+which `f5b16c52ba` (2026-11-29T22:45:28-05:00) moved to line 69 and onto the clearing,
 the two attempts at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:64`,
 and the ten-second preflight at `package/pi-shared/subagent-driver/src/git-wrapper-preflight.ts:51`.
 One driver file the page relies on did change,
@@ -446,6 +480,32 @@ One driver file the page relies on did change,
 in `52fb850149` (2026-11-27T13:42:52-05:00),
 which clears a finished run's scratch folder beside its `keep/`,
 and it does not touch the add.
+
+That check held at `3911483996`,
+and the add has changed since.
+`f5b16c52ba` (2026-11-29T22:45:28-05:00) rewrote the add's bound,
+added the four files that read a sign of work,
+and left the two attempts as they were;
+`72b4a9b9c4` (2026-11-29T23:56:40-05:00) is what made the driver's own records say so.
+So of the four lines named above:
+
+- the fifteen minutes is no longer the add's:
+  it bounds the `git worktree remove --force` that clears what an ended attempt left,
+  at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:69`;
+- the add itself is judged by the wrapper's two quiet windows,
+  `package/pi-shared/subagent-driver/src/quiet-windows-of-the-git-wrapper.ts:43` and `:49`,
+  which `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:349` hands to it;
+- the two attempts stand at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:86`;
+- the twenty-second stagger stands at `package/pi-shared/subagent-driver/src/batch-list.ts:23`.
+
+The preflight named above is a second thing this page is behind on,
+and it is not this revision's:
+`5a07c5c8f4` (2026-11-29T23:16:12-05:00) replaced its ten seconds with a silence of five that announces the wait
+and an answer bound of three minutes,
+so the line this page cites at `package/pi-shared/subagent-driver/src/git-wrapper-preflight.ts:51`
+is no longer that bound.
+Question 7 still asks whether the ten seconds should stay,
+and correcting it is left to a round of its own.
 
 ### The stage reaping is built, and no release carries it
 
@@ -598,14 +658,19 @@ the last at 2026-11-28T03:41:13Z.
 From 2026-11-27T12:05:35Z on the record holds 421 adds,
 one of them 600 s or longer,
 the longest 808.1 s at 2026-11-27 23:02 with 19 rounds running,
-92 s under the bound
+92 s under the fifteen-minute bound the driver then had
 (`scripts/timing-since-incident.ts`).
 
 What that does to this page:
 the morning's shape has not recurred in two days,
 which is evidence about the habit and not about a bound,
-and a slow add can still come within a tenth of its bound with almost no crowd of adds,
-which is why the bound on silence is offered as an option.
+and a slow add could still come within a tenth of its bound with almost no crowd of adds,
+which is why the bound on silence was offered as an option.
+The owner chose it on 2026-11-29
+("How a slow `git worktree add` is judged:
+  a bound on silence"),
+and `f5b16c52ba` (2026-11-29T22:45:28-05:00) built it,
+so an add is now waited for while it shows work and ended only after a whole window without any.
 
 ### What each change does to each option
 
@@ -653,9 +718,10 @@ so the second list of 2026-11-29,
   is still what it would prevent.
 - Option G,
   a bound on silence:
-unchanged;
+chosen by the owner on 2026-11-29 and built in `f5b16c52ba` (2026-11-29T22:45:28-05:00),
+so this is the one option here that is no longer a proposal;
 `CLI_GIT_CHILD_WAIT_SECONDS` still ends a child only after its silence,
-and the 808.1 s add of 2026-11-27 23:02 came within 92 s of the bound,
+and the 808.1 s add of 2026-11-27 23:02 came within 92 s of the fifteen-minute clock then in force,
   which G takes out of an add's fate.
 - Every option that leaves a killed add as it is:
 the fourteen stages still stand,
@@ -846,7 +912,11 @@ Binds:
 option F,
 which changes when the next entry's add begins and not when the next entry begins.
 
-### The bound the add is killed at
+### The bound the add was killed at
+
+This is the state of the question when this page was written.
+The add was ended at a clock of fifteen minutes then,
+and `f5b16c52ba` (2026-11-29T22:45:28-05:00) replaced that with the wrapper's silence.
 
 > How long `git worktree add` may take,
 > in minutes:
@@ -862,24 +932,44 @@ which changes when the next entry's add begins and not when the next entry begin
 > other git question gets killed it,
 > which lost two reviews.
 
-`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:42-46`.
+`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:42-46`,
+which held `const WORKTREE_ADD_MINUTES = 15;` before `f5b16c52ba`,
+and holds `const WORKTREE_CLEAR_MINUTES = 15;` now,
+at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:69`:
+the same fifteen minutes,
+over the clearing of what an ended attempt left rather than over the add.
+The add's own bound is the wrapper's two windows,
+at `package/pi-shared/subagent-driver/src/quiet-windows-of-the-git-wrapper.ts:43` and `:49`,
+and "What is in force today" says how they end an add.
 
 Binds:
-question 4.
+question 4,
+whose bound half the owner answered on 2026-11-29.
 
 ### The wrapper's own bound on silence, which is Option G's shape
 
 > How long one Git process that the wrapper starts for itself may show no sign of work before it is ended.
 
-`package/git-policy/cli/README.md:6311-6312`,
+`package/git-policy/cli/README.md:6577-6579`,
 of `CLI_GIT_CHILD_WAIT_SECONDS`,
 "default `60` for a quick query step and `300` for a bulk step".
+When this page was written that passage stood at `package/git-policy/cli/README.md:6311-6314`,
+and it has moved down since;
+the round of 2026-11-30 read it where it stands now.
+The two figures are the wrapper's and not this page's.
+The file that decides them is `package/git-policy/cli/src/native/push/child_class.rs`:
+`PLUMBING_QUIET_WINDOW` is `Duration::from_secs(60)` at its line 72,
+`OBJECT_QUIET_WINDOW` is `Duration::from_secs(300)` at its line 79,
+and `PLUMBING_SUBCOMMANDS` at its line 107 names the subcommands that make a step a quick query.
+`package/pi-shared/subagent-driver/src/quiet-windows-of-the-git-wrapper.unit.test.ts`
+holds the driver's own copy of all three to that file and to the wrapper's README.
 
 Binds:
 Option G,
 which borrows it,
 and question 7,
 because the preflight is a fourth call with a wall clock of its own.
+Since `f5b16c52ba` (2026-11-29T22:45:28-05:00) it is the add's own bound as well.
 
 ### The one-list practice in force
 
@@ -901,14 +991,17 @@ in this order:
 1.  the pool gate,
     which counts runs and refuses when every pool is full;
 2.  the question whether the `git` the session would run is this repository's wrapper,
-    which is `monochromatic-git-policy-cli --help` bounded at ten seconds
-    (`package/pi-shared/subagent-driver/src/git-wrapper-preflight.ts:51`);
+    which is `monochromatic-git-policy-cli --help` bounded at three minutes on the answer,
+    with a line at five seconds of silence saying the wait is still going on
+    (`package/pi-shared/subagent-driver/src/git-wrapper-preflight.ts:82` and `:68`);
+    when this page was written that bound was ten seconds at line 51 of the same file;
 3.  the other checks before anything is made,
     which `startRefusalsIn` reads
     (`package/pi-shared/subagent-driver/src/checks-before-a-start.ts:272`),
     among them a prompt file that is not there and a base that does not resolve;
 4.  the worktree add,
-    bounded at fifteen minutes and tried twice;
+    ended after it has shown no sign of work for one of the wrapper's two quiet windows,
+    and tried twice;
 5.  the run's unit and Pi's own start.
 
 The second step fails starts of its own on a loaded host.
@@ -922,8 +1015,12 @@ Those forty-six rounds are the load the adds of this document met,
 and that comment asks this proposal to count the wrapper's own start cost as part of what a start waits on.
 The same logs hold eight refused-preflight blocks in all,
 the last on 2026-11-28,
-where no add has been recorded as killed at its bound
+where no add has been recorded as ended by its bound
 (`scripts/start-failure-blocks.ts`).
+The second step has changed since this page was written:
+`5a07c5c8f4` (2026-11-29T23:16:12-05:00) gave it a silence of five seconds after which the launcher says it is still waiting,
+and a bound of three minutes on the answer,
+so the `10000 milliseconds` of those refusals is what it did then and not what it does now.
 
 ### A list starts twenty seconds apart, and each list starts its own adds
 
@@ -965,36 +1062,75 @@ and every one of the thirty was in flight within three and a half minutes of the
 
 ### The add, its bound, and its second attempt
 
-The add is `git worktree add` through the Git policy wrapper,
-bounded at fifteen minutes and tried twice:
+The add is `git worktree add` through the Git policy wrapper.
+Since `f5b16c52ba` (2026-11-29T22:45:28-05:00) it is ended on silence and never on a clock:
+an add that keeps showing work is waited for however long it takes,
+and one that shows none for a whole window is ended.
+The windows are the wrapper's own,
+60 seconds for a quick query step and 300 for a bulk one
+(`package/pi-shared/subagent-driver/src/quiet-windows-of-the-git-wrapper.ts:43` and `:49`),
+quoted from `package/git-policy/cli/src/native/push/child_class.rs`,
+and `CLI_GIT_CHILD_WAIT_SECONDS` gives both one figure of the person's own.
+The launcher reads them from its environment and hands them to the add:
 
 ```ts
-// package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:42-48
-/**
- How long `git worktree add` may take, in minutes: making a worktree on this machine copies the checkout's ignored state, and the
- wrapper says so while it copies. Fifteen minutes is a bound rather than a measurement, sized for a loaded machine: on
- 2026-11-11 several adds ran at once, the wrapper reported one still copying after 110 seconds, and the two-minute bound every
- other git question gets killed it, which lost two reviews.
- */
-const WORKTREE_ADD_MINUTES = 15;
+// package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:347-349
+        // The add is judged by the wrapper's windows and never by a clock, so an add that keeps showing work is waited for
+        // however long it takes (issue 6563).
+        silenceWindows: windows,
 ```
 
+What counts as a sign of work is `package/pi-shared/subagent-driver/src/signs-of-work-an-add-shows.ts`:
+every line that is not one of the wrapper's two timer notices is one,
+a timer notice is read for the step or the child it names and never for the seconds it counts,
+and so are the bytes the add's process tree moves,
+counted by `package/pi-shared/subagent-driver/src/disk-bytes-an-add-moved.ts`.
+The add runs through `runWatchedCommand`,
+which reads its lines as they arrive,
+looks at its process tree every second,
+and ends it with `SIGKILL` once a whole window has passed with nothing
+(`package/pi-shared/subagent-driver/src/an-add-watched-while-it-runs.ts:386`).
+
+One start still tries twice,
+and that is what it did before `f5b16c52ba` too:
+
 ```ts
-// package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:60-64
+// package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:81-86
 /**
- How many times one start tries to make its worktree. A first attempt killed by its own bound leaves a partly made worktree and
- a registered path behind, so the next attempt starts by clearing what this start made, and one kill does not lose the run.
+ How many times one start tries to make its worktree. A first attempt ended for showing no sign of work leaves a partly made
+ worktree and a registered path behind, so the next attempt starts by clearing what this start made, and one end does not lose the
+ run.
  */
 const WORKTREE_ADD_ATTEMPTS = 2;
 ```
 
-Between the attempts the launcher clears what the killed one left,
-with the same fifteen-minute bound:
+Between the attempts the launcher clears what the ended one left,
+and that clearing is another program with another job,
+so it keeps a clock of its own:
 
 ```ts
-// package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:322-334
-      // A failed add may have made the folder and registered the path before its bound killed it. Both are this start's own,
-      // because the folder held no worktree when this began, so they are cleared and the attempt is made again.
+// package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:55-69
+/**
+ How long the clearing of what a killed `git worktree add` left may take, in minutes.
+
+ It bounds `git worktree remove --force` and never the add itself. The add's bound became progress on 2026-11-29
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "How a slow `git worktree add` is judged: a bound on silence"), whose deciding sentence is that "the add's bound is progress and no
+ longer a clock", so a clock left over the add would make that sentence false. The clearing is another program with another job,
+ reads no progress of its own here, and keeps the figure the two shared until then: a removal of what a killed add left took 25 to
+ 124 seconds on 2026-11-27, and this is a bound rather than a measurement, sized for a loaded machine.
+
+ The history the two shared while the figure was the add's: fifteen minutes rather than a measurement, because on 2026-11-11
+ several adds ran at once, the wrapper reported one still copying after 110 seconds, and the two-minute bound every other git
+ question gets killed it, which lost two reviews.
+ */
+const WORKTREE_CLEAR_MINUTES = 15;
+```
+
+```ts
+// package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:354-367
+      // A failed add may have made the folder and registered the path before it was ended for showing no sign of work. Both are
+      // this start's own, because the folder held no worktree when this began, so they are cleared and the attempt is made again.
       await git({
         folder: checkoutFolder,
         words: [
@@ -1003,27 +1139,40 @@ with the same fifteen-minute bound:
           '--force',
           worktree,
         ],
-        // Removing what a killed add left is the same copy the add was making, so it gets the same bound.
-        timeoutMilliseconds: WORKTREE_ADD_TIMEOUT_MILLISECONDS,
+        // The clearing is another program with another job, whose own progress this launcher does not read: it keeps a bound of
+        // its own, which is a clock, and never a bound the add's decision covers.
+        timeoutMilliseconds: WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
       },);
 ```
 
+So the fifteen minutes this page recorded is `WORKTREE_CLEAR_MINUTES` now,
+`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:69`,
+and it never touches the add:
+`f5b16c52ba` (2026-11-29T22:45:28-05:00) moved it there,
+and `72b4a9b9c4` (2026-11-29T23:56:40-05:00) is what made the package's README and these comments say so.
+The line a start prints when an add is ended for its silence names the add,
+the step it last said it was in,
+the window that held,
+and `CLI_GIT_CHILD_WAIT_SECONDS` as what changes it
+(`package/pi-shared/subagent-driver/src/the-line-a-launcher-writes-when-an-add-shows-no-work.ts`).
+
 ### What a killed attempt leaves
 
-The driver kills the wrapper at the bound,
+The driver ends the wrapper with `SIGKILL` once the add has shown no sign of work for a whole window
+(`package/pi-shared/subagent-driver/src/an-add-watched-while-it-runs.ts:386`),
 so the wrapper never reaches its own cleanup,
 and the machine keeps:
 
 - the worktree folder and its registration in Git,
   because the second attempt's `git worktree remove --force` is what would clear them,
   and the last attempt is never followed by one
-  (`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:319` is the condition,
-  and the return is at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:320`);
+  (`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:351` is the condition,
+  and the return is at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:352`);
 - the branch the start made.
   The driver's `README.md`,
   "`start-pi-run-in-a-worktree`",
   says "when both attempts fail the branch the first one made is removed too",
-  at `package/pi-shared/subagent-driver/README.md:658`,
+  at `package/pi-shared/subagent-driver/README.md:1119`,
   and that is what the launcher tries.
   That morning it could not:
   every one of the sixteen failure lines ended "git refused to delete it (git branch --delete answered 1:
@@ -1092,6 +1241,14 @@ What the record does say is that settling the modes after the entries arrive is 
 
 ## What was measured
 
+Every figure in this section is a reading of what the machine did on 2026-11-27,
+when the add was still ended at a clock of fifteen minutes.
+That clock is gone from the add since `f5b16c52ba` (2026-11-29T22:45:28-05:00),
+so a kill counted here is what the driver did then and not what it does now:
+an add is ended today only after it has shown no sign of work for a whole window.
+The figures stand as the record of that morning,
+and "What is in force today" is where today's behaviour is.
+
 ### Where the figures come from
 
 Everything here is read off what the machine left on 2026-11-27,
@@ -1133,7 +1290,10 @@ The limits of those sources:
 
 - an add killed at its bound writes no timing line:
   the record holds a line for each of the fourteen adds of this round that returned and one for none of the forty killed.
-  So nothing here knows how far a killed add had got;
+  So nothing here knows how far a killed add had got,
+  and today an add ended for its silence leaves the same gap:
+  the wrapper's timing record is written by the wrapper when an add exits,
+  and `SIGKILL` gives it no chance to write one;
 - the birth time of a worktree folder is exact,
   and a first attempt's folder is deleted before its second attempt's is made,
   so for a worktree made twice the standing folder is the second attempt's;
@@ -1277,7 +1437,7 @@ and `add` says which attempt it was.
 `at start` is how many adds were in flight at the moment it began,
 `peak` the most that were in flight while it ran,
 and `mean` the average over its own life.
-A `seconds` of 900.0 is the bound,
+A `seconds` of 900.0 is the bound that was in force that morning,
 not a measurement of how long the work needed.
 The times of an add that returned are the wrapper's own record of it,
 exact;
@@ -1502,10 +1662,12 @@ and the other three are smaller and separate:
   What the order should be is question 3;
   that it needs no figure is what this page argues,
   and Option F is the way it needs none.
-- an add ended at its bound says how many adds were in flight and what the host's I/O pressure was.
-  A killed add writes no record,
+- an add ended for showing no sign of work says how many adds were in flight and what the host's I/O pressure was.
+  The issue wrote this as "an add ended at its bound",
+  which was the fifteen-minute clock then.
+  An add that is ended writes no record,
   so the sentence has to come from the driver,
-  which sees the add return or be killed and can count the adds in flight and read `/proc/pressure/io` at that moment
+  which sees the add return or be ended and can count the adds in flight and read `/proc/pressure/io` at that moment
   (the driver reads `/proc/pressure` nowhere today:
   `grep -rn pressure src/` in the package finds nothing).
   This needs no figure decided and no owner's word,
@@ -1647,8 +1809,11 @@ and [the stand-ins record](cli-git-worktree-add-stand-ins-off-the-waiting-path.m
 
 What it changes for good:
 the add stops holding the copy,
-so the fifteen-minute bound stops deciding a start's fate,
+so the bound stops deciding a start's fate,
 and the owed-copy record becomes the only thing that says a worktree is incomplete.
+The second of those three landed without this option:
+`f5b16c52ba` (2026-11-29T22:45:28-05:00) took the clock off the add,
+so what B still changes is that the add waits for Git's own checkout alone.
 That record already exists and already prints its line,
 quoted above from `package/git-policy/cli/src/native/worktree_copying/worktree_copy_owed_copy_notices.rs:39`.
 
@@ -1660,7 +1825,7 @@ Where its problems show:
   and their runs were working in them.
   A run whose first commands need `node_modules` then pays the copy itself,
   under its own wall clock,
-  which the driver's `package/pi-shared/subagent-driver/README.md:724` names as a risk of the relink and not of this:
+  which the driver's `package/pi-shared/subagent-driver/README.md:1197` names as a risk of the relink and not of this:
   "a run whose first commands need `node_modules` may read it while it is being rewritten".
 - The copy then competes with the builds it was meant to unblock,
   so the machine's I/O does not fall,
@@ -1679,7 +1844,8 @@ Pros:
 it needs no host change and no figure;
 it is the smallest step toward Option A's shape,
 since it moves the same work;
-and it removes the fifteen-minute bound as the thing that decides a start's fate.
+and it removes what still makes a start wait minutes,
+which is the copy the add holds while it runs.
 
 Cons:
 the wait moves into the runs,
@@ -1690,14 +1856,20 @@ and the 13 unfilled worktrees show what an unfinished copy costs a run today.
 ### Option C1: accounting at the bound
 
 Keep the add's shape and change what its end says.
-An add that ends at its bound writes how many adds were in flight and what `/proc/pressure/io` read,
+An add that is ended for showing no sign of work writes how many adds were in flight and what `/proc/pressure/io` read,
 in the line the driver already prints for a failed start.
 No figure is decided,
 no bound changes,
 and nothing waits.
+When this option was written the end was the fifteen-minute clock;
+since `f5b16c52ba` (2026-11-29T22:45:28-05:00) it is the silence,
+and the line a start prints when an add is ended already names the add,
+the step,
+the window and the variable,
+so what C1 would add to it is the crowd and the pressure.
 
 What it changes for good:
-every killed add leaves a record of the crowd and the pressure it met,
+every ended add leaves a record of the crowd and the pressure it met,
 which is what every later option needs to show itself,
 and what the issue's second owed item asks for.
 
@@ -1799,8 +1971,8 @@ Where its problems show:
   including a person's own `git worktree add`,
   or it bounds only the launchers that know about it.
   Taken in the wrapper,
-  the wait lands inside the driver's fifteen-minute bound,
-  so a queued add can be killed for waiting;
+  the wait lands inside the add's own bound,
+  so a queued add that shows no sign of work for a whole window is ended while it waits;
   taken in the driver,
   it covers the driver's launchers only,
   and a launcher waiting for a slot still holds its pool slot.
@@ -1939,16 +2111,32 @@ Cons:
 it is a wait in the program,
 which the owner's words discourage;
 it covers no other launcher and no person's own add;
-and a long add still passes the fifteen-minute bound and is killed,
-so it does not answer question 4.
+and a long add used to pass the fifteen-minute bound and be killed,
+which `f5b16c52ba` (2026-11-29T22:45:28-05:00) took away,
+so what is left of that con is that F answers no part of question 4.
 
 ### Option G: a bound on silence instead of on length
 
-Keep the add's fifteen minutes as a backstop and stop killing an add that is working:
+The owner chose this option on 2026-11-29
+("Bound on silence (Recommended)",
+"How a slow `git worktree add` is judged:
+  a bound on silence"),
+and `f5b16c52ba` (2026-11-29T22:45:28-05:00) built it.
+The text below is the option as it was put,
+which offered to keep the add's fifteen minutes as a backstop:
+the build read that as the bound of the clearing,
+not of the add,
+because the answer's own "Changes for good" says the add's bound is progress and no longer a clock,
+and a clock left over the add would make that sentence false.
+So the fifteen minutes now bounds the `git worktree remove --force` that clears what an ended attempt left,
+`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:69`,
+and the add itself is bounded by the wrapper's two windows.
+
+> Keep the add's fifteen minutes as a backstop and stop killing an add that is working:
 an add is ended only after it has shown no sign of work for a window,
 which is the rule the wrapper already applies to the Git processes it starts,
 `CLI_GIT_CHILD_WAIT_SECONDS` of "default `60` for a quick query step and `300` for a bulk step"
-(`package/git-policy/cli/README.md:6311-6314`),
+(`package/git-policy/cli/README.md:6577-6579`),
 and the add already prints the signs that rule would read:
 
 ```text
@@ -1964,6 +2152,7 @@ What it changes for good:
 the add's bound stops being a wall clock,
 and the rule that decides a kill becomes progress,
 which the repository already uses for every other Git call it makes.
+That is what the driver does since `f5b16c52ba` (2026-11-29T22:45:28-05:00).
 
 Where its problems show:
 
@@ -2008,7 +2197,8 @@ G only stops the kill of an add that is working and leaves the wait in the crowd
 G above F:
 G prevents the failure the issue records even when the crowd comes from several launchers or a person's own add,
 because it changes how an add is judged rather than who may add;
-F bounds one list's own adds and leaves the fifteen-minute bound deciding a start's fate.
+F bounds one list's own adds and leaves the wait of a crowded machine where it is,
+which G does not shorten either.
 
 F above B:
 F keeps the copy on the add's path and stops a list piling adds on the machine,
@@ -2145,7 +2335,10 @@ Plain words:
 the checkout could become its own ZFS dataset,
 so that a new worktree is a clone of it rather than a checkout plus a copy of its ignored files,
 which is why an add takes 8.4 s to 514.9 s alone on this machine and minutes when many run,
-and why thirty adds at once passed the fifteen-minute bound.
+and why thirty adds at once passed the fifteen-minute bound the driver then had.
+That bound is no longer a clock:
+since `f5b16c52ba` (2026-11-29T22:45:28-05:00) an add that keeps showing work is waited for,
+so a crowded host makes a start longer instead of killing it.
 The steps that must exist first are listed in the handover (the route wired,
 a release carrying it,
 that release installed,
@@ -2220,8 +2413,11 @@ Plain words:
 on 2026-11-27 three start lists ran side by side and 27 worktree adds ran at once.
 Each add copies the checkout's ignored files,
 the copy gets slower as the machine is busier,
-and an add is killed at fifteen minutes;
+and an add was killed at fifteen minutes then;
 twenty-four first attempts were killed and sixteen of thirty rounds failed to start.
+That clock is gone from the add since `f5b16c52ba` (2026-11-29T22:45:28-05:00),
+which ends an add only after a whole window with no sign of work,
+so what the order still buys is a shorter wait and not a start that fails.
 Since then the coordinating session has started rounds in one list and started a further list only when no add is running,
 which is written in a handover and in no code and no decision record.
 The question is what should hold that order.
@@ -2271,8 +2467,9 @@ The answers:
   a wait in the program,
   which your words discourage;
   coverage of that command's launchers only;
-  and a long add still passes the fifteen-minute bound and is killed,
-  which is question 4.
+  and a long add used to pass the fifteen-minute bound and be killed,
+  which `f5b16c52ba` (2026-11-29T22:45:28-05:00) took away,
+  so F answers no part of question 4.
   Example:
   the second list of 2026-11-29 had five adds of 56.0 s to 141.5 s with up to four in flight,
   where a loop would have had one.
@@ -2310,22 +2507,54 @@ The answers:
 
 A wrong answer changes what a person's start command does (the third and fourth) or only words (the first and second).
 It destroys no data:
-a killed add leaves a worktree with an owed copy,
+an add ended for its silence leaves a worktree with an owed copy,
 and the wrapper refuses to overwrite a differing destination entry.
 
 ### Question 4. Is the second attempt of an add worth keeping, and should its bound stay a wall clock?
 
+What the owner answered,
+and what the code does now.
+The bound half was answered on 2026-11-29:
+"Bound on silence (Recommended)",
+"How a slow `git worktree add` is judged:
+  a bound on silence",
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+`f5b16c52ba` (2026-11-29T22:45:28-05:00) built it,
+and the second attempt stays as it was,
+`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:86`.
+So the two halves of this question have parted:
+the question's own words below are the ones put when its bound was a clock,
+and its bound half is no longer the owner's to answer.
+The second attempt's half is still open,
+and so is the sentence in "Work this page takes off the owner's list" about the launcher clearing what its last attempt left.
+
 Plain words:
-an add that passes fifteen minutes is killed,
-what it left is removed (another copy-sized wait,
+when this question was put,
+an add that passed fifteen minutes was killed,
+what it left was removed (another copy-sized wait,
 25 s to 124 s that morning),
-and the add is tried once more.
+and the add was tried once more.
+It is not what the driver does now:
+an add is ended only after it has shown no sign of work for a whole window,
+the wrapper's own 60 seconds for a quick query step and 300 for a bulk one,
+and `CLI_GIT_CHILD_WAIT_SECONDS` changes both
+(`package/pi-shared/subagent-driver/src/quiet-windows-of-the-git-wrapper.ts:43` and `:49`).
+An add that keeps working is waited for however long it takes,
+and an add that waits on another launcher's slot,
+having shown nothing,
+is ended after its window like any other.
+The fifteen minutes is now the bound of the clearing alone,
+`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:69`,
+so the clearing of what an ended attempt left waits no longer than that.
 On 2026-11-27 the first attempts were killed twenty-four times;
 the second attempt saved eight of those twenty-four and lost sixteen,
-and keeping it fails 16 of 30 starts where dropping it fails 24.
-The eight it saved ended three to 123 s inside the bound,
+and keeping it failed 16 of 30 starts where dropping it would have failed 24.
+The eight it saved ended three to 123 s inside the clock that was then in force,
 five of them within 8 s of the sixteenth kill,
 which suggests that the kills themselves freed the machine.
+Those figures are what the second attempt's half of this question rests on,
+and the clock's removal does not change them:
+such an add would not be killed today.
 
 The answers:
 
@@ -2339,6 +2568,9 @@ The answers:
   sixteen starts waited thirty minutes before failing on 2026-11-27.
   Example:
   the failure line of 2026-11-27 quoted under Option C1.
+  The clock half of this answer is no longer available:
+  `f5b16c52ba` (2026-11-29T22:45:28-05:00) ended the add on silence,
+  and putting a clock back over it would make the owner's "the add's bound is progress and no longer a clock" false.
 - Drop the second attempt.
   Mechanism:
   one attempt,
@@ -2352,12 +2584,17 @@ The answers:
   where eight of twenty-four second attempts returned in 776.7 s to 896.8 s.
 - Replace the wall clock with a bound on silence (Option G):
   an add is ended only after it shows no sign of work for a window.
+  This is the answer the owner gave on 2026-11-29,
+  and it is built:
+  `f5b16c52ba` (2026-11-29T22:45:28-05:00).
   Mechanism:
   the rule the wrapper already applies to the Git processes it starts,
   `CLI_GIT_CHILD_WAIT_SECONDS`,
   "default `60` for a quick query step and `300` for a bulk step",
   applied to the add,
-  reading the progress lines the add already prints.
+  reading the progress lines the add already prints,
+  and the bytes its process tree moves on the disk beside them
+  (`package/pi-shared/subagent-driver/src/an-add-watched-while-it-runs.ts`).
   What it changes for good:
   the bound stops being a clock and becomes progress.
   What it gives up:
@@ -2403,10 +2640,14 @@ The answers:
   as the wrapper already does for a copy a kill interrupted.
   What it changes for good:
   the owed-copy record becomes the only thing that says a worktree is incomplete,
-  and the fifteen-minute bound stops deciding a start's fate.
+  and a start waits for Git's own checkout alone.
   What it gives up:
   a run may meet a missing `node_modules` in its first minutes,
   and somebody has to decide who runs the copy and when it is abandoned.
+  What it no longer buys:
+  the clock's removal already took the add's own bound off a start's fate
+  (`f5b16c52ba` of 2026-11-29T22:45:28-05:00),
+  so B's gain is the copy itself and not a kill avoided.
   Example:
   the two earlier times this project moved work off a waiting path,
   [the package-repair record](cli-git-worktree-add-package-repair-off-the-waiting-path.md)
@@ -2481,13 +2722,20 @@ Plain words:
 before a start makes anything,
 the launcher asks `monochromatic-git-policy-cli --help` whether the `git` it would run is this repository's wrapper,
 and refuses the start if that call has not answered in ten seconds.
+The ten seconds are no longer what the launcher uses:
+`5a07c5c8f4` (2026-11-29T23:16:12-05:00) made a call still running say so at five seconds of silence
+and end the question at three minutes,
+with a late answer still read as the wrapper and the sentence that ends the wait saying so,
+so the two figures in the sentences below are the ones the launcher used when this question was put.
+The question stands as it was put,
+and bringing it up to the code is a round of its own.
 On 2026-11-27 the same call took 8.8 s,
 9.36 s and 3.98 s under load,
 against 25 ms on an idle host,
 so a loaded host passes or fails a start by chance.
 Eight starts are recorded as refused this way,
 the last on 2026-11-28,
-where no add has been recorded as killed at its bound,
+where no add has been recorded as ended by its bound,
 and the refusal's message explains a wrong link where the cause was a busy host.
 
 The answers:
@@ -2542,15 +2790,20 @@ None needs a figure,
 an owner's decision or a new design,
 and the repository's own rules on diagnostics already ask for the first.
 
-- The accounting line an add writes when it is killed (Option C1).
+- The accounting line an add writes when it is ended for showing no sign of work (Option C1).
   The issue's second owed item asks for it,
   `AGENTS.md` rule `DGT` asks a diagnostic to name what happened,
   and the driver has no read of `/proc/pressure` and no count of adds in flight today
   (`grep -rn pressure package/pi-shared/subagent-driver/src/` finds nothing).
+  The line it would join already names the add,
+  the step,
+  the window and the variable,
+  `package/pi-shared/subagent-driver/src/the-line-a-launcher-writes-when-an-add-shows-no-work.ts`,
+  so what this item adds is the crowd and the pressure.
   It needs no figure and no owner's word.
 - The launcher removing what its own last attempt left.
   Its `git worktree remove --force` already runs between attempts
-  (`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:322-334`) and could run after the last,
+  (`package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:354-367`) and could run after the last,
   which is the narrower half of the issue's third owed item.
 - The four wrong or aged passages the gate read found,
   corrected in this revision:
@@ -2586,8 +2839,11 @@ These are open in `doc/handover/questions-for-the-owner.md` and bear on this pag
   and runs no experiment of overlapping adds,
   because that experiment is synthetic load.
 - It does not decide any figure in the questions above.
-- It leaves issue 6563 open,
-  so that the owner's choice is the thing that closes it.
+- It leaves issue 6563 open.
+  When this page was written the owner's choice was what would close it;
+  that choice was made on 2026-11-29 and built in `f5b16c52ba` (2026-11-29T22:45:28-05:00),
+  and the issue still stands open,
+  with a title that names the fifteen-minute bound its fix removed.
 - It does not edit `doc/handover/`.
 
 ## Where the checks live
