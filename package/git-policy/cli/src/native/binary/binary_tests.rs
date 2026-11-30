@@ -422,8 +422,9 @@ mod shell_alias_acts_in_two_places;
 /// Taking one side of a conflicted file during a merge,
 /// rebase,
 /// cherry-pick or revert:
-/// saved first,
-/// conflicted paths only.
+/// what is refused by name,
+/// that nothing is saved,
+/// and conflicted paths only.
 #[path = "binary_conflict_side_tests.rs"]
 mod conflict_side;
 
@@ -1122,7 +1123,7 @@ mod service_landing_lock;
 
 /// The abort forms while the operation they undo waits for its conflicts:
 /// what runs,
-/// what is saved first,
+/// what is refused with nothing saved,
 /// and what is left to Git.
 #[path = "binary_abort_during_an_operation_tests.rs"]
 mod abort_during_an_operation;

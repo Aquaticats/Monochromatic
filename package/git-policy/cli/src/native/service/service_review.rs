@@ -510,7 +510,7 @@ pub fn ceiling_reason(
     ceiling: Duration,
 ) -> String {
     return format!(
-        "the standards review of {oid} ran for {} seconds, the longest the service lets one review run, and the service stopped waiting for it; \
+        "the standards review of {oid} ran for {} seconds, the longest the service waits for one review, and the service stopped waiting for it; \
          review it again with `SHADOW_REVIEW_SHA={oid} mise run shadow-review`",
         ceiling.as_secs()
     );

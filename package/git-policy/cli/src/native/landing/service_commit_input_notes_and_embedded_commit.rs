@@ -46,9 +46,10 @@ use crate::service_protocol::HEARTBEAT_SILENCE;
 use crate::service_provision::ProvisionHost;
 use crate::service_provision::platform_without_manager;
 use crate::service_route::{
+    NoRoute,
     Route,
     RouteInputs,
-    choose_route,
+    choose_route_or_reason,
     non_empty_path_variable,
     remembered_own_executable,
     worktree_git_dir,
@@ -361,7 +362,7 @@ pub(crate) fn route_for_this_worktree(
     let Some(git_dir) = worktree_git_dir(invocation.context, invocation.cwd) else {
         return Err(repository_not_found(invocation));
     };
-    let route: Option<Route> = choose_route(&RouteInputs {
+    let route: Result<Route, NoRoute> = choose_route_or_reason(&RouteInputs {
         runtime_dir: runtime.as_deref(),
         bus_address: bus_address.as_deref(),
         config_home: config_home.as_deref(),
@@ -370,12 +371,12 @@ pub(crate) fn route_for_this_worktree(
         real_git: invocation.context.real_git.as_path(),
         git_dir: git_dir.as_path(),
     });
-    let Some(Route {
+    let Route {
         address,
         provision: provisioning,
-    }) = route
-    else {
-        return Err(refusal_without_route(git_dir.as_path()));
+    } = match route {
+        Ok(reached) => reached,
+        Err(reason) => return Err(refusal_without_route(reason, git_dir.as_path())),
     };
     // From here on the commit is recorded; one that stopped above, on a machine with no way to start a service, took no time
     //  worth splitting and leaves no record (nothing it does changes the repository).
@@ -419,21 +420,50 @@ pub(crate) fn managed_client_config(
 ///  The stop for a worktree that has no route to a service.
 /// Why:
 ///  The cause is named:
-/// a Git directory that cannot be resolved (a link to a drive that is not mounted) is not a machine without a service manager.
+/// a Git directory that cannot be resolved (a link to a drive that is not mounted) is not a machine without a service manager,
+///  and a session that names a runtime directory and a program but started nothing is not shown to be an account without user
+///  services either:
+///  the program a manager would start can be one that cannot load under the limit on open files it is given,
+///  which leaves the same state (`service_messages_of_no_service_and_no_manager.rs`,
+///  measured 2026-11-30).
+///  The platform's own sentence is kept for the sessions it is true of:
+///  one that names no runtime directory,
+///  one whose program is no file to name in a unit,
+///  and one where the manager itself answered that no user manager owns its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stop = refusalWithoutRoute(gitDir);
+/// const stop = refusalWithoutRoute(reason, gitDir);
 /// ```
-pub(crate) fn refusal_without_route(git_dir: &Path) -> TransactionStop {
-    if let Err(unreachable) = try_instance_of(git_dir) {
-        return TransactionStop::Message(format!(
-            "{unreachable}, so this commit was not made and nothing was written. If the repository is on a drive that is not mounted, mount it and run the commit again."
-        ));
-    }
-    return crate::commit_transaction::client_stop(ClientFailure::NoActivation(
-        platform_without_manager(),
-    ));
+pub(crate) fn refusal_without_route(
+    reason: NoRoute,
+    git_dir: &Path,
+) -> TransactionStop {
+    return match reason {
+        NoRoute::GitDirectoryUnresolvable => TransactionStop::Message(format!(
+            "{}, so this commit was not made and nothing was written. If the repository is on a drive that is not mounted, \
+             mount it and run the commit again.",
+            try_instance_of(git_dir).err().map_or_else(
+                || {
+                    return String::from("the worktree's Git directory cannot be resolved");
+                },
+                |unreachable| {
+                    return unreachable.to_string();
+                }
+            )
+        )),
+        // What: A program a manager could start is there and nothing listened, which a program that cannot load leaves too.
+        // Why:  Naming the account's manager as absent here is what sent a person with a manager after one, so the program and
+        //       both limits are named instead.
+        NoRoute::NoServiceAndNoManager {
+            program,
+        } => crate::commit_transaction::client_stop(ClientFailure::NoServiceAndNoManager {
+            program: program.display().to_string(),
+        }),
+        NoRoute::NoRuntimeDirectory | NoRoute::ProgramIsNoFile => {
+            crate::commit_transaction::client_stop(ClientFailure::NoActivation(platform_without_manager()))
+        }
+    };
 }
 
 /// Controls of the stop for a worktree without a route.
