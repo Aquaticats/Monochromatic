@@ -606,8 +606,8 @@ fn a_planted_wait_with_a_duration_the_scan_sees_is_not_reported() {
 fn a_ledger_line_whose_site_is_gone_is_reported() {
     let root: std::path::PathBuf = crate::test_support::fixture("source-guard-test-wait-ledger-stale");
     let planted: &[&str] = &[
-        "fn unbounded() -> std::process::Output {",
-        "    return command.output().expect(\"runs\");",
+        "fn unbounded() -> std::process::ExitStatus {",
+        "    return child.wait().expect(\"the child ends\");",
         "}",
     ];
     let text: String = planted.join("\n");
@@ -635,8 +635,8 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
 fn a_new_site_the_ledger_does_not_name_is_reported() {
     let root: std::path::PathBuf = crate::test_support::fixture("source-guard-test-wait-ledger-new");
     let planted: &[&str] = &[
-        "fn unbounded() -> std::process::Output {",
-        "    return command.output().expect(\"runs\");",
+        "fn unbounded() -> std::process::ExitStatus {",
+        "    return child.wait().expect(\"the child ends\");",
         "}",
     ];
     let text: String = planted.join("\n");
@@ -656,68 +656,4 @@ fn a_new_site_the_ledger_does_not_name_is_reported() {
 fn a_file_with_an_unterminated_literal_is_an_error() {
     let outcome = unbounded_starts("fn a() {\n    let text = \"starts and never ends;\n");
     assert!(outcome.is_err(), "{outcome:?}");
-}
-
-/// The notes the generated ledger opens with.
-const LEDGER_NOTES: &str = "# The child waits of this crate's test sources that name no bound yet.\n\
-#\n\
-# One line per site: the file's path relative to `src/native`, a `|`, and why the site is not moved onto\n\
-# the bounded helper yet.  A line that begins with `#`, and a blank line, is a note.\n\
-# `source_guard/every_test_wait_is_bounded_tests.rs` reads this file and fails on a wait the ledger does\n\
-# not name, and on a line whose site the file no longer holds, so moving a site means deleting its line.\n\
-# A site whose bound is the harness's own five minutes is not here: it is one line of\n\
-# `BOUNDED_BY_THE_HARNESS` in that guard.\n";
-
-/// Why one folder's sites are not moved yet,
-/// which is the reason its ledger lines carry.
-fn reason_for(path: &str) -> &'static str {
-    let folder: &str = path.split_once('/').map_or("", |(first, _)| return first);
-    return match folder {
-        "binary" => {
-            "the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a \
-             later round takes the folder file by file"
-        }
-        "testing" => {
-            "a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site \
-             onto `real_git_within`"
-        }
-        "worktree" | "worktree_copying" | "worktree_clone_forced_removal" => {
-            "this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder \
-             file by file"
-        }
-        _ => "this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`",
-    };
-}
-
-/// What:
-///  `fn the_round_writes_the_ledger()` writes the ledger this round's tree needs,
-///  one line per site with the reason its folder gives.
-/// Why:
-///  The ledger is data beside the code,
-///  and it is read from the scan rather than typed by hand,
-///  so no line of it can name a site the scan does not find.
-/// Gotcha:
-///  This control exists for the one round that starts the ledger and is deleted with its own lines,
-///  because a control that rewrites the ledger would pass on a tree that lost a line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a round's own generator, not a control of the guard
-/// ```
-#[test]
-fn the_round_writes_the_ledger() {
-    let root: std::path::PathBuf = source_root();
-    let roots: Vec<CrateRoot> = real_roots();
-    let sites: BTreeMap<String, Vec<Site>> =
-        sites_in(root.as_path(), roots.as_slice()).expect("the crate's own test sources");
-    let left: BTreeMap<String, Vec<Site>> =
-        without_the_harness_bound(&sites, excused_by_the_harness().as_slice());
-    let mut text: String = String::from(LEDGER_NOTES);
-    for (path, found) in &left {
-        for _site in found {
-            text.push_str(&format!("{path} | {}\n", reason_for(path)));
-        }
-    }
-    let target: std::path::PathBuf = root.join("source_guard/test_waits_not_yet_bounded.txt");
-    std::fs::write(target.as_path(), text.as_str()).expect("the ledger");
 }
