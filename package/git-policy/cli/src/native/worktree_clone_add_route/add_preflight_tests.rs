@@ -64,10 +64,6 @@ use super::Preflight;
 use super::TheDeviceOpened;
 use super::preflight_the_add;
 use super::refuse_a_container_that_cannot_serve_clones;
-use crate::worktree_clone_add_route::add_route_decline::{
-    Answered,
-    Decline,
-};
 use crate::doctor_zfs_route::route_test_facts::{
     self,
     CONTAINER_DATASET,
@@ -86,6 +82,10 @@ use crate::test_support::{
     repository,
 };
 use crate::worktree_clone_add_route::add_git_words::PERSON_LOCK_WORDS;
+use crate::worktree_clone_add_route::add_route_decline::{
+    Answered,
+    Decline,
+};
 use crate::worktree_clone_add_route::add_route_gate::RouteFacts;
 use crate::worktree_clone_add_route::add_route_steps::StepRefusal;
 use crate::worktree_clone_binding_record::registration_home::home_folder;

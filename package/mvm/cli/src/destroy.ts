@@ -1,5 +1,6 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import type { DestroyTarget, } from './backend/types.ts';
 import {
   validateName,
   VM_PREFIX,
@@ -356,18 +357,37 @@ async function destroyOne(
 /**
  Destroys a VM by force-stopping it, removing its libvirt definition,
  and deleting all associated storage and metadata.
- 
- @param name - VM name without the mvm- prefix
- 
+
+ The word is a name and nothing else: a libvirt machine is this host's own domain,
+ which this backend knows by the name it was created with, so the identifier
+ reading is refused and says so rather than ending a machine whose name happens to
+ look like one.
+
+ @param by - which reading of the word the caller asked for, absent when it named
+ none
+
+ @param word - the machine's name without the mvm- prefix
+
+ @throws Error when the identifier reading was asked for, which this backend cannot
+ honour
+
  @throws Error when the VM cannot be undefined (e.g. does not exist)
- 
+
  @example
  ```ts
- await destroy({ name: 'dev-01' });
+ await destroy({ word: 'dev-01' });
  ```
  */
-export async function destroy({ name, }: { readonly name: string; },): Promise<void> {
-  validateName(name,);
+export async function destroy({
+  by,
+  word,
+}: DestroyTarget,): Promise<void> {
+  if (by === 'id') {
+    throw new Error(
+      `the libvirt backend has no provider identifier for its machines: each is this host's own libvirt domain, which mvm knows by the name it was created with, so --by id has nothing to look one up by. Name the machine instead, as mvm --backend libvirt destroy <name>, and list the names with mvm --backend libvirt list.`,
+    );
+  }
+  validateName(word,);
   /**
    Tagged logger so destroy entries are scoped to {@link destroy} in the output.
    */
@@ -376,7 +396,7 @@ export async function destroy({ name, }: { readonly name: string; },): Promise<v
     l,
   },);
   await destroyOne({
-    name,
+    name: word,
     rl,
   },);
 }
@@ -435,7 +455,7 @@ export async function destroyAll(): Promise<void> {
  A folder no domain accounts for names a machine that was destroyed after its
  domain was lost, one whose create never finished, or one another backend or
  another program keeps. Nothing is removed, so a person reads it first and decides
- with `mvm destroy <name>`, which removes one machine's remains.
+ with `mvm destroy <name>`, which removes the remains of that name.
 
  @returns the folder names, in the order the directory holds them
 

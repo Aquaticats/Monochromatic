@@ -110,10 +110,7 @@ pub(crate) fn with_programs_from(
         return String::from(text);
     };
     let mut fields: Map<String, Value> = object.clone();
-    fields.insert(
-        String::from(PROGRAMS_FROM_FIELD),
-        Value::from(command),
-    );
+    fields.insert(String::from(PROGRAMS_FROM_FIELD), Value::from(command));
     return format!("{}\n", Value::Object(fields));
 }
 
@@ -143,11 +140,7 @@ pub(crate) fn programs_from_in(text: &str) -> Option<String> {
     let birth: Option<&str> = parts.nth(1);
     let complete: bool = boot.is_some_and(|part| return !part.is_empty())
         && birth.is_some_and(|part| return !part.is_empty());
-    return if complete {
-        Some(command)
-    } else {
-        None
-    };
+    return if complete { Some(command) } else { None };
 }
 
 /// What:

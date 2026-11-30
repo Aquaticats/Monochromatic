@@ -8,9 +8,11 @@
 
  The wait that ends an accepted delete lives in `./delete-wait.ts`: it reads the
  same listing, and a read the provider cannot answer it repeats rather than
- passing on. The two waits here, over one machine and over one image, read a
- failure the same way, through `./repeatable-reads.ts`: a read that failed for a
- moment is read again inside their own bound, and only a refusal ends them.
+ passing on, and it answers the listing that let the machines go, which is what
+ says whether another machine still holds a deleted machine's name. The two waits
+ here, over one machine and over one image, read a failure the same way, through
+ `./repeatable-reads.ts`: a read that failed for a moment is read again inside
+ their own bound, and only a refusal ends them.
 
  @module
  */
@@ -158,6 +160,10 @@ export function mvmNamedIn({
  instance that is already gone is not a failure of the destroy: what this host
  kept under that name is what the destroy came to end.
 
+ A name more than one machine holds is refused with each machine's identifier and
+ the status the listing gave it, because a person who meets that refusal needs both
+ to tell the machines apart and to name one of them to a destroy.
+
  @param name - VM name without the mvm- prefix
 
  @returns the matching instances, empty when the project holds no instance of that
@@ -184,7 +190,12 @@ export async function mvmInstancesNamed({
   },);
   if (matches.length > 1) {
     throw new Error(
-      `ambiguous: ${String(matches.length,)} mvm-managed OVHcloud instances named ${name}`,
+      `ambiguous: ${String(matches.length,)} mvm-managed OVHcloud instances named ${name} (${
+        matches.map(function identifierAndStatus(instance,) {
+          return `${instance.id} as ${instance.status}`;
+        },)
+          .join(', ',)
+      }): end one by its identifier with mvm --backend ovh destroy --by id <identifier>, or end every machine of that name with mvm --backend ovh destroy --by name ${name}.`,
     );
   }
   return matches;
@@ -320,8 +331,9 @@ export async function assertNameIsFree({
  name the project still lists as {@link INSTANCE_DELETING_STATUS} is said the way
  the destroy's own refusal says it, so a person who meets either sentence
  recognises the other. A name more than one machine holds is said with the
- statuses of all of them and the one command that reaches them today, because
- every command that finds a machine by name refuses such a name.
+ statuses of all of them and the commands that end them, because `destroy` reads a
+ name as every machine the listing holds under it, while `destroy --by id` reads
+ one identifier as the one machine OVHcloud numbers that way.
 
  @param held - the listed machines holding the name, in the listing's order
 
@@ -361,12 +373,12 @@ export function nameHeldMessage({
     const statuses = [...new Set(held.map(function statusOf(instance,) {
       return instance.status;
     },),),];
-    return `OVHcloud lists ${String(held.length,)} instances named ${fullName} as ${statuses.join(', ',)}, and OVHcloud bills each until it is deleted, so only mvm --backend ovh destroy --all ends them: every command that finds a machine by name refuses a name more than one machine holds.`;
+    return `OVHcloud lists ${String(held.length,)} instances named ${fullName} as ${statuses.join(', ',)}, and OVHcloud bills each until it is deleted, so end every machine of that name with mvm --backend ovh destroy --by name ${name}, or one of them by its identifier with mvm --backend ovh destroy --by id <identifier>: every other command that finds a machine by name refuses a name more than one machine holds.`;
   }
   if (first.status === INSTANCE_DELETING_STATUS) {
     return `OVHcloud is still deleting ${fullName}: the project lists it as ${first.status}, and OVHcloud bills an instance until it is deleted, so wait for it to leave the listing (mvm --backend ovh list) or delete it again with mvm --backend ovh destroy ${name} before creating another machine with that name.`;
   }
-  return `OVHcloud already lists ${fullName} as ${first.status}, and OVHcloud bills an instance until it is deleted, so a second machine called ${name} would leave two machines of that name and every command that finds one by name would refuse: end that machine with mvm --backend ovh destroy ${name}.`;
+  return `OVHcloud already lists ${fullName} as ${first.status}, and OVHcloud bills an instance until it is deleted, so a second machine called ${name} would leave two machines of that name, and exec, push, pull, shell and a clone's source would refuse that name until one of them is gone: end that machine with mvm --backend ovh destroy ${name}.`;
 }
 
 //endregion Ownership

@@ -217,12 +217,12 @@ pub mod add_registration_clearing;
 pub mod add_registration_lock;
 /// What the scan of the registrations reads.
 pub mod add_registration_reads;
-/// Which add the route serves,
-/// and the facts every step uses.
-pub mod add_route_gate;
 /// Why the route declined an add after its gate,
 /// and the one line a person reads for it.
 mod add_route_decline;
+/// Which add the route serves,
+/// and the facts every step uses.
+pub mod add_route_gate;
 /// The Git runner the fill's own restore steps start.
 pub mod add_route_git;
 /// The names one add chooses,

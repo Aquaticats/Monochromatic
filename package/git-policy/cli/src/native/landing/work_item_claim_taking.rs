@@ -253,11 +253,7 @@ fn waiting_push_record(
     id: &str,
 ) -> Option<Reading> {
     let reading: Reading = crate::push_record_waiting_for_its_programs::reading_of(work_dir, id)?;
-    return if reading.waits {
-        Some(reading)
-    } else {
-        None
-    };
+    return if reading.waits { Some(reading) } else { None };
 }
 
 /// What:

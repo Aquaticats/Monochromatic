@@ -1716,7 +1716,6 @@ fn a_service_whose_work_thread_is_refused_says_which_limit_refused_it() {
     remove_settled(&probes);
 }
 
-
 /// What:
 ///  The program a service manager would start for a fixture's commit service,
 ///  named the way this build names its own executable.
@@ -1817,11 +1816,9 @@ fn smallest_descriptor_limit_the_service_program_loads_under(high: u64) -> Optio
 /// ```
 #[test]
 fn a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit() {
-    let Some(loads_at): Option<u64> =
-        smallest_descriptor_limit_the_service_program_loads_under(
-            FURTHEST_DESCRIPTOR_LIMIT_SEARCHED,
-        )
-    else {
+    let Some(loads_at): Option<u64> = smallest_descriptor_limit_the_service_program_loads_under(
+        FURTHEST_DESCRIPTOR_LIMIT_SEARCHED,
+    ) else {
         panic!(
             "the commit service's program wrote no line of its own at any descriptor limit from {LOWEST_DESCRIPTOR_LIMIT} to {FURTHEST_DESCRIPTOR_LIMIT_SEARCHED} that the search probed, so this control has no limit at which it loads"
         );

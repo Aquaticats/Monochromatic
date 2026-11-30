@@ -37,6 +37,10 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
+use super::supervisor::{
+    IdleHold,
+    hold_idle_judgment,
+};
 use super::support::{
     Fixture,
     FixtureService,
@@ -51,10 +55,6 @@ use super::support::{
     path_of_a_folder_that_links_only,
     repository,
     stderr_of,
-};
-use super::supervisor::{
-    IdleHold,
-    hold_idle_judgment,
 };
 use git_policy_cli::service_fault::{
     AFTER_THE_VERDICT,
@@ -997,7 +997,10 @@ fn held_at_the_marker(
     let reached: PathBuf = markers.join(format!("{phase}.reached"));
     let began: Instant = Instant::now();
     while !reached.exists() {
-        if let Some(status) = child.try_wait().expect("the merge can be asked whether it ended") {
+        if let Some(status) = child
+            .try_wait()
+            .expect("the merge can be asked whether it ended")
+        {
             panic!(
                 "the merge ended ({status:?}) before it wrote its push record and was held: it left no marker in {}, and it said:\n{}",
                 markers.display(),
@@ -1057,7 +1060,12 @@ fn a_world_whose_merge_moves_main(name: &str) -> World {
     let landed: Observed = observe_raw(
         &mut shell(
             &world,
-            &["commit", "--quiet", "--allow-empty", "--message=the base again"],
+            &[
+                "commit",
+                "--quiet",
+                "--allow-empty",
+                "--message=the base again",
+            ],
             true,
             true,
         ),
@@ -1090,7 +1098,11 @@ fn a_world_whose_merge_moves_main(name: &str) -> World {
         world.repo.as_path(),
         &["commit", "--quiet", "--message=the feature"],
     );
-    git(&world.fixture, world.repo.as_path(), &["switch", "--quiet", "main"]);
+    git(
+        &world.fixture,
+        world.repo.as_path(),
+        &["switch", "--quiet", "main"],
+    );
     return world;
 }
 
@@ -1156,10 +1168,14 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     //  a copy of the service's stream lags behind it, so no verdict of a control rests on one.
     let marker: WorkItem = a_marker_record(&world, head_of(&world).as_str());
     let marker_id: String = marker.id();
-    git_policy_cli::work_item::enqueue(work.as_path(), &marker).expect("the marker record is queued");
-    wait_until("the service claimed the marker record of this queue", &|| {
-        return !names_in(pending.as_path()).contains(&marker_id);
-    });
+    git_policy_cli::work_item::enqueue(work.as_path(), &marker)
+        .expect("the marker record is queued");
+    wait_until(
+        "the service claimed the marker record of this queue",
+        &|| {
+            return !names_in(pending.as_path()).contains(&marker_id);
+        },
+    );
     let still_waiting: bool = names_in(pending.as_path()).contains(&record);
     // What: What the person's own next command says about the push while the merge still waits.
     // Why:  The record is the only place the state exists, so the line a command prints is the product's own account of it, and
@@ -1192,8 +1208,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
         runs(&world)
     );
     // The command is released to hand its programs over, which is the wake the record was written before.
-    std::fs::write(markers.join(format!("{phase}.release")), "")
-        .expect("the pause is released");
+    std::fs::write(markers.join(format!("{phase}.release")), "").expect("the pause is released");
     let ended: std::process::ExitStatus = child.wait().expect("the merge ends");
     drop(idle);
     let said: String = std::fs::read_to_string(said_path.as_path()).unwrap_or_default();

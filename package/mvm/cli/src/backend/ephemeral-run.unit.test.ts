@@ -128,8 +128,8 @@ function recordingOps(): { readonly ops: EphemeralOps; readonly recorded: Record
       clone: async function clone(args,) {
         recorded.clones.push(args,);
       },
-      destroy: async function destroy({ name, },) {
-        recorded.destroys.push(name,);
+      destroy: async function destroy({ word, },) {
+        recorded.destroys.push(word,);
       },
       exec: async function exec(args,) {
         recorded.execs.push(args,);

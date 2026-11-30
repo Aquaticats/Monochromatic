@@ -367,6 +367,18 @@ export {
   ovhDestroyAll,
   ovhList,
 } from './backend/ovh/destroy-and-list.ts';
+/**
+ Which machines an OVHcloud destroy ends, read from the one word it was given,
+ exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  bothReadingsMessage,
+  noMachineWithIdentifierMessage,
+  ovhDestroyTarget,
+  type OvhDestroyTarget,
+} from './backend/ovh/destroy-target.ts';
 export { ovhLeftovers, } from './backend/ovh/leftover-folders.ts';
 export {
   ovhClone,
@@ -502,6 +514,8 @@ export type {
   BackendKind,
   BackendMeta,
   CreatedMachine,
+  DestroyReading,
+  DestroyTarget,
   RunOutcome,
   SizesAnswer,
   SizesRequest,

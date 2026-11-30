@@ -320,6 +320,22 @@ await describe({
     },),
 
     it({
+      name: 'finds a row that ends in a shared name\'s identifier, which mvm list prints there and nowhere else',
+      fn: async () => {
+        /**
+         One machine's line of a listing whose name another row also holds, as
+         `mvm list` prints it: the identifier stands at the end.
+         */
+        const line = listingLine({
+          after: `(2 vCPUs, 8 GiB)  in BHS5  ${AN_INVENTED_UUID}`,
+          label: A_GONE_LABEL,
+          state: 'active',
+        },);
+        expect(isAListingLine(line,),).toBe(true,);
+      },
+    },),
+
+    it({
       name: 'finds a listing line whose round was given a prefix no listing here carries, because a label is read by its shape',
       fn: async () => {
         for (const prefix of PREFIXES_NO_ROUND_HAS_USED) {

@@ -113,6 +113,14 @@ run = "cargo build --locked --offline --release --bins"
 description = "Type-check the native wrapper library, executable and test targets without running them"
 run = "cargo check --locked --offline --all-targets"
 
+# The crate's guide asks every round to run `cargo fmt` in the crate before each commit and to end with
+# `cargo fmt --check` printing nothing (`doc/how-to-write-this-packages-code-and-tests.md`, "Format with the root
+# `rustfmt.toml` before each commit"); the root `rustfmt.toml` covers every crate, and this task is the one place the
+# crate's layout is applied or checked, so no round has to spell the tool itself. `-- --check` asks for the check.
+[tasks."format:rust"]
+description = "Format the native wrapper's Rust sources as the root `rustfmt.toml` lays them out, or with `-- --check`, print every file it would rewrite and change nothing"
+run = "cargo fmt"
+
 [tasks."native:build:measurement"]
 description = "Build the optimised wrapper executable with the clone conversion fence's measurement-only routes compiled in (`measurement-routes`: options C and D of doc/planning/cli-git-clone-rung-conversion-fence.md), for a report that times them; the feature is off by default and no shipped build enables it, this task exists only beside that feature, the executable is never installed or released, and its switches are absent from every shipped build"
 run = "cargo build --locked --offline --release --bin monochromatic-git-policy-cli --features measurement-routes"
