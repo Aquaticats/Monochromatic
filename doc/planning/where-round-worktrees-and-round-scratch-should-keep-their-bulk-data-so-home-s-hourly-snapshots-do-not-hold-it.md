@@ -217,7 +217,8 @@ What it gives up.
   but a successful `copy_file_range` can share blocks across datasets with the same data key.
   An encryption root alone is not the same key".
   The design's one-time move puts the checkout on its own dataset under the same parent,
-  and whether the copy then shares blocks is what plan step 20 measures.
+  and whether the copy then shares blocks is what plan step 22 measures,
+  whose "retention and performance comparison of clone add against ordinary Git" is where that cost belongs.
 - A power loss costs a worktree's uncommitted work,
   where today it may be recovered from the last hourly snapshot.
 
@@ -241,7 +242,7 @@ Disqualifying problems.
   not about uncommitted work.
 - Its reflink cost is real and lands on every future worktree add unless the checkout moves to a dataset of its own,
   which the design's one-time move is what achieves,
-  and the sharing is unproven until step 20 measures it.
+  and the sharing is unproven until step 22 measures it.
 
 ### Option 3: give round scratch a dataset without snapshots
 
@@ -283,7 +284,8 @@ What it would have saved that night.
 0.68 percent of the 646.10 GiB the snapshots recorded,
 and whatever rounds cleared before they ended.
 No round's scratch grew more than 2.07 GiB in any hour of the window,
-and the largest standing scratch folder that night belonged to an earlier round and was 4.26 GiB.
+and the largest scratch folder standing at any hour of it was 4.26 GiB,
+a round of an earlier day's that did not change.
 It is small against this night and it is the cheapest of the options that changes anything.
 
 Disqualifying problems.
@@ -534,7 +536,8 @@ and Option 3 can follow either.
   which is the only moment the figure can be read.
   The pruning at 21:00:30 on 2026-11-30 is the first that can be read.
 - A worktree add's cost after the checkout moves to its own dataset,
-  which is plan step 20's and its guest arms'.
+  which is plan step 22's,
+  whose retention and performance comparison of a clone add against ordinary Git is what sizes it.
 - The builder's tests run in a worktree with no copy of the image.
   Nothing measured shows which rounds read `package/vm-builder/cli/output` at all,
   and since the move the worktree's folder is empty,
@@ -586,7 +589,7 @@ Options:
     Space freed in scratch then comes back the moment the file is deleted.
     What that gives up:
     a `keep/` folder whose reports have not yet been copied into the repository loses its hourly restore after a power loss or a mistaken delete,
-    and a worktree's scratch is no longer in any snapshot at all.
+    and no round's scratch folder is in any snapshot at all.
     What the evening says it is worth:
     4.37 GiB of the 646.10 GiB,
     and the largest single round's growth in one hour was 2.07 GiB.
