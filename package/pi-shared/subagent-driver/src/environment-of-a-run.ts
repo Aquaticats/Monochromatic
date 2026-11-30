@@ -10,7 +10,7 @@
  */
 
 import { armingOfTheMainCheckoutGuard, } from './arming-the-main-checkout-guard-of-a-run.ts';
-import { armingOfTheStandIns, } from './arming-the-stand-ins-of-a-run.ts';
+import { armingOfTheStandIns, } from './arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts';
 import type { PiRecord, } from './driver-types.ts';
 import {
   type EnvironmentWithoutCredentials,

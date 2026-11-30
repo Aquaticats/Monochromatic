@@ -33,6 +33,11 @@ import { isAbsentPathError, } from './path-exists.ts';
 //region What a machine's folder is
 
 /**
+ File name of the disk a create, a clone and a template bake give a machine.
+ */
+export const MACHINE_DISK_FILE_NAME = 'disk.qcow2';
+
+/**
  Names of the files a machine record leaves in its folder.
 
  A folder holding any of them belongs to a machine this host knows: a libvirt
@@ -42,7 +47,7 @@ import { isAbsentPathError, } from './path-exists.ts';
  rather than deleting it.
  */
 export const MACHINE_RECORD_FILES: readonly string[] = [
-  'disk.qcow2',
+  MACHINE_DISK_FILE_NAME,
   'domain.xml',
   'image',
   'meta.json',
@@ -64,6 +69,29 @@ export function machineFolder({ name, }: { readonly name: string; },): string {
   return join(
     VMS_DIR,
     name,
+  );
+}
+
+/**
+ Absolute path of the disk this host made for one machine.
+
+ A create, a clone and the template bake all write the machine's disk under
+ {@link MACHINE_DISK_FILE_NAME} inside its folder, and a domain definition points
+ there, so this is the path a destroy names as the storage it may have left.
+
+ @param name - VM name without the mvm- prefix
+
+ @returns path of the disk file, whether or not anything is there
+
+ @example
+ ```ts
+ machineDiskPath({ name: 'dev-01' }); // '<data dir>/vms/dev-01/disk.qcow2'
+ ```
+ */
+export function machineDiskPath({ name, }: { readonly name: string; },): string {
+  return join(
+    machineFolder({ name, },),
+    MACHINE_DISK_FILE_NAME,
   );
 }
 

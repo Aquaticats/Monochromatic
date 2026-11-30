@@ -23,8 +23,8 @@ use monochromatic_jsonc_edit::{
     JsoncValue,
 };
 
-/// Imports `ToolchainError` from `super::error`.
-use super::error::ToolchainError;
+/// Imports `ToolchainError` from `super::super::error`.
+use super::super::error::ToolchainError;
 
 /// A reader of the parser's two span lists,
 /// in the order the parser recorded them.

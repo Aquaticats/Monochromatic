@@ -1,0 +1,123 @@
+/**
+ The table's own twelve catalog ids, in the order the table lists them, each
+ with the effort selector it offers.
+
+ Membership and effort maps are the table's, not Pi's: the ids decide which
+ rows the build step reads out of the installed Pi's Qwen catalog
+ (`QWEN_TOKEN_PLAN_CATALOG_ROWS` is where that read starts), and a row Pi adds
+ is never picked up because no id here names it. The effort maps stay typed
+ because `OLR` reaches limits, not selectors
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "Four answers of 2026-11-30 at about 07:50 on typed limits"). @module
+ */
+
+import type { QwenTokenPlanEffortsDict, } from './thinking-level-map.ts';
+
+//region Public API
+
+/**
+ One id the table takes its limits from the installed Pi for, and the efforts
+ the table types beside them.
+
+ @example
+ ```ts
+ const row: QwenTokenPlanCatalogRow = { id: 'qwen3.8-max', efforts: { low: 'low', }, };
+ ```
+ */
+export type QwenTokenPlanCatalogRow = {
+  readonly id: string;
+  readonly efforts?: QwenTokenPlanEffortsDict;
+};
+
+/**
+ The twelve catalog ids the facts table carries, in table order: the ten rows
+ pi-ai 1.5.2 shipped when the table was written, then the two sibling-catalog
+ rows. `qwen4-max-preview` is not here: the table carries it as one typed row
+ that cites its audit, because no catalog row names it.
+
+ Pi's catalog also carries `qwen4-max`, which no id here names, so the table
+ does not pick it up
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "The Qwen facts table of thirteen rows").
+ */
+export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = [
+  {
+    id: 'qwen3.8-max',
+    efforts: {
+      low: 'low',
+      medium: 'medium',
+      xhigh: 'xhigh',
+    },
+  },
+  {
+    id: 'qwen3.8-flash',
+    efforts: {
+      low: 'low',
+      medium: 'medium',
+      xhigh: 'xhigh',
+    },
+  },
+  {
+    id: 'qwen3.7-max',
+  },
+  {
+    id: 'qwen3.7-plus',
+  },
+  {
+    id: 'qwen3.6-flash',
+  },
+  {
+    id: 'glm-5.2',
+    efforts: {
+      high: 'high',
+      max: 'max',
+    },
+  },
+  {
+    id: 'glm-5.3',
+    efforts: {
+      low: 'low',
+      high: 'high',
+      max: 'max',
+    },
+  },
+  {
+    id: 'deepseek-v4-flash-0731',
+    efforts: {
+      high: 'high',
+      max: 'max',
+    },
+  },
+  {
+    id: 'deepseek-v4-pro',
+    efforts: {
+      high: 'high',
+      max: 'max',
+    },
+  },
+  {
+    id: 'deepseek-v4-pro-0813',
+    efforts: {
+      high: 'high',
+      max: 'max',
+    },
+  },
+  {
+    id: 'deepseek-v4.1-flash',
+    efforts: {
+      low: 'low',
+      high: 'high',
+      max: 'max',
+    },
+  },
+  {
+    id: 'deepseek-v4.1-flash-1017',
+    efforts: {
+      low: 'low',
+      high: 'high',
+      max: 'max',
+    },
+  },
+];
+
+//endregion Public API

@@ -3257,3 +3257,313 @@ The owner chose "Leave everything",
 against the session's recommendation.
 So the machine id and the host name are not changed,
 and the history is not rewritten.
+
+## Demanding work goes to rented machines, the firewall is opened beforehand, and paused rounds resume by search: 2026-11-30 from 12:34 to 13:32
+
+Unapproved and non-final.
+Written 2026-11-30T13:35:35-05:00 by the coordinating session.
+
+### What the owner typed
+
+At 2026-11-30T12:34:46-05:00 (the session transcript's own time for the message):
+
+> A lot of things were blocked on opensnitch,
+> also the RAM has been at 100% for long.
+> This is kinda your fault.
+> You should have pre-allowlisted things in opensnitch,
+> even if your limits ran out midway.
+> And my Claude Code restarted itself.
+
+Between 12:59:08 and 13:10:26,
+while the session was at work:
+
+> What is going on?
+> We have OVH to use and we don't have to do all the demanding stuff locally.
+
+At 13:11:31:
+
+> Did you just hallucinate 6 machines at a time limit for OVH?
+
+The answer to the last,
+given then:
+the bound was a line of the standing yes of 2026-11-28 ("at most six alive at once"),
+which this record's section "The provider's quotas bound the rented machines alive at once" replaced on 2026-11-29.
+It still stood in `package/git-policy/cli/e2e/README.md` and two other pages,
+and was taken out of them in commit `8e075c31dc`.
+
+### What was measured before the questions
+
+- The firewall daemon's log held 31 deny answers for `/usr/bin/scp` between 09:00 and 12:20 that day and 13 for `/usr/bin/virtqemud` between 09:50 and 10:13;
+  the account is in `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`.
+- From 10:03 to 12:42,
+  in 289 half-minute samples:
+  memory available had a median of 5.2 GiB and was under 3 GiB in 61 samples;
+  swap in use ran from 25.6 to 63.1 GiB;
+  the kernel's one-minute figure for all tasks stalled on memory was 10 or more in 36 samples and 70.9 at its highest.
+- Up to 20 builds of the wrapper crate ran at once at 12:59,
+  each 2.6 to 4.8 GiB resident.
+  The desktop's own programs held 1.3 GiB resident with 3.0 GiB of theirs swapped out.
+- The provider's quota,
+  read with `mvm --backend ovh update` at 13:13:55:
+  32 machines,
+  82 cores and 244,000 MB in all nine regions together.
+
+### Three questions, asked through the question tool and answered before 2026-11-30T13:32:37-05:00
+
+How the quota is settled.
+The options were "I raise it myself (Recommended)",
+"Raise it through the API" and "Keep today's quota".
+The owner wrote in their own words:
+
+> My quota has just been raised.
+
+with a picture of the control panel's quota table:
+each of nine regions at "0 / 10" servers,
+"0 / 34" vCPU and "0 B / 430.08 GB" of memory.
+Read back with `mvm --backend ovh update` at 13:32:37:
+0 of 90 machines,
+0 of 306 cores and 0 of 3,870,720 MB used.
+
+What runs on the workstation until builds can go to rented machines.
+The options were "A few at a time (Recommended)",
+"Nothing heavy here" and "All of them,
+as before".
+The owner wrote in their own words:
+
+> Bisect up.
+
+Whether a rule on the firewall goes into `AGENTS.md`.
+The owner chose "Add the rule (Recommended)",
+whose preview read:
+
+> OSW:
+>  Before an unattended run reaches the network,
+>  check every program it starts against OpenSnitch's rules
+>  and add the missing allow rules first;
+>  a prompt nobody answers is a deny.
+
+with the note:
+
+> Too narrow..
+
+### What follows
+
+- Demanding work,
+  which that day was the builds and test runs of the wrapper crate,
+  runs on rented machines and not on the workstation.
+  For that work this replaces the sentence of `doc/handover/agents-at-once-on-this-machine.md`,
+  "So no session starts fewer runs,
+  or runs heavy things one at a time,
+  on account of memory",
+  and it answers the prepared question on guest builds away from a container build on the workstation.
+- "Bisect up."
+  is read as the search that page already describes,
+  "Levels go four,
+  then double until one fails,
+  then halve the gap between the last that held and the one that failed",
+  with a level "held at least an hour",
+  applied to the rounds that build the wrapper crate on the workstation.
+  The 39 rounds that compile Rust there were frozen at 13:10:26 and are resumed by that search from 13:33:18.
+  The symptom that fails a level is the owner's of that day,
+  memory full for long;
+  its numbers are the session's picks,
+  open to a veto:
+  memory available under 8 GiB in more than one sample in twenty,
+  or the kernel's one-minute memory stall at 10 or more in any sample,
+  or two samples in a row under 3 GiB.
+- The rule was widened on the note "Too narrow..",
+  into three rules the session wrote,
+  open to a veto:
+  `GPW` (open every gate that waits for a person before work runs unattended),
+  `OSW` (answer an OpenSnitch deny with an allow rule for the program its log names)
+  and `OSQ` (where OpenSnitch records a deny).
+- The size a round's build machine takes is the session's pick,
+  open to a veto,
+  under the owner's "Wherever results in fewest total minutes overall to build and release features.":
+  `c3-16-flex`,
+  8 vCPUs.
+  Measured on 2026-11-29 for one driver's test build:
+  267 to 311 s on it,
+  174 to 194 s on `c3-32-flex`,
+  910 to 1,111 s on `b3-8-flex`.
+  A region's 34 cores hold four of the 8-core size and two of the 16-core size,
+  so 36 machines at once against 18,
+  and 26 rounds built the wrapper crate that day.
+- No rule was written for `virtqemud`:
+  its prompts came from one round that started guests on the workstation,
+  which rounds do not do,
+  and the round was told so.
+
+## The reject rule on Git, a round on OpenSnitch, and restarts of its daemon: three answers of 2026-11-30 at about 14:02
+
+Unapproved and non-final.
+Written 2026-11-30T14:04:40-05:00 by the coordinating session.
+What was read and measured before the questions is in
+`doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`.
+
+### What becomes of `reject-git`
+
+Asked:
+the rule refuses every connection the daemon judges as `/usr/bin/git`;
+27 pushes had been refused that day within 5 to 61 ms against 375 that went through,
+11 of them while another repository's push succeeded within ten seconds;
+the daemon's source shows how a forked child can be stored under the program that forked it;
+the daemon was not seen doing it.
+The options were "Let port 443 through (Recommended)",
+"Keep it as it is" and "Switch the rule off".
+The owner chose:
+
+> Let port 443 through (Recommended)
+
+whose text read:
+"one new allow rule that takes precedence,
+for `/usr/bin/git` to port 443 only,
+with a name that sorts before `reject-git`,
+which stays and still refuses everything else."
+Installed at 2026-11-30T14:03:07-05:00 and proved;
+the rule's text is `doc/troubleshooting/opensnitch-git-on-port-443-rule.json`.
+
+### Whether a round may work on OpenSnitch
+
+Asked because rounds work seven named packages ("Named packages only",
+this record,
+"Two answers of 2026-11-30 at about 06:00"),
+and OpenSnitch is none of them.
+The options were "Start the round (Recommended)" and "No round".
+The owner chose:
+
+> Start the round (Recommended)
+
+whose text read:
+"one Pi round on its own rented OVHcloud machine installs the same OpenSnitch build,
+fills the table with sleeping programs,
+shows a forked child judged as its parent with the debug log on,
+then tries one change (a table type that never refuses an insert) and shows the effect gone.
+The result and a draft report go into the troubleshooting record.
+Nothing is filed upstream;
+filing stays your decision."
+This is one round for this fault,
+and no widening of the seven packages.
+
+### Whether the daemon is restarted when its table is full
+
+The options were "No restart (Recommended)" and "Restart when full".
+The owner wrote in their own words:
+
+> Restart when full,
+> and look into expanding the table or something.
+
+So the daemon is restarted when new programs get no place in its table,
+against the session's recommendation,
+and the table's size is looked into.
+The session's reading of "when full",
+its own and open to a veto:
+three or more of five programs started in a row get no place,
+on two reads five minutes apart,
+and no more than one restart in thirty minutes.
+"Look into expanding the table" goes to the round:
+what a larger table,
+or one that never refuses an insert,
+takes to build and to install on the workstation.
+Installing such a build on the workstation was not asked and is not covered by this answer.
+
+## No second LFS upload on a GH009 refusal, a retry for a start refused as busy, and two rules on questions: answers of 2026-11-30 at about 14:20
+
+Unapproved and non-final.
+Written 2026-11-30T14:20:25-05:00 by the coordinating session.
+
+### What the owner typed first
+
+The session's report had ended on "The other questions I have prepared for you are held for the next sitting."
+The owner typed:
+
+> "next sitting"?
+
+Nothing scheduled such a sitting,
+and the owner's standing words are "Ask the questions now."
+The two questions a round had written out and checked against their sources
+(`doc/handover/briefs-written-by-rounds-2026-11-30/picks-from-lines-230-to-2028-of-the-questions-file-checked-against-their-records/picks.md`)
+were put to the owner in that turn.
+
+### Whether the commit service uploads LFS objects again on a GH009 refusal
+
+The first asking was worded wrongly by the session:
+it said the upload would "offer the repository's LFS objects to GitHub again".
+The owner wrote in their own words:
+
+> No,
+> our lfs goes to cf. Re-ask.
+
+The owner is right,
+and the source the question came from says so itself:
+`.lfsconfig` names the project's own LFS server,
+a Cloudflare Worker,
+and `doc/planning/cli-git-push-refused-by-the-server-with-gh009.md` says
+"What the upload reaches is the endpoint in `.lfsconfig`,
+which is this project's own server and not GitHub's LFS endpoint."
+The words "to GitHub" were the session's addition and stood in no source.
+
+Asked again with that right:
+on a `GH009` refusal,
+should the service also run `git lfs push --all`,
+which sends every LFS object any local branch or tag reaches to the Cloudflare Worker,
+before it tries the push again?
+The options were "No extra upload (Recommended)",
+"One upload to the Worker" and "Upload before every try".
+The owner chose:
+
+> No extra upload (Recommended)
+
+whose text read:
+"nothing is added.
+The service only tries the push again on the schedule you chose."
+With the owner's "Keep trying (Recommended)" of 2026-11-29,
+which `main` holds since `7499bb14d9`,
+this answers the last question the page on issue 6559 asked,
+and nothing is left to build for it.
+
+### Whether `mpm-shadow` repeats a start the kernel refuses as busy
+
+Asked:
+since `0.2.7-alpha.13` a start refused with "Text file busy" is explained and not tried again;
+the one measured window is a forked child holding a copied write handle for about 1 to 3 ms,
+seen in probes and tests and never in real use;
+`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md` ranks a retry higher and leaves the choice to the owner.
+The options were "Retry,
+then explain (Recommended)" and "Explain only,
+as today".
+The owner chose:
+
+> Retry,
+> then explain (Recommended)
+
+whose text read:
+"a start refused with "Text file busy" is tried again with short pauses inside a budget sized from the measured 1 to 3 ms.
+When the budget runs out,
+today's message is printed."
+What it was said to give up:
+when something really holds the file,
+the same message comes later by the length of the budget,
+and the budget is sized from probes and tests alone.
+
+### Two rules on questions to the owner
+
+Asked as one question with two rule changes,
+either of which could be chosen alone.
+The owner chose both:
+
+> Tighten QWP (held questions),
+> Add QNF (reworded questions)
+
+The texts chosen,
+now in `AGENTS.md`:
+
+- "QWP:
+  While the owner has set a priority,
+  owner questions off its path wait in `doc/handover/questions-for-the-owner.md` until its work is moving,
+  then go to the owner that turn;
+  say they wait."
+- "QNF:
+  A question reworded for the owner adds no fact its source lacks:
+  check every added who,
+  where and to-whom against the source before asking."
