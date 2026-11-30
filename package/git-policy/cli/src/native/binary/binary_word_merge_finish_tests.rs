@@ -421,10 +421,10 @@ fn merge_edit_runs_the_editor_and_merge_message_is_kept() {
         &["merge", "-m", "a message of my own", "topic"],
     );
     assert_eq!(named.code, Some(0), "{}", stderr_of(&named));
-    let message: String = text(&second, again.as_path(), &["log", "-1", "--format=%B"]);
+    let named_message: String = text(&second, again.as_path(), &["log", "-1", "--format=%B"]);
     assert!(
-        message.starts_with("a message of my own\n\nword-level merge: "),
-        "the message the person gave is kept and the pass's lines follow it: {message:?}"
+        named_message.starts_with("a message of my own\n\nword-level merge: "),
+        "the message the person gave is kept and the pass's lines follow it: {named_message:?}"
     );
     remove(&second);
 }
