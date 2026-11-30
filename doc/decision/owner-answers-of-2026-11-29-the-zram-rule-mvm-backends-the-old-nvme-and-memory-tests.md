@@ -2346,3 +2346,116 @@ whether or not the owner is present.
 The session's own note of that night,
 to hold questions until the owner is present,
 is withdrawn.
+
+## The home folder listings that reached the public history: "Leave history"
+
+Recorded 2026-11-30T05:45:52-05:00 by the session.
+The owner answered in the question tool at about 05:47 on 2026-11-30.
+
+What the question stated:
+two evidence files of the free-space record listed the home folder two levels deep on the public repository,
+names and sizes of 48 first-level folders that are not this project's and about 235 below them,
+among them the name `Downloads/old-drives`,
+with no file names and no contents;
+they were pushed at 04:27 and merged to `main` at 04:52;
+at 05:40 both files were reduced on `main` to this project's rows and the totals;
+the whole listings remained in 89 commits of `main`'s history,
+in 8 branch tips and under the `cargo-shadow` alpha.27 release tag;
+the repository is public with 5 forks,
+and `main`'s branch protection forbids forced pushes.
+
+The options:
+
+- "Purge at a quiet point (Recommended)":
+  a rehearsed rewrite of every commit from the one that added the files,
+  pushed when nothing else commits,
+  after the owner switches off the forced-push protection,
+  with the tag moved and a request to GitHub Support.
+- "Leave history":
+  "nothing more than what is done.
+  `main`'s tip holds only the reduced files;
+  I delete the merged branches that still hold the listings,
+  and open branches take the reduction when they next merge `main`."
+- "Purge now":
+  the same rewrite at once,
+  stopping every running round.
+
+The owner chose "Leave history".
+So `main`'s history is not rewritten,
+no tag is moved,
+and nothing is asked of GitHub Support.
+What the option covers is done as it says:
+the merged branches whose tips hold a listing are deleted from the remote,
+and the open ones take the reduction at their next merge of `main`.
+
+## Two answers of 2026-11-30 at about 06:00: which packages rounds work, and the bar for the cleanup timer
+
+Recorded 2026-11-30T06:02:23-05:00 by the session.
+The owner had asked "Can we parallelize better?"
+and answered two questions in the question tool.
+
+### Which packages rounds work: "Named packages only"
+
+The question stated that the machine had room
+(at 05:54,
+with 19 rounds and ten Rust compiles running,
+CPU pressure 2 percent,
+memory pressure near zero,
+18 GiB of memory free),
+that 86 open issues of the Git wrapper,
+the Pi driver,
+`mpm-shadow`,
+`cargo-shadow` and `mvm` were unblocked with no round briefed on them,
+and that about 660 of the tracker's 677 open issues labelled `ready-for-agent` are in other packages.
+
+The options:
+
+- "Others when queue is empty (Recommended)":
+  the named packages first,
+  and another package's `ready-for-agent` issue only when no ready work of theirs waits.
+- "Named packages only":
+  "nothing changes;
+  rounds work the wrapper,
+  the driver,
+  mpm-shadow,
+  cargo-shadow and mvm,
+  and the other 660 ready issues stay open."
+- "All ready issues now":
+  every `ready-for-agent` issue of any package gets a round.
+
+The owner chose "Named packages only",
+against the session's recommendation.
+So rounds of this session take work only in those five packages,
+and unused capacity is no reason to take another package's issue.
+
+### The cleanup timer's bar: "Keep the bar, ask less (Recommended)"
+
+The question stated that three reads in a row had each named new removals that should not happen,
+each only in a fault state;
+that the read of `cargo-shadow` `0.1.5-alpha.27` found no High,
+confirms the two states of the read before closed,
+and names two variants
+(the build dataset unmounted with a `toolchain` folder recreated on the bare mount point;
+a stray folder below a mount point),
+neither true of this machine that day;
+and that the loss in either state is a toolchain download or a rebuild.
+
+The options:
+
+- "Keep the bar,
+  ask less (Recommended)":
+  "the timer stays off.
+  Every finding goes to a fix round and a new alpha,
+  as now.
+  I turn the timer on when a release is installed,
+  its dry run lists neither tree,
+  and its read names no wrong removal in any state,
+  fault states included.
+  I stop asking after each read:
+  I ask again only if the pool passes 75% full (it is at 63%) before that day."
+- "Fault states do not block":
+  the timer goes on once a read names no wrong removal in a state the machine holds or enters in ordinary use.
+
+The owner chose the first.
+So a removal a read names in a fault state holds the timer as any other does,
+and the session no longer asks after each read.

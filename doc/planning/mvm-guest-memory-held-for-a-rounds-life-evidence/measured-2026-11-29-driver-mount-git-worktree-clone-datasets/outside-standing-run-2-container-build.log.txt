@@ -1,0 +1,29 @@
+no image-facts file in this image
+cargo-zigbuild 0.24.1
+0.17.1
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+ldd (GNU libc) 2.44
+jobs=4
+start=2026-11-30T09:45:54+00:00
+end=2026-11-30T09:51:37+00:00
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/7951737a440f8ada/out/native_candidates-7951737a440f8ada
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/99bc3101adbcaa00/out/monochromatic_git_policy_cli-99bc3101adbcaa00
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/81b02654cad473e9/out/native_binary-81b02654cad473e9
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f346e0e6b8f4d307/out/git_policy_cli-f346e0e6b8f4d307
+-rw-r--r-- 1 root root 57341790 Nov 30 09:51 /out/artifacts.tar.gz
+<sha256>  /opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/7951737a440f8ada/out/native_candidates-7951737a440f8ada
+<sha256>  /opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+<sha256>  /opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/99bc3101adbcaa00/out/monochromatic_git_policy_cli-99bc3101adbcaa00
+<sha256>  /opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/81b02654cad473e9/out/native_binary-81b02654cad473e9
+<sha256>  /opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f346e0e6b8f4d307/out/git_policy_cli-f346e0e6b8f4d307
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/7951737a440f8ada/out/native_candidates-7951737a440f8ada: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+GLIBC_2.9
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+GLIBC_2.9
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/99bc3101adbcaa00/out/monochromatic_git_policy_cli-99bc3101adbcaa00: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+GLIBC_2.9
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/81b02654cad473e9/out/native_binary-81b02654cad473e9: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+GLIBC_2.9
+/opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f346e0e6b8f4d307/out/git_policy_cli-f346e0e6b8f4d307: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+GLIBC_2.9

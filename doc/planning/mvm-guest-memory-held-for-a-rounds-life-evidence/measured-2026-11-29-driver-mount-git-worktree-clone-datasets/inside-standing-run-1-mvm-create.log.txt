@@ -1,0 +1,8 @@
+[info] [2026-11-30T01:51:28.198Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T01:51:29.197Z] [mvm] [ovhCreate] region DE1 has no room for another instance: instances: 3 of 3 used; trying the next region
+[info] [2026-11-30T01:51:29.197Z] [mvm] [ovhCreate] region EU-SOUTH-MIL has no room for another instance: instances: 3 of 3 used; trying the next region
+[info] [2026-11-30T01:51:29.996Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is EU-WEST-PAR
+[info] [2026-11-30T01:51:29.996Z] [mvm] [ovhCreate] creating mvm-yg-inside-1 (flavor b3-8-flex, image Ubuntu 24.04) in EU-WEST-PAR
+[info] [2026-11-30T01:51:32.738Z] [mvm] [waitUntilRunning] instance yg-inside-1 is BUILD
+[info] [2026-11-30T01:52:05.404Z] [mvm] [ovhCreate] instance yg-inside-1 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T01:52:22.482Z] [mvm] [ovhCreate] VM yg-inside-1 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yg-inside-1
