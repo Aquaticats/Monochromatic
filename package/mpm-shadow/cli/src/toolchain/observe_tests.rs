@@ -532,6 +532,7 @@ fn the_status_report_marks_matches_and_drift_and_skips_tools_for_other_operating
     rig.host = Host {
         platform: "macos-arm64".to_string(),
         family: Some(OsFamily::Macos),
+    rustup_host: std::cell::RefCell::new(None),
     };
     let observations = observe_all(&rig.context(), &rig.lock.tools);
     assert!(

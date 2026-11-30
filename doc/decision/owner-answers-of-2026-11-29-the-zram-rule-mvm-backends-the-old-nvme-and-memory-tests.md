@@ -1383,3 +1383,315 @@ writing,
 investigation,
 routing and brief-writing go to Pi over RPC;
 a Claude subagent stays for a Sonnet gate or work only this session's context can do."
+
+## Spectacle slow to open: `sync=disabled` on the datasets that hold only caches
+
+Recorded 2026-11-29T21:00:00-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The owner,
+at about 20:30 on 2026-11-29:
+"Spectacle has extremely low perf.
+I am suspecting it's because we're using the old garbage nvme as zram writeback."
+Asked through the question tool which part was slow,
+the owner chose "Opening it".
+
+What was found is in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`:
+Qt saves a file as an unnamed temporary file and names it with `linkat`,
+OpenZFS makes that call wait for a whole transaction-group sync unless the dataset has `sync=disabled`,
+and the pool's syncs were taking up to 26 seconds.
+The old NVMe behind zram was measured and is not on that path.
+
+The session offered `sync=disabled` on the cache dataset and the home dataset,
+on the cache dataset alone,
+or on neither.
+The owner's answer:
+"Cache only,
+but we probably have more than just ~/.cache for datasets that only store cache."
+
+What the session did with those words,
+its own reading and open to correction:
+it set `sync=disabled` at 2026-11-29T20:57:22-05:00 on the five datasets whose mount points are caches by their nature,
+`zpcachyos/nosnap/user-cache` (`~/.cache`),
+`zpcachyos/nosnap/cargo-build` (`~/.cargo/build`),
+`zpcachyos/nosnap/cargo-registry` (`~/.cargo/registry`),
+`zpcachyos/nosnap/npm` (`~/.npm`)
+and `zpcachyos/ROOT/cos/varcache` (`/var/cache`).
+It left `zpcachyos/nosnap/vm-builder-output` and `zpcachyos/nosnap/libvirt-images` as they were,
+because a builder's output and guest images are not caches,
+and it left the home and root datasets as they were,
+by the owner's choice.
+`sudo zfs inherit sync <dataset>` undoes each.
+
+Two things the session did under words the owner gave earlier,
+and what became of each:
+
+- Under "If you think ZFS ARC is the problem,
+  feel free to change ARC config."
+  (2026-11-25),
+  it raised the ZFS cache's floor to 8 GiB at 20:50:30 as a trial.
+  Free memory fell to 0.3 GiB and swap traffic rose to 142,574 pages a second,
+  so it put the floor back at 20:54:12.
+  The floor in use is the default again.
+- To time a probe it set `vm.page-cluster` to 3 for about ten seconds at 20:46 and put it back to 0.
+
+Two statements to the owner in that hour were wrong and were corrected to them:
+that Spectacle's swapped-out memory explained the stall
+(the stall came while its memory was still resident),
+and that the ZFS cache was held between 2 and 4 GiB
+(it swings between its 1.9 GiB floor and about 18 GiB).
+
+## Where mvm's images and the VM builder's output live: the account's cache folder
+
+Recorded 2026-11-29T21:17:21-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+After the session left two datasets at `sync=standard` because their names did not say cache,
+the owner asked:
+"Should mvm put vm-builder output and libvirt in .cache or a designated cache dir?"
+
+What the session read before asking:
+the two datasets are the VM builder's,
+`package/vm-builder/cli`,
+and not mvm's.
+`zpcachyos/nosnap/vm-builder-output` is mounted at `package/vm-builder/cli/output` inside the main checkout
+and holds one disk image dated 2026-03-31;
+`zpcachyos/nosnap/libvirt-images` is mounted at `/var/lib/libvirt/images`,
+the system libvirt's own folder,
+and is empty.
+mvm keeps everything under `~/.local/share/mvm`,
+a path fixed in `package/mvm/cli/src/config.ts`,
+on the home dataset.
+
+### mvm's images
+
+The owner's answer:
+"Standard cache folder (Recommended)".
+The option's text:
+"How:
+mvm resolves its images under `$XDG_CACHE_HOME/mvm/images`,
+which is `~/.cache/mvm/images` when the variable is unset,
+the way ten packages in this repository already place their caches.
+It finds images still in the old place and moves them once.
+`vms/` and the key in `ovh/` stay where they are:
+a running guest's disk and a private key are not caches.
+A Pi round builds it with tests and the README's new paths.
+Stores:
+nothing new on the machine.
+Gives up:
+anything that empties `~/.cache` also removes the templates,
+and the Windows one takes 15 to 30 minutes to bake again (mvm's own figure) after a 5.7 GiB download."
+The options not taken were "A dataset of their own" and "Leave them".
+
+Two things in the question were wrong,
+found after the answer:
+
+- The question called all of the folder's files ones that can be fetched again.
+  About 8.6 GiB of it,
+  as the file system stores it,
+  is what mvm downloads or bakes:
+  the registry's images,
+  the installer ISOs,
+  the WinFsp installer and the `template-*.qcow2` files.
+  About 2.9 GiB as stored is hand-built
+  (its largest file is 3.9 GiB before the file system compresses it):
+  `cachyos-7.3.5-1-zfs-2.4.4.qcow2`,
+  its folder of pinned packages with their signatures,
+  and `rawhide.qcow2`.
+  mvm cannot make those again,
+  the README's section "Custom templates" tells people to place such files in that folder,
+  and the wrapper's guest arms name the first by `--image`.
+- "Ten packages" came from a listing cut at ten lines,
+  so the count is at least ten.
+
+What the session does with the answer,
+its own narrowing and open to the owner's veto:
+what mvm downloads and what it bakes move to the cache folder,
+and a hand-built template stays in the data folder's `images/`,
+where mvm keeps looking for a custom name.
+A cache wipe then costs downloads and bakes,
+never a file only a person can make again.
+
+### The VM builder's output
+
+The owner's answer:
+"Output to the cache folder (Recommended)".
+The option's text:
+"How:
+the builder writes its output under `$XDG_CACHE_HOME`,
+in a folder named for the package,
+from any checkout or worktree;
+its copy for libvirt keeps going to libvirt's own folder.
+A Pi round builds it with tests.
+When it has merged,
+the dataset mounted inside the checkout has no use left,
+and I ask you before destroying it or the empty libvirt one.
+Stores:
+nothing new.
+Gives up:
+a cache wipe removes the built image,
+which the builder can make again."
+The options not taken were "Treat both as caches now" and "Leave as is",
+so both datasets keep `sync=standard`.
+
+Destroying either dataset is not decided.
+It would also change the wrapper's list of datasets left out of snapshots,
+`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` lines 133 and 134 with its tests,
+and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+
+## Spectacle removed: LumineCapture for screenshots, OBS for recordings
+
+Recorded 2026-11-29T21:20:24-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The owner had installed `lumine-capture-bin` 0.5.0
+(LumineCapture,
+a Wayland screenshot tool,
+at `/usr/bin/lumine-capture`) at 2026-11-29T20:38:27-05:00,
+after reporting Spectacle slow to open
+(section "Spectacle slow to open:
+`sync=disabled` on the datasets that hold only caches" of this record).
+Then,
+in messages between about 21:00 and 21:14:
+
+"Replace spectacle with lumine-capture."
+
+"Delete spectacle and shadow it with a stub that says use lumine-capture or obs."
+
+"hall-monitor is paused,
+so we shouldn't do any actual work on it."
+
+### The screenshot keys
+
+What Spectacle held,
+read from `org.kde.kglobalaccel` at about 21:05:
+
+- Print launched Spectacle.
+- Meta+Shift+S and Meta+Shift+Print captured a rectangular region.
+- Meta+Ctrl+Print captured the window under the cursor.
+- Shift+Print and Meta+Print captured the entire desktop.
+- Alt+Print captured the active window.
+- Meta+Shift+R,
+  Meta+Ctrl+R and Meta+Alt+R started and stopped region,
+  screen and window recordings.
+
+Where each went,
+the session's own mapping and open to the owner's correction:
+
+- Print,
+  Meta+Shift+S,
+  Meta+Shift+Print and Meta+Ctrl+Print run `lumine-capture`,
+  which opens its editor over the whole workspace;
+  a drag there picks an area and a click picks a window.
+- Shift+Print and Meta+Print run `lumine-capture --full`,
+  which captures the whole workspace with no editor.
+- Alt+Print runs `lumine-capture --window`.
+- The recording keys are free.
+  LumineCapture records nothing,
+  and no OBS hotkey was set.
+
+What a finished capture does follows LumineCapture's own setting,
+`to = "cs"` in `~/.config/LumineCapture/config.toml`:
+the shot is saved and copied to the clipboard.
+LumineCapture's README gives its save folder as `~/Pictures/screenshots/<year-month>/`;
+Spectacle saved to `~/Pictures/Screenshots/`.
+Neither setting was changed.
+
+How the keys were moved:
+command shortcuts
+`net.local.lumine-capture-editor.desktop`,
+`net.local.lumine-capture-full-workspace.desktop`
+and `net.local.lumine-capture-active-window.desktop`
+in `~/.local/share/applications/`,
+written with the keys the Shortcuts settings page writes for a command
+(`KCMKeys::addCommand` in `kcms/keys/kcm_keys.cpp` of plasma-desktop v6.8.3),
+then registered and bound with the `org.kde.kglobalaccel` calls that page makes
+(`doRegister`,
+`unregister` and `setForeignShortcutKeys`,
+in `kcms/keys/globalaccelmodel.cpp`),
+after Spectacle's keys were set to none.
+Each file also carries `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`,
+copied from `/usr/share/applications/lumine-capture.desktop`,
+in case KWin matches the `lumine-capture` executable to one of these files when it decides who may take screenshots;
+how KWin matches was not read in its source.
+After the files were in place,
+`lumine-capture --full --nonotify --to o` still returned the whole workspace,
+`lumine-capture --window --nonotify --to o` returned the active window,
+and each command reported itself active to `org.kde.kglobalaccel` (`isActive`).
+Each key read back from `org.kde.kglobalaccel` as bound to its new command,
+and `~/.config/kglobalshortcutsrc` holds them.
+They show in System Settings under Shortcuts,
+where they can be changed or removed.
+
+Not tested:
+a real key press.
+Firing a binding would have opened the editor over the owner's screens or replaced the clipboard,
+so the first press of Print is the owner's.
+
+### Spectacle removed and shadowed
+
+`pacman --remove spectacle` ran at 2026-11-29T21:17:33-05:00 (`/var/log/pacman.log`).
+It was `1:6.8.3-1.1` from `cachyos-extra-znver4`,
+a member of the `plasma` group,
+and nothing required it.
+Spectacle was not running.
+
+The stub is `~/.local/bin/spectacle`,
+a Node program that writes these lines to standard error and exits with status 1:
+
+```text
+spectacle has been removed from this machine.
+For screenshots use lumine-capture (run "lumine-capture --help" for its modes).
+For screen recordings use obs.
+```
+
+`~/.local/bin` comes before `/usr/bin` in the `PATH` of fish as a login shell,
+of the agent shell,
+and of the user manager (`systemctl --user show-environment`),
+so a command that finds `spectacle` through `PATH` reaches the stub,
+even after a later `pacman -S plasma` would bring Spectacle back.
+Such a reinstall would still start Spectacle from its menu entry,
+its D-Bus activation and its user unit,
+because the cached package's `org.kde.spectacle.desktop`,
+both D-Bus service files and `app-org.kde.spectacle.service` name `/usr/bin/spectacle` by its full path.
+Run from an agent shell and from a `systemd-run --user` unit,
+it printed those lines and exited with status 1.
+OBS Studio `33.0.3-1.1` is installed as `/usr/bin/obs`.
+
+Left as they were:
+`~/.config/spectaclerc`,
+Spectacle's group in `~/.config/kglobalshortcutsrc` (every key `none`),
+and the read rule for Spectacle's drag folder in `/etc/apparmor.d/local/helium`,
+which now matches nothing
+(`doc/troubleshooting/spectacle-screenshot-drag-helium-tempfile.md`).
+
+### LumineCapture saves without the ZFS wait
+
+Traced with `strace` at about 21:19,
+`lumine-capture --full --nonotify --to s --output <folder>` created its PNG with one `openat` using `O_CREAT|O_EXCL`,
+appended to `~/.local/state/LumineCapture/lumine.log`,
+and made no `O_TMPFILE` open,
+no `linkat` and no rename.
+So its saves do not take the path that waits for a transaction-group sync in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`.
+The trace covered a save with no editor;
+the editor's own path was not traced.
+
+### hall-monitor: not changed
+
+The package is paused,
+and the owner said no work on it.
+`package/hall-monitor/daemon/src/infra/capture.ts` still runs `spectacle -f -b -n -o <file>`,
+which now reaches the stub,
+writes no file,
+and fails its screenshot step.
+A probe at about 21:03 showed that `lumine-capture --full --nonotify --to o` writes the whole workspace as one PNG on standard output,
+with no file saved and the clipboard untouched:
+one route for that step when the package resumes.
