@@ -57,7 +57,8 @@ use std::time::{
 ///  the first is the measured arm and the two after it are the control arm.
 /// Why:
 ///  A ratio here is the first commit of one service against that service's own later commits,
-///  so the two arms share the round's host load, its repository and its fixture home.
+///  so the two arms share the round's host load,
+///  its repository and its fixture home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,11 +67,14 @@ use std::time::{
 const ROUNDS: usize = 5;
 const COMMITS_IN_A_ROUND: usize = 3;
 
-/// The wall-clock bound of one wrapped commit, in seconds,
+/// The wall-clock bound of one wrapped commit,
+/// in seconds,
 /// far above the 120 a control of an ordinary commit uses:
 /// this host's disk is under other sessions' load while a measurement runs,
 /// and the first commit of a fixture pays a cold page cache on top of it.
-/// It is not the shared backstop, because a commit's work happens in the service, outside the command's process tree,
+/// It is not the shared backstop,
+/// because a commit's work happens in the service,
+/// outside the command's process tree,
 /// which that backstop's monitor reads as a tree that waits.
 const COMMIT_BOUND_SECONDS: &str = "900";
 
@@ -179,9 +183,11 @@ const WRAPPER_FIGURES: &[&str] = &[
 /// type Measured = { round: number; place: number; serviceStartMs: number; line: string; record: object };
 /// ```
 struct Measured {
-    /// Which fresh service landed it, from one.
+    /// Which fresh service landed it,
+    /// from one.
     round: usize,
-    /// Its place among that service's commits, from one.
+    /// Its place among that service's commits,
+    /// from one.
     place: usize,
     /// The whole milliseconds the fixture spent before this command ran,
     /// which holds its start of the service.
@@ -245,7 +251,8 @@ fn number(
         .unwrap_or_else(|| panic!("no number {name} in {record}"));
 }
 
-/// The answered lines of the fixture's service log, in the order the services wrote them.
+/// The answered lines of the fixture's service log,
+/// in the order the services wrote them.
 fn answered_lines(log: &Path) -> Vec<String> {
     let text: String = std::fs::read_to_string(log).unwrap_or_default();
     let prefix: String = format!("{}answered ", git_policy_cli::service_timing::LOG_PREFIX);
@@ -258,7 +265,9 @@ fn answered_lines(log: &Path) -> Vec<String> {
         .collect();
 }
 
-/// Waits, bounded, for the service log to hold `wanted` answered lines,
+/// Waits,
+/// bounded,
+/// for the service log to hold `wanted` answered lines,
 /// and answers them all.
 /// Why a wait and not a read:
 ///  the log is a file a copy thread of the fixture writes,
@@ -283,7 +292,9 @@ fn wait_for_answered_lines(
     }
 }
 
-/// The records of the repository's timing file, parsed, in the order the wrapper wrote them.
+/// The records of the repository's timing file,
+/// parsed,
+/// in the order the wrapper wrote them.
 fn timing_records(repo: &Path) -> Vec<serde_json::Value> {
     let text: String =
         std::fs::read_to_string(repo.join(".git").join(TIMING_FILE)).unwrap_or_default();
@@ -326,7 +337,10 @@ fn markers(repo: &Path) -> Vec<String> {
     return names;
 }
 
-/// Waits, bounded, for `wanted` markers to stand in the Git directory, and answers them.
+/// Waits,
+/// bounded,
+/// for `wanted` markers to stand in the Git directory,
+/// and answers them.
 /// Why a wait and not a read:
 ///  the landing starts a marker's making on the service's background pool while it moves the branch,
 ///  so the file appears a moment after the commit's own answer.
@@ -351,7 +365,9 @@ fn wait_for_markers(
     }
 }
 
-/// Waits, bounded, until none of `gone` stands in the Git directory any more,
+/// Waits,
+/// bounded,
+/// until none of `gone` stands in the Git directory any more,
 /// and answers every marker that does.
 /// Why it names the markers and not the count:
 ///  the service that lands the next commit makes markers of its own,
@@ -677,8 +693,10 @@ fn write_the_ledger(
 ///  kills the last service and shows who removes the markers it left,
 ///  and writes every figure to the fixture's ledger.
 /// Why:
-///  The arms are interleaved in the same round, which is the only way a ratio here means anything:
-///  the host's load, the repository and the fixture's home are the same for both.
+///  The arms are interleaved in the same round,
+///  which is the only way a ratio here means anything:
+///  the host's load,
+///  the repository and the fixture's home are the same for both.
 ///  One round is the fixture's first commit ever,
 ///  so it pays a cold page cache and a rules cache the rounds after it find warm;
 ///  its figures are the row a report may name apart.
