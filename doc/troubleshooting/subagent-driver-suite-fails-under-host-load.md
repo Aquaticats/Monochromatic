@@ -752,21 +752,30 @@ and killed the process group the shell leads (`kill(-shellPid, SIGKILL)`):
 
 - 6 rounds in a scope capped at `CPUQuota=100%`,
   one child each:
-  the child was `R` at the first look and `Z` at the next,
-  and its entry left the folder 23,
-  40,
-  23,
-  164,
-  154 and 156 ms after the signal.
+  the child was `R` or `D` at the first look and `Z` at the next,
+  and its entry left the folder 0,
+  1,
+  1,
+  2,
+  4 and 27 ms after the signal.
   In 4 of the 6 rounds the child was seen as a zombie whose parent was `2588`,
   which is `/usr/lib/systemd/systemd --user`,
   and in 2 it was reaped while it was still its shell's child.
+  A second run of the same probe,
+  at a load average of 22 to 27,
+  measured 1,
+  2,
+  6,
+  23,
+  40 and 156 ms,
+  so the window is that host's to set,
+  not a constant of the code.
 - 32 children at `CPUQuota=25%`,
   four rounds of 8,
   the shape the package's own `describe` runs its children in:
-  26 were gone within 1 ms of the signal,
-  29 within 50 ms,
-  and the slowest within 84 ms;
+  16 were gone within 1 ms of the signal,
+  26 within 50 ms,
+  and the slowest within 80 ms;
   the parents the zombies were seen under were the shells themselves and `2588`;
   the states seen were `R`,
   `Z` and `D`.
@@ -806,10 +815,10 @@ so such a run spends two bounds and reports the same message twice,
 which is the suppressed error the issue quotes.
 
 The name is not stable.
-A login shell on this machine forks 6 or 7 children while it starts
-(2 to 4 `sh` and one `id`,
-measured over 5 runs of a probe that listed every child of the shell at `CPUQuota=100%`),
-all of them within the first 262 ms,
+A login shell on this machine forks 5 or 6 children while it starts,
+one run of a probe that listed every child of the shell at `CPUQuota=100%` read six,
+of which four ran `sh` and one `tty`,
+all of them within the first 68 ms,
 and the work is the last of them.
 At `CPUQuota=25%` with 8 shells in flight the ending took the first child listed in 3 of 3 rounds,
 and that child was an `sh`;
@@ -834,8 +843,8 @@ it is not a host measured here.
 
 - The shipped ending:
   3 of 3 rounds failed,
-  at 41,304 ms,
-  41,300 ms and 41,335 ms,
+  at 41,313 ms,
+  41,331 ms and 41,353 ms,
   each with `<pid> is still there after the test ended it` twice,
   and the number both messages named was the shell's,
   not the child's;
@@ -844,8 +853,8 @@ it is not a host measured here.
   "after both waits the shell was still there".
 - The ending this section ships:
   0 of 3 rounds failed,
-  at 2,522 ms,
-  2,199 ms and 2,322 ms.
+  at 2,162 ms,
+  2,170 ms and 2,530 ms.
 
 41.3 s against the issue's 41.6 s is the same shape:
 two bounds of 20 s of looks,
@@ -888,8 +897,8 @@ Three readings are possible and this record cannot tell them apart:
 
 What was measured is what that wait costs when the host is merely slow:
 8 login shells in flight in one scope at `CPUQuota=20%`,
-with the host at load average 150 to 152,
-reached their work in 1,385 to 1,801 ms over three rounds,
+with the host at load average 33 to 35,
+reached their work in 166 to 357 ms over three rounds,
 24 shells in all,
 and none failed to reach it.
 So a shell that reaches no child within 20 s is an outlier of the same wait,
