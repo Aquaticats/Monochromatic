@@ -1442,8 +1442,8 @@ and the image block goes with the Qwen table that Question 3 asks about.
   so the typed 60 is what stands when a refusal names no delay.
   Question 7 is answered,
   and it keeps this cap with a note:
-  the comment beside the constant quotes the refusal body's `"suggested_initial_delay_s": 2,`
-  and `"max_delay_s": 60,`,
+  the comment beside the constant quotes the refusal body's two delay fields,
+  `"suggested_initial_delay_s": 2` and `"max_delay_s": 60`,
   read in the guide's "The window is full" section on 2026-11-30,
   and says that no other example body there names a larger value.
   The number and the field agree:
