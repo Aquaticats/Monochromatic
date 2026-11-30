@@ -2890,8 +2890,35 @@ each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.
 A person reads what the act came to in the receipt the child files and in the plan,
 not on a terminal that may have gone;
-a failure in that child is read where those files are,
-and no command reads them back for the person yet.
+and a failure in that child reaches them at the next command,
+which reads the slot and prints one line of that receipt
+(`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`,
+whose words are `the_failed_acts_receipt_sentence.rs`'s).
+The finish pass appends it for every plan a forwarded `git` command leaves standing
+(`src/native/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`),
+an add of that slot says it before the stop a standing plan leaves
+(`src/native/worktree_clone_add_route/add_plan_stop.rs`),
+and `cancel-worktree-removal` prints it before it runs,
+as does `settle-worktree-clone-record`
+(`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
+which asks
+`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`the_failed_acts_line_of_the_live_slot`).
+The line names the slot,
+what the receipt says the act came to and at which step,
+the errno where the act's own call answered one,
+and the two commands that answer it.
+`git worktree remove <slot>` resumes the plan the act left,
+and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back.
+It is printed again on every such command until the plan is settled,
+and nothing is stored to say it was printed.
+The receipt and the plan are the whole of what the reader opens,
+and neither is written,
+moved or rewritten.
+A receipt the reader cannot read is said to be so and stops no command,
+and a receipt of an act that finished,
+or one whose nonce is not the unmount request the plan records,
+prints nothing.
 The preflight's refusal for a holder that is the command's own session or an ancestor is a route for
 that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded.
@@ -2905,20 +2932,32 @@ and `SIGTERM`,
 the wait and `SIGKILL` through that descriptor alone
 (`src/native/worktree_clone_forced_removal/blocker_end.rs`).
 Two host controls show it over children this account started in place of such tasks,
+and two more show a locked namespace's tasks ending the same way,
+over a child this account started in a user namespace and a mount namespace of its own,
 so each row says a stand-in showed its ending and names the guest arm still owed.
 No command reaches that mechanism,
 so no holder is ended in this release,
 and no sentence of this release offers `--force`.
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
-is stopped through the account's own user manager when it is a service unit of that manager,
-and refuses `holder-locked` when it is not.
+takes one of two routes,
+and the account's own manager decides which:
+a locked holder that is a service unit of that manager is stopped through it,
+and every other locked namespace has its tasks ended instead.
+No unmount reaches a copy the kernel locked,
+so the tasks of its namespace are what frees it:
+the preflight hands the act each task of that namespace the endability read proved endable,
+the signal stage ends them through their pins,
+and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
+A locked namespace that holds no task the act may end still refuses `holder-locked`,
+and its sentence names the act a person can take instead.
 The stop is built and was measured in a guest on 2026-11-27
 (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
 `e2e/forced-act-guest.ts`),
 but nothing arms a stop yet:
 the wait a stop is given has a value and no caller spends it,
-so a locked holder still refuses.
+and no command reaches the signal stage either,
+so a locked holder of either kind is met by no command of this release.
 
 
 Before a `git worktree prune` the wrapper compares each managed clone's pointer with the bytes the add recorded,

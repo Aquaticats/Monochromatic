@@ -11,6 +11,12 @@
 //!  or after one of the batch's requests,
 //!  whose own sentence says which of the two states it left.
 //!
+//! The line about a forced act that stopped short is not here:
+//! it is `the_failed_acts_receipt_sentence.rs`'s,
+//! which sits beside this file,
+//! so the two sets of words a person acts on stay one place,
+//! and this file's own sentences never mention an act's receipt.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! stop.message();
