@@ -1593,6 +1593,11 @@ Six mechanisms
   so no tree here is affected,
   and a reader that skipped the file instead would remove a tree on leads it never weighed
   (Low 5 of the same read).
+  A folder of the base that is there and cannot be listed hides the trees inside it,
+  so those trees are neither judged nor counted and a line of the summary names the folder and why:
+  the count that follows says how many trees the pass judged of the trees it was given,
+  which are the trees it could read
+  (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
   Idleness is read from the file times and the pass's own clock,
   so a clock stepped weeks forward puts every tree past its bar at once.
   Nothing in the pass sees that,
@@ -1800,18 +1805,33 @@ rustup's `settings.toml` read as the TOML rustup reads
 (so an override whose key holds `=` keeps its nightly),
 and the fallback settings file named by `RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS` or `/etc/rustup/settings.toml`.
 An unregistered clone of this repository is known to the pass only this way,
-and its lock or its environment record is the pin it has
-(High 2 of the second-pass read of `0.1.5-alpha.24`);
+and its lock or its environment record is the pin it has,
+read both at the workspace its ledger names and in every folder above it up to the folder that holds the project's
+`.git` (High 2 of the second-pass read of `0.1.5-alpha.24`,
+and High 1 of the read of `0.1.5-alpha.25`,
+because this repository has no manifest at its root and a build in `package/<category>/<name>` takes its toolchain
+from the lock at the copy's root,
+which the ledger's workspace is a folder below);
+the walk stops there so a record of another project above a copy is read neither as a pin nor as a file that keeps
+every dated nightly,
+and a copy whose `.git` was left behind has none,
+so the walk reaches `/` and keeps rather than retires;
 a build of a workspace member runs in the member's directory,
 which is where rustup reads that member's pin
 (Medium 1 of the same read),
 and each workspace root is read once for the whole base rather than once per tree.
 What the member reading cannot see is said where the pin document says it.
 Where a pass cannot know of a pin it says so rather than pretending the nightly is unpinned:
-a `+toolchain` argument and a `RUSTUP_TOOLCHAIN` a future build names by hand are not records,
-and a folder no tree of this base belongs to names no workspace until something builds there
+a `+toolchain` argument and a `RUSTUP_TOOLCHAIN` a future build names by hand are not records;
+a folder no record names holds a workspace the pass never learns of;
+and a build with neither of those two variables leaves Cargo's own build folder,
+in which the shadow writes no ledger,
+so a workspace only such a tree knows has built here and its pin is never read:
+its nightly may be retired and the tree itself stays on its live source,
+and the cost is the toolchain's download
 (`doc/how-rustup-reads-a-pin-file.md`,
-Medium 1 of the second-pass read of `0.1.5-alpha.23`).
+Medium 1 of the second-pass read of `0.1.5-alpha.23`,
+and Low 6 of the read of `0.1.5-alpha.25`).
 The pin files of another name are read under a bound of their own:
 `toolchain.lock.json` is 65,049 bytes for 67 tools at `2026-11-29`,
 so the three records other tools write are read up to 1 MiB and a `rust-toolchain` file up to 64 KiB
@@ -1829,6 +1849,13 @@ what that keeps is every dated nightly and every tree the retired-toolchain arm 
 for as long as the record cannot be read,
 and a folder the pass may not search is the same freeze through the pin files inside it
 (Medium 4 of the same read).
+A toolchain folder or a shard folder of the base that is there and cannot be listed is that freeze one folder up,
+because the ledgers behind it are never read and the pin of a live workspace would vanish with no line:
+every dated nightly is kept and the line names the folder,
+a folder that is not there is an empty answer,
+and what ends the keep is a person making the folder listable or removing it,
+so it has no age limit
+(Medium 3 of the second-pass read of `0.1.5-alpha.25`).
 The line that keeps a nightly for a pin names the file that wrote it as well as the nightly,
 so a pin file left behind above a gone workspace is found without searching four kinds of place
 (Low 2 of the same read).

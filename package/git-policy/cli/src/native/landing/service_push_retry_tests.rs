@@ -1759,6 +1759,210 @@ const GITHUB_PROTECTED_BRANCH_LINE: &str =
     "error: GH006: Protected branch update failed for refs/heads/main.";
 
 /// What:
+///  GitHub's answer to a push it could not check the integrity of the Git LFS objects of,
+///  word for word,
+///  and the rejection line Git prints below it.
+/// Why:
+///   A hook's standard error reaches the client as `remote:` lines,
+/// so a bare repository's own hook that prints these two lines gives this refusal's bytes back:
+/// run once in a fixture of the round's own,
+///  Git 2.56.1 printed
+///  `remote: error: GH009: Git LFS object integrity could not be checked. Please contact GitHub support.`,
+///  `remote: pre-receive hook declined`,
+///  and `! [remote rejected] main -> main (pre-receive hook declined)`.
+/// Citation:
+///  `doc/troubleshooting/github-lfs-integrity-rejection.md`,
+///  the section "A refused push of `main` on 2026-11-27T17:43:56-05:00,
+///  cleared by a push by hand".
+const GITHUB_LFS_INTEGRITY_LINE: &str =
+    "error: GH009: Git LFS object integrity could not be checked. Please contact GitHub support.";
+
+/// What:
+///  A push GitHub refused with `GH009` is not the end of a plan the service already keeps:
+///  the next try is planned,
+///  the person is told the server refused the push,
+///  which line the server said,
+///  which try this is,
+///  and that the service is still trying,
+///  and nothing promises a stop that never comes.
+/// Why:
+///   The owner's answer of 2026-11-29 is that this one refusal stops being read as a decline and takes the schedule every
+///  unclassified refusal gets:
+/// pauses of 10,
+/// 20,
+/// 40 and 80 seconds and on up to ten minutes,
+/// until the push lands or something moves the branch,
+/// with no count and no last try
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+///   A record of such a try said the push `did not finish, so the remote may or may not have taken that commit`,
+///  which is untrue of a refusal:
+/// the server refused the push and said so.
+///   The plan is the one the service itself began,
+/// because its first try met a server nothing answers at,
+///  which is a failure no reading calls a decline,
+///  so this control states the try that arrives second and every later one,
+///  which is where a readable refusal used to end a plan at once.
+#[test]
+fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
+    let stage: Stage = stage("push-retry-gh009-keeps-coming-back");
+    let hook: PathBuf = stage.remote.join("hooks").join("pre-receive");
+    std::fs::write(
+        hook.as_path(),
+        format!("#!/bin/sh\necho '{GITHUB_LFS_INTEGRITY_LINE}' >&2\necho 'pre-receive hook declined' >&2\nexit 1\n"),
+    )
+    .expect("hook");
+    std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("hook is executable");
+    let git_dir: PathBuf = stage.repo.join(".git");
+    let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
+    // The first try meets a server nothing answers at, so the plan this control runs its second try of is one the service
+    //  began by itself.
+    let reachable: String = git_text(stage.repo.as_path(), &["remote", "get-url", "origin"])
+        .trim()
+        .to_owned();
+    point_remote_at(&stage, "http://127.0.0.1:1/r.git");
+    let mut retries: PushRetries = PushRetries::restored(PAUSE, plans.as_path());
+    let first: Option<Duration> = round_with_real_git(&stage, &mut retries);
+    assert!(
+        first.is_some(),
+        "a failure no reading calls a decline is planned again"
+    );
+    assert_eq!(
+        crate::push_retry_store::load(plans.as_path()).len(),
+        1,
+        "the plan the service began is in its journal"
+    );
+    assert!(
+        !notice_text(&stage).contains("was refused by the server"),
+        "the service cannot say the server refused a push it never reached"
+    );
+    // The server answers the next try with GitHub's Git LFS refusal.
+    point_remote_at(&stage, reachable.as_str());
+    std::thread::sleep(first.expect("the pause the plan asks for"));
+    let _second: Option<Duration> = round_with_real_git(&stage, &mut retries);
+    assert_ne!(
+        remote_tip(&stage),
+        stage.landed,
+        "the server refused the try"
+    );
+    let kept: Vec<crate::push_retry_store::StoredPlan> =
+        crate::push_retry_store::load(plans.as_path());
+    assert_eq!(
+        kept.len(),
+        1,
+        "the refusal planned the next try instead of ending the branch: {kept:?}"
+    );
+    assert_eq!(
+        kept[0].attempt, 2,
+        "the next try is the one the plan names: {kept:?}"
+    );
+    let stored: String = notice_text(&stage);
+    // What the person reads at the next command, which is the record through the words the notice gives it.
+    let shown: Vec<String> = crate::test_support::shown_notices(push_failures(git_dir.as_path()));
+    assert_eq!(shown.len(), 1, "one record for the refusal: {shown:?}");
+    let record: &str = shown[0].as_str();
+    for said in [
+        "was refused by the server",
+        "GH009",
+        "keeps trying with longer pauses",
+        "(try 3)",
+        "It is saved in this repository and nothing was lost",
+        "run `git push`",
+    ] {
+        assert!(record.contains(said), "{said} in {record}");
+    }
+    for absent in [
+        "may or may not have taken that commit",
+        "did not finish",
+        "until your next commit",
+        "stopped trying this branch",
+        "of 5",
+    ] {
+        assert!(
+            !record.contains(absent),
+            "{absent} is untrue of a refusal that is tried again: {record}"
+        );
+    }
+    assert!(
+        stored.contains(GITHUB_LFS_INTEGRITY_LINE),
+        "the server's own line is the record's evidence: {stored}"
+    );
+    remove(stage.root.as_path());
+}
+
+/// What:
+///  A push GitHub refuses with `GH009` is landed by the commit service itself once the server takes it,
+///  with no new commit and with no push by hand.
+/// Why:
+///   Every recorded refusal of this cause cleared with no change to the commit:
+/// the one of `2026-11-27T17:43:56-05:00` was landed by a plain `git push` of the same commit 204 seconds later
+/// (`doc/troubleshooting/github-lfs-integrity-rejection.md`).
+/// The owner's answer of 2026-11-29 is that the service keeps trying it,
+/// which is a plan that ends when the push lands.
+/// The hook below answers as GitHub did on the first push and as it did on the second.
+#[test]
+fn a_push_a_server_refuses_with_gh009_is_tried_again_and_lands_without_a_new_commit() {
+    let stage: Stage = stage("push-retry-gh009-clears");
+    let refused_once: PathBuf = stage.root.join("refused-once");
+    let hook: PathBuf = stage.remote.join("hooks").join("pre-receive");
+    std::fs::write(
+        hook.as_path(),
+        format!(
+            "#!/bin/sh\nif [ ! -e '{marker}' ]; then\n  echo '{GITHUB_LFS_INTEGRITY_LINE}' >&2\n  echo 'pre-receive hook declined' >&2\n  : > '{marker}'\n  exit 1\nfi\nexit 0\n",
+            marker = refused_once.display()
+        ),
+    )
+    .expect("hook");
+    std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("hook is executable");
+    // The plan a round keeps before it promises the next try: without one the service says nothing about trying again,
+    //  and a service that keeps none reports the push as failed (`Replanning::first`).
+    let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
+    let mut retries: PushRetries = PushRetries::restored(PAUSE, plans.as_path());
+    let first: Option<Duration> = round_with_real_git(&stage, &mut retries);
+    assert_ne!(
+        remote_tip(&stage),
+        stage.landed,
+        "the server refused the first push the service made"
+    );
+    let kept: Vec<crate::push_retry_store::StoredPlan> =
+        crate::push_retry_store::load(plans.as_path());
+    assert_eq!(
+        kept.len(),
+        1,
+        "the refusal planned the next try, so nothing stops the branch: {kept:?}"
+    );
+    let record: String = notice_text(&stage);
+    assert!(
+        record.contains("tries this push again by itself") && record.contains("GH009"),
+        "the person is told GitHub's words and that the service tries again: {record}"
+    );
+    assert!(
+        !record.contains("until your next commit"),
+        "the service does not stop for a refusal it keeps trying: {record}"
+    );
+    let wait: Duration = first.expect("the service says when to look at the repository again");
+    assert!(
+        wait <= PAUSE + Duration::from_secs(5),
+        "the wake is for the retry: {wait:?}"
+    );
+    std::thread::sleep(wait);
+    let second: Option<Duration> = round_with_real_git(&stage, &mut retries);
+    assert_eq!(
+        remote_tip(&stage),
+        stage.landed,
+        "the service landed the commit on its own"
+    );
+    assert_eq!(
+        notices(&stage),
+        0,
+        "the record of the refusal is gone once the push landed"
+    );
+    assert_eq!(second, None, "nothing is left to try again");
+    remove(stage.root.as_path());
+}
+
+/// What:
 ///  A push a server refuses with GitHub's protected-branch code is landed by the commit service itself once the
 ///  server takes it,
 /// with no new commit and with no push by hand.
