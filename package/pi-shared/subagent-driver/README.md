@@ -1729,8 +1729,20 @@ and `Containerfile`,
 without their tests and test stand-ins,
 without a lockfile or another file a tool writes and nobody reads whole,
 and without a file the reviewed commit does not hold.
-A change that leaves none of those under the source folder,
-which is a change of notes and tests alone,
+
+A change that leaves no such file under the source folder,
+which is a change of tests alone,
+is reviewed as a change of tests:
+its brief names each changed test that the commit still holds,
+and asks the reviewer to copy the checkout under its scratch folder,
+plant one break under each changed test there,
+run that test by name,
+and say whether it fails,
+because a test that still passes with a break under it has stopped proving anything.
+The line counts those tests as the files to read,
+and the command exits `0`.
+A change that touches neither code nor a test,
+which is a change of notes or of the stand-in programs the tests use,
 writes nothing,
 prints `nothing to review under <source> in <ranges>`,
 and exits `1`:
