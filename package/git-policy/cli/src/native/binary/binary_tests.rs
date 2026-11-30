@@ -237,6 +237,12 @@ mod support_process_cpu_counters;
 #[path = "binary_support_package_filling.rs"]
 mod support_package_filling;
 
+/// The moves a filling's record makes between the states of one work directory,
+/// the order a look at that queue reads them in,
+/// and the watch that says whether the queue moved while a look read.
+#[path = "binary_support_a_fillings_record_moves.rs"]
+mod support_a_fillings_record_moves;
+
 /// The user namespace a control needs when the files it judges must be root's,
 /// and the inner half that runs the same test there;
 /// the same file the unit tests use,
@@ -1508,3 +1514,11 @@ mod zfs_removal_force_guest_plan;
 /// and a worktree holding a change.
 #[path = "binary_zfs_removal_force_guest_lock_and_changes_tests.rs"]
 mod zfs_removal_force_guest_lock_and_changes;
+
+/// The typed command against a clone a child of the run holds:
+/// a working directory in the clone,
+/// a file of the clone open,
+/// and a mount namespace of its own whose copy of the slot's mount is the only
+/// one left.
+#[path = "binary_zfs_removal_force_guest_holders_tests.rs"]
+mod zfs_removal_force_guest_holders;

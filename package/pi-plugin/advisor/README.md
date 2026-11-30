@@ -389,12 +389,36 @@ Use an eligible slug from `/advisor status`.
 ### Context truncation
 
 Advisor derives an effective serialized-context budget from the selected model's context budget.
-It reserves tokens for the Advisor system prompt,
- provider framing overhead,
- and `maxAdvisorOutputTokens`.
+It subtracts the model record's own published output cap,
+ and pi's estimator count of the text Advisor puts around the conversation:
+ the system prompt,
+ the focused question,
+ and the user-message headings.
+It reserves nothing for a provider's own share of the window.
 When serialized context exceeds that effective budget,
  Advisor keeps the head and tail and inserts an omission marker.
 Set `maxContextChars` only when a project needs a lower hard cap than the selected model allows.
+
+### A refusal for size asks the same model again
+
+A provider can refuse a request for its size even when the request fits the window
+ that provider publishes.
+Advisor then shortens the evidence and asks the same model again,
+ keeping the system prompt,
+ the focused question,
+ and the project instructions whole.
+It shortens by the refusal's own numbers where the answer states them,
+ and otherwise by removing one whole part of the serialized conversation per refusal,
+ until the request is accepted or no shorter evidence is left.
+That last answer ends the call with a capacity refusal,
+ naming the model and the provider's own text,
+ and a failure of any other kind is returned unchanged.
+
+Which answers count as a refusal for size comes from the pool package:
+ `src/run-context.ts` hands the core that package's `isSizeRefusal`,
+ the one place this account's refusal wordings live,
+ including the recorded `400 "Context limit exceeded"`
+ that pi-ai's own overflow list does not read.
 
 FLK:
  One provider "Context limit exceeded" isn't a stable limit:

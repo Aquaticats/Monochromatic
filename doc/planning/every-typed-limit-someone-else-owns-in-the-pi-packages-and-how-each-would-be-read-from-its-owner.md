@@ -1235,8 +1235,10 @@ They are in the list because they are numbers about somebody else's window,
 and they decide whether the request is truncated before it is sent.
 What stands now is in "The answer that replaced three of them".
 
-`package/agent-harness-shared/advisor/src/constants.ts` keeps both defaults.
-`DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` is now the request budget alone.
+`package/agent-harness-shared/advisor/src/constants.ts` keeps one of the two:
+`DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` is now the request budget alone,
+and `DEFAULT_CONTEXT_OVERHEAD_TOKENS` went when the owner answered the question
+that the answer below left open.
 The owner answered Question 4 on 2026-11-30,
 so `src/context.ts` subtracts the selected model record's own `maxTokens` as the reserve.
 It reads the character budget from the host transcript estimator,
@@ -1248,15 +1250,19 @@ and that is unchanged by this answer.
 The context budget was subtracting a configured value the request never asked for,
 which is the defect this page named.
 Reading the record's own cap in the budget removes it.
-`DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256` stays typed,
-because no owner was named for it.
+`DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256` went on 2026-11-30,
+when the owner answered the question that answer left open,
+so this package counts its framing with the estimator in hand and keeps no margin.
 A candidate record that publishes no usable cap is passed over with a line in the selection reason,
-and so is one whose cap leaves no room beside the framing allowance.
+and so is one whose cap leaves no room beside its counted framing.
 An explicit request for it is refused.
-That plugin's own half of the answer of 2026-11-30T08:03:14-05:00,
-which replaces the framing allowance with a count of its own framing and a path that
-shortens the evidence after a refusal for size,
-is a round of its own and not in this tree.
+The advisor's half of the answer of 2026-11-30T08:03:14-05:00
+replaces the framing allowance with that count,
+and adds the path that shortens the evidence after a refusal for size in
+`package/agent-harness-shared/advisor/src/evidence-size-retry.ts`.
+The path is described under "The answer that followed it",
+and the round carrying it is
+`fix/agent-harness-shared-advisor-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`.
 
 #### Where each of these numbers came from
 
@@ -1303,12 +1309,14 @@ What shipped:
   which lives in `package/agent-harness-shared/model-selection/src/token-estimate.ts`.
   The pi plugins use pi's own estimator,
   and DSH keeps the shared four-character one;
-- the goal reviewer's 256-token framing allowance went with the answer of 2026-11-30T08:03:14-05:00,
-  because this plugin now counts its own framing with pi's estimator instead of reserving a typed figure,
-  and answers a provider's refusal for size by shortening the evidence;
-- the advisor's 256-token framing allowance stays typed until its own round lands,
-  which is named in "What becomes of each entry now,
-  and which round does it".
+- both 256-token framing allowances went on 2026-11-30,
+  each in its own round:
+  the goal reviewer's with
+  `fix/pi-plugin-goal-the-reviewer-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`,
+  which counts its own framing with pi's estimator and answers a refusal for size by shortening the evidence,
+  and the advisor's with
+  `fix/agent-harness-shared-advisor-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`,
+  which does the same through the shared core.
 
 The answer accepted a loss of evidence room "by an amount nobody has measured".
 It is measured now,
@@ -1333,12 +1341,11 @@ The owner's answer of 2026-11-30 settled the working reading the other way:
 the output reserve comes from the candidate's own published cap,
 and the token figure from the estimator in hand,
 so `OLR` reaches both.
-The two 256-token framing allowances were typed then,
-with no owner named for either,
-and the owner's answer of about 08:00 removed both:
+The two 256-token framing allowances were the part that answer left open,
+and the owner answered it at about 08:00:
 "neither plugin keeps a typed margin".
 The goal package's round landed on 2026-11-30,
-and the advisor's allowance stands until its own round lands.
+and the advisor's lands with this branch.
 The project's working reading of the owner's sentence is wider than the sentence,
 and it names reserves:
 "no fix types a window,
@@ -1435,7 +1442,7 @@ What becomes of the 256 is in "What becomes of each entry now,
 and which round does it",
 among the five numbers the owner answered about at about 08:00.
 
-`package/agent-harness-shared/terminal-title/src/constants.ts` line 30:
+`package/agent-harness-shared/terminal-title/src/constants.ts` line 37:
 `GHOSTTY_IGNORED_TITLE_UTF8_BYTES = 256`,
 "Ghostty's current normal app title buffer size",
 with payloads at that byte length or larger ignored by Ghostty.
@@ -1447,13 +1454,29 @@ the honest read is a note beside the constant naming Ghostty's source as the num
 The package's own emitted maximum is a second constant of ours,
 `MAX_TERMINAL_TITLE_UTF8_BYTES`,
 derived as one less.
+Question 7 is answered,
+and it keeps this number with a note:
+the owner chose "Yes,
+cited note (Recommended)" on 2026-11-30.
+The comment beside the constant,
+which stands in commit `af6cdf9c54`,
+names Ghostty's source and quotes its code,
+read at commit `4344d66ff2b8c9d865bc648d5ae4f96abed3757a`:
+`set_title: [256]u8,` at `src/apprt/surface.zig` line 64,
+and the guard at `src/termio/stream_handler.zig` lines 1000 to 1003,
+whose log line is "change title requested larger than our buffer size,
+ignoring".
+The copy and the source agree:
+Ghostty's buffer is 256 bytes,
+the guard drops a title at 256 bytes or longer,
+and this package emits at most 255.
 
 #### Node's timer maximum
 
 What becomes of the timer maximum is in the same place as Ghostty's 256,
 among the five numbers the owner answered about.
 
-`package/agent-harness-shared/advisor/src/constants.ts` line 46:
+`package/agent-harness-shared/advisor/src/constants.ts` line 51:
 `MAX_ADVISOR_TIMER_MS = 2_147_483_647`,
 "Largest millisecond timer supported without overflow to a one-millisecond Node timer".
 Owner Node.js,
@@ -1464,6 +1487,14 @@ so a note beside it is the read;
 the alternative,
 computing the largest 31-bit value beside the constant,
 types the number in a shape a reader has to recognise as the same number.
+Question 7 is answered,
+and it keeps this number with a note.
+The comment beside the constant quotes Node's timers documentation for 26.13.1,
+read 2026-11-30:
+"When delay is larger than 2147483647 or less than 1 or NaN,
+the delay will be set to 1."
+That sentence stands in the sections for both `setTimeout` and `setInterval`,
+and the note links the `setTimeout` one by text fragment.
 
 #### Pi's tool-output ceilings
 
@@ -1513,8 +1544,14 @@ Owner Pi's catalog,
 or Alibaba behind it;
 the page cannot tell which of the two chose them,
 and says so rather than guessing.
-They are among the entries Question 7 asks about,
+They are among the entries Question 7 asked about,
 because neither document exports a value a program can read.
+The answer of 2026-11-30 did not choose them:
+its five are Ghostty's buffer,
+Node's timer maximum,
+the Qwen wait,
+the Neuralwatt cap and the Neuralwatt poll interval,
+and the image block goes with the Qwen table that Question 3 asks about.
 
 #### Waits and holds quoted from a provider's documentation
 
@@ -1522,7 +1559,7 @@ What becomes of each of these is in "What becomes of each entry now,
 and which round does it",
 among the five numbers the owner answered about at about 08:00.
 
-- `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts` line 51:
+- `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts` line 53:
   `QWEN_REQUEST_RATE_WAIT_MS = 60_000`,
   quoting the Token Plan FAQ's "Wait about 1 minute before retrying"
   (that sentence stands twice in the FAQ's error table,
@@ -1530,8 +1567,20 @@ among the five numbers the owner answered about at about 08:00.
   The FAQ is the owner of the one minute,
   and it exports nothing;
   this wait is one of the entries Question 7 asks about.
+  Question 7 is answered,
+  and it keeps this wait with a note:
+  the comment beside the constant,
+  which stands in commit `af6cdf9c54`,
+  quotes the row's handling word for word,
+  "Wait about 1 minute before retrying and reduce the request frequency",
+  names that row's cause,
+  "Requests are too concentrated in a short period",
+  and links the sentence by text fragment.
+  The sentence is approximate and the copy is exact:
+  "about 1 minute" becomes 60,000 ms,
+  which is the nearest round number the sentence allows a client to use.
 - The same file,
-  line 607:
+  line 621:
   `BODY_DELAY_CAP_MS = 60_000`,
   from Neuralwatt's documented retry strategies,
   `"max_delay_s": 60` in the uncached-TPM case's `retry_strategy` block.
@@ -1541,9 +1590,19 @@ among the five numbers the owner answered about at about 08:00.
   and the plugin already reads a refusal's own
   `retry_strategy.suggested_initial_delay_s` first (`README.md` lines 619 to 621),
   so the typed 60 is what stands when a refusal names no delay.
+  Question 7 is answered,
+  and it keeps this cap with a note:
+  the comment beside the constant quotes the refusal body's two delay fields,
+  `"suggested_initial_delay_s": 2` and `"max_delay_s": 60`,
+  read in the guide's "The window is full" section on 2026-11-30,
+  and says that no other example body there names a larger value.
+  The number and the field agree:
+  60 seconds is 60,000 ms.
 - The same file,
-  line 623:
-  `UNREACHABLE_MEMBER_HOLD_MS = BODY_DELAY_CAP_MS`.
+  line 642:
+  `FAILED_REQUEST_HOLD_MS = BODY_DELAY_CAP_MS`,
+  named `UNREACHABLE_MEMBER_HOLD_MS` when this entry was written and renamed by the 2026-11-30 fix
+  `0c1bf135bf` that holds a member whose request failed before any output.
   The hold is ours,
   set by the pool itself,
   and it is defined as a published cap,
@@ -1552,7 +1611,7 @@ among the five numbers the owner answered about at about 08:00.
   timeouts and holds that bound our behaviour toward a
   provider" and said of that group "none is a number a provider publishes",
   which its own definition contradicts.
-- `package/pi-plugin/rate-limit-fallback/src/member-capacity.ts` line 162:
+- `package/pi-plugin/rate-limit-fallback/src/member-capacity.ts` line 164:
   `QUOTA_READ_INTERVAL_MS = 1_000`,
   from Neuralwatt's guide,
   "This endpoint is rate-limited to 2 requests per second per customer",
@@ -1569,6 +1628,15 @@ among the five numbers the owner answered about at about 08:00.
   else owns" widened.
   It belongs here,
   and Question 7 is about a value written down from a document rather than about this interval.
+  Question 7 is answered,
+  and it keeps this interval with a note:
+  the comment beside the constant quotes the guide's sentence whole,
+  "This endpoint is rate-limited to 2 requests per second per customer — poll at most once per second"
+  (the dash is the guide's own punctuation),
+  and links it by text fragment.
+  The two readings agree:
+  one second is 1,000 ms,
+  which is the interval the endpoint's "at most once per second" allows.
 
 #### Retry counts copied from Pi
 
@@ -2731,7 +2799,8 @@ at the time of that gate read,
 (`package/pi-plugin/goal/src/constants.ts` lines 55,
 60 and 65),
 and `DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` and `DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256`
-(`package/agent-harness-shared/advisor/src/constants.ts` lines 51 and 56).
+(`package/agent-harness-shared/advisor/src/constants.ts` lines 51 and 56;
+`DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS` is the only one of the five still typed in its package).
 Each docstring says what the number is for and nothing about why that value,
 which is what `LQM` asks of a shipped limit.
 The page's own sentence called a reserve "exactly what the owner's sentence rules out typing",
@@ -5642,6 +5711,58 @@ in the record's section "The 256-token allowance of the goal reviewer and the ad
 whose answer is quoted in "The 256-token allowance,
 put last and answered" below.
 
+#### The answer that followed it: "No margin, learn from refusal", and what each package does now
+
+The owner answered the question this answer left open at about 08:05 on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The 256-token allowance of the goal reviewer and the advisor").
+The option reads:
+"each plugin counts its own framing text with Pi's estimator and reserves nothing for the provider's share;
+when a provider refuses a request for size,
+the plugin shortens the evidence (by the refusal's own numbers where it gives them) and asks again."
+Its text named what it gives up,
+"an occasional refused request and its retry".
+
+What the advisor does now,
+which is the branch `fix/agent-harness-shared-advisor-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`:
+
+- `DEFAULT_CONTEXT_OVERHEAD_TOKENS` is gone.
+  `maxContextCharsForAdvisorModel` subtracts the model record's `maxTokens`
+  and the host estimator's count of the request with no evidence,
+  so the framing is counted and nothing is reserved for the provider's share.
+  A host that hands in no estimate is refused in words rather than sized by a typed figure.
+- `src/evidence-size-retry.ts` asks the same model again after a refusal for size.
+  `src/size-refusal-numbers.ts` reads a limit,
+  a size counted,
+  or a distance over a limit from the shapes providers document,
+  and `src/evidence-shrink.ts` turns that into a smaller evidence budget,
+  or removes one whole part of the serialized conversation when an answer states no size.
+  The system prompt,
+  the focused question and the project instructions are never shortened,
+  and what was dropped reaches the model through `CONTEXT_TRUNCATION_MARKER`.
+- The path ends when the request is accepted,
+  when the answer is a failure of any other kind,
+  or when no shorter evidence is left;
+  the last raises `AdvisorOutputCapacityError` naming the model and the provider's own answer.
+- Which answers count is the host's to say,
+  through `AdvisorRunContext.readsSizeRefusal`.
+  The pi adapter hands in that package's `isSizeRefusal`,
+  so the wording it already owns is read once,
+  and DSH keeps pi-ai's overflow detector alone.
+
+The goal reviewer's half of that answer landed in its own round,
+`fix/pi-plugin-goal-the-reviewer-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`,
+which counts the reviewer's framing with pi's estimator and answers a refusal for size
+in `package/pi-plugin/goal/src/review-refusal-shortening.ts`:
+by the refusal's own figures where it names them,
+and otherwise by leaving out the evidence's oldest entry,
+with the rubric,
+the objective and the claim line copied from the refused request.
+The advisor's shortening removes one whole part of the serialized conversation where an answer states no size,
+which is the same family of rule:
+one whole unit of the evidence goes,
+and neither plugin cuts by a fraction.
+
 ### Question 5: does the rule reach this account's own Pi configuration?
 
 > Header:
@@ -5996,6 +6117,42 @@ so an answer to an over-rate poll may exist to learn from.
 No capture of one is on record,
 which is what would close it.
 
+#### What the five notes hold, and how each was checked
+
+The answer keeps the five,
+and its record is the decision's section "Five numbers copied from documents that have no machine form",
+recorded 2026-11-30T08:03:14-05:00.
+What it changed,
+file by file,
+in commit `af6cdf9c54`,
+with no value and no behaviour touched:
+
+- `package/agent-harness-shared/terminal-title/src/constants.ts`:
+  the comment beside `GHOSTTY_IGNORED_TITLE_UTF8_BYTES` names Ghostty's source at commit
+  `4344d66ff2b8c9d865bc648d5ae4f96abed3757a` and quotes its `set_title: [256]u8,` declaration
+  and the guard's log line;
+  a file in a hosted repository links the lines at that commit.
+- `package/agent-harness-shared/advisor/src/constants.ts`:
+  the comment beside `MAX_ADVISOR_TIMER_MS` quotes Node's timers page for 26.13.1,
+  and links the sentence by text fragment.
+- `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts`:
+  two comments,
+  one beside `QWEN_REQUEST_RATE_WAIT_MS` quotes the Token Plan FAQ's handling of the refusal,
+  which the FAQ's error table names `429 Requests rate limit exceeded`,
+  and one beside `BODY_DELAY_CAP_MS` quotes the `tpm_uncached` refusal body's `"max_delay_s": 60,`.
+- `package/pi-plugin/rate-limit-fallback/src/member-capacity.ts`:
+  the comment beside `QUOTA_READ_INTERVAL_MS` quotes the guide's sentence about polling,
+  and links it by text fragment.
+
+Each document was fetched on 2026-11-30 rather than recalled,
+and each quotation was checked against the fetched text by a script before the commit.
+Each of the five entries in the section on limits counted in bytes and seconds says what its own note now holds,
+and each text fragment was opened in a browser and confirmed to scroll to its sentence,
+against a fragment that matches nothing as the control.
+What the answer gives up is still what its option said:
+a document that changes its sentence leaves the copy wrong until someone re-reads it,
+and nothing in the repository fails when one does.
+
 ### The 256-token allowance, put last and answered
 
 The answer of about 07:25 left the 256-token framing allowance open,
@@ -6024,9 +6181,13 @@ and both gain a path that shortens and asks again after a refusal for size."
 
 **What the answer left undecided,
 in the record's words.**
-The path is unbuilt,
-which the record states and no answer changes.
-Its rounds are named in "What becomes of each entry now,
+"the shorten-and-retry path is unbuilt" was true when the answer was recorded,
+and both rounds have since built it:
+the goal reviewer's in `package/pi-plugin/goal/src/review-refusal-shortening.ts`,
+which landed,
+and the advisor's in `package/agent-harness-shared/advisor/src/evidence-size-retry.ts`,
+which this branch carries.
+Their rounds are named in "What becomes of each entry now,
 and which round does it".
 
 ## What becomes of each entry now, and which round does it
@@ -6156,8 +6317,9 @@ Rounds:
 `fix/pi-plugin-goal-the-reviewer-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`
 and
 `fix/agent-harness-shared-advisor-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`.
-The goal round's branch holds its own commits from 2026-11-30,
-and the advisor round's branch holds none.
+The goal round's branch holds its own commits,
+and the advisor round's branch holds its own too,
+so both halves of this entry are carried by rounds.
 The evidence room the landed round costs is measured in
 `every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/evidence-room-before-and-after-2026-11-30.md`.
 
