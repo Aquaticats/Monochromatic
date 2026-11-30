@@ -154,8 +154,8 @@ fn a_comparison_that_failed_prints_no_errno() {
 
 /// What:
 ///  A refused fork prints the count of refusals,
-///  and the scratch refusal prints the sentence it was given and the route the
-///  slot takes beside it.
+///  and the scratch refusal prints the sentence it was given,
+///  with the route the slot takes beside it.
 #[test]
 fn the_start_failures_print_what_they_spent_and_what_to_do() {
     let refused: String = Refusal::ForkRefused {

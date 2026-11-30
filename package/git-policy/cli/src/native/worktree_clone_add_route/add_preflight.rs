@@ -23,10 +23,10 @@
 //!  The preflight declines such a source and the add reaches the ladder,
 //!  which settles its own failed restore and falls back to Git's own
 //!  checkout.
-//!  A decline carries the one line a person reads for it, naming the check and
-//!  what it found (`super::add_route_decline`),
-//!  because a declined add that said nothing left a person taking Git's own
-//!  checkout for a clone (issue 6680).
+//!  A decline carries the one line a person reads for it,
+//!  which names the check and what it found (`super::add_route_decline`),
+//!  because a declined add that said nothing left a person with Git's own checkout,
+//!  which is not a clone (issue 6680).
 //!  That answer is judged before the route's own invocation rules,
 //!  so the person's
 //!  `--lock`,
@@ -111,8 +111,8 @@ pub(super) struct Preflight {
 /// the datasets,
 /// the account's delegation,
 /// the handler's readiness and the destination,
-/// or decline the route when the source holds a path the fill's restore would
-/// refuse.
+/// or decline the route when the source holds a path,
+/// which the fill's restore would refuse.
 /// The device comes from the caller's own answer,
 /// so a host control proves every step after it without opening this machine's
 /// `/dev/zfs`.

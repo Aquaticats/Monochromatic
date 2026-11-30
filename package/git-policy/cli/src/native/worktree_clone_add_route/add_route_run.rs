@@ -18,8 +18,8 @@
 //!  to the ladder until the removal's writing path is reachable:
 //!  its Git settle is plan step 16's,
 //!  and no command of this release reaches it).
-//!  An add the route declines after its gate says so in one line before the
-//!  ladder serves it,
+//!  An add the route declines after its gate says so in one line,
+//!  before the ladder serves it,
 //!  naming the check that declined it,
 //!  what that check found,
 //!  and the route the slot takes instead,

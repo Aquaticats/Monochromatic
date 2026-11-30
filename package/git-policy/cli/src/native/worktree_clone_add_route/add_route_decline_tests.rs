@@ -3,8 +3,8 @@
 //!  what that check found,
 //!  and the route the slot takes instead.
 //! Why:
-//!  A decline that said nothing left a person taking Git's own checkout for a
-//!  clone (issue 6680),
+//!  A decline that said nothing left a person taking Git's own checkout,
+//!  for a clone (issue 6680),
 //!  so the line's three parts are pinned here,
 //!  and the controls of `add_preflight_tests.rs` and `add_route_run_tests.rs`
 //!  drive a decline the route really makes over a fixture.
@@ -13,15 +13,15 @@ use super::Answered;
 use super::Decline;
 
 /// The reason the producer builds for a nested repository of the source's own,
-/// copied from its own `format!` at
-/// `add_source_the_restore_cannot_prove.rs:202` with `nested/` where its
-/// `shown(..)` prints the path Git listed.
+/// copied from its own `format!`,
+/// at `add_source_the_restore_cannot_prove.rs:202`,
+/// with `nested/` where its `shown(..)` prints the path Git listed.
 const A_NESTED_REPOSITORY: &str = "nested/ holds a Git repository of its own, which `git clean --force -d` keeps, and no ignore rule covers the directory, so the restored worktree would still name it as untracked";
 
 /// The reason the producer builds for a directory at a tracked path,
-/// copied from its own `format!` at
-/// `add_source_the_restore_cannot_prove.rs:86` with `tracked.txt` where its
-/// `shown(..)` prints the path the index records.
+/// copied from its own `format!`,
+/// at `add_source_the_restore_cannot_prove.rs:86`,
+/// with `tracked.txt` where its `shown(..)` prints the path the index records.
 const A_DIRECTORY_AT_A_FILE: &str = "tracked.txt is a directory where the index records a file, so the restored worktree could not equal Git's own checkout";
 
 /// What:
@@ -84,8 +84,8 @@ fn every_reason_the_check_found_reaches_the_line() {
 ///  one line that names the check and the question it could not answer.
 /// Why:
 ///  A question the proof could not answer proves nothing about the source,
-///  and the person reads the reason it went unanswered rather than a summary of
-///  it.
+///  and the person reads the reason it went unanswered,
+///  rather than a summary of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,8 +107,8 @@ fn a_source_the_proof_could_not_read_says_the_check_and_the_question() {
 
 /// What:
 ///  A decline's line is one line,
-///  so a reason that held a newline would not split the sentence a program or a
-///  person reads as one.
+///  so a reason that held a newline would not split the sentence,
+///  which a program or a person reads as one.
 /// Why:
 ///  The route's other lines are one line each,
 ///  and a reason is built from a path a person's own checkout chose.

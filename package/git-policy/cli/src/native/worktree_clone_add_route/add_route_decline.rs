@@ -5,15 +5,16 @@
 //!  The route answers an add it does not serve with the ordinary path,
 //!  and that answer was one value for a route that was never asked and for one
 //!  that declined after its gate,
-//!  so a declined add reached Git's own checkout without a word and a person
-//!  took it for a clone (issue 6680).
+//!  so a declined add reached Git's own checkout without a word,
+//!  and a person took it for a clone (issue 6680).
 //!  The line names the check that declined the add,
 //!  what it found,
 //!  and the route the slot takes instead,
 //!  in the register the account companion's refusals already use.
-//!  The line is a value here and `add_route_run.rs` writes it once,
-//!  because a control reads a value and no control changes the streams of the
-//!  process it runs in.
+//!  The line is a value here,
+//!  and `add_route_run.rs` writes it once,
+//!  because a control reads a value,
+//!  and no control changes the streams of the process it runs in.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -85,8 +86,7 @@ impl Decline {
     ///  The decline of a source the fill's own restore cannot prove,
     ///  carrying every reason the check found.
     /// Why:
-    ///  Such a restore would end after the clone and the origin snapshot were
-    ///  made,
+    ///  Such a restore would end after the clone and the origin snapshot were made,
     ///  so the route gives the add up before the claim,
     ///  and the person needs the paths that made it give up.
     ///
@@ -108,8 +108,8 @@ impl Decline {
     ///  The decline of a source whose shapes the fill's proof could not read.
     /// Why:
     ///  A question the proof could not answer proves nothing about the source,
-    ///  so the route gives the add up and the person reads why the question
-    ///  went unanswered.
+    ///  so the route gives the add up,
+    ///  and the person reads why the question went unanswered.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

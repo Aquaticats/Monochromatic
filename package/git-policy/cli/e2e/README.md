@@ -2201,17 +2201,17 @@ and nothing of this round's brief covers it.
 
 ### The step 21 arms on the tree of 2871abe2b2, and the decline issue 6680 asked about, 2026-11-30T13:02:36-05:00
 
-One guest of the recipe,
-created
-prepared
-and given its Node tooling in a run whose every first push met a refused `scp`
-(`ssh: connect to host <address> port 22: Connection timed out`,
-with the address written `<address>` here because no committed file may hold one)
-and passed on the attempt after it,
-built a push of this branch at merge commit `2871abe2b2`
-whose `package/git-policy/cli/src/native` matched this branch's tree byte for byte
-(`diff -r` over that folder answered nothing),
-laid the pool and ran the arms.
+One guest of the recipe was created,
+prepared,
+and given its Node tooling in a run whose every first push met a refused `scp`,
+which answered `ssh: connect to host <address> port 22: Connection timed out`,
+and the address is written `<address>` here,
+because no committed file may hold one;
+that push passed on the attempt after it.
+The same run built a push of this branch at merge commit `2871abe2b2`,
+whose `package/git-policy/cli/src/native` matched this branch's tree byte for byte,
+which `diff -r` over that folder proved by answering nothing.
+Then it laid the pool and ran the arms.
 The run step ended 0 on its first attempt and the arm's own result line is:
 
 ```text
