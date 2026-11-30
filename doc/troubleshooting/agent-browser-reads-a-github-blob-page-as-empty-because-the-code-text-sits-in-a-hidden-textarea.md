@@ -28,7 +28,7 @@ and `document.body.innerText.includes('assert!(flags.cli_allow_file_access);')` 
   ```
 
 - A read taken before the code view renders accepts the page as it stood then,
-  which holds no copy textarea and none of the file,
+which holds no copy textarea and none of the file,
 so the element that holds the whole file answers that it does not exist:
 
   ```text
@@ -200,8 +200,7 @@ The textarea does not make the page read as empty;
 the chunked rendering does.
 A check over rendered text fails because the browser did not render those chunks,
 and it fails on a page with no textarea at all:
-a two-chunk page built for this round and holding no textarea measured
-`innerText` 259 characters against `textContent` 497.
+a two-chunk page built for this round and holding no textarea measured `innerText` 259 characters against `textContent` 497.
 Reads that serialise the DOM instead of reading rendered text do find the file.
 
 The audit also cannot have been the first to read a `read-only-cursor-text-area` as "empty":
@@ -447,25 +446,24 @@ and the quoted sentence was on screen at scroll offset 1723 in both.
 ### Measured numbers
 
 - `document.body.innerText` on the live page:
-  2902 characters at scroll 0
-(2026-11-29T22:38:27-05:00),
-  2968 characters in an earlier run (2026-11-29T22:31:01-05:00),
+2902 characters at scroll 0 (2026-11-29T22:38:27-05:00),
+2968 characters in an earlier run (2026-11-29T22:31:01-05:00),
 7599 characters with the page scrolled to its end (2026-11-29T22:32:37-05:00),
 against 939724 characters of `textContent`.
 - Forcing `content-visibility: visible` on the 37 chunk containers:
 `innerText` 76365 characters and all sampled lines present,
   from 2968 without it,
-  at scroll 0;
-77246 from 7900 with the page scrolled,
+at scroll 0;
+  77246 from 7900 with the page scrolled,
   in the same run.
 - The code container's own `innerText`:
-  1913 characters against 75310 characters of `textContent`.
+1913 characters against 75310 characters of `textContent`.
 - The copy textarea:
-  75161 characters of value and of `textContent`,
-for a 75162-byte file.
+75161 characters of value and of `textContent`,
+  for a 75162-byte file.
 - The page's script,
-  sampled every 25 ms from navigation:
-1000 line elements and no textarea at 247 ms,
+sampled every 25 ms from navigation:
+  1000 line elements and no textarea at 247 ms,
 2181 line elements and a 75161-character textarea at 926 ms.
 - A 173-line file (`cli/src/color.rs` at the same commit),
 read immediately after `navigate` at 2026-11-29T22:38:06-05:00:
@@ -474,9 +472,8 @@ all 9 occurrences of `if is_enabled() {` present,
 because the server render carries everything under 1000 lines.
 Its `innerText` afterwards was 2562 characters against a 4465-character textarea.
 - GitHub's HTML for the 2181-line file:
-  line elements 1 to 1000 and no more
-(`id="LC1"` to `id="LC1000"`),
-  while the page says `2181 lines`.
+line elements 1 to 1000 and no more (`id="LC1"` to `id="LC1000"`),
+while the page says `2181 lines`.
 
 ### Catalogue: patterns that fail
 
@@ -499,16 +496,16 @@ the output is that page,
 ### Catalogue: patterns that work cleanly
 
 - `agent-browser get value '#read-only-cursor-text-area'`:
-  the whole file,
-75161 characters on the live page and 575 in both fixtures,
-  after the code view has rendered.
+the whole file,
+  75161 characters on the live page and 575 in both fixtures,
+after the code view has rendered.
 - `agent-browser eval "document.querySelector('#read-only-cursor-text-area').value.includes('<line>')"`:
 the same answer without a command that has to parse an element.
 - `agent-browser snapshot -s '#read-only-cursor-text-area'`:
 a `textbox "file content"` node whose text is the whole file.
 - `agent-browser read` with no URL,
-  after the code view has rendered:
-the whole file,
+after the code view has rendered:
+  the whole file,
   twice.
 - `git log --format=%cI` and `gh api` of the file at the pinned commit:
 the file's text,
@@ -577,9 +574,9 @@ so it confirms one line at a time and cannot answer "is this line anywhere in th
 - `agent-browser wait --text` for a line outside the rendered chunks.
 It polls `document.body.innerText` and cannot see a line the browser did not render.
 - `agent-browser get text .react-code-lines`,
-  or any `innerText` read of the code container.
-It returns the rendered fragment,
-  one line of 2181 in this round.
+or any `innerText` read of the code container.
+  It returns the rendered fragment,
+one line of 2181 in this round.
 - Treating `agent-browser read` taken straight after `open` as the page.
 Before the code view renders the document holds chrome only,
 and `read <url>` for a long file stops at line 1000.
@@ -645,37 +642,37 @@ one hit,
   storage keys,
   unrelated.
 - `innerText`:
-  `#1081` (an agent using `eval` for text that `read` should give),
-`#1211`,
+`#1081` (an agent using `eval` for text that `read` should give),
+  `#1211`,
   `#120`,
-  `#1386`,
+`#1386`,
   `#1666`,
   `#2081`,
   none about unrendered content.
 - `content-visibility`:
-  `#2021` and `#192`,
+`#2021` and `#192`,
   neither about text extraction.
 - `virtualized`:
-  none.
+none.
 - `wait text`:
-  `#841`,
+`#841`,
   unrelated.
 - `github blob`:
-  `#1356`,
+`#1356`,
   unrelated.
 - `hidden text`:
-  none.
+none.
 - `rendered text`:
-  `#1271` and `#1970`,
+`#1271` and `#1970`,
   unrelated.
 - `lazy load`:
-  `#1247` and `#853`,
+`#1247` and `#853`,
   unrelated.
 - Pull requests:
-  `#729` (merged 2026-03-12),
-  which is the reason `get text` prefers `innerText` over `textContent`,
+`#729` (merged 2026-03-12),
+which is the reason `get text` prefers `innerText` over `textContent`,
   fixing `#727`;
-  it is prior art for the current behaviour,
+it is prior art for the current behaviour,
   not a duplicate.
 The other `read` pull requests (`#2539`,
   `#2498`,
@@ -691,69 +688,68 @@ No issue or pull request reports that `wait --text` or `get text` cannot see tex
 still holds `document.body.innerText` in `wait_for_text` (`cli/src/native/actions.rs:9938`) and `innerText || textContent` in `ELEMENT_TEXT_JS` (`cli/src/native/element.rs:1466-1467`),
 so nothing on the default branch is fixing this.
 - The 30 newest open pull requests (read 2026-11-29) touch providers,
-  the dashboard,
-CDP,
+the dashboard,
+  CDP,
   passkeys,
   events,
   refs and WebDriver,
-  none of them these two predicates.
+none of them these two predicates.
 - The last three commits touching `cli/src/read.rs` are `19efb41b9a` (2026-11-20,
-  allowlist),
-`0207911f1b` (2026-10-08,
+allowlist),
+  `0207911f1b` (2026-10-08,
   private CAs) and `fa00e1ef90` (2026-06-24,
-  the command itself).
+the command itself).
 
 ### The six constraints
 
 1. Upstream's fault?
-   Half.
-For `agent-browser`:
-   not a bug in the sense of a wrong answer to a well-posed question.
+Half.
+   For `agent-browser`:
+not a bug in the sense of a wrong answer to a well-posed question.
 `wait --text` promises the page's text and reads rendered text,
 which is a scope choice made in `#729`,
    not an oversight;
 a report would argue for narrowing the scope or documenting it,
    not for a defect fix.
-   For GitHub:
-the page is behaving as designed,
-   and the design hides text from rendered-text readers.
+For GitHub:
+   the page is behaving as designed,
+and the design hides text from rendered-text readers.
 2. Can upstream fix it?
-   `agent-browser` can:
-`wait --text` could also match `textContent`,
-   or a new predicate could be added,
-and `get text` could take a flag for the same.
-   The change is small and touches one or two functions.
+`agent-browser` can:
+   `wait --text` could also match `textContent`,
+or a new predicate could be added,
+   and `get text` could take a flag for the same.
+The change is small and touches one or two functions.
 GitHub cannot be asked to render 75 KB of code in one DOM subtree for a citation check.
 3. Are they supporting this use case?
-   Partly.
-The CLI's own documentation tells an agent to read a page's text,
+Partly.
+   The CLI's own documentation tells an agent to read a page's text,
 and its `skills get core` guide tells an agent to wait with `wait --text`;
 nothing states that text the browser did not render is out of scope.
 No test in the repository covers a page whose text is unrendered.
 4. Would the repository welcome it?
-   Not assessed in full:
+Not assessed in full:
 `vercel-labs/agent-browser` has a bug report form (`.github/ISSUE_TEMPLATE/bug_report.yml`),
 blank issues are off,
    feature requests and questions go to Discussions,
-   and no `CONTRIBUTING.md`,
-trust list,
+and no `CONTRIBUTING.md`,
+   trust list,
    blocklist or AI-filing ban was found in the clone:
 `ls` over the tree and `.github/`,
 `.github/workflows/ci.yml` and `.github/workflows/release.yml` read,
 and `grep --recursive --ignore-case` over `.github/`,
 `AGENTS.md` and `README.md` for `vouch`,
-`blocklist` and `ai-generated` printed nothing.
-   That is "no ban found",
+   `blocklist` and `ai-generated` printed nothing.
+That is "no ban found",
    not a welcome.
 5. Will they likely fix it?
-   Not established.
-The behaviour comes from a merged fix for `#727`,
+Not established.
+   The behaviour comes from a merged fix for `#727`,
 so a maintainer has already chosen `innerText` deliberately;
 no maintainer statement about unrendered content was found either way.
 6. Has a minimal fix been prototyped?
-   No.
-Constraints 1 to 5 do not all hold,
-   so this record stops at the draft and marks it do not file.
+No. Constraints 1 to 5 do not all hold,
+so this record stops at the draft and marks it do not file.
 
 ### Risk to the poster
 
@@ -864,13 +860,13 @@ What is verified is that the page state they describe answers `false` to a rende
 so its half of the cause rests on the DOM and computed style measured here.
 A change to that page would invalidate the element id and the class names this record names.
 - The 503 and "Unicorn" answers of 2026-11-29T22:26-22:37 are recorded as seen,
-  not diagnosed.
-GitHub's status page was not read,
+not diagnosed.
+  GitHub's status page was not read,
 and whether the cause is a service incident or a limit on this address is not established.
 - The `os error 11` failures of this round are the user task ceiling of
 [agent-browser-eagain.md](agent-browser-eagain.md) and are not diagnosed again here.
 - The draft above has not been filed,
-  and no recommendation to file is made.
+and no recommendation to file is made.
 
 [mdn-innertext]: https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/innerText#:~:text=represents%20the%20rendered%20text%20content%20of%20a%20node%20and%20its%20descendants
 [mdn-content-visibility]: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content-visibility#:~:text=If%20the%20element%20is%20not%20relevant%20to%20the%20user%2C%20it%20also%20skips%20its%20contents
