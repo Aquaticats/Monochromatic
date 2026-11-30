@@ -1102,24 +1102,41 @@ a change to one is a change to the other.
 
 ### Budgets subtracted from someone else's window
 
-`package/pi-plugin/goal/src/constants.ts` holds only `REVIEW_FRAMING_TOKENS = 256`,
-of the three numbers this entry first counted.
+`package/pi-plugin/goal/src/constants.ts` holds none of the three numbers this entry first counted,
+after the answer of 2026-11-30T08:03:14-05:00 on the framing allowance.
 The owner answered Question 4 on 2026-11-30,
 with "Yes,
-derive from the model".
-`src/review-contract.ts` now reads the output reserve from the candidate's own model record,
+derive from the model",
+and the same answer's later section named the framing allowance's owner.
+`src/review-contract.ts` reads the output reserve from the candidate's own model record,
 which is the cap pi holds for it as `maxTokens`.
-It fits the evidence with `maximumTextCharactersForTokens`,
-over pi's `estimateTextTokens`
+It counts the framing this plugin puts around the evidence with pi's own `estimateTextTokens`
 (`@earendil-works/pi-ai` `dist/utils/estimate.js`,
-3.5 characters per token).
-So `REVIEW_OUTPUT_TOKENS` and `ESTIMATED_CHARACTERS_PER_TOKEN` no longer exist.
-The framing allowance stays typed,
-because the answer named no owner for it.
+3.5 characters per token):
+the rubric,
+the objective claim line,
+and the forced verdict tool that travels with every request.
+The evidence room is the candidate's window less that cap less that count,
+and nothing is reserved for a provider's share.
+So `REVIEW_OUTPUT_TOKENS`,
+`ESTIMATED_CHARACTERS_PER_TOKEN` and `REVIEW_FRAMING_TOKENS` no longer exist.
 The same cap is the output limit the reviewer request sends.
 A candidate whose record publishes no usable cap is passed over,
-and so is one whose cap leaves no room beside the framing allowance.
+and so is one whose cap leaves no room beside its own counted framing.
 Each pass-over writes one diagnostic line naming the candidate.
+
+A request still outgrows what a provider takes when the provider counts more tokens than pi's estimator does,
+or holds a window narrower than the record pi keeps.
+`src/review-refusal-shortening.ts` answers that refusal for size by shortening the
+evidence and asking the same candidate again,
+by the refusal's own figures where it names a ceiling and the size it counted,
+and by the evidence's own oldest entry where it names no usable figure.
+Only evidence shrinks,
+every shorter request fits fewer tokens than the one refused,
+and the last refusal,
+when no evidence is left,
+is the plugin's own "no room" error naming the model and what the provider answered.
+`README.md` of the package states both halves.
 
 One literal of the goal package is a documentation example rather than a default:
 `buildBudgetedGoalReviewPrompt({ evidence, model: { contextWindow: 128000, maxTokens: 8192 }, humanInputAvailable: true })`
@@ -1154,6 +1171,10 @@ because no owner was named for it.
 A candidate record that publishes no usable cap is passed over with a line in the selection reason,
 and so is one whose cap leaves no room beside the framing allowance.
 An explicit request for it is refused.
+That plugin's own half of the answer of 2026-11-30T08:03:14-05:00,
+which replaces the framing allowance with a count of its own framing and a path that
+shortens the evidence after a refusal for size,
+is a round of its own and not in this tree.
 
 #### Where each of these numbers came from
 
@@ -1200,8 +1221,11 @@ What shipped:
   which lives in `package/agent-harness-shared/model-selection/src/token-estimate.ts`.
   The pi plugins use pi's own estimator,
   and DSH keeps the shared four-character one;
-- both 256-token framing allowances stay typed,
-  because the answer named no owner for them.
+- the goal reviewer's 256-token framing allowance went with the answer of 2026-11-30T08:03:14-05:00,
+  because this plugin now counts its own framing with pi's estimator instead of reserving a typed figure,
+  and answers a provider's refusal for size by shortening the evidence;
+- the advisor's 256-token framing allowance stays typed,
+  because the advisor's own half of that answer is a round of its own.
 
 The answer accepted a loss of evidence room "by an amount nobody has measured".
 It is measured now,
@@ -1226,9 +1250,9 @@ The owner's answer of 2026-11-30 settled the working reading the other way:
 the output reserve comes from the candidate's own published cap,
 and the token figure from the estimator in hand,
 so `OLR` reaches both.
-The two 256-token framing allowances stay typed,
-with no owner named for either,
-until the owner answers that question.
+The goal's 256-token framing allowance is gone,
+counted with pi's estimator instead,
+and the advisor's stays typed until the round that answers the same question for it.
 The project's working reading of the owner's sentence is wider than the sentence,
 and it names reserves:
 "no fix types a window,
@@ -5008,6 +5032,10 @@ Do these count?
   evidence room by an amount nobody has measured,
   because a model's cap is a ceiling and a reviewer's need is far smaller;
   and the 256-token framing allowance still has no owner to read from.
+  (The goal package's half of that answer landed on 2026-11-30:
+  its framing is counted
+  and its allowance is gone,
+  and the advisor's allowance is what stands here.)
 
 Ranking:
 A > B.
@@ -5042,7 +5070,9 @@ by the package that carries each value:
 - `package/dsh-plugin/advisor`:
   keeps the shared four-character estimator and its own catalog substitution,
   so its character budget is unchanged and its reserve is whatever record its catalog serves.
-- Both 256-token framing allowances stay typed until an owner for one is named.
+- Both 256-token framing allowances stayed typed until an owner for one was named.
+  The goal package's went on 2026-11-30,
+  with the answer above.
 
 The evidence room the answer costs,
 for every candidate this account's plugins can choose,
