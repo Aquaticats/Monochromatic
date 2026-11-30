@@ -13265,8 +13265,9 @@ in `src/native/service/wait_ceilings.rs` with the measurement beside each:
   `REVIEW_CALL_CEILING` 1 minute and `REVIEW_CEILING` 2 minutes:
   the
   longest one repair tool,
-  one Markdown check,
-  the standards-review call and the whole review of a commit run,
+  one Markdown check
+  and the standards-review call run,
+  the longest the service waits for the whole review of a commit,
   whatever they show
   (owner,
   2026-11-04,

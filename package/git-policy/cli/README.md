@@ -6649,7 +6649,8 @@ fractional or non-numeric value is ignored.
   4 minutes for the Markdown check of one file (`LINT_CEILING`,
   abandoned as a quiet one
    is),
-  1 minute for the standards-review call (`REVIEW_CALL_CEILING`) and 2 minutes for the whole review of a commit
+  1 minute for the standards-review call (`REVIEW_CALL_CEILING`) and 2 minutes for the service's wait for the
+   whole review of a commit
    (`REVIEW_CEILING`,
   with the command `SHADOW_REVIEW_SHA=<commit> mise run shadow-review` that reviews it again).
   Each ceiling is the smallest whole number of minutes that is at least five times the longest run measured on this host
