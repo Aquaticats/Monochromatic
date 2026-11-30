@@ -64,6 +64,16 @@ and the tests use one per wait inside a polling loop.
   so a promise per folder would open every folder of a build at once,
   and the walk is a stack rather than a recursion because nothing bounds that depth.
 
+- The passes of the rebuild on a move of `main`
+  (`src/refreshing-the-built-files-while-main-moves.ts`):
+  one pass over the built files,
+  then the commit `main` stands at read again,
+  then the next pass when it differs.
+  The next pass exists only for a move that landed after the last one read the branch,
+  so two passes at once would aim at the same commit twice and could still miss the move between them.
+  The loop is bounded by five passes and by 300 s,
+  and it is the whole of what the unit's service does.
+
 ## Why the other shapes do not work
 
 - Recursion keeps a frame per look for a run that lasts hours.

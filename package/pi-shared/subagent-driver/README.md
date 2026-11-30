@@ -213,9 +213,12 @@ because a merge can land while the worktree is made.
   bounded by `CLAIM_WAIT_SECONDS`,
   and then goes ahead on the files that are there.
   The claim is an ordering and not a safety property:
-  each package's rolldown config renames its emitted file into place
-  (`package/config/rolldown/src/atomic-output-dir.ts`),
-  so two refreshes of the same sources write the same bytes.
+  two refreshes of the same sources write the same bytes.
+  Thirteen of the eighteen plugin packages reach their path by a rename
+  (`package/config/rolldown/src/atomic-output-dir.ts`);
+  the five that build per entry write into the output folder instead,
+  and "The unit that rebuilds them when main moves" names them,
+  so a Pi importing one of those five while a refresh runs can read a short file.
 - Nothing here refuses a start,
   and no state in which a file could not be brought up to date is silent.
   Every such state ends in one line naming what could not be done,
@@ -281,6 +284,114 @@ says the same words either way.
 The extension that asks for it is `package/pi-plugin/refresh-before-load`,
 which is what closes the window a hand-started session used to leave
 (`doc/planning/a-pi-session-started-by-hand-loads-the-merged-plugins.md`).
+
+### The unit that rebuilds them when main moves
+
+A run's start is what used to bring those files up to `main`,
+so a session a person starts by typing `pi` loaded whatever the last start left.
+The owner's answer is a unit at each move of the branch
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The plugin that refreshes Pi's built plugin files"),
+and this package ships it as two systemd user units beside the code they run:
+
+- `systemd/pi-plugins-refresh.path` watches Git's own reflog of `main` in the main checkout,
+  below the Git directory every worktree of it shares,
+  which Git appends one line to at every move of the branch,
+  a fast-forward and a merge alike.
+  That a watch on a file inside `.git` fires was measured,
+  not read:
+  on 2026-11-30 a commit to a throwaway repository started the watched unit 398 ms after the commit was made,
+  inside a container whose user manager was its own.
+- `systemd/pi-plugins-refresh.service` is a oneshot that runs the checkout's own source,
+  `src/refresh-the-built-files-while-main-moves.ts`,
+  with the interpreter the install found on `PATH`.
+  Its source rather than a built copy,
+  so a stale build can never be what runs there,
+  which is the shape the daily update's service has.
+
+`mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install` writes both units into
+`<home>/.config/systemd/user`,
+checks them with `systemd-analyze --user verify`,
+and enables and starts the path unit.
+`-- --remove` stops and removes them,
+and `-- --check` says whether every part stands without changing anything.
+All three run from the main checkout,
+whose absolute path the units name;
+`--home <path>` names an account other than the one running the command,
+and every path is derived from that home rather than from `$XDG_CONFIG_HOME`,
+so a disposable home is a disposable install.
+
+What a person sees inside a session:
+nothing.
+The rebuild's lines go to the journal,
+where `journalctl --user --unit pi-plugins-refresh.service --lines 50` reads them,
+and `-- --check` names that same command when the service's last run did not succeed.
+
+The window it leaves is the length of one rebuild after each move of `main`.
+One rebuild of every plugin of this repository measured 8.1 s on 2026-11-30,
+taken under `systemd-run --user --scope` from the `memory.peak` and `cpu.stat` of that scope's own cgroup,
+so a `pi` started inside those 8.1 s loads the files built for the commit before the move.
+A session that was already running keeps the code it loaded in every case.
+
+A move that lands while the service runs is not lost,
+because the service does not leave it to the manager:
+systemd starts no second run for a change of a watched path that lands while the unit is running.
+Measured the same day:
+a commit landed two seconds into a six second run of a stand-in,
+and the manager started nothing more for it.
+So the program reads `main` again after each pass and takes another pass while it differs,
+bounded at five passes and 300 s,
+and a run that stops on either bound says so with the commit it left unbuilt.
+`src/refreshing-the-built-files-while-main-moves.ts` is that loop,
+and `doc/lint/sequential-awaits.md` says why its passes are sequential.
+
+The limits of the service are each sized from that measurement,
+and each is explained beside its value in `src/the-pi-plugins-rebuild-unit.ts`:
+
+- `MemoryMax=3G` against a measured peak of 1.05 GiB across the rebuild of every plugin.
+- `CPUQuota=400%` against 16.0 CPU seconds in 8.1 s,
+  which is 198% of one processor on a machine with two.
+- `TasksMax=1024` against a measured peak of 334 processes and threads,
+  which is the eighteen builds at once.
+- `TimeoutStartSec=360s`,
+  the program's own 300 s bound plus a minute for it to say so in the journal.
+
+A rebuild that cannot run says why in words a person can act on.
+Two of the states the refresh can meet are ones only a person can mend,
+and the service's lines name the step:
+a working tree of the main checkout holding changes under `package/` that no commit covers,
+and dependencies installed in it from anything but its own `pnpm-lock.yaml`.
+Every other line is the refresh's own and names the plugin and the build that mended it by hand.
+
+Two things this unit does not fix,
+and one it owes first:
+
+- A built file that a build writes in place is one a Pi can import while it is being written.
+  Five of this repository's eighteen plugin packages build that way:
+  `ask-user-question`,
+  `model-retirement`,
+  `neuralwatt`,
+  `qwen-token-plan-individual` and `rate-limit-fallback`,
+  each through `perEntryNodeConfig` in its own `rolldown.node.config.ts`,
+  which writes into the output folder rather than renaming into it.
+  The other thirteen reach their path by a rename (`package/config/rolldown/src/atomic-output-dir.ts`).
+  **Install the unit only once those five write by rename too**,
+  which is the order of work the owner set:
+  an unattended rebuild at a move,
+  while a Pi imports one of those five,
+  can hand that Pi a short file,
+  and Pi drops the plugin with `Failed to load extension`.
+- The unit names the interpreter it was installed with,
+  as this command's own `PATH` named it.
+  That survives a toolchain update while the name is a launcher the update rewrites,
+  which `node` is in this checkout's `.cache/toolchain-bin`;
+  `-- --check` reports an interpreter path that no longer runs,
+  and `-- --install` writes the current one.
+- Nothing here reloads a session that started before a move:
+  it keeps the code it loaded,
+  which the owner's answer accepts.
+
+
 
 ### The main checkout is read-only for a run
 
