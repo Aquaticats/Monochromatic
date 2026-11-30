@@ -883,6 +883,13 @@ mod fault_limits;
 #[path = "binary_fault_trace_tests.rs"]
 mod fault_trace;
 
+/// A Git query a fault sweep makes after a killed run,
+/// held by a pipe where a file it reads should be:
+/// the window it fails in,
+/// and the words a person reads when it does.
+#[path = "binary_fault_trace_a_query_after_a_kill_tests.rs"]
+mod fault_trace_a_query_after_a_kill;
+
 /// Standard streams that are closed,
 /// unread or full.
 #[path = "binary_fault_stream_tests.rs"]
@@ -1130,6 +1137,12 @@ mod native_git_bound;
 #[path = "binary_commit_timing_tests.rs"]
 mod commit_timing;
 
+/// What a fresh commit service's first commit costs beside the later commits of that same service,
+/// read from the two records the wrapper and the service already write,
+/// and the two index-lock markers the service makes ahead.
+#[path = "binary_fresh_service_commit_timing_measurement_tests.rs"]
+mod fresh_service_commit_timing_measurement;
+
 /// A landing that waits for a foreign index lock in one repository,
 /// beside a landing in another.
 #[path = "binary_service_lane_tests.rs"]
@@ -1257,6 +1270,12 @@ mod client_service;
 /// gives up the index lock and keeps the commit's work on its side ref.
 #[path = "binary_service_stop_ends_its_gits_tests.rs"]
 mod service_stop_ends_its_gits;
+
+/// What a person reads from a commit the service refuses:
+/// the summary of a commit Git built,
+/// then a refusal that says what stands of it and names it.
+#[path = "binary_refused_commit_tells_what_stands_tests.rs"]
+mod refused_commit_tells_what_stands;
 
 /// The package-manager repair of a new worktree:
 /// pnpm,

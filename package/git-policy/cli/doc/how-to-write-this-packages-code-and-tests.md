@@ -464,6 +464,19 @@ and a control that hands the writing code no place of its own writes the person'
 `testing/test_support_tests.rs`'s `the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture`
 starts that code and refuses a place outside the fixture root.
 
+The service's own removal of a whole worktree is the other route,
+and it resolves its Git from the process's environment when no caller hands it a setup:
+`the_service_git` takes `Option<&GitContext>`,
+the release's `delete_subvolume_of` passes `None`,
+and every control of that removal passes `Some(&git_context())` to `delete_subvolume_of_with`.
+`worktree::worktree_remove_hand_over::tests::a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it_was_given`
+runs one removal in a child whose `HOME` and `XDG_CACHE_HOME` are empty fixture folders,
+and fails when the removal writes below either of them or below this account's own cache place.
+`repo_read::repo_read_hook::tests::the_cache_place_a_request_names_wins_over_the_one_this_process_names`
+pins the other half:
+`attempt` builds the environment its scope and its cache place are read from with `environment_with_overlay`,
+so a name the caller's overlay sets wins over this process's own.
+
 ## A fixture commits through the standing Git, in an environment that names no session place
 
 On this machine the `git` a run's own `PATH` finds is the wrapper,
@@ -565,6 +578,19 @@ Start a stand-in in a process group of its own,
 and signal only the process or group the test started and proved,
 never a group or session the test binary belongs to,
 never by name.
+The group is what ends a stand-in on this machine,
+and the parent-death signal `spawn_owned` also asks for does not reach every stand-in here:
+an `exec` that enters an enforced AppArmor profile clears that signal,
+so a child that runs `/bin/sleep` or `git` outlives the test process that was killed outright,
+while a child that runs this crate's test binary or `tail` does not
+(measured 2026-11-30,
+`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`,
+the part "Why `/bin/sleep` outlived the parent-death signal here").
+The measurement is the test that part names:
+`testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal`.
+So no control leans on the parent-death signal for a stand-in that may be a profiled program:
+`ThreadFixtures::drop` kills the group,
+and a child a shipped call starts itself is ended by that call's own `Drop`.
 A child must not keep the test's standard output or error open after the test:
 close or redirect the streams it does not need.
 `lfs::lfs_upload`'s `git-lfs` stand-in,

@@ -29,6 +29,9 @@ use super::service_work_handlers_and_verdicts::{
 use crate::auto_push::AutoPushOutcome;
 use crate::auto_push_awaiting::push_once_awaiting;
 use crate::auto_push_single_flight::PushGit;
+/// The proof that the address the push went to can never hold a repository,
+/// which ends the plan of that branch.
+use crate::push_address_that_cannot_be_a_remote::proved_awaiting;
 use crate::push_retry_failure::{
     final_failure,
     plain_words,
@@ -165,17 +168,38 @@ pub(super) fn push_awaiting<'a>(
                     Some(words) => format!("{words}\n{}", result.shown),
                     None => result.shown,
                 }),
+                // What: A failure the three causes above do not explain is asked about the address it went to, before any
+                //       try of it is planned.
+                // Why:  No later try can reach an address that holds no repository, so a plan written for it spends one try
+                //       after another for as long as the clone lives: the address `DISABLED` that rule `APQ` of `AGENTS.md`
+                //       sets on a throwaway clone did exactly that, doubling to 600 s with no end (issue 6320), and the
+                //       owner's decision of 2026-11-13 is that such a plan ends on the first refusal with one line, while an
+                //       address that might come back keeps its retries (`push_address_that_cannot_be_a_remote`).
                 None => {
-                    // A rejection by the server whose reason is not known is tried again, and named so that it can be learned.
-                    if let Some(line) = unrecognised_rejection(result.shown.as_str()) {
-                        crate::service_warn!(
-                            "the server rejected the push {} for a reason this release does not know, so it is tried again: {line}",
-                            crate::service_timing::in_the_repository_at(
-                                newest.repository.as_path()
-                            )
-                        );
+                    match proved_awaiting(&git, newest.branch_ref.as_str(), result.shown.as_str())
+                        .await
+                    {
+                        // What: The proof travels with the verdict, and the step that settles it writes the record and the
+                        //       journal line and ends the plan, so the three are made in one place and in one order.
+                        // Why:  A line that said the plan ended before the record that explains it was written would leave
+                        //       the person a plan they cannot read the reason for.
+                        Some(proof) => Verdict::NoRemoteAtTheAddress {
+                            address: String::from(proof.address()),
+                            said: result.shown,
+                        },
+                        None => {
+                            // A rejection by the server whose reason is not known is tried again, and named so that it can be learned.
+                            if let Some(line) = unrecognised_rejection(result.shown.as_str()) {
+                                crate::service_warn!(
+                                    "the server rejected the push {} for a reason this release does not know, so it is tried again: {line}",
+                                    crate::service_timing::in_the_repository_at(
+                                        newest.repository.as_path()
+                                    )
+                                );
+                            }
+                            Verdict::Retry(retried_failure_record(result.shown.as_str()))
+                        }
                     }
-                    Verdict::Retry(retried_failure_record(result.shown.as_str()))
                 }
             },
             Err(error) => Verdict::Retry(format!("{error}")),

@@ -211,11 +211,14 @@ fn place_of<'a>(
 ///  every control that means "the worktree went" runs its record through that call.
 ///  The call reads the process table of the fixture it is handed,
 ///  so no program this machine runs beside the control decides what its removal does
-///  (issue 6475).
+///  (issue 6475),
+///  and the Git setup of the fixture as well,
+///  so the Git it starts records what it learns under the fixture's cache place and never this account's
+///  (issue 6571).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const letTheServiceFinish = (sweep, landed) => sweep.handedOver.map((one) => deleteSubvolumeOfWith(one.record, anEmptyProcessTable(landed.root)));
+/// const letTheServiceFinish = (sweep, landed) => sweep.handedOver.map((one) => deleteSubvolumeOfWith(gitContext(), one.record, anEmptyProcessTable(landed.root)));
 /// ```
 fn let_the_service_finish(
     sweep: &LandedSweep,
@@ -225,6 +228,7 @@ fn let_the_service_finish(
     let mut verdicts: Vec<Verdict> = Vec::new();
     for one in &sweep.handed_over {
         verdicts.push(crate::worktree_remove_hand_over::delete_subvolume_of_with(
+            Some(&git_context()),
             &one.record,
             table.as_path(),
         ));
@@ -1282,8 +1286,41 @@ fn a_table_with_one_process(
         .expect("the machine's uptime");
     std::fs::write(entry.join("stat"), stat_with_start_ticks(pid, start_ticks))
         .expect("the process's own row");
+    // The name the kernel shows for the program, which the words about a hidden process carry.
+    std::fs::write(entry.join("comm"), b"kscreenlocker_greet\n")
+        .expect("the name the kernel shows");
+    // The mount table of the namespace this command stands in, which is where a fixture's process stands unless its
+    // control says otherwise.
+    std::fs::create_dir_all(table.join("self").as_path()).expect("this command's own entry");
+    std::fs::write(
+        table.join("self").join("mountinfo"),
+        THE_TABLE_OF_THIS_COMMAND,
+    )
+    .expect("this command's own mount table");
     return table;
 }
+
+/// The mount table of the namespace this command stands in,
+/// as a fixture writes it.
+/// Why:
+///  A process's mount table is compared with the command's own,
+///  and a control writes both:
+///  these numbers are a stand-in for the shape `proc(5)` gives a line,
+///  and no claim about the kernel rests on them.
+const THE_TABLE_OF_THIS_COMMAND: &str = "\
+30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
+";
+
+/// The mount table of a namespace this command is not in,
+/// as a fixture writes it.
+/// Why:
+///  A namespace made from this one holds the same file systems under numbers of their own,
+///  so a table that shares no number with this command's is what a process standing elsewhere shows.
+///  A stand-in,
+/// as the table above is.
+const THE_TABLE_OF_ANOTHER_NAMESPACE: &str = "\
+300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
+";
 
 /// The words `/proc/<pid>/stat` uses for a process that started after `start_ticks` clock ticks of uptime.
 fn stat_with_start_ticks(
@@ -1394,6 +1431,47 @@ fn a_landed_worktree_with_a_hidden_process_inside_stays() {
         sweep.kept[0].why
     );
     assert!(landed.worktree.exists(), "the worktree stays");
+}
+
+/// What:
+///  A landed worktree whose only claimant is a process of this account that hides its working folder
+///  and stands in a mount namespace of its own is removed.
+/// Why:
+///   This is the shape of the report of 2026-11-20:
+///  a process that hides its working folder kept every worktree while the screen stayed locked,
+///  and the person removed each by hand.
+///  A process whose mounts never reach this worktree names a different folder at its path,
+///  so it cannot be working there,
+///  and the sweep is one of the two callers that judge this.
+#[test]
+fn a_landed_worktree_whose_hidden_process_stands_in_another_mount_namespace_is_removed() {
+    let landed: Landed = a_repository_with_a_worktree("landed-hidden-process-elsewhere");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    // Started at the very moment the machine came up, so it is younger than the worktree however young the worktree is.
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, None, 1_000, 100_000);
+    std::fs::write(
+        table.join("4343").join("mountinfo"),
+        THE_TABLE_OF_ANOTHER_NAMESPACE,
+    )
+    .expect("the process's own mount table");
+    let sweep: LandedSweep = land_feature(&landed);
+    assert_eq!(
+        sweep.kept.len(),
+        0,
+        "a process whose mounts never reach the worktree keeps nothing: {sweep:?}"
+    );
+    assert_eq!(
+        sweep.removed.len() + sweep.handed_over.len(),
+        1,
+        "the landed worktree is removed, here or by the service: {sweep:?}"
+    );
+    assert_eq!(
+        let_the_service_finish(&sweep, &landed),
+        vec![Verdict::Done],
+        "the service's own removal of it succeeds"
+    );
+    assert!(!landed.worktree.exists(), "the worktree directory is gone");
 }
 
 /// What:
@@ -2441,7 +2519,11 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         panic!("the account is clean, so its removal waits for the service: not a handed record")
     };
     assert_eq!(
-        crate::worktree_remove_hand_over::delete_subvolume_of_with(&record, table.as_path()),
+        crate::worktree_remove_hand_over::delete_subvolume_of_with(
+            Some(&git_context()),
+            &record,
+            table.as_path()
+        ),
         Verdict::Done,
         "Git removes the worktree the record names"
     );
@@ -3008,11 +3090,21 @@ fn a_btrfs_landed_worktree(name: &str) -> Option<Landed> {
 ///  about a registration nothing can empty,
 ///  and the pool of snapshots ahead is the one thing below that registration this
 ///  program made.
+///  The sweep removes the worktree in place only where the mount allows the destroy;
+///  on any other mount it hands the removal to the commit service
+///  (`remove_here_or_hand_over`,
+///  `worktree_landed_removal_one_candidate.rs`),
+///  so the pool's own fate there is the service's and not this control's.
 #[test]
 fn btrfs_a_swept_worktree_takes_a_pool_a_killed_clear_left_with_it() {
     let Some(landed) = a_btrfs_landed_worktree("landed-btrfs-pool-left-taken") else {
         return;
     };
+    if !crate::fs_btrfs_test_support::removal_allowed(landed.root.as_path()) {
+        // Nothing on this mount can destroy a subvolume, so the sweep hands the removal over and removes nothing here.
+        remove(landed.root.as_path());
+        return;
+    }
     let admin: PathBuf = landed.common.join("worktrees/worktree");
     let data: PathBuf = admin.join("monochromatic-git-policy-cli");
     let left: PathBuf = data.join("removing-0f0e0d0c-0b0a-4908-8706-050403020100");

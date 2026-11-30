@@ -276,14 +276,78 @@ before the guest was remounted with the option.
   and that the wrapper reads it,
   is held only by `btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record`,
   which needs a btrfs fixture root.
-  This ZFS host has none and the container gate's fixture root is a tmpfs,
-  so that control did not run in either,
-  and its own reading is unverified until one does.
+  That control ran on a real top-level root in the 12 GiB btrfs guest of 2026-11-22
+  (the merge `473dccebbc` records that pass) and again in the guest of 2026-11-30,
+  where its wrapper assertion was also shown red by a reader that takes a zero answer for a failure;
+  the lines of both runs are in `package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`.
+  This ZFS host has no btrfs root and the container gate's fixture root is a tmpfs,
+  so it still runs in neither of those.
 - The top-level subvolume's `uuid` being all zero,
   which a source at the top level would make the record's parent UUID:
   the path is unchanged from `main` and no control reads it.
 - Non-Linux builds,
   where the module is `cfg(target_os = "linux")`.
+
+## What the guest run of 2026-11-30 added
+
+Recorded 2026-11-30 from the round for issue 6408,
+unapproved and non-final.
+The guest,
+both fixture roots,
+every run's summary and the lines quoted below are in
+`package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`.
+
+The btrfs population of the crate's library controls is 192 controls (`-E 'test(/btrfs/)'`),
+and it ran four ways on a mount that carries `user_subvol_rm_allowed` and on one that does not:
+as root and as an account without `CAP_SYS_ADMIN`.
+Three of them answer differently by the caller:
+
+- `subvolume::fs_btrfs_ioctl::tests::btrfs_create_snapshot_and_destroy_each_work_once`
+  expects `EPERM` from the destroy where the mount lacks the option;
+  a root caller destroys the subvolume and the control fails with "the mount option is absent"
+  (`fs_btrfs_ioctl_tests.rs` line 270).
+  It passes as the unprivileged account.
+- `subvolume::fs_btrfs_ioctl::tests::btrfs_the_destroy_by_id_removes_the_subvolume_whose_id_it_is_given`
+  has the same two answers,
+  at line 632.
+- `worktree::worktree_trash::tests::safety::btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named`
+  makes a directory mode `0600`,
+  which a root caller reads through;
+  the sweep prunes it and the control fails (line 1312).
+  It passes as the unprivileged account,
+  on either mount.
+
+The other 189 give the same answer to both callers.
+So the seven this issue names are not the library target's count:
+seven was measured by a run of `native:test:host:btrfs`,
+which passes `--all-targets`,
+and the archive the package makes for a guest carries `--lib` only.
+A read of the binary target's btrfs controls finds one more of the shape
+(`a_registration_left_after_the_destroy_fails_the_command_with_the_repair_steps`,
+`binary/binary_worktree_ladder_tests.rs` line 644,
+which makes the registrations mode `0555` and expects the removal to fail),
+and it did not run here.
+
+Two controls failed there for reasons that were their own and not the product's,
+and both are fixed:
+
+- `worktree::worktree_landed_removal::tests::btrfs_a_swept_worktree_takes_a_pool_a_killed_clear_left_with_it`
+  failed on the mount without the option,
+  for either caller.
+  It asserted the in-place removal (`sweep.removed.len() == 1`,
+  line 3042) without asking whether the mount can destroy a subvolume at all;
+  on a mount that cannot,
+  `remove_here_or_hand_over` returns `Attempt::Handed`
+  (`worktree_landed_removal_one_candidate.rs` line 158) and the sweep hands the removal to the commit service,
+  so nothing was removed here and the control failed.
+  It now takes the branch its sibling at line 2849 takes.
+- `worktree::worktree_ladder_finish::tests::btrfs_a_rung_two_fall_through_does_not_wait_for_the_read_before_its_copies`
+  failed in all four runs.
+  It armed `THE_READ_IS_HELD` in the run's own process,
+  which `refuse_outside_the_child` refuses
+  (`testing/process_wide_state_child_test_support.rs` line 100),
+  so it failed at its own first line on every btrfs fixture root and could never pass.
+  It runs its body in a child of its own now.
 
 ## What it does not explain
 

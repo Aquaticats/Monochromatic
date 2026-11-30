@@ -260,6 +260,7 @@ fn a_second_removal_of_the_slot_is_refused_while_the_first_holds_the_claim() {
             slot,
             pid,
             path,
+            ..
         } => {
             assert_eq!(
                 slot, THE_SLOT,
