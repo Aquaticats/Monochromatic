@@ -132,6 +132,9 @@ What the entry records (`doc/handover/questions-for-the-owner.md:2120` to `:2128
 issue 6589's round found the notice promising a stop in the future tense after the stop was sent,
 while a child in an uninterruptible wait held the step,
 a `gpg` that held one 31.9 s under load.
+That figure is the entry's own (`:2124`),
+and the page's account of the same gate run carries the log it was read from;
+checked at the page's "What was read".
 
 The page the entry names,
 `doc/planning/cli-git-notice-of-a-stopped-step-keeps-promising-a-stop.md`,
