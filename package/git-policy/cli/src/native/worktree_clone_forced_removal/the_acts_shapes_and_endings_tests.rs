@@ -36,6 +36,7 @@ use crate::test_support::{
     fixture,
     spawn_owned,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
@@ -385,7 +386,16 @@ fn a_holder_that_went_before_its_signal_does_not_stop_the_removal() {
         _other => panic!("the control's own child has a record"),
     };
     let _ended = child.kill();
-    let _reaped = child.wait();
+    // What: the child this control killed is reaped under the control's own bound.
+    // Why:  a bare `wait` names no bound, and the guard that holds every wait in a control to one reads the deck's
+    //  own helper as the repair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, THE_CONTROLS_DEADLINE_SECONDS);
+    // ```
+    let _reaped = wait_within(child, Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS))
+        .expect("the child this control killed is reaped within the control's bound");
     let made: WhereTheActWasMade = end_here(
         &the_act(common.as_path()),
         &[weighed(
