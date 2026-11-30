@@ -1244,10 +1244,12 @@ pub(crate) fn assert_answers_at(
     );
 }
 
-/// Issue 6555: the files answer the base read again.
+/// Issue 6555.
+/// The files answer the base read again.
 /// A repository whose `config` turns the per-worktree configuration on,
 /// and whose working tree's own `config.worktree` sets the branch's upstream there,
-/// is answered from the files, and the answer is Git's.
+/// is answered from the files,
+/// and the answer is Git's.
 #[test]
 fn the_main_worktree_reads_the_config_worktree_it_enabled() {
     let fixture = fixture("topic");
@@ -1273,7 +1275,8 @@ fn the_main_worktree_reads_the_config_worktree_it_enabled() {
     assert_eq!(answered.spelling, "@{upstream}");
 }
 
-/// Issue 6555: a key the shared `config` sets to one value,
+/// Issue 6555.
+/// A key the shared `config` sets to one value,
 /// which the working tree's own file gives another value,
 /// is read where Git reads it,
 /// so the later file wins and the answer moves with it:
@@ -1316,7 +1319,8 @@ fn the_config_worktree_overrides_a_key_the_shared_configuration_sets() {
     );
 }
 
-/// Issue 6555: without the extension,
+/// Issue 6555.
+/// Without the extension,
 /// a `config.worktree` is a file Git never opens,
 /// so the reader must not read it either:
 /// the shared configuration's value is the answer,
@@ -1345,7 +1349,8 @@ fn a_config_worktree_of_a_repository_without_the_extension_is_not_read() {
     assert_eq!(answered.commit, Ok(fixture.first.clone()));
 }
 
-/// Issue 6555: another working tree's own `config.worktree` is read,
+/// Issue 6555.
+/// Another working tree's own `config.worktree` is read,
 /// which is the file under `$GIT_COMMON_DIR/worktrees/<id>/`,
 /// and it sets one key the shared file leaves alone and overrides another the shared file sets.
 #[test]
@@ -1408,7 +1413,8 @@ fn a_linked_worktrees_own_config_worktree_is_read() {
     );
 }
 
-/// Issue 6555: a bare repository's own `config.worktree` is read by nobody,
+/// Issue 6555.
+/// A bare repository's own `config.worktree` is read by nobody,
 /// and a working tree linked from it has one Git does read:
 /// the reader must follow both.
 #[test]
@@ -1478,7 +1484,8 @@ fn a_bare_repository_reads_only_its_linked_worktrees_own_config_worktree() {
     assert_answers_at(&fixture, &linked, "a working tree linked from a bare repository");
 }
 
-/// Issue 6555: a `config.worktree` the reader cannot read or cannot parse makes it decline,
+/// Issue 6555.
+/// A `config.worktree` the reader cannot read or cannot parse makes it decline,
 /// and the refusal names that file;
 /// the choice then falls back to Git as it does today.
 #[test]
@@ -1598,14 +1605,16 @@ fn starts_seen_by_a_logging_git(
     return seen;
 }
 
-/// Issue 6555: the count of Git calls a command makes before it runs,
+/// Issue 6555.
+/// The count of Git calls a command makes before it runs,
 /// in the state of the issue's first run.
 /// The files answer there now,
 /// so the base read and the Git start it needed are both gone;
 /// the same repository one line of configuration away from the issue's state,
-/// where the reader still declines, costs one start,
-/// which is what `main` paid in the issue's state
-/// (`a_declined_choice_costs_exactly_one_git_start`, and the count this file asserted before the per-worktree file was read).
+/// where the reader still declines,
+/// costs one start.
+/// That is what `main` paid in the issue's state,
+/// as `a_declined_choice_costs_exactly_one_git_start` records.
 #[test]
 fn the_per_worktree_file_takes_the_base_read_off_the_path_of_every_command() {
     let fixture = fixture("topic");

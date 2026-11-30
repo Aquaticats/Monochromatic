@@ -8,8 +8,8 @@
 //! the XDG or home file,
 //! `~/.gitconfig`,
 //! the repository's own `config`,
-//! and, when that file turns `extensions.worktreeConfig` on,
-//! the working tree's `config.worktree` (`git-config(1)`, FILES and EXTENSIONS).
+//! and then the working tree's `config.worktree` when that file turns `extensions.worktreeConfig` on.
+//! Both of those are `git-config(1)`'s FILES and EXTENSIONS sections.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -314,10 +314,10 @@ fn check_extensions_outside_the_repository_file(
 /// `config` turns the per-worktree configuration file on,
 /// and refuses every other extension it sets.
 /// Why:
-/// Git reads `<git dir>/config.worktree` only when `extensions.worktreeConfig` is true in the repository's `config`
-/// (`git-config(1)`, EXTENSIONS, `worktreeConfig`),
-/// so this answer decides whether that file is part of the configuration at all;
-/// the last occurrence wins, as it does for every single-valued variable.
+/// Git reads `<git dir>/config.worktree` only when `extensions.worktreeConfig` is true in the repository's `config`.
+/// That rule is the EXTENSIONS section of `git-config(1)`.
+/// This answer decides whether that file is part of the configuration at all,
+/// and the last occurrence of the variable wins as it does for every single-valued variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -355,9 +355,10 @@ fn worktree_configuration(
 /// `fn check_working_tree_settings(config: &ParsedConfig, file: &Path) -> Result<(), String>` refuses the two settings that decide
 /// which directory is the working tree.
 /// Why:
-/// With the per-worktree configuration on, Git takes `core.bare` and `core.worktree` from `<git dir>/config.worktree`
-/// (`git-worktree(1)`, CONFIGURATION FILE),
-/// and this reader decides nothing from either,
+/// With the per-worktree configuration on,
+/// Git takes `core.bare` and `core.worktree` from `<git dir>/config.worktree`.
+/// That rule is the CONFIGURATION FILE section of `git-worktree(1)`.
+/// This reader decides nothing from either of them,
 /// so a file that sets one is left to Git rather than read around.
 ///
 /// In TS you'd write (pseudocode):
