@@ -52,12 +52,14 @@ pub(crate) fn prune_command(common_dir: &Path) -> String {
 
 /// What:
 ///  The report of a removal refused because the registration holds a `modules`
-///  folder, where a submodule's own repository stands.
+///  folder,
+///  where a submodule's own repository stands.
 /// Why:
-///   Git refuses to move or remove such a worktree without a force, and the folder
-///  is the one place a commit in that repository can be,
-///  so a pass that makes no cleanliness proof of its own, or that resumes one an
-///  earlier pass started, refuses here rather than emptying the registration.
+///   Git refuses to move or remove such a worktree without a force.
+///  That folder is the one place a commit in that repository can be,
+///  so a pass that makes no cleanliness proof of its own,
+///  or that resumes one an earlier pass started,
+///  refuses here rather than emptying the registration.
 ///  The person's way forward is to take the repository out first and then to use
 ///  the one force that deletes the folder,
 ///  and the report names both commands.
@@ -80,13 +82,15 @@ pub(crate) fn a_submodule_repository_report(
 
 /// What:
 ///  The report of a removal whose files are gone and whose registration holds a
-///  `modules` folder, where a submodule's own repository stands.
+///  `modules` folder,
+///  where a submodule's own repository stands.
 /// Why:
 ///   A forced removal that was cut short runs on as an unforced command,
 ///  and the registration is emptied only with the force that removal carried,
 ///  so the folder stands when the worktree's files are already gone.
 ///  The general report for an unfinished removal sends the person to
-///  `git worktree prune`, which deletes the whole registration and that repository
+///  `git worktree prune`,
+///  which deletes the whole registration and that repository
 ///  with it,
 ///  so this one names the folder to copy out first and the removal that takes it
 ///  afterwards.

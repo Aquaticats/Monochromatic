@@ -626,12 +626,13 @@ fn a_worktree_with_a_populated_submodule_is_left_to_git() {
 
 /// What:
 ///  A worktree whose registration keeps a submodule's own repository is left to Git
-///  without a force, with its files and that repository untouched;
+///  without a force,
+///  with its files and that repository untouched;
 ///  Git's own removal refuses the same worktree;
 ///  and one force removes the worktree and the folder with the registration.
 /// Why:
 ///  Git refuses to move or remove such a worktree before it reads any file
-///  (`validate_no_submodules`, called from `check_clean_worktree` in
+///  (`validate_no_submodules` in `check_clean_worktree`,
 ///  `builtin/worktree.c` at Git `v2.56.1`),
 ///  because the folder is where `git submodule update` puts each submodule's own
 ///  repository,
@@ -639,8 +640,9 @@ fn a_worktree_with_a_populated_submodule_is_left_to_git() {
 ///  This route answers before Git does,
 ///  so a removal here would destroy the worktree and then empty the registration with
 ///  that repository in it.
-///  One force is Git's own way past the refusal, and the folder then goes with the
-///  registration as Git's own forced removal leaves it.
+///  One force is Git's own way past the refusal.
+///  The folder then goes with the registration,
+///  as Git's own forced removal leaves it.
 #[test]
 fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force() {
     let root: PathBuf = fixture("remove-guard-submodule-repository");
@@ -758,7 +760,8 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
 ///  so the folder's own question is what keeps the worktree from being destroyed for a
 ///  state Git refuses to touch.
 ///  The record a cut-short pass leaves and the entries missing from the tree are the
-///  state that pass is read from, and the file this control leaves standing is what
+///  state that pass is read from,
+///  and the file this control leaves standing is what
 ///  proves nothing of the tree was deleted.
 #[test]
 fn a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands() {

@@ -710,7 +710,7 @@ fn the_marks_outside_the_four_still_stop_the_proof() {
 ///  even where its index names no submodule and its files are clean.
 /// Why:
 ///  Git refuses such a worktree before it reads any gitlink
-///  (`validate_no_submodules`, called from `check_clean_worktree` in
+///  (`validate_no_submodules` in `check_clean_worktree`,
 ///  `builtin/worktree.c` at Git `v2.56.1`),
 ///  and this proof judged the index and the files only,
 ///  so a removal without a force destroyed a worktree holding the only copy of a
@@ -798,7 +798,9 @@ fn a_worktree_whose_registration_holds_a_submodule_repository_is_refused() {
 }
 
 /// What:
-///  Populate one worktree's submodule, commit in it, and then go back to the commit
+///  Populate one worktree's submodule,
+///  commit in it,
+///  and then go back to the commit
 ///  before the submodule.
 /// Why:
 ///  This is the state a proof that reads the index alone cannot see:

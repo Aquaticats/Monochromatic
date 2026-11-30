@@ -152,7 +152,8 @@ pub fn clear_registration(
 }
 
 /// What:
-///  The same run, told whether the command carried the force Git asks for before
+///  The same run,
+///  told whether the command carried the force Git asks for before
 ///  it deletes a registration's `modules` folder.
 /// Why:
 ///  A removal's settle runs for one command,

@@ -66,8 +66,8 @@ pub struct ToClear<'a> {
 ///  That folder is where `git submodule update` keeps each submodule's own
 ///  repository,
 ///  and Git refuses a worktree holding one before it reads any gitlink
-///  (`validate_no_submodules`, called from `check_clean_worktree` in Git's
-///  `builtin/worktree.c`).
+///  (`validate_no_submodules` in `check_clean_worktree`,
+///  Git's `builtin/worktree.c`).
 ///  A removal that carried the force Git asks for passes that refusal,
 ///  and its settle deletes the folder as Git's own forced removal does;
 ///  a run that carried no force keeps it and refuses,
@@ -285,7 +285,8 @@ fn is_a_directory_below(
 
 /// What:
 ///  The refusal of a run that may not delete a registration's `modules` folder while
-///  one stands, asked before the first name is removed.
+///  one stands,
+///  asked before the first name is removed.
 /// Why:
 ///  That folder is a submodule's own repository,
 ///  and a recipe that found it after the first steps had gone would leave a

@@ -126,7 +126,8 @@ pub struct SettleRequest<'a> {
     ///  own,
     ///  so the count travels to the step that deletes rather than being read again
     ///  there.
-    ///  It is this crate's to state, because no caller outside it can know the
+    ///  It is this crate's to state,
+    ///  because no caller outside it can know the
     ///  count a command carried.
     pub(crate) the_submodules_folder: TheSubmodulesFolder,
 }

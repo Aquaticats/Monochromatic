@@ -373,6 +373,10 @@ pub fn remove_with(
             }
         }
     }
+    if let Err(reason) = confirm(&held, &registration) {
+        debug(TAG, format!("{reason}; Git decides").as_str());
+        return RemoveOutcome::LeftToGit;
+    }
     // Git's own removal refuses a worktree whose Git directory holds a `modules` folder before it reads any file
     // (`validate_no_submodules`, called from `check_clean_worktree` in `builtin/worktree.c` at Git `v2.56.1`), because that
     //  folder is where `git submodule update` puts each submodule's own repository. The proof above refuses that state on a
@@ -385,10 +389,6 @@ pub fn remove_with(
             a_submodule_repository_report(target, registration.admin.join("modules").as_path());
         warn(TAG, report.as_str());
         return RemoveOutcome::Refused(report);
-    }
-    if let Err(reason) = confirm(&held, &registration) {
-        debug(TAG, format!("{reason}; Git decides").as_str());
-        return RemoveOutcome::LeftToGit;
     }
     // The volumes below the tree are the removal's own decision, and this is where it is taken:
     // what this program left

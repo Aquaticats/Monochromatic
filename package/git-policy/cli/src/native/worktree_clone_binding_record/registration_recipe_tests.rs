@@ -192,8 +192,8 @@ fn a_pointer_naming_another_registration_refuses() {
 ///  The folder is a submodule's own repository,
 ///  where a commit can be the only one that exists,
 ///  and Git refuses a worktree holding one unless the command carried a force
-///  (`validate_no_submodules`, called from `check_clean_worktree` in Git's
-///  `builtin/worktree.c`).
+///  (`validate_no_submodules` in `check_clean_worktree`,
+///  Git's `builtin/worktree.c`).
 ///  A recipe that deleted it on a run with no force threw that repository away with
 ///  the registration,
 ///  and one that refused only after its first steps would leave a half-cleared
