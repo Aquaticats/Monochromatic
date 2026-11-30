@@ -35,7 +35,6 @@ use crate::worktree_clone_removal_finish_pass::pass_refusal_lines::{
 use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     FolderLook,
-    ThePlansFolder,
     remove_the_folder_when_empty,
 };
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::{
@@ -62,7 +61,10 @@ use std::path::{
 /// ```ts
 /// const lines = finishTheRemovalPlans(pass);
 /// ```
-pub fn finish_the_removal_plans(pass: &FinishPass<'_>) -> Vec<String> {
+pub fn finish_the_removal_plans(
+    pass: &FinishPass<'_>,
+    receipts: &ReceiptsFolder,
+) -> Vec<String> {
     let folder: PathBuf = plans_folder(pass.common_dir);
     let mut lines: Vec<String> = Vec::new();
     let names: Vec<std::ffi::OsString> = match pass.folder.look(folder.as_path()) {
@@ -81,97 +83,27 @@ pub fn finish_the_removal_plans(pass: &FinishPass<'_>) -> Vec<String> {
     for name in &names {
         finish_one_entry(pass, folder.as_path(), name.as_os_str(), &mut lines);
     }
+    // What: the one line about a forced act of this slot that stopped short, for every plan this pass left standing.
+    // Why:  the plan is the state that line is read from,
+    //       so it is asked after the pass has taken every plan as far as its state allows:
+    //       a plan this pass ended is gone from the folder,
+    //       and every plan still there is one a person's next command resumes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of names) lines.push(...(theFailedActsLine(folder + '/' + name, receipts) ?? []));
+    // ```
+    for name in &names {
+        let path: PathBuf = folder.join(name);
+        if let Some(line) = the_failed_acts_line_beside_a_plan_file(path.as_path(), receipts) {
+            lines.push(line);
+        }
+    }
 
     // A folder a kill left empty between a plan's unlink and the folder's removal goes here, and an
     // empty folder is the whole of what this call can remove: a folder that still holds a record
     // answers `ENOTEMPTY` and stays.
     remove_the_folder_when_empty(folder.as_path());
-    return lines;
-}
-
-/// What:
-///  The folder one command reads,
-///  and the receipts it reads beside them,
-///  which are the two places a line about an act that stopped short comes from.
-/// Why:
-///  The folder is the pass's own look,
-///  and the receipts folder is the root handler's,
-///  so a control that may write neither hands in both,
-///  and the release's own call names the live ones.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheStandingPlansACommandReads = { commonDir: string; folder: ThePlansFolder; receipts: ReceiptsFolder };
-/// ```
-pub(crate) struct TheStandingPlansACommandReads<'a> {
-    /// The repository's common Git directory,
-    /// whose plan folder holds the records.
-    pub(crate) common_dir: &'a Path,
-    /// The plan folder as the command's own pass looks at it,
-    /// which is one look and no open when the repository has no plans.
-    pub(crate) folder: &'a dyn ThePlansFolder,
-    /// The folder the act's child files its receipt in.
-    pub(crate) receipts: &'a ReceiptsFolder,
-}
-
-/// What:
-///  One line for every plan still standing in the folder,
-///  about the act whose child did not finish,
-///  and nothing for a plan that has no such receipt.
-/// Why:
-///  The plan is the state this line is read from,
-///  and the pass runs before every forwarded command,
-///  so a plan a person's own command still resumes says its line again on that
-///  command and no longer once the plan is ended
-///  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-///  "Whether a failure in the detached child is printed by the next command",
-///  way B).
-///  It is read after the pass has taken every plan as far as its state allows,
-///  so a plan whose head is `gone` is ended before this look and says nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lines = standingPlans(ask).flatMap((planPath) => theFailedActsLine(planPath, ask.receipts) ?? []);
-/// ```
-pub(crate) fn the_failed_acts_lines_beside_the_plans(
-    ask: &TheStandingPlansACommandReads<'_>
-) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    let folder: PathBuf = plans_folder(ask.common_dir);
-    // What: the folder's entries as this command's own pass lists them, which is the look the pass itself took.
-    // Why:  a repository with no plan folder costs one look and prints nothing, and a folder that cannot be listed is a
-    //       sentence the pass already said.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const names = ask.folder.look(folder); // NoFolder | NotAFolder | Entries
-    // ```
-    let names: Vec<std::ffi::OsString> = match ask.folder.look(folder.as_path()) {
-        FolderLook::NoFolder => return lines,
-        FolderLook::NotAFolder {
-            said: _said,
-        } => return lines,
-        FolderLook::Entries(found) => found,
-    };
-    for name in &names {
-        // What: the entry's name as text, or nothing when it is not text and so names no plan.
-        // Why:  the plan's grammar names its file in decimal digits, which are text or nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const spelled = name.toStringIfText(); if (spelled === undefined) continue;
-        // ```
-        let Some(spelled) = name.to_str() else {
-            continue;
-        };
-        if !is_a_plan_entry(spelled) {
-            continue;
-        }
-        let path: PathBuf = folder.join(name);
-        if let Some(line) = the_failed_acts_line_beside_a_plan_file(path.as_path(), ask.receipts) {
-            lines.push(line);
-        }
-    }
     return lines;
 }
 

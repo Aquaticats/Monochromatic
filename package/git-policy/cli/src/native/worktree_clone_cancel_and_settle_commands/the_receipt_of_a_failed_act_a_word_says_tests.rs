@@ -317,8 +317,8 @@ fn every_entry_and_byte(slot: &ASlotWithAStandingPlan) -> Vec<String> {
         for entry in std::fs::read_dir(folder.as_path())
             .expect("the folder the word's read lists is one the control made")
         {
-            let entry = entry.expect("the entry the folder lists");
-            names.push(entry.path());
+            let listed = entry.expect("the entry the folder lists");
+            names.push(listed.path());
         }
         names.sort();
         for path in names {

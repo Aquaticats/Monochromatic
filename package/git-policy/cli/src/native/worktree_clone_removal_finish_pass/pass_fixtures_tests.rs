@@ -557,6 +557,36 @@ pub fn the_pass(
     probe: &dyn DatasetReader,
     settle: &dyn RegistrationSettle,
 ) -> Vec<String> {
+    return the_pass_over_a_folder_a_control_names(
+        fixture,
+        folder,
+        gate,
+        probe,
+        settle,
+        &the_folder_no_act_filed_in(fixture.common()),
+    );
+}
+
+/// What:
+///  The same pass over a receipts folder the control names,
+///  which is how an arm that files a receipt reads the line the pass prints.
+/// Why:
+///  The release's folder belongs to root,
+///  so an arm about the act's line hands in a folder of its own,
+///  and every other arm hands in one no act filed in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = thePassOverAFolderAControlNames(fixture, folder, gate, probe, settle, receipts);
+/// ```
+pub fn the_pass_over_a_folder_a_control_names(
+    fixture: &RemovalFixture,
+    folder: &dyn ThePlansFolder,
+    gate: &dyn BeforeRequests,
+    probe: &dyn DatasetReader,
+    settle: &dyn RegistrationSettle,
+    receipts: &ReceiptsFolder,
+) -> Vec<String> {
     let pass: FinishPass<'_> = FinishPass {
         common_dir: fixture.common(),
         folder,
@@ -564,30 +594,9 @@ pub fn the_pass(
         probe,
         settle,
     };
-    let mut lines: Vec<String> =
-        crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans(
-            &pass,
-        );
-    // What: the one line about an act that did not finish, for every plan the pass left standing, read from a folder of
-    //       the control's own.
-    // Why:  the pass runs before every forwarded command, so the read is part of the pass's own lines and a control's
-    //       fixture folder is the only one it may write under.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // lines.push(...theFailedActsLinesBesideThePlans({ commonDir: fixture.common(), folder, receipts }));
-    // ```
-    let receipts: ReceiptsFolder = the_folder_no_act_filed_in(fixture.common());
-    lines.extend(
-        crate::worktree_clone_removal_finish_pass::pass_over_the_plans::the_failed_acts_lines_beside_the_plans(
-            &crate::worktree_clone_removal_finish_pass::pass_over_the_plans::TheStandingPlansACommandReads {
-                common_dir: fixture.common(),
-                folder,
-                receipts: &receipts,
-            },
-        ),
+    return crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans(
+        &pass, receipts,
     );
-    return lines;
 }
 
 /// What:
@@ -630,13 +639,21 @@ fn a_failed_receipt_beside_a_standing_plan_is_printed_by_the_pass_twice() {
             time: String::from("2026-11-29T19:07:09-05:00"),
         })
         .expect("a receipt this build's own reader accepts");
+    // What: the pass as a forwarded command runs it, over the folder the control filed its receipt in.
+    // Why:  the line is the pass's own, so the control reads it where a person meets it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mine = () => thePassOverAFolderAControlNames(fixture, TheLivePlansFolder, AGate.passing(), AProbe.absent(), ASettle.succeeding(), receipts);
+    // ```
     let mine = || {
-        return crate::worktree_clone_removal_finish_pass::pass_over_the_plans::the_failed_acts_lines_beside_the_plans(
-            &crate::worktree_clone_removal_finish_pass::pass_over_the_plans::TheStandingPlansACommandReads {
-                common_dir: fixture.common(),
-                folder: &TheLivePlansFolder,
-                receipts: &receipts,
-            },
+        return the_pass_over_a_folder_a_control_names(
+            &fixture,
+            &TheLivePlansFolder,
+            &AGate::passing(),
+            &AProbe::absent(),
+            &ASettle::succeeding(),
+            &receipts,
         );
     };
     let first: Vec<String> = mine();

@@ -22,11 +22,7 @@
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
-use crate::worktree_clone_removal_finish_pass::pass_over_the_plans::{
-    TheStandingPlansACommandReads,
-    finish_the_removal_plans,
-    the_failed_acts_lines_beside_the_plans,
-};
+use crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans;
 use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     FolderLook,
@@ -126,26 +122,7 @@ fn finish_the_removal_plans_over(ask: &TheLivePassOneCommandRuns<'_>) -> Vec<Str
         probe: &probe,
         settle: &TheLiveSettle,
     };
-    let mut lines: Vec<String> = finish_the_removal_plans(&pass);
-    // What: one line about the act of every plan this pass left standing, read after it took them as far as their state
-    //       allows.
-    // Why:  a plan the pass ended says nothing, and every plan it left is one a person's next command still resumes, so
-    //       this is the read that prints the receipt of an act whose child did not finish
-    //       (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-    //       "Whether a failure in the detached child is printed by the next command", way B).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // lines.push(...theFailedActsLinesBesideThePlans({ commonDir, folder, receipts: ask.receipts }));
-    // ```
-    lines.extend(the_failed_acts_lines_beside_the_plans(
-        &TheStandingPlansACommandReads {
-            common_dir: ask.common_dir,
-            folder: &folder,
-            receipts: ask.receipts,
-        },
-    ));
-    return lines;
+    return finish_the_removal_plans(&pass, ask.receipts);
 }
 
 /// What:

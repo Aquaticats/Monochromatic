@@ -129,7 +129,7 @@ impl APlanAndItsFolder {
         let plan: DestructionPlan =
             crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan_at(
                 plan_path.as_path(),
-                plan_path.file_name().and_then(|name| return name.to_str()),
+                plan_path.file_name().and_then(|filed_under| return filed_under.to_str()),
             )
             .expect("the planted plan reads back");
         return APlanAndItsFolder {
@@ -181,8 +181,8 @@ impl APlanAndItsFolder {
             for entry in std::fs::read_dir(folder.as_path())
                 .expect("the folder the line reads is one the control made")
             {
-                let entry = entry.expect("the entry the folder lists");
-                names.push(entry.path());
+                let listed = entry.expect("the entry the folder lists");
+                names.push(listed.path());
             }
             names.sort();
             for path in names {
@@ -410,6 +410,30 @@ fn a_file_that_is_not_a_receipt_is_said_to_be_so() {
     assert!(
         line.contains(RECEIPT_KIND) || line.contains(&fixture.plan.facts.clone_guid.file_name()),
         "the line names the file the read refused: {line}"
+    );
+}
+
+/// No receipts folder at all prints nothing,
+/// which is every machine that never ran a forced act.
+///
+/// Why:
+///  A command that read the slot would otherwise say that a folder no act ever
+///  made could not be read,
+///  and the healthiest state of the machine is the one every unrelated command
+///  meets.
+#[test]
+fn no_receipts_folder_prints_nothing() {
+    let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("no-receipts-folder-line");
+    let absent: ReceiptsFolder =
+        ReceiptsFolder::at(fixture.root.join("receipts-never-made"), an_account(fixture.root.as_path()));
+    assert_eq!(
+        the_failed_acts_line(&fixture.plan, &absent),
+        None,
+        "a machine that ran no forced act has no receipts folder, and no command says so"
+    );
+    assert!(
+        !absent.directory().exists(),
+        "the read made no folder, because this line writes nothing"
     );
 }
 

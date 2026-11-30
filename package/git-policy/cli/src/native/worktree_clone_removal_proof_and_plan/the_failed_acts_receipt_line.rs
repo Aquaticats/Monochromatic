@@ -97,6 +97,16 @@ pub(crate) fn the_failed_acts_line(
         // case undefined: return undefined;
         // ```
         Ok(None) => None,
+        // What: no results directory at all, which on a machine that ran no forced act is the healthy state.
+        // Why:  every command that reads a slot would otherwise say a folder that no act ever made could not be read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'directory-absent': return undefined;
+        // ```
+        Err(ReceiptsRefusal::DirectoryAbsent {
+            path: _absent,
+        }) => None,
         // What: a receipt this reader cannot read is said to be so, and stops nothing.
         // Why:  a file under a clone's GUID that is no receipt is a person's mistake or a damaged file, and a command that
         //       refused on it would refuse the slot for a trace rather than for the slot's own records; the sentence names the
