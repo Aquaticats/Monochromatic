@@ -886,8 +886,8 @@ struct HolderBesideWorkTree {
 ///  as a fixture's own commands write them.
 /// Why:
 ///   The commands the fixture makes its commits with are not the command line under test:
-///  they name both places absolutely, so the fixture's own history cannot depend on a directory Git
-///  would discover.
+///  they name both places absolutely,
+///  so the fixture's own history cannot depend on a directory Git would discover.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -904,14 +904,16 @@ fn named_absolutely(
 }
 
 /// What:
-///  A fixture command's arguments: the two places named absolutely, then the command's own words.
+///  A fixture command's arguments:
+///  the two places named absolutely,
+///  then the command's own words.
 /// Why:
 ///   Every command the fixture runs in that layout needs the pair,
 ///  and writing it once keeps the fixture's history out of the selection under test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const named = (gitDir, workTree, words) => [...namedAbs(ditDir, workTree), ...words];
+/// const named = (gitDir, workTree, words) => [...namedAbs(gitDir, workTree), ...words];
 /// ```
 fn in_the_named_repository(
     git_dir: &Path,
@@ -929,9 +931,10 @@ fn in_the_named_repository(
 ///  A corpus input committed in a work tree whose bare Git directory sits beside it,
 ///  with the branch left on it.
 /// Why:
-///   The word pass is given the repository the caller named, and this layout is the one where a selection
-///  read from the wrong directory finds nothing:
-///  the work tree holds no `.git`, so only the named pair reaches the repository.
+///   The word pass is given the repository the caller named,
+///  and this layout is the one where a selection read from the wrong directory finds nothing:
+///  the work tree holds no `.git`,
+///  so only the named pair reaches the repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1065,7 +1068,8 @@ fn beside_corpus_sides(
 ///   Git resolves a relative `--git-dir` after the caller's last `-C`,
 ///  so a selection resolved again from the top of the work tree Git printed reads `<top>/wt/../cfg.git`,
 ///  which is no repository at all:
-///  every Git the word pass starts then fails, nothing is merged by word,
+///  every Git the word pass starts then fails,
+///  nothing is merged by word,
 ///  and the file the pass exists for is reported as a conflict the person must settle by hand.
 ///  The command line is the one a person writes from the holder:
 ///  `git -C wt --git-dir=../cfg.git --work-tree=. merge ...`.
