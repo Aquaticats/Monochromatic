@@ -110,12 +110,13 @@ the merge of "fix/git-policy-cli-a-service-that-cannot-load-under-a-low-descript
 
 Three shapes of drift appear,
 and each is a line a round wrote against the layout.
-A call or array the layout keeps on one line was broken by hand,
-as `work_item.rs`'s `fields.insert(...)` was,
-and `binary_push_programs_end_to_end_tests.rs`'s `git(...)` call too.
-An argument list was broken where the layout keeps it on one line,
-and the reverse,
-as in `push_record_waiting_for_its_programs_tests.rs`'s `item(...)` calls.
+A call the layout keeps on one line was broken by hand,
+as `work_item.rs`'s `fields.insert(...)` was.
+A call the layout breaks across lines was written on one,
+as `binary_push_programs_end_to_end_tests.rs`'s `git(...)` call was.
+An argument list went both ways in `push_record_waiting_for_its_programs_tests.rs`,
+where some `item(...)` calls were written on one line,
+and some assertions were broken by hand.
 An import or module declaration stands out of the alphabetical order the layout gives,
 which is `add_preflight.rs` and `mod.rs`.
 A round inserted `add_route_decline` beside `add_route_gate`,
