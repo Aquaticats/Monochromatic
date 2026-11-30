@@ -331,7 +331,7 @@ async function dispatch(): Promise<void> {
         console.log(`${folder}  ${path}`,);
       }
       console.log(
-        'nothing here was removed; `mvm destroy <name>` ends one machine\'s remains, or `ls` the folder first for a file you want to keep',
+        'nothing here was removed; `mvm destroy <name>` ends the remains of that name, or `ls` the folder first for a file you want to keep',
       );
     }
   }

@@ -314,6 +314,48 @@ await describe({
           },
         },),
         it({
+          name: 'ends the last machine of a name by its identifier, and takes the folder once no machine holds the name',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareCloud({
+              machines: { instances: [
+                {
+                  id: 'i-dev',
+                  name: 'mvm-dev',
+                },
+                {
+                  id: 'i-build',
+                  name: 'mvm-build',
+                },
+              ], },
+              sandbox,
+            },);
+            const folder = await machineFolderWithAFile({
+              name: 'build',
+              sandbox,
+            },);
+            const destroyed = await runCli({
+              args: [
+                'destroy',
+                '--by',
+                'id',
+                'i-build',
+              ],
+              backendWords: OVH_BACKEND,
+              env: ovhEnv({ state, },),
+              sandbox,
+            },);
+            expect(destroyed.exitCode,).toBe(0,);
+            // Only the identified machine went, and its name now belongs to no machine.
+            expect(deletesIn({ calls: await cloudCalls({ state, },), },),).toStrictEqual([
+              'DELETE /v1/cloud/project/mvm-stand-in-project/instance/i-build',
+            ],);
+            expect(destroyed.stdout,).not.toContain('this host keeps',);
+            expect(destroyed.stdout,).toContain('nothing this host kept for build is left',);
+            expect(await entriesUnder({ path: folder, },),).toStrictEqual([],);
+          },
+        },),
+        it({
           name: 'reads a word that is one machine\'s identifier and no machine\'s name as that identifier, and ends that one machine',
           fn: async () => {
             await using sandbox = await createSandbox({},);

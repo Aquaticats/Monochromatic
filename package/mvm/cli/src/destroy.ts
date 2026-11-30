@@ -455,7 +455,7 @@ export async function destroyAll(): Promise<void> {
  A folder no domain accounts for names a machine that was destroyed after its
  domain was lost, one whose create never finished, or one another backend or
  another program keeps. Nothing is removed, so a person reads it first and decides
- with `mvm destroy <name>`, which removes one machine's remains.
+ with `mvm destroy <name>`, which removes the remains of that name.
 
  @returns the folder names, in the order the directory holds them
 

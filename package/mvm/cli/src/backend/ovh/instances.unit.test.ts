@@ -410,7 +410,7 @@ await describe({
         ],),);
         const error = await errorFrom({ run: () => assertNameIsFree({ name: 'dev', },) },);
         expect(caughtValueText(error,),).toBe(
-          'OVHcloud already lists mvm-dev as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev would leave two machines of that name and every command that finds one by name would refuse: end that machine with mvm --backend ovh destroy dev.',
+          'OVHcloud already lists mvm-dev as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev would leave two machines of that name, and exec, push, pull, shell and a clone\'s source would refuse that name until one of them is gone: end that machine with mvm --backend ovh destroy dev.',
         );
         // One read of the listing and the clock read every request makes, and no
         // request at all that could make a machine.

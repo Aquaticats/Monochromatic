@@ -1346,7 +1346,7 @@ ls ~/.local/share/mvm/vms/fm-s1/shared
 mvm --backend ovh destroy fm-s1
 ```
 
-`mvm destroy [--by id|name] <name>` is the command that ends one name's remains,
+`mvm destroy [--by id|name] <word>` is the command that ends one name's remains,
 on the backend whose machine it was:
 
 - On `libvirt` a name libvirt no longer defines still has its folder removed,

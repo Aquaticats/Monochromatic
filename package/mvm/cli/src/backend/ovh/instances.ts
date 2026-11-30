@@ -378,7 +378,7 @@ export function nameHeldMessage({
   if (first.status === INSTANCE_DELETING_STATUS) {
     return `OVHcloud is still deleting ${fullName}: the project lists it as ${first.status}, and OVHcloud bills an instance until it is deleted, so wait for it to leave the listing (mvm --backend ovh list) or delete it again with mvm --backend ovh destroy ${name} before creating another machine with that name.`;
   }
-  return `OVHcloud already lists ${fullName} as ${first.status}, and OVHcloud bills an instance until it is deleted, so a second machine called ${name} would leave two machines of that name and every command that finds one by name would refuse: end that machine with mvm --backend ovh destroy ${name}.`;
+  return `OVHcloud already lists ${fullName} as ${first.status}, and OVHcloud bills an instance until it is deleted, so a second machine called ${name} would leave two machines of that name, and exec, push, pull, shell and a clone's source would refuse that name until one of them is gone: end that machine with mvm --backend ovh destroy ${name}.`;
 }
 
 //endregion Ownership
