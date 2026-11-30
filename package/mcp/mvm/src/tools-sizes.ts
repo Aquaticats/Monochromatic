@@ -95,7 +95,12 @@ export const sizesTool: ToolEntry = defineTool({
           ...((vcpus === undefined) ? {} : { vcpus, }),
           overrideFlag: '`server_type`',
         },);
-        return textResponse(answer.lines.join('\n',),);
+        /**
+         The listing as one text answer, one row per line.
+         */
+        const listing = answer.lines
+          .join('\n',);
+        return textResponse(listing,);
       }
       catch (err: unknown) {
         return errorResponse({

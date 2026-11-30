@@ -12,7 +12,13 @@
 //! by an LFS server error or by a reference lock passes by itself,
 //! so the service tries again on its own,
 //!  with pauses that grow,
-//! until the push lands or a conflict needs the person.
+//! until the push lands or something needs the person:
+//! a conflict,
+//! a login the service does not have,
+//! a server hook's decline,
+//! or an address that holds no repository at all,
+//! which ends its plan on the first refusal
+//!  (`push_address_that_cannot_be_a_remote.rs`).
 //! Nothing waits for the next commit:
 //! the work
 //!  loop is woken when the pause is over.

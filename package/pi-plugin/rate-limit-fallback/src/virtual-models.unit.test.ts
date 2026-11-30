@@ -12,6 +12,8 @@ import {
 import type { ExtensionVirtualModel, } from '@earendil-works/pi-coding-agent';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  PI_FALLBACK_CONTEXT_WINDOW,
+  PI_FALLBACK_MAX_TOKENS,
   PoolCatalogError,
   registerVirtualModels,
   virtualModelDefinitions,
@@ -49,17 +51,6 @@ const MEMBER_WINDOW = 40_000;
  Output limit a stand-in member reports for the limit cases.
  */
 const MEMBER_OUTPUT = 8_000;
-
-/**
- Window Pi itself falls back to for a model that declares none
- (`@earendil-works/pi-coding-agent` dist/core/provider-composer.js, `modelFromJson`).
- */
-const PROVISIONAL_WINDOW = 128_000;
-
-/**
- Output limit Pi falls back to beside that window.
- */
-const PROVISIONAL_OUTPUT = 16_384;
 
 /**
  First stand-in catalog record, which the capability cases mirror.
@@ -234,11 +225,16 @@ await describe({
       },
     },),
     it({
-      name: 'declares Pi’s own fallback limits before any member is registered',
+      name: 'declares the pair the build read from Pi before any member is registered',
       fn: async function provisionalLimits() {
+        // The expected pair is the module the build step wrote from the installed Pi
+        // (`src/generate-pi-fallback-limits.ts`), so this case fails when the bundle is older than
+        // that answer instead of comparing Pi's number with a copy typed into this suite.
+        expect(PI_FALLBACK_CONTEXT_WINDOW,).toBeGreaterThan(0,);
+        expect(PI_FALLBACK_MAX_TOKENS,).toBeGreaterThan(0,);
         const writer = definitions().get(WRITER_VIRTUAL_ID,);
-        expect(writer?.contextWindow,).toBe(PROVISIONAL_WINDOW,);
-        expect(writer?.maxTokens,).toBe(PROVISIONAL_OUTPUT,);
+        expect(writer?.contextWindow,).toBe(PI_FALLBACK_CONTEXT_WINDOW,);
+        expect(writer?.maxTokens,).toBe(PI_FALLBACK_MAX_TOKENS,);
       },
     },),
   ],

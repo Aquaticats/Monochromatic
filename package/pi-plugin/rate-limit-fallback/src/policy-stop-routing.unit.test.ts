@@ -40,6 +40,14 @@ const [WRITER_HEAD,] = WRITER_TARGETS;
 const RETRY_AFTER_SECONDS = 60;
 
 /**
+ Retry policy that leaves the pool no wait to take.
+
+ That member's window is then left to the pool's own failure instead of being waited out, which is what
+ this suite's cases read: they are about which refusal ends a request, not about how long it holds.
+ */
+const NO_WAIT_SETTINGS = { retry: { maxAgentDelayMs: 0, }, } as const;
+
+/**
  Advisories that carry OpenAI's own policy-stop opening, which is what may move a request on.
 
  The first is the recorded text the fixture documents. The other two are variants of that capture,
@@ -357,6 +365,7 @@ await describe({
         const { provider, calls, options, } = await fixture({
           extension,
           models: [QWEN,],
+          settings: NO_WAIT_SETTINGS,
           play({ model, options: member, }) {
             return rateLimited({
               model,

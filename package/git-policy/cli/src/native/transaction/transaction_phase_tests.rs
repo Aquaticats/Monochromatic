@@ -25,6 +25,7 @@ fn phases_are_named_in_transaction_order() {
             "merge-clear-file",
             "merge-cleared",
             "merge-applied",
+            "push-record-written",
             "merge-carry-index",
             "merge-carry-file",
             "merge-carried-back",

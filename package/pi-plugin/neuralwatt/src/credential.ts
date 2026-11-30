@@ -524,10 +524,15 @@ export function createNeuralWattApiKeyAuth({
         l,
       },);
       /**
-       Environment value under the credential name, through pi's own env seam.
+       Environment value under the credential name: pi's own env seam first,
+       then this process's environment, which is the last home of the accepted
+       chain. Pi hands a native provider's auth object a `ctx.env` that answers
+       only what it resolved itself, so without the second read a key exported
+       into pi's process never reaches the chain.
        */
-      const environmentKey = await input.ctx
-        .env(NEURALWATT_API_KEY_ENV,);
+      const environmentKey = ((await input.ctx
+        .env(NEURALWATT_API_KEY_ENV,))
+        ?? environment[NEURALWATT_API_KEY_ENV]);
       /**
        pi credential key, narrowed before the sources object is built so no
        optional slot receives an explicit undefined.

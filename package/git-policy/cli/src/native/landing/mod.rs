@@ -500,6 +500,10 @@
 //!   maintenance) left for a resident consumer:
 //!   its fields,
 //!   its one JSON line and the reader of that line.
+//! - `push_record_waiting_for_its_programs.rs`:
+//!   the field a push record of a moved branch carries while the programs its push must run with are still on their way,
+//!   the rule that keeps a round from claiming such a record before they arrive,
+//!   and the sentence a command says about one.
 //! - `the_record_of_an_owed_index_update.rs`:
 //!   the index update one landed batch still owes:
 //!   its shape,
@@ -823,6 +827,11 @@ pub mod maintenance_run;
 /// its fields,
 /// its one JSON line and the reader of that line.
 pub mod work_item_record;
+
+/// The field a push record of a moved branch carries while the programs its push must run with are still on their way,
+/// the rule that keeps a round from claiming such a record before they arrive,
+/// and the sentence a command says about one.
+pub mod push_record_waiting_for_its_programs;
 
 /// The steps that take one pending record out of the queue,
 /// and the stamp that keeps a claim's lease readable.

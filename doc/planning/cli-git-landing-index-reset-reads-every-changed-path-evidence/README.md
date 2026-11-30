@@ -1,9 +1,11 @@
 # Readings behind the page on a landing's index reset
 
 The numbers in `doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md` come from these files.
-Each was written on 2026-11-30 by the run of branch
+The first files were written on 2026-11-30 by the run of branch
 `docs/git-policy-cli-the-landings-cost-is-measured-beside-native-git-its-cause-found-and-the-pages-questions-rebuilt-on-it`,
-on one host under other sessions' work throughout.
+and the rest later that day by the run of branch
+`docs/git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit`,
+each on one host under other sessions' work throughout.
 Every absolute path below the home folder is written as `~`,
 so no account name is kept here.
 
@@ -58,11 +60,39 @@ and so is every file here.
   and kept so a reader can repeat it.
   It starts the commit service itself for a repository of its own,
   which is how the package's binary tests and `native:perf` start one.
+- `second-gate-read-of-2026-11-30-a-second-pass-read.md`:
+  the second pass read of the page,
+  written by Claude Sonnet as a second pass and not as a review by another vendor,
+  answering the page it read.
+  Its words are unchanged apart from the line breaks the repository's linter applied,
+  which a whitespace-normalised comparison shows.
+  It was searched for this host's name,
+  an address and an account name and holds none.
+- `measured-2026-11-30-status-probe.out`:
+  the round of 2026-11-30 that counted what a plain `git status` reads after a wrapped commit,
+  seven shapes in one pass each,
+  with each shape's four arms (the landing's recorded entries and the same entries zeroed,
+  each at the index's own time and at a time put past them),
+  then the timing summary and the landing's own figures.
+  Its first lines say which shape is which.
+- `measured-2026-11-30-fix-rewrites-a-file-under-the-proof.json`:
+  one 8 KiB file without a final newline,
+  one wrapped `git commit -a`,
+  the service under `strace`:
+  the sizes before and after the commit,
+  the fixer's own summary,
+  the landed entry's zero stat data,
+  and the lines of the trace that show the service reading 8,192 bytes.
+  It is the diagnosis behind [issue 6788](https://github.com/Aquaticats/Monochromatic/issues/6788).
+- `measured-2026-11-30-gitlink-probe.txt`:
+  a gitlink written with `git update-index --cacheinfo`,
+  and what the `git add --all` after it does to it.
 - `measured-2026-11-30-command-lines.txt`:
-  the exact commands,
+  the exact commands of both rounds,
   their exit statuses,
   the load average read beside them,
-  and the two places this run departed from the shapes the page describes.
+  the rounds of the second measurement that were cut and why,
+  and the two places the first run departed from the shapes the page describes.
 
 ## What the fixtures were
 
@@ -71,6 +101,18 @@ and so is every file here.
   `many/f0.txt` of 34,603,008 bytes,
   and `many/f1.txt` to `many/f4096.txt` of about twelve bytes each.
   Each pass rewrote the files it commits and committed them.
+- The shapes the second round added,
+  for the proof's byte bound and for the smallest case of it:
+  4,096 files of 8 KiB (`cap`,
+  which is exactly `CONTENT_LIMIT`),
+  8,192 of 8 KiB (`past`),
+  2,048 of 8 KiB (`half`) and one of 8 KiB (`one`),
+  every file ending in a newline.
+  The newline is not cosmetic:
+  the first fixtures of these shapes ended in `x`,
+  the wrapper's fixer added a final newline to each file during the commit,
+  and the landing then recorded no stat data for any of them,
+  which is issue 6788 and not a property of the bound.
 - The record's shape:
   a repository whose base commit holds `a.txt`,
   `b.txt` and `c.txt`,

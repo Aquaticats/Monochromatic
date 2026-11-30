@@ -28,6 +28,9 @@ import {
   type DriverOptions,
   type EndReason,
   endReasonOfRun,
+  firstPromptOfARun,
+  KEPT_FOLDER_NAME,
+  scratchFolderLineOf,
   type PiRecord,
   type RecordOfPiRun,
   startRecordOfPiRun,
@@ -283,6 +286,8 @@ const REFUSAL: CommandAnswer = {
 
  @param millisecondsOfRun - how long the run may last
 
+ @param scratchFolder - the folder the run's launcher made, when a launcher named one
+
  @returns why the run ended, what Pi was asked, and the feed the run wrote
 
  @example
@@ -298,6 +303,7 @@ async function firstPromptOf({
   exit,
   startUpAnswerMilliseconds,
   handedOver,
+  scratchFolder,
 }: {
   readonly promptAnswer: CommandAnswer;
   readonly millisecondsOfRun: number;
@@ -306,6 +312,7 @@ async function firstPromptOf({
   readonly exit?: { readonly code?: number; readonly signal?: string };
   readonly startUpAnswerMilliseconds?: number;
   readonly handedOver?: number;
+  readonly scratchFolder?: string;
 }): Promise<{
   readonly endReason: EndReason;
   readonly standIn: StandInPi;
@@ -339,6 +346,7 @@ async function firstPromptOf({
     runFolder,
     workingFolder: folder.path,
     promptFile,
+    ...(scratchFolder === undefined ? {} : { scratchFolder }),
     provider: 'stand-in',
     model: 'stand-in-model',
     piArguments: [],
@@ -455,6 +463,64 @@ await describe({
         expect(noted?.success,).toBe(false,);
         expect(noted?.error,).toBe('no key for the provider',);
         expect(noted?.chars,).toBe('do the work'.length,);
+      },
+    },),
+    it({
+      name: 'puts one line naming the folder its launcher made above the brief, and sends every word of the brief after it',
+      fn: async () => {
+        /**
+         The folder the run's launcher made, named the way the launcher names it.
+         */
+        const scratchFolder = '/home/a/temp/agent/copy-route-scratch';
+        /**
+         What a run handed that folder did.
+         */
+        const { standIn, } = await firstPromptOf({
+          promptAnswer: REFUSAL,
+          millisecondsOfRun: 1_000,
+          scratchFolder,
+        },);
+        /**
+         The prompt Pi was sent.
+         */
+        const prompt = standIn.requests.find(function isPrompt(request,) {
+          return request.command.type === 'prompt';
+        },);
+        /**
+         The text sent, which is the brief with the line above it.
+         */
+        const sent = prompt?.command.message;
+        expect(sent,).toBe(firstPromptOfARun({
+          brief: 'do the work',
+          scratchFolder,
+        },),);
+        expect(sent,).toBe(`${scratchFolderLineOf({ folder: scratchFolder },)}\n\ndo the work`,);
+        // The line says what the folder is for, so a run reads where its work outside the worktree goes rather than only a path.
+        expect(scratchFolderLineOf({ folder: scratchFolder },),).toContain(scratchFolder,);
+        expect(scratchFolderLineOf({ folder: scratchFolder },),).toContain('report');
+        expect(scratchFolderLineOf({ folder: scratchFolder },),).toContain(`${KEPT_FOLDER_NAME}/`);
+        // Every word of the brief reaches the run, whole, and nothing of it is rewritten on the way.
+        expect(String(sent,),).toContain('do the work',);
+      },
+    },),
+    it({
+      name: 'sends the brief whole and nothing above it when no launcher named a scratch folder, which is a driver started by hand',
+      fn: async () => {
+        /**
+         What a run no launcher named a folder for did.
+         */
+        const { standIn, } = await firstPromptOf({
+          promptAnswer: REFUSAL,
+          millisecondsOfRun: 1_000,
+        },);
+        /**
+         The prompt Pi was sent.
+         */
+        const prompt = standIn.requests.find(function isPrompt(request,) {
+          return request.command.type === 'prompt';
+        },);
+        expect(prompt?.command.message,).toBe('do the work',);
+        expect(firstPromptOfARun({ brief: 'do the work', },),).toBe('do the work',);
       },
     },),
     it({

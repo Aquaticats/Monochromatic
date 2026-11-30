@@ -43,16 +43,21 @@ const l = tagged({ tag: 'mvm', },);
 //region Output capture
 
 /**
+ Everything one command had written when its capture was read.
+ */
+type CapturedOutput = {
+  readonly stderr: string;
+  readonly stdout: string;
+};
+
+/**
  Private files receiving one command's output, removed when the scope ends.
  */
 type Capture = AsyncDisposable & {
   /**
    Reads everything the command wrote so far.
    */
-  readonly read: () => Promise<{
-    readonly stderr: string;
-    readonly stdout: string;
-  }>;
+  readonly read: () => Promise<CapturedOutput>;
   /**
    Descriptor the command's standard error is connected to.
    */
@@ -109,7 +114,7 @@ async function openCapture(): Promise<Capture> {
     ),
   ],);
   return {
-    async read() {
+    async read(): Promise<CapturedOutput> {
       /**
        Both streams, read by path so the read starts at the beginning of each file.
        */
@@ -130,7 +135,7 @@ async function openCapture(): Promise<Capture> {
     },
     stderrFd: stderrFile.fd,
     stdoutFd: stdoutFile.fd,
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       // A process that inherited the files may keep them open after they are removed; emptying them frees their space now.
       await Promise.all([
         stdoutFile.truncate(0,),
