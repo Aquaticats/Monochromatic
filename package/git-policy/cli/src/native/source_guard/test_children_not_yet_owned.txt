@@ -94,52 +94,7 @@ binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and
 binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 binary/binary_zfs_sweep_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 binary/binary_zfs_unmount_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
-landing/service_index_claim_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_index_lock_by_creation_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_index_lock_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_index_lock_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_index_lock_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_index_lock_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_index_reclaim_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_index_unheld_removal_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_index_unheld_removal_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_index_unheld_removal_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_land_owed_index_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_land_owed_index_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_land_owed_index_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_land_reference_lock_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_land_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_land_witness_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-landing/service_land_witness_tests.rs | the landing folder is not moved yet; a later round takes it folder by folder
-push/auto_push_reconcile_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/bounded_push_awaiting_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/bounded_push_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/bounded_push_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/bounded_push_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/bounded_query_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/bounded_query_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/child_watch_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/child_watch_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/push_progress_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/stop_of_a_push_and_sweep_of_its_locks_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-push/stop_of_a_push_and_sweep_of_its_locks_tests.rs | the push folder is not moved yet; a later round takes it folder by folder
-repair/package_repair_command_tests.rs | the repair folder is not moved yet; a later round takes it folder by folder
-repair/package_repair_command_tests.rs | the repair folder is not moved yet; a later round takes it folder by folder
-repair/package_repair_command_tests.rs | the repair folder is not moved yet; a later round takes it folder by folder
-repair/package_repair_command_tests.rs | the repair folder is not moved yet; a later round takes it folder by folder
-repair/package_repair_toolchain_tests.rs | the repair folder is not moved yet; a later round takes it folder by folder
-testing/fixture_executable.rs | the testing folder is not moved yet; a later round takes it folder by folder
-testing/fixture_git_bounded_query.rs | the testing folder is not moved yet; a later round takes it folder by folder
-testing/smart_http_support.rs | the testing folder is not moved yet; a later round takes it folder by folder
 transaction/transaction_git_tests.rs | the control proves the fixture ends the fake Git a failed test left, so its child must outlive the test thread
-worktree/worktree_clone_conversion_size_read_tests.rs | the worktree folder is not moved yet; a later round takes it folder by folder
-worktree/worktree_convert_tests.rs | the worktree folder is not moved yet; a later round takes it folder by folder
-worktree_clone_mount_handler/per_slot_root_claim_tests.rs | the worktree_clone_mount_handler folder is not moved yet; a later round takes it folder by folder
-worktree_clone_unmount/reattach_tests.rs | the worktree_clone_unmount folder is not moved yet; a later round takes it folder by folder
-worktree_clone_unmount/staged_unmount_tests.rs | the worktree_clone_unmount folder is not moved yet; a later round takes it folder by folder
-worktree_copying/worktree_copy_interrupted_checkout_tests.rs | the worktree_copying folder is not moved yet; a later round takes it folder by folder
-worktree_copying/worktree_copy_stage_claim_tests.rs | the worktree_copying folder is not moved yet; a later round takes it folder by folder
-worktree_copying/worktree_copy_unreadable_records_tests.rs | the worktree_copying folder is not moved yet; a later round takes it folder by folder
 binary/binary_zfs_step_22_measurement_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 binary/binary_zfs_step_22_measurement_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 binary/binary_zfs_step_22_measurement_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
@@ -149,3 +104,8 @@ binary/binary_zfs_grammar_commands_guest_tests.rs | the binary folder is not mov
 binary/binary_zfs_removal_refusal_guest_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. The arm talks to this child: it runs the handler's sweep in a loop while the wrapper's removal waits for its receipt; the arm kills and reaps it as soon as the wrapper returns
 binary/binary_zfs_slot_state_guest_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. The arm talks to this child: it runs the handler's sweep in a loop while the wrapper's removal waits for its receipt; the arm kills and reaps it as soon as the wrapper returns
 binary/binary_zfs_removal_force_guest_pool.rs | the binary folder is not moved yet; a later round takes it folder by folder. The arm talks to this child: it runs the handler's sweep in a loop while the wrapper's removal waits for its receipt; the arm kills and reaps it as soon as the wrapper returns
+push/push_progress_tests.rs | the control proves the fixture's own sweep ends a process that worked in it, and the sweep runs after the guard that ends every group this thread owns, so this sleeper must stay outside every owned group
+binary/binary_zfs_removal_force_guest_holders_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. This child is the holder itself: it is a `sleep` whose working directory is the clone, its number and command word are the arm's evidence of what two forces spared, and the arm ends and reaps it on every path
+binary/binary_zfs_removal_force_guest_holders_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. This child is the holder itself: it is a shell that opens a file of the clone on a descriptor and then becomes a `sleep`, and the arm ends and reaps it on every path
+binary/binary_zfs_removal_force_guest_holders_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. This child is the holder itself: it is `unshare` making a mount namespace of its own and then becoming a `sleep`, and the arm ends and reaps it on every path
+binary/binary_zfs_removal_force_guest_holders_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder. This child is the bystander: it holds nothing, so the arm can say what two forces spared, and the arm ends and reaps it on every path

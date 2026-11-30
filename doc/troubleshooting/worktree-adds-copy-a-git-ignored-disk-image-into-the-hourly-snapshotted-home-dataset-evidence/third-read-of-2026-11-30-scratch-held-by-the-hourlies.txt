@@ -1,0 +1,74 @@
+# What the round scratch place held inside home's hourly snapshots, as the third read of the
+# page measured it on 2026-11-30, and the counters this revision read beside it.
+# A second pass by a reader of the same vendor, not an independent review; it lies in scratch
+# that expires a day after its last change, and these figures are copied here so they outlive it.
+# No folder name of the scratch place stands in this file: several carry a service or a rented
+# machine's name, and this folder is public. Sizes are given by count and total only.
+# The read-only verbs this folder's other readings name are the ones used here: zfs list, zfs get,
+# zpool get. Nothing changed a dataset, a snapshot or a mount, and no `.zfs/snapshot` folder was
+# walked by the revision that wrote this file.
+
+## the third read's measurement, 14:37 to 14:44 on 2026-11-30
+
+# du --block-size=1 --max-depth=1 over the scratch place, inside three of the 25 hourly snapshots
+# of zpcachyos/ROOT/cos/home and over the live folder, run in one systemd-run --user --scope with
+# CPUQuota=100%, MemoryMax=1G, TasksMax=32 and IOWeight=1. No snapshot, mount or file was changed.
+
+scratch total, oldest sampled snapshot, 2026-11-29 14:00: 25.28 GiB
+scratch total, 2026-11-30 02:00 snapshot:                45.96 GiB
+scratch total, 2026-11-30 14:00 snapshot:                32.11 GiB
+scratch total, live folder:                              29.95 GiB
+
+# the larger of the three snapshot sizes less the live size, summed over the top-level folders
+# where the difference is positive
+held bytes: 22.51 GiB over 27 folders
+
+# the denominator the read used, its own zfs get
+2026-11-30T14:44:52-05:00
+zfs get -Hp -o value usedbysnapshots zpcachyos/ROOT/cos/home
+1131925692416 = 1054.2 GiB
+
+# the pool at the read's last minute
+2026-11-30T14:44:52-05:00
+free 1238809620480 bytes, capacity 67 percent, the guard's limit 85 percent
+(/usr/local/sbin/zfs-space-guard: LIMIT=${LIMIT:-85})
+
+## the limits of that figure, in each direction
+
+- low: three of the 25 snapshots were sampled, so an unsampled hour may hold more;
+- low: the count is per top-level folder, so churn inside a folder that ends the sample the same
+  size is invisible to a per-folder du;
+- high as a figure of pool bytes: du counts a block shared with a clone at full size in each place
+  that holds it;
+- and it is a du of one place against a counter of the dataset, not two readings of one instrument.
+
+## the counters this revision read, read-only, at 2026-11-30T15:37:53-05:00
+
+zfs get -Hp -o name,property,value used,usedbysnapshots,available zpcachyos/ROOT/cos/home
+  used             1701664698368 = 1584.8 GiB
+  usedbysnapshots  1175451979776 = 1094.7 GiB
+  available        1093350404096 = 1018.3 GiB
+
+zpool get -Hp -o value allocated,free,bclonesaved,bcloneratio,capacity zpcachyos
+  2608171859968 = 2429.0 GiB allocated
+  1222938968064 = 1138.9 GiB free
+  4279171362816 = 3985.3 GiB bclonesaved
+  189.42 bcloneratio
+  68 percent capacity
+
+zfs list -t snapshot -Hp -o name,used -s creation zpcachyos/ROOT/cos/home | head -13
+  the oldest 13 of the 25 hourlies: used 347333951488 = 323.48 GiB together
+
+zfs list -r -Hp -o name,used zpcachyos
+  zpcachyos/nosnap/cargo-build  5076071317504 = 4727.3 GiB
+  (the pool's whole allocation above is 2608171859968 = 2429.0 GiB, so most of bclonesaved sits
+  in that one dataset; the cargo-build figure is larger than the pool's allocation because a
+  clone-shared block counts at full size in each dataset that holds it)
+
+zfs get -Hp -o name,property,value,source overlay zpcachyos/ROOT/cos/home zpcachyos/nosnap/user-cache zpcachyos/nosnap/npm
+  all three: overlay on, source default
+
+## the pool's own accounting of the four evening snapshots
+
+2026-11-30T06:47:11-05:00, from zfs-readings-of-2026-11-30.txt beside this file
+  four hourly snapshots of 2026-11-29: written 693738405888 = 646.09 GiB, used 261705695232 = 243.73 GiB

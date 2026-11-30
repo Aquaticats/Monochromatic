@@ -1295,6 +1295,12 @@ Read-only commands,
    command:
      only the cheap checks (no followed links,
      identities compared on opening) guard against it.
+     The installation proves the directory it fills is still the worktree the copy was made for before every batch of
+   entries it writes,
+     so a removal of that worktree that lands between two of them stops the copy there instead of writing entries into
+     a directory that stands at the path afterwards;
+     a copy that stops this way rolls nothing back,
+     because the names it would remove were made in the directory that is gone.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
@@ -1372,6 +1378,17 @@ Read-only commands,
      Without such a record the report says what the command itself did,
      names `--force`,
      and says that moving a volume out cannot finish a tree whose tracked entries are gone.
+     A removal reports success only for a folder that is gone.
+     A program of this wrapper writes into a new worktree after its add returned,
+     and a write whose own directories are made again puts the folder back at the name a destroy or Git's own walk
+     freed,
+     so the removal looks at that name once more through the descriptor of the directory that holds it,
+     takes what stands there with the same walk the trash uses,
+     and a folder that stays makes the command answer with one line instead of success:
+     the line names the folder,
+     what it holds,
+     the record of the writer when the wrapper keeps one,
+     and the command that takes it once nothing writes there.
      A worktree whose stat fields prove nothing yet,
      because its files and its index were written in the same whole second just after the add,
      is proven by its files instead:
@@ -3952,7 +3969,8 @@ for as long as the service has not run the record,
 The record is kept in the repository's work directory,
  so a service that was not running when you added the worktree relinks it the next time it runs for that repository.
 When no service can be reached at all (a session with no user service manager,
- such as a container),
+ such as a container,
+ or a service program that cannot load under the limit on open files it is given),
  the add relinks the worktree itself,
  which is what every release before this one did.
 
@@ -4399,10 +4417,6 @@ noglob and literal forms)
  so `git restore --source -W --staged -- f` (a tag can be named `-W`) is an index-only restore and is refused
  as that form,
  not as a restore of file content.
- A symbolic link or a file where a directory in front of the name should be (`dir` for `dir/file`) is never
- replaced unsaved:
- Git would replace it with a real directory,
- so the refusal names `dir/file` and what stands at `dir` stays as you left it.
  A `GIT_` variable the in-process reader does not tolerate (such as `GIT_CONFIG_GLOBAL`) keeps the refusal
  and names no file,
  because which file the line would replace cannot then be read.
@@ -4506,8 +4520,8 @@ because nothing is copied.
 
 The folder is bounded,
 because it would otherwise grow for as long as the repository lives,
- and the copies are the only remaining content of replaced files.
- When a new copy has been written and synced,
+ and a saved copy is the only remaining content of what the command that saved it deleted.
+ When a new copy has been made and synced,
 the wrapper removes the saves older than 30 days,
  then,
 while the folder is over 1 GiB,
@@ -5949,6 +5963,15 @@ none is waited out or retried on the moved head yet:
   "Where the service listens").
   An account without user services is still told `loginctl enable-linger`,
   which is also what a session bus with no user manager behind it says.
+  A session that names a runtime directory and a program,
+  where nothing listened and no manager answered,
+  is not told that:
+  the program a service manager would start can be one that cannot load under the limit on open files it is given,
+  and that refusal leaves an address nothing listens at and no answer about any unit.
+  That message names the program,
+  says that a program which cannot open the files it needs to load never starts,
+  names `ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service,
+  and keeps `loginctl enable-linger` among the ways forward.
   The commit service remains the only writer of a commit,
   so a command that cannot reach it changes nothing and stops.
 - The service does not answer within `ANSWER_CEILING` (20 minutes,
@@ -6450,7 +6473,7 @@ A policy whose protection `warn` would remove produces a configuration warning e
 - `discardedCopies.maxAgeDays`:
    positive integer,
    default `30`.
-  Saves older than this many days are removed when a new save is written.
+  Saves older than this many days are removed when a new save is made.
 - `discardedCopies.maxSize`:
    a number of bytes above zero or a string such as `"256m"`
    (`k`,
@@ -6678,7 +6701,8 @@ fractional or non-numeric value is ignored.
   4 minutes for the Markdown check of one file (`LINT_CEILING`,
   abandoned as a quiet one
    is),
-  1 minute for the standards-review call (`REVIEW_CALL_CEILING`) and 2 minutes for the whole review of a commit
+  1 minute for the standards-review call (`REVIEW_CALL_CEILING`) and 2 minutes for the service's wait for the
+   whole review of a commit
    (`REVIEW_CEILING`,
   with the command `SHADOW_REVIEW_SHA=<commit> mise run shadow-review` that reviews it again).
   Each ceiling is the smallest whole number of minutes that is at least five times the longest run measured on this host
@@ -10464,7 +10488,8 @@ and a commit that ends there names the journal command.
   so a service that is running and has stopped inside itself reads as one that took the connection and said nothing,
   and not as one that answers.
 - When the service cannot be set up (no session bus,
-  no user service manager),
+  no user service manager,
+  or a program the manager starts that cannot load under the limit on open files it is given),
   the commit stops with a plain message that
   says what to do,
   and changes nothing:

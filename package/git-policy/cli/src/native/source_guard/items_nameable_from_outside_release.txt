@@ -1994,22 +1994,16 @@ conflict::conflict_side_modes const MODE_VARIABLES
 conflict::conflict_side_modes fn a_mode_reaches_the_start
 conflict::conflict_side_modes fn glob_characters_are_literal
 conflict::conflict_side_modes fn modes_in_effect
-conflict::conflict_side_source fn copy_located
-conflict::conflict_side_source_finding_the_file enum FailureKind
-conflict::conflict_side_source_finding_the_file field SaveFailure::kind
-conflict::conflict_side_source_finding_the_file field SaveFailure::reason
-conflict::conflict_side_source_finding_the_file field SaveFailure::subject
-conflict::conflict_side_source_finding_the_file fn SaveFailure::io
-conflict::conflict_side_source_finding_the_file fn locate
-conflict::conflict_side_source_finding_the_file struct Located
-conflict::conflict_side_source_finding_the_file struct SaveFailure
 conflict::conflict_side_state enum Operation
 conflict::conflict_side_state fn conflicted_paths
 conflict::conflict_side_state fn operation_in_progress
+conflict::conflict_sides field SaveFailure::reason
+conflict::conflict_sides field SaveFailure::subject
 conflict::conflict_sides field SavedCopy::path
 conflict::conflict_sides field SavedCopy::saved_to
+conflict::conflict_sides fn SaveFailure::io
 conflict::conflict_sides fn prune_after_save
-conflict::conflict_sides fn save_copies
+conflict::conflict_sides struct SaveFailure
 conflict::conflict_sides struct SavedCopy
 conflict::discard_audit const AUDIT_FILE
 conflict::discard_audit const AUDIT_RETENTION
@@ -13494,6 +13488,12 @@ worktree_clone_forced_removal::the_never_end_set enum SparedBy
 #   sentences about a holder take
 worktree_clone_forced_removal::the_refusal_sentences fn why_no_count_ends_it
 
+# New code of the round that stopped calling an account without user services where a program could not load, published
+# because the round's own code is, one reason for the name:
+#   fdecbd65e3 fix(git-policy-cli): a session that names a place and a program is not told its account has no user service manager
+#   publishes the command that reads the number of open files the user's service manager gives a program it starts,
+#       which the binary control of that sentence reads beside `LINGER_COMMAND` and the words the sentence itself writes
+landing::service_messages_what_a_failure_gives_a_person const DEFAULT_OPEN_FILES_COMMAND
 # New code of the stop-that-meets-its-bound round, published because the round's own code is, one reason per name:
 #   the round that makes a stopped service end by its own signal, whatever the step after its line does
 #   publishes the variable a control arms to hold a making inside the step the service's last sweep takes, so a

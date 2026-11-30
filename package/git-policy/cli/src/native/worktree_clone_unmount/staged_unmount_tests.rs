@@ -232,12 +232,11 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
     drop(bind);
     // `folder` was opened before the bind and is therefore on the cache mount, which is the held descriptor the design
     // gives the unmount; a fresh open of the path would land on the moved mount and pin it.
-    let mut holder: std::process::Child = std::process::Command::new("sh")
-        .args([
+    let mut holder: std::process::Child =
+        crate::test_support::spawn_owned(std::process::Command::new("sh").args([
             "-c",
             format!("cd {} && exec sleep 60", staging.display()).as_str(),
-        ])
-        .spawn()
+        ]))
         .expect("the holder starts");
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while std::time::Instant::now() < deadline {

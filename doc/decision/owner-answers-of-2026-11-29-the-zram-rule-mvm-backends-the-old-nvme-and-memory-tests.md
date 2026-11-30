@@ -2314,9 +2314,23 @@ and the copy counted it as ignored state.
   its figures as it reported them)
   read the worktrees folder inside home's hourly snapshots:
   90.36 GiB at 19:00 and 429.08 GiB at 23:00 on 2026-11-29.
-  It counts 48 copies of the image in that window,
+  It caught 101 distinct image files in that window,
+  95 of them at full size,
+  and no share of the 287.23 GiB the pool lost is computable from those counts.
+  Note added 2026-11-30 by the round `planning-the-free-space-page-is-corrected-against-its-third-gate-read-and-its-question-is-withdrawn`,
+  from the third gate read of the page that cites this section:
+  this sentence read "It counts 48 copies of the image in that window,
   177.3 GiB,
-  and puts that at 61.7 percent of the 287.23 GiB the pool lost.
+  and puts that at 61.7 percent of the 287.23 GiB the pool lost."
+  48 is the difference of two directory counts and not a count of copies,
+  177.3 GiB is that count times the image's apparent size,
+  and the pool's net fall holds five prunings of unrecorded size,
+  so the ratio divided two unlike quantities.
+  The round's record carries it,
+  in the section "The second gate read of 2026-11-30,
+  finding by finding",
+  at finding 4,
+  and the counts above are its section "Each worktree carried a copy of a git-ignored disk image".
   It reports a `git worktree add` at about 6.1 GiB,
   of which the image is 3.69 GiB.
   The measurement behind calling those copies real space and not shared blocks is to be checked when the round is merged.
@@ -3666,3 +3680,386 @@ The owner chose:
 whose text read:
 "nothing is built.
 A folder a killed launcher left goes when the 24-hour rule reaches its files."
+
+## Machines that share a name, a rule on picks against a recommendation, Pi's refresh without a wait, and the network switch: answers from 2026-11-30T14:51:05-05:00 to 2026-11-30T15:16:18-05:00
+
+Unapproved and non-final.
+Written by the coordinating session at 2026-11-30T15:25-05:00 from the owner's answers in the question tool and one typed message.
+Nothing of it is built yet;
+what was checked is said beside each item,
+and each item ends with what is open.
+The times are the session log's own times for each answer.
+
+Seven design pages were read by a second reader before any question went out
+(each a second pass by a reader of the same vendor,
+never an independent review).
+Their reviews stand in scratch that expires,
+so what was taken from them is in this section.
+
+### Rented machines that share a name (`mvm`, OVHcloud)
+
+The page is `doc/planning/mvm-ovh-one-of-two-machines-of-a-name-cannot-be-reached.md`.
+At the asking the project's listing held three machines and no name twice (counted,
+names never printed).
+
+At 2026-11-30T14:51:05-05:00 the owner answered three questions:
+
+- How a person ends exactly one of two machines of one name:
+  "One word,
+  name or identifier".
+  The session had ranked a `destroy --id <identifier>` option first.
+- What `mvm` shows so the two can be told apart (several could be chosen):
+  "The refusal names them (Recommended),
+  list always shows them".
+- Whether `destroy <name>` may end more than one machine:
+  "Yes,
+  always".
+  The session had ranked the refusal first.
+
+At 2026-11-30T15:07:25-05:00,
+asked again under rule `QBP` about the listing,
+the owner chose "Only for a shared name (Recommended)":
+`mvm list` prints the identifier at the end of each row whose name another row also holds,
+and on no other row.
+That replaces "list always shows them".
+
+Asked which rule holds for a word that is both a name and an identifier,
+the owner typed:
+
+> My objection is the misleading proposed syntax.
+> I think it's only natural the command end with the name/id as a dedicated arg,
+> whereas your --id <id> would make it a subarg of the --id arg.
+> I suggest you use [--by id|name] <id>|<name>.
+
+At 2026-11-30T15:11:57-05:00,
+asked what the command does with no `--by` when a word is both,
+the owner chose "Refuse and name --by (Recommended)".
+
+What the answers come to,
+as the build's requirements:
+
+- `mvm destroy [--by id|name] <word>` on OVHcloud,
+  with the name or identifier as the command's last argument.
+- `--by id` ends the one machine with that identifier,
+  and refuses an identifier that is not a machine of the project whose name carries `mvm`'s prefix.
+- `--by name` ends every machine the listing holds under the name.
+- With no `--by`,
+  a word that fits one reading is read that way,
+  and a word that is both is refused with both commands printed.
+- Names stay free:
+  no name shape is refused at create.
+- The `ambiguous` sentence that `exec`,
+  `push`,
+  `pull`,
+  `shell` and a clone's source print gains each machine's identifier and status.
+- The MCP tool `destroy_vm` with a name calls the same destroy (`backend.destroy`,
+  read in `package/mcp/mvm/src/tools-lifecycle-mutate.ts`),
+  so it follows the same rule.
+- This is built for OVHcloud only.
+  Hetzner keeps its refusal,
+  since no Hetzner trial is authorised.
+
+The session's judgement of the two picks made against its ranking,
+recorded because rule `QBP` asks for one:
+
+- "Yes,
+  always" is no longer judged the worse option.
+  The one recorded pair came from a failed read that left a machine billing,
+  and a round's own destroy at its end now removes both.
+- "One word" rested on the syntax,
+  which the owner then said,
+  and `--by` removes the collision the ranking feared.
+
+Open:
+what `--by id` answers on libvirt and Hetzner (a refusal with a reason is the session's pick),
+and four eight-digit prefixes of identifier shape on the page,
+which the build round replaces with a placeholder.
+The answers close the handover's question on deleting one instance by its identifier.
+
+### A standing rule on picks against a recommendation
+
+While those reviews were being read,
+before 2026-11-30T14:59:23-05:00 (the time of the commit that added the rule),
+the owner typed:
+
+> Make this a standing rule in AGENTS.md:
+> If I pick something that's against your recommendations and you think my pick is bad and I don't give a good enough reason to convince you,
+> put me on the spot.
+
+It is rule `QBP` of `AGENTS.md`,
+added in commit `02e01bd76e`.
+Its first use was the listing question of the section "Rented machines that share a name".
+
+### The plugin that refreshes Pi's built plugin files
+
+The page is `doc/planning/a-pi-session-started-by-hand-loads-the-merged-plugins.md`.
+Its reader's verdict was to ask with changes,
+because the page overstated the plugin's reach and understated its cost.
+The figures put to the owner were counted at 2026-11-30T14:59:33-05:00:
+340 moves of `main` in 24 hours,
+153 touching `package/` or a root lock file,
+10 touching a plugin's own folder.
+The account's settings hold no `extensions` key and no entry for the plugin (counted,
+the file was not read).
+
+At 2026-11-30T15:07:25-05:00,
+asked whether `package/pi-plugin/refresh-before-load` goes into the account's Pi settings,
+the owner answered:
+
+> Yes,
+> after two checks,
+> but it doesn't have to delay Pi start.
+> Use hooks.
+
+The two checks are that the plugin refreshes the checkout it lives in
+(as built it refreshes the checkout of the folder Pi starts in,
+against its own comment),
+and that its control is run again with the stand-in plugins under `packages`,
+the shape the account's settings have.
+
+Asked for a background route beside it,
+the owner chose "A unit at each move (Recommended)":
+a `.path` unit that watches `.git/logs/refs/heads/main` in the main checkout
+and starts a one-shot service that runs the rebuild there.
+
+At 2026-11-30T15:11:57-05:00,
+asked which hooks were meant,
+the owner chose "Pi's own events (Recommended)":
+the plugin's start-up function returns at once;
+on Pi's `session_start` event it starts the rebuild in a child process;
+when the rebuild changed a file it says so in the session
+and reloads Pi's extensions through a command of its own that calls `ctx.reload()`,
+sent once the agent is idle.
+That design is read from Pi 1.7.0's document on extensions and was never run.
+
+The order of work:
+the five plugin files written in place are written through a rename first;
+then the plugin's reach,
+its events and its control;
+then the session installs it with the package's own task;
+then the unit.
+A session keeps the older plugin code until the reload,
+which is what the owner's answer accepts.
+
+### The move of the workstation's Wi-Fi to iwd alone
+
+The page is `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md`.
+Its reader found one defect that blocks the design:
+the switch list's own undo runs for a failure at any step
+and disables iwd,
+its waiter and the guard's timer,
+which in a state where iwd carries the machine leaves no daemon and no guard.
+Of the page's thirteen questions the reader found five for the owner,
+six settled by a record or a measurement,
+and three staging picks.
+
+At 2026-11-30T15:11:57-05:00:
+
+- What stands behind `network-online.target`:
+  "A new waiter (Recommended)".
+- Which hardware address the card presents from the second boot on:
+  "Per network (Recommended)".
+
+At 2026-11-30T15:16:18-05:00:
+
+- How many boots the guard watches:
+  "Five boots (Recommended)".
+- Whether a boot with an IPv4 default route and no IPv6 one counts as a failure:
+  "No:
+  IPv4 alone counts (Recommended)".
+- Whether the session may ask the owner to load the simulated-radio module for the first rehearsal.
+  The owner typed:
+
+  > You run it.
+  > sudo is passwordless here.
+
+  So the session runs `modprobe mac80211_hwsim radios=0` and `rmmod mac80211_hwsim` itself.
+- On the session's picks and adoptions the owner typed:
+
+  > Remove libnm too.
+  > If Steam requires it,
+  > too bad;
+  > feel free to break Steam.
+  > No baseline boot on NetworkManager.
+
+What that last answer changes:
+
+- `libnm` and `lib32-libnm` go with NetworkManager.
+  Measured at 2026-11-30T15:16:59-05:00 with `pacman`,
+  removing nothing:
+  `lib32-libnm` is required by `steam` and `proton-cachyos-slr`,
+  and a removal of both libraries with everything that needs them
+  takes those two and `cachyos-gaming-applications` and `cachyos-gaming-meta` beside NetworkManager's own packages.
+  Whether those four go too,
+  or stay with a dependency missing,
+  is the next question to the owner.
+- No baseline boot on NetworkManager comes first:
+  the switch's boot is the machine's next boot.
+  NetworkManager's IPv6 timing with the library fix of 2026-11-29 is then never measured,
+  unless the guard puts NetworkManager back.
+
+The picks the answer does not name stand as the session's,
+veto open:
+the per-network address starts one boot after the first boot on iwd has held,
+and NetworkManager's packages go after the first boot has held and then a week,
+with the owner's word asked again at that moment.
+
+Adopted unasked,
+each settled by a record or a measurement the reader names:
+iwd hands names to systemd's resolver;
+the passphrase stays in NetworkManager's connection file too,
+since the way back has no step that writes one;
+iwd's AppArmor profile stays in complain mode for the switch;
+the owner's connectivity file is left alone;
+and after the guard fires,
+iwd stays off until the owner turns it on.
+
+Open:
+the undo defect,
+the reader's other findings (no run output is kept in the repository,
+a control is claimed and was not run,
+the offline copies are six files and not five,
+the module load adds a device named `hwsim0` to the host),
+and a corrected page.
+
+### Four pages whose questions are not asked
+
+- `doc/planning/cli-git-worktree-place-a-refusal-and-the-setting-it-reads.md`:
+  none of its three questions is asked as written.
+  The page never examined the refusal as a policy,
+  the shape the package ships its optional rules in.
+  A round revises it.
+- The page on holders the scan cannot see:
+  neither question is asked.
+  The scan's budget defect it builds on was mended on `main` on 2026-11-30,
+  and the project's earlier answers decide most of its first question.
+  Its reader also found that the accepted design scans before the first unmount while the build unmounts first;
+  that is checked by a round of its own.
+- The page on the pool's free space:
+  its question is not asked.
+  The owner's recorded answer stands (`~/temp/agent` stays snapshotted).
+  Its reader measured,
+  over three of the 25 hourly snapshots,
+  about 22.5 GiB of scratch that the live folder no longer holds,
+  against 1,054 GiB held by all of home's snapshots:
+  an order of magnitude and not a share.
+  The page holds two false statements a round corrects:
+  that scratch was fifty to eighty times larger at the answer,
+  and that ZFS refuses a mount over a folder that holds files (`overlay` is `on` here).
+- The page on a polkit rule:
+  two of its five questions cannot be asked as written,
+  one is answered in kind by the owner's standing "Always widen apparmor.",
+  and the other two need options that no reader has yet seen.
+  A round revises it.
+
+### A measurement branch carried onto `main` as one commit
+
+A round's evidence branch held,
+in an earlier commit,
+unmasked addresses and identifiers of rented machines that are since destroyed,
+which a later commit of the same branch masked.
+The branch's net difference was clean,
+so only a scan of every commit found it.
+The merge owner carried the branch's final tree as one commit (`095ad2f6d8`),
+merged that (`a468624948`),
+and deleted the old branch on the remote and locally.
+The unmasked commit is reachable from no branch now;
+the host's own retention of unreferenced commits was not checked.
+The branch had been public from its push until the deletion.
+
+Corrected at 2026-11-30T15:44-05:00:
+the message of the carrying commit and the message of its merge both name the old branch's last commit and the unmasked commit,
+because the session's ruling asked the merge owner to name the old tip there.
+So `main`'s history points at the unmasked commit by name,
+although no branch reaches it.
+`main` is not rewritten.
+A branch carried this way is from now on named in the new commit's message by its branch name only.
+
+Asked what should be done about it,
+with GitHub's own guide quoted on commits that stay reachable by name and on what its Support removes,
+the owner chose "Leave it (Recommended)" (recorded at 2026-11-30T15:49:01-05:00):
+nothing more is done,
+and no request goes to GitHub.
+
+## How the two libraries go, the firewall's patched kernel program, and the checks owed before any upstream report: answers of 2026-11-30 from 15:19 to 15:29 -05:00
+
+Unapproved and non-final.
+Written by the coordinating session at 2026-11-30T15:31-05:00 from the owner's answers in the question tool.
+Nothing of it is built or installed yet.
+
+### How `libnm` and `lib32-libnm` leave the workstation
+
+Asked which removal the design prepares,
+the owner chose "Only the libraries,
+check off" (`pacman --remove --nodeps --nodeps libnm lib32-libnm`,
+with `steam` and `proton-cachyos-slr` left installed).
+The session had ranked the removal of the four packages that need the libraries first.
+
+The session then measured the pick in a throwaway CachyOS container at 2026-11-30T15:24:20-05:00:
+`jq` was installed,
+its dependency `oniguruma` removed with the dependency check off,
+and `jq` synced again:
+pacman printed `resolving dependencies...` and installed `oniguruma` again.
+A system upgrade that did not touch `jq` left `oniguruma` removed.
+So the libraries would return at the first update of either package that needs them.
+The run's output was kept in scratch only.
+
+Put on the spot under rule `QBP` with that measurement and one more way,
+the owner answered:
+
+> Libraries out,
+> stand-in in.
+> Yes Steam and the like haven't been tried,
+> but we can try as soon as we do it.
+
+What it comes to:
+at the design's second step the two libraries are removed,
+and a small local package that holds no file and `provides` the names `libnm` and `lib32-libnm` is installed,
+so no update brings the libraries back.
+`steam`,
+`proton-cachyos-slr` and the two gaming meta packages stay installed.
+Whether Steam starts without the library is tried when the step is done.
+Open:
+the stand-in package itself was not tried;
+the design's round shows it in a container before the design relies on it.
+
+### The firewall's patched kernel program goes onto the workstation
+
+The round on OpenSnitch reproduced the fault on a rented machine and measured a patch
+(`doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`
+and the `.patch` beside it,
+merged as `bd960636fb`).
+Asked whether the patched kernel program goes onto this workstation,
+the owner chose "Build here,
+show,
+install (Recommended)":
+the session builds the package `opensnitch-ebpf-module-git` from its recipe with the patch added,
+keeps the installed package's file,
+installs the build,
+restarts the daemon,
+and shows that the table reads `lru_hash` and that the watch's probe passes.
+It is undone by installing the kept package file again and restarting the daemon.
+
+### The checks owed before any upstream report
+
+Asked whether a round should finish the readiness items the OpenSnitch draft left unrun,
+the owner typed:
+
+> Why this question?
+> Aren't you supposed to do them no matter whether I decide to reach out to upstream at the end?
+
+So the items are run without asking:
+the release `v1.8.0` is built and tried,
+the draft's steps are run as written on a clean machine,
+and the upstream's workflows are read.
+Filing stays the owner's decision and nothing is posted.
+
+Asked where a rule against such a question belongs,
+the owner chose "In the troubleshooting skill only".
+The session had ranked a rule in `AGENTS.md` first;
+it does not judge the owner's choice a bad one,
+since the readiness check lives in that skill.
+The rule is `RNW` in `.agents/skills/troubleshooting-doc/SKILL.md`:
+a readiness item written as not run is owed work,
+started that turn,
+whoever files and whether anyone does.

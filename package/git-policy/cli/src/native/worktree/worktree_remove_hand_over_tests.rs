@@ -2313,3 +2313,56 @@ fn a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it
 }
 
 //endregion
+
+/// What:
+///  The two directories a removal reads from a worktree's `.git` pointer file are the ones Git reads from it,
+///  so a Git directory whose name ends in a space is that directory and its common directory.
+/// Why:
+///   Git removes only the carriage returns and line feeds at the file's end (`read_gitfile_raw`,
+///  `setup.c`),
+///   and a reader that trimmed the whitespace Git keeps named a directory that does not exist,
+///   so a removal found no pool to empty into (issue 6411).
+#[test]
+fn a_pointer_names_the_git_directory_git_reads_from_it() {
+    let root: PathBuf = fixture("hand-over-pointer-space");
+    // What:     the root as the file system spells it, which is the spelling the pool reader resolves to.
+    // Why:      the common directory is resolved before it is answered, so the expectation has to be resolved too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real = realpathSync(root);
+    // ```
+    let real: PathBuf = std::fs::canonicalize(root.as_path()).expect("the fixture root resolves");
+    // What:     the repository, its common Git directory, and a registration whose name ends in a space.
+    // Why:      the space is the byte a whitespace trim takes and Git's reader keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const repo = join(real, 'repository'); const common = join(repo, '.git'); const admin = join(common, 'worktrees/wt ');
+    // ```
+    let repo: PathBuf = real.join("repository");
+    let common: PathBuf = repo.join(".git");
+    let admin: PathBuf = common.join("worktrees/wt ");
+    std::fs::create_dir_all(admin.as_path()).expect("a registration whose name ends in a space");
+    std::fs::write(admin.join("commondir"), b"../..\n").expect("the registration's commondir");
+    // What:     the worktree whose pointer names that registration, written as Git's writer writes it.
+    // Why:      the pool reader reads Git's own file, so the fixture is Git's shape.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const worktree = join(real, 'worktree'); mkdirSync(worktree); writeFileSync(join(worktree, '.git'), `gitdir: ${admin}\n`);
+    // ```
+    let worktree: PathBuf = real.join("worktree");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
+    std::fs::write(
+        worktree.join(".git"),
+        format!("gitdir: {}\n", admin.display()).as_bytes(),
+    )
+    .expect("the pointer Git writes");
+    assert_eq!(
+        crate::worktree_remove_hand_over_service_git_and_pool::the_pool_of(worktree.as_path()),
+        Some((common.clone(), admin.clone())),
+        "the space at the end of the registration's name is part of the path Git names"
+    );
+    remove(root.as_path());
+}

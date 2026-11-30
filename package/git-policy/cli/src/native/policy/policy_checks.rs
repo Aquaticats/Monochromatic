@@ -181,7 +181,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     pub candidates: LifecycleContent,
     /// Tool-cache directories exempt from linked-worktree enforcement.
     pub allowed_worktree_dirs: Vec<ToolCacheDirectory>,
-    /// The limits of the folder of saved copies of conflicted files,
+    /// The limits of the folder of saved copies,
     /// from `discardedCopies` in `monochromatic-git-policy-cli.config.jsonc`.
     pub discarded_limits: crate::discarded_prune::Limits,
     /// The candidates once a content policy prepared them,
@@ -196,7 +196,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     /// The Markdown autofix policy's options,
     ///  linter and exclude patterns.
     pub markdown: MarkdownState,
-    /// Plain notices the checks produced for the person (a saved copy of a conflicted file),
+    /// Plain notices the checks produced for the person (the place a clean's saved repository went),
     /// shown before Git runs.
     pub notices: Vec<String>,
     /// The guarded decision about the command Git will run,

@@ -201,11 +201,47 @@ fn install_batch(
 }
 
 /// What:
+///  How an installation ended when it did not finish.
+///  `Step` is a step of this installation failing,
+///  whose own created paths roll back;
+///  `TheWorktreeIsNotTheOneProven` is the directory it fills being another directory than the one it
+///  started in,
+///  whose created paths must not be removed from it.
+/// Why:
+///  A rollback removes the paths this installation recorded creating,
+///  and those names were made in the
+///  directory the copy was for:
+///  once that directory is gone or replaced,
+///  a removal by the same names reaches another program's
+///  files,
+///  so the two endings need two answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type InstallFailure = { kind: 'step'; error: WorktreeCopyError } | { kind: 'not-the-worktree'; error: WorktreeCopyError };
+/// ```
+enum InstallFailure {
+    /// A step of the installation failed.
+    Step(WorktreeCopyError),
+    /// The worktree this installation fills is no longer the directory it started in.
+    TheWorktreeIsNotTheOneProven(WorktreeCopyError),
+}
+
+impl From<WorktreeCopyError> for InstallFailure {
+    fn from(error: WorktreeCopyError) -> InstallFailure {
+        return InstallFailure::Step(error);
+    }
+}
+
+/// What:
 ///  Installs a whole stage into the destination,
 /// or rolls back its own paths and reports what it kept.
 /// Why:
 ///   A failed installation ends with the destination as it was before,
-/// apart from paths the rollback could not prove were its own.
+/// apart from paths the rollback could not prove were its own;
+/// and an installation whose worktree is gone rolls nothing back,
+///  because the names it would remove
+/// belong to whatever stands there now.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,7 +267,14 @@ pub fn install_snapshot(
         ceiling,
     ) {
         Ok(copied) => return Ok(copied),
-        Err(error) => {
+        Err(InstallFailure::TheWorktreeIsNotTheOneProven(error)) => {
+            let message: String = format!(
+                "monochromatic-git-policy-cli: ignored-state installation stopped for {}.",
+                quote(destination_root.to_string_lossy().as_ref())
+            );
+            return Err(failure_with_cause(message.as_str(), Some(&error.0)));
+        }
+        Err(InstallFailure::Step(error)) => {
             let retained: Vec<String> =
                 rollback_created(stage_root, destination_root, entries, created.as_slice())?;
             let suffix: String = if retained.is_empty() {
@@ -269,8 +312,19 @@ fn install_all(
     created: &mut Vec<InstalledPath>,
     recorder: &mut dyn InstallRecorder,
     ceiling: &crate::worktree_copy_ceiling::CopyCeiling,
-) -> Result<usize, WorktreeCopyError> {
+) -> Result<usize, InstallFailure> {
     let started: std::time::Instant = std::time::Instant::now();
+    // What:     the identity of the directory this installation fills, taken once before anything is
+    //           written into it.
+    // Why:      a copy writes only into the worktree it was made for, and a removal of that worktree can
+    //           land between two of its batches; this is the identity every batch is proved against.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const proven = identityOf(destinationRoot);
+    // ```
+    let proven: Option<crate::fs_beneath::ObjectId> =
+        crate::worktree_add_binding::path_identity(destination_root);
     let absent: BTreeSet<Vec<u8>> =
         preflight_destination(stage_root, destination_root, entries, claimed)?;
     let preflighted: std::time::Duration = started.elapsed();
@@ -280,7 +334,23 @@ fn install_all(
         //  installing a tree that costs more than its ceiling, and the rollback below keeps what it wrote from being
         //  half a worktree.
         if ceiling.reached() {
-            return Err(ceiling.stopped_error());
+            return Err(InstallFailure::Step(ceiling.stopped_error()));
+        }
+        // One proof per batch: a removal of the worktree this copy is made for can land between two of them, and a
+        //  batch written after it is a batch written into a directory that is no longer the worktree (issue 6298).
+        //  Nothing of this installation is rolled back after this answer, because the names it would remove are made
+        //  in whatever directory stands at the path now.
+        if crate::worktree_add_binding::path_identity(destination_root) != proven {
+            return Err(InstallFailure::TheWorktreeIsNotTheOneProven(
+                failure_with_cause(
+                    format!(
+                        "the directory is no longer the worktree this copy was made for, so nothing more was written \
+                         into it"
+                    )
+                    .as_str(),
+                    None,
+                ),
+            ));
         }
         install_batch(
             stage_root,

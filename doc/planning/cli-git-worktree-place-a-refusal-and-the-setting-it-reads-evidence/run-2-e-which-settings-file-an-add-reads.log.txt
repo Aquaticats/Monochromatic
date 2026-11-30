@@ -1,0 +1,37 @@
+Running as unit: run-p3474369-i20260258.scope; invocation ID: 52eb4735874d4a0b9fc599261f2b4cca
+
+== E1 control: no settings file anywhere, add from the main checkout ==
+Preparing worktree (new branch 'topicE1')
+HEAD is now at ec3717c two
+monochromatic-git-policy-cli: Git's own checkout wrote this worktree, because the tracked files of /home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two average 4 bytes each, below the 2600 a source with no tracked change needs for the clone to be quicker than Git's own checkout.
+monochromatic-git-policy-cli: copied 0 ignored filesystem entries from "/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two" into 1 new worktree.
+E1 exit 0
+
+== E5a: an invalid settings file in the main checkout, add from the main checkout ==
+{"schemaVersion":1,"sequence":0,"type":"engine-failure","code":"config-invalid","message":"/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two/monochromatic-git-policy-cli.config.jsonc: Unknown configuration key: worktrees. Accepted keys: policies, hooks, indexLock, landing, discardedCopies.","hint":"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs."}
+E5a exit 2
+
+== E5b: the main checkout still holds the invalid file, add from the linked worktree (branch other) ==
+Preparing worktree (new branch 'topicE5b')
+HEAD is now at ec3717c two
+monochromatic-git-policy-cli: this worktree was not made as a snapshot, so it took longer, because Git's record of file times in this worktree is out of date. Run `git status` there once, and the next add is a snapshot that takes seconds.
+monochromatic-git-policy-cli: copied 0 ignored filesystem entries from "/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two-linked" into 1 new worktree.
+E5b exit 0
+
+== E2a: the invalid file removed from the main checkout, added to the linked worktree ==
+{"schemaVersion":1,"sequence":0,"type":"engine-failure","code":"config-invalid","message":"/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two-linked/monochromatic-git-policy-cli.config.jsonc: Unknown configuration key: worktrees. Accepted keys: policies, hooks, indexLock, landing, discardedCopies.","hint":"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs."}
+E2a exit 2
+
+== E2b: the linked worktree holds the invalid file, add from the main checkout ==
+Preparing worktree (new branch 'topicE2b')
+HEAD is now at ec3717c two
+monochromatic-git-policy-cli: Git's own checkout wrote this worktree, because the tracked files of /home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two average 4 bytes each, below the 2600 a source with no tracked change needs for the clone to be quicker than Git's own checkout.
+monochromatic-git-policy-cli: copied 0 ignored filesystem entries from "/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two" into 1 new worktree.
+E2b exit 0
+
+== E2c: read-only command in the linked worktree, whose invalid file is present ==
+?? monochromatic-git-policy-cli.config.jsonc
+E2c exit 0
+
+== cleanup: remove the invalid file from the linked worktree ==
+cleanup exit 0

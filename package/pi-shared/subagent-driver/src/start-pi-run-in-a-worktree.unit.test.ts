@@ -39,10 +39,15 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-fixture.ts';
 import {
   CLOSED_POOL_EXIT_STATUS,
+  FLEX_FLOOR_ENDPOINT_VARIABLE,
+  FLEX_FLOOR_READ_MILLISECONDS_VARIABLE,
+  FLEX_LANE_MARGIN,
   KEPT_FOLDER_NAME,
   NEURALWATT_DEEPSEEK_FLEX,
+  NEURALWATT_KEY_VARIABLE,
   NEURALWATT_KIMI_FLEX,
   NEURALWATT_STANDARD,
   NO_SLOT_EXIT_STATUS,
@@ -101,6 +106,22 @@ const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,
  The code the operating system gives a path that is not there.
  */
 const MISSING_PATH_CODE = 'ENOENT';
+
+/**
+ The floor the stand-in endpoint publishes, which is the room the flex lane ships at plus the owner's margin: a launch in this file
+ counts the lane at the room the table gives it, so every count in this file reads as it did before the lane was read.
+ */
+const FLEX_FLOOR_OF_THE_SHIPPED_ROOM = NEURALWATT_DEEPSEEK_FLEX.limit + FLEX_LANE_MARGIN;
+
+/**
+ The bound this file gives a read, in milliseconds: long enough that a stall of a loaded machine is no failed read.
+ */
+const THE_BOUND_THIS_FILE_GIVES = 60_000;
+
+/**
+ The stand-in key the launcher reads the floor with, which no real account holds and which nothing may print.
+ */
+const A_STAND_IN_KEY = 'sk-stand-in-of-this-test-do-not-print';
 
 /**
  The wall clock every launch in this file asks for, in seconds, which a pool that answers more slowly stretches.
@@ -782,6 +803,11 @@ async function launchThroughTheStandIns({
     );
   }
   /**
+   The stand-in Neuralwatt endpoint the launcher reads a flex floor from, which is a server of this test's own so no test reaches
+   Neuralwatt.
+   */
+  await using standIn = await startAFlexFloorStandIn({ floor: FLEX_FLOOR_OF_THE_SHIPPED_ROOM, },);
+  /**
    What the launcher ended with.
    */
   const ended = await launch({
@@ -796,6 +822,11 @@ async function launchThroughTheStandIns({
     ...((model === undefined) ? {} : { model, }),
     environment: {
       PI_RUNS_PROCESS_FOLDER: processes,
+      [FLEX_FLOOR_ENDPOINT_VARIABLE]: standIn.url,
+      // The read's bound is widened for this file, which checks the wiring of a launch: a scheduler stall of a loaded machine is
+      // the machine's and not the wiring's. The shipped bound is asserted in `flex-floor-of-a-lane.unit.test.ts`.
+      [FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]: String(THE_BOUND_THIS_FILE_GIVES,),
+      [NEURALWATT_KEY_VARIABLE]: A_STAND_IN_KEY,
       ...environment,
     },
   },);

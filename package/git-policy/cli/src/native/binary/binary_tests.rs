@@ -49,6 +49,13 @@ mod test_process_owner;
 #[path = "../testing/child_test_process.rs"]
 mod child_test_process;
 
+/// The shape of a control whose child reports one line and then waits to be ended,
+/// which the plant over the processor-time readers needs:
+/// the same file the unit tests use,
+/// which this crate includes because the library's own modules are private to it.
+#[path = "../testing/a_child_that_reports_itself.rs"]
+mod a_child_that_reports_itself;
+
 /// The one place a test body runs in a child under a chosen umask;
 /// the same file the unit tests use,
 /// which this crate includes because the library's own modules are private to it.
@@ -348,8 +355,9 @@ mod wrapper_store_guard;
 #[path = "binary_fixture_tests.rs"]
 mod fixture_guard;
 
-/// The reader of one process's processor time:
-/// a thread that ends between the listing and its own read is no process that ended.
+/// The readers of one process's processor time:
+/// a thread that ends between the listing and its own read is no process that ended,
+/// and the sum over live threads falls where the process-wide number does not.
 #[path = "binary_support_process_cpu_counters_tests.rs"]
 mod process_cpu_counters_guard;
 
@@ -422,8 +430,9 @@ mod shell_alias_acts_in_two_places;
 /// Taking one side of a conflicted file during a merge,
 /// rebase,
 /// cherry-pick or revert:
-/// saved first,
-/// conflicted paths only.
+/// what is refused by name,
+/// that nothing is saved,
+/// and conflicted paths only.
 #[path = "binary_conflict_side_tests.rs"]
 mod conflict_side;
 
@@ -1122,7 +1131,7 @@ mod service_landing_lock;
 
 /// The abort forms while the operation they undo waits for its conflicts:
 /// what runs,
-/// what is saved first,
+/// what is refused with nothing saved,
 /// and what is left to Git.
 #[path = "binary_abort_during_an_operation_tests.rs"]
 mod abort_during_an_operation;
@@ -1514,3 +1523,11 @@ mod zfs_removal_force_guest_plan;
 /// and a worktree holding a change.
 #[path = "binary_zfs_removal_force_guest_lock_and_changes_tests.rs"]
 mod zfs_removal_force_guest_lock_and_changes;
+
+/// The typed command against a clone a child of the run holds:
+/// a working directory in the clone,
+/// a file of the clone open,
+/// and a mount namespace of its own whose copy of the slot's mount is the only
+/// one left.
+#[path = "binary_zfs_removal_force_guest_holders_tests.rs"]
+mod zfs_removal_force_guest_holders;
