@@ -45,8 +45,10 @@ this plugin under `extensions`).
   and the reload ran (the stand-in's `session_start` fired again with reason `reload`,
   and its module was not evaluated again).
 - `control-green-pi-started-outside-any-repository-rpc.stdout` and `.stderr`:
-  the same settings, started in a folder this round made with no repository anywhere above it.
-  The refresh rebuilt the fixture checkout's built file anyway, and the line names that checkout,
+  the same settings,
+  started in a folder this round made with no repository anywhere above it.
+  The refresh rebuilt the fixture checkout's built file anyway,
+  and the line names that checkout,
   which is the reach the plugin is meant to have.
 - `control-green-the-next-start-nothing-to-rebuild.stdout` and `.stderr`:
   the next `pi` start in the same checkout:
