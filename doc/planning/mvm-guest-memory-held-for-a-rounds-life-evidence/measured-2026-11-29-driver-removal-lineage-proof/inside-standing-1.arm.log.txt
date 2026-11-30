@@ -1,6 +1,6 @@
     Finished `release` profile [optimized] target(s) in 0.27s
 ────────────
- Nextest run ID c35c101f-bf7f-451a-a9e8-f701a33e33d2 with nextest profile: default
+ Nextest run ID <a run id, not recorded> with nextest profile: default
     Starting 5 tests across 1 binary (11632 tests skipped)
        START [         ] (1/5) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
 
@@ -100,7 +100,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; 
      Summary [   3.776s] 5 tests run: 5 passed, 11632 skipped
     Finished `release` profile [optimized] target(s) in 0.14s
 ────────────
- Nextest run ID 2b46306b-c2d3-4003-a50c-907a129f9a41 with nextest profile: default
+ Nextest run ID <a run id, not recorded> with nextest profile: default
     Starting 1 test across 1 binary (1397 tests skipped)
        START [         ] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
 

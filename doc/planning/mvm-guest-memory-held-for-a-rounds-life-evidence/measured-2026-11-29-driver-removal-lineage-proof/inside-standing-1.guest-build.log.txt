@@ -5,7 +5,7 @@ Filesystem      Size  Used Avail Use% Mounted on
 Mem:         7937932      583352     4079400        5040     3601856     7354580
 Swap:              0           0           0
 Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
-no label, UUID=f5c012c4-d168-487a-8c2f-e360c5e7222d
+no label, UUID=<the guest's filesystem, not recorded>
                total        used        free      shared  buff/cache   available
 Mem:         7937932      584256     4077388        5040     3602948     7353676
 Swap:        6291452           0     6291452
