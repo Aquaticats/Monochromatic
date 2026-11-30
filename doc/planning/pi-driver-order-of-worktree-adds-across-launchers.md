@@ -1172,7 +1172,7 @@ and the machine keeps:
   The driver's `README.md`,
   "`start-pi-run-in-a-worktree`",
   says "when both attempts fail the branch the first one made is removed too",
-  at `package/pi-shared/subagent-driver/README.md:1119`,
+  at `package/pi-shared/subagent-driver/README.md:1122`,
   and that is what the launcher tries.
   That morning it could not:
   every one of the sixteen failure lines ended "git refused to delete it (git branch --delete answered 1:
@@ -1825,7 +1825,7 @@ Where its problems show:
   and their runs were working in them.
   A run whose first commands need `node_modules` then pays the copy itself,
   under its own wall clock,
-  which the driver's `package/pi-shared/subagent-driver/README.md:1197` names as a risk of the relink and not of this:
+  which the driver's `package/pi-shared/subagent-driver/README.md:1200` names as a risk of the relink and not of this:
   "a run whose first commands need `node_modules` may read it while it is being rewritten".
 - The copy then competes with the builds it was meant to unblock,
   so the machine's I/O does not fall,
