@@ -5,8 +5,9 @@
 //        this machine's session bus address out of the environment, and reads the machine store `mvm` keeps under a home.
 // Why:   `AGENTS.md` says a state-mutating verification uses disposable fixtures, including a temporary `HOME`, never
 //        real or shared state, and that environment-sensitive tests inject disposable homes (rules `THR` and `HOM`). A
-//        check's subject here is `mvm`, whose whole data directory is `homedir()/.local/share/mvm` (`DATA_DIR` in
-//        `package/mvm/cli/src/config.ts`), and `mvm` writes into it: `create` makes a machine's folder and the folder its
+//        check's subject here is `mvm`, whose data directory is `homedir()/.local/share/mvm` (`DATA_DIR` in
+//        `package/mvm/cli/src/config.ts`) and whose images are under `$XDG_CACHE_HOME/mvm/images` since 2026-11-30, and
+//        `mvm` writes into both: `create` makes a machine's folder and the folder its
 //        virtiofs share is mounted from (`create.ts`, `mkdir(vmDir)` and `mkdir(sharedDir)`), `push` makes that share
 //        folder too (`file-transfer.ts`, `mkdir(sharedDir)`), and a cloud backend makes its own managed keypair under the
 //        same data directory (`backend/ovh/ssh-key.ts`, `mkdir(ovhDataDir())`). A subject that inherits the account's
