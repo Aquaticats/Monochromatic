@@ -571,3 +571,144 @@ The first step is the shared-core extraction (`sharing`),
 since both plugins depend on it;
 the DSH plugin's suite must stay green without test edits
 (`buildAndTest` in `package/dsh-plugin/neuralwatt/mise.toml`).
+
+## The checked-in snapshot is gone: the recording is generated at build and the live read comes first (2026-11-30T09:41:15-05:00)
+
+Recorded by the implementation round on branch
+`fix/neuralwatt-listing-no-recording-of-the-model-list-is-checked-in-and-the-live-list-is-read-before-pi-resolves-a-model`.
+Unapproved and non-final as a record.
+
+The owner answered two questions of
+[`doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md`](every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md)
+on 2026-11-30,
+and both answers replace parts of this plan:
+
+- "Both, build and read" replaces the `parity` answer's "Snapshot first",
+  the "Identity and behavior invariants" item "Offline behavior",
+  the "Accepted risks and limits" item about snapshot staleness,
+  and the `refresh-snapshot` task.
+- "Generate at build" replaces this plugin's typed copy of Pi's default window
+  and output cap.
+
+Both are recorded in
+[`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md),
+sections "Four more answers of 2026-11-30 at about 08:00 on typed limits"
+and "Four answers of 2026-11-30 at about 07:50 on typed limits".
+What holds now:
+
+### The recording is generated at build and never checked in
+
+`package/agent-harness-shared/neuralwatt-listing` holds no catalog of the
+provider's numbers:
+ its `generate:listing-recording` task reads
+`https://api.neuralwatt.com/v1/models`
+through the shared bounded fetch and writes
+`src/generated/neuralwatt-listing-recording.ts` and its chunk modules,
+which Git ignores.
+The endpoint serves the catalog publicly, measured 2026-11-30T13:44:07Z at
+HTTP 200 with no credential,
+so the task needs the network and no key;
+it sends `NEURALWATT_API_KEY` as a bearer token when that environment home
+carries one,
+and never prints it.
+A read that fails, times out or maps to no serviceable model ends the build with
+one line naming the task to run and writes nothing.
+
+The seven chunk modules of the old checked-in snapshot (27 entries, 69 typed
+numbers) are deleted,
+and the pull model of `refresh-snapshot` with its hand-edited fetch date is
+gone with them:
+ a build's recording is as old as that build,
+and `NEURALWATT_LISTING_RECORDING_FETCHED_AT` is written by the generator's own
+clock.
+
+### The live read comes first, before Pi resolves a model
+
+The extension factory is asynchronous:
+ it reads the live listing (the same 10,000 ms bound as before),
+registers the provider with that catalog,
+and only then does Pi resolve `--model`.
+`session_start` still refreshes the catalog from the same bounded fetch for
+`startup` and `reload`.
+
+This depended on an unmeasured claim, so it was measured
+2026-11-30T09:35Z in a disposable home under `~/temp/agent/`,
+with the installed `@earendil-works/pi-coding-agent` 1.7.0,
+three stand-in extensions whose factories differ only in when they queue the
+provider registration,
+and one stand-in provider on a local port whose listing is delayed 1,200 ms.
+Every arm named `--model stand-in/live-only-model`, an id only that listing
+carries.
+No request reached a model provider.
+
+- Factory reads the listing and then registers: `--list-models` lists
+  `live-only-model`, `--print` exits 0 with the stand-in's answer, and no
+  `not found` diagnostic appears.
+  So Pi resolves `--model` after the factory returned, which is after the read.
+- Factory registers on a 3,000 ms timer (control): `--list-models` prints no
+  stand-in row and `--print` exits 1 with
+  `Error: Model "stand-in/live-only-model" not found. Use --list-models to see
+  available models.`
+  So the probe can tell a registration that landed from one that did not.
+- Factory registers a catalog lacking the named id (control): Pi prints
+  `Warning: Model "live-only-model" not found for provider "stand-in". Using
+  custom model id.`
+  and still sends the request, so a resolved model is distinguishable from a
+  fallback only by that warning, never by the request alone.
+
+### What a start prints, and what the offline gate serves
+
+After a failed live read the built plugin prints exactly one line on standard
+error and serves the recording:
+
+```text
+Neuralwatt: the live listing read failed (NeuralWatt listing GET https://api.neuralwatt.com/v1/models failed at the transport step: fetch failed), so the catalog generated at build serves this start.
+```
+
+Measured 2026-11-30T14:37Z with the built extension in a disposable home,
+`NEURALWATT_API_KEY` set to a made-up value so `--list-models` lists a
+configured provider at all:
+
+- With the network: `pi --list-models` lists 24 `neuralwatt` rows, the live
+  catalog, and prints no such line.
+- In a network namespace of its own, positive control `curl` exit 7
+  (`Could not connect to server`): `pi --list-models` lists 25 `neuralwatt`
+  rows, the recording's, and prints that one line.
+
+The bound is unchanged, so a start with no network waits up to 10,000 ms before
+it resolves anything,
+which the owner's answer accepted.
+The number of listing requests per start is unchanged:
+the session-start refresh already made one.
+
+### Pi's default pair is read from the installed Pi
+
+`package/pi-plugin/neuralwatt` no longer types Pi's default window or output cap.
+`generate:pi-default-limits` asks the installed Pi through its public
+`ModelRuntime` what it gives a model that declares neither,
+writes `src/generated/pi-default-limits.ts`,
+and the build fails with one line naming the task when the installed Pi cannot
+answer (absent, or its public interface moved),
+never falling back to a typed number.
+Measured 2026-11-30T14:19Z against the installed 1.7.0:
+`contextWindow 128000`, `maxTokens 16384`,
+which is what this plan's earlier comments said the numbers were.
+
+### What the build graph pays, and what was not run
+
+Every build of the listing package, and every build of either plugin, now makes
+one listing read;
+`build:js:node` in all three packages names the generating task in its
+`depends`,
+and `lint:types` names a cheap check task that prints the same one line on a
+checkout with no recording.
+The pnpr publish path (`task-run //package/...:build`) reads `task.ts` alone and
+carries the same `depends`.
+
+Not run:
+ `pnpr-publish`'s dry run against these changes
+(`mise run //package/config/pnpr:publish:dry-run`),
+and the other CI workflows,
+so what the network read costs in the runner images is unmeasured;
+and the DSH plugin's own order is unchanged,
+since that harness's plan accepted writing the recorded route first.
