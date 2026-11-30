@@ -298,8 +298,10 @@ the owner replied at about 2026-11-29T22:04:41-05:00:
 The session read that as yes,
 in the Claude-only preamble,
 and added rule `RPW` to `.config/file-enforcer/claude-preamble.md`,
-which file-enforcer puts at the top of `CLAUDE.md`;
-that reading is open to the owner's correction.
+which file-enforcer puts at the top of `CLAUDE.md`.
+Asked where the rule should live,
+the owner chose "Keep in preamble (Recommended)"
+at about 2026-11-29T22:08:04-05:00.
 
 Others meet Code Mode's waiting too.
 Searched on 2026-11-30 at about 02:30 UTC with `gh search issues --repo anthropics/claude-code --include-prs`:
