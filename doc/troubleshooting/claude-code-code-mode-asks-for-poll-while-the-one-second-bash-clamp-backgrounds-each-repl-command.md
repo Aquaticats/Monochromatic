@@ -30,15 +30,16 @@ $ `pacman -Qo /usr/bin/lumine-capture /usr/bin/spectacle`: moved to the backgrou
 ```
 
 While a script ran on past the reply,
-the harness delivered status lines ending in "Poll again to keep waiting.",
-for one:
+the harness delivered status lines of two kinds,
+one that asks for another `Poll` and one that does not:
 
 ```text
+no output yet — 1 eval pending: #48 running for 8s. Poll again to keep waiting.
 1 eval still pending: #33 running for 1m 0s (detached: later evals run beside it).
 ```
 
-The model answered several of them with another `Poll`,
-each a full model round trip that came back "still pending".
+The model answered both kinds with another `Poll`,
+each a full model round trip that came back pending again.
 Every `REPL` call in the session was also followed by a `Poll` in the same reply.
 
 ## Root cause
@@ -109,6 +110,15 @@ function vl({taskId:e,timedOutAfterMs:n,requestedMs:r,backgroundedByUser:o,endin
 
 The declarations the REPL publishes give a backgrounded command only `running.taskId` and `running.outputPath`,
 and name no call that waits for that task.
+Of the tools `tools.list()` named in the session,
+the ones about background tasks are `TaskStop`,
+which stops one;
+`McpTaskCheck`,
+which covers MCP tasks only and whose description says
+"Never use it to wait for a task or to poll it";
+and `Monitor`,
+which streams a command's lines to the chat rather than to the script.
+`describeTool('TaskOutput')` found no such tool.
 The output file gets no marker when the command ends,
 and the task notification goes to the model,
 not to the script.
@@ -204,9 +214,11 @@ The script appends the exit status to the command's own output file and reads th
 
 ```js
 // a REPL script; S names a private scratch folder under ~/temp/agent
+let runN = 0;
 async function run(cmd, maxMs = 600000) {
-  const f = `${S}/run-${Date.now()}.out`;
-  await $(`{ ${cmd}\n} > ${f} 2>&1; echo "__EXIT=$?" >> ${f}`).nothrow();
+  const f = `${S}/run-${Date.now()}-${runN++}.out`;
+  const wrapped = `{ ${cmd}\n} > ${f} 2>&1; echo "__EXIT=$?" >> ${f}`;
+  await $(wrapped).nothrow();
   const t0 = Date.now();
   while (Date.now() - t0 < maxMs) {
     const r = await $`cat ${f}`.nothrow();
@@ -248,15 +260,6 @@ it sees only the variables the other script set,
 not its returned value;
 it needs a deadline of its own.
 
-### End the turn instead of polling
-
-When a script is still running and nothing else needs doing,
-ending the turn lets the result start the next one,
-as the tool description says.
-Tradeoffs:
-each landing result still costs one turn,
-and background task notifications start turns of their own.
-
 ## What does not work
 
 - `.timeout(ms)` or `$(command, ms)` to keep a command in front:
@@ -267,6 +270,14 @@ and background task notifications start turns of their own.
 - Answering a status line with another `Poll`:
   each one returned "still pending" until the script ended,
   at the cost of a model round trip.
+- Ending the turn instead of polling,
+  as the tool description offers:
+  in this session it did not stop the `Poll` calls.
+  Each ended turn was followed by a background task notification that started the next turn,
+  the script's result still arrived inside a `Poll` result,
+  and the model called `Poll` again after scripts #43,
+  #47,
+  #48 and #52.
 - Reading `running.outputPath` once after the script gets it back:
   the file holds what the command printed so far and nothing marks its end.
 - Not tried:
@@ -280,8 +291,9 @@ and background task notifications start turns of their own.
 ("This project does not file or track Claude Code bugs as GitHub issues"),
 so nothing is drafted,
 filed or commented.
-The same file asks for the local workaround as an `AGENTS.md` rule;
-one is proposed to the owner and is not in `AGENTS.md` yet.
+The same file asks for the local workaround as an `AGENTS.md` rule.
+No rule for it is in `AGENTS.md`;
+the session that wrote this record asked the owner whether to add one.
 
 Others meet Code Mode's waiting too.
 Searched on 2026-11-30 at about 02:30 UTC with `gh search issues --repo anthropics/claude-code --include-prs`:
