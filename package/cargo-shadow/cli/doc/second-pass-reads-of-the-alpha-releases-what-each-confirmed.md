@@ -2527,6 +2527,326 @@ No nightly this round's build retires is one the release keeps,
 and the states that keep every dated nightly in both do so for the same reason,
 the freeze the line names.
 
+## The alpha.25 read: a copy's lock is read above the ledger's folder, a folder that cannot be listed keeps every nightly, and a workspace only a legacy tree knows
+
+Recorded 2026-11-29T21:34:26-05:00.
+
+The read is the second-pass read of `0.1.5-alpha.25` of 2026-11-29,
+a same-vendor second pass and not an independent review,
+made at the release commit `84bfee8b13` against `d78988023e` (`0.1.5-alpha.24`).
+Its folder expires a day after its last change,
+so it is not cited here as this record's evidence:
+its findings are carried below in its own words,
+and every quotation was checked against its text by a script when this section was written.
+It named one High,
+three Medium and six Low findings.
+Two other rounds answer the rest of them,
+and this round answered three:
+High 1,
+Medium 3,
+and Low 6,
+and worked in one worktree of its own that merged `origin/main` before its last check.
+
+Every fix was red first:
+the released `0.1.5-alpha.25` binary,
+whose `x86_64-unknown-linux-gnu` archive matches its release's checksums file,
+and this round's build of the released source were each run over the same fixtures,
+under a throwaway `HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`XDG_STATE_HOME`,
+`XDG_CONFIG_HOME`,
+`XDG_DATA_HOME`,
+`XDG_CACHE_HOME` and build folder,
+with stand-ins for `rustup`,
+`podman`,
+`systemctl` and `systemd-run`;
+the toolchains mechanism ran in a capped container with a process namespace of its own,
+because the brief of this round forbids reading another process's environment on the host,
+and the trees pass ran on the host,
+which reads no environment file.
+
+The question the read asked,
+quoted:
+"Does 0.1.5-alpha.25 remove anything a person still builds from,
+or retire a toolchain a workspace still builds with?"
+Its answer,
+quoted:
+"Yes,
+in states I built on the real binary.
+The one that follows from this repository's own layout is High 1."
+What the released binary does on this account is the coordinating session's measurement,
+not this round's.
+
+### High 1: a copy of this repository took its toolchain from a lock the pass never read
+
+The read's heading,
+quoted:
+"an unregistered clone of this repository whose pin is its lock or env record is still read for `rust-toolchain*`
+files only,
+because the ledger names `package/<category>/<name>`,
+not the clone's root",
+names the state this round fixes.
+What the read held the code against,
+quoted:
+"The pass reads the lock and env record at the ledger's root,
+and this repository has no `Cargo.toml` at its root;
+the ledger names `package/<category>/<name>`,
+and the root of the clone is an ancestor,
+read for the two `rust-toolchain` names only",
+is the sentence it called false for this repository's layout.
+
+What this round read.
+This repository's tooling takes the toolchain of a build that starts in `package/<category>/<name>` from the lock at the
+root of the copy:
+`toolchain.lock.json`'s `tools.rust.env.RUSTUP_TOOLCHAIN` names `nightly-2026-11-29`,
+`toolchain.plan.jsonc` writes that value as `{version}`,
+`mise exec -- printenv RUSTUP_TOOLCHAIN` answers `nightly-2026-11-29`,
+and `apply_keyed_build_dir` (`src/lean_keyed_folder.rs`) is handed that variable and keys the tree with it.
+No `rust-toolchain` file is tracked at the repository's root,
+so the lock and the environment record are the only pins a copy has.
+The ledger names `find_cargo_root`'s answer for the folder the build ran in,
+which for `package/<category>/<name>` is that package's own workspace,
+so the copy's lock sat in a folder the pass read only for the two `rust-toolchain` names.
+
+What this round does.
+The four pin files are read in every folder above a workspace a ledger names,
+up to and including the folder that holds the project's `.git`
+(`pins_in_folders_above`,
+`src/lean_rustup_toolchains/pins/pin_sources/folders_above.rs`),
+which for a copy of this repository is the copy's root.
+The walk stops there so a lock or a record of another project above a copy is read neither as a pin nor as a file that
+keeps every dated nightly.
+A copy whose `.git` was left behind by whatever copied it has none,
+and the walk then reaches `/`,
+which reads one or two more files a folder and can keep a nightly for a record of an unrelated project above:
+that is the direction that keeps rather than the one that retires,
+and it is what the way not taken,
+stopping only at a folder that holds a `.git`,
+would miss.
+
+The fixtures,
+one per state,
+ten days idle,
+a released binary against this build.
+The copy's tree is keyed under the nightly its lock names,
+which is the toolchain a build there takes:
+
+- a copy whose ledger names `package/cat/name` and whose lock is at the copy's root:
+  the release removes the tree and retires the nightly;
+  this build keeps both.
+- the same shape with `.cache/toolchain.env.json` at the copy's root:
+  the release removes the tree and retires the nightly;
+  this build keeps both.
+- control,
+  a copy whose `rust-toolchain.toml` is at its root:
+  both keep both.
+- control,
+  a ledger that names the copy's root:
+  both keep both.
+- control,
+  a copy whose lock names another nightly than the one its tree's folder does:
+  the release retires both nightlies,
+  and this build retires the tree's nightly and keeps the one the lock names,
+  which is the same reading seen from its other side.
+- control,
+  a lock one folder above the copy:
+  neither binary reads it as a pin and each retires that nightly,
+  which is the `.git` bound of this round's walk.
+
+Over that fixture the release removes three trees and five nightlies come up for retirement,
+where this build removes one tree and two nightlies do,
+and neither set is a superset the other way round:
+the one tree both remove is the control whose tree is under a nightly its copy's lock does not name.
+The state that tells the two binaries apart is the first line of the two:
+`would remove tree <base>/toolchain/nightly-2026-11-70/...: its toolchain is retired and its workspace
+<FX>/live/clone-lock/package/cat/name exists` and `would retire toolchain nightly-2026-11-70` for the release,
+and neither line in this build,
+where the tree is kept and the nightly is kept by the lock the walk above the ledger's folder reads.
+
+### Medium 3: a folder of the base that could not be listed hid its ledgers and its trees
+
+The read's heading,
+quoted:
+"a keyed folder's parent folder that cannot be listed hides its ledgers and their pins,
+and nothing says so",
+names a state the record had not carried.
+Its source,
+quoted:
+"a shard or toolchain folder that cannot be listed is an empty list,
+with no `not_read` call and no freeze",
+which is the state this round turns into a keep.
+What the read said of the trees pass,
+quoted:
+"`idle trees: 4 of 4 trees judged` against 5 of 5",
+which is the second half of the finding.
+
+What this round does,
+in the toolchains pass.
+Those three listings answer a folder they could not list,
+and the pass names it in the line that keeps every dated nightly
+(`folders_read` beside `pins_in_workspaces_of`,
+`src/lean_rustup_toolchains/pins/pin_sources.rs`):
+`<shard>: it could not be listed: Permission denied (os error 13)`.
+Only the file system's own absence is an empty answer,
+so a folder that is not there changes nothing,
+and what ends the keep is a person making the folder listable or removing it,
+so it has no age limit,
+as the record already says of a folder a pass may not search.
+
+What this round does,
+in the trees pass.
+The base is listed with the folders of it that could not be listed
+(`list_trees_with_the_folders_not_listed`,
+`src/lean_build_trees/list_trees.rs`),
+and the report prints one line for each of them,
+after the count it qualifies and apart from the words and counts of the `kept by reason` line,
+which another round on this read owns:
+`a folder of the base could not be listed, so the trees inside it were not judged: <folder>: <why>`.
+The count line is unchanged,
+so it still says `1 of 1 trees judged`,
+and the sentence after it says which folder that one was not.
+
+The fixture:
+a live workspace whose own `rust-toolchain.toml` names a nightly,
+whose ledger is in a shard folder at mode 000,
+and a second live workspace whose tree is under a nightly nothing pins,
+in a shard the pass can list,
+ten days idle.
+
+- both folders listable:
+  both binaries keep the first workspace's tree and the nightly its pin names,
+  and both remove the second tree and retire its nightly.
+- the shard at mode 000:
+  the release judges `1 of 1 trees`,
+  removes the second tree and retires both nightlies,
+  one of them the nightly whose pin it could not read;
+  this build judges `1 of 1 trees`,
+  removes nothing,
+  retires nothing,
+  prints the line that names the shard folder,
+  and keeps every dated nightly with that folder in the line.
+- control,
+  a base with no second shard:
+  neither binary names a folder.
+
+Over that fixture,
+with the shard at mode 000,
+the release removes one tree and retires two nightlies,
+and this build removes none and retires none,
+while in the listable state the two agree on one tree removed and one nightly retired.
+The state that tells them apart is the freeze line this build prints and the release does not:
+`no dated nightly is retired until that file is read: ... <base>/toolchain/nightly-2026-11-81/<shard>:
+it could not be listed: Permission denied (os error 13)`.
+
+### Low 6: a pin only a build that left no ledger knows is named, not read
+
+The read's heading,
+quoted:
+"a pin of a workspace that only a legacy tree knows is never read",
+names a state the pin document did not list.
+Its fixture,
+quoted:
+"a workspace nothing registers,
+with `rust-toolchain.toml` pinning a nightly,
+built without `RUSTUP_TOOLCHAIN` (so cargo makes a legacy tree and the shim writes no ledger,
+`src/lean_keyed_folder.rs:433`);
+the tree is kept on its live source,
+and the nightly is retired by both releases",
+which is the cost this round states.
+The sentence it held against the pin document,
+quoted:
+"The pin document says the pass never learns of a directory",
+continued in the read as a quotation of the document's own words,
+`nothing here built in`,
+which this round's edit of that document replaces.
+
+What this round does.
+It names the state where the pin document lists what the pass cannot know,
+with what it costs,
+and reads nothing more.
+The path not taken reads that pin,
+and it costs the trees pass's most expensive walk done before any mechanism runs:
+the pin set is read once,
+before any mechanism,
+and a legacy tree's lead comes from its dependency information,
+which the trees pass reads later.
+The order makes that too late as well:
+`RUN_ORDER` runs the toolchains pass before the trees pass,
+so a pin read in the trees pass would come after the nightly it names had already been uninstalled in the same pass.
+
+The fixture:
+a workspace nothing registers,
+with `rust-toolchain.toml` naming a nightly,
+and a legacy tree no ledger names whose `.d` file lists a live file inside that workspace,
+ten days idle.
+Both binaries keep the tree on its live source and retire the nightly,
+which is the cost the pin document names:
+the toolchain's download,
+and the tree stays.
+The control is the same shape whose only lead is gone,
+which both remove at the seven-day bar.
+
+### What this round's own checks said
+
+The clippy task finished in 17.03 s with no warning.
+The test task read `1133 tests run: 1131 passed, 2 failed, 26 skipped`,
+and the three tests this section's fixtures are named in all passed:
+
+- `lean_rustup_toolchains::lean_rustup_toolchains_tests::a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_record_above_it`;
+- `lean_rustup_toolchains::lean_rustup_toolchains_tests::a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_line_names_it`;
+- `lean_run::lean_run_tests::a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_counted`.
+
+The two failures are another round's,
+and both are in `lean_run_steps::lean_age_pass_tests`:
+`a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times` and
+`the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left`.
+Each prints the line that says the mount records no read at all,
+naming `noatime`,
+and `findmnt --target /home/user/temp` answers `zfs rw,noatime,xattr,posixacl,casesensitive` for the whole home.
+So a test that needs a read time runs on a mount that records none.
+This round changed none of that feature's files,
+and it reached `main` in `63fed65186` and `993096ecab` before this branch did.
+
+### What the reading adds to one pass
+
+Both arms interleaved in the same rounds,
+the cheapest mechanism (`--only records --dry-run`,
+so the time is the process,
+its scope and the pin read that runs before every mechanism),
+over 200 workspaces a ledger names,
+each three folders below the fixture root that holds the `.git`:
+
+- this build:
+  median 27.8 ms,
+  range 25.2 to 410.3 ms;
+- the release:
+  median 30.2 ms,
+  range 23.6 to 96.9 ms;
+- this build again:
+  median 28.8 ms,
+  range 22.6 to 51.9 ms;
+- this build against the release,
+  per round:
+  median 1.02,
+  range 0.44 to 4.24;
+- this build against itself,
+  per round:
+  median 0.99,
+  range 0.57 to 13.86.
+
+So the added reading does not show above this host's run-to-run spread,
+and the spread of identical input is wider than the ratio.
+The reading itself,
+counted with `strace --trace=%file` over the same fixture:
+`toolchain.lock.json` is called 201 times by the release and 801 times by this build,
+and `.cache/toolchain.env.json` the same,
+which is six more calls a workspace,
+every one of them a name that is not there in this fixture.
+No tree and no ledger is listed twice,
+and the once-per-base `seen` set is unchanged,
+so a checkout with many keyed folders still pays for its lock once.
+
 ## The alpha.25 read: a member's pin is read where cargo builds the member, and its pattern neither recurses nor hangs
 
 Recorded 2026-11-29T21:45:54-05:00.
