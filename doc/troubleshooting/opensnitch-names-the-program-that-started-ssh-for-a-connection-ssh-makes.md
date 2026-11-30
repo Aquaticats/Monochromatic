@@ -98,7 +98,23 @@ so the daemon named that process by the program it had been a moment before.
 Read at the installed build's commit,
 `a1353848ba1b660320e90cefea782c3fba272c00`,
 which was also the head of the upstream's main branch on 2026-11-30.
-One path stores the image a process had before its `execve`.
+A path that stores the image a process had before its `execve` is this one.
+Whether it is the only one is not settled:
+the kernel program also sends the event of an `execve` that failed
+(the `return` after `ctx->ret != 0` in `__handle_exit_execve` is commented out),
+and the daemon reads `/proc/<pid>/exe` whenever one of its eight workers gets to an event,
+with a queue of size 0 (`QueueEventsSize` is 0 here),
+so the events of one process are not handled in order.
+For the two chains seen on this machine a failed try is ruled out:
+`strace --follow-forks --trace=execve` of `git ls-remote https://github.com/git/git.git HEAD` showed four processes and five `execve` calls,
+none failing
+(the launcher twice,
+`/usr/bin/git`,
+`/usr/lib/git-core/git`,
+`/usr/lib/git-core/git-remote-https`),
+and `scp` calls `execve("/usr/bin/ssh")` once.
+`/usr/lib/git-core/git` is a symbolic link to `/usr/bin/git`,
+so the helper is forked by a process whose image is `/usr/bin/git`.
 
 The kernel program keeps a table of running programs with 1024 places ([the table][src-table]):
 
@@ -249,11 +265,14 @@ What the commit service's journal holds for 2026-11-30:
   and no link change.
   The tunnel has its own daemon,
   whose log was not read.
-- The refusals did not come at the moments of highest memory stall:
+- The refusals went with processor contention and not with memory stall:
   for the 19 refusals with a pressure sample within 45 seconds,
-  the kernel's ten-second figure for all tasks stalled on memory had a median of 1.1,
-  against 1.5 across all 427 samples.
+  the kernel's ten-second figure for tasks waiting for a processor had a median of 22.4,
+  against 13.3 across all 427 samples,
+  while its figure for all tasks stalled on memory had a median of 1.1 against 1.5.
   The count of rounds running had a median of 62 at those refusals against 56.
+  A child taken off its processor in the middle of an `execve` gives the daemon time to read the earlier image,
+  which fits the first condition and proves nothing by itself.
 
 So the 27 refusals fit `reject-git` answering for a connection `git-remote-https` made,
 and for 11 of them an outage is ruled out.
@@ -420,7 +439,12 @@ which it does only for a `git://host:443/` address someone types.
 What it does not show:
 a push that would have been refused going through,
 since the refusals could not be made on demand.
-The count of refused pushes in the commit service's journal after 14:03 is the measure.
+No push was refused between 14:03:07 and 14:07:22 while 6 went through,
+which says nothing for the rule:
+the last refusal was at 13:15:09,
+and 83 pushes went through after it before the rule existed.
+The measure is a later refusal set beside the table's state at that minute,
+and a restart of the daemon removes the state the rule answers for.
 To take it back,
 delete its file from `/etc/opensnitchd/rules`.
 
@@ -439,8 +463,19 @@ and writes one line per restart to
 The thirty minutes are the session's pick,
 so that a table that fills at once cannot keep the firewall cycling.
 What it gives up:
-the firewall is down for the seconds of each restart,
+the firewall intercepts nothing for the seconds of each restart,
 and nothing lasting is mended.
+A restart does not end connections that are open:
+the daemon flushes them only where `Internal.FlushConnsOnStart` is true
+(`daemon/ui/config_utils.go` line 267 is the one caller of `netlink.FlushConnections`),
+and this machine's configuration holds `false`,
+with `nftables` as the firewall backend.
+`doc/troubleshooting/opensnitch-1-7-2-system-firewall-quirks.md` records the same from use:
+"SSH sessions stayed connected across the restarts with it."
+Its tradeoff holds too:
+a connection open before the daemon starts is never queued for a verdict.
+The five programs are looked up only after each has become `sleep`,
+since a lookup before a program's `execve` would read as a refused insert.
 The unit ends a day after its start;
 a session that wants the restarts kept starts it again from its script in that folder.
 No restart had been made when this was written.
