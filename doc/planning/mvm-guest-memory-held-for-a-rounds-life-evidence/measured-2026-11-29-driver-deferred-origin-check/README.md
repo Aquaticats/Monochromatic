@@ -652,7 +652,7 @@ and the mask every log in this folder passed through is what removed an address,
 a provider's identifier,
 a host name under the provider's domain,
 a run of 32 hexadecimal digits,
-`SHA256:` and SSH key material,
+the label a public key's own digest carries and SSH key material,
 and the region a machine of this round stood in.
 
 ## The machines this round made
