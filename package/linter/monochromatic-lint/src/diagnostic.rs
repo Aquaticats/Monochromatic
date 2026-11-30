@@ -118,6 +118,12 @@ pub struct Diagnostic {
     ///  omitted from JSONL.
     #[serde(skip)]
     pub processing_failure: bool,
+    /// The driver distinguishes a rule left out because its own driver is missing
+    ///  from a skip of a package's prerequisite;
+    ///  omitted from JSONL,
+    ///  and read only by the exit status.
+    #[serde(skip)]
+    pub closure_driver_gap: bool,
 }
 
 /// What:
@@ -152,6 +158,7 @@ impl Diagnostic {
             help: None,
             fix: None,
             processing_failure: false,
+            closure_driver_gap: false,
         };
     }
 }
