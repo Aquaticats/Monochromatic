@@ -168,13 +168,19 @@ the same check and the same marker are in the other three shadows
 (`package/cargo-shadow/cli`,
 `package/mpm-shadow/cli`,
 `package/pnpm-shadow/cli`),
-as byte-identical copies of `src/shadow_identity.rs` and its parts under `src/shadow_identity/`:
+as byte-identical copies of `src/shadow_identity.rs`,
+`src/shadow_identity_tests.rs`,
+`tests/shadow_identity_copies.rs` and every part under `src/shadow_identity/`:
 the four crates share no dependency,
-and `tests/shadow_identity_copies.rs`, itself one of the copies,
-fails when they differ:
-a change to the copy in `cargo-shadow`,
-`mpm-shadow` or `pnpm-shadow` fails all four suites,
-and a change to `search-shadow`'s own copy alone fails only its own.
+and `tests/shadow_identity_copies.rs`,
+itself one of the copies,
+fails when they differ.
+The test reads its own crate's `src/shadow_identity/` rather than a list of that folder's names,
+and compares the folder with the same folder in each other crate,
+so a part added to one crate alone,
+a part renamed there,
+and a part whose bytes differ each fail,
+and a change to any of the four crates' copies fails all four suites.
 
 ## Version and help
 
