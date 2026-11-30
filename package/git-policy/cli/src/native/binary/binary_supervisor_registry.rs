@@ -165,8 +165,10 @@ impl Drop for Occupied {
 ///  Mark the command `pid` as one this thread is waiting for,
 ///  until the returned hold is dropped.
 /// Why:
-///  Two waits of this harness claim a kill: `support_observation_bound::wait_under_bound`, which waits
-///  for a command under the bound its line states, and `support_native_git_command::native_git_output`,
+///  Two waits of this harness claim a kill:
+///  `support_observation_bound::wait_under_bound`,
+///  which waits for a command under the bound its line states,
+///  and `support_native_git_command::native_git_output`,
 ///  which waits for the child's exit with no such bound of its own.
 ///  A kill of a command a wait is running for is a claim that is on its way,
 ///  not a kill nobody reports.

@@ -356,10 +356,11 @@ fn a_lines_two_bounds_are_read_once_and_reach_the_wait() {
 ///  a bound counted from the call would give the command up to twice the bound it was given.
 ///  The command's own end is what tells the two apart:
 ///  it comes half a bound after the wait is reached,
-///  so a wait that counted from its call waits for it, and answers that the command ended by itself,
+///  so a wait that counted from its call waits for it,
+///  and answers that the command ended by itself,
 ///  while a wait that counts from the command's own start ends the command at the bound and says so.
-///  No clock is read here, because a clock compares this control's own scheduling against a figure of its
-///  own;
+///  No clock is read here,
+///  because a clock compares this control's own scheduling against a figure of its own;
 ///  the wait's own time is printed as context for a reader and decides nothing.
 #[test]
 fn a_bound_counts_from_the_commands_own_start() {

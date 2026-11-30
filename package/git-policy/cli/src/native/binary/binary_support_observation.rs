@@ -251,7 +251,8 @@ pub enum SharedBoundMisuse {
 /// a line whose program is real Git runs one command whose whole work is its own process tree,
 /// so the guard judges it correctly and the commit it makes is no transaction of a service.
 /// Every read of native Git in this harness names real Git as its program
-/// (`native_git_bound` and `direct_held`, `binary_support_native_git_command.rs`),
+/// (`native_git_bound` and `direct_held`,
+///  `binary_support_native_git_command.rs`),
 /// while a wrapped command names the fixture's link to the wrapper.
 pub fn shared_bound_misuse(command: &Command) -> Option<SharedBoundMisuse> {
     let arguments: Vec<OsString> = command.get_args().map(OsStr::to_os_string).collect();

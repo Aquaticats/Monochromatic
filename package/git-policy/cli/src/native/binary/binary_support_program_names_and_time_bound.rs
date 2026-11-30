@@ -32,8 +32,8 @@ pub const REAL_GIT: &str = "/usr/bin/git";
 ///  where the same query on a checkout no kill touched took 3.61 ms to 4.35 ms,
 ///  so ten seconds is more than a hundred and sixty times the slowest of them.
 /// Why not `NATIVE_GIT_BOUND_SECONDS`:
-///  a fixture command that writes its bytes and waits for a flush runs under the shared bound, whose
-///  number is the guard's backstop and whose progress the guard watches
+///  a fixture command that writes its bytes and waits for a flush runs under the shared bound,
+///  whose number is the guard's backstop and whose progress the guard watches
 ///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
 ///  and a recovery's query writes nothing and waits for no flush:
 ///  a bound of its own keeps every fixture command that does write on the shared bound,
@@ -77,12 +77,17 @@ pub const TIME_BOUND_SECONDS: &str = super::supervisor::SHARED_BACKSTOP_SECONDS;
 ///  which is the work the shared bound is sized for,
 ///  so the progress guard watches it the way it watches a wrapped command
 ///  (`binary_supervisor.rs`):
-///  a read that is waiting for the disk, or for the processor, is waited for,
-///  and one that shows nothing for the window, or burns the processor budget, is ended with its reason named.
+///  a read that is waiting for the disk,
+/// or for the processor,
+/// is waited for,
+///  and one that shows nothing for the window,
+/// or burns the processor budget,
+/// is ended with its reason named.
 ///  The number in the line is then a wall clock that only stops a hang.
 /// Why it was sixty seconds until 2026-11-30:
 ///  the whole container gate on `main` at `2005f92347` met that bound with a `git config` write that a loaded
-///  host's disk held past it, and the control that ran it failed naming the bound rather than the code
+///  host's disk held past it,
+/// and the control that ran it failed naming the bound rather than the code
 ///  (issue 6479).
 ///  A bound that a slow host can reach measures the host.
 pub const NATIVE_GIT_BOUND_SECONDS: &str = TIME_BOUND_SECONDS;

@@ -1131,8 +1131,8 @@ const SLOW_ITEMS_THIS_CONTROL_MAKES: usize = 2;
 /// The slow kinds answer the same four verdicts whatever runs them,
 /// so a stand-in that holds them open says what a slow review and a slow trash say about the push beside them,
 /// and the push itself is real Git against a real bare remote.
-/// The hold ends on the control's own release rather than on a clock, so the state the push landed in is
-///  the same however slow this host made the round.
+/// The hold ends on the control's own release rather than on a clock,
+///  so the state the push landed in is the same however slow this host made the round.
 struct StandIns {
     /// The real handlers,
     /// which run the push.
@@ -1157,8 +1157,9 @@ impl StandIns {
     /// What:
     ///  Let the slow items of this stand-in out of their hold.
     /// Why:
-    ///  the hold lasts until the control's round has answered, never for a length of time the control
-    ///  guessed at, so a push this host made slow is still a push made while the work was held;
+    ///  the hold lasts until the control's round has answered,
+    ///  never for a length of time the control guessed at,
+    ///  so a push this host made slow is still a push made while the work was held;
     ///  the backstop above is what ends a run the control never reaches the release in.
     fn release_the_slow_work(&self) {
         self.released.add_permits(SLOW_ITEMS_THIS_CONTROL_MAKES);

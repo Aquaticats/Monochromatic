@@ -114,8 +114,9 @@ pub fn native_git_bound(
 ///  and it says why in a message this wait claims before it judges the status (`take_kill`).
 ///  So the seconds in the line stop a hang and are never the finding.
 /// # Panics
-///  With the supervisor's message when it ended the command (a tree that showed nothing for its
-///  window, or burned its processor budget).
+///  With the supervisor's message when it ended the command;
+///  a tree that showed nothing for its window,
+///  or one that burned its processor budget.
 ///  When `timeout` ended the command at `bound`:
 ///  the failure names the arguments,
 ///  the directory and the bound,

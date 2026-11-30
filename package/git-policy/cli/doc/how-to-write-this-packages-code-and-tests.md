@@ -795,7 +795,8 @@ so a wait that counted its bound from its own call waits for the command and ans
 while a wait that counts from the command's own start ends it at the bound.
 The wait's own time is printed for a reader and decides nothing,
 because a clock there measures how fast this host woke the control's thread
-(measured 2026-11-25, the same wait at its old bounds:
+(measured 2026-11-25,
+the same wait at its old bounds:
 0.65 to 2.46 ms quiet,
 and 233 and 238 ms in two of eight runs here,
 which a quarter of a four-second bound did not clear on the gate of 2026-11-25).

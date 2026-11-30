@@ -3849,9 +3849,14 @@ and the `hooks` rule beside it covers a fixture repository's hooks.
 A probe asked,
 inside a repository's `.git/hooks/pre-commit` that Git ran under the `git` profile,
 whether a handful of programs could start there.
-`/usr/bin/env`, `/bin/echo`, `/usr/bin/dd` and `/usr/bin/sleep` ran;
-`/usr/bin/python3`, `/usr/bin/python3.14`, `/usr/bin/perl`, `/usr/bin/node`, `/usr/bin/wget` and
-`/usr/bin/curl` ended with `Permission denied`:
+`/usr/bin/env`,
+`/bin/echo`,
+`/usr/bin/dd` and `/usr/bin/sleep` ran;
+`/usr/bin/python3`,
+`/usr/bin/python3.14`,
+`/usr/bin/perl`,
+`/usr/bin/node`,
+`/usr/bin/wget` and `/usr/bin/curl` ended with `Permission denied`:
 
 ```text
 .git/hooks/pre-commit: line 2: /usr/bin/python3: Permission denied
@@ -3869,8 +3874,12 @@ printed its answer,
 so the program is not restricted in itself:
 `/etc/apparmor.d/git` runs a repository's hooks with `owner @{user_projects_dirs}/**/.git/hooks/* rix`,
 which keeps the `git` profile,
-and that profile allows only the programs it names (`@{pager_path}`, `gh`, `man`, `meld`,
-the editor and pager transitions, `gpg` and `ssh`).
+and that profile allows only the programs it names (`@{pager_path}`,
+`gh`,
+`man`,
+`meld`,
+the editor and pager transitions,
+`gpg` and `ssh`).
 
 ### What this costs, and what was not changed
 
