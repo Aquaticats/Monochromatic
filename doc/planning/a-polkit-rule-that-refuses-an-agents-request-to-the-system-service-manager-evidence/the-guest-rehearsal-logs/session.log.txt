@@ -1,0 +1,109 @@
+SESSION_START 2026-11-30T11:37:02+00:00
+--- getty states
+active
+active
+--- sessions
+34 1000 the-account   -     4046 user    -    no -
+36 1001 the-second-account seat0 4219 user    tty2 no -
+37 1000 the-account   seat0 4218 user    tty1 no -
+38 1001 the-second-account -     4323 manager -    no -
+ 7 1000 the-account   -     2123 manager -    no -
+--- session 34
+Id=34
+User=1000
+Seat=
+TTY=
+Remote=yes
+Leader=4046
+Type=tty
+Class=user
+Active=yes
+State=closing
+--- session 36
+Id=36
+User=1001
+Seat=seat0
+TTY=tty2
+Remote=no
+Leader=4219
+Type=tty
+Class=user
+Active=no
+State=online
+--- session 37
+Id=37
+User=1000
+Seat=seat0
+TTY=tty1
+Remote=no
+Leader=4218
+Type=tty
+Class=user
+Active=yes
+State=active
+--- session 38
+Id=38
+User=1001
+Seat=
+TTY=
+Remote=no
+Leader=4323
+Type=unspecified
+Class=manager
+Active=yes
+State=active
+--- session 7
+Id=7
+User=1000
+Seat=
+TTY=
+Remote=no
+Leader=2123
+Type=unspecified
+Class=manager
+Active=yes
+State=active
+--- /run/systemd/users
+== /run/systemd/users/1000
+# This is private data. Do not parse.
+NAME=the-account
+STATE=active
+STOPPING=no
+GC_MODE=pin
+RUNTIME=/run/user/1000
+DISPLAY=37
+REALTIME=1796038423838083
+MONOTONIC=54040608
+SESSIONS=39 37 34 7
+SEATS=seat0
+ACTIVE_SESSIONS=39 37 34 7
+ONLINE_SESSIONS=37 7
+ACTIVE_SEATS=seat0
+ONLINE_SEATS=seat0
+== /run/systemd/users/1001
+# This is private data. Do not parse.
+NAME=the-second-account
+STATE=online
+STOPPING=no
+GC_MODE=pin
+RUNTIME=/run/user/1001
+DISPLAY=36
+REALTIME=1796038633066260
+MONOTONIC=263268785
+SESSIONS=38 36
+SEATS=seat0
+ACTIVE_SESSIONS=38
+ONLINE_SESSIONS=38 36
+ACTIVE_SEATS=
+ONLINE_SEATS=seat0
+--- process classes of the sessions
+1586 /system.slice/system-serial\x2dgetty.slice/serial-getty@ttyS0.service /usr/sbin/agetty --noreset --noclear --issue-file=/etc/issue:/etc/issue.d:/run/issue.d:/usr/lib/issue.d --keep-baud 115200,57600,38400,9600 - vt220 
+4094 /user.slice/user-1000.slice/session-34.scope sudo -n setsid nohup bash /var/tmp/za/guest-02-session.sh 
+4096 /user.slice/user-1000.slice/session-34.scope bash /var/tmp/za/guest-02-session.sh 
+4314 /user.slice/user-1000.slice/session-37.scope -bash 
+4353 /user.slice/user-1001.slice/session-36.scope -bash 
+4370 /user.slice/user-1001.slice/session-36.scope sleep 3600 
+sed: can't read /proc/4436/cgroup: No such file or directory
+/var/tmp/za/guest-02-session.sh: line 63: /proc/4436/cmdline: No such file or directory
+4436  
+SESSION_DONE 2026-11-30T11:37:15+00:00

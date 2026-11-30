@@ -1,0 +1,36 @@
+PROBE_START 2026-11-30T11:41:37+00:00 label=closed-bus
+cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-probe-1796038892.service
+uid=1000 user=the-account
+uid_map=      1000       1000          1 
+groups=1000
+pid=1854 starttime=4918
+--- pkcheck (no interaction asked, so no agent can be reached and no dialog can open)
+pkcheck org.freedesktop.systemd1.manage-units exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.reboot exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.reboot-multiple-sessions exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.reboot-ignore-inhibit exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.power-off exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.power-off-multiple-sessions exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.power-off-ignore-inhibit exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.halt exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.hibernate exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.suspend exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.set-reboot-parameter exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.manage exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.inhibit-block-sleep exit=0 
+pkcheck org.freedesktop.policykit.exec exit=1 polkit\56result=no Not authorized. 
+--- a request for a transient unit of the system manager, from a program with a terminal
+(script gives it a pty, which is what lets a challenge stand, so a prompt that nobody answers is what a 124 means)
+systemd-run-with-a-terminal exit=1 Failed to start transient service unit: Access denied 
+--- the same request without a terminal
+systemd-run-no-terminal exit=1 Failed to start transient service unit: Access denied 
+--- a request for a transient unit of the account's own manager (allowed)
+systemd-run-user exit=0 Running as unit: za-own-1854.service; invocation ID: c9ad896eee314379b4c30bd0faedfab3 
+--- a run's ordinary work
+ssh-G exit=255 Bad owner or permissions on /etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf
+ 
+git-over-ssh exit=128 Bad owner or permissions on /etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf
+ fatal: Could not read from remote repository.  
+curl http_code=200
+podman-run exit=127 timeout: failed to execute process: No such file or directory (os error 2) 
+PROBE_DONE 2026-11-30T11:41:38+00:00 label=closed-bus
