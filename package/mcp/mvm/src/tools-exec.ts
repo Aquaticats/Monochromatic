@@ -107,10 +107,10 @@ export const runTool: ToolEntry = defineTool({
       memory: optionalPositiveInteger(
         'Least memory a fresh machine may have, in gibibytes; omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB; refused beside `from`, because a clone keeps the source size',
       ),
-      network: optionalChoice(
-        NETWORK_MODES,
-        'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so the command cannot reach a network at all; refused beside `from`, whose clone is defined with the user-mode interface, and on hetzner and ovh, whose machines are instances the provider starts with a network interface',
-      ),
+      network: optionalChoice({
+        description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so the command cannot reach a network at all; refused beside `from`, whose clone is defined with the user-mode interface, and on hetzner and ovh, whose machines are instances the provider starts with a network interface',
+        words: NETWORK_MODES,
+      }),
       backend: BACKEND_ARGUMENT,
     },),
     handler: async function handleRunInVm(args,) {
@@ -131,17 +131,18 @@ export const runTool: ToolEntry = defineTool({
        */
       const memoryGiB = ((typeof args.memory) === 'number') ? args.memory : undefined;
       /**
-       Optional network mode, or `undefined` when the call named none, which leaves
-       the ephemeral guest on the network device every guest got before this argument.
+       The network mode this call names, as the one property the backend reads, or
+       an empty record when it named none: absence travels as absence, so the
+       ephemeral guest gets the device every guest got before this argument existed.
        */
-      const network: NetworkMode | undefined = isNetworkMode(args.network,)
-        ? args.network
-        : undefined;
+      const network: { readonly network?: NetworkMode; } = isNetworkMode(args.network,)
+        ? { network: args.network, }
+        : {};
       // A clone's definition is built from its source's disk and image with the
       // user-mode interface every guest got before this argument existed, so `none`
       // cannot be honoured beside `from`. Dropped, it would run the command in a guest
       // that reaches the network while the caller asked for one that cannot.
-      if ((from !== undefined) && (network === 'none')) {
+      if ((from !== undefined) && (network.network === 'none')) {
         return invalidArgumentsResponse({
           tag: 'run_in_vm',
           text: `\`from\` clones the existing VM "${from}", and ${networkNoneOnACloneMessage({ source: from, },)}`,
@@ -160,7 +161,7 @@ export const runTool: ToolEntry = defineTool({
         const { created, result, } = await backend.run({
           command,
           ...(from !== undefined ? { from, } : {}),
-          ...(network !== undefined ? { network, } : {}),
+          ...network,
           ...(vcpus !== undefined ? { vcpus, } : {}),
           ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
         },);

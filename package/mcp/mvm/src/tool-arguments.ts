@@ -102,12 +102,17 @@ export function optionalString(description: string,): OptionalDescribedString {
 
  @example
  ```ts
- optionalChoice(['user', 'none'], 'Whether the guest gets a network device');
+ optionalChoice({ description: 'Whether the guest gets a network device', words: ['user', 'none'] });
  ```
  */
 export function optionalChoice<const T extends string>(
-  words: readonly T[],
-  description: string,
+  {
+    description,
+    words,
+  }: {
+    readonly description: string;
+    readonly words: readonly T[];
+  },
 ): v.OptionalSchema<v.GenericSchema<T>, undefined> {
   return v.optional(v.pipe(
     v.picklist(words,),

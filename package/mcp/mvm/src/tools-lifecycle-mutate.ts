@@ -64,10 +64,10 @@ export const createTool: ToolEntry = defineTool({
       memory: optionalPositiveInteger(
         'Least memory the machine may have, in gibibytes. libvirt gives exactly this much; Hetzner takes the smallest server type with at least this much; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB; writing this alone leaves the vCPU floor unset',
       ),
-      network: optionalChoice(
-        NETWORK_MODES,
-        'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so nothing inside the guest can reach a network while the exec channel, the serial console and the file share keep working; none is refused on hetzner and ovh, whose machines are instances the provider starts with a network interface',
-      ),
+      network: optionalChoice({
+        description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so nothing inside the guest can reach a network while the exec channel, the serial console and the file share keep working; none is refused on hetzner and ovh, whose machines are instances the provider starts with a network interface',
+        words: NETWORK_MODES,
+      }),
       backend: BACKEND_ARGUMENT,
     },),
     handler: async function handleCreateVm(args,) {
@@ -99,12 +99,13 @@ export const createTool: ToolEntry = defineTool({
        */
       const memoryGiB = ((typeof args.memory) === 'number') ? args.memory : undefined;
       /**
-       Optional network mode, or `undefined` when the call named none, which leaves
-       every backend on the network device it gave a guest before this argument.
+       The network mode this call names, as the one property the backend reads, or
+       an empty record when it named none: absence travels as absence, so every
+       backend gives the guest the device it gave one before this argument existed.
        */
-      const network: NetworkMode | undefined = isNetworkMode(args.network,)
-        ? args.network
-        : undefined;
+      const network: { readonly network?: NetworkMode; } = isNetworkMode(args.network,)
+        ? { network: args.network, }
+        : {};
       /**
        Floor clauses as a person reads them, one per number asked.
        */
@@ -132,7 +133,7 @@ export const createTool: ToolEntry = defineTool({
       // user-mode interface every guest got before this argument existed, so `none`
       // cannot be honoured beside `from`. Dropped, it would hand back a machine that
       // reaches the network while the caller asked for one that cannot.
-      if ((from !== undefined) && (network === 'none')) {
+      if ((from !== undefined) && (network.network === 'none')) {
         return invalidArgumentsResponse({
           tag: 'create_vm',
           text: `\`from\` clones the existing VM "${from}", and ${networkNoneOnACloneMessage({ source: from, },)}`,
@@ -170,7 +171,7 @@ export const createTool: ToolEntry = defineTool({
             ...(image !== undefined ? { image, } : {}),
             ...(serverType !== undefined ? { serverType, } : {}),
             ...(location !== undefined ? { location, } : {}),
-            ...(network !== undefined ? { network, } : {}),
+            ...network,
             ...(vcpus !== undefined ? { vcpus, } : {}),
             ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
             overrideFlag: '`server_type`',
