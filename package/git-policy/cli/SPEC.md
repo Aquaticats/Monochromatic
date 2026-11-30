@@ -6870,6 +6870,59 @@ nothing of this release starts a child,
 detaches one,
 or ends a holder.
 
+A failure in that child reaches a person at the next command that reads the slot.
+The child files its answer in the receipts folder,
+alone,
+and the plan stands until a removal ends it,
+or the settling command,
+or the finish pass,
+so the plan is the state a reader asks,
+and no marker records that a line was shown.
+Three reads of the slot print one line of that receipt in this release:
+the finish pass,
+which runs before every forwarded `git` command,
+and which appends the line of every plan it leaves standing
+(`src/native/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`,
+`finish_the_removal_plans`,
+which `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` prints),
+the add's own read of the plan,
+which says it before the stop a standing plan leaves
+(`src/native/worktree_clone_add_route/add_plan_stop.rs`,
+`refuse_while_a_plan_stands`),
+and the two management words
+(`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
+`the_failed_acts_line_a_word_says`,
+read by `a_cancel_command_answered.rs`,
+and by `a_settling_command_answered.rs`,
+before either word runs,
+and answered by
+`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`the_failed_acts_line_of_the_live_slot`,
+because the two words' folder of uses may only lose uses).
+The line is printed again on every such command until the plan is gone,
+and it names the slot a person types,
+what the receipt says the act came to and at which step,
+the errno where the act's own call answered one,
+and the two commands that answer it.
+`git worktree remove <slot>` resumes the plan,
+and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back at its slot,
+where the plan records nothing destroyed.
+A receipt the reader cannot read is said to be so,
+with the file and what the read answered,
+and stops no command;
+a receipt of an act that finished says nothing,
+and neither does a receipt of a nonce the plan does not record,
+which is how one run's answer to a reused clone name is told from this plan's.
+Nothing is stored to say the line was shown:
+no file under the receipts folder or the plan folder is written,
+moved or rewritten
+(`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`;
+the sentence is `the_failed_acts_receipt_sentence.rs`'s,
+`the_failed_acts_receipt_sentence`,
+which sits beside `removal_stop_sentences.rs`,
+where the rounds that write the act's words change it).
+`doctor`'s ZFS route reads the same plan and prints no such line in this release.
+
 #### The settling command
 
 Design:
