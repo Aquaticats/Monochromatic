@@ -232,6 +232,49 @@ pub(crate) struct TheSlotsReceiptLine<'a> {
 }
 
 /// What:
+///  The line a management word prints about the slot its own words name,
+///  read from the folder this boot files a forced act's receipt in.
+/// Why:
+///  The two words' folder of uses is one of the loops the crate's allow list
+///  tolerates and may only lose uses,
+///  so neither word names the receipts folder's type:
+///  the live folder is named here,
+///  where the plan and the receipt are read together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = theFailedActsLineOfTheLiveSlot({ commonDir, slot }); // string | undefined
+/// ```
+pub(crate) fn the_failed_acts_line_of_the_live_slot(
+    ask: &TheLiveSlotsReceiptLine<'_>
+) -> Option<String> {
+    return the_failed_acts_line_of_a_slot(&TheSlotsReceiptLine {
+        common_dir: ask.common_dir,
+        slot: ask.slot,
+        receipts: &ReceiptsFolder::live(),
+    });
+}
+
+/// What:
+///  The repository and the slot a management word reads,
+///  which are the two facts the live read needs.
+/// Why:
+///  The folder is this boot's own,
+///  so no caller may name it,
+///  and the two facts travel as one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheLiveSlotsReceiptLine = { commonDir: string; slot: string };
+/// ```
+pub(crate) struct TheLiveSlotsReceiptLine<'a> {
+    /// The repository's common Git directory.
+    pub(crate) common_dir: &'a Path,
+    /// The slot the command's own words name.
+    pub(crate) slot: &'a str,
+}
+
+/// What:
 ///  The name a person types for the slot one plan is about,
 ///  or the plan's own target where that name cannot be read.
 /// Why:

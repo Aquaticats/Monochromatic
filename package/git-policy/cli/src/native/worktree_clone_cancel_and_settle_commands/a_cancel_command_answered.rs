@@ -33,7 +33,6 @@ use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_ac
     the_failed_acts_line_a_word_says,
     with_the_acts_line,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_removal_cancel::cancel_arguments::{
     CANCEL_COMMAND_WORD,
     CancelInvocation,
@@ -118,12 +117,11 @@ pub(crate) fn a_cancel_command_answered(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const act = theFailedActsLineAWordSays({ commonDir, slot: request.slot, receipts: ReceiptsFolder.live() });
+    // const act = theFailedActsLineAWordSays({ commonDir, slot: request.slot });
     // ```
     let act: Option<String> = the_failed_acts_line_a_word_says(&TheSlotAWordReads {
         common_dir: common_dir.as_path(),
         slot: request.slot.as_str(),
-        receipts: &ReceiptsFolder::live(),
     });
     let answer: AnAnswer = match cancel_the_removal(&command) {
         Ok(outcome) => {

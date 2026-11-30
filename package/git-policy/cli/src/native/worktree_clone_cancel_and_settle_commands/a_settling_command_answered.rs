@@ -34,7 +34,6 @@ use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_ac
     with_the_acts_line,
 };
 use crate::worktree_clone_cancel_and_settle_commands::the_status_a_settling_stop_ends_in::exit_status_of;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_record_settling::settling_command::{
     SettlingReads,
     settle_the_records_of_a_slot,
@@ -81,12 +80,11 @@ pub(crate) fn a_settling_command_answered(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const act = theFailedActsLineAWordSays({ commonDir, slot: request.slot, receipts: ReceiptsFolder.live() });
+    // const act = theFailedActsLineAWordSays({ commonDir, slot: request.slot });
     // ```
     let act: Option<String> = the_failed_acts_line_a_word_says(&TheSlotAWordReads {
         common_dir: common_dir.as_path(),
         slot: request.slot.as_str(),
-        receipts: &ReceiptsFolder::live(),
     });
     let answer: AnAnswer =
         match settle_the_records_of_a_slot(common_dir.as_path(), &request, &reads) {

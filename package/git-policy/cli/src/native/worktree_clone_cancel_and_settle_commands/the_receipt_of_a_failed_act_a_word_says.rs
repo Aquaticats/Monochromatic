@@ -24,13 +24,12 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const line = theFailedActsLineAWordSays({ commonDir, slot, receipts });   // string | undefined
+//! const line = theFailedActsLineAWordSays({ commonDir, slot });   // string | undefined
 //! ```
 
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::{
-    TheSlotsReceiptLine,
-    the_failed_acts_line_of_a_slot,
+    TheLiveSlotsReceiptLine,
+    the_failed_acts_line_of_the_live_slot,
 };
 use std::path::Path;
 
@@ -40,40 +39,38 @@ use std::path::Path;
 /// Why:
 ///  Both words hold a slot and their repository and nothing else,
 ///  so one call is the whole of what each of them owes the pick,
-///  and the folder arrives as a value,
-///  because the release reads one folder and a control may not write under it.
+///  and the receipts folder is this boot's own,
+///  which the reader names where it reads the plan,
+///  because the two words' folder of uses may only lose uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = theFailedActsLineAWordSays({ commonDir, slot, receipts });
+/// const line = theFailedActsLineAWordSays({ commonDir, slot });
 /// ```
 pub(crate) fn the_failed_acts_line_a_word_says(ask: &TheSlotAWordReads<'_>) -> Option<String> {
-    return the_failed_acts_line_of_a_slot(&TheSlotsReceiptLine {
+    return the_failed_acts_line_of_the_live_slot(&TheLiveSlotsReceiptLine {
         common_dir: ask.common_dir,
         slot: ask.slot,
-        receipts: ask.receipts,
     });
 }
 
 /// What:
-///  The repository,
-///  the slot and the receipts folder one management word reads.
+///  The repository and the slot one management word reads.
 /// Why:
-///  The three are one question,
+///  The two are one question,
 ///  so no caller may pair a slot with another repository's plan folder,
-///  and the release names the live folder once.
+///  and the receipts folder is this boot's own,
+///  which no caller names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheSlotAWordReads = { commonDir: string; slot: string; receipts: ReceiptsFolder };
+/// type TheSlotAWordReads = { commonDir: string; slot: string };
 /// ```
 pub(crate) struct TheSlotAWordReads<'a> {
     /// The repository's common Git directory.
     pub(crate) common_dir: &'a Path,
     /// The slot the word's own arguments name.
     pub(crate) slot: &'a str,
-    /// The folder the act's child files its receipt in.
-    pub(crate) receipts: &'a ReceiptsFolder,
 }
 
 /// What:

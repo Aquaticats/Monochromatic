@@ -14,17 +14,19 @@
 //!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
 //!  "Whether a failure in the detached child is printed by the next command",
 //!  way B).
+//!  The receipts folder a control writes is the fixture's own,
+//!  because the release reads this boot's root-owned folder under `/run`,
+//!  where a control may not write;
+//!  the read is the reader's,
+//!  which takes the folder as a value,
+//!  and the words' own call asks for this boot's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(theFailedActsLineAWordSays({ commonDir, slot, receipts })).toBeDefined();
+//! expect(theFailedActsLineOfASlot({ commonDir, slot, receipts })).toBeDefined();
 //! ```
 
-use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::{
-    TheSlotAWordReads,
-    the_failed_acts_line_a_word_says,
-    with_the_acts_line,
-};
+use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::with_the_acts_line;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
@@ -36,6 +38,10 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
     RemovalFixture,
+};
+use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::{
+    TheSlotsReceiptLine,
+    the_failed_acts_line_of_a_slot,
 };
 use std::path::PathBuf;
 
@@ -87,12 +93,14 @@ impl ASlotWithAStandingPlan {
     ///
     /// Why:
     ///  The slot is the record's own and not a word a control types,
-    ///  so each arm reads the same pair a person's command would.
+    ///  so each arm reads the same pair a person's command would,
+    ///  and the folder is the fixture's,
+    ///  because the release's own read names this boot's.
     fn ask<'a>(
         &'a self,
         slot: &'a str,
-    ) -> TheSlotAWordReads<'a> {
-        return TheSlotAWordReads {
+    ) -> TheSlotsReceiptLine<'a> {
+        return TheSlotsReceiptLine {
             common_dir: self.fixture.common(),
             slot,
             receipts: &self.receipts,
@@ -185,9 +193,9 @@ fn a_failed_receipt_beside_a_standing_plan_is_the_line_a_word_prints_twice() {
         ))
         .expect("the control's receipt is one the reader accepts");
     let first: Option<String> =
-        the_failed_acts_line_a_word_says(&slot.ask(slot_name(&slot.fixture).as_str()));
+        the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str()));
     let second: Option<String> =
-        the_failed_acts_line_a_word_says(&slot.ask(slot_name(&slot.fixture).as_str()));
+        the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str()));
     assert!(first.is_some(), "a failed receipt beside a plan is a line");
     assert_eq!(first, second, "the second command says what the first said");
     let line: String = first.expect("the line the word prints");
@@ -215,7 +223,7 @@ fn a_settled_plan_prints_nothing() {
         .expect("the control's receipt is one the reader accepts");
     std::fs::remove_file(slot.plan_path().as_path()).expect("the settled plan's file goes");
     assert_eq!(
-        the_failed_acts_line_a_word_says(&slot.ask(slot_name(&slot.fixture).as_str())),
+        the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str())),
         None,
         "a plan a removal ended is no state, so the word says nothing about an act"
     );
@@ -234,7 +242,7 @@ fn a_receipt_of_an_act_that_succeeded_prints_nothing() {
         ))
         .expect("the control's receipt is one the reader accepts");
     assert_eq!(
-        the_failed_acts_line_a_word_says(&slot.ask(slot_name(&slot.fixture).as_str())),
+        the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str())),
         None,
         "an act that finished is no news for the next command"
     );
@@ -254,9 +262,8 @@ fn a_file_that_is_not_a_receipt_is_said_to_be_so() {
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(entry.as_path(), std::fs::Permissions::from_mode(0o644))
         .expect("the receipt's designed mode");
-    let line: String =
-        the_failed_acts_line_a_word_says(&slot.ask(slot_name(&slot.fixture).as_str()))
-            .expect("a file no reader can read as a receipt is said to be so");
+    let line: String = the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str()))
+        .expect("a file no reader can read as a receipt is said to be so");
     assert!(
         line.contains("cannot be read as one"),
         "the line says the file is no receipt: {line}"
@@ -275,7 +282,7 @@ fn a_receipt_of_another_request_is_not_printed() {
         ))
         .expect("the control's receipt is one the reader accepts");
     assert_eq!(
-        the_failed_acts_line_a_word_says(&slot.ask(slot_name(&slot.fixture).as_str())),
+        the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str())),
         None,
         "a receipt of another request is another run's answer to another plan"
     );
@@ -296,9 +303,9 @@ fn the_read_stores_nothing() {
         .expect("the control's receipt is one the reader accepts");
     let before: Vec<String> = every_entry_and_byte(&slot);
     let _first: Option<String> =
-        the_failed_acts_line_a_word_says(&slot.ask(slot_name(&slot.fixture).as_str()));
+        the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str()));
     let _second: Option<String> =
-        the_failed_acts_line_a_word_says(&slot.ask(slot_name(&slot.fixture).as_str()));
+        the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str()));
     let after: Vec<String> = every_entry_and_byte(&slot);
     assert_eq!(
         before, after,

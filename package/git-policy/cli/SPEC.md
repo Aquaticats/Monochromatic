@@ -6877,7 +6877,11 @@ and the two management words
 `the_failed_acts_line_a_word_says`,
 read by `a_cancel_command_answered.rs`,
 and by `a_settling_command_answered.rs`,
-before either word runs).
+before either word runs,
+and answered by
+`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`the_failed_acts_line_of_the_live_slot`,
+because the two words' folder of uses may only lose uses).
 The line is printed again on every such command until the plan is gone,
 and it names the slot a person types,
 what the receipt says the act came to and at which step,

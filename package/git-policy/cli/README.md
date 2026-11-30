@@ -2900,7 +2900,10 @@ an add of that slot says it before the stop a standing plan leaves
 (`src/native/worktree_clone_add_route/add_plan_stop.rs`),
 and `cancel-worktree-removal` prints it before it runs,
 as does `settle-worktree-clone-record`
-(`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
+(`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
+which asks
+`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`the_failed_acts_line_of_the_live_slot`).
 The line names the slot,
 what the receipt says the act came to and at which step,
 the errno where the act's own call answered one,
