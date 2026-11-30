@@ -1,6 +1,6 @@
 /**
  The steps that put the built qcow2 into libvirt, checked against a runner that records the commands instead of running
- them: this host has no hypervisor, and the tests must not create or change a libvirt domain.
+ them: this host has no hypervisor, and the tests must not create or change a libvirt domain or a Flatpak override.
  */
 
 import {
@@ -19,6 +19,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import type { CommandRunner, } from '../dist/final/node/exec.mjs';
 import {
   copyDiskImageIntoLibvirt,
+  grantedFileSystemPaths,
   grantFlatpakAccess,
   installDomainIntoLibvirt,
 } from '../dist/final/node/libvirt-import.mjs';
@@ -34,18 +35,20 @@ type RecordedCommand = {
 };
 
 /**
- Builds a runner that records every command and can refuse one, so a step's failure path is exercised without the command
- existing on the host.
+ Builds a runner that records every command, answers one with named output, and can refuse one, so a step's failure
+ path is exercised without the command existing on the host.
 
- @param failOn - Predicate naming the command that must fail; none means every command succeeds
+ @param options - the command that must fail, and the output named commands answer with
 
  @returns The recorded calls, filled as the step runs, and the runner to pass it
  */
 function recordCommands(
   {
     failOn,
+    stdout = () => undefined,
   }: {
     readonly failOn?: (command: RecordedCommand,) => boolean;
+    readonly stdout?: (command: RecordedCommand,) => string | undefined;
   } = {},
 ): {
   readonly commands: RecordedCommand[];
@@ -61,7 +64,7 @@ function recordCommands(
     if (failOn?.(command,) === true) {
       throw new Error(`${cmd} refused by the recording runner`,);
     }
-    return '';
+    return stdout(command,) ?? '';
   };
   return {
     commands,
@@ -92,7 +95,7 @@ async function rejectionOf(operation: Promise<unknown>,): Promise<Error> {
  Disk image the copy cases hand the step, spelled as the entry scripts resolve it.
  */
 const FIXTURE_DISK = {
-  sourcePath: '/repo/package/vm-builder/cli/output/qcow2/disk.qcow2',
+  sourcePath: '/fixture/home/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2',
   destinationPath: '/var/lib/libvirt/images/monochromatic-dev.qcow2',
   owner: 'fixture-user',
 };
@@ -107,6 +110,33 @@ const FIXTURE_DOMAIN = {
   uri: 'qemu:///fixture',
   qcow2Path: '/var/lib/libvirt/images/fixture-domain.qcow2',
 };
+
+/**
+ Flatpak inputs of the grant cases: the folder in the account's cache folder, and the checkout folder an older version
+ of this package granted.
+ */
+const FIXTURE_GRANT = {
+  outputDirectory: '/fixture/home/.cache/monochromatic-dev/vm-builder/output',
+  retiredOutputDirectory: '/repo/package/vm-builder/cli/output',
+};
+
+/**
+ Shapes the output of `flatpak override --user --show` the way Flatpak prints it.
+
+ The shape is a capture from `flatpak override --user --show org.example.Probe` with Flatpak 1.18.6 on this machine
+ (2026-12-01, a disposable `HOME`): the header line `[Context]`, then one `filesystems=` line holding the entries
+ separated by `;` and closed with one, where a negated entry carries a leading `!`. Only the paths here are fixture
+ values.
+
+ @param entries - filesystem entries the override file holds
+
+ @returns The text the command prints for an application with those entries
+ */
+function overridesShowing(...entries: readonly string[]): string {
+  return entries.length === 0
+    ? ''
+    : `[Context]\nfilesystems=${entries.join(';',)};\n`;
+}
 
 //endregion Fixtures
 
@@ -276,11 +306,11 @@ await describe({
       name: grantFlatpakAccess.name,
       children: [
         it({
-          name: 'grants the output directory to virt-manager when the flatpak is installed',
+          name: 'grants the output directory in the cache folder to virt-manager',
           fn: async () => {
             const { commands, runner, } = recordCommands();
             await grantFlatpakAccess({
-              outputDirectory: '/repo/package/vm-builder/cli/output',
+              ...FIXTURE_GRANT,
               runner,
             },);
             expect(commands,).toStrictEqual([
@@ -296,11 +326,99 @@ await describe({
                 args: [
                   'override',
                   '--user',
-                  '--filesystem=/repo/package/vm-builder/cli/output',
+                  '--show',
+                  'org.virt_manager.virt-manager',
+                ],
+              },
+              {
+                cmd: 'flatpak',
+                args: [
+                  'override',
+                  '--user',
+                  `--filesystem=${FIXTURE_GRANT.outputDirectory}`,
                   'org.virt_manager.virt-manager',
                 ],
               },
             ],);
+          },
+        },),
+        it({
+          name: 'removes the grant older versions made for a checkout output directory',
+          fn: async () => {
+            const { commands, runner, } = recordCommands({
+              stdout: (command,) => command.args.includes('--show',)
+                ? overridesShowing(FIXTURE_GRANT.retiredOutputDirectory,)
+                : undefined,
+            },);
+            await grantFlatpakAccess({
+              ...FIXTURE_GRANT,
+              runner,
+            },);
+            /**
+             The override commands, in the order the step ran them.
+             */
+            const overrideCommands = commands.filter((command,) => command.args.includes('override',),)
+              .map((command,) => command.args.at(-2,),);
+            expect(overrideCommands,).toStrictEqual([
+              '--show',
+              `--nofilesystem=${FIXTURE_GRANT.retiredOutputDirectory}`,
+              `--filesystem=${FIXTURE_GRANT.outputDirectory}`,
+            ],);
+          },
+        },),
+        it({
+          name: 'writes no negation for a checkout folder the override file never granted',
+          fn: async () => {
+            const { commands, runner, } = recordCommands({
+              stdout: (command,) => command.args.includes('--show',)
+                ? overridesShowing('/somewhere/else',)
+                : undefined,
+            },);
+            await grantFlatpakAccess({
+              ...FIXTURE_GRANT,
+              runner,
+            },);
+            expect(commands.some((command,) => command.args.some((argument,) => argument.startsWith('--nofilesystem=',),),),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'does not repeat a removal the override file already records',
+          fn: async () => {
+            const { commands, runner, } = recordCommands({
+              stdout: (command,) => command.args.includes('--show',)
+                ? overridesShowing(`!${FIXTURE_GRANT.retiredOutputDirectory}`,)
+                : undefined,
+            },);
+            await grantFlatpakAccess({
+              ...FIXTURE_GRANT,
+              runner,
+            },);
+            expect(commands.some((command,) => command.args.some((argument,) => argument.startsWith('--nofilesystem=',),),),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'leaves a stale grant alone and names both commands when the override file cannot be read',
+          fn: async (context,) => {
+            const warn = context.sinon.spy(
+              console,
+              'warn',
+            );
+            const { commands, runner, } = recordCommands({
+              failOn: (command,) => command.args.includes('--show',),
+            },);
+            await grantFlatpakAccess({
+              ...FIXTURE_GRANT,
+              runner,
+            },);
+            expect(warn.calledOnce,).toBe(true,);
+            /**
+             What the warning told the person to run.
+             */
+            const warning = String(warn.firstCall.args[0],);
+            expect(warning,).toContain('flatpak override --user --show org.virt_manager.virt-manager',);
+            expect(warning,).toContain(`flatpak override --user --nofilesystem=${FIXTURE_GRANT.retiredOutputDirectory} org.virt_manager.virt-manager`,);
+            expect(commands,).toHaveLength(3,);
+            expect(commands.at(-1,)?.args,).toContain(`--filesystem=${FIXTURE_GRANT.outputDirectory}`,);
           },
         },),
         it({
@@ -314,31 +432,91 @@ await describe({
               failOn: (command,) => command.cmd === 'flatpak',
             },);
             await grantFlatpakAccess({
-              outputDirectory: '/repo/package/vm-builder/cli/output',
+              ...FIXTURE_GRANT,
               runner,
             },);
             expect(commands,).toHaveLength(1,);
             expect(warn.calledOnce,).toBe(true,);
-            expect(String(warn.firstCall.args[0],),).toContain('skipping filesystem override',);
+            /**
+             What the warning told the person.
+             */
+            const warning = String(warn.firstCall.args[0],);
+            expect(warning,).toContain('skipping the filesystem grant',);
+            expect(warning,).toContain(FIXTURE_GRANT.outputDirectory,);
           },
         },),
         it({
-          name: 'lets a failed override keep its error instead of reporting a grant it did not make',
+          name: 'lets a failed grant keep its error instead of reporting one it did not make',
           fn: async (context,) => {
             const warn = context.sinon.spy(
               console,
               'warn',
             );
             const { commands, runner, } = recordCommands({
-              failOn: (command,) => command.args.includes('override',),
+              failOn: (command,) => command.args.some((argument,) => argument.startsWith('--filesystem=',),),
             },);
             const error = await rejectionOf(grantFlatpakAccess({
-              outputDirectory: '/repo/package/vm-builder/cli/output',
+              ...FIXTURE_GRANT,
               runner,
             },),);
             expect(error.message,).toBe('flatpak refused by the recording runner',);
-            expect(commands,).toHaveLength(2,);
+            expect(commands,).toHaveLength(3,);
             expect(warn.called,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'lets a failed removal of the stale grant keep its error',
+          fn: async () => {
+            const { runner, } = recordCommands({
+              stdout: (command,) => command.args.includes('--show',)
+                ? overridesShowing(FIXTURE_GRANT.retiredOutputDirectory,)
+                : undefined,
+              failOn: (command,) => command.args.some((argument,) => argument.startsWith('--nofilesystem=',),),
+            },);
+            const error = await rejectionOf(grantFlatpakAccess({
+              ...FIXTURE_GRANT,
+              runner,
+            },),);
+            expect(error.message,).toBe('flatpak refused by the recording runner',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: grantedFileSystemPaths.name,
+      children: [
+        it({
+          name: 'reads every path a filesystems line grants',
+          fn: async () => {
+            expect(grantedFileSystemPaths({ overrides: overridesShowing('/one', '/two',), },),)
+              .toStrictEqual(['/one', '/two',],);
+          },
+        },),
+        it({
+          name: 'drops the read-only and create suffixes flatpak accepts on a path',
+          fn: async () => {
+            expect(grantedFileSystemPaths({ overrides: overridesShowing('/one:ro', '/two:create', '/three:rw',), },),)
+              .toStrictEqual(['/one', '/two', '/three',],);
+          },
+        },),
+        it({
+          name: 'leaves out negated entries, which grant nothing',
+          fn: async () => {
+            expect(grantedFileSystemPaths({ overrides: overridesShowing('!/one', '/two',), },),)
+              .toStrictEqual(['/two',],);
+          },
+        },),
+        it({
+          name: 'reads nothing from an override file that holds no filesystems line',
+          fn: async () => {
+            const NO_FILESYSTEMS_ENTRIES = '[Context]\nshared=network;\n';
+            expect(grantedFileSystemPaths({ overrides: NO_FILESYSTEMS_ENTRIES, },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'reads nothing from an override file that is empty',
+          fn: async () => {
+            expect(grantedFileSystemPaths({ overrides: '', },),).toStrictEqual([],);
           },
         },),
       ],
