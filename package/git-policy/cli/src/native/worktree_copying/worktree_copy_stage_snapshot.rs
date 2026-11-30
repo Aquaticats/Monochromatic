@@ -54,4 +54,8 @@ pub struct StagedSnapshot {
     /// left out of the stage;
     ///  empty for a stage rebuilt from a journal.
     pub(crate) other_file_system: Vec<Vec<u8>>,
+    /// Repository paths the walk left out because this machine's mount table could not be read,
+    /// so it could not tell whether they stand on another file system;
+    ///  empty for a stage rebuilt from a journal.
+    pub(crate) mount_table_unreadable: Vec<Vec<u8>>,
 }
