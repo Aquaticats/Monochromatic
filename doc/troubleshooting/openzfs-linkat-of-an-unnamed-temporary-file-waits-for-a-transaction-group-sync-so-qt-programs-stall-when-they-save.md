@@ -7,7 +7,21 @@ The owner has not declared it complete.
 Open:
 the upstream search and filing decision,
 which a round follows up,
-and whether saving a picture under the home dataset still waits long enough to notice.
+and the pool's syncs taking seconds under round load,
+which is what a save under the home dataset still waits for.
+
+Spectacle itself was removed from this machine at 2026-11-29T21:17:33-05:00,
+by the owner's choice,
+and LumineCapture took its keys.
+Traced at about 21:19,
+LumineCapture saves with a plain `O_CREAT|O_EXCL` open and no `linkat`,
+so its saves do not wait here;
+every Qt program still does.
+What was done:
+section "Spectacle removed:
+LumineCapture for screenshots,
+OBS for recordings" of
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 
 ## Symptom
 
@@ -346,7 +360,25 @@ a page of a program file read from the pool,
 with 0 to 51 ms of I/O stall charged in each of those seconds,
 and none in `zfs_link`.
 The watcher recorded nothing more in the three minutes after.
-So the files Spectacle names while it opens are under `~/.cache`.
+That does not tell which dataset Spectacle's own files are on:
+a save on the home dataset cost 12 to 26 ms at 20:57,
+and a watcher that samples once a second cannot see a wait that short.
+
+The fall in sync times did not hold.
+At 21:19:27,
+with more rounds adding worktrees on the home dataset,
+the pool's last seven syncs took 0.22 to 3.41 seconds
+and the machine's I/O pressure (`some avg10`) read 34.
+The harness in that minute:
+
+```text
+~/.cache, unnamed then linked: link 1 ms, 0 ms, 0 ms
+the home dataset, unnamed then linked: link 3396 ms, 1533 ms, 304 ms
+```
+
+So the setting removes the wait on the five datasets whatever the pool is doing,
+and it does not keep the pool's syncs short:
+a Qt program saving under the home dataset waits seconds again under this load.
 
 Undo:
 `sudo zfs inherit sync <dataset>` for each.
