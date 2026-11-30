@@ -697,8 +697,9 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
     assert!(!stdout.contains("no unnamed cargo version"), "{stdout}");
 }
 
-/// The version directories the `archive`, `go-install` and `android-sdk` routes install into are named one per line
-/// by a dry run and taken by a real run,
+/// The version directories the `archive`,
+/// `go-install` and `android-sdk` routes install into are named one per line by a dry run,
+/// and taken by a real run,
 /// once no known lock names them;
 /// that is the whole of issue 6695 at the boundary a person meets it,
 /// where before it a dry run in this state printed that it had nothing to delete.

@@ -1,5 +1,6 @@
 //! What:
-//! The cargo versions, release-archive tools and version directories the known locks name:
+//! The cargo versions,
+//! the release-archive tools and the version directories the known locks name:
 //! what one lock's JSON text names,
 //! and what the locks found for the repository name together with the ones a caller named.
 //! Why:
@@ -156,8 +157,7 @@ pub(crate) struct NamedCopies {
 /// The cleanup of `cargo-binstall` copies,
 /// of release archives of this repository,
 /// of the hidden names an install left,
-/// and of the version directories every other route makes
-/// all judge by the same read of the same files,
+/// and of the version directories every other route makes all judge by the same read of the same files,
 /// so one call answers all four and they cannot come to read different locks.
 ///
 /// In TS you'd write (pseudocode):
@@ -189,7 +189,7 @@ pub(crate) struct NamedByTheLocks {
 /// A row of any other route installs into a manager's own home (a pnpm package,
 /// a uv tool,
 /// a rustup toolchain,
-/// a `bin` program)
+/// or a `bin` program),
 /// or installs nothing of its own (`rustup-components`),
 /// so it makes no directory this walk could meet.
 /// Why:

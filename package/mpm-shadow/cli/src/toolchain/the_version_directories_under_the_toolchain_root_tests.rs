@@ -202,9 +202,11 @@ fn write_the_scopes_lock(
 }
 
 /// What:
-/// Answers the worktree list with `directories`, which is what git reports for the repository.
+/// Answers the worktree list with `directories`,
+/// which is what git reports for the repository.
 /// Why:
-/// The prune reads every worktree's lock, so a control that gives no answer would not read its own.
+/// The prune reads every worktree's lock,
+/// so a control that gives no answer would not read its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -243,7 +245,8 @@ fn the_lines_a_person_would_see(paths: &[PathBuf]) -> Vec<String> {
     return lines;
 }
 
-/// Issue 6695, first of the three routes it names:
+/// Issue 6695,
+/// first of the three routes it names:
 /// a `uv` row left the plan,
 /// and the version directories of that third-party release stayed,
 /// because the prune walked `<toolchain root>/cargo` and this repository's own release archives only.
@@ -331,7 +334,8 @@ fn an_android_sdk_version_no_known_lock_names_is_printed_and_removed() {
     assert!(!directory.exists(), "the version no lock names went");
 }
 
-/// What must stay, first case:
+/// What must stay,
+/// first case:
 /// a version this scope's own lock names is kept on every route,
 /// and a version of the same tool it does not name still goes.
 #[test]
@@ -361,7 +365,8 @@ fn a_version_this_scopes_own_lock_names_stays_on_every_route() {
     assert!(!going_archive.exists(), "the archive version it does not name goes");
 }
 
-/// What must stay, second case:
+/// What must stay,
+/// second case:
 /// a version another worktree's lock names is kept,
 /// because that checkout may run it.
 #[test]
@@ -394,7 +399,8 @@ fn a_version_another_worktree_lock_names_stays_on_every_route() {
     assert!(kept_android.is_dir(), "the version the other worktree names stays");
 }
 
-/// What must stay, third case:
+/// What must stay,
+/// third case:
 /// a version a file given with `--lock` names is kept,
 /// which is the only way to protect a clone git does not list.
 #[test]
@@ -433,7 +439,8 @@ fn a_version_a_lock_given_on_the_command_line_names_stays_on_every_route() {
     assert!(kept_android.is_dir(), "the version the named lock names stays");
 }
 
-/// What must stay, fourth case:
+/// What must stay,
+/// fourth case:
 /// a known lock that cannot be read refuses the whole run before anything is deleted,
 /// on the route directories as on the cargo ones.
 #[test]

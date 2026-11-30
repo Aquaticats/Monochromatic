@@ -2622,7 +2622,8 @@ from one list in the code.
   a directory that holds a `current` link and that no lock names as a release archive keeps the versions in it,
   because the newest-finished rule needs a known lock to say which tool a directory belongs to.
 - The version directories the other routes install directly under the toolchain root are judged by the same rule:
-  `archive` (of a repository other than this one, and of this one through the rule above),
+  `archive` (of a repository other than this one,
+  and of this one through the rule above),
   `cargo-git`,
   `go-install` and `android-sdk` each install one copy per version into `<toolchain root>/<tool id>/<version>`,
   so a row that leaves would otherwise keep its directory and its program for ever,

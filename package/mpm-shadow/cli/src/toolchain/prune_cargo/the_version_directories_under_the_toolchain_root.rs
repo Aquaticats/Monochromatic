@@ -1,6 +1,8 @@
 //! What:
 //! The version directories directly under the toolchain root,
-//! which the `archive`, `cargo-git`, `go-install` and `android-sdk` routes install into,
+//! which the `archive`,
+//! `cargo-git`,
+//! `go-install` and `android-sdk` routes install into,
 //! and the removal of every one of them no known lock names.
 //! Why:
 //! Each of those routes installs one copy per version into `<toolchain root>/<tool id>/<version>`,
