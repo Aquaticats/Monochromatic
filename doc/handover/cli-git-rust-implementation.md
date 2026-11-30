@@ -7613,16 +7613,42 @@ and a copy that ended always leaves its record.
   `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
   its alpha follows that round.
 - **The wrapper's `0.6.1-alpha.59`.**
-  A whole gate runs on `main` at `16d3943026` since 18:07:39
-  (unit `gpc-gate-wrapper-next-alpha-on-16d3943026-20261130T180739-0500`,
-  its log under `~/temp/agent/gate/`,
-  the verdict in `~/temp/agent/wrapper-gate-on-main-tip-before-alpha-59-2026-11-30/keep/verdict.txt`).
-  It was started to be read for failures beyond the six stale library tests,
-  which it is expected to show.
-  The release waits for three rounds
-  (the two resumed ones and the one on those six tests)
-  and then one more whole gate;
-  the daily update is at about 01:50 on 2026-12-01.
+  The gate on `main` at `16d3943026` ended red at 18:30:05:
+  13,264 tests,
+  eight failed
+  (`~/temp/agent/wrapper-gate-on-main-tip-before-alpha-59-2026-11-30/keep/verdict.txt`,
+  and the log under `~/temp/agent/gate/`).
+  Six are the stale expectations a round already mends.
+  Two are new and are a regression of the code:
+  both tests of `native_binary` `worktree_removal_around_a_volume` about a mount point,
+  where the removal now exits 2 and prints a second sentence that contradicts its report
+  (from `2105956edc`).
+  Beside the gate,
+  the package's unit tests failed on the planted-controls harness digest,
+  oxlint ended with fourteen errors,
+  and the type check passed.
+  Rounds started at 18:34:14 on each:
+  the removal that leaves a mount point;
+  the package's TypeScript unit tests and oxlint;
+  and one more,
+  not a gate step,
+  that gives the rented machine an action for the binary target,
+  which the rented actions do not run.
+  The release waits for five rounds
+  (the two alpha.58 rounds resumed at 18:01:19,
+  the six-test round,
+  the mount-point round and the TypeScript round)
+  and then one whole gate on `main`,
+  green.
+- **`mpm-shadow` `0.2.7-alpha.31`.**
+  The second pass of alpha.30 found no high finding,
+  four medium and nine low,
+  each read and not run;
+  it stands at `package/mpm-shadow/cli/doc/second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md`.
+  Four rounds started at 18:34:14 mend all thirteen,
+  grouped by code area,
+  each writing under its own findings' headings in that file.
+  When the four have merged the next alpha goes out.
 - After any merge that changes `pnpm-lock.yaml` or `pnpm-workspace.yaml`,
   `mise run prepare:pnpm:install` is run in the main checkout,
   or no start rebuilds a plugin.
