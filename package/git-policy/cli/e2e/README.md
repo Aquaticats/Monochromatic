@@ -3236,9 +3236,10 @@ the arm's phase for a task of a system unit,
 which the read found arranged so that its control could not fail for the reason it was written for,
 and three arms of the forced removal's driver that type
 `git worktree remove --force --force` at a clone a child of the run holds.
-The wrapper the arms exercised is `main`'s code at `012c437ae4`,
-and the arm's own files are this branch's at `3ce6bdb865`,
-which changes no release source.
+The wrapper the arms exercised is `main`'s code at `012c437ae4`:
+the guest built this branch at `3ce6bdb865`,
+whose five files against that commit are all test files or their registration,
+so no release source of the wrapper differs between the two trees.
 The same guest carried every run:
 an OVHcloud instance of the size every guest round names,
 Ubuntu 24.04,
