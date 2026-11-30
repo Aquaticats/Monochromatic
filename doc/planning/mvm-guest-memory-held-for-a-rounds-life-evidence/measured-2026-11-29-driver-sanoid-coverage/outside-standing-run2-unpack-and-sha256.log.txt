@@ -1,0 +1,2 @@
+-rwxr-xr-x 1 ubuntu ubuntu 128999072 Nov 30 08:09 target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/a09f1262fadb84c6/out/native_binary-a09f1262fadb84c6
+0220bca2945b7ed9eb938593f4288a8157558b9c95c038d9557971e155183875  target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/a09f1262fadb84c6/out/native_binary-a09f1262fadb84c6

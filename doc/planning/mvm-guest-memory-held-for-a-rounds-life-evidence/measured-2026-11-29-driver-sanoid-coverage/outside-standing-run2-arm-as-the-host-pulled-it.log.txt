@@ -1,0 +1,23 @@
+
+running 1 test
+SANOID-GUEST pool sanoidstep20x141434
+SANOID-GUEST measured sanoid /opt/sanoid-2.3.0/sanoid version 2.3.0
+(Getopt::Long::GetOptions version 2.54; Perl version 5.38.2)
+SANOID-GUEST control sanoid /usr/sbin/sanoid version 2.2.0
+(Getopt::Long::GetOptions version 2.54; Perl version 5.38.2)
+SANOID-GUEST layout-built
+SANOID-GUEST coverage-passes
+SANOID-GUEST 2-3-0-covers-home-only
+SANOID-GUEST 2-3-0-order-captures-the-exclusion
+SANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion
+SANOID-GUEST 2-2-0-covers-home-only
+SANOID-GUEST 2-2-0-order-captures-the-exclusion
+SANOID-GUEST prune-keeps-the-pinned-origin
+SANOID-GUEST marker-finding-and-correction-apply
+SANOID-GUEST order-finding-and-correction-apply
+SANOID-GUEST recursion-finding-and-correction-apply
+SANOID-GUEST store-finding-and-nothing-reaches-it
+SANOID-GUEST guard-scope-names-what-it-cannot-prune
+test zfs_sanoid_coverage_guest::zfs_sanoid_coverage_guest ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 8.74s
