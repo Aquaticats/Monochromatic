@@ -68,8 +68,10 @@ use crate::shadow_identity::{
 };
 
 /// What:
-/// `pub fn replace_process(program: &Path, arguments: &[OsString]) -> io::Error` declares a public function.
+/// `pub fn replace_process(program: &Path, arguments: &[OsString], tool: &str) -> io::Error` declares a public function.
 /// It returns an `io::Error` and never returns at all when everything works.
+/// `tool` is the name this shadow was started under,
+/// which the arrival marker of the start names so the program reached can tell this tool from another.
 /// Why:
 /// On success the operating system swaps this process's code for the real tool,
 /// so there is no later line to run.
@@ -94,6 +96,7 @@ use crate::shadow_identity::{
 pub fn replace_process(
     program: &Path,
     arguments: &[OsString],
+    tool: &str,
 ) -> io::Error {
     // What:     `vet(program)` opens the chosen program and refuses it when it is a shadow or leads to one;
     // `vetted.command()` then builds the command that starts the very file that was checked.
@@ -114,8 +117,9 @@ pub fn replace_process(
     // `command.args(arguments)` appends every argument; `arguments` is already a borrowed list.
     command.args(arguments);
 
-    // The arrival marker: a shadow that this start reaches finds that a shadow started it, and stops.
-    mark_start(&mut command, StartMode::Exec);
+    // The arrival marker: a shadow that this start reaches finds that a shadow started it, and under which name, so a
+    // script that runs another tool of the family passes while this name reached once more stops.
+    mark_start(&mut command, StartMode::Exec, tool);
 
     // What:     `command.exec()` asks the operating system to replace this process with the program. It returns an
     // `io::Error` only when that failed.
