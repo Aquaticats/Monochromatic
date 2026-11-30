@@ -6,10 +6,11 @@
  material is read or written. A missing `sops` or `age-keygen` fails with the
  install command to run.
 
- Every tool call is bounded: the runner waits for the tool to close its
- output, stops the tool's whole process group when that does not happen in
- time, and reports the tool's own standard error instead of install advice
- alone (`FixtureCommandError`).
+ Every tool call is bounded by a window of silence and a ceiling: the runner
+ waits for the tool to close its output, keeps waiting while the tool prints or
+ asks for a processor, stops the tool's whole process group when neither happens
+ for the window, and reports the bound that passed beside the tool's own
+ standard error instead of install advice alone (`FixtureCommandError`).
 
  @module
  */
@@ -98,8 +99,8 @@ const PUBLIC_KEY_COMMENT_START = '#';
    same time: 36 calls with a median of 43.5 ms and a slowest of 264 ms, and the
    slowest whole `createSopsFixture` call took 526 ms.
 
- Against that control the capped arms are 4.3 and 1.5 times slower at the median
- and 12.9 and 24.7 times slower at the slowest call, and the spread between two
+ Against that control the capped arms are 1.5 to 4.6 times slower at the median
+ and 6.1 to 24.7 times slower at the slowest call, and the spread between two
  runs at one cap (1618 to 3405 ms at 300%) is as wide as the difference between
  the caps: one run's slowest call does not tell the caps apart. Sixty seconds is
  17.6 times the slowest call measured at the failing round's own cap, and four

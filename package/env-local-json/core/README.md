@@ -237,29 +237,38 @@ not a built entry point.
   It inherits the caller's environment with any `extraEnv` overrides;
   `readerEnvironment` does not change this.
 
-Every tool call has a fifteen-second deadline by default,
-including the time for its output to close.
-That bound is sized from the slowest call measured where the fixture's users run it,
+Every tool call is bounded by a window of silence and a ceiling,
+both counted with the time its output takes to close.
+The window is 60 seconds: a call whose tool prints nothing,
+and is found asking for no processor,
+for that long is stopped,
+so a working tool that is merely slow under host load is not failed by it.
+It is sized where the fixture's users run it,
 the subagent driver's unit suite at the caps a test run gets:
-at a `CPUQuota` of 400 percent of one processor
-one run made 36 calls,
-median 104.2 ms and slowest 4597.5 ms,
-between 2026-11-27T19:16:30-05:00 and 2026-11-27T19:19:03-05:00,
-and the same suite at 1000 percent was slowest at 513.7 ms,
-between 2026-11-27T19:20:18-05:00 and 2026-11-27T19:21:57-05:00.
-The 2,564 ms stall a 4 KiB write-and-sync probe saw on 2026-11-17 fits inside it,
-and it is no stricter than the reader's own `SOPS_TIMEOUT_MS`,
-so a fixture never fails a call the shipped reader waits out.
-Tests can override it with `runCommand`'s `timeoutMilliseconds` option.
+five whole-suite runs on 2026-11-30,
+three at a `CPUQuota` of 300 percent of one processor where the slowest call was
+1618, 3405 and 2998 ms,
+one at 1000 percent where it was 6509 ms,
+and one control run at 3200 percent where it was 264 ms.
+Sixty seconds is four times the 15,000 ms a working call of that suite has already
+passed,
+which is the bound this window replaced.
+The ceiling is twice the window:
+a tool that keeps printing past the window is stopped there,
+so no test waits forever behind one.
+A hang therefore costs a minute,
+and a tool that prints without end two.
+Tests can override either with `runCommand`'s `quietMilliseconds` and
+`ceilingMilliseconds` options.
 On expiry the runner closes its ends of the output streams and signals the tool's whole process group.
 The tool runs in a group of its own,
 so a helper it left behind is stopped with it;
-a helper that moved itself into another group survives the deadline.
-A helper that keeps a stream open past the deadline causes failure,
+a helper that moved itself into another group survives the bound.
+A helper that keeps a stream open past the window causes failure,
 not a partial result.
 Because the group is separate,
 a terminal signal sent to the test run's group does not reach the tool,
-which leaves an interrupted run to the deadline.
+which leaves an interrupted run to the window.
 `FixtureCommandError` identifies the executable and arguments,
 explains the failure,
 and includes up to 4 KiB of the start of standard error,

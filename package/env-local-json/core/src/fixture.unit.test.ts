@@ -13,10 +13,15 @@
  open, and exits. The tail therefore reaches this process strictly after the
  direct child's `exit` event, whichever way the scheduler runs the two.
 
- The deadline's own guards are here too: the runner destroys both pipes,
- signals the tool's whole process group so a helper it left is stopped with it,
- and reports what it could not stop. A stand-in child below drives the failure
- paths no real tool produces on demand, such as a failed pipe read.
+ The bounds' own guards are here too: the runner destroys both pipes, signals the
+ tool's whole process group so a helper it left is stopped with it, and reports
+ what it could not stop. A stand-in child below drives the failure paths no real
+ tool produces on demand, such as a failed pipe read.
+
+ The three controls this wait answers issue 6742 with are here as well, each with
+ the arm that is red before the change beside the one that is green after it: a
+ working call longer than the figure that failed, a call whose output arrives in
+ pieces through pauses inside its window, and a tool that prints without end.
 
  @module
  */
@@ -870,9 +875,17 @@ await describe({
     },),
     it({
       fn: async () => {
-        const tooSmall = await commandFailureMessage({ args: [], command: STAND_IN_TOOL_NAME, quietMilliseconds: 0, },);
+        const tooSmall = await commandFailureMessage({
+          args: [],
+          command: STAND_IN_TOOL_NAME,
+          quietMilliseconds: 0,
+        },);
         expect(tooSmall,).toContain('has an invalid quietMilliseconds (0 ms)',);
-        const noCeiling = await commandFailureMessage({ args: [], command: STAND_IN_TOOL_NAME, ceilingMilliseconds: 0, },);
+        const noCeiling = await commandFailureMessage({
+          args: [],
+          ceilingMilliseconds: 0,
+          command: STAND_IN_TOOL_NAME,
+        },);
         expect(noCeiling,).toContain('has an invalid ceilingMilliseconds (0 ms)',);
       },
       name: 'rejects an invalid quiet window or ceiling before starting a tool',

@@ -540,6 +540,14 @@ so the figures below already have that one taken off.
 
 ### The default now, and what it stands to
 
+Since 2026-11-30 this is no longer one figure:
+the call is ended by 60,000 ms of showing no sign of work,
+and by a 120,000 ms ceiling whatever it prints,
+as the section "A fixture call that was slow but working, and the window that
+replaced its deadline" records.
+What follows is the reasoning of 2026-11-27 for the 15,000 ms it replaced,
+kept as it was written.
+
 `FIXTURE_COMMAND_TIMEOUT_MS` is 15,000 ms.
 It is 3.3 times the slowest call measured under the 400 percent cap
 and 29 times the slowest under 1000 percent,
@@ -1489,6 +1497,210 @@ Those draws are no steadier:
   and every draw of that minute was stretched,
   so the plant could not be separated from the load it was measured under,
   and this record draws no conclusion from those four runs.
+
+## A fixture call that was slow but working, and the window that replaced its deadline, 2026-11-30
+
+Issue 6742 reported four cases of this suite failing with the fixture's own message
+while the same files passed alone:
+
+> Four tests of `package/pi-shared/subagent-driver` fail with `sops --encrypt did not complete within 15,000 ms`
+> when the whole suite runs under host load,
+> and pass when the same files run alone.
+
+The four are the one case of
+`every name a store declares is armed from every place it holds a value`
+and the three cases of `the values of this machine` that build a store with
+`createSopsFixture`,
+and the figure in the message was that case's whole wall clock,
+printed from one timer in `package/env-local-json/core/src/fixture.ts`.
+This section records what that figure was measured against,
+what replaced it,
+and what the replacement does not claim.
+It is unapproved and non-final until the owner says otherwise.
+
+### What was measured, and what the host was doing
+
+Five whole-suite runs of `package/pi-shared/subagent-driver:test:unit` were made on
+2026-11-30,
+each inside its own `systemd-run --user --scope` with `--slice=agent-work.slice`,
+one `CPUQuota` per arm,
+and every fixture call of each run wrote its own duration to a file
+(the fixture carried a temporary recorder for the round,
+removed before the change was committed;
+the logs and the timing records are in the round's scratch folder under `keep/`).
+Thirty-six tool calls per run, as in the earlier measurements:
+eighteen `createSopsFixture` calls of two tools each.
+
+- `CPUQuota=300%`, the cap the failing round ran under,
+  three runs:
+  - 2026-11-30T08:57:39-05:00 to 2026-11-30T09:01:43-05:00,
+    load average 18.77 rising to 96.40, 53 other Pi runs at the start:
+    median 200.5 ms, slowest 1618 ms, slowest whole `createSopsFixture` 2905 ms;
+  - 2026-11-30T09:01:56-05:00 to 2026-11-30T09:06:14-05:00,
+    load average 78.90 rising to 227.00, 59 other Pi runs:
+    median 183.5 ms, slowest 3405 ms, slowest whole `createSopsFixture` 5500 ms;
+  - 2026-11-30T09:09:40-05:00 to 2026-11-30T09:13:52-05:00,
+    load average 213.82, 85 other Pi runs:
+    median 188.5 ms, slowest 2998 ms, slowest whole `createSopsFixture` 4418 ms;
+- `CPUQuota=1000%`, the cap a Pi round runs under,
+  2026-11-30T09:06:14-05:00 to 2026-11-30T09:09:40-05:00,
+  load average 227.00 falling to 213.82, 61 other Pi runs:
+  median 67.0 ms, slowest 6509 ms, slowest whole `createSopsFixture` 6847 ms;
+- `CPUQuota=3200%`, the control arm, sized to this host's 32 processors,
+  run at the same time in the same round,
+  2026-11-30T09:13:53-05:00 to 2026-11-30T09:15:40-05:00,
+  load average 59.40, 84 other Pi runs:
+  median 43.5 ms, slowest 264 ms, slowest whole `createSopsFixture` 526 ms.
+
+Against the control arm the capped arms are 1.5 to 4.6 times slower at the median
+and 6.1 to 24.7 times slower at the slowest call.
+The spread between two runs at one cap, 1618 ms to 3405 ms at 300 percent,
+is as wide as the difference between the caps,
+so one run's slowest call does not tell the caps apart:
+the wall clock of a fixture call here is set by whatever else the host and the
+scope are doing,
+not by the quota alone.
+The other-run counts are distinct `--run-folder` values from
+`ps -eo args | grep '[d]rive-pi-subagent.ts --run-folder='`,
+which does not match its own `grep`.
+
+The same recorder watched each tool's own process record while a call waited:
+its state letter, its processor ticks and its counters in `/proc`.
+Over the calls whose watch ran longer than a tenth of a second
+(7, 9, 18 and 19 of the 36 in the four arms),
+the longest stretch in which a working tool's record changed in no way at all was
+2,008 ms,
+in the 300 percent arm at load average 213.82,
+where the slowest call of the arm took 2998 ms.
+The `sops` call that took 6,509 ms at 1000 percent showed a change at least every
+406 ms.
+So a working tool under this load is visible to a watch,
+which is what the wait below was built on,
+and the calls that were merely slow were never silent for long.
+
+### What the four cases printed
+
+Every arm was green for the four cases before the change as well as after it:
+this round did not reproduce the failure the issue names,
+and the reason is in the figures above,
+where no call came near the 15,000 ms the failing round reached.
+The nearest a call came was 6,509 ms,
+in the 1000 percent arm started at load average 227.00.
+After the change the same cases printed, in the 300 percent arm of
+2026-11-30T10:21:28-05:00 to 2026-11-30T10:31:18-05:00
+(load average 135.32 rising to 192.52, 62 to 76 other Pi runs):
+
+- `[every name a store declares is armed from every place it holds a value] [PASS]`
+  for `arms each declared name from the store, from the environment, or from both, in every combination`,
+  in 48.7 s;
+- `[the values of this machine] [PASS]` for the three cases that build a store with the fixture,
+  `reads the store, Pi own files, the shell start-up file and the environment, naming each source`,
+  `stops the run, naming the cause, when the store cannot be decrypted`, and
+  `arms an OAuth credential Pi own schema names, a shell value with a comment after it, and a key that begins with a slash`,
+  in 2.9 s.
+
+That arm lost ten cases of `a task of this package` and
+the next one lost two cases of `the connection to Pi`,
+each to a wait of its own that the same load passed:
+ten `mise run <task> -- --help` calls reached
+`execFile`'s 120,000 ms timeout
+(`TASK_SECONDS` in `tasks-hand-every-word-to-their-command.unit.test.ts:54`),
+and two cases of ending Pi reported `expected false to equal true`
+at `connection-to-pi.unit.test.ts:676` and `:689`,
+which are the two that wait for a stage of ending Pi
+(`SHUTDOWN_GRACE_MILLISECONDS` is 5,000 ms, `driver-constants.ts:155`).
+One such `mise` task measured 23 s at load average 144.50 when run alone.
+Neither failure is a fixture call,
+and the control arm at 3200 percent passed every case of the suite
+(268 `[PASS]` lines, no `[FAIL]`).
+
+### The wait that replaced the deadline
+
+One wall clock is gone from the fixture.
+`FIXTURE_COMMAND_QUIET_MS` is 60,000 ms:
+the runner ends a call whose tool has shown no sign of work for that long,
+and stops the tool's process group as the deadline did.
+A sign of work is a byte on either output stream,
+or a look that finds the tool's own process in state `R`,
+waiting for a processor.
+The second sign is what keeps a starved but working call alive:
+both fixture tools print nothing while they work,
+so the measured 2,008 ms of a working call's record being still
+is the figure this sign replaces as the only evidence of work.
+A look reads `/proc/<pid>/stat` every 250 ms while a call waits,
+and every answer other than `R` (a process that ended, one this account may not
+read, a platform without `/proc`) leaves the window as the whole bound,
+so nothing here depends on that reading being possible.
+
+`FIXTURE_COMMAND_CEILING_MS` is 120,000 ms,
+twice the window:
+a tool that keeps printing past its window is ended there,
+which is what keeps a test from waiting forever behind a tool that never stops.
+A hang therefore costs a minute,
+or two behind a tool that prints without end,
+where the old deadline cost fifteen seconds.
+Each suite run makes thirty-six calls,
+so a hung tool costs that once and then fails its own case.
+
+The window is sized from the arm at the cap the failing round ran under:
+60,000 ms is 17.6 times the slowest call measured at 300 percent in this round
+(3405 ms),
+9.2 times the slowest measured anywhere in it (6509 ms),
+and four times the 15,000 ms that a working call of this suite has already passed.
+That last figure is the only direct evidence that a working call can outlast a
+deadline this suite gave it,
+and this round's host,
+loaded as it was,
+did not reach it.
+What the window cannot prove is that no host makes a working,
+silent call slower than a minute:
+a call that is working and shows none of those signs for that long is still
+failed.
+
+### The controls
+
+Three stand-ins in `src/fixture.unit.test.ts` carry the controls,
+each with the arm that was red before the change beside the one that is green
+after it,
+so the file shows both in one run:
+
+- `waits out a working call longer than the figure that failed, where that figure cut it`:
+  a stand-in that works for 16 s and prints once at its end,
+  as `sops --encrypt` does.
+  The arm given 15,000 ms as its window is cut,
+  and the arm taking the shipped bounds returns the marker after outlasting that
+  figure;
+- `waits out a call whose output comes in pieces, where one wall clock of the window cuts it`:
+  a stand-in that prints a head and then a piece every 100 ms for 1,200 ms,
+  against a window of 1,000 ms.
+  The arm taking the shipped bounds keeps every piece and outlives its window,
+  and the arm given one wall clock of the same 1,000 ms cuts the call;
+- `ends a tool that keeps printing at the ceiling, so no test waits behind it forever`:
+  a stand-in that prints a piece every 100 ms without end,
+  ended at its 4,000 ms ceiling with the message naming that ceiling.
+
+Run against the fixture before the change,
+the whole file stops at its first import,
+`SyntaxError: The requested module './fixture.ts' does not provide an export named 'FIXTURE_COMMAND_CEILING_MS'`,
+so every control is red there and green after it.
+
+### What this does not prove
+
+- The four cases were green before the change in every arm,
+  so this round shows the room the old figure lacked,
+  not the failure itself.
+  The one figure that proves a working call outlasted the old deadline is the
+  failing round's own.
+- The sign of work that reads a process state is `proc(5)` on Linux.
+  On a host without `/proc` the reading answers nothing,
+  and the window is then the whole bound,
+  which is the behaviour this change improves on for the platform CI runs on
+  (`ubuntu-latest`) and leaves unchanged elsewhere;
+  no run of this round tried a non-Linux host.
+- A tool that waits on the disk answers `D`, not `R`,
+  so a disk-bound call is kept alive only while it prints.
+  The fixture's stores are a few KiB in a temporary folder,
+  and no call in these arms showed that.
 
 ## Limits of this record
 
