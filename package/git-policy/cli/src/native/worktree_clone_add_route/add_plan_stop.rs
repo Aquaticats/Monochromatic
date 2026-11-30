@@ -47,7 +47,9 @@ use crate::worktree_clone_binding_record::plan_folder_read::{
     the_plan_naming_the_clone,
 };
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
+use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_removal_cancel::cancel_arguments::CANCEL_COMMAND_WORD;
+use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::the_failed_acts_line_beside_a_plan_file;
 
 /// What:
 ///  Refuse while a destruction plan in the folder names this add's clone,
@@ -90,11 +92,28 @@ pub fn refuse_while_a_plan_stands(
         Err(unreadable) => return Err(StepRefusal::refused(unreadable.sentence)),
     };
     let presence: ClonePresence = the_presence_of_the_plans_clone(probe, &found);
-    return Err(StepRefusal::refused(the_sentence_beside_a_plan(
-        &found,
-        &presence,
-        route.slot.as_str(),
-    )));
+    // What: the one line about a forced act of this slot that stopped short, said before the add's own refusal when the
+    //       receipt beside this plan holds one.
+    // Why:  the add reads this slot's plan before it does anything else,
+    //       so it is one of the commands the pick names,
+    //       and the plan's own stop is what a person reads next
+    //       (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+    //       "Whether a failure in the detached child is printed by the next command", way B).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = theFailedActsLine(found.plan, ReceiptsFolder.live());
+    // return refusal([...(said ?? []), theSentenceBesideAPlan(found, presence, route.slot)]);
+    // ```
+    let act: Option<String> =
+        the_failed_acts_line_beside_a_plan_file(found.plan.as_path(), &ReceiptsFolder::live());
+    return Err(StepRefusal::refused(match act {
+        Some(line) => format!(
+            "{line}\n{}",
+            the_sentence_beside_a_plan(&found, &presence, route.slot.as_str())
+        ),
+        None => the_sentence_beside_a_plan(&found, &presence, route.slot.as_str()),
+    }));
 }
 
 /// What:

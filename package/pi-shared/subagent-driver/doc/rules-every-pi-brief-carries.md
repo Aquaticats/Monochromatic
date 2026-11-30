@@ -145,6 +145,22 @@ Each rule is the project's own requirement.
   and the dialog stood for 25 seconds until the request timed out
   (`.agents/skills/pi-as-subagent/SKILL.md`).
   What such a request answers is taken from the source or measured in a guest.
+- Write a program's name once,
+  and return a refusal instead of repeating the call.
+  `systemd-run systemd-run --user --scope ...` writes it twice:
+  the outer call carries no `--user`,
+  so it asks the system manager whatever the inner words say.
+  On 2026-11-29 a round's own script built that shape,
+  read `Connection timed out` as a busy manager,
+  and ran it again on every refusal until eleven dialogs had stood on the owner's desktop
+  (`doc/troubleshooting/a-system-manager-request-that-needs-authorization-opens-a-password-dialog-on-the-owners-desktop.md`).
+  So a refusal from a manager is reported and returned,
+  never retried,
+  and the tool's program name stands once in front of its own words.
+  The driver arms a guard that refuses such a call first on every run's `PATH`,
+  which the package's README says how to read
+  (`package/pi-shared/subagent-driver/README.md`,
+  "The system service manager a run may not ask").
 - A change to this host is the coordinating session's to make,
   never a run's:
   no `sudo`,

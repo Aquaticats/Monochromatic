@@ -74,8 +74,13 @@ run = ["cargo nextest run --release", "mise run test:tooling"]
 # The create step is held the same way against a stand-in `mvm`: what a killed or failed create asks for and what it
 # leaves are calls and a listing a host can show, and renting a machine to show them is what the standing bounds on
 # billed machines forbid a check from doing (e2e/create-the-machine-step.check.ts).
+# The gate image holds no layer of its own that downloads anything: the browserslist data an offline `file-enforcer
+# check` reads arrives with the wrapper's base image, and the last check here holds the image to that, in a container
+# with no network (`e2e/the-gate-image-serves-an-offline-check.check.ts`). The task builds the image first; a run that
+# already built one starts that copy instead by running the check itself with `--image <reference>`.
 [tasks."test:tooling"]
-description = "Check the guest recipe's module steps, its create step and its one place for a backend on this host, without a guest"
+description = "Check the guest recipe's module steps, its create step and its one place for a backend on this host, without a guest, and hold the gate image to the offline check it serves"
+depends = ["build:gate-image"]
 run = [
   "node e2e/load-the-built-module-step.check.ts",
   "node e2e/load-the-template-module-step.check.ts",
@@ -83,6 +88,7 @@ run = [
   "node e2e/create-the-machine-step.check.ts",
   "node e2e/what-a-failed-create-leaves.check.ts",
   "node e2e/the-home-a-check-writes-under.check.ts",
+  "node e2e/the-gate-image-serves-an-offline-check.check.ts",
 ]
 
 [tasks."test:debug"]

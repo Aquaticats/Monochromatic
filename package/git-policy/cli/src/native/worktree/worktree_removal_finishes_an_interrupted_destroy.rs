@@ -51,6 +51,7 @@ use crate::subvolume_remove_walk::{
     empty_directory,
     verify_below,
 };
+use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
 use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
 use crate::worktree_removal_interrupted_destroy::{
     DestroyRecord,
@@ -64,6 +65,7 @@ use crate::worktree_removal_rescue::{
     snapshot_one,
 };
 use crate::worktree_removal_snapshot_promotion::promote_snapshot;
+use crate::worktree_remove_reports::a_submodule_repository_left_in_the_registration_report;
 use std::ffi::{
     OsStr,
     OsString,
@@ -400,6 +402,18 @@ fn finish_one(
             return;
         }
     };
+    // Git refuses to empty a worktree's own Git directory while it holds a `modules` folder
+    // (`validate_no_submodules`), because that folder is a submodule's own repository, and this command carries no force of
+    // its own: a forced removal that was cut short runs on as this unforced one. The folder, the registration and the record
+    // stay, and the report names the folder to copy out first and refuses `git worktree prune`, which would delete it.
+    if the_registration_holds_a_submodule_repository(admin.as_path()) {
+        problems.push(a_submodule_repository_left_in_the_registration_report(
+            read.target.as_path(),
+            admin.as_path(),
+            admin.join("modules").as_path(),
+        ));
+        return;
+    }
     match remove_recorded_registration(common_dir, &worktrees, id, admin.as_path(), &read.admin) {
         Ok(()) => {}
         Err(reason) => {

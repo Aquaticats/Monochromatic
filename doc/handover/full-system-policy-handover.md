@@ -98,8 +98,10 @@ Unprofiled development processes remain a residual risk.
   `/etc/apparmor.d/local/helium` gained read-only access to
   `owner @{tmp}/Spectacle.@{rand6}/{,**}` for dragged screenshots.
   The exact confined PNG read changed from `Permission denied` to the independent SHA-256 match.
-  The owner's real drag retry remains open;
-  see `doc/troubleshooting/spectacle-screenshot-drag-helium-tempfile.md`.
+  Spectacle was removed on 2026-11-29T21:17:33-05:00,
+  so the owner's drag retry will not happen and the rule now matches nothing;
+  it is left in place.
+  See `doc/troubleshooting/spectacle-screenshot-drag-helium-tempfile.md`.
 - Later on 2026-11-25,
   the owner explicitly approved read-only Helium access to all of
   `~/Plain`,

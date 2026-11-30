@@ -4,8 +4,11 @@
  @module
  */
 
-import type { ModelErrorKind, } from './retries-of-a-model-error.ts';
+import type {
+  CompactionAfterARefusal,
+} from './asking-a-session-to-go-on-after-a-refusal.ts';
 import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
+import type { ModelErrorKind, } from './retries-of-a-model-error.ts';
 
 /**
  One JSON object of Pi's RPC protocol, in either direction.
@@ -215,6 +218,22 @@ export type PiStartFailure = {
 };
 
 /**
+ One ask to go on after a refusal for size, as the summary carries it: what the member refused, and what Pi made of the transcript
+ after that.
+ */
+export type AskToGoOn = {
+  /**
+   What the model said when its message ended in the refusal this ask answers.
+   */
+  readonly problem: string;
+
+  /**
+   Why Pi began the compaction that finished after that refusal, as `compaction_start` reported it.
+   */
+  readonly compactionReason: string;
+};
+
+/**
  What `summary.json` holds.
  */
 export type RunSummary = {
@@ -251,9 +270,24 @@ export type RunSummary = {
 
   /**
    How many attempts the run made at its last model error: one attempt and each retry after it. It is here only when the run ended
-   on that error, and a run whose attempts ran out names them all here.
+   on that error, and a run whose attempts ran out names them all here. A run that asked its session to go on after a refusal for
+   size counts that going-on too, so a run that met the same refusal again reads as two.
    */
   readonly modelErrorAttempts?: number;
+
+  /**
+   The asks to go on after a refusal for size the driver made, one entry per ask, in the order they happened.
+
+   It is here for a run that went on and finished as well as for one that ended after it: a run that came back after a refusal
+   reads as `idle` with no `modelError`, so this is where a reader of a summary finds the refusal it met and the ask it took.
+   */
+  readonly asksToGoOn?: readonly AskToGoOn[];
+
+  /**
+   Why a run that asked its session to go on after a refusal for size ended anyway: the refusal, the compaction Pi finished after
+   it, and the ask. It is here only when the refusal that ask answered is the one the run ended on.
+   */
+  readonly askToGoOnProblem?: string;
 
   /**
    How many attempts after a model error the run made, so a run that needed one reads apart from a run that did not. It is zero
@@ -445,6 +479,12 @@ export type RetryTaken = {
    arrived while its command was being answered rather than to the ones after it.
    */
   readonly answersBefore: number;
+
+  /**
+   What Pi reported of the compaction that finished after the refusal this attempt answers, when this attempt is the driver's ask
+   to go on after a refusal for size. Absent for every other attempt, whose wait is the whole difference it makes.
+   */
+  readonly compactionAfterTheRefusal?: { readonly reason: string };
 };
 
 /**
@@ -510,6 +550,16 @@ export type RecordOfPiRun = {
    How many attempts after a model error the run has made, which bounds the retries it may still take.
    */
   readonly retriesTaken: () => number;
+
+  /**
+   How many times the run has asked its session to go on after a refusal for size, which bounds how many such asks it may make.
+   */
+  readonly asksToGoOnTaken: () => number;
+
+  /**
+   What Pi reported of a compaction that finished after the refusal the run's standing model error names, or that none came.
+   */
+  readonly compactionAfterTheRefusal: () => CompactionAfterARefusal;
 
   /**
    How many assistant messages have replied without an error, which tells an attempt sent before a reply from one sent after it.
