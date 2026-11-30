@@ -20,6 +20,7 @@ import {
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { withTimeout, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
@@ -516,6 +517,44 @@ async function endsProcessesNaming({ text, }: { readonly text: string; },): Prom
 }
 
 /**
+ Run the resolver under this control's own window, which is the bound the code owes plus the patience this file's looks at
+ the process table allow.
+
+ The window is the control's and never the code's: it releases a body whose resolver never returns, so the fixture is
+ disposed and the stand-in's processes are ended instead of outliving the control.
+
+ @param resolve - the resolution under test
+
+ @param codeOwesMilliseconds - the bound the code under test owes the call this control is about
+
+ @param what - what the control waited for, said in its own words when the window runs out
+
+ @returns what the resolution answered
+
+ @throws Error naming the window and what it waited for
+
+ @example
+ ```ts
+ const base = await withinTheControlsWindow({ resolve: async () => fuzzBaseImage({ imageName: 'x' }), codeOwesMilliseconds: baseImagePullDeadlineMilliseconds, what: 'the resolver answered' });
+ ```
+ */
+async function withinTheControlsWindow<T>({
+  resolve,
+  codeOwesMilliseconds,
+  what,
+}: {
+  readonly resolve: () => Promise<T>;
+  readonly codeOwesMilliseconds: number;
+  readonly what: string;
+},): Promise<T> {
+  return await withTimeout({
+    promise: resolve(),
+    ms: codeOwesMilliseconds + processLookPatienceMilliseconds,
+    label: what,
+  },);
+}
+
+/**
  The refusal of a resolution this control requires to fail.
 
  @param resolve - the resolution under test
@@ -625,9 +664,15 @@ await describe({
             /**
              What the resolver answered, which it must answer rather than throw because the host holds a copy.
              */
-            const base: FuzzBaseImage = await fuzzBaseImage({
-              imageName: 'git-policy-cli-fuzz',
-              environment: standIn.environment,
+            const base: FuzzBaseImage = await withinTheControlsWindow({
+              resolve: async function resolves() {
+                return await fuzzBaseImage({
+                  imageName: 'git-policy-cli-fuzz',
+                  environment: standIn.environment,
+                },);
+              },
+              codeOwesMilliseconds: baseImagePullDeadlineMilliseconds,
+              what: 'the resolver answered after the pull its deadline ended',
             },);
             /**
              How long the whole resolution took, which holds the pull's own deadline and the ID read after it.
@@ -679,9 +724,15 @@ await describe({
              The refusal of a campaign whose pull its deadline ended and whose host holds no copy.
              */
             const caught = await refusalOf(async function resolves() {
-              await fuzzBaseImage({
-                imageName: 'monochromatic-lint-fuzz',
-                environment: standIn.environment,
+              await withinTheControlsWindow({
+                resolve: async function answers() {
+                  return await fuzzBaseImage({
+                    imageName: 'monochromatic-lint-fuzz',
+                    environment: standIn.environment,
+                  },);
+                },
+                codeOwesMilliseconds: baseImagePullDeadlineMilliseconds,
+                what: 'the resolver refused a campaign whose host holds no copy',
               },);
             },);
             /**
@@ -721,9 +772,15 @@ await describe({
              The refusal of a campaign whose ID read its deadline ended.
              */
             const caught = await refusalOf(async function resolves() {
-              await fuzzBaseImage({
-                imageName: 'git-policy-cli-fuzz',
-                environment: standIn.environment,
+              await withinTheControlsWindow({
+                resolve: async function answers() {
+                  return await fuzzBaseImage({
+                    imageName: 'git-policy-cli-fuzz',
+                    environment: standIn.environment,
+                  },);
+                },
+                codeOwesMilliseconds: baseImageInspectDeadlineMilliseconds,
+                what: 'the resolver refused an ID read its deadline ended',
               },);
             },);
             /**
@@ -763,9 +820,15 @@ await describe({
             /**
              The answer of a campaign whose registry answered.
              */
-            const base = await fuzzBaseImage({
-              imageName: 'git-policy-cli-fuzz',
-              environment: standIn.environment,
+            const base = await withinTheControlsWindow({
+              resolve: async function resolves() {
+                return await fuzzBaseImage({
+                  imageName: 'git-policy-cli-fuzz',
+                  environment: standIn.environment,
+                },);
+              },
+              codeOwesMilliseconds: baseImageInspectDeadlineMilliseconds,
+              what: 'the resolver answered a pull and an ID read that both worked',
             },);
             expect(base.id,).toBe(imageIdDigits,);
             expect(namesOneOfTheResolversImages(base.image,),).toBe(true,);
@@ -799,9 +862,15 @@ await describe({
             /**
              The answer of a campaign whose registry refused the pull and whose host holds a copy.
              */
-            const base = await fuzzBaseImage({
-              imageName: 'git-policy-cli-fuzz',
-              environment: standIn.environment,
+            const base = await withinTheControlsWindow({
+              resolve: async function resolves() {
+                return await fuzzBaseImage({
+                  imageName: 'git-policy-cli-fuzz',
+                  environment: standIn.environment,
+                },);
+              },
+              codeOwesMilliseconds: baseImageInspectDeadlineMilliseconds,
+              what: 'the resolver answered a refused pull from the copy the host holds',
             },);
             expect(warnings.join('\n',),).toContain(`Pulling ${base.image} failed (status ${String(refusedPullAnswer.status)})`,);
             expect(warnings.join('\n',),).toContain('continuing with the copy the host holds',);
@@ -825,9 +894,15 @@ await describe({
              The refusal of a campaign whose registry refused the pull and whose host holds no copy.
              */
             const caught = await refusalOf(async function resolves() {
-              await fuzzBaseImage({
-                imageName: 'monochromatic-lint-fuzz',
-                environment: standIn.environment,
+              await withinTheControlsWindow({
+                resolve: async function answers() {
+                  return await fuzzBaseImage({
+                    imageName: 'monochromatic-lint-fuzz',
+                    environment: standIn.environment,
+                  },);
+                },
+                codeOwesMilliseconds: baseImagePullDeadlineMilliseconds,
+                what: 'the resolver refused a campaign whose host holds no copy',
               },);
             },);
             /**
