@@ -330,6 +330,89 @@ the refusal names the spelling that passes it,
 and both shipped records state it once).
 Until then this paragraph read that the tree did not do it yet.
 
+### Carried from the questions file on 2026-11-30: the round that made one force refuse at a bookmark
+
+The heading `One force refuses at a bookmark nothing explains, and two pass it` left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because the answer recorded here is what it built.
+
+Round:
+`git-policy-cli-one-force-refuses-at-a-bookmark-nothing-explains-and-two-forces-say-it-went`,
+branch `fix/git-policy-cli-git-policy-cli-one-force-refuses-at-a-bookmark-nothing-explains-and-two-forces-say-it-went`,
+merge into `main` `7de9ae6c12`.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The count's home:
+  the number 2 lives in one constant,
+  `THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE`,
+  which `is_twice()` reads,
+  and the bookmark rule asks `is_twice()` through its own named question.
+  Ways not taken:
+  a constant of the rule's own beside a literal 2 in `is_twice()`,
+  which writes the number twice and lets the two drift;
+  and leaving `is_twice()` as it was with a second comparison in the rule,
+  which is the same double write in one more place.
+  Cost of what was taken:
+  `is_twice()`'s name now carries a shared meaning,
+  which is what another person put there,
+  and a reader must take it from its doc.
+- Where the sentence lives:
+  the refusal's sentence moved to `removal_force_refusal_sentences.rs`,
+  beside the other four a force count decides.
+  Way not taken:
+  keep it in `removal_stop_sentences.rs` and add the count there,
+  which puts a force-decided sentence in a file whose doc says it holds only the stops no force changes,
+  and leaves two files to look in for one answer.
+  Cost:
+  the moved sentence is a bigger diff,
+  and a reader of `removal_stop_sentences.rs` now finds no bookmark arm at all and must follow
+  `forced_refusal_sentence` first.
+- What a two-force pass prints:
+  the pass reuses the loss the entry already prints and the report's own line,
+  and adds no sentence of its own.
+  Way not taken:
+  a new "the bookmark went" line said only when a force passed the rule,
+  which is a second sentence about the same bookmarks and a second place it could drift from the report.
+  Cost:
+  a person who forces twice reads the bookmarks in the loss list before the removal,
+  not in a sentence that says the rule was passed for them.
+- Where the records state the count:
+  one place each,
+  in the force passage,
+  and `SPEC.md`'s step 4 names the rule and points there.
+  Way not taken:
+  state it in step 4 as well,
+  because a reader of the order meets the rule first.
+  Cost:
+  a reader of step 4 has to follow one pointer to learn the number.
+- What the guest arm asks:
+  it enters the removal at one force and at two,
+  rather than asking `passes_a_bookmark_nothing_explains` twice.
+  Ways not taken:
+  keep calling the rule's function,
+  which is a guest that asks no count;
+  or ask the method alone,
+  which is a guest that proves nothing about the entry.
+  Cost:
+  the arm writes a plan in its fixture at two forces,
+  which its later arm re-clones past,
+  and nothing reads that plan.
+
+What the round measured,
+and where each stale statement stands now:
+
+- `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:652`
+  read "`removal_entry.rs` waives the bookmark rule when the count is at least one",
+  which the round named as stale.
+  Read on 2026-11-30:
+  that line now says the rule passes at two forces and refuses at none and at one.
+- The same stale statement stood in the questions file itself,
+  which the round did not edit.
+  It left with this heading.
+
 ### A destruction plan that cannot be read
 
 Without force.
@@ -840,6 +923,83 @@ the holder scans);
 and a command whose control group names no unit when the service manager started it.
 The question also listed eight states the act cannot read or cannot finish,
 which stay refusals because force has nothing to pass there.
+
+### Carried from the questions file on 2026-11-30: the round that put the owner's answers into the two-forces design
+
+The heading "The two-forces design takes the owner's answers and names what they left open" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this record holds the answers it carried,
+and holds the reading its question about the eight further refusals asked for.
+
+Round:
+`zfs-two-forces-design-takes-the-owners-answers-and-names-what-they-left-open`,
+branch `docs/planning-zfs-two-forces-design-takes-the-owners-answers-and-names-what-they-left-open`,
+merge into `main` `6261c506ed`.
+
+The design is `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`.
+Its own two-forces decisions,
+its questions with what a yes leaves undecided,
+and the five picks under "What the answers did not decide" stay in that file,
+which is where the round left them.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The section heading stayed "The questions for the owner",
+  and each decision kept its "Question N" name.
+  Way not taken:
+  rename the section and its decisions to "decisions".
+  Cost of what was taken:
+  a heading that reads stale while the answers are in,
+  which the section's first paragraph answers.
+- Every option and ranking stays,
+  marked rather than cut,
+  and the taken one says so in its label.
+  Way not taken:
+  delete the options not taken.
+  Cost of what was taken:
+  more text under an answered question.
+- The question texts say "what a yes leaves undecided" where the yes is now in;
+  the section says so and points at the open-states section.
+  Way not taken:
+  rewrite the twenty occurrences,
+  which would change text quoted in the record's history.
+  Cost:
+  the stale phrase stands once.
+- Ten build rounds,
+  not four,
+  and decision 6's control-group read is a round of its own.
+  Way not taken:
+  one round per group of decisions.
+  Cost of what was taken:
+  more rounds to schedule.
+- The build order sits before "Revisions",
+  not at the very end of the file.
+  Way not taken:
+  after "Revisions".
+  Cost:
+  the doc's changelog is no longer its last section.
+- `T_release` got its own round rather than joining round 1.
+  Way not taken:
+  four constants in one round.
+  Cost:
+  one more round.
+- The five picks in "What the answers did not decide" are proposals,
+  each with the way not taken and its cost.
+  They decide nothing,
+  and the section says so.
+- The Status block records one same-vendor second pass over that revision,
+  as a second pass and not an independent review.
+  Way not taken:
+  no review at all.
+  Cost:
+  one line in the status.
+
+The question the round left on question 7 is answered by this record,
+which reads the answer as covering the three guards and nothing more:
+"The question also listed eight states the act cannot read or cannot finish,
+which stay refusals because force has nothing to pass there."
 
 ### The three waits, which are the session's picks with the veto open
 
