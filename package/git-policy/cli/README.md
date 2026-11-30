@@ -2951,6 +2951,10 @@ except the add route's own call to the delegation and the dataset checks,
 so a receipt,
 readiness record or clone record is not printed by `doctor` yet,
 and the sentences that name one say so.
+The library target publishes that gather,
+so another crate can call it and,
+on a machine with `/dev/zfs`,
+have it open the device and answer this machine's own facts.
 
 Four of those lines answer from facts this release already carries,
 and one still cannot.
