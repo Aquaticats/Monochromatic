@@ -30,6 +30,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  errorCodeOf,
   PASSES_THE_CALL_ON_SCRIPT_NAME,
   passesTheCallOnScript,
   writeThePassesTheCallOnScript,
@@ -70,6 +71,15 @@ const SAYS_NOTHING_AND_ENDS = `#!/bin/sh
 # What: ends with the status its caller named, having written nothing.
 exit \${MONOCHROMATIC_TEST_STATUS}
 `;
+
+/**
+ A word a shell would expand if it reached it as text, written here so that this file's own text does not: a dollar sign and then a
+ name in braces.
+ */
+const A_WORD_A_SHELL_WOULD_EXPAND = [
+  '$',
+  '{HOME}',
+].join('',);
 
 /**
  A tool that records the words it was handed, one a line, and ends with a status of its own so that a test can tell whose status
@@ -352,7 +362,7 @@ await describe({
             const program = await shellForGuard({ made, entry, },);
             const run = runThroughTheLink({
               program,
-              words: ['line\nfeed', '$HOME $$ ${HOME}', 'it\'s "quoted"', '',],
+              words: ['line\nfeed', `$HOME $$ ${A_WORD_A_SHELL_WOULD_EXPAND}`, 'it\'s "quoted"', '',],
               environment: {
                 PATH: '/usr/bin:/bin',
                 MONOCHROMATIC_TEST_REAL_TOOL: tool,
@@ -361,7 +371,7 @@ await describe({
               },
             });
             expect(run.status,).toBe(3,);
-            expect(await readFile(record, 'utf8',),).toBe('line\nfeed\n$HOME $$ ${HOME}\nit\'s "quoted"\n\n',);
+            expect(await readFile(record, 'utf8',),).toBe(`line\nfeed\n$HOME $$ ${A_WORD_A_SHELL_WOULD_EXPAND}\nit's "quoted"\n\n`,);
           },
         },),
         it({
@@ -400,8 +410,11 @@ await describe({
             try {
               reached = await readFile(record, 'utf8',);
             }
-            catch {
-              // A record that is not there is what a refused call leaves behind, and that is this test's answer.
+            catch (error) {
+              // A record that is not there is what a refused call leaves behind, which is this test's answer; anything else stops it.
+              if (errorCodeOf(error,) !== 'ENOENT') {
+                throw error;
+              }
             }
             expect(reached,).toBe('the tool was not reached',);
           },

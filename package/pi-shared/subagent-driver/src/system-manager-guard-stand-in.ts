@@ -19,7 +19,10 @@
  */
 
 import { writeSync, } from 'node:fs';
-import { argv, env, } from 'node:process';
+import {
+  argv,
+  env,
+} from 'node:process';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { SYSTEM_MANAGER_REFUSAL_EXIT_STATUS, } from './refusal-of-a-call-to-the-system-manager.ts';
 import {
@@ -46,6 +49,12 @@ const GUARD_CANNOT_ANSWER_STATUS = 1;
  */
 const WORDS_THE_SHELL_PUTS_IN_FRONT = 1;
 
+/**
+ The words of this program's own command line, which come before a call's own words: the interpreter's path, this entry's path, and the
+ link the call was made through.
+ */
+const WORDS_BEFORE_A_CALLS_OWN = 3;
+
 //endregion Constants
 
 //region The answer
@@ -54,11 +63,22 @@ const WORDS_THE_SHELL_PUTS_IN_FRONT = 1;
  Writes one answer to the shell that will read it, and nothing else: no stream of `node:process` is reached, because a stream puts
  the descriptor it is made from into non-blocking mode and the descriptor it would be made from here is private only by this care.
 
+ The write is the synchronous one on purpose: the answer and the status have to leave this process together, and an asynchronous write
+ would let the process end before the bytes reached the pipe, leaving the shell with a status and no plan. Nothing is waiting on this
+ process in the meantime, so blocking it for one write costs nothing.
+
  @param answer - the text the shell reads, which is the plan or the refusal's sentence
 
  @param status - the status that says which of the two it is
  */
-function answerTheShell({ answer, status, }: { readonly answer: string; readonly status: number },): void {
+function answerTheShell({
+  answer,
+  status,
+}: {
+  readonly answer: string;
+  readonly status: number;
+},): void {
+  // oxlint-disable-next-line no-restricted-syntax/no-sync -- the answer and the status must leave together, so the write is synchronous.
   writeSync(
     ANSWER_DESCRIPTOR,
     answer,
@@ -113,7 +133,7 @@ async function answerTheCallItWasGiven(): Promise<void> {
   /**
    The words after the program's own name, as the shell was given them.
    */
-  const words = argv.slice(3,);
+  const words = argv.slice(WORDS_BEFORE_A_CALLS_OWN,);
   /**
    What the call came to: a sentence for the run, or the plan the shell runs.
    */

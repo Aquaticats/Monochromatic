@@ -84,6 +84,12 @@ done > "$MONOCHROMATIC_TEST_DESCRIPTORS"
 const NON_BLOCKING_FLAG = '04000';
 
 /**
+ Two bytes that no UTF-8 text can hold, made from their code points rather than written as escapes so that a reader sees which bytes
+ they are: `0xFF` and `0xFE`, which begin no UTF-8 sequence of any length.
+ */
+const bytesNoUtf8TextCanHold = String.fromCodePoint(0xFF, 0xFE,);
+
+/**
  A folder of one test's own, holding a `home`, the links a run reaches, and one recorded call per stand-in tool.
  */
 type TestArms = {
@@ -594,7 +600,7 @@ await describe({
              The words of one call, as a program of the run's would write them: one holds bytes no UTF-8 text can carry and one is
              empty, which `xargs --null` keeps apart and hands on as they are.
              */
-            const words = ['--user', '--scope', '--', 'printf', '%s\\0', '\xff\xfe not utf-8', '',];
+            const words = ['--user', '--scope', '--', 'printf', String.raw`%s\0`, `${bytesNoUtf8TextCanHold} not utf-8`, '',];
             /**
              Those words NUL-separated, as one string whose characters are the bytes.
              */
@@ -652,7 +658,15 @@ await describe({
             // this guard becomes may not see: a read of it answers `EAGAIN` instead of waiting for its caller.
             expect(unchanged,).not.toContain(NON_BLOCKING_FLAG,);
             expect(seen,).not.toContain(NON_BLOCKING_FLAG,);
-            expect(unchanged,).toMatch(/^0:flags:[0-7]+ 1:flags:[0-7]+ 2:flags:[0-7]+ $/,);
+            /**
+             The three reports the tool wrote, one per descriptor, which is what makes the comparison above a comparison of the same
+             three descriptors in both arms.
+             */
+            const reports = unchanged.trimEnd().split(' ',);
+            expect(reports.length,).toBe(3,);
+            expect(reports.map(function descriptorOf(report,) {
+              return report.slice(0, report.indexOf(':',),);
+            },),).toStrictEqual(['0', '1', '2',],);
             expect(seen,).toBe(unchanged,);
           },
         },),

@@ -58,7 +58,23 @@ const SCRIPT_MODE = 0o700;
  ```
  */
 function quotedForTheShell(text: string,): string {
-  return `'${text.replaceAll('\'', '\'\\\'\'',)}'`;
+  /**
+   The quote the shell reads as a delimiter, written once so that the two uses below cannot drift apart.
+   */
+  const singleQuote = String.raw`'`;
+  /**
+   One single quote of a quoted word's own: the word is closed, the quote is escaped, and the word is opened again, which is the four
+   characters a shell reads as one quote.
+   */
+  const anEscapedQuote = String.raw`'\''`;
+  return [
+    singleQuote,
+    text.replaceAll(
+      singleQuote,
+      anEscapedQuote,
+    ),
+    singleQuote,
+  ].join('',);
 }
 
 //endregion The words the shell reads
