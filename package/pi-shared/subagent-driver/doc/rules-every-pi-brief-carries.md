@@ -224,6 +224,18 @@ Each rule is the project's own requirement.
   if a round gives a machine a name another round used before,
   and six whole listings reached `main` on 2026-11-30 that way,
   each passing a scan whose listing of live machines was empty at that moment.
+- A round that changes the Git wrapper's crate runs its check,
+  its clippy and its tests on a rented machine and compiles nothing of that crate on the workstation,
+  which is the project's decision
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Demanding work goes to rented machines,
+  the firewall is opened beforehand,
+  and paused rounds resume by search").
+  The brief gives the round its machine prefix,
+  and the commands and what cannot run there are the package's own
+  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+  "One round's check,
+  clippy and tests run on a rented machine").
 - AppArmor enforces on this machine.
   If a command fails with a permission error the run did not expect,
   write the command,

@@ -4094,6 +4094,18 @@ it does not judge the owner's choice a bad one,
 since the probe's files are already public in this repository.
 Filing was not asked and stays the owner's decision.
 
+At 2026-11-30T17:59:48-05:00,
+told that the repository was not yet created
+(read whole,
+its workflow cannot pass on a machine fresh from its image,
+and a round is mending that first)
+and asked whether its README says how it was written,
+the owner chose "Say it in the README (Recommended)".
+The sentence put to the owner:
+"The scripts,
+the patch and this text were written by an AI coding agent working for this repository's owner;
+the workflow runs linked above are the check anyone can repeat."
+
 ### The shape of the worktree rule (issue 6313)
 
 The page is `doc/planning/cli-git-worktree-place-a-refusal-and-the-setting-it-reads.md`.

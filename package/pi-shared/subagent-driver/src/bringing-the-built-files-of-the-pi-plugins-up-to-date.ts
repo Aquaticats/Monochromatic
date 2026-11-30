@@ -7,9 +7,11 @@
 
  Four things make that safe to do at a start:
 
- - A package's own rolldown config already moves each emitted file into place by rename
+ - Thirteen of the eighteen plugin packages reach their emitted file by a rename
    (`package/config/rolldown/src/atomic-output-dir.ts`), so a Pi that starts while a build runs loads one whole file, the previous
-   build's or this one's, and never half of either.
+   build's or this one's, and never half of either. The five that build per entry write into the output folder instead, so a Pi that
+   imports one of those five during a build can read a short file and drop the plugin; `../README.md`, "The unit that rebuilds them
+   when main moves", names them.
  - One refresh at a time is claimed through a file under the checkout's `.cache`
    (`./the-record-and-the-claim-of-a-pi-plugins-refresh.ts`), so twenty starts that meet after one merge build once. The claim is an
    ordering, not a safety property: two refreshes of the same sources write the same bytes, so a claim taken over from a holder that
