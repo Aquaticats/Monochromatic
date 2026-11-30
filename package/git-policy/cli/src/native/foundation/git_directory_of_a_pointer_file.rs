@@ -9,7 +9,8 @@
 //!  and how a checkout made with `git init --separate-git-dir` finds the one it was given.
 //!  Git's reader checks the eight bytes `gitdir: `,
 //!  then removes every carriage return and line feed at the file's end and keeps the bytes before them
-//!  (`read_gitfile_raw`, `setup.c:1045` to `setup.c:1053` of Git 2.56.1,
+//!  (`read_gitfile_raw`,
+//!  `setup.c:1045` to `setup.c:1053` of Git 2.56.1,
 //!  whose reader `read_gitfile_gently` calls it at `setup.c:971`),
 //!  as these four statements of that function say:
 //!
@@ -28,8 +29,10 @@
 //!  and the six readers `git_directory_of_a_pointer_file_tests.rs` lists).
 //!  The writer beside that reader writes exactly those bytes:
 //!  `write_worktree_linking_files` writes `gitdir: %s` (`worktree.c:1130` and `worktree.c:1133` of Git 2.56.1)
-//!  through `write_file`, which ends the line with the one line feed Git's reader takes off again
-//!  (`strbuf_complete_line`, `wrapper.c:778`).
+//!  through `write_file`,
+//!  which ends the line with the one line feed Git's reader takes off again
+//!  (`strbuf_complete_line`,
+//!  `wrapper.c:778`).
 //!  `git init --separate-git-dir` writes the same shape at `setup.c:2711`.
 //!  The name is kept as bytes rather than as text,
 //!  because a Git directory whose own path is no UTF-8 is still the directory the file names.
@@ -40,7 +43,8 @@
 //! ```
 
 /// What:
-///  `std::ffi::OsStr` is borrowed operating-system text, which one part of a path is made of;
+///  `std::ffi::OsStr` is borrowed operating-system text,
+///  which one part of a path is made of;
 ///  its siblings are `str`,
 ///  which holds UTF-8 text alone,
 ///  and `OsString`,
@@ -69,7 +73,8 @@ use std::path::{
 };
 
 /// What:
-///  The bytes every pointer file opens with, which Git requires and takes off before the path.
+///  The bytes every pointer file opens with,
+///  which Git requires and takes off before the path.
 /// Why:
 ///  Git refuses a file that does not start with these exact eight bytes (`read_gitfile_raw`),
 ///  so a reader that accepts another spelling answers a directory Git names not at all.
@@ -128,7 +133,8 @@ pub(crate) fn directory_named_by(
 }
 
 /// What:
-///  The bytes a pointer file names, with Git's own ending taken off,
+///  The bytes a pointer file names,
+///  with Git's own ending taken off,
 ///  or nothing when the file is no pointer Git reads.
 /// Why:
 ///  Git's reader is this function and nothing else:
@@ -182,7 +188,8 @@ pub(crate) fn the_bytes_it_names(pointer: &[u8]) -> Option<&[u8]> {
 /// Why:
 ///  Git takes exactly these bytes off every file it wrote a path into,
 ///  a worktree's `.git` pointer and a registration's `gitdir` and `commondir` among them
-///  (`read_gitfile_raw` and `get_common_dir_noenv`, `setup.c`),
+///  (`read_gitfile_raw` and `get_common_dir_noenv`,
+///  `setup.c`),
 ///  so a directory whose name ends in a space is that directory in every one of them.
 ///
 /// In TS you'd write (pseudocode):

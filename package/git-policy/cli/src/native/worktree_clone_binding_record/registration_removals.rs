@@ -169,8 +169,10 @@ pub(super) fn done_if_missing(result: std::io::Result<()>) -> std::io::Result<()
 
 /// Whether the bytes of a slot's `.git` name `registration`.
 /// Why:
-///  Git removes only the carriage returns and line feeds at the file's end (`read_gitfile_raw`, `setup.c`),
-///  so the name is compared as Git reads it: a registration whose name ends in a space is that registration,
+///  Git removes only the carriage returns and line feeds at the file's end
+///  (`read_gitfile_raw` in `setup.c`),
+///  so the name is compared as Git reads it.
+///  A registration whose name ends in a space is that registration,
 ///  and a relative name is resolved against the slot that holds the file.
 ///
 /// In TS you'd write (pseudocode):

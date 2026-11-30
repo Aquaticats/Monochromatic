@@ -25,7 +25,8 @@ use std::path::{
 };
 
 /// What:
-///  A registered linked worktree whose pair names each other, with the registration's name written by `registration`.
+///  A registered linked worktree whose pair names each other,
+///  with the registration's name written by `registration`.
 /// Why:
 ///  One body makes the fixture for every case below,
 ///  so a case states only the registration's name and the pointer's spelling differ between them.
@@ -76,7 +77,8 @@ fn registered(
 ///  with only the line ends at that file's end taken off.
 /// Why:
 ///   Git removes the carriage returns and line feeds at the end and keeps every other byte
-///   (`read_gitfile_raw`, `setup.c`),
+///   (`read_gitfile_raw`,
+///  `setup.c`),
 ///   so a registration whose name ends in a space is that registration,
 ///   and a name that holds a newline is whole.
 ///   A reader that trimmed the space resolved a registration that does not exist and refused the worktree,

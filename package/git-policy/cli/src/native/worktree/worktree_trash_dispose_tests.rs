@@ -115,12 +115,14 @@ fn the_manifest_the_read_examined_is_removed() {
 ///  The directory a worktree's `.git` pointer file names is the one Git reads from it,
 ///  and a directory that is only that name plus a space is not the record's Git directory.
 /// Why:
-///   Git removes only the carriage returns and line feeds at the file's end (`read_gitfile_raw`, `setup.c`),
+///   Git removes only the carriage returns and line feeds at the file's end
+///   (`read_gitfile_raw` in `setup.c`),
 ///   so a space at the end of a name is part of the name.
 ///   A reader that trimmed it read `<git_dir> ` as `<git_dir>`,
-///   and accepted the trash of a worktree whose pointer names a directory the record does not hold,
-///   which is the one thing this proof exists to refuse (issue 6411).
-///   The proof's own words name both paths, so the refusal below is what a person reads.
+///   and accepted the trash of a worktree whose pointer names a directory the record does not hold.
+///   That is the one thing this proof exists to refuse (issue 6411).
+///   The proof's own words name both paths,
+///  so the refusal below is what a person reads.
 #[test]
 fn a_pointer_naming_a_directory_a_space_away_is_no_pointer_into_the_record() {
     // What:     the record's Git directory, and a directory beside it whose name is that one plus a space.

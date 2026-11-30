@@ -101,18 +101,20 @@ pub fn inspect(path: &Path) -> Result<Candidate, String> {
     )?;
     // Git's own rule for the pointer: the eight bytes `gitdir: `, then the rest with only the line ends at the file's end
     //  taken off, on bytes because such a directory's name may be no UTF-8 text (`git_directory_of_a_pointer_file`).
-    let Some(admin): Option<PathBuf> = crate::git_directory_of_a_pointer_file::directory_named_by(
-        real.as_path(),
-        git_file.as_slice(),
-    ) else {
+    let Some(named_admin): Option<PathBuf> =
+        crate::git_directory_of_a_pointer_file::directory_named_by(
+            real.as_path(),
+            git_file.as_slice(),
+        )
+    else {
         return Err(format!("{} has no gitdir line", git_path.display()));
     };
-    let admin: PathBuf = match std::fs::canonicalize(admin.as_path()) {
+    let admin: PathBuf = match std::fs::canonicalize(named_admin.as_path()) {
         Ok(resolved) => resolved,
         Err(error) => {
             return Err(format!(
                 "the administrative directory {} cannot be resolved ({error})",
-                admin.display()
+                named_admin.display()
             ));
         }
     };

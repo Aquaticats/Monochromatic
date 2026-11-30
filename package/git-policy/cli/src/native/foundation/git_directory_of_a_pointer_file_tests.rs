@@ -46,7 +46,8 @@ use std::path::{
 const END_OF_LINE: &str = "\n";
 
 /// What:
-///  The opening bytes Git requires, which a case that tests the refusal writes differently.
+///  The opening bytes Git requires,
+///  which a case that tests the refusal writes differently.
 /// Why:
 ///  One constant keeps the accepted spelling the same in every fixture.
 ///

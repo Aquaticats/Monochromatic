@@ -67,7 +67,8 @@ use std::io::Write;
 ///  `std::os::unix::ffi::OsStrExt` is the Unix extension that builds an `OsStr` from bytes (`OsStr::from_bytes`),
 ///  where `String::from_utf8` refuses bytes that are no text.
 /// Why:
-///  A `commondir` names a directory by bytes, and a directory whose name is no UTF-8 text is still the one named.
+///  A `commondir` names a directory by bytes,
+///  and a directory whose name is no UTF-8 text is still the one named.
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

@@ -41,12 +41,14 @@ fn a_git_file_names_its_git_directory() {
 /// Why:
 ///  Git's reader requires the eight bytes `gitdir: `,
 ///  then removes every carriage return and line feed at the end and keeps the rest
-///  (`read_gitfile_raw`, `setup.c:1045` to `setup.c:1053` of Git 2.56.1),
+///  (`read_gitfile_raw`,
+/// `setup.c:1045` to `setup.c:1053` of Git 2.56.1),
 ///  so a Git directory whose name ends in a space is the directory Git uses.
 ///  A reader that trimmed whitespace named a directory Git does not name,
 ///  and the sweep of a stopped child's locks then cleared the locks of no repository
 ///  (issue 6411).
-///  The case is Git's own: `git init --separate-git-dir` writes the directory it is given as it is,
+///  The case is Git's own:
+/// `git init --separate-git-dir` writes the directory it is given as it is,
 ///  and the file it writes there holds exactly these bytes (measured 2026-11-30 with Git 2.56.1).
 #[test]
 fn a_pointer_names_the_git_directory_git_reads_from_it() {

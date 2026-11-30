@@ -420,7 +420,8 @@ fn refusals_said(lines: &[String]) -> Vec<String> {
 ///  The main checkout found through a linked worktree's `.git` pointer file is the one Git's own reader names,
 ///  so a Git directory whose name ends in a space is that directory and a name that holds a newline is whole.
 /// Why:
-///   Git removes only the carriage returns and line feeds at the file's end (`read_gitfile_raw`, `setup.c`),
+///   Git removes only the carriage returns and line feeds at the file's end (`read_gitfile_raw`,
+///  `setup.c`),
 ///   and a reader that trimmed the whitespace Git keeps resolved a common directory that is not there,
 ///   so discovery refused a worktree a command was run in (issue 6411).
 #[test]

@@ -24582,7 +24582,8 @@ so a directory whose name is no UTF-8 text is still the one named),
 its `HEAD`,
 the `.git` pointer file a linked worktree or a partially filled clone holds,
 whose name is read by Git's own rule for that file
-(`foundation/git_directory_of_a_pointer_file.rs`: the eight bytes `gitdir: `,
+(`foundation/git_directory_of_a_pointer_file.rs`:
+the eight bytes `gitdir: `,
 then everything before the last carriage return or line feed,
 so a directory whose name ends in a space is that directory,
 and a name that holds a newline is whole),

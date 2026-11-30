@@ -2318,7 +2318,8 @@ fn a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it
 ///  The two directories a removal reads from a worktree's `.git` pointer file are the ones Git reads from it,
 ///  so a Git directory whose name ends in a space is that directory and its common directory.
 /// Why:
-///   Git removes only the carriage returns and line feeds at the file's end (`read_gitfile_raw`, `setup.c`),
+///   Git removes only the carriage returns and line feeds at the file's end (`read_gitfile_raw`,
+///  `setup.c`),
 ///   and a reader that trimmed the whitespace Git keeps named a directory that does not exist,
 ///   so a removal found no pool to empty into (issue 6411).
 #[test]
