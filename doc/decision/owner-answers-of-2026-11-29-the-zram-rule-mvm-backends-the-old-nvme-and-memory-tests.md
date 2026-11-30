@@ -2737,3 +2737,106 @@ and that the round that built the line recommends no deadline.
   a deadline per program.
 
 The owner chose the first.
+
+### Carried from the questions file on 2026-11-30: the four options each wait's question put
+
+Four headings left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this record's answers settle them.
+Each entry's own text,
+kept here so the option a person did not choose is still readable beside the one taken.
+
+`The open choice: a deadline for a wait`,
+on `mpm-shadow`'s waits:
+`mpm-shadow` starts other programs and waits for each,
+`rustup` to ask which parts a toolchain holds,
+`cargo binstall`,
+`tar`,
+`unzip`,
+`gh`,
+and no deadline ended any of those waits.
+Since `da10506b07` one line goes to standard error when a wait passes 2 s,
+naming the program,
+and saying that no deadline ends the wait.
+The round measured what an ordinary answer costs,
+on this machine under load,
+as ratios to a real `rustup --version` run in the same rounds:
+a stand-in's answer to the two questions took about 2.9 times that control at the median,
+and the slowest answer of all three arms was 45.61 ms.
+No run recorded a real `rustup` that never answered;
+the second pass built the state with a stand-in that sleeps.
+Its four options were:
+no deadline,
+which is what shipped,
+where a program that never answers makes the command wait until a person interrupts it
+and an unattended run can hang for ever;
+a deadline for the two read-only questions to `rustup` alone,
+where `rustup` writes nothing for them so ending it costs no state,
+at the risk of reporting a slow answer on a loaded machine as unreadable;
+a deadline for every program,
+the installers included,
+where a crate that compiles for minutes would be ended
+and an ended `cargo install` leaves a partial build;
+and a deadline for `install`'s questions and none for `list`,
+where two commands disagree about one question.
+Its ranking was 2 > 1 > 4 > 3,
+2 over 1 because it ends the one hang that costs nothing to end while 1 leaves every hang to a person,
+1 over 4 because 4 adds a deadline and still leaves the command a loop runs without one,
+and 4 over 3 because 3 ends work that is slow and right.
+The round that built the line recommended 1,
+because its measurement says what an answer costs and not where a late one should be cut off.
+
+`Open: how long cargo-shadow's stop waits for a killed scope`:
+on 2026-11-26 `cargo-shadow`'s install step refused a command with "a process started by cargo could not be stopped",
+on a host with about sixty rounds building and a disk stall near `some avg10=75`,
+and left the lockfile change cargo had written (issue 6528).
+The round for it measured that the kernel does not count a member that has exited and waits to be reaped,
+so the zombie the issue named was not the cause,
+and made the refusal say how long the stop waited and name each member left (`41b9597adf`).
+What refused that day is not known and cannot be recovered.
+The bound,
+`QUIESCE_BOUND` in `package/cargo-shadow/cli/src/bounded_run.rs`,
+is 5 s,
+a delegated pick with the veto open,
+sized from probes of 2026-11-04 that took 1 ms to 5 ms on a host without that load.
+A live member past the bound is what was left:
+a killed process inside an uninterruptible disk wait does not end until that wait returns.
+Its options,
+none measured,
+were keeping 5 s and relying on the message,
+which recurs under the load normal on this host and fails a command each time;
+and keeping waiting while every listed member has the kill pending and is in an uninterruptible wait,
+which is what this record's answer chose.
+
+`Whether pnpm-shadow and search-shadow are released as alphas now`:
+`mpm-shadow`'s copies of the rule the four shadow tools share had changed alone,
+so the comparison in `search-shadow`'s tests failed on `main`.
+The round for issue 6609 carried the change into the other three crates (merged as `7e215a38c2`):
+each package's own test task now runs the comparison,
+and `pnpm-shadow` and `search-shadow` print a refused start with the system's own answer and its kind,
+`could not start <path>: No such file or directory (os error 2)`,
+where the path stood twice before.
+The text that marks a program as a shadow did not change,
+so the installed shadows still know each other,
+and `cargo-shadow` and `mpm-shadow` take the change in their next alphas.
+
+`Where a merge the word-level pass finished says so`:
+the fix merged (`5914dd3810`),
+so the pass no longer writes back a line one side deleted,
+and the issue's third request asks what the commit says.
+The pass already printed one line per merged part on standard error and wrote a journal entry,
+and the auto-push reconcile merge already appended those lines to its commit message,
+while `SPEC.md` fixed the message as "the prepared message as it is",
+so each option changed the SPEC.
+Its options were appending the part lines,
+as the reconcile merge does,
+where a reader of `git show` gets the path,
+the three line spans and the blob names,
+and an `--edit` finish opens an editor holding them;
+one trailer line naming the pass and the paths,
+smaller in the log,
+which drops the spans and the blobs and uses a form this repository uses nowhere;
+and leaving the commit alone,
+where a person reading the history still cannot tell the pass finished a merge.
+Its ranking was A > B > C,
+A over B because the spans and blob names are what let a reader check the resolution,
+and B over C because any durable record on the commit beats a line on standard error nobody kept.

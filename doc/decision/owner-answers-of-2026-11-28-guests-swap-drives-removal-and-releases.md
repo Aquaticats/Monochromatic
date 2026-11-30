@@ -514,6 +514,88 @@ no signature changed.
 The owner chose "Keep it as built (Recommended)".
 The veto is closed.
 
+### Carried from the questions file on 2026-11-30: the crate split's step 4 and the foundation folder's last loop
+
+Two headings left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this record's answers settle them:
+"does the crate split's step 4 run now?",
+and the third way for `foundation/`'s last file loop.
+
+What the questions file held on the first,
+recorded there on 2026-11-27:
+
+- The plan's rounds 1 to 3 were done or nearly done,
+  per `doc/planning/cli-git-source-layout-target-tree.md` under "Next":
+  the single-item moves merged on 2026-11-26,
+  the splits and the loop breaks on 2026-11-27,
+  and the allow list `layout-allow-list/file-rule.txt` went from 544 lines to 52.
+  What was left of round 3 was one loop of twelve files in `worktree/`,
+  with a round running,
+  and three lines in `foundation/`,
+  which this record's answer then closed.
+- Round 4 is the plan's five call changes,
+  each a changed signature in release code:
+  finished results (`subvolume_command` and `doctor` stop building `Action` themselves),
+  system settings path (`repo_read_config_scan` stops calling `git_system_config::system_config_for`),
+  after-stop action (the watcher's callers stop passing a `LockLedger`),
+  current step record (`transaction_git` stops entering its step through `service_busy_step_record_on_this_thread`),
+  and run this next (`stacked_merge_push` stops planning a whole invocation in process).
+  On `main` on 2026-11-27 each call site the plan names was still there:
+  `plan_invocation` in `push/stacked_merge_push.rs`,
+  `LockLedger` in six files of `push/`,
+  `service_busy_step_record_on_this_thread` in `transaction/`,
+  `service/` and `push/`,
+  and `system_config_for` in two files of `repo_read/`.
+- The coordinator did not start it,
+  because the plan called itself a draft for the owner's review,
+  the only recorded answer about the split was when to cut the crate ("Window after live rounds (Recommended)",
+  `doc/planning/cli-git-source-layout.md`),
+  and the loop-break rounds were told to leave any loop that needed a changed signature,
+  which is what round 4 is made of.
+- Its three options,
+  and the ranking read first > run now > leave:
+  run round 4 now,
+  one round per call change,
+  where three of the five meet work in flight
+  (the push split cuts `child_watch_one_shot_run.rs`,
+  issue 6573 changes the control that reads `repo_read/git_system_config.rs`,
+  and the choice of issue 6529 edits `merge_second_pass_finish.rs`),
+  so those three would start after that work merges;
+  read the five signatures first,
+  the plan's "The call changes,
+  as signatures",
+  and accept or change each;
+  or leave round 4 and go to what needs no changed signature.
+
+What the questions file held on the second:
+
+- `diagnostic_lines_off_the_calling_thread.rs`,
+  `diagnostic_log.rs` and `lines_written_by_a_thread.rs`
+  used each other in a loop the allow list tolerated in three lines.
+  The plan's move was applied and the linter run:
+  a loop of two replaced the loop of three,
+  because the log's door writes through those lines,
+  so any file under it that says a log line closes a loop with it.
+  The line in question is the notice that the queue's reader stopped.
+- The three ways,
+  and their ranking 3 > 1 > 2:
+  the door says the line,
+  with three functions answering whether that call stopped waiting,
+  which changes three signatures and lets two callers that hand a line in without the door say the notice late or never;
+  the queue records that a reader just stopped and the door takes that record after each write,
+  which changes no signature and carries the same lateness and a state flag;
+  and the words move below the queue into a file of their own,
+  with `diagnostic_log.rs` keeping only the door over them,
+  which changes no signature and has no lateness,
+  at the cost of cutting `diagnostic_log.rs`'s public shape in two.
+  3 beats 1 because it alone keeps the notice said when it is said today without changing a signature;
+  1 beats 2 because a returned answer is more local than a flag another file has to take.
+- A control written before the change holds the notice's words,
+  its moment and that it is said once,
+  and was shown red by a plant.
+  The folder's three file-loop lines left the allow list,
+  and `lines_written_by_a_thread.rs` is split in three.
+
 ## The crate split's fourth round
 
 > Oh and right the crate split.

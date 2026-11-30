@@ -219,14 +219,6 @@ no rented machine is alive and everything is pushed.
 What the session left unstarted for the morning is in
 `doc/handover/cli-git-rust-implementation.md`.
 
-### Answered on 2026-11-29: the old NVMe's Btrfs file system, and `mvm` with no backend
-
-Both headings that stood here were asked through the question tool on 2026-11-29 and are answered:
-`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
-The old drive's two Btrfs partitions are discarded and empty,
-and what their space becomes is not decided.
-`mvm` itself refuses a command that names no backend since the merge `14185915d0`.
-
 ### A round rebuilt the local `mvm` image cache and started a local guest, by accident
 
 Added 2026-11-28T23:26:28-05:00.
@@ -891,12 +883,6 @@ which reaches no tree that already exists.
 Ranking B > A > C;
 the question can wait.
 
-### Answered on 2026-11-29: the `nfs-utils` udev rule
-
-The package is removed and its read-ahead rule masked,
-by the owner's own answer:
-`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
-
 ## Open: five questions the reads and rounds of the late evening of 2026-11-28 raised (recorded 2026-11-28T20:37:00-05:00)
 
 Unapproved and non-final.
@@ -951,12 +937,6 @@ leave it;
 one finding for each file;
 a cap with a count of what was left out.
 
-### Answered on 2026-11-29: nine shapes Git removes without a force
-
-The owner chose "Follow Git for four":
-`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
-A round builds it.
-
 ### What a refused route does to the exit status of a cleanup pass
 
 `cargo-shadow lean run` exits 0 when a route it needs is refused,
@@ -994,66 +974,6 @@ Two rounds answered the second pass over `mpm-shadow` `0.2.7-alpha.19` and merge
 (`be3a61bcd4` and `da10506b07`).
 What each found and changed is in
 `package/mpm-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`.
-
-### The open choice: a deadline for a wait
-
-`mpm-shadow` starts other programs and waits for each:
-`rustup` to ask which parts a toolchain holds,
-`cargo binstall`,
-`tar`,
-`unzip`,
-`gh`.
-No deadline ends any of those waits.
-Since `da10506b07` one line goes to standard error when a wait passes 2 s,
-naming the program,
-and says that no deadline ends the wait.
-The round measured what an ordinary answer costs,
-on this machine under load,
-as ratios to a real `rustup --version` run in the same rounds:
-a stand-in's answer to the two questions took about 2.9 times that control at the median,
-and the slowest answer of all three arms was 45.61 ms.
-No run has recorded a real `rustup` that never answered;
-the second pass built the state with a stand-in that sleeps.
-
-- 1:
-  no deadline,
-  which is what ships.
-  A program that never answers makes the command wait until a person interrupts it,
-  and the line names what to stop.
-  An unattended run can hang for ever,
-  and nothing tells a script that it hung.
-- 2:
-  a deadline for the two read-only questions to `rustup` alone
-  (`rustup which` and `rustup component list --installed`),
-  ended with a failure that says the toolchain's parts could not be read.
-  `rustup` writes nothing for these questions,
-  so ending it costs no state,
-  and an unattended install or `list` stops hanging on them.
-  A slow answer on a loaded machine or a cold network file system would be reported as unreadable,
-  and the bound has to come from a measurement of the slowest honest answer,
-  which today's figures give only for this machine.
-- 3:
-  a deadline for every program,
-  the installers included.
-  A crate that compiles for minutes would be ended,
-  the bound would have to be a table per program that nothing has measured,
-  and an ended `cargo install` leaves a partial build.
-- 4:
-  a deadline for `install`'s questions and none for `list`.
-  `list` in a status loop hangs where `install` does not,
-  so two commands disagree about one question.
-
-Ranking:
-2 > 1 > 4 > 3.
-2 beats 1 because it ends the one hang that costs nothing to end,
-for the unattended runs this repository's rounds make,
-while 1 leaves every hang to a person.
-1 beats 4 because 4 adds a deadline and still leaves the command a loop runs without one.
-4 beats 3 because 3 ends work that is slow and right.
-The round that built the line recommends 1,
-because its measurement says what an answer costs and not where a late one should be cut off.
-
-### Three picks the rounds made, veto open
 
 - A bin name too long for its exposure folder is refused where the plan is read,
   with exit status 2,
@@ -1393,92 +1313,7 @@ which merged as `ea372227ed`.
 The page's ranking changed in that revision,
 so one more gate read comes before these are put to the owner.
 
-### Where a merge the word-level pass finished says so (issue 6529)
 
-The fix merged (`5914dd3810`):
-the pass no longer writes back a line one side deleted.
-The issue's third request is open:
-a merge a person runs is committed with Git's prepared message,
-so the commit says nothing about what the pass decided.
-The pass already prints one line per merged part on standard error and writes a journal entry,
-and the auto-push reconcile merge already appends those lines to its commit message.
-`SPEC.md` fixes the message today ("the prepared message as it is"),
-so each option changes the SPEC.
-
-- A:
-  append the part lines to the merge commit's message,
-  as the reconcile merge does.
-  A reader of `git show` gets the path,
-  the three line spans and the blob names.
-  Every merge the pass finishes carries those lines,
-  and an `--edit` finish opens an editor holding them.
-- B:
-  append one trailer line naming the pass and the paths.
-  Smaller in the log;
-  it drops the spans and the blobs,
-  and this repository uses trailers nowhere.
-- C:
-  leave the commit alone.
-  Nothing is added,
-  and a person reading the history still cannot tell the pass finished a merge.
-
-Ranking:
-A > B > C.
-A beats B because the spans and blob names are what let a reader check the resolution.
-B beats C because any durable record on the commit beats a line on standard error nobody kept.
-
-### What closes the last file loop in `foundation/`
-
-Taken on 2026-11-28 by the coordinating session's pick,
-with the owner's veto open:
-the third way,
-because it alone changes no signature and keeps the notice said when it is said today.
-It is built and on `main` since 2026-11-28T05:54:10-05:00
-(merge `74f34f6af9`).
-No signature changed,
-and the notice is said from the same place,
-on the same thread,
-once:
-the queue's own wait says it through a function its policy names,
-which is how the queue's file names no diagnostic file.
-A control written before the change holds the notice's words,
-its moment and that it is said once,
-and was shown red by a plant.
-The folder's three file-loop lines left the allow list,
-and `lines_written_by_a_thread.rs` is split in three.
-On 2026-11-28 the owner chose "Keep it as built (Recommended)",
-so the veto is closed
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The foundation folder's last file loop").
-
-`diagnostic_lines_off_the_calling_thread.rs`,
-`diagnostic_log.rs` and `lines_written_by_a_thread.rs` use each other in a loop the allow list tolerates in three lines.
-The plan's move was applied and the linter run:
-a loop of two replaces the loop of three,
-because the log's door writes through those lines,
-so any file under it that says a log line closes a loop with it.
-The line in question is the notice that the queue's reader stopped.
-
-- 1:
-  the door says the line.
-  Three functions answer whether that call stopped waiting.
-  Three signatures change,
-  and two callers that hand a line in without the door would say the notice late or never.
-- 2:
-  the queue records that a reader just stopped,
-  and the door takes that record after each write.
-  No signature changes;
-  the same lateness as 1,
-  and a state flag.
-- 3:
-  the words move below the queue,
-  into a file of their own,
-  and `diagnostic_log.rs` keeps only the door over them.
-  No signature change and no lateness;
-  it cuts `diagnostic_log.rs`'s public shape in two,
-  and that file's controls for those words move with them.
-
-Ranking:
 3 > 1 > 2.
 3 beats 1 because it alone keeps the notice said when it is said today without changing a signature.
 1 beats 2 because a returned answer is more local than a flag another file has to take.
@@ -1583,66 +1418,6 @@ leave it > probe,
 because the gate's verdict is unchanged and a false failure costs more than a slow one.
 
 
-## Open: does the crate split's step 4 run now? (recorded 2026-11-27T06:40:00-05:00)
-
-
-Answered on 2026-11-28:
-"Read the signatures first (Recommended)"
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
-This entry leaves the file at its next cut.
-
-The plan's rounds 1 to 3 are done or nearly done
-(`doc/planning/cli-git-source-layout-target-tree.md`,
-"Next"):
-the single-item moves merged on 2026-11-26,
-the splits and the loop breaks on 2026-11-27,
-and the allow list `layout-allow-list/file-rule.txt` went from 544 lines to 52.
-What is left of round 3 is one loop of twelve files in `worktree/`,
-with a round running,
-and three lines in `foundation/`,
-which wait for the choice recorded under "five choices the rounds of 2026-11-27 left".
-
-Round 4 is the plan's five call changes,
-each a changed signature in release code:
-finished results (`subvolume_command` and `doctor` stop building `Action` themselves),
-system settings path (`repo_read_config_scan` stops calling `git_system_config::system_config_for`),
-after-stop action (the watcher's callers stop passing a `LockLedger`),
-current step record (`transaction_git` stops entering its step through `service_busy_step_record_on_this_thread`),
-and run this next (`stacked_merge_push` stops planning a whole invocation in process).
-On `main` today each call site the plan names is still there:
-`plan_invocation` in `push/stacked_merge_push.rs`,
-`LockLedger` in six files of `push/`,
-`service_busy_step_record_on_this_thread` in `transaction/`,
-`service/` and `push/`,
-and `system_config_for` in two files of `repo_read/`.
-
-The coordinator did not start it.
-The plan calls itself a draft for the owner's review,
-the only recorded answer about the split is when to cut the crate
-("Window after live rounds (Recommended)",
-`doc/planning/cli-git-source-layout.md`),
-and the loop-break rounds were told to leave any loop that needed a changed signature,
-which is what round 4 is made of.
-An earlier entry of this file says rounds 1 to 6 need none of the owner's open points;
-that is the coordinator's reading of which points hold which round,
-not an acceptance of the changes.
-
-- Run round 4 now,
-  one round per call change.
-  Three of the five meet work in flight
-  (the push split cuts `child_watch_one_shot_run.rs`,
-  issue 6573 changes the control that reads `repo_read/git_system_config.rs`,
-  and the choice of issue 6529 edits `merge_second_pass_finish.rs`),
-  so those three start after that work merges.
-- Read the five signatures first
-  (the plan's "The call changes,
-  as signatures")
-  and accept or change each.
-- Leave round 4 and go to what needs no changed signature.
-
-Ranking,
-the coordinator's:
-read first > run now > leave.
 Read first beats run now because five signatures are five design choices nobody but a draft has stated.
 Run now beats leave because rounds 5 to 7 build on these changes,
 and the files over the budget in `invocation/` and `health/` wait for round 7's move.
@@ -1689,58 +1464,6 @@ A beats B because the service already holds that one value for every child it ru
 B beats C because B fixes the place for every route that reaches the work,
 where C only refuses the write.
 
-## Open: how long cargo-shadow's stop waits for a killed scope (issue 6577, recorded 2026-11-27T07:45:45-05:00)
-
-On 2026-11-26 `cargo-shadow`'s install step refused a command with
-"a process started by cargo could not be stopped",
-on a host with about sixty rounds building and a disk stall near `some avg10=75`,
-and left the lockfile change cargo had written (issue 6528).
-The round for it measured that the kernel does not count a member that has exited and waits to be reaped,
-so the zombie the issue named was not the cause,
-and made the refusal say how long the stop waited and name each member left (`41b9597adf`).
-What refused that day is not known and cannot be recovered.
-A live member past the bound is what is left:
-a killed process inside an uninterruptible disk wait does not end until that wait returns.
-
-The bound,
-`QUIESCE_BOUND` in `package/cargo-shadow/cli/src/bounded_run.rs`,
-is 5 s,
-a delegated pick with veto open,
-sized from probes of 2026-11-04 that took 1 ms to 5 ms on a host without that load.
-The round left it:
-a shipped bound needs a workload measurement or the owner's decision.
-
-The options are the coordinator's and none is measured.
-
-- A:
-  keep 5 s and rely on the message.
-  Nothing new to build,
-  and the next refusal states the wait and each member's state,
-  which is the measurement the bound lacks.
-  The refusal recurs under the load that is normal on this host,
-  and each one fails a command and leaves a lockfile change for the next run to settle.
-- B:
-  keep waiting while every listed member has the kill pending and is in an uninterruptible wait,
-  saying so every few seconds,
-  up to a ceiling sized from the worst stall measured here,
-  then refuse.
-  The wait follows the cause,
-  so a command under disk load runs late where today it is refused.
-  It is a new rule in release code with a ceiling that still needs its measurement,
-  and a command can wait as long as that ceiling.
-- C:
-  raise the fixed bound to a figure sized from the next occurrence's message.
-  One constant changes.
-  One occurrence sizes it,
-  so a longer stall refuses again,
-  and until that occurrence it is A.
-
-Ranking:
-B > C > A.
-B beats C because its wait ends when the member's own wait ends,
-where C's figure holds only for stalls no longer than the one that sized it.
-C beats A because A leaves the refusal recurring under load,
-which this host has every day.
 
 ## Open: where the wrapper package's TypeScript unit tests and lint run (issue 6584, recorded 2026-11-27T08:32:56-05:00)
 
@@ -2332,46 +2055,6 @@ A beats B because the old suffix is on disk either way,
 and a second one doubles what a reader must know.
 B beats C because C keeps one machine's drive in messages every user of the wrapper can meet.
 
-### Whether `pnpm-shadow` and `search-shadow` are released as alphas now (issue 6609, recorded 2026-11-27T11:46:49-05:00)
-
-`mpm-shadow`'s copies of the rule the four shadow tools share had changed alone,
-so the comparison in `search-shadow`'s tests failed on `main`.
-The round for issue 6609 carried the change into the other three crates
-(merged as `7e215a38c2`):
-each package's own test task now runs the comparison,
-and `pnpm-shadow` and `search-shadow` print a refused start with the system's own answer and its kind
-(`could not start <path>: No such file or directory (os error 2)`,
-where the path stood twice before).
-The text that marks a program as a shadow did not change,
-so the installed shadows still know each other.
-The standing answer on alphas names the wrapper,
-`cargo-shadow`,
-`mpm-shadow` and the Pi driver packages
-(`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
-item 4.9);
-these two are not in it,
-so neither was released.
-`cargo-shadow` and `mpm-shadow` take the change in their next alphas.
-
-- A:
-  release `pnpm-shadow` `0.1.3-alpha.2` and `search-shadow` `0.2.3-alpha.2` now,
-  lock and install them,
-  and count both under the standing answer from here on.
-  The installed tools then match `main`;
-  two more tools release without a question each time.
-- B:
-  release both this once,
-  and ask again next time.
-- C:
-  leave both at their installed alphas until a change of their own asks for a release.
-  The installed tools print the older line;
-  nothing else differs.
-
-Ranking:
-A > B > C.
-A beats B because the four tools change together whenever their shared rule does,
-and a question per release would hold two of the four behind the others.
-B beats C because an installed tool that differs from `main` is one more thing a reader of a report must know.
 
 ### Picks the coordinating session made, veto open
 
