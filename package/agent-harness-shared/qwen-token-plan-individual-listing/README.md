@@ -30,6 +30,22 @@ This package takes the rule at its strongest reading:
 zero Pi peers,
 and zero DSH peers.
 
+It does read Pi when it builds,
+which is the one thing that trust note costs.
+Rule `OLR` of `AGENTS.md` forbids typing a limit someone else owns,
+so the twelve catalog rows of the facts table,
+the image-input limits every image row carries,
+and the window and output cap Pi gives a model that declares neither come from
+the installed Pi,
+written by `src/generate-pi-owned-facts.ts` into the Git-ignored
+`src/generated/pi-owned-model-facts.generated.ts`.
+No Pi type reaches this package's declarations:
+the read runs through the module the plugin serving the route carries
+(`package/pi-plugin/qwen-token-plan-individual/src/installed-pi-facts.ts`),
+imported by absolute path,
+because an ES module resolves an exports map against the importing file's own
+URL.
+
 ## Exports
 
 The package root exports the built core;
@@ -37,7 +53,7 @@ workspace consumers use `/ts` for their source
 (`doc/decision/workspace-ts-source-imports.md`).
 
 - `qwenTokenPlanIndividualFacts`:
- the curated facts table,
+ the facts table,
  one row per id the table knows
  (display name,
  kind,
@@ -46,8 +62,29 @@ workspace consumers use `/ts` for their source
  input modalities,
  reasoning state,
  efforts dict,
- wire-compat pins),
- with source provenance comments in `src/model-facts.data.ts`.
+ image-input limits,
+ wire-compat pins).
+ The twelve catalog rows take every limit and capability from the generated
+ file this package's build step writes out of the installed Pi;
+ the ids,
+ their order,
+ the effort maps and the wire-compat pins stay typed in
+ `src/model-facts.catalog-rows.ts`,
+ and so does the one row no catalog carries,
+ `qwen4-max-preview`,
+ with its audit citation in `src/model-facts.data.ts`.
+- `qwenTokenPlanIndividualFactsFrom`:
+ the same assembly from facts a caller hands in,
+ which is how a test puts a stand-in catalog through the very path a build
+ uses.
+- `readQwenCatalogFacts`,
+ `writePiOwnedFactsFile`,
+ `renderPiOwnedFactsFile` and `readInstalledPiFacts`:
+ the build step itself.
+ It takes one row per id the table names,
+ reports and leaves out an id Pi adds,
+ fails with a line naming an id Pi drops,
+ and writes the generated file atomically (a temporary file, then one rename).
 - `mapQwenTokenPlanIndividualModels`:
  listing entries to `QwenTokenPlanResolvedModelFacts`,
  applying the media skip rule,
@@ -185,5 +222,19 @@ Unit tests import package behavior from the built `dist` entry,
 so run `build`
 before `test:unit` after source changes,
 or run `buildAndTest` for both.
+
+`build` starts with `build:generate`, which writes
+`src/generated/pi-owned-model-facts.generated.ts` out of the installed Pi and
+prints one line saying how many rows came from which version and which catalog
+ids were left out.
+`lint:types` runs the same step first,
+so a fresh checkout type-checks without a missing-import trace,
+and a bare `build:js` refuses with one line naming `build:generate` when the
+file is absent.
+When the installed Pi cannot answer (it is not installed,
+its exported catalog module moved,
+or a row states no fact the table needs),
+the step exits with one plain line naming what to run,
+and never falls back to a typed number.
 `refresh-snapshot` stays out of `task.ts`
 so no CI path runs its live fetch.
