@@ -334,6 +334,33 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   and an acknowledgement (weaker path).
   Test:
   `finish_makes_the_outputs_durable_before_the_done_marker` exists.
+- **A5.**
+  Every scope a run starts carries a deadline the manager enforces,
+  and it is composed from the call's own bound and the waits the run's own stop spends,
+  never from a number of its own:
+  `--property=RuntimeMaxSec=` is `REAP_BOUND` and `QUIESCE_BOUND` past the bound
+  (`Bound::scope_runtime_max` in `src/bounded_run/bound_and_error.rs`,
+  the argument in `runtime_max_property` in `src/control_group.rs`).
+  A healthy run is never ended by it:
+  the deadline lies after the call's bound by the waits that end of the call already takes,
+  so a program that ends inside its bound is ended and collected by the manager's own notification first.
+  A scope that is still active at the deadline is ended by the manager,
+  and the `--collect` every run passes unloads the failed unit,
+  so a unit whose empty notification was lost,
+  and one whose launcher never became a member,
+  lives only until then.
+  A span the manager's parser cannot hold is clamped to the largest it does
+  (`9223372036854775807us` accepted and `9223372036854775808us` refused on 2026-11-30),
+  so even a caller with no finite bound of its own gets a deadline.
+  Test:
+  `bounded_run::bound_and_error_tests` (the rule against the waits it composes,
+  the argument a cargo call's launcher builds,
+  a deadline with microseconds,
+  the clamped edge,
+  and one real scope under this account's manager whose program outlives its deadline and is ended at it);
+  the state the change exists for,
+  made and ended with the manager's own lines,
+  is in `package/cargo-shadow/cli/doc/the-scope-deadline-shown-in-a-guest-under-a-user-manager.md`.
 
 ### Rollback
 
@@ -933,6 +960,9 @@ the message names a command that the reader accepts.
     (The equivalent `StartTransientUnit` call is not used:
     it needs a bus client,
     and `systemd-run` has the same effect.)
+    The same launcher passes the scope's deadline,
+    `--property=RuntimeMaxSec=<the call's bound and the waits its own stop spends>`,
+    so the manager itself ends a scope that outlives its call (clause A5).
     The manager's real hierarchy is discovered,
     not assumed:
     the slice's group is
