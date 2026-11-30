@@ -30,10 +30,12 @@ No suite was run and no package was built:
 this round's task forbids a build or a whole suite for a triage,
 so a verdict that would have wanted a run says so where it stands.
 
-Eleven issues gave twelve briefs,
-in this folder beside this file.
-One issue (6660) is two pieces of work and has two briefs;
-6659 is done.
+Ten of the eleven issues gave twelve briefs,
+one file each in this folder beside this file.
+Two issues are two pieces of work and have two briefs each (6720 and 6660);
+the eleventh,
+6659,
+is done and needs none.
 
 ## Issue 6729 has two source comments that read "every region that did not answered 404"
 
