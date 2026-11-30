@@ -2139,14 +2139,16 @@ with a 1,000 ms window the stand-in printing every 100 ms was ended by that wind
 instead of its ceiling at load average near 100,
 with a 4,000 ms window the pieces control lost its green arm at load average 329,
 and with an 8,000 ms window it lost it again at 289,
-which is why the pieces control measures its own window passing and stops its
-stand-in, and why the control of a tool that never stops printing takes a ceiling
-below its window.
-And a look itself can be late: armed for 250 ms, one ran more than fourteen seconds
-late at load average 289,
-so the bound a look reports can arrive well after the figure it names,
-and each timing control's harness net is two windows (120 s) rather than the bound
-it asserts.
+That is why the pieces control measures its own window passing,
+and stops its stand-in once it has.
+It is also why the control of a tool that never stops printing takes
+a ceiling below its window.
+And a look itself can be late.
+Armed for 250 ms,
+one ran more than fourteen seconds late at load average 289,
+so the bound a look reports can arrive well after the figure it names.
+Each timing control's harness net is therefore two windows (120 s),
+not the bound it asserts.
 
 Run against the fixture before the change,
 the whole file stops at its first import,
@@ -2158,13 +2160,14 @@ so every control is red there and green after it.
 - The four cases were green before the change in every arm,
   so this round shows the room the old figure lacked,
   not the failure itself.
-  The one figure that proves a working call outlasted the old deadline is the
-  failing round's own.
+  The one figure that proves a working call outlasted the old deadline is
+  the failing round's own.
 - The sign of work that reads a process state is `proc(5)` on Linux.
   On a host without `/proc` the reading answers nothing,
   and the window is then the whole bound,
   which is the behaviour this change improves on for the platform CI runs on
-  (`ubuntu-latest`) and leaves unchanged elsewhere;
+  (`ubuntu-latest`),
+  and leaves unchanged elsewhere;
   no run of this round tried a non-Linux host.
 - A tool that waits on the disk answers `D`, not `R`,
   so a disk-bound call is kept alive only while it prints.
