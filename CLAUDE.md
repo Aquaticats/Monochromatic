@@ -38,6 +38,14 @@ PLQ:
  saying what still runs:
  a workaround for a Claude Code defect.
 
+RPW:
+ A shell command in a REPL script comes back unfinished after one second;
+ have it write its exit code to a file when done,
+ and wait for that file in the same script,
+ never with `Poll`.
+The helper and the cause:
+`doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`.
+
 RZN:
  Claude Code may restart at any moment,
  unasked;
@@ -1733,6 +1741,13 @@ LQM:
  timeouts,
  size bounds) cite a workload measurement or owner decision beside the value;
  agent-command cgroup rules never size shipped code.
+
+OLR:
+ A limit someone else owns (a model's context window,
+ a provider's quota,
+ a tool's maximum) is read from its owner at build or run time
+ or learned from its refusal;
+ never typed as a number.
 
 GFP:
  A guard test proves nothing until shown to fail:

@@ -95,6 +95,11 @@ pub(super) const RECORD_MAGIC: &str = "monochromatic-git-policy-cli push notice 
 /// and that the service keeps trying.
 pub(super) const UNFINISHED_MAGIC: &str = "monochromatic-git-policy-cli push unfinished 1";
 
+/// First line of a record of a push the server refused while the retry plan keeps trying it,
+/// so nothing of the commit was delivered and the service goes on trying it.
+pub(super) const REFUSED_WITH_RETRY_MAGIC: &str =
+    "monochromatic-git-policy-cli push refused-retrying 1";
+
 /// First line of a record of a push that did not finish and that nothing will try again by itself.
 pub(super) const UNFINISHED_NO_RETRY_MAGIC: &str =
     "monochromatic-git-policy-cli push unfinished-no-retry 1";
@@ -241,6 +246,9 @@ pub(super) enum RecordKind<'a> {
     /// A push Git refused,
     /// with Git's cleaned words.
     Failed(&'a str),
+    /// A push the server refused while the retry plan keeps trying it,
+    /// with the server's cleaned words.
+    RefusedWithRetry(&'a str),
     /// A push that did not finish,
     /// so whether the remote took the commit is not known,
     /// with Git's cleaned words.
