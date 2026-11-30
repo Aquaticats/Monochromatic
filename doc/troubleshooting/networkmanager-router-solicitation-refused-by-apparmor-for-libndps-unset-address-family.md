@@ -476,6 +476,162 @@ Command failed "Address family not supported by protocol"
 exit 1
 ```
 
+### Three sends under each network daemon's profile, 2026-11-29T19:46:44-05:00
+
+Run by the coordinating session after the owner asked "Would switching to iwd be better?"
+and "Should we eliminate NetworkManager?",
+to see which sender the refusal reaches.
+It is an imitation:
+a script makes the send each program's source makes,
+and none of the three daemons was run by it.
+
+The three shapes:
+
+- `inet6-family-zero`:
+  an ICMPv6 raw socket and a destination whose family is zero,
+  which is what libndp 1.9 does ([`libndp/libndp.c`, lines 202 to 222][libndp-send]).
+- `inet6-family-set`:
+  the same socket with the family set to `AF_INET6`,
+  which is what libndp does with the one-line change,
+  and what systemd 262.2 does for systemd-networkd
+  ([`src/libsystemd-network/icmp6-util.c`, lines 90 to 104][sd-icmp6-send],
+  reached for the solicitation from [`sd-ndisc.c`, lines 398 to 414][sd-ndisc-rs]).
+- `packet-link-layer`:
+  a packet socket and a link-layer destination,
+  which is what ell 0.83 does,
+  the library iwd configures a network with
+  ([`ell/icmp6.c`, line 124][ell-rs-socket] opens the socket,
+  and [line 219][ell-rs-send] builds the destination).
+
+systemd's send:
+
+```c
+// systemd v262.2, src/libsystemd-network/icmp6-util.c, lines 90 to 104
+int icmp6_send(int fd, const struct in6_addr *dst, const struct iovec *iov, size_t n_iov) {
+        struct sockaddr_in6 sa = {
+                .sin6_family = AF_INET6,
+                .sin6_addr = *ASSERT_PTR(dst),
+        };
+        struct msghdr msg = {
+                .msg_name = &sa,
+                .msg_namelen = sizeof(struct sockaddr_in6),
+                .msg_iov = (struct iovec*) iov,
+                .msg_iovlen = n_iov,
+        };
+
+        assert(fd >= 0);
+
+        if (sendmsg(fd, &msg, 0) < 0)
+```
+
+ell's socket and destination:
+
+```c
+// ell 0.83, ell/icmp6.c, line 124 and lines 219 to 229
+    s = socket(AF_PACKET, SOCK_DGRAM | SOCK_CLOEXEC, htons(ETH_P_IPV6));
+
+    struct sockaddr_ll dst = {
+        .sll_family = AF_PACKET,
+        .sll_protocol = htons(ETH_P_IPV6),
+        .sll_ifindex = ifindex,
+        .sll_addr = LLADDR_LINKLOCAL_ALLROUTERS_INIT,
+        .sll_halen = 6,
+    };
+    struct msghdr msg = {
+        .msg_name = &dst,
+        .msg_namelen = sizeof(dst),
+        .msg_iov = iov,
+```
+
+The script,
+fed on standard input because the enforced profiles refuse to open a file under the home folder:
+
+```python
+# send-one-router-solicitation-three-ways.py
+# One router solicitation on a throwaway link, sent the way libndp 1.9 sends it (an IPv6 raw socket and a
+# destination whose family is zero), the same with the family set, and the way ell 0.83 sends it (a packet
+# socket and a link-layer destination). Prints only the arm and the errno name.
+import ctypes, errno, socket, struct, sys
+
+arm, ifname = sys.argv[1], sys.argv[2]
+ifindex = socket.if_nametoindex(ifname)
+libc = ctypes.CDLL(None, use_errno=True)
+ALL_ROUTERS = socket.inet_pton(socket.AF_INET6, "ff02::2")
+solicitation = struct.pack("!BBHI", 133, 0, 0, 0)
+
+def send(fd, payload, sockaddr):
+    buf = ctypes.create_string_buffer(payload, len(payload))
+    sa = ctypes.create_string_buffer(sockaddr, len(sockaddr))
+    r = libc.sendto(fd, buf, len(payload), 0, sa, len(sockaddr))
+    if r < 0:
+        e = ctypes.get_errno()
+        return "refused: " + errno.errorcode.get(e, str(e))
+    return "sent %d bytes" % r
+
+if arm in ("inet6-family-zero", "inet6-family-set"):
+    s = socket.socket(socket.AF_INET6, socket.SOCK_RAW, socket.IPPROTO_ICMPV6)
+    s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_MULTICAST_HOPS, 255)
+    family = 0 if arm == "inet6-family-zero" else socket.AF_INET6
+    # struct sockaddr_in6: family, port, flowinfo, address, scope id
+    sockaddr = struct.pack("=HHI16sI", family, 0, 0, ALL_ROUTERS, ifindex)
+    print(arm, "->", send(s.fileno(), solicitation, sockaddr))
+elif arm == "packet-link-layer":
+    ETH_P_IPV6 = 0x86DD
+    s = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.htons(ETH_P_IPV6))
+    header = struct.pack("!IHBB16s16s", 6 << 28, len(solicitation), socket.IPPROTO_ICMPV6, 255, bytes(16), ALL_ROUTERS)
+    # struct sockaddr_ll: family, protocol, ifindex, hatype, pkttype, halen, addr[8]
+    sockaddr = struct.pack("=HHiHBB8s", socket.AF_PACKET, socket.htons(ETH_P_IPV6), ifindex, 0, 0, 6, bytes.fromhex("333300000002") + bytes(2))
+    print(arm, "->", send(s.fileno(), header + solicitation, sockaddr))
+else:
+    sys.exit("unknown arm")
+```
+
+The run,
+on a pair of virtual links in a network namespace that ended with its shell:
+
+```sh
+# as root, in one shell started with: unshare --net -- bash
+ip link add v0 type veth peer name v1 && ip link set v0 up && ip link set v1 up && sleep 3
+python3 -I - inet6-family-zero v0 < send-one-router-solicitation-three-ways.py
+aa-exec --profile=NetworkManager -- python3 -I - inet6-family-zero v0 < send-one-router-solicitation-three-ways.py
+# and so on, for each of the three shapes under each profile
+```
+
+What it printed,
+the profile first:
+
+```text
+unconfined         inet6-family-zero -> sent 8 bytes
+unconfined         inet6-family-set -> sent 8 bytes
+unconfined         packet-link-layer -> sent 48 bytes
+NetworkManager     inet6-family-zero -> refused: EAFNOSUPPORT
+NetworkManager     inet6-family-set -> sent 8 bytes
+NetworkManager     packet-link-layer -> sent 48 bytes
+systemd-networkd   inet6-family-zero -> refused: EAFNOSUPPORT
+systemd-networkd   inet6-family-set -> sent 8 bytes
+systemd-networkd   packet-link-layer -> sent 48 bytes
+iwd                inet6-family-zero -> refused: EAFNOSUPPORT
+iwd                inet6-family-set -> sent 8 bytes
+iwd                packet-link-layer -> sent 48 bytes
+```
+
+The profiles' modes at that moment:
+NetworkManager and systemd-networkd in enforce mode,
+iwd in complain mode.
+The positive control is the first line of each profile's three:
+the probe shows a refusal where one is expected,
+so its "sent" lines are not a probe that cannot fail.
+
+Limits:
+
+- It is the send's shape and no daemon.
+  iwd needs a radio,
+  and neither iwd nor systemd-networkd was started.
+- A send that returns its byte count left the socket;
+  nothing on the virtual link answered it.
+- A profile named `wpa_supplicant` was asked for and does not exist under that name,
+  so that arm did not run.
+
 ### Catalogue: what works
 
 - A send with the family zero from an unconfined task.
@@ -486,6 +642,15 @@ exit 1
 - libndp 1.9 built with `sin6.sin6_family = AF_INET6;` added,
   under the complain-mode profile
   ("libndp with the family set").
+- A send over a packet socket with a link-layer destination,
+  which is ell's and so iwd's way,
+  under NetworkManager's,
+  systemd-networkd's and iwd's profiles
+  ("Three sends under each network daemon's profile").
+- A send with the family set,
+  under NetworkManager's own profile and under systemd-networkd's,
+  both in enforce mode,
+  in the same run.
 
 ### Catalogue: what fails
 
@@ -501,6 +666,10 @@ error 97:
   under that profile.
 - libndp 1.9 built from its release source unchanged,
   under that profile.
+- A send with the family zero under NetworkManager's own profile and under systemd-networkd's,
+  both in enforce mode,
+  and under iwd's in complain mode,
+  from the script of "Three sends under each network daemon's profile".
 
 ### What the kernel probes saw
 
@@ -554,24 +723,41 @@ Each was taken as far as a run in a throwaway namespace or a read of the host al
 and each says where that stopped.
 
 Ranking,
-best first:
+best first,
+as the coordinating session set it on 2026-11-29 after reading iwd's and systemd's senders:
 
 1.  libndp with the family set;
 2.  the profile compiled without the newer network class;
-3.  a solicitation sent beside NetworkManager;
-4.  NetworkManager outside its profile;
-5.  leaving it.
+3.  systemd-networkd configuring the addresses in NetworkManager's place;
+4.  iwd configuring the addresses behind NetworkManager;
+5.  iwd alone;
+6.  a solicitation sent beside NetworkManager;
+7.  NetworkManager outside its profile;
+8.  leaving it.
 
-The first ranks over the second
+libndp with the family set ranks over the profile change
 because it mends the call that is wrong and leaves the profile whole,
-where the second gives up part of the profile's mediation to keep the wrong call working.
-The second ranks over the third
-because it restores every solicitation NetworkManager makes,
+where the profile change gives up part of the profile's mediation to keep the wrong call working.
+The profile change ranks over systemd-networkd
+because both restore every solicitation,
+and the profile change keeps the desktop's only network control,
+which systemd-networkd gives up on this machine.
+systemd-networkd ranks over iwd behind NetworkManager
+because its released sender sets the family,
+its profile is enforced,
+and it can keep an address that does not carry the hardware address,
+where ell forms the address from the hardware address and iwd's profile is in complain mode;
+iwd behind NetworkManager keeps the desktop's network control,
+so this pair turns on a preference no measurement here settles.
+iwd behind NetworkManager ranks over iwd alone
+because it keeps that control and the unit four services wait on for the network.
+iwd alone ranks over a solicitation sent beside NetworkManager
+because it restores every solicitation the configuring program makes,
 at the start and before a lifetime runs out,
-where the third covers only the moments it is hooked to.
-The third ranks over the fourth
+where the helper covers only the moments it is hooked to.
+The helper ranks over NetworkManager outside its profile
 because it keeps NetworkManager confined.
-The fourth ranks over leaving it
+NetworkManager outside its profile ranks over leaving it
 because it ends the wait.
 
 ### libndp with the family set, built and run in a namespace, not installed
@@ -688,6 +874,132 @@ Trade-offs:
   ("What does not work").
 - Not run on NetworkManager.
 
+### Another program configures the addresses: read from source and imitated, never run
+
+Three forms.
+In each,
+the program that sends the solicitation is no longer libndp inside NetworkManager.
+None was run:
+each rests on the source cited here and on the imitation in
+"Three sends under each network daemon's profile".
+
+What decides who sends.
+NetworkManager builds its libndp sender for every device,
+whatever supplies Wi-Fi
+([`src/core/devices/nm-device.c`, lines 13105 to 13119][nm-ndisc-new]):
+
+```c
+// NetworkManager 1.58.1, src/core/devices/nm-device.c, line 13119
+priv->ipac6_data.ndisc = nm_lndp_ndisc_new(&config);
+```
+
+Its iwd device skips that only when iwd says it configures the network itself
+([`src/core/devices/wifi/nm-device-iwd.c`, lines 2499 to 2524][nm-iwd-stage3];
+the flag is read from iwd at [`nm-iwd-manager.c`, lines 1756 to 1775][nm-iwd-netconfig]):
+
+```c
+// NetworkManager 1.58.1, src/core/devices/wifi/nm-device-iwd.c, lines 2506 to 2513
+    if (!nm_iwd_manager_get_netconfig_enabled(nm_iwd_manager_get())) {
+        NMDeviceClass *device_class = NM_DEVICE_CLASS(nm_device_iwd_parent_class);
+
+        if (device_class->act_stage3_ip_config)
+            device_class->act_stage3_ip_config(device, addr_family);
+
+        return;
+    }
+```
+
+#### systemd-networkd in NetworkManager's place
+
+Wi-Fi stays with wpa_supplicant or goes to iwd,
+and systemd-networkd configures the addresses.
+systemd-networkd's sender sets the family,
+and that shape was sent under systemd-networkd's enforced profile.
+`systemd.network(5)` as installed gives `IPv6PrivacyExtensions=` and `Token=`
+for an address that does not carry the hardware address;
+left unset,
+`Token=` "means the EUI-64 algorithm will be used".
+
+Trade-offs,
+each measured on the host on 2026-11-29 unless it says otherwise:
+
+- The desktop loses its network control.
+  `plasma-nm` is the only one installed,
+  it requires `libnm`,
+  and `plasmashell` has `libnm` mapped.
+  `steam` has it mapped too;
+  what it uses it for was not read.
+- `NetworkManager-wait-online.service` is what four services wait on through `network-online.target`
+  (a keyring sync,
+  a mirror ranking,
+  a virus-signature update and `incus.service`).
+  `systemd-networkd-wait-online.service` exists and is disabled.
+- NetworkManager's connectivity check goes
+  (`20-connectivity.conf`).
+- NetworkManager holds one stored connection,
+  the Wi-Fi network,
+  whose secret it stores itself;
+  the VPN client's tunnel shows in it only as an interface made elsewhere.
+  The secret has to move into the Wi-Fi daemon's own store.
+- The switch drops the one physical link,
+  which every running agent,
+  round and rented machine's session uses.
+- No file under `package/` in this repository calls `nmcli` or NetworkManager.
+- The VPN client's daemon names neither NetworkManager nor `nmcli` in its source,
+  and sets DNS through `resolvectl` and `resolv.conf`.
+  How it behaves beside systemd-networkd was not run.
+
+#### iwd configuring the addresses behind NetworkManager
+
+`wifi.backend=iwd` in NetworkManager and `EnableNetworkConfiguration=true` in iwd.
+ell then sends the solicitation over a packet socket,
+and NetworkManager takes the addresses from iwd.
+
+Trade-offs:
+
+- ell forms the address from the hardware address and offers nothing else
+  ([`ell/netconfig.c`, line 744][ell-slaac];
+  the address is read from the interface at [line 1981][ell-mac]):
+
+  ```c
+  // ell 0.83, ell/netconfig.c, lines 760 to 768
+      /* EUI-64-based Interface Identifier (RFC2464 Section 4) */
+      addr[ 8] = nc->mac[0] ^ 0x02;
+      addr[ 9] = nc->mac[1];
+      addr[10] = nc->mac[2];
+      addr[11] = 0xff;
+      addr[12] = 0xfe;
+      addr[13] = nc->mac[3];
+      addr[14] = nc->mac[4];
+      addr[15] = nc->mac[5];
+  ```
+
+  On this machine the Wi-Fi link uses the card's permanent hardware address,
+  and neither of its global IPv6 addresses is formed from it today.
+  iwd's `AddressRandomization` changes the address ell reads,
+  and with it the hardware address the access point sees.
+- `NetworkManager.conf(5)` as installed calls the backend "iwd (experimental)".
+- iwd's profile is in complain mode,
+  where wpa_supplicant runs under an enforced one.
+- ell turns the kernel's own router handling off for the interface
+  (`netconfig.c`,
+  line 1379:
+  `netconfig_proc_write_ipv6_uint_setting(nc, "accept_ra", 0);`),
+  as NetworkManager does.
+- Its DHCPv6 send sets the family
+  ([`ell/dhcp6-transport.c`, line 89][ell-dhcp6]:
+  `addr.sin6_family = AF_INET6;` at line 93),
+  so a router that sets the managed flag does not bring the refusal back.
+
+#### iwd alone
+
+iwd with `EnableNetworkConfiguration=true` and no NetworkManager.
+The sender and the address are as in "iwd configuring the addresses behind NetworkManager",
+the losses as in "systemd-networkd in NetworkManager's place",
+and nothing then stands behind `network-online.target`.
+iwd's package ships `iwctl` and no graphical control,
+and none is installed.
+
 ### Leaving it
 
 IPv6 keeps arriving with the router's next unasked advertisement,
@@ -699,6 +1011,14 @@ and nothing else that starts in it is mended.
 
 ## What does not work
 
+- NetworkManager's Wi-Fi backend set to iwd,
+  with nothing else changed.
+  Read from source and not run:
+  NetworkManager's iwd device hands address configuration to its parent class unless iwd configures the network itself
+  ([`nm-device-iwd.c`, lines 2499 to 2524][nm-iwd-stage3]),
+  and the parent builds the libndp sender
+  ([`nm-device.c`, lines 13105 to 13119][nm-ndisc-new]),
+  so the same call is refused.
 - A rule in the profile's `local/` file.
   The profile already allows `network inet6 raw,`,
   and the refusal is returned before any rule is read:
@@ -1011,3 +1331,13 @@ Since Linux 7.3 the refusing code is in mainline ([`map_addr()` in `security/app
 [ndp-32]: https://github.com/jpirko/libndp/pull/32
 [ndp-33]: https://github.com/jpirko/libndp/pull/33
 [ndp-submitting]: https://github.com/jpirko/libndp/blob/2730638bf88984b09531813974f9bd14e1a50165/SubmittingPatches
+[nm-ndisc-new]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/devices/nm-device.c#L13105-L13119
+[nm-iwd-stage3]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/devices/wifi/nm-device-iwd.c#L2499-L2524
+[nm-iwd-netconfig]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/devices/wifi/nm-iwd-manager.c#L1756-L1775
+[sd-icmp6-send]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd-network/icmp6-util.c#L90-L104
+[sd-ndisc-rs]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd-network/sd-ndisc.c#L398-L414
+[ell-rs-socket]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/icmp6.c#124
+[ell-rs-send]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/icmp6.c#219
+[ell-slaac]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/netconfig.c#744
+[ell-mac]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/netconfig.c#1981
+[ell-dhcp6]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/dhcp6-transport.c#89
