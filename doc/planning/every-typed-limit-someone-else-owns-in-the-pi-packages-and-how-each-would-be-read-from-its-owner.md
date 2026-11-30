@@ -2297,6 +2297,8 @@ and it names seventeen findings,
 of which it says six block asking the owner.
 Its own page line numbers refer to the page as committed 2026-11-29T23:36:39-05:00,
 so this section names a heading of the revised page rather than a line.
+The question numbers this section uses are the ones that revision had;
+where the questions stand now is the set at the end of the page.
 
 Each entry here gives the finding as this page reads it in one sentence,
 whether it held when I read the lines it rests on,
@@ -2854,6 +2856,9 @@ nine to fix first,
 and five minor.
 Its page line numbers refer to the page as committed at `c10d194074`,
 so this section names a heading of this page rather than a line.
+Its question numbers are that revision's;
+where the questions stand now is the set at the end of the page,
+whose second is two.
 
 Each entry gives the finding as this page reads it in one sentence,
 whether it held when I read the lines it rests on,
