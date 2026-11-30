@@ -484,8 +484,8 @@ either way:
 - Two runs of the control,
   both green,
   each `1 passed; 0 failed` under   `native:test:binary:host`:
-  the first's log closed at 2026-11-30T12:44:51-05:00,
-  the second wrote its ledger at 2026-11-30T12:57:14-05:00.
+  the first ended by 2026-11-30T12:45:21-05:00 and the second by 2026-11-30T12:57:11-05:00,
+  each a time the clock read as that run finished.
   Every figure above is copied from the ledger the control writes for its own run,
   so a reader who runs the control reads the same lines.
 - Earlier drafts of the control failed before any figure was quoted,
