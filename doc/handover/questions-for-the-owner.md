@@ -2336,43 +2336,6 @@ the third because a control that passes under the edit it guards protects nothin
 Not measured:
 how often a real run's read meets a removal.
 
-### The driver: who makes a run's scratch folder, and who clears one a launcher never reached
-
-Issue 6618 is merged (`a40a99467c`):
-the launcher clears a finished run's scratch folder beside `keep/`.
-Two points of the record's sentence it left,
-each a choice:
-
-- The launcher does not make the folder;
-  the brief tells the round to.
-  A,
-  leave it:
-  nothing more to build,
-  and a round that never makes one costs nothing.
-  B,
-  the launcher makes it and names it to the round in its prompt:
-  the record's sentence becomes true as written,
-  and a round cannot choose another place.
-  Ranking:
-  B > A,
-  because a folder the launcher made is one it can always find and clear,
-  where a round that writes somewhere else leaves a folder nothing clears.
-- A launcher killed before its unit ends,
-  and a run started by hand,
-  clear nothing;
-  those folders stay until `~/temp` expires them.
-  A,
-  `remove-finished-worktrees` also clears such folders,
-  by the same conditions:
-  nothing is left,
-  at the price of a second owner of the same folder.
-  B,
-  leave them to the daily expiry.
-  Ranking:
-  A > B,
-  because the conditions are already one function both can call,
-  and a killed launcher is an ordinary event on this machine.
-
 ### The linter: a byte order mark is named, not taken off (pick, veto open)
 
 The round for the `0.5.2-alpha.20` read (merged `2261d05b14`) chose that the list reader does not strip a byte order mark:
