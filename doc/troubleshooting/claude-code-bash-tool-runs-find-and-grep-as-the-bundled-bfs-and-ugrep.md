@@ -552,7 +552,7 @@ A file holding one invalid UTF-8 byte (`latin1.txt`) is searched by the wrapper 
 where GNU grep calls it binary;
 so the report of 2026-11-29 in `anthropics/claude-code#109020`,
 that the embedded `grep` silently skips a whole file holding one invalid byte,
-did not reproduce at `2.1.332`.
+did not reproduce for that file at `2.1.332`.
 `sibs/sib-3.txt` is printed although `sibs/.ignore` names it,
 so that file is not an ignore source here.
 
@@ -750,7 +750,7 @@ per repository:
   the bundled `ugrep 7.5.0` busy-loops when `--ignore-files` resolves to a directory),
   `#109020` (closed,
   an embedded `grep` reported to skip a file with one invalid UTF-8 byte,
-  which did not reproduce at `2.1.332` in Variant C),
+  which did not reproduce for the fixture's file at `2.1.332`),
   `#89609` (open,
   an auto-update leaving a stale binary),
   and `#101116` (open,
