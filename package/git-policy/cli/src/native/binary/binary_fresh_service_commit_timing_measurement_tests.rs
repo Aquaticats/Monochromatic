@@ -536,10 +536,13 @@ fn write_the_ledger(
         host_pressure()
     ));
     for round in 1..=ROUNDS {
+        // A round whose two lines the log does not hold is said to be unreadable rather than left out.
+        let started_to_ready: String = match program_start_ms(log, round) {
+            Some(found) => found.to_string(),
+            None => String::from("an unreadable"),
+        };
         lines.push(format!(
-            "- round {round}: the program started and was ready {} ms after its own `started` line",
-            program_start_ms(log, round)
-                .map_or_else(|| String::from("an unreadable"), |found| found.to_string())
+            "- round {round}: the program started and was ready {started_to_ready} ms after its own `started` line"
         ));
     }
     for one in measured {
@@ -716,9 +719,9 @@ fn the_first_commit_of_a_fresh_service_is_measured_against_the_later_commits_of_
             );
             started_ms.push(start_ms);
         }
-        let lines: Vec<String> =
+        let answered: Vec<String> =
             wait_for_answered_lines(log.as_path(), seen + COMMITS_IN_A_ROUND, PATIENCE);
-        let mine: Vec<String> = lines[seen..seen + COMMITS_IN_A_ROUND].to_vec();
+        let mine: Vec<String> = answered[seen..seen + COMMITS_IN_A_ROUND].to_vec();
         seen += COMMITS_IN_A_ROUND;
         let records: Vec<serde_json::Value> = timing_records(repo.as_path());
         for (at, line) in mine.iter().enumerate() {
@@ -795,9 +798,10 @@ fn the_first_commit_of_a_fresh_service_is_measured_against_the_later_commits_of_
                 "the commit after the kill: {}",
                 String::from_utf8_lossy(served.stderr.as_slice())
             );
-            let lines: Vec<String> = wait_for_answered_lines(log.as_path(), seen + 1, PATIENCE);
+            let after_the_kill: Vec<String> =
+                wait_for_answered_lines(log.as_path(), seen + 1, PATIENCE);
             seen += 1;
-            println!("ANSWER after the kill: {}", lines[seen - 1]);
+            println!("ANSWER after the kill: {}", after_the_kill[seen - 1]);
             let after: Vec<String> =
                 wait_until_markers_are_gone(repo.as_path(), killed.as_slice(), PATIENCE);
             let left: Vec<String> = wait_for_markers(repo.as_path(), MARKERS_MADE_AHEAD, PATIENCE);

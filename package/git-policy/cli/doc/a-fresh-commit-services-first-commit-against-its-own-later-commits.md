@@ -59,13 +59,14 @@ which is what issue 6438's entry 5 compares.
 ## The fixture and the service
 
 Measured by the control
-`binary::fresh_service_commit_timing_measurement::the_first_commit_of_a_fresh_service_is_measured_against_the_later_commits_of_that_service`
+`the_first_commit_of_a_fresh_service_is_measured_against_the_later_commits_of_that_service`,
+of the module `fresh_service_commit_timing_measurement` in the binary target
 (`src/native/binary/binary_fresh_service_commit_timing_measurement_tests.rs`),
 which is the whole method and the only thing a reader needs to repeat it.
 
 - The fixture is the binary target's own: `fixture("fresh-service-timing")`,
   a `bin/git` hard link to the built executable and a `HOME` of the fixture's own,
-  and a repository made by `base_repository` with three files and one base commit.
+  and a repository made by `base_repository`, with three files and the base commit it makes.
 - Every service it runs is the fixture's own,
   started by `src/native/binary/binary_support_fixture_service.rs`'s `serve`
   at its own socket under a runtime directory of the fixture's,
@@ -171,7 +172,9 @@ service's own, bounded and stated by the design:
   and see "What was not measured".
 - **The wrapper's own steps around the first answer** carry nothing of their own:
   `connectTries` is 1 in all thirty commits, `refusedConnects` 0, `startWaitMs` 0,
-  `reachMs` 0 to 5, and `answerWaitMs` is the service's own `total_ms` less a millisecond or two.
+  `reachMs` 0 to 5,
+  and `answerWaitMs` is within 3 ms of the service's own `total_ms` in all thirty commits,
+  so the wrapper adds no wait of its own around the answer.
 - **The cold work of the first landing** is one thing and one line:
   the first commit of a service stages the index lock's marker itself,
   which the service records as `lock_stage_kind=cold`
@@ -209,15 +212,18 @@ They are the two files a landing makes ahead of the batches that follow it:
   (`src/native/landing/service_land_take_index_lock.rs:131` and `:132`),
   on the service's blocking pool, with the flush handed to the background (`start` in
   `src/native/landing/service_index_prestage.rs`).
-- **Who removes them.** Four ways, and the control shows three of them:
-  1. the landing that places one as the lock renames it onto `index.lock`
+- **Who removes them.** Four ways.
+  The control shows the service's own end and the next acquisition after a kill;
+  the placing is visible in the later commits' `lock_stage_kind=pre`,
+  which says one made ahead was placed rather than staged.
+  1.  the landing that places one as the lock renames it onto `index.lock`
      (`place_lock`, `src/native/landing/service_index_placement.rs:326`,
      reached by `wait_and_place` in `src/native/landing/service_index_attempts.rs:170`)
      and removes it when the lock is released,
      which `SPEC.md` states as "A lock the holder owns is removed by the release after the index is installed,";
-  2. a batch that passes a marker, or a marker of another index, is let go and its file removed
+  2.  a batch that passes a marker, or a marker of another index, is let go and its file removed
      (`let_go_of_unused` and `take` in `src/native/landing/service_index_prestage.rs`);
-  3. the service's own end removes what it made,
+  3.  the service's own end removes what it made,
      whichever way the serve loop ends:
      `PrestageGuard`'s drop runs `discard()`
      (`src/native/service/service_server.rs:301`),
@@ -225,7 +231,7 @@ They are the two files a landing makes ahead of the batches that follow it:
      (`src/native/service/service_server_shutdown_after_a_stop.rs:94`,
      which `SPEC.md` "Removing the lock and what is made durable" requires:
      "They are removed when the service ends, whichever way its loop ends:", `SPEC.md:20722`);
-  4. a service killed outright leaves them, and the **next acquisition of the index lock**
+  4.  a service killed outright leaves them, and the **next acquisition of the index lock**
      removes them: `remove_dead_staging` is called by both lock paths
      (`src/native/landing/service_index_lock_without_a_wait.rs:123`,
      `src/native/landing/service_index_lock_with_a_wait.rs:136`),
@@ -315,8 +321,11 @@ What a person waits for, either way:
   and one green run whose captured standard output was cut short,
   which is why the control writes its ledger to a file before it prints it.
 - `mise run //package/git-policy/cli:native:check` and
-  `mise run //package/git-policy/cli:native:clippy` over the new file, and its module run threaded:
-  the results are in the run's report, which is not this record.
+  `mise run //package/git-policy/cli:native:clippy` over the new file and the module line it adds,
+  the control's module run again beside them,
+  and the whole `source_guard` module, which reads the release tree for the patterns no module test sees.
+  The results are in the round's report, which is not this record;
+  what matters here is that the control itself is green on the tree this record's figures came from.
 
 ## What is open
 
