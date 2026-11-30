@@ -1,12 +1,9 @@
 //! What:
 //!  The processes a forced removal never ends,
-//!  and the sparing comparison that names which half of the set holds a
-//!  holder.
+//!  and the sparing comparison that names which half of the set holds a holder.
 //! Why:
-//!  The project's answer puts a forced removal's limits on the requester
-//!  itself:
-//!  a removal the service manager started is accepted when its control group
-//!  names its unit,
+//!  The project's answer puts a forced removal's limits on the requester itself:
+//!  a removal the service manager started is accepted when its control group names its unit,
 //!  the never-end set is the tasks in that unit's control group,
 //!  and a line whose last component names no unit refuses
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
@@ -14,11 +11,9 @@
 //!  and the design's sixth decision,
 //!  "Under the service manager",
 //!  `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`).
-//!  The set is the requester's own unit and not the command's session or its
-//!  ancestors:
+//!  The set is the requester's own unit and not the command's session or its ancestors:
 //!  a removal started in a scope spares the scope's own tasks,
-//!  and the shell that launched that scope is outside the set and is ended like
-//!  any other task if it holds the clone,
+//!  and the shell that launched that scope is outside the set and is ended like any other task if it holds the clone,
 //!  which is the correction "A scope,
 //!  and the shell that launched it" makes to the earlier revision.
 //!  The ancestors are still walked,
@@ -28,21 +23,18 @@
 //!  and that set is the act's and not this one's.
 //!  One rule holds whatever else changes:
 //!  the manager,
-//!  the first process and anything above the requester's own unit are never
-//!  ended by any count.
+//!  the first process and anything above the requester's own unit are never ended by any count.
 //!  The design states it
 //!  ("The two rules the gate read found contradicting each other"),
 //!  the answers record keeps the machine's first process in the never-end set
 //!  and refuses it by name
 //!  ("The two-forces design's five open states"),
-//!  and once the ancestors leave the set these halves are the code that keeps
-//!  it:
+//!  and once the ancestors leave the set these halves are the code that keeps it:
 //!  `runs_above_the_unit` reads the two unified control-group paths,
 //!  and `FIRST_PROCESS_NUMBER` names the process the kernel never reaps.
 //!  A holder in the set refuses the removal in both arms,
 //!  and the report names which half of the set held it,
-//!  because "leave the folder" answers a working directory and does not release
-//!  a mount namespace's copy
+//!  because "leave the folder" answers a working directory and does not release a mount namespace's copy
 //!  (the design's two refusal texts).
 //!
 //! In TS you'd write (pseudocode):
@@ -58,8 +50,7 @@ use crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit
 ///  The number the kernel keeps for the machine's first process.
 /// Why:
 ///  The first process is never reaped,
-///  so the kernel never hands its number to another process in the life of a
-///  boot,
+///  so the kernel never hands its number to another process in the life of a boot,
 ///  which is why this one process is named by its number where every other
 ///  process this folder compares is a number and a start time.
 ///  The answers record keeps it in the never-end set and refuses it by name
@@ -90,8 +81,7 @@ const ACCOUNT_SLICE_START: &str = "user-";
 ///  The suffix of a slice's own name,
 ///  and the suffix of a service's.
 /// Why:
-///  The number between the two suffixes of `user-<number>.slice` names the
-///  account,
+///  The number between the two suffixes of `user-<number>.slice` names the account,
 ///  and `user@<number>.service` is the manager that runs it,
 ///  so the two suffixes are what turn one name into the other.
 ///  They agree with the two unit endings the requester's own read accepts
@@ -109,11 +99,9 @@ const SERVICE_SUFFIX: &str = ".service";
 /// What:
 ///  The start of the component systemd names an account's user manager by.
 /// Why:
-///  `user@<number>.service` is the manager that runs every unit of that
-///  account,
+///  `user@<number>.service` is the manager that runs every unit of that account,
 ///  and the number is the one its slice names,
-///  so this prefix and `SERVICE_SUFFIX` build the manager's own group from the
-///  requester's path.
+///  so this prefix and `SERVICE_SUFFIX` build the manager's own group from the requester's path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,16 +110,12 @@ const SERVICE_SUFFIX: &str = ".service";
 const ACCOUNT_MANAGER_START: &str = "user@";
 
 /// What:
-///  The control group inside an account's manager unit that the manager's own
-///  processes stand in.
+///  The control group inside an account's manager unit that the manager's own processes stand in.
 /// Why:
 ///  Measured on this machine on 2026-11-29:
-///  `/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/cgroup.procs`
-///  was empty,
-///  and the same file inside `init.scope` beside it named the manager's
-///  processes,
-///  so a rule that spared only the unit's own group would leave the manager
-///  endable.
+///  `/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/cgroup.procs` was empty,
+///  and the same file inside `init.scope` beside it named the manager's processes,
+///  so a rule that spared only the unit's own group would leave the manager endable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,10 +161,8 @@ pub enum SparedBy {
 ///  The design gives the never-end set as the tasks in the requester's unit's
 ///  control group and refuses a line that names no unit
 ///  (`the_requesters_unit.rs`),
-///  so the unit and its tasks are one value here and no caller can spare a name
-///  without the set.
-///  The half the sixth decision replaced is the caller's session and the
-///  ancestors of the command:
+///  so the unit and its tasks are one value here and no caller can spare a name without the set.
+///  The half the sixth decision replaced is the caller's session and the ancestors of the command:
 ///  a removal started in a scope spares that scope's own tasks and not the shell
 ///  that launched it,
 ///  which is the correction the design's "A scope,
@@ -215,8 +197,7 @@ impl TheNeverEndSet {
     ///  The set one command's own walk and one read of its unit make.
     /// Why:
     ///  Both halves are read before any holder is judged,
-    ///  so the sparing below never compares a holder with a set that was only
-    ///  half read.
+    ///  so the sparing below never compares a holder with a set that was only half read.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -236,20 +217,16 @@ impl TheNeverEndSet {
     ///  Which half of the set spares this holder,
     ///  or nothing when no half does.
     /// Why:
-    ///  `where_it_runs` is the path the holder's own unified control-group line
-    ///  printed,
-    ///  which is the only read that says a process sits above the requester's own
-    ///  unit,
+    ///  `where_it_runs` is the path the holder's own unified control-group line printed,
+    ///  which is the only read that says a process sits above the requester's own unit,
     ///  and a holder outside the set is one the act may end.
     ///  The caller is compared by number and start time,
     ///  because the kernel gives a gone process's number to another,
     ///  and a task of the unit is compared by the number the kernel lists in
     ///  that unit,
-    ///  because the kernel's own list is the answer to which processes are its
-    ///  tasks,
+    ///  because the kernel's own list is the answer to which processes are its tasks,
     ///  and by the control-group path the holder's own line printed,
-    ///  because a task that moved into a group of its own under the unit is still
-    ///  one the unit holds.
+    ///  because a task that moved into a group of its own under the unit is still one the unit holds.
     ///  A number that left the unit and came back is spared here,
     ///  which is a refusal and never an ending,
     ///  because every holder the act ends is proved again by number and start
@@ -394,12 +371,11 @@ pub(crate) fn runs_in_the_units_cgroup(
 ///  which is what a component-wise prefix says,
 ///  and the holder's group is the account's own manager's unit or the group
 ///  inside it the manager's own processes stand in,
-///  which is worked out from the `user-<number>.slice` the requester's path
-///  names.
-///  A unit beside the requester's, under the same manager and the same slices,
+///  which is worked out from the `user-<number>.slice` the requester's path names.
+///  A unit beside the requester's,
+///  under the same manager and the same slices,
 ///  is neither,
-///  so the rule does not spare the account's own units and the act still has
-///  something to end.
+///  so the rule does not spare the account's own units and the act still has something to end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -473,8 +449,7 @@ pub(crate) fn runs_above_the_unit(
 ///  worked out from a control-group path that sits in the account's slice.
 /// Why:
 ///  `user.slice/user-1000.slice` names the account,
-///  and the manager that runs everything the account starts is `user@1000.service`
-///  inside it,
+///  and the manager that runs everything the account starts is `user@1000.service` inside it,
 ///  so one path is enough to name the manager without asking it anything.
 ///  A path that names no `user-<number>.slice` answers nothing:
 ///  a container and a system unit have no such manager above them,
@@ -560,13 +535,9 @@ fn account_slice_number(component: &str) -> Option<String> {
     // ```ts
     // const middle = component.startsWith('user-') && component.endsWith('.slice') ? component.slice(4, -6) : undefined;
     // ```
-    let middle: &str = match component
+    let middle: &str = component
         .strip_prefix(ACCOUNT_SLICE_START)
-        .and_then(|rest| rest.strip_suffix(SLICE_SUFFIX))
-    {
-        Some(text) => text,
-        None => return None,
-    };
+        .and_then(|rest| return rest.strip_suffix(SLICE_SUFFIX))?;
     // What: whether what sits between them is a number, which every account's slice holds.
     // Why:  a slice named `user-mail.slice` names no account, so it names no manager either.
     //

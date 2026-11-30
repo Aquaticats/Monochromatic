@@ -98,8 +98,7 @@ const A_UNIT: &str = "run-p498459-i546234.scope";
 
 /// What:
 ///  The reason each half of the never-end set gives,
-///  and the halves no force count ends say so rather than asking a person to
-///  leave a folder.
+///  and the halves no force count ends say so rather than asking a person to leave a folder.
 /// Why:
 ///  A person's next act differs by half:
 ///  a task of their own unit is one they can end,

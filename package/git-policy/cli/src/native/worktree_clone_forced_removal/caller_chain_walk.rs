@@ -4,8 +4,8 @@
 //!  the two checks every step makes,
 //!  and the session leader and ancestors it proves.
 //! Why:
-//!  The walk answers what the request records of the processes a forced act may
-//!  end: the session the command was started in,
+//!  The walk answers what the request records of the processes a forced act may end:
+//!  the session the command was started in,
 //!  its leader and every ancestor of the command,
 //!  each by number and start time
 //!  (`the_recorded_set_a_forced_act_may_end.rs`,
@@ -13,8 +13,7 @@
 //!  "A command that must end its own session or one of its own ancestors",
 //!  `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`).
 //!  It is no longer a half of the processes a removal never ends:
-//!  the sixth decision replaces that set with the tasks of the requester's own
-//!  unit,
+//!  the sixth decision replaces that set with the tasks of the requester's own unit,
 //!  and that set is `holder_preflight.rs`'s `TheNeverEndSet`.
 //!  A number can be reused between two reads,
 //!  so each step re-reads the child's recorded parent after reading the
@@ -101,10 +100,8 @@ pub enum ChainRefusal {
 ///  The command's own record and the ancestors the walk proved,
 ///  which is what the request records of the processes a forced act may end.
 /// Why:
-///  The detached child is beneath none of these once it has a session of its
-///  own,
-///  so the set travels with the request rather than being walked again after
-///  the fork
+///  The detached child is beneath none of these once it has a session of its own,
+///  so the set travels with the request rather than being walked again after the fork
 ///  (`the_recorded_set_a_forced_act_may_end.rs`,
 ///  the design's fifth decision);
 ///  it is not the set a removal never ends,

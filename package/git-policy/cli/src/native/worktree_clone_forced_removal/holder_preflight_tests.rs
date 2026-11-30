@@ -175,8 +175,7 @@ fn the_protected_set_refuses_first() {
 ///  refused by the command's own read and by the detached child's read alike,
 ///  and the plan names it as nothing the act ends.
 /// Why:
-///  The detach is the way past the holder that is a task of the requester's own unit and no other
-///  state:
+///  The detach is the way past the holder that is a task of the requester's own unit and no other state:
 ///  no force count ends the manager,
 ///  the first process or anything above the requester's own unit,
 ///  so a read that handed one of them to the act would end a process this project never ends.
@@ -385,8 +384,7 @@ fn the_plan_carries_the_holders_the_endability_read_proved() {
 }
 
 /// What:
-///  The detached child's own read hands the holder that is a task of the requester's own unit to
-///  the act,
+///  The detached child's own read hands the holder that is a task of the requester's own unit to the act,
 ///  and the route and every other read are what they were.
 /// Why:
 ///  The fifth answer of 2026-11-28 gives this one state to the detach and no other,

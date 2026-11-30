@@ -13300,3 +13300,7 @@ worktree_clone_forced_removal::the_never_end_set const FIRST_PROCESS_NUMBER
 #   4bd046541a refactor(git-policy-cli): the removal's never-end set is the requester's own unit's tasks, not the ancestors
 #   publishes the half of the never-end set that spared a holder, which the preflight's refusal and its plan carry
 worktree_clone_forced_removal::the_never_end_set enum SparedBy
+#   4bd046541a refactor(git-policy-cli): the removal's never-end set is the requester's own unit's tasks, not the ancestors
+#   publishes the reason a printed sentence gives for a holder of one half of the never-end set, which the two
+#   sentences about a holder take
+worktree_clone_forced_removal::the_refusal_sentences fn why_no_count_ends_it

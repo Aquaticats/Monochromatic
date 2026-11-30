@@ -43,15 +43,12 @@
 //!  Every other refusal here stays a refusal in both reads:
 //!  the detach is the way past the protected set and no other state.
 //!  The protected set is this file's own,
-//!  and the sixth decision replaced the session and the ancestors with the tasks
-//!  of the requester's own unit
+//!  and the sixth decision replaced the session and the ancestors with the tasks of the requester's own unit
 //!  (`the_never_end_set.rs`,
 //!  `TheNeverEndSet`):
-//!  a removal started in a scope spares that scope's tasks and not the shell that
-//!  launched it,
+//!  a removal started in a scope spares that scope's tasks and not the shell that launched it,
 //!  and the manager,
-//!  the first process and anything above the requester's own unit are never ended
-//!  by any count.
+//!  the first process and anything above the requester's own unit are never ended by any count.
 //!  The refusal is this file's,
 //!  and the set it names is that file's.
 //!
@@ -370,8 +367,7 @@ pub struct ForcedPlan {
     ///  and the value is the refusal's own two fields,
     ///  so a report that names the half of the set cannot disagree with what was decided.
     ///  Only a task of the requester's own unit is ever this value:
-    ///  a holder the first process or a group above the unit put in the way is refused in both
-    ///  reads,
+    ///  a holder the first process or a group above the unit put in the way is refused in both reads,
     ///  because no force count ends the manager,
     ///  the first process or anything above the requester's own unit.
     pub protected_holder: Option<(i32, SparedBy)>,

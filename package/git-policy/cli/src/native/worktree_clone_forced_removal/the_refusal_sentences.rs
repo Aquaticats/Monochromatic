@@ -98,10 +98,8 @@ pub enum WhyNotStopped<'a> {
 ///  The reason a sentence gives for a holder the removal never ends,
 ///  in the half's own words.
 /// Why:
-///  A task of the requester's own unit is a process the person can release by
-///  leaving the folder,
-///  while the machine's first process and the manager that runs the unit are
-///  never ended by any count,
+///  A task of the requester's own unit is a process the person can release by leaving the folder,
+///  while the machine's first process and the manager that runs the unit are never ended by any count,
 ///  so the two read differently and the reason is built once here.
 ///
 /// In TS you'd write (pseudocode):
@@ -128,8 +126,7 @@ pub fn why_no_count_ends_it(
 }
 
 /// What:
-///  The sentence for a holder in the never-end set that holds the
-///  clone through its working directory.
+///  The sentence for a holder in the never-end set that holds the clone through its working directory.
 /// Why:
 ///  It names the process and the reason the removal never ends it,
 ///  and then the one act that frees the folder.

@@ -22,8 +22,7 @@ use crate::worktree_clone_forced_removal::the_requesters_unit::{
 ///  The unified control-group line this run's own commands carry.
 /// Why:
 ///  It is the shape a removal's requester reads on this machine,
-///  and it is the one line the controls below put a unit of their own in place
-///  of.
+///  and it is the one line the controls below put a unit of their own in place of.
 ///  Copied on 2026-11-29 from `/proc/self/cgroup` in this run,
 ///  with the `0::` prefix the kernel prints taken off,
 ///  whose path ends `.../app.slice/pi-zfs-forced-act-the-never-end-set-is-the-requesters-own-units-tasks-in-place-of-the-ancestor-chain.service`.
@@ -35,15 +34,13 @@ use crate::worktree_clone_forced_removal::the_requesters_unit::{
 const THE_RUNS_OWN_PATH: &str = "/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zfs-forced-act-the-never-end-set-is-the-requesters-own-units-tasks-in-place-of-the-ancestor-chain.service";
 
 /// What:
-///  The unified control-group line a person's own `systemd-run --user --scope`
-///  prints.
+///  The unified control-group line a person's own `systemd-run --user --scope` prints.
 /// Why:
 ///  It is the one line the design reads as "a scope's own tasks",
 ///  whose unit holds only the command and its children,
 ///  and the control below needs it verbatim to make that unit the requester's.
-///  Copied from the design's third round paragraph
-///  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-///  "Round 3: the requester is named by its own control group"),
+///  Copied from the design's paragraph of its third round,
+///  `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
 ///  which read it on this machine.
 ///
 /// In TS you'd write (pseudocode):
@@ -53,8 +50,7 @@ const THE_RUNS_OWN_PATH: &str = "/user.slice/user-1000.slice/user@1000.service/a
 const A_PERSONS_OWN_SCOPE_PATH: &str = "/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-p498459-i546234.scope";
 
 /// What:
-///  The unified control-group line a command of a coding harness's own shell
-///  tool prints.
+///  The unified control-group line a command of a coding harness's own shell tool prints.
 /// Why:
 ///  Its last component is a bare directory and not a unit,
 ///  so it is the line the sixth decision refuses,
@@ -77,12 +73,10 @@ const THE_HARNESSS_OWN_PATH: &str =
 /// Why:
 ///  A shell that launches a scoped removal sits in the first,
 ///  and the manager sits in the second,
-///  so they are the two paths that part a holder the removal may end from one
-///  it never ends.
+///  so they are the two paths that part a holder the removal may end from one it never ends.
 ///  The first is the name this machine's own `user-1000.slice` held on
 ///  2026-11-29 (`ls /sys/fs/cgroup/user.slice/user-1000.slice/`),
-///  and the second is the control group whose `cgroup.procs` this run read on
-///  the same day.
+///  and the second is the control group whose `cgroup.procs` this run read on the same day.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,11 +95,9 @@ const THE_USER_MANAGERS_OWN_SCOPE: &str =
 /// Why:
 ///  The first is what `/proc/1/cgroup` printed on 2026-11-29,
 ///  which is a path no other unit holds and no prefix of the run's own;
-///  the second is a stand-in name for a unit of the same account and the same
-///  manager,
+///  the second is a stand-in name for a unit of the same account and the same manager,
 ///  built the way this machine's own `watcher.service` would be spelled,
-///  because the control below only needs a unit that is neither above the
-///  requester nor the requester's own.
+///  because the control below only needs a unit that is neither above the requester nor the requester's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,7 +125,8 @@ fn record(
     };
 }
 
-/// The unit one line names, with the tasks a control states,
+/// The unit one line names,
+/// with the tasks a control states,
 /// which is what `read_the_requesters_unit` answers for it.
 fn unit_of(
     path: &str,
@@ -152,8 +145,7 @@ fn unit_of(
 ///  The set a command in a scope reads:
 ///  its own unit and the tasks the kernel listed in it.
 /// Why:
-///  A removal started under `systemd-run --user --scope` is the state the sixth
-///  decision's correction is about,
+///  A removal started under `systemd-run --user --scope` is the state the sixth decision's correction is about,
 ///  so every control below that is not about the manager starts from this set.
 ///
 /// In TS you'd write (pseudocode):
@@ -174,8 +166,7 @@ const A_CHILD: i32 = 901;
 /// What:
 ///  A shell that launched the scope,
 ///  and a job of another unit of the same manager,
-///  each with the number the kernel gave it and the start time its record
-///  would carry.
+///  each with the number the kernel gave it and the start time its record would carry.
 /// Why:
 ///  The shell shares the command's session,
 ///  which is the fact the sixth decision's correction is about:
@@ -349,20 +340,17 @@ fn a_number_the_kernel_gave_another_process_is_not_the_caller() {
         Some(SparedBy::Caller),
         "and the command's own number with its own start time is the command wherever it runs"
     );
-    assert_eq!(
-        runs_in_the_units_cgroup(A_PERSONS_OWN_SCOPE_PATH, A_LOGIN_SESSION_SCOPE),
-        false,
+    assert!(
+        !runs_in_the_units_cgroup(A_PERSONS_OWN_SCOPE_PATH, A_LOGIN_SESSION_SCOPE),
         "the scope's path is not inside the session scope's"
     );
-    assert_eq!(
-        runs_above_the_unit(A_LOGIN_SESSION_SCOPE, A_PERSONS_OWN_SCOPE_PATH),
-        false,
-        "and the session scope is a sibling of the manager, not a unit above the scope"
+    assert!(
+        !runs_above_the_unit(A_LOGIN_SESSION_SCOPE, A_PERSONS_OWN_SCOPE_PATH),
+        "the session scope is a sibling of the manager, not a unit above the scope"
     );
-    assert_eq!(
+    assert!(
         runs_above_the_unit(THE_USER_MANAGERS_OWN_SCOPE, A_PERSONS_OWN_SCOPE_PATH),
-        true,
-        "while the manager's own group is above the scope even though the two part at the manager's name"
+        "the manager's own group is above the scope even though the two part at the manager's name"
     );
 }
 

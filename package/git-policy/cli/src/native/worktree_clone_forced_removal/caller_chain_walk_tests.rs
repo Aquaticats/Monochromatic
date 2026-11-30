@@ -4,8 +4,7 @@
 //!  a parent that changed between the two reads is refused,
 //!  a start time that runs backwards is refused,
 //!  and a refused read is blind.
-//!  The set the walk feeds is the request's recorded ancestry and not the
-//!  processes a removal never ends;
+//!  The set the walk feeds is the request's recorded ancestry and not the processes a removal never ends;
 //!  the controls of that set,
 //!  and the walk that spares no ancestor,
 //!  sit in `holder_preflight_tests.rs`.
