@@ -24,11 +24,12 @@ and stays open to a veto.
 What the revision round ran,
 all of it bounded and all of it read-only on this machine:
 
-- four throwaway containers of `docker.io/cachyos/cachyos-v4:latest` ( the image `doc/decision/container-base-distro.md` names),
+- throwaway containers of `docker.io/cachyos/cachyos-v4:latest`,
+  the image `doc/decision/container-base-distro.md` names,
   each with polkit and dbus installed inside it,
   a system bus of its own and a polkitd of its own;
-- three host probes with `systemd-run --user`,
-  which asked this account's own service manager for a unit and nothing else;
+- host probes with `systemd-run --user`,
+  each asking this account's own service manager for a unit and nothing else;
 - a census of every running process's control group,
   with the helper's test applied to each.
 
