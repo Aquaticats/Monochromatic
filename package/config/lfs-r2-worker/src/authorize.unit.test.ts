@@ -13,7 +13,7 @@ import {
   type LogRecord,
   type Sink,
   tagged,
-} from '@monochromatic-dev/logger-core';
+} from '@monochromatic-dev/logger-core/ts';
 import {
   describe,
   expect,

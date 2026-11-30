@@ -28,6 +28,14 @@ import {
  from `dist/final/node/libvirt-import.mjs`.
  `src/image-signing.ts` is an eighth entry for the same reason: the unit test records the commands the push and cosign
  steps run from `dist/final/node/image-signing.mjs`.
+ `src/cache-directory.ts` is a ninth entry for the same reason: the unit test reads the resolved cache folder from
+ `dist/final/node/cache-directory.mjs`, with a fixture environment and a fixture home.
+ `src/build-staging.ts` is a tenth entry for the same reason: the unit test creates a staging directory and promotes a
+ fixture image from `dist/final/node/build-staging.mjs`.
+ `src/output-ownership.ts` is an eleventh entry for the same reason: the unit test records the ownership change from
+ `dist/final/node/output-ownership.mjs`.
+ `src/built-image.ts` is a twelfth entry for the same reason: the unit test reads the refusal `:import` gives when no
+ image stands in the cache folder from `dist/final/node/built-image.mjs`.
  */
 const config: NodeFlavorConfig = nodeConfig({
   input: [
@@ -39,6 +47,10 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/dev-vm.ts',
     './src/libvirt-import.ts',
     './src/image-signing.ts',
+    './src/cache-directory.ts',
+    './src/build-staging.ts',
+    './src/output-ownership.ts',
+    './src/built-image.ts',
   ],
 },);
 

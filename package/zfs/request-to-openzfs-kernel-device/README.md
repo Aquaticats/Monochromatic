@@ -492,8 +492,18 @@ starts no `zfs` program.
 as the plan's "How it merges" names it:
 the wrapper's gate base image,
 the two lock-row tools (`file-enforcer` and `monochromatic-lint`),
-both crates' locked dependencies,
-and the browserslist tarballs an offline `file-enforcer check` reads.
+and both crates' locked dependencies.
+The browserslist tarballs an offline `file-enforcer check` reads are not this image's own layer.
+They arrive with the base image,
+which fetches every tarball `browserslist-data.lock.json` pins and checks each against the lock's sha512,
+and which leaves them where that rule reads them
+(`package/git-policy/cli/native-test-base.Containerfile`,
+whose download program is `native-test-base/browserslist-data-download.py`).
+Root's `$HOME/.cache/browserslist` is a symlink to the unprivileged home's copy.
+The layer that downloaded the same two tarballs into this image was removed once the base carried them,
+at `30431ecc14`.
+`e2e/the-gate-image-serves-an-offline-check.check.ts` holds the image to that,
+as "The control that the image serves an offline check" below says.
 Its base is passed as `GATE_BASE_IMAGE`,
 the tag the wrapper's resolver prints
 (`mise run //package/git-policy/cli:test:git-image`),
@@ -543,6 +553,32 @@ The Dylint closure rule (`rust/avoidable-closure`) is **not checked**:
 that image has no `cargo dylint`,
 so the linter prints its skip for this package as it does for every package.
 
+### The control that the image serves an offline check
+
+`e2e/the-gate-image-serves-an-offline-check.check.ts` holds the image to the data,
+and the package's `test:tooling` task runs it last.
+The task builds the image first,
+which is its own `depends = ["build:gate-image"]` line,
+and the check starts that image with `--network none`.
+Each arm gets a fixture tree of its own holding the repository's own `browserslist` rule,
+copied byte for byte out of `file-enforcer.config.jsonc`,
+beside `.browserslistrc` and `browserslist-data.lock.json`.
+In the first arm,
+as the image stands,
+`file-enforcer write` and then `file-enforcer check` resolve that rule out of the cache and exit 0.
+In the second arm `HOME` names an empty folder,
+which is the state an image whose base carries no such data gives,
+and the same rule fails with `browserslist-fetch-failed` naming a tarball the lock pins.
+The second arm is what makes the first mean anything:
+an image that cannot serve the check fails the first arm,
+and the second shows that the same command does fail when the data is absent.
+A third reading lists `/root/.cache/browserslist` inside the image,
+and holds that it names each tarball after the digest the lock pins.
+Because the task builds the image,
+a `test:tooling` run needs `podman`.
+It also needs the network when the base image or this recipe is new to the host.
+A run that already built the image starts that copy instead,
+by running the check itself with `--image <reference>`.
 The round that ran those checks records their summaries,
 the bounded fuzz smoke and
 the guest run in

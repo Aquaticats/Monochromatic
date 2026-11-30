@@ -2794,18 +2794,49 @@ beside `.postinstall-links.json`.
   ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (an empty directory is what an unmounted disk and a worktree a person emptied both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
   A registered worktree git lists as locked and whose `toolchain.lock.json` is not in its directory is that same kind
   of state,
-  and it is the one a managed clone that is not mounted leaves:
-  the wrapper registers such a clone locked from its first moment,
-  and the clone's own lock file lives inside the clone,
-  so the slot shows only the `.git` file git wrote there.
+  and the three shapes its slot can have are told apart by what the slot holds,
+  because the command that ends each one is not the same command:
+  a slot holding only the `.git` file is the one a managed clone that is not mounted leaves
+  (the wrapper registers such a clone locked from its first moment,
+  and the clone's own lock file lives inside the clone),
+  an empty directory is the mount point whose disk is not there,
+  and a slot holding the worktree's own files is a worktree a person locked on a commit whose `toolchain.lock.json` is
+  not in it.
   git marks no locked entry prunable at all,
-  so the lock flag is what tells this state from a worktree a person emptied and left unlocked,
-  and the line names the two readings and the remedy for a locked entry:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is behind the worktree /x/wt, which git lists as locked and whose toolchain.lock.json is not there (a managed clone that is not mounted keeps only the `.git` file git wrote in its slot, and a worktree a person emptied keeps nothing), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree unlock /x/wt` and then `git worktree remove /x/wt` if it is gone``.
+  so the lock flag is what tells all three from a worktree a person emptied and left unlocked.
+  The line says which of the three it met and what ends the keep:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is behind the worktree /x/wt, which git lists as locked and whose toolchain.lock.json is not there (the slot holds only the `.git` file git wrote in it, which is what a managed clone that is not mounted keeps), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree unlock /x/wt` and then `git worktree remove --force /x/wt` if the clone is not coming back``.
+  A slot holding only the `.git` file needs `--force`,
+  because git refuses `git worktree remove` there with `contains modified or untracked files, use --force to delete it`;
+  an emptied mount point needs `git worktree prune` after the unlock instead,
+  because `git worktree remove` refuses it even with `--force`
+  (`validation failed, cannot remove working tree: '/x/wt/.git' does not exist`)
+  while `prune` drops the registration and leaves the directory;
+  and a worktree whose files are there needs the unlock alone,
+  which ends the keep,
+  because a checkout whose commit holds no lock file declares nothing and that worktree's next `install` puts back what
+  it wants.
+  Those three commands were run as the line prints them,
+  with plain `git`,
+  which on this repository's own machines is the Git policy wrapper,
+  and with `/usr/bin/git`,
+  in one fixture of each shape;
+  `git worktree unlock` alone leaves a slot holding the `.git` file registered and unlocked,
+  and the next run reads that as a worktree that declares nothing,
+  which is why the line names both commands.
   A lock file that is there is read whatever state git marks its entry in,
-  so a worktree whose `.git` file is gone and whose lock file stands keeps and removes by what that lock names;
+  and a lock file that is there and cannot be read through is a lock this run could not read too:
+  that is what a `toolchain.lock.json` which is a symbolic link into a folder that is no longer reachable leaves,
+  the link resolves to nothing,
+  and reading through it reports "no such file or directory" for a path that is there.
+  So such a lock keeps what it may name and its line names it and why,
+  and a link whose target cannot be read,
+  a link to a directory and a link that points at itself are that same state;
+  a worktree whose `.git` file is gone and whose lock file stands keeps and removes by what that lock names;
   `prune --toolchain` deletes version directories,
   so it refuses for each of the states whose lock cannot be read rather than deleting on their silence.
+  The line for such a lock names the file and the remedy for a link:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is a symbolic link whose target is not there, so the lock it points at cannot be read (No such file or directory (os error 2)), so nothing it might still ask for is removed; check where the link points and put its target back, or replace the link with the lock itself``.
   A single unreadable lock is named in the line of each install it keeps;
   with several,
   those lines carry the count and each lock has a line of its own,
@@ -2872,14 +2903,31 @@ beside `.postinstall-links.json`.
   because `rustup which --toolchain <channel> rustc` exits 1 both for a channel that is not installed
   and for a settings file rustup cannot read.
   Once that listing has answered,
-  the row costs one more question,
+  the answer about the host tuple is one question for the whole run,
   `rustup show`,
   whose first line is the default host tuple:
   `rustup toolchain uninstall <channel>` resolves the channel with that same tuple,
   so it is the tuple that decides which installed directory the row's own install is.
+  One `rustup show` answers every rustup entry the run judges and every removal's read-back,
+  so a run that judges ten rustup entries starts rustup once,
+  and a run that judges only pnpm or uv entries asks nothing.
+  It is asked only when this run judges a rustup entry that is not a dated nightly:
+  a dated nightly keeps the design that `cargo-shadow lean` retires it,
+  so a lock whose only rustup row is a dated nightly costs no `rustup show` at all.
+  While that question has not been answered,
+  the run says so once and compares by channel text alone:
+  ``compared every rustup row by its channel text alone, because the host tuple `rustup toolchain uninstall` resolves a channel with could not be read: rustup exited with status 1: …``.
+  So the matching below holds when `rustup show` answers and prints that first line,
+  and a run that could not read it falls back to the comparison every release before `0.2.7-alpha.28` made.
+  Every `rustup` question is run with `RUSTUP_TERM_COLOR=never` and `RUSTUP_AUTO_INSTALL=0`,
+  whatever the caller's own environment says,
+  because rustup paints the toolchain names and the first line of `show` when `RUSTUP_TERM_COLOR` is `always`
+  and a painted line is one this tool cannot read.
   A row's channel is therefore matched by the toolchain that channel resolves to on this machine:
   rustup installs a channel as `<channel>[-<date>]-<target triple>` and prints that name,
-  fills every part of the tuple a name leaves out from the host tuple,
+  fills a missing architecture and operating system from the host tuple,
+  fills a missing environment from the host tuple only when the name itself names no operating system,
+  settles `1.0` to `1.8` on `x.y.0` before it reads them,
   and prints the resolved name,
   so the row is listed only by the name resolving its channel gives,
   and never by a name that merely begins with the channel or that spells the channel for another target.
@@ -2890,6 +2938,15 @@ beside `.postinstall-links.json`.
   so the bare or numbered one leaves with its row and the run ends 0.
   A row that spells the channel with the host's own triple (`1.80.0-x86_64-unknown-linux-gnu`) resolves to itself,
   so it is the toolchain rustup installed for that row and leaves with it.
+  A row that spells `1.8` and a row that spells `1.8.0` are the same toolchain,
+  because rustup settles the two-part `1.8` on `1.8.0` before it reads it,
+  and a name that names an operating system but no environment (`stable-unknown-linux`) is
+  `stable-<arch>-unknown-linux` rather than `stable-<arch>-unknown-linux-gnu`,
+  because rustup does not fill an environment in from the host for a name that names an operating system:
+  a `1.80.0-beta.01` names no channel either,
+  because rustup's own pattern matches it and the channel reader behind
+  that pattern refuses a numeric prerelease identifier with a leading zero,
+  which makes it a custom toolchain there.
   A name that rustup's own pattern refuses is a custom name,
   and it matches no channel:
   `1.80.0linux` has no hyphen before its target,
