@@ -18,7 +18,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! removeAroundWhatIsNotThisRemovals(item, target, registration): Verdict
+//! removeAroundWhatIsNotThisRemovals(context, item, target, registration): Verdict
 //! ```
 
 // What:     `use crate::service_work::Verdict;` imports the three answers a service call
@@ -86,16 +86,6 @@ use crate::worktree_remove_hand_over_begun_record::forget_begun;
 // import { keepTheWorktree } from './worktree_remove_hand_over_kept_worktree_notice';
 // ```
 use crate::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
-// What:     `use crate::worktree_remove_hand_over_service_git_and_pool::the_service_git;`
-//           imports the Git the service starts for the repository a record names.
-// Why:      A service has no command line to read a repository from, so the record is
-//           what names it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { theServiceGit } from './worktree_remove_hand_over_service_git_and_pool';
-// ```
-use crate::worktree_remove_hand_over_service_git_and_pool::the_service_git;
 // What:     `use crate::worktree_remove_outcome::RemoveOutcome;` imports the endings a
 //           removal answers with.
 // Why:      The handler answers the service differently for each ending.
@@ -150,27 +140,27 @@ use std::path::Path;
 /// and a removal that removed what it could and stopped keeps
 ///  it too,
 ///  with the words for a tree that is partly gone.
+///  `context` is the Git setup the attempt that reached this removal already resolved,
+///  handed in so this removal starts the same Git its proofs did
+///  and never a second one resolved from this process's own environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// removeAroundWhatIsNotThisRemovals(item, target, registration): Verdict
+/// removeAroundWhatIsNotThisRemovals(context, item, target, registration): Verdict
 /// ```
 pub(crate) fn remove_around_what_is_not_this_removals(
+    context: &GitContext,
     item: &WorkItem,
     target: &Path,
     registration: &Registration,
 ) -> Verdict {
-    let context: GitContext = match the_service_git(item) {
-        Ok(found) => found,
-        Err(reason) => return Verdict::Retry(reason),
-    };
     let plan: RemovePlan = RemovePlan {
         target: target.to_path_buf(),
         operand: target.as_os_str().to_os_string(),
         force: false,
     };
     let request: RemoveRequest<'_> = RemoveRequest {
-        context: &context,
+        context,
         plan: &plan,
         common_dir: item.git_dir.as_path(),
         last_look: None,

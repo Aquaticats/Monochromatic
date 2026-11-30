@@ -103,14 +103,34 @@ pub struct Retirement {
 fn the_removal_request(
     ctx: &Context,
     entry: &Entry,
-) -> RunRequest {
-    let program: String = super::the_manager_answer::the_manager_program_of(ctx, entry.manager);
-    return match entry.manager {
+) -> Result<RunRequest, ToolchainError> {
+    // What:
+    // the manager's program, or the failure of a `rustup` question this command ended at its deadline.
+    // Why:
+    // Without a program there is no request to make,
+    // and a removal that ran from a program nobody named would take away something this run did not choose;
+    // the failure leaves the recorded install in place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = theManagerProgram(ctx, entry.manager);  // throws the deadline failure
+    // ```
+    let program: String = super::the_manager_answer::the_manager_program_of(ctx, entry.manager)?;
+    // What:
+    // the request each manager's own removal command makes, wrapped as the success of building one.
+    // Why:
+    // The caller runs it and reports what the manager answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return manager === 'pnpm' ? thePnpmRemoval(ctx, program, entry) : ...;
+    // ```
+    return Ok(match entry.manager {
         Manager::Pnpm => the_pnpm_removal(ctx, &program, entry),
         Manager::Uv => ctx.request(&program, &["tool", "uninstall", &entry.package]),
         Manager::Rustup => ctx.request(&program, &["toolchain", "uninstall", &entry.package]),
         Manager::Bin => the_bin_removal(ctx, &program, entry),
-    };
+    });
 }
 
 /// What:
@@ -320,7 +340,18 @@ fn remove_one(
     ctx: &Context,
     entry: &Entry,
 ) -> Result<(), ToolchainError> {
-    let request: RunRequest = the_removal_request(ctx, entry);
+    // What:
+    // the manager's own removal command,
+    // or the reason there is none to run, which leaves the install where it is.
+    // Why:
+    // The caller must not report a removal it did not make;
+    // the failure is returned as this run's failure for that install.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const request = theRemovalRequest(ctx, entry);  // throws the deadline failure
+    // ```
+    let request: RunRequest = the_removal_request(ctx, entry)?;
     let command: String = the_command_text(&request);
     let outcome = ctx.run(&request);
     if !outcome.succeeded() {

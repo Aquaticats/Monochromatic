@@ -37,7 +37,7 @@ use std::time::{
     Instant,
 };
 
-/// The control-group types the tests drive,
+/// Imports the control-group types the tests drive,
 /// and the detection of the route they take.
 use crate::control_group::{
     ControlGroup,
@@ -47,6 +47,10 @@ use crate::control_group::{
     detect_route,
     parse_record,
 };
+
+/// Re-exports the one helper that plants a real leftover unit under this account's manager,
+/// so the controls of the end of a run and of the stop a recovery makes share one way of making that state.
+pub(crate) use crate::control_group::retire::tests::plant_loaded_empty_scope;
 
 /// How long a test gives a scope to stop.
 const TEST_STOP: Duration = Duration::from_secs(10);

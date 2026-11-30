@@ -280,7 +280,18 @@ fn link_the_farm(
         // Why:
         // Every program of a `rustup-toolchain` row is read from that one directory,
         // so one question per row is enough, and it is `None` for every other route.
-        let channel_bin: Option<PathBuf> = ctx.the_toolchains_bin_dir(tool);
+        // What:
+        // the toolchain `rustup` says this row's channel is, and the whole pass ended when that question was ended.
+        // Why:
+        // A `rustup-toolchain` row's programs are read from that one directory,
+        // so linking without the answer would search other places and report programs as missing that were never looked for;
+        // the failure is the pass's own, and the caller prints it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const channelBin = theToolchainsBinDir(ctx, tool);  // throws the deadline failure
+        // ```
+        let channel_bin: Option<PathBuf> = ctx.the_toolchains_bin_dir(tool)?;
         for name in &tool.declaration.bins {
             let mut primary: String = name.clone();
             for (alias, primary_name) in &aliases {

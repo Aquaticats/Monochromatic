@@ -28,8 +28,8 @@
 //! ```
 
 use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::{
-    TheLiveSlotsReceiptLine,
-    the_failed_acts_line_of_the_live_slot,
+    TheSlotsReceiptLine,
+    the_failed_acts_line_of_a_slot,
 };
 use std::path::Path;
 
@@ -39,7 +39,7 @@ use std::path::Path;
 /// Why:
 ///  Both words hold a slot and their repository and nothing else,
 ///  so one call is the whole of what each of them owes the pick,
-///  and the receipts folder is this boot's own,
+///  and the answer's folder is the account's own record home,
 ///  which the reader names where it reads the plan,
 ///  because the two words' folder of uses may only lose uses.
 ///
@@ -48,7 +48,7 @@ use std::path::Path;
 /// const line = theFailedActsLineAWordSays({ commonDir, slot });
 /// ```
 pub(crate) fn the_failed_acts_line_a_word_says(ask: &TheSlotAWordReads<'_>) -> Option<String> {
-    return the_failed_acts_line_of_the_live_slot(&TheLiveSlotsReceiptLine {
+    return the_failed_acts_line_of_a_slot(&TheSlotsReceiptLine {
         common_dir: ask.common_dir,
         slot: ask.slot,
     });
@@ -59,7 +59,7 @@ pub(crate) fn the_failed_acts_line_a_word_says(ask: &TheSlotAWordReads<'_>) -> O
 /// Why:
 ///  The two are one question,
 ///  so no caller may pair a slot with another repository's plan folder,
-///  and the receipts folder is this boot's own,
+///  and the answer's folder is the account's own record home,
 ///  which no caller names.
 ///
 /// In TS you'd write (pseudocode):

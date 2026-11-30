@@ -22,7 +22,10 @@
 //! const done = await wrapped(['merge', '--no-edit', 'topic']); // status 0, a merge commit, nothing left unmerged
 //! ```
 
-use super::commit::wrapped_commit;
+use super::commit::{
+    run_commit,
+    wrapped_commit,
+};
 use super::support::{
     Fixture,
     Observed,
@@ -39,6 +42,7 @@ use super::support::{
 };
 use super::word_merge::{
     ADJACENT,
+    BOTH_APPEND,
     STOPS,
     Stop,
     arguments_of,
@@ -417,9 +421,10 @@ fn merge_edit_runs_the_editor_and_merge_message_is_kept() {
         &["merge", "-m", "a message of my own", "topic"],
     );
     assert_eq!(named.code, Some(0), "{}", stderr_of(&named));
-    assert_eq!(
-        text(&second, again.as_path(), &["log", "-1", "--format=%B"]),
-        "a message of my own"
+    let named_message: String = text(&second, again.as_path(), &["log", "-1", "--format=%B"]);
+    assert!(
+        named_message.starts_with("a message of my own\n\nword-level merge: "),
+        "the message the person gave is kept and the pass's lines follow it: {named_message:?}"
     );
     remove(&second);
 }
@@ -1257,9 +1262,14 @@ fn a_merge_options_setting_is_applied_to_the_finish() {
     );
     let named: Observed = run_wrapped(&second, again.as_path(), &["merge", "topic"]);
     assert_eq!(named.code, Some(0), "{}", stderr_of(&named));
-    assert_eq!(
-        text(&second, again.as_path(), &["log", "-1", "--format=%B"]),
-        "from the setting"
+    let message: String = text(&second, again.as_path(), &["log", "-1", "--format=%B"]);
+    assert!(
+        message.starts_with("from the setting\n\nword-level merge: "),
+        "the message the setting gave is kept and the pass's lines follow it: {message:?}"
+    );
+    assert!(
+        message.contains("Each part line ends with the three blobs it came from"),
+        "{message:?}"
     );
     remove(&second);
 }
@@ -1550,5 +1560,337 @@ fn a_rebasing_pull_that_stops_again_is_told_to_continue_the_rebase() {
         said.contains("conflicted again"),
         "the file that is conflicted now is named: {said}"
     );
+    remove(&fixture);
+}
+
+/// What the pass printed about the merged parts,
+/// without the prefix the command's own lines carry,
+/// which is what the merge commit's message holds word for word.
+/// The pass says other things under the same mark
+/// (`word-level merge: staged as resolved by the second merge pass: ...`),
+/// and those are no part lines and stand in no message.
+fn part_lines_as_the_message_holds_them(observed: &Observed) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for line in merge_lines(observed) {
+        let written: &str = line.trim_start_matches("monochromatic-git-policy-cli: ");
+        if written.contains(": part ") || written.contains(": resolved without a word pass") {
+            lines.push(written.to_owned());
+        }
+    }
+    return lines;
+}
+
+/// What the message of the newest commit holds,
+/// as its own lines.
+fn message_of_the_newest_commit(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    return text(fixture, repo, &["log", "-1", "--format=%B"]);
+}
+
+/// Every line the pass printed about the parts stands in the commit's message as a line of its own,
+/// in the order the pass printed them,
+/// and one blank line separates the message from them.
+fn assert_the_message_carries_the_pass_lines(
+    fixture: &Fixture,
+    repo: &Path,
+    observed: &Observed,
+) {
+    let message: String = message_of_the_newest_commit(fixture, repo);
+    let printed: Vec<String> = part_lines_as_the_message_holds_them(observed);
+    assert!(
+        !printed.is_empty(),
+        "the pass printed no part line: {}",
+        stderr_of(observed)
+    );
+    let held: Vec<&str> = message.lines().collect();
+    let mut searched: usize = 0;
+    for line in &printed {
+        let found: Option<usize> = held
+            .iter()
+            .skip(searched)
+            .position(|candidate| return *candidate == line.as_str())
+            .map(|at| return at + searched);
+        let at: usize = found.unwrap_or_else(|| {
+            panic!(
+                "the message holds the line the pass printed:\n  printed: {line:?}\n  message: {message:?}"
+            );
+        });
+        searched = at + 1;
+    }
+    let first: usize = held
+        .iter()
+        .position(|line| return *line == printed[0].as_str())
+        .expect("the first part line");
+    assert_eq!(
+        held.get(first.wrapping_sub(1)).copied(),
+        Some(""),
+        "one blank line separates the message from the block: {message:?}"
+    );
+}
+
+/// A `git merge` that commits at once carries the pass's lines in the merge commit's message.
+#[test]
+fn the_merge_that_commits_at_once_carries_the_pass_lines() {
+    let fixture: Fixture = fixture("finish-message-at-once");
+    let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT]);
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        arguments_of(Stop::Merge).as_slice(),
+    );
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    let message: String = message_of_the_newest_commit(&fixture, repo.as_path());
+    assert!(
+        message.starts_with("Merge branch 'topic'\n\nword-level merge: "),
+        "the block follows the message Git prepared: {message:?}"
+    );
+    assert_the_message_carries_the_pass_lines(&fixture, repo.as_path(), &observed);
+    assert!(
+        message.contains("Each part line ends with the three blobs it came from"),
+        "the sentence about the blobs travels with the block: {message:?}"
+    );
+    remove(&fixture);
+}
+
+/// A `git merge --no-commit` and the `git commit` the person types after it carry the pass's lines,
+/// and the commit concludes the merge.
+#[test]
+fn the_commit_after_no_commit_carries_the_pass_lines() {
+    let fixture: Fixture = fixture("finish-message-after-no-commit");
+    let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT]);
+    let stopped: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-commit", "--no-edit", "topic"],
+    );
+    assert_eq!(stopped.code, Some(0), "{}", stderr_of(&stopped));
+    let commit: Observed = run_commit(&fixture, repo.as_path(), &["commit", "--no-edit"]);
+    assert_eq!(commit.code, Some(0), "{}", stderr_of(&commit));
+    assert!(
+        text(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--parents", "--max-count=1", "HEAD"]
+        )
+        .split_whitespace()
+        .count()
+            == 3,
+        "the commit concludes the merge"
+    );
+    assert_the_message_carries_the_pass_lines(&fixture, repo.as_path(), &stopped);
+    remove(&fixture);
+}
+
+/// A `git merge --squash` and the `git commit` the person types after it carry the pass's lines,
+/// under the squashed message Git wrote.
+#[test]
+fn the_commit_after_a_squash_carries_the_pass_lines() {
+    let fixture: Fixture = fixture("finish-message-after-squash");
+    let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT]);
+    let stopped: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--squash", "topic"]);
+    assert_eq!(stopped.code, Some(0), "{}", stderr_of(&stopped));
+    // The whole index is the squash's, which `commit-only` refuses without a pathspec, so the person's command names
+    //  the whole index as the wrapper's own message says.
+    let commit: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--no-edit", "--no-only"],
+    );
+    assert_eq!(commit.code, Some(0), "{}", stderr_of(&commit));
+    let message: String = message_of_the_newest_commit(&fixture, repo.as_path());
+    assert!(
+        message.starts_with("Squashed commit of the following:"),
+        "the message Git wrote for a squash is kept: {message:?}"
+    );
+    assert_the_message_carries_the_pass_lines(&fixture, repo.as_path(), &stopped);
+    remove(&fixture);
+}
+
+/// `--edit` opens the editor on a message that already holds the pass's lines,
+/// the person's own line is kept,
+/// and the commit carries both.
+#[test]
+fn the_edited_message_keeps_the_person_s_line_and_carries_the_pass_lines() {
+    let fixture: Fixture = fixture("finish-message-edited");
+    let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT]);
+    let editor: PathBuf = appending_editor(&fixture);
+    let observed: Observed = run_with_editor(
+        &fixture,
+        repo.as_path(),
+        editor.as_path(),
+        &["merge", "--edit", "topic"],
+    );
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    let message: String = message_of_the_newest_commit(&fixture, repo.as_path());
+    assert!(
+        message.starts_with("Merge branch 'topic'\n\nword-level merge: "),
+        "the editor opened on a message that holds the block: {message:?}"
+    );
+    assert!(
+        message.contains("edited by the editor"),
+        "the line the person wrote is kept: {message:?}"
+    );
+    assert_the_message_carries_the_pass_lines(&fixture, repo.as_path(), &observed);
+    remove(&fixture);
+}
+
+/// `-m` gives the merge a message of the person's own,
+/// and the pass's lines are added after every byte of it.
+#[test]
+fn a_message_of_the_person_s_own_keeps_its_bytes_and_carries_the_pass_lines() {
+    let fixture: Fixture = fixture("finish-message-of-my-own");
+    let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT]);
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-edit", "-m", "a message of my own", "topic"],
+    );
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    let message: String = message_of_the_newest_commit(&fixture, repo.as_path());
+    assert!(
+        message.starts_with("a message of my own\n\nword-level merge: "),
+        "the person's message comes first, byte for byte: {message:?}"
+    );
+    assert_the_message_carries_the_pass_lines(&fixture, repo.as_path(), &observed);
+    remove(&fixture);
+}
+
+/// `--signoff` is handed to the commit that ends the merge,
+/// and its line stands after the pass's lines.
+#[test]
+fn the_signoff_follows_the_pass_lines() {
+    let fixture: Fixture = fixture("finish-message-signoff");
+    let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT]);
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-edit", "--signoff", "topic"],
+    );
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    assert_the_message_carries_the_pass_lines(&fixture, repo.as_path(), &observed);
+    let message: String = message_of_the_newest_commit(&fixture, repo.as_path());
+    let last: &str = message.lines().last().expect("a last line");
+    assert!(
+        last.starts_with("Signed-off-by: "),
+        "the sign-off is the last line: {message:?}"
+    );
+    remove(&fixture);
+}
+
+/// A merge the word-level pass did not touch keeps exactly the message it had before this change.
+#[test]
+fn a_merge_the_pass_did_not_touch_carries_no_pass_lines() {
+    let fixture: Fixture = fixture("finish-message-untouched");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("clean.md"), b"the base\n").expect("a file");
+    git(&fixture, repo.as_path(), &["add", "--all"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=the base"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    std::fs::write(repo.join("theirs.md"), b"their own file\n").expect("their file");
+    git(&fixture, repo.as_path(), &["add", "--all"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=theirs"],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("ours.md"), b"our own file\n").expect("our file");
+    git(&fixture, repo.as_path(), &["add", "--all"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=ours"],
+    );
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "topic"],
+    );
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    assert!(
+        merge_lines(&observed).is_empty(),
+        "the pass printed nothing: {}",
+        stderr_of(&observed)
+    );
+    assert!(
+        !repo.join(".git").join("MERGE_MSG").exists(),
+        "the merge left no prepared message behind"
+    );
+    let message: String = message_of_the_newest_commit(&fixture, repo.as_path());
+    assert_eq!(
+        message, "Merge branch 'topic'",
+        "the message is the one Git wrote, with nothing added"
+    );
+    remove(&fixture);
+}
+
+/// A merge the pass settled only in part carries the lines of what it settled,
+/// in the message of the commit the person makes after resolving the rest by hand.
+#[test]
+fn a_merge_the_pass_settled_in_part_carries_the_lines_of_what_it_settled() {
+    let fixture: Fixture = fixture("finish-message-in-part");
+    let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT, BOTH_APPEND]);
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        arguments_of(Stop::Merge).as_slice(),
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(1), "{said}");
+    assert_eq!(
+        unmerged(&fixture, repo.as_path()),
+        vec![tracked(BOTH_APPEND)],
+        "the file the pass could not settle is still conflicted: {said}"
+    );
+    assert!(
+        std::fs::read_to_string(repo.join(".git/MERGE_MSG"))
+            .expect("the prepared message")
+            .contains("word-level merge: ")
+    );
+    std::fs::write(repo.join(tracked(BOTH_APPEND)), corpus(BOTH_APPEND, "ours"))
+        .expect("the person's resolution");
+    git(&fixture, repo.as_path(), &["add", "--all"]);
+    let commit: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--no-edit", "--no-only"],
+    );
+    assert_eq!(commit.code, Some(0), "{}", stderr_of(&commit));
+    assert_eq!(
+        text(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--parents", "--max-count=1", "HEAD"]
+        )
+        .split_whitespace()
+        .count(),
+        3,
+        "the person's commit concludes the merge"
+    );
+    let message: String = message_of_the_newest_commit(&fixture, repo.as_path());
+    let block: Vec<&str> = message
+        .lines()
+        .filter(|line| {
+            return line.starts_with("word-level merge: ") || line.starts_with("Each part line ");
+        })
+        .collect();
+    assert!(
+        !block.is_empty()
+            && block
+                .iter()
+                .all(|line| return !line.contains(tracked(BOTH_APPEND).as_str())),
+        "the block names what the pass settled and nothing else: {message:?}"
+    );
+    assert_the_message_carries_the_pass_lines(&fixture, repo.as_path(), &observed);
     remove(&fixture);
 }
