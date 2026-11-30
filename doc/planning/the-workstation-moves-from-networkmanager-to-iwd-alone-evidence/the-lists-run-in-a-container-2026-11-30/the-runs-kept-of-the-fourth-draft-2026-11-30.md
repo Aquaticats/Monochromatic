@@ -121,13 +121,10 @@ no daemon for the next boot and no guard.
 ### c3-switch-c-fails: the list this draft prints, from C
 
 Same state,
-same failing step (`/etc/iwd` made a regular file,
-so step 10 cannot write `main.conf`).
-The first run,
-with nothing made to fail,
-answers 0:
-step 9 finds iwd's network file and does not run the mover at all.
-The second run answers 1 at step 10,
+same failing step:
+`/etc/iwd` is made a regular file before the first run,
+so step 10 cannot write `main.conf`.
+That first run answers 1,
 and the state it leaves is the state it started in:
 `iwd`'s enablement link present,
 `masked-runtime` for this boot from its own step 8,
@@ -135,6 +132,9 @@ its waiter enabled,
 the timer enabled,
 NetworkManager's three still masked,
 and one network file.
+The cell then mends the cause and runs the same list once more,
+which answers 0 and ends in B,
+because step 9 finds iwd's network file and does not run the mover at all.
 
 ### c3-switch-i-fails-before: the list this draft replaces, from I
 
@@ -151,13 +151,18 @@ its waiter and the timer and tries to unmask three units whose files are gone
 Ending:
 no daemon and no guard,
 on a machine with no wired interface.
+The cell then runs the list once more from that ending,
+and it answers 0 and puts iwd alone back:
+the machine is not lost,
+and what the undo costs is the guard and the next boot.
 
 ### c3-switch-i-fails: the list this draft prints, from I
 
 Same state,
 same failing step,
 and the state it leaves is the state it started in,
-as in C's cell.
+as in C's cell,
+with the same completing run after it.
 This is the cell the blocking finding was about,
 and it is why the undo reads the starting state rather than the failing step's number.
 

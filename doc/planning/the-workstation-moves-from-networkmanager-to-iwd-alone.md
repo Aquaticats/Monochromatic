@@ -366,9 +366,10 @@ so an update of a package that needs either name cannot fetch it back.
 That package,
 and the container run that shows it working,
 are in "The second moment".
-Neither library is among the offline copies:
-the way back removes the stand-in before it installs the copies,
-because NetworkManager's daemon needs the library itself and not a package name.
+The stand-in is not among the offline copies and the two real libraries are,
+because NetworkManager's daemon needs the library itself and not a package name:
+the way back removes the stand-in first and then installs the copies,
+which is why the copy step keeps `libnm` and `lib32-libnm`.
 
 Every dependency on those two names is on the name and not on a soname
 (`pacman --query --info` lists `libnm` under `Depends On` of `libnma-common` and of `networkmanager`,
@@ -1807,11 +1808,14 @@ and what `systemctl is-enabled NetworkManager.service` answers.
   B or I**,
   iwd is enabled for the next boot and NetworkManager is masked,
   so iwd is the daemon carrying the machine and a failing step disables nothing:
-  cells `c3-switch-c-fails` and `c3-switch-i-fails` run the list this revision prints from those states
-  with `/etc/iwd` made a regular file,
-  so step 10 cannot write `main.conf` and the list answers 1,
-  and both cells end with iwd's enablement link,
-  iwd's waiter and the guard's timer exactly as they were.
+  cells `c3-switch-c-fails` and `c3-switch-i-fails` build those two states,
+  make `/etc/iwd` a regular file so step 10 cannot write `main.conf`,
+  run the list this revision prints as their first run,
+  and it answers 1;
+  both cells then end with iwd's enablement link,
+  iwd's waiter and the guard's timer exactly as they were,
+  and each mends the cause and runs the same list once more,
+  which answers 0 and ends in B.
   The two cells beside them,
   `c3-switch-c-fails-before` and `c3-switch-i-fails-before`,
   run the list this revision replaces from the same two states with the same failing step,
@@ -1825,10 +1829,13 @@ and what `systemctl is-enabled NetworkManager.service` answers.
 Why the enablement link and not `systemctl is-enabled iwd.service`:
 after the list's own step 8 that command answers `masked-runtime` while the link that decides the next boot
 is still there,
-so a re-run started from B would have read itself as a machine with no daemon and undone everything.
-The first of the two cells' own runs found that,
-and it is why the test is the link,
-which is the same thing step 11 reads.
+so a run started from B would have read itself as a machine with no daemon and undone everything.
+The first version of these two cells found that,
+because it ran the list once with nothing made to fail before its failing run and so handed the failing run a
+machine in B;
+it is why the test is the link,
+which is the same thing step 11 reads,
+and it is why each cell now runs its failing run first and its completing run second.
 
 Killed rather than failed,
 the list is interrupted at each of its steps.
@@ -3207,9 +3214,17 @@ which address the access point and the peers see").
   of `iwd.service`,
   `iwd-wait-online.service` and `iwd-alone-way-back.timer`;
 - `/var/lib/iwd-alone/`,
-  which holds the guard's boot count and,
-  once it fires,
+  which holds the guard's boot count,
+  the first boot's record,
+  and,
+  once the guard fires,
   a line saying so;
+- and,
+  after the second moment,
+  the installed package `libnm-stand-in` and the package file it was built from,
+  which is what keeps the two libraries from being fetched back
+  ("The two libraries,
+  and the package that stands in for them");
 - a runtime mask of `iwd.service` under `/run/systemd/system`,
   which the reboot ends;
 - and,

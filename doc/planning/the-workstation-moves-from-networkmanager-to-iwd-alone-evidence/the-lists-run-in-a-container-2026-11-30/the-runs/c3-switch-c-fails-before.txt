@@ -1,5 +1,5 @@
 cell c3-switch-c-fails-before
-run at 2026-11-30T15:47:33-05:00
+run at 2026-11-30T16:04:20-05:00
 container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
 the design's files are the ones under the-designs-files/, copied in unchanged
 
@@ -34,33 +34,16 @@ iwd network files: 1
 copies: 0
 /etc/iwd is a folder: yes
 
-=== the two orders, run one after the other
-first with nothing made to fail, so one state shows both what this list does on its own terms and
-what its undo does when a step fails
-Created symlink '/run/systemd/system/iwd.service' → '/dev/null'.
-Error: NetworkManager is not running.
-expected exactly one Wi-Fi connection in NetworkManager's store
-the switch stopped at status 1; undoing the parts of it that were done, so this
-machine stays on NetworkManager with nothing half switched
-Removed '/etc/systemd/system/NetworkManager.service'.
-Removed '/etc/systemd/system/NetworkManager-wait-online.service'.
-Removed '/etc/systemd/system/NetworkManager-dispatcher.service'.
-Removed '/run/systemd/system/iwd.service'.
-Removed '/etc/systemd/system/multi-user.target.wants/iwd.service'.
-Removed '/etc/systemd/system/network-online.target.wants/iwd-wait-online.service'.
-Removed '/etc/systemd/system/timers.target.wants/iwd-alone-way-back.timer'.
-the list answered 1 with nothing made to fail
+=== what the list's undo reads before any of it runs: NetworkManager's state and iwd's enablement link
+NetworkManager.service masked
+iwd.service enabled
+iwd enablement link: present
+iwd runtime mask: absent
 
 === the step that is made to fail: /etc/iwd becomes a regular file
--rw-r--r-- 1 root root 62 Nov 30 20:47 /etc/iwd
+-rw-r--r-- 1 root root 62 Nov 30 21:04 /etc/iwd
 
-=== the list runs
-Created symlink '/etc/systemd/system/timers.target.wants/iwd-alone-way-back.timer' → '/etc/systemd/system/iwd-alone-way-back.timer'.
-Created symlink '/etc/systemd/system/NetworkManager.service' → '/dev/null'.
-Created symlink '/etc/systemd/system/NetworkManager-wait-online.service' → '/dev/null'.
-Created symlink '/etc/systemd/system/NetworkManager-dispatcher.service' → '/dev/null'.
-Created symlink '/etc/systemd/system/multi-user.target.wants/iwd.service' → '/usr/lib/systemd/system/iwd.service'.
-Created symlink '/etc/systemd/system/network-online.target.wants/iwd-wait-online.service' → '/etc/systemd/system/iwd-wait-online.service'.
+=== the list runs, from the state built above, and the step that fails is step 10
 Created symlink '/run/systemd/system/iwd.service' → '/dev/null'.
 Error: NetworkManager is not running.
 expected exactly one Wi-Fi connection in NetworkManager's store
@@ -88,5 +71,28 @@ NetworkManager program: /usr/sbin/NetworkManager
 the guard is armed: no
 iwd is enabled for the next boot: no
 iwd carries this machine into the next boot: no
+
+=== the cause is mended and the same list runs once more, which is what a re-run from this state is
+Created symlink '/etc/systemd/system/timers.target.wants/iwd-alone-way-back.timer' → '/etc/systemd/system/iwd-alone-way-back.timer'.
+Created symlink '/etc/systemd/system/NetworkManager.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-wait-online.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-dispatcher.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/iwd.service' → '/usr/lib/systemd/system/iwd.service'.
+Created symlink '/etc/systemd/system/network-online.target.wants/iwd-wait-online.service' → '/etc/systemd/system/iwd-wait-online.service'.
+Created symlink '/run/systemd/system/iwd.service' → '/dev/null'.
+Error: NetworkManager is not running.
+expected exactly one Wi-Fi connection in NetworkManager's store
+the switch stopped at status 1; undoing the parts of it that were done, so this
+machine stays on NetworkManager with nothing half switched
+Removed '/etc/systemd/system/NetworkManager.service'.
+Removed '/etc/systemd/system/NetworkManager-wait-online.service'.
+Removed '/etc/systemd/system/NetworkManager-dispatcher.service'.
+Removed '/run/systemd/system/iwd.service'.
+Removed '/etc/systemd/system/multi-user.target.wants/iwd.service'.
+Removed '/etc/systemd/system/network-online.target.wants/iwd-wait-online.service'.
+Removed '/etc/systemd/system/timers.target.wants/iwd-alone-way-back.timer'.
+the list answered 1 with nothing made to fail
+iwd is enabled for the next boot: no
+the guard is armed: no
 
 the cell ended with status 0

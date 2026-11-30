@@ -101,23 +101,13 @@ printf 'iwd enablement link: %s\n' \
 printf 'iwd runtime mask: %s\n' "$([ -L /run/systemd/system/iwd.service ] && echo present || echo absent)"
 
 echo
-echo "=== the two orders, run one after the other"
-echo "first with nothing made to fail, so one state shows both what this list does on its own terms and"
-echo "what its undo does when a step fails"
-set +e
-sh "$design"/the-switch
-first_rc=$?
-set -e
-echo "the list answered $first_rc with nothing made to fail"
-
-echo
 echo "=== the step that is made to fail: /etc/iwd becomes a regular file"
 rm -rf /etc/iwd
 printf 'this is a regular file, so step 10 cannot write into /etc/iwd\n' >/etc/iwd
 ls -l /etc/iwd
 
 echo
-echo "=== the list runs"
+echo "=== the list runs, from the state built above, and the step that fails is step 10"
 set +e
 sh "$design"/the-switch
 rc=$?
@@ -142,3 +132,18 @@ printf 'iwd is enabled for the next boot: %s\n' \
 printf 'iwd carries this machine into the next boot: %s\n' \
 	"$([ -L /etc/systemd/system/multi-user.target.wants/iwd.service ] &&
 		[ "$(systemctl is-enabled NetworkManager.service 2>&1)" = masked ] && echo yes || echo no)"
+
+echo
+echo "=== the cause is mended and the same list runs once more, which is what a re-run from this state is"
+rm -f /etc/iwd
+install -d -m 0755 /etc/iwd
+install -m 0644 "$design"/main.conf /etc/iwd/main.conf
+set +e
+sh "$design"/the-switch
+again_rc=$?
+set -e
+echo "the list answered $again_rc with nothing made to fail"
+printf 'iwd is enabled for the next boot: %s\n' \
+	"$([ -L /etc/systemd/system/multi-user.target.wants/iwd.service ] && echo yes || echo no)"
+printf 'the guard is armed: %s\n' \
+	"$([ "$(systemctl is-enabled iwd-alone-way-back.timer 2>&1)" = enabled ] && echo yes || echo no)"
