@@ -41,11 +41,10 @@ const l = tagged({ tag: 'mvm', },);
 /**
  How long to wait for the action a delete answers with to report its server gone.
 
- No Hetzner delete has been timed, and this round may not time one: a billed run
- there needs the owner's word, which
+ No Hetzner delete has been timed, and a billed run there is not authorised:
  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`
- records as not given ("no Hetzner trial is authorised."). So the value rests on
- what is on record, and none of it is a measurement of a Hetzner delete:
+ records "no Hetzner trial is authorised." So the value rests on what is on
+ record, and none of it is a measurement of a Hetzner delete:
 
  - the same 300 000 ms this backend already gives any action it waits on
    (`ACTION_TIMEOUT_MS` in `./api.ts`), which a create and a clone both read;
