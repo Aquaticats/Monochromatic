@@ -2589,6 +2589,11 @@ and each kind names what a person ends it with:
   the sentence names the conflict and the abort of the operation that made it;
 - a submodule stands in the index or in the commit:
   the sentence says nothing here reads what the submodule's own worktree holds;
+- the worktree's own Git directory holds a `modules` folder:
+  the sentence names that folder,
+  which is where `git submodule update` keeps each submodule's own repository,
+  and says to copy each repository out of it first,
+  because the force that passes the refusal takes the folder with the registration;
 - the proof cannot be made at all,
   because the index or the object store has a layout the reader does not know,
   or a replace ref or a graft moves the commit:
@@ -2616,6 +2621,16 @@ a skip-worktree entry,
 an unpopulated gitlink,
 an untracked file that `status.showUntrackedFiles=no` hides,
 and an `index.lock` another Git command holds.
+A `modules` folder in the worktree's own Git directory is refused by Git itself before it
+reads any gitlink,
+because each submodule's own repository stands there,
+with whatever you committed in it and pushed nowhere else,
+so a worktree that once populated a submodule and then went back to a commit that
+names none is refused as well,
+even though its files and its index are clean.
+Copy each repository out of that folder first,
+then run the removal with `--force`,
+which takes the folder with the registration exactly as Git's own forced removal does.
 `SPEC.md`'s passage "Which states a removal passes without a force" is the one place that spells each of them out.
 
 A holder is ended by no force count:
@@ -2646,6 +2661,10 @@ with a fresh all-namespace holder scan and the marked-origin check before each,
 then destroys the head,
 attempts the origin cleanup,
 settles the Git registration and removes its own records.
+A settle with no force of its own,
+such as the one a forwarded command makes from a standing plan,
+keeps a registration's `modules` folder rather than delete a submodule's own repository,
+and says so with the folder named.
 Its report says what was destroyed,
 what went with the head,
 what the origin cleanup did and what a person still has to do,

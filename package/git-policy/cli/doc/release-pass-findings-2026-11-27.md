@@ -3374,6 +3374,166 @@ and the sentence each one failed on is quoted above.
 - The real stage folders on this machine:
   the read was told not to touch them and this round did not either.
 
+## The alpha.57 second pass: a registration that holds a submodule's own repository
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`,
+unapproved and non-final.
+
+A reader of the same vendor as the coordinating session read that release on 2026-11-29,
+so this is a second pass and not an independent review
+(`doc/agent/self-review.md`).
+Its report stood in a scratch folder that expires a day after its last change,
+its findings are not routed yet,
+and it found one High,
+three Medium and four Low.
+This round was briefed on the High alone and answered it,
+so nothing here says anything about the other seven.
+
+### The High, held: an unforced removal destroyed a submodule's own repository
+
+The read said a removal without a force destroys the worktree and then the registration whole,
+and that a registration holding a `modules` folder holds the submodule's own repository,
+which Git refuses to delete without a force
+(`validate_no_submodules`,
+called from `check_clean_worktree` in `builtin/worktree.c`).
+It found the wrapper's proof reading the index entries and the tree of `HEAD` for a
+submodule and nothing on either route reading a `modules` folder,
+and it could not run the end-to-end removal,
+because that needs a ZFS slot or a btrfs subvolume.
+
+The state,
+built here by real Git on both worktrees of one fixture:
+a submodule is added and committed,
+a commit is made in the submodule's own repository,
+and the worktree then goes back with `reset --hard HEAD~1` and its cloned folder is
+removed.
+`git status --porcelain --ignore-submodules=none` prints nothing,
+`git ls-files --stage` names no gitlink,
+`<the registration>/modules/lib` holds a repository whose library remote never saw
+that commit,
+and Git's own removal of the same state answers exit 128 with
+`fatal: working trees containing submodules cannot be moved or removed`.
+The proof answered `Ok(())` on both faces before this round's change,
+which is the finding,
+and the control below failed there once its check was taken out,
+with `a submodule's own repository stops the cheap face: ()`.
+
+What this round changed:
+
+- the proof asks the folder first,
+  on both faces,
+  through one reading
+  (`worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository`),
+  and refuses with the kind "a `modules` folder"
+  (`CleanRefusalKind::SubmoduleRepository`),
+  whose sentence names the folder and says to copy each repository out before the one
+  force that takes it;
+- the btrfs route leaves such a removal to Git,
+  whose own words refuse it,
+  and the pass that resumes one an earlier command cut short,
+  which makes no proof,
+  refuses it itself before anything is destroyed;
+- the step that empties a registration whose files are already gone,
+  which is what a forced removal runs on as when a command killed it,
+  keeps the folder and reports it,
+  refusing `git worktree prune` in the same breath because that command deletes the
+  same folder;
+- the removal's settle asks the folder before the recipe removes its first name,
+  so a refusal there changes nothing at all,
+  and deletes the folder only when the command carried the force Git asks for.
+
+The force count is the record's own and not this round's:
+Git runs its cleanliness proof only while the count is zero
+(`builtin/worktree.c:1464` at `v2.56.1`),
+the owner's answer of 2026-11-28 says one force passes what the removal can answer for
+itself and two pass everything
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"Two force does everything.
+One force - you pick."),
+and `SPEC.md` states that one force goes past Git's own cleanliness refusal.
+So one force deletes the folder with the registration,
+as Git's own forced removal does.
+A resume of a plan carries no force of its own and keeps the folder,
+because a plan records no force count;
+that is this round's choice and it is named here as such.
+
+### The controls, and the red each showed without its line
+
+- `worktree::worktree_clean_a_removals_proof::tests::a_worktree_whose_registration_holds_a_submodule_repository_is_refused`
+  builds the state on both twins,
+  reads stock Git's exit 128 and its sentence,
+  reads both faces' refusal kind and words,
+  and proves the same worktree clean once the folder is gone.
+  Red without the proof's check:
+  `a submodule's own repository stops the cheap face: ()`,
+  `0 passed; 1 failed`.
+- `worktree::worktree_remove::guard_tests::a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force`
+  reads `LeftToGit` for the unforced removal with the worktree,
+  the registration and
+  the repository untouched,
+  stock Git's refusal of the same tree,
+  and a served removal at one force that takes the folder with the registration.
+- `worktree::worktree_remove::guard_tests::a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands`
+  plants the record a cut-short pass leaves and one missing tracked file,
+  which is the
+  state a pass resumes from,
+  and reads the refusal with a file it did not delete still standing.
+  Red without that guard:
+  the pass destroyed the worktree and answered
+  `Incomplete(...)` from the step that empties the registration.
+- `worktree_clone_binding_record::registration_recipe::tests::a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one`
+  reads the refusal with the registration's `HEAD`,
+  its lock and the slot's pointer all
+  standing,
+  and the folder's own commit still there,
+  and reads the run told the force removing both.
+  Red without the recipe's first question:
+  the run removed the pointer and the ref store
+  and then refused with the general words.
+- `worktree::worktree_remove::guard_tests::a_finished_removal_keeps_a_submodules_repository_when_it_carried_no_force`
+  plants the state a killed forced removal leaves and reads one report naming the folder,
+  refusing `git worktree prune`,
+  with the repository and the registration standing.
+  Red without that check:
+  the registration and the repository were emptied and the
+  command reported nothing to do (`left: 0, right: 1`).
+- `worktree_copying::a_worktrees_cleanliness_sentence::tests::every_kind_is_named_by_its_own_words`
+  now reads the new kind against the sentence,
+  so a kind told as another kind's state
+  fails there.
+
+### What this round did not run, and why
+
+- Any ZFS route:
+  no command that changes a pool,
+  nothing that opens `/dev/zfs`,
+  no guest.
+  The clone route's own refusal here is read from the code path
+  (`the_slots_cleanliness` -> `check_clean_for_a_removal_by_content`) and from the
+  sentence `a_worktrees_cleanliness_sentence` builds for the kind;
+  no slot was removed on a pool.
+- A btrfs subvolume:
+  this host's scratch is on ZFS,
+  so the btrfs controls of `worktree::worktree_remove::tests` and
+  `worktree::worktree_slow_route::tests` printed `BTRFS CONTROL NOT RUN` under
+  `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`.
+  The btrfs route's decision is covered on a stand-in for the kernel,
+  which is how every other control of that route runs here.
+- The container gate:
+  a round runs the modules it touched
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+
+### What this round left open
+
+- The read's other seven findings are not routed.
+- A guest control that builds this state at a real ZFS slot and asks the removal to run
+  without a force would settle the clone route end to end;
+  the state it needs is the one the proof's control builds,
+  and `git submodule update` puts the repository below the slot's registration.
+
 ## The round of 2026-11-30 that took the six points the two alpha.55 reads left open
 
 Started 2026-11-29T19:39:50-05:00,
