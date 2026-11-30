@@ -18,9 +18,10 @@
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    TheClaimTheChildTakesOver,
     AHolderTheScanNamed,
     TheActToMake,
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
     TheHoldersAForceEnds,
     ThePlanToReread,
     TheRestOfTheAct,
@@ -38,8 +39,8 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
-use std::os::unix::process::CommandExt as _;
 use std::ffi::OsStr;
+use std::os::unix::process::CommandExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -57,6 +58,23 @@ const DATASET: &str = "tank/wt/fix-flaky-test";
 ///  A GUID a control states,
 ///  which names no machine's clone.
 const A_GUID: u64 = 18446744073709551615;
+
+/// What:
+///  The clone's GUID as the value a file's name is built from.
+/// Why:
+///  A path's name is the canonical GUID, and the act's own value is the number,
+///  so one place turns the number a control states into the value the name takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guid = DatasetGuid.parse(String(A_GUID));
+/// ```
+fn a_dataset_guid() -> crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid {
+    return crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid::parse(
+        A_GUID.to_string().as_str(),
+    )
+    .expect("a canonical GUID");
+}
 
 /// How long a control waits for its own child.
 const THE_CONTROLS_DEADLINE_SECONDS: u64 = 30;
@@ -157,6 +175,30 @@ fn the_act_to_make<'a>(
         claim: TheClaimTheChildTakesOver {
             file: claim,
             prefix: OsStr::new(A_CLAIMS_PREFIX).to_os_string(),
+        },
+        // What: the two files named as the release names them, by the clone's own GUID and a suffix of each.
+        // Why:  a control that named them otherwise would prove nothing about the path a person is told to read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const receipt = join(common, `${A_GUID}.forced-act-receipt`);
+        // ```
+        trace: TheForcedActsTrace {
+            receipt: Box::leak(
+                crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+                    common,
+                )
+                .receipt_path(a_dataset_guid())
+                .into_boxed_path(),
+            ),
+            lines: Box::leak(
+                crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+                    common,
+                )
+                .lines_path(a_dataset_guid())
+                .into_boxed_path(),
+            ),
+            nonce: "00112233445566778899aabbccddeeff",
         },
     };
 }
@@ -272,9 +314,17 @@ fn a_holder_in_the_commands_own_session_takes_the_detach() {
         ended_within(&mut holder),
         "the child ended the holder the command could not end"
     );
+    // What: the file the answer is filed in, which the parent's line names for a person.
+    // Why:  the answer's name is the clone's GUID and the suffix the release files it under,
+    //  and a person who reads the line must be sent to a file that stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(receipt).toBe(traces.receiptPath(guid));
+    // ```
     assert!(
-        receipt.ends_with(A_GUID.to_string().as_str()),
-        "the receipt is named by the clone's own GUID: {}",
+        receipt.ends_with(format!("{A_GUID}.forced-act-receipt").as_str()),
+        "the receipt is named by the clone's own GUID and its own suffix: {}",
         receipt.display()
     );
 }

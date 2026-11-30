@@ -682,7 +682,8 @@ fn a_child_whose_claim_went_to_another_command_does_not_take_it_over() {
     };
     crate::single_owner_claim_files::publish_new(
         directory.as_path(),
-        crate::single_owner_claim_files::path_of(directory.as_path(), prefix(), FIRST + 1).as_path(),
+        crate::single_owner_claim_files::path_of(directory.as_path(), prefix(), FIRST + 1)
+            .as_path(),
         &other,
     )
     .expect("another command's claim");

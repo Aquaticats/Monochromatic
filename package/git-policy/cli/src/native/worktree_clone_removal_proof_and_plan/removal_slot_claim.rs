@@ -220,7 +220,7 @@ pub fn release_at_the_last_step(claim: &mut RemovalClaim) -> ClaimEnd {
 /// ```ts
 /// handTheClaimToTheChild(claim);
 /// ```
-pub fn hand_the_claim_to_the_child(claim: &mut RemovalClaim) {
+pub(crate) fn hand_the_claim_to_the_child(claim: &mut RemovalClaim) {
     claim.claim.hand_over();
 }
 

@@ -24,6 +24,7 @@ use super::{
 };
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
     ThePlanToReread,
     TheRestOfTheAct,
     TheRestOfTheRemoval,
@@ -106,6 +107,11 @@ fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
         claim: TheClaimTheChildTakesOver {
             file: common.join("a-slot.claim.1"),
             prefix: OsStr::new("a-slot.claim").to_os_string(),
+        },
+        trace: TheForcedActsTrace {
+            receipt: Box::leak(common.join("a-clone.forced-act-receipt").into_boxed_path()),
+            lines: Box::leak(common.join("a-clone.forced-act-lines").into_boxed_path()),
+            nonce: "00112233445566778899aabbccddeeff",
         },
     };
 }

@@ -66,16 +66,19 @@
 //! // the line it says that handle through, and the handle itself, are `the_line_the_child_says_its_session_in.rs`'s
 //! ```
 
+use crate::foundation::iso_time::now_iso;
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
+use crate::single_owner_claim::take_claim_over;
 use crate::worktree_clone_forced_removal::caller_property::{
     CallerIdentity,
     the_requester_of_this_process,
 };
-use crate::single_owner_claim::take_claim_over;
-use crate::foundation::iso_time::now_iso;
 use crate::worktree_clone_forced_removal::forced_receipt::{
     FilingRefusal,
     TheActsAnswer,
     file_the_receipt,
+    write_the_lines,
 };
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
@@ -91,9 +94,8 @@ use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in
 };
 use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::os::fd::RawFd;
 use std::path::Path;
 
@@ -186,8 +188,9 @@ pub(crate) struct TheHandedRequest<'a> {
     pub(crate) ancestry: &'a RecordedAncestry,
     /// The plan the child rereads.
     pub(crate) plan: ThePlanToReread<'a>,
-    /// The folder the child files its answer in.
-    pub(crate) receipts: &'a ReceiptsFolder,
+    /// The two files the child files its answer and its own lines in,
+    /// and the request its answer names.
+    pub(crate) trace: TheForcedActsTrace<'a>,
     /// The progress file the child publishes its stages in.
     pub(crate) progress: &'a ProgressFile,
     /// The command's own identity,
@@ -273,7 +276,7 @@ pub(crate) fn detach<Plan, Reread, Act>(
 ) -> Result<TheDetachedChild, ChildRefusal>
 where
     Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
-    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> TheActsAnswer,
+    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
 {
     let mut ends: [libc::c_int; 2] = [0; 2];
     // SAFETY: `ends` is a live two-element array the call fills with the two descriptors it makes.
@@ -343,7 +346,7 @@ fn makes_its_own_session<Plan, Reread, Act>(
 ) -> !
 where
     Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
-    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> TheActsAnswer,
+    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
 {
     // SAFETY: `setsid` takes no argument and touches no memory of this process.
     let session: libc::pid_t = unsafe { libc::setsid() };
@@ -384,21 +387,34 @@ where
     // ```ts
     // try { takeClaimOver(claim.file, claim.prefix, nowIso()); } catch { sayFailed(report, 'claim', undefined); endNow(1); }
     // ```
-    if let Some(directory) = handed.claim.file.parent() {
-        if let Err(_refused) = take_claim_over(
+    if let Some(directory) = handed.claim.file.parent()
+        && let Err(_refused) = take_claim_over(
             directory,
             handed.claim.prefix.as_os_str(),
             handed.claim.file.as_path(),
             now_iso().as_str(),
-        ) {
-            says_what_stopped_it(report, THE_CLAIM_STEP, None);
-            end_now(1);
-        }
+        )
+    {
+        says_what_stopped_it(report, THE_CLAIM_STEP, None);
+        end_now(1);
     }
     writes_the_session_it_started(report);
     close(report);
-    let answer: TheActsAnswer = makes_the_act(handed, reread, act);
-    let _filed: Result<(), FilingRefusal> = file_the_receipt(handed.receipts, &answer);
+    let (answer, lines): (TheActsAnswer, Vec<String>) = makes_the_act(handed, reread, act);
+    // What: the act's own lines and its answer filed where the account that typed the command owns the folder.
+    // Why:  the receipt's folder the mount handler writes is root's,
+    //  so a child of the account could not file there and its answer was dropped;
+    //  the lines are filed first, so an answer that stands always has the lines that explain it
+    //  (the alpha.58 read's finding 5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fileTheLines(handed.trace.lines, lines);
+    // fileTheAnswer(handed.trace.receipt, answer);
+    // endNow(answer.outcome === 'done' ? 0 : 1);
+    // ```
+    let _lines_filed: Result<(), String> = write_the_lines(handed.trace.lines, lines.as_slice());
+    let _filed: Result<(), FilingRefusal> = file_the_receipt(handed.trace, &answer);
     end_now(if answer.outcome == ReceiptOutcome::Done {
         0
     } else {
@@ -427,10 +443,10 @@ fn makes_the_act<Plan, Reread, Act>(
     handed: &TheHandedRequest<'_>,
     reread: Reread,
     act: Act,
-) -> TheActsAnswer
+) -> (TheActsAnswer, Vec<String>)
 where
     Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
-    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> TheActsAnswer,
+    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
 {
     let plan: Plan = match reread(&handed.plan) {
         Ok(plan) => plan,
@@ -507,7 +523,7 @@ where
         // ```
         Err(_refusal) => None,
     };
-    let answer: TheActsAnswer = act(&TheChildsRequest {
+    let answer: (TheActsAnswer, Vec<String>) = act(&TheChildsRequest {
         handed,
         requester,
         plan,
@@ -537,16 +553,41 @@ fn what_the_child_could_not_do(
     handed: &TheHandedRequest<'_>,
     word: RefusalWord,
     errno: Option<i32>,
-) -> TheActsAnswer {
+) -> (TheActsAnswer, Vec<String>) {
+    // What: the answer of a child that stopped before it had a request, named by the step's own word.
+    // Why:  the receipt's grammar refuses a failed answer that names no step,
+    //  and the request it names is the plan's own nonce so the next command matches it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = { outcome: 'failed', failedStep: word, errno };
+    // ```
+    let nonce: RequestNonce = match RequestNonce::parse(handed.trace.nonce) {
+        Ok(nonce) => nonce,
+        Err(_refusal) => handed.command.nonce.clone(),
+    };
     let answer: TheActsAnswer = TheActsAnswer {
         dataset: handed.plan.dataset,
-        nonce: handed.command.nonce.clone(),
+        nonce,
         outcome: ReceiptOutcome::Failed,
         failed_step: Some(word),
         errno,
     };
-    let _filed = file_the_receipt(handed.receipts, &answer);
-    return answer;
+    // What: the line that says which step stopped the child before it acted, filed beside the answer.
+    // Why:  the answer names one bounded word,
+    //  and a person reading the lines learns which step it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = [`the forced act's child stopped before it acted, at the step \`${word.word()}\``];
+    // ```
+    let lines: Vec<String> = vec![format!(
+        "the forced act's child stopped before it acted, at the step `{}`",
+        word.word()
+    )];
+    let _filed = write_the_lines(handed.trace.lines, lines.as_slice());
+    let _answer_filed = file_the_receipt(handed.trace, &answer);
+    return (answer, lines);
 }
 
 /// Controls stay out of the release executable.

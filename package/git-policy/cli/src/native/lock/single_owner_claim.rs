@@ -160,7 +160,7 @@ pub struct BusyOwner {
     /// ```ts
     /// forcedActSince?: string;
     /// ```
-    pub forced_act_since: Option<String>,
+    pub(crate) forced_act_since: Option<String>,
 }
 
 /// What:
@@ -328,7 +328,7 @@ impl OwnerClaim {
     /// ```ts
     /// claim.handOver();   // the file already names the child; drop must not rewrite it
     /// ```
-    pub fn hand_over(&mut self) {
+    pub(crate) fn hand_over(&mut self) {
         self.released = true;
     }
 
@@ -385,7 +385,7 @@ impl Drop for OwnerClaim {
 /// ```ts
 /// takeClaimOver(directory, prefix, held, moment);   // throws when another command took the slot
 /// ```
-pub fn take_claim_over(
+pub(crate) fn take_claim_over(
     directory: &Path,
     prefix: &OsStr,
     held: &Path,

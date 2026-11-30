@@ -16,6 +16,7 @@
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     AHolderTheScanNamed,
@@ -103,6 +104,9 @@ pub(crate) struct TheActTheArmMakes<'a> {
     /// The claim the command holds on the slot,
     /// which the detached child takes over before it acts.
     pub(crate) claim: TheClaimTheChildTakesOver,
+    /// The two files the child files its answer and its own lines in,
+    /// and the request its answer names.
+    pub(crate) trace: TheForcedActsTrace<'a>,
 }
 
 /// What:
