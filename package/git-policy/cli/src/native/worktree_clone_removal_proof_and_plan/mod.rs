@@ -487,6 +487,15 @@ mod removal_guest_arm_tests;
 #[path = "removal_live_fixtures_tests.rs"]
 pub(crate) mod removal_live_fixtures;
 
+/// The guest arm of the resume:
+/// a plan that stands beside a bookmark nothing explains,
+/// once with no force,
+/// once with one and once with two.
+/// compiled for tests only and run in the throwaway guest.
+#[cfg(test)]
+#[path = "removal_resume_guest_arm_tests.rs"]
+mod removal_resume_guest_arm_tests;
+
 /// The guest arm of the destruction step,
 /// compiled for tests only and run in the throwaway guest.
 #[cfg(test)]

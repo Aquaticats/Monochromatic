@@ -2522,6 +2522,137 @@ It printed two result lines:
 `Summary [   4.107s] 5 tests run: 5 passed, 11632 skipped` and
 `Summary [   2.376s] 1 test run: 1 passed, 1397 skipped`.
 
+### The resume's force counts at a plan that stands beside a bookmark nothing explains, 2026-11-29T20:07:49-05:00
+
+Issue 6722's round held the bookmark rule for a fresh removal and named what it left:
+no guest arm covered the resume's own force handling:
+a destruction plan that stands,
+a bookmark nothing explains,
+and one force and two.
+This part is that scene read once with no force,
+once with one and once with two.
+It is one `b3-8-flex` guest,
+the recipe's `create` and `prepare`,
+a fresh build of `96e83fe5b52b09ed9e599e9d7519cf66102c97ab` inside the guest,
+and one `e2e:removal-lineage-proof` `run`.
+The arm enters the removal once and leaves the plan it writes standing,
+bookmarks a snapshot made after that record and destroys the snapshot,
+so the bookmark carries a tuple no plan line and no live snapshot explains,
+and the `unmount` request the first entry filed stands on the clone,
+which is the state a run killed after that write leaves.
+No release source of the package changes,
+and only the owner declares it complete:
+what follows is unapproved and non-final.
+
+The create's own line printed the size and the image it took,
+abridged here because a committed record names no machine identifier,
+and the guest's own release name was not read this run:
+
+```text
+[info] [2026-11-30T00:51:04.371Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <the project's region>
+[info] [2026-11-30T00:51:04.371Z] [mvm] [ovhCreate] creating <the machine's name> (flavor b3-8-flex, image Ubuntu 24.04) in <the project's region>
+```
+
+It booted kernel `6.8.0-136-generic`,
+and the preparation built and loaded OpenZFS `2.4.4-1` in it:
+
+```text
+prepare: the guest now runs the module this recipe built (zfs 2.4.4-1, spl 2.4.4-1, from /lib/modules/6.8.0-136-generic/extra/zfs.ko and /lib/modules/6.8.0-136-generic/extra/spl.ko)
+```
+
+`zfs version` answered `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1` beside it.
+
+The steps' own wall times,
+each from `date --iso-8601=seconds` at that step's start and end:
+
+- the recipe's `create` ran from 2026-11-29T19:50:45-05:00 to 2026-11-29T19:52:08-05:00;
+- the recipe's `prepare` ran from 2026-11-29T19:52:20-05:00 to 2026-11-29T20:03:29-05:00;
+- `e2e:removal-lineage-proof`'s `run` ran from 2026-11-29T20:07:49-05:00 to 2026-11-29T20:37:52-05:00,
+  and the guest's build inside it read ``Finished `release` profile [optimized] target(s) in 26m 11s``;
+- the recipe's `destroy` ran from 2026-11-29T22:25:14-05:00 to 2026-11-29T22:26:24-05:00.
+
+The `run` ended zero,
+and these are the lines `removal-lineage-arm.log` holds,
+in the order the arms printed them:
+
+```text
+CANCEL destroyed=zfsstep17cancel/clones/fix-flaky-test@sanoid-hourly-2026-11-22_03 plan=kept mounted=at-its-slot
+CANCEL already-cancelled=reported plan=removed requests=0
+CANCEL done
+FINISH guest=<the guest's name> pool=zfsstep16finish
+FINISH step=arm-1-build
+FINISH step=arm-1-enter
+FINISH left=head-gone registration=standing binding=standing
+FINISH step=arm-2-enter
+FINISH settled=registration records=removed plan=removed claim=released lines=2
+FINISH done
+COMPLETION guest=<the guest's name> pool=zfsstep16completion
+COMPLETION step=arm-1-build
+COMPLETION step=arm-1-enter
+COMPLETION mounted=refused sent=0 snapshot=kept
+COMPLETION step=arm-2-build
+COMPLETION step=arm-2-enter
+COMPLETION healthy=destroyed snapshots=2 head=gone origin=gone registration=gone
+COMPLETION step=arm-3-build
+COMPLETION step=arm-3-enter
+COMPLETION blocked=origin registration=settled plan=removed record=blocked
+COMPLETION step=arm-4-build
+COMPLETION step=arm-4-first-enter
+COMPLETION step=arm-4-second-enter
+COMPLETION resume=finished requests=0 registration=settled
+COMPLETION done marks=0
+DESTRUCTION guest=<the guest's name> pool=zfsstep15destruction
+DESTRUCTION step=fixture-open
+DESTRUCTION step=arm-1-build
+DESTRUCTION step=arm-1-enter
+DESTRUCTION healthy=destroyed snapshots=2 remaining=0 head=present
+DESTRUCTION step=arm-2-build
+DESTRUCTION step=arm-2-enter
+DESTRUCTION look=refused stop=origin-check-refused cause=origin-marked-before-the-unmount pending=none plan=none
+DESTRUCTION step=arm-3-build
+DESTRUCTION step=arm-3-enter
+DESTRUCTION first-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy sent=0 lost=nothing
+DESTRUCTION step=arm-4-build
+DESTRUCTION step=arm-4-enter
+DESTRUCTION head-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy plan=kept registration=kept
+DESTRUCTION step=arm-5-build
+DESTRUCTION step=arm-5-enter
+DESTRUCTION replacement=refused stop=the-clone-cannot-be-proved field=cloneGuid recorded=17537519123391652005 answered=2304445357529704072 origin-marked=1 sent=0 plan=none
+DESTRUCTION done marks=0/1
+REMOVAL guest=<the guest's name> pool=zfsstep14
+REMOVAL healthy=entered snapshots=1 bookmarks=0
+REMOVAL promoted=refused cause="origin-is-not-the-recorded-one" protected=survived
+REMOVAL reverse-promotion=proved origin=zfsstep14/checkout@origin
+REMOVAL bookmark-live=passed
+REMOVAL bookmark-stale=refused name=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL bookmark-count=one-refused name=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL bookmark-count=two-passed lost=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL grants=lineage-changing-absent
+REMOVAL replacement=refused field=cloneGuid
+REMOVAL done
+RESUME guest=<the guest's name> pool=zfsstep14resume
+RESUME fresh=entered snapshots=1 plan=stands
+RESUME bookmark-nothing-explains=zfsstep14resume/clones/fix-flaky-test#from-made-after source-snapshot=gone
+RESUME no-force=refused refusal=bookmarks-refused asked=0 plan=kept request=kept
+RESUME one-force=refused refusal=bookmarks-refused asked=0 plan=kept request=kept
+RESUME two-forces=adopted refusal=none asked=1 lines-kept=1 plan=rewritten bookmark=lost request=this-runs
+RESUME done
+```
+
+The status lines that say which arms those markers came from:
+
+```text
+        PASS [   0.614s] (1/6) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
+        PASS [   0.403s] (2/6) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+        PASS [   1.104s] (3/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+        PASS [   1.324s] (4/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+        PASS [   0.564s] (5/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
+        PASS [   0.404s] (6/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_resume_guest_arm_tests::the_removal_resume_guest_arms
+     Summary [   4.423s] 6 tests run: 6 passed, 11636 skipped
+        PASS [   2.378s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
+     Summary [   2.379s] 1 test run: 1 passed, 1397 skipped
+```
+
 ## Guest work that runs longer than the agent's safe length
 
 A guest command of a driver's step runs in a process group of its own,
