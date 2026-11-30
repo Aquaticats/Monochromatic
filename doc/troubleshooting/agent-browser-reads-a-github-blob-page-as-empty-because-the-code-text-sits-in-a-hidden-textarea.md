@@ -603,7 +603,8 @@ and this record files nothing.
 
 ### The out-of-scope check
 
-`.out-of-scope/` was read at `af4a8315d8` of 2026-11-29:
+`.out-of-scope/` was read at `af4a8315d8` of 2026-11-29,
+and `git diff --stat` between that commit and `de1ee89c23` (the `main` it was then merged with) shows no change in that folder:
 `bun-install.md`,
 `cargo-workspace.md`,
 `claude-code-upstream-bugs.md`,
