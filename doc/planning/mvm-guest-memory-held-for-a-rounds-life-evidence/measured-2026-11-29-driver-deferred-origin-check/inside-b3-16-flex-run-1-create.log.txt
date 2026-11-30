@@ -1,0 +1,6 @@
+[info] [2026-11-30T03:29:38.418Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T03:29:40.010Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.179685 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <region>
+[info] [2026-11-30T03:29:40.010Z] [mvm] [ovhCreate] creating mvm-yb-doc-b1 (flavor b3-16-flex, image Ubuntu 24.04) in <region>
+[info] [2026-11-30T03:29:48.220Z] [mvm] [waitUntilRunning] instance yb-doc-b1 is BUILD
+[info] [2026-11-30T03:30:39.894Z] [mvm] [ovhCreate] instance yb-doc-b1 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T03:30:54.590Z] [mvm] [ovhCreate] VM yb-doc-b1 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yb-doc-b1

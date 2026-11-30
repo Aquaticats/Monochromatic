@@ -1,0 +1,3 @@
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/deferred-origin-check/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 20m 12s
+  Executable unittests src/native/lib.rs (target/release/build/monochromatic-git-policy-cli/656892cd77412d86/out/git_policy_cli-656892cd77412d86)
