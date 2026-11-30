@@ -27,10 +27,10 @@ and only one of them is the process's.
 
 `/proc/<pid>/stat` reaches `proc_tgid_stat`,
 which asks for the whole thread group
-([`fs/proc/array.c:677-680`](https://github.com/torvalds/linux/blob/c03c1a14507dfaf8b856c2608f9ac216021fc222/fs/proc/array.c#L677-L680:~:text=proc_tgid_stat)):
+([`fs/proc/array.c:677-681`](https://github.com/torvalds/linux/blob/c03c1a14507dfaf8b856c2608f9ac216021fc222/fs/proc/array.c#L677-L681:~:text=proc_tgid_stat)):
 
 ```c
-/* fs/proc/array.c:677-680 at v7.3 (commit c03c1a14507d) */
+/* fs/proc/array.c:677-681 at v7.3 (commit c03c1a14507d) */
 int proc_tgid_stat(struct seq_file *m, struct pid_namespace *ns,
 			struct pid *pid, struct task_struct *task)
 {
@@ -40,10 +40,10 @@ int proc_tgid_stat(struct seq_file *m, struct pid_namespace *ns,
 
 `/proc/<pid>/task/<tid>/stat` reaches `proc_tid_stat`,
 the same function with `whole` false
-([`fs/proc/array.c:671-674`](https://github.com/torvalds/linux/blob/c03c1a14507dfaf8b856c2608f9ac216021fc222/fs/proc/array.c#L671-L674:~:text=proc_tid_stat)):
+([`fs/proc/array.c:671-675`](https://github.com/torvalds/linux/blob/c03c1a14507dfaf8b856c2608f9ac216021fc222/fs/proc/array.c#L671-L675:~:text=proc_tid_stat)):
 
 ```c
-/* fs/proc/array.c:671-674 at v7.3 */
+/* fs/proc/array.c:671-675 at v7.3 */
 int proc_tid_stat(struct seq_file *m, struct pid_namespace *ns,
 			struct pid *pid, struct task_struct *task)
 {
@@ -85,7 +85,7 @@ the same two additions stand at `:189-190` of v6.12,
 where issue 6333 read them):
 
 ```c
-/* kernel/exit.c:192-200 at v7.3 */
+/* kernel/exit.c:191-200 at v7.3 */
 	/*
 	 * Accumulate here the counters for all threads as they die. We could
 	 * skip the group leader because it is the last user of signal_struct,
