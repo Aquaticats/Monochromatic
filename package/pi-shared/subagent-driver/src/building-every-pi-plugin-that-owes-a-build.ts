@@ -184,6 +184,21 @@ export async function buildOne({
 }
 
 /**
+ What one built file held at a moment: its hash, and why it could not be read when it could not.
+ */
+type BuiltFileFingerprint = {
+  /**
+   The hash of what the file holds, which is empty when no file is there.
+   */
+  readonly fingerprint: string;
+
+  /**
+   What the reader answered when the file is there and cannot be read, absent when it could be read or is not there.
+   */
+  readonly problem?: string;
+};
+
+/**
  Reads what one build answered as the reason a start names, which is empty when the build left the file the plugin's sources produce.
 
  A build that never ran to an exit is one the runner already names: its own bound ended it, or no process could be started. A build that
@@ -215,8 +230,8 @@ function reasonOfABuild({
   complaint,
 }: {
   readonly plugin: PiPluginBuiltFile;
-  readonly before: { readonly fingerprint: string; readonly problem?: string };
-  readonly after: { readonly fingerprint: string; readonly problem?: string };
+  readonly before: BuiltFileFingerprint;
+  readonly after: BuiltFileFingerprint;
   readonly answered: {
     readonly status: number;
     readonly problem?: string;
@@ -232,7 +247,9 @@ function reasonOfABuild({
   if (after.fingerprint === '') {
     return `the build exited 0 and left no file at ${plugin.builtFile}`;
   }
-  return before.problem ?? after.problem ?? '';
+  return before.problem
+    ?? after.problem
+    ?? '';
 }
 
 /**
@@ -477,19 +494,22 @@ export async function refreshWithTheClaimHeld({
    The plugins this refresh did not build, whose files the record still names.
    */
   const builtNames: ReadonlySet<string> = new Set<string>(answers.map(function nameOf(answer: BuildAnswer,): string {
-    return answer.plugin.name;
+    return answer.plugin
+      .name;
   },),);
   /**
    What each file this refresh did not build holds, which the record carries forward so a later start compares it with the disk.
    */
-  const untouched = await Promise.all(plugins.filter(function wasNotBuilt(plugin: PiPluginBuiltFile,): boolean {
-    return !builtNames.has(plugin.name,);
-  },).map(async function printOf(plugin: PiPluginBuiltFile,) {
-    return {
-      name: plugin.name,
-      fingerprint: (await fingerprintOf({ path: plugin.builtFile, },)).fingerprint,
-    };
-  },),);
+  const untouched = await Promise.all(plugins
+    .filter(function wasNotBuilt(plugin: PiPluginBuiltFile,): boolean {
+      return !builtNames.has(plugin.name,);
+    },)
+    .map(async function printOf(plugin: PiPluginBuiltFile,) {
+      return {
+        name: plugin.name,
+        fingerprint: (await fingerprintOf({ path: plugin.builtFile, },)).fingerprint,
+      };
+    },),);
   /**
    What each plugin's file holds now, which the next start reads instead of rebuilding.
    */

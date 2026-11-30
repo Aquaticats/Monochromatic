@@ -183,7 +183,8 @@ function nameOfPluginFolder({
   return relative(
     mainCheckout,
     folder,
-  ).split(sep,)
+  )
+    .split(sep,)
     .join('/',);
 }
 
@@ -250,6 +251,47 @@ function manifestAnswerOf({
 }
 
 /**
+ What a manifest holds, or why this process may not read it.
+
+ A manifest that is there and cannot be read is told apart from one that is not there by the operating system's own answer, and both
+ leave the walk with a line rather than a folder it treats as one of another shape.
+
+ @param folder - the package folder whose manifest is read
+
+ @param manifestName - the name of the file to read, which the folder's own listing gave
+
+ @returns the text, or why it could not be read
+
+ @example
+ ```ts
+ const { text } = await textOfAManifest({ folder: '/repo/package/pi-plugin/x', manifestName: 'package.json', },);
+ ```
+ */
+async function textOfAManifest({
+  folder,
+  manifestName,
+}: {
+  readonly folder: string;
+  readonly manifestName: string;
+},): Promise<{
+  readonly text?: string;
+  readonly problem?: string;
+}> {
+  try {
+    return { text: await readFile(
+      join(
+        folder,
+        manifestName,
+      ),
+      'utf8',
+    ), };
+  }
+  catch (error) {
+    return { problem: caughtValueText(error,), };
+  }
+}
+
+/**
  Reads one folder's manifest and answers what Pi would load from it, or a line when no reader can read the manifest at all.
 
  A manifest this process may not read is one whose plugin it cannot name, so the answer is a line and not a folder the walk treats as one
@@ -278,31 +320,25 @@ async function answerOfFolder({
   readonly manifestName: string;
 },): Promise<ManifestAnswer> {
   /**
-   What the manifest holds, when this process may read it.
+   What the manifest holds, or why this process may not read it.
    */
-  let manifestText: string;
-  try {
-    manifestText = await readFile(
-      join(
-        folder,
-        manifestName,
-      ),
-      'utf8',
-    );
-  }
-  catch (error) {
+  const read = await textOfAManifest({
+    folder,
+    manifestName,
+  },);
+  if (read.text === undefined) {
     return {
       kind: 'unreadable',
       line: lineOfAnUnreadableManifest({
         folder,
-        reason: caughtValueText(error,),
+        reason: read.problem ?? 'the reader gave no reason',
       },),
     };
   }
   return manifestAnswerOf({
     mainCheckout,
     folder,
-    manifestText,
+    manifestText: read.text,
   },);
 }
 
@@ -340,7 +376,10 @@ export async function pluginPackagesOfACheckout({
   /**
    The folders this walk still has to read, which starts at the search root and grows by the folders below each one read.
    */
-  const toRead: FolderToRead[] = [{ folder: searchRoot, depth: 0, },];
+  const toRead: FolderToRead[] = [{
+    folder: searchRoot,
+    depth: 0,
+  },];
   /**
    What every manifest read so far answered, in the order the folders were read.
    */
@@ -348,7 +387,7 @@ export async function pluginPackagesOfACheckout({
   /**
    How many folders below the search root the walk entered, which tells a checkout of this shape from one of another.
    */
-  let foldersRead = 0;
+  const walked: { folders: number } = { folders: 0, };
   while (toRead.length > 0) {
     /**
      The next folder to read.
@@ -360,11 +399,12 @@ export async function pluginPackagesOfACheckout({
     /**
      What it holds, or nothing when it is not there.
      */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a folder is read, then its manifest, then the folders beside it: the walk has one order and each step needs the one before; see doc/lint/sequential-awaits.md
     const { entries, } = await entriesOf({ folder: next.folder, },);
     if (entries === undefined) {
       continue;
     }
-    foldersRead += 1;
+    walked.folders += 1;
     /**
      The manifest it holds, when it holds one.
      */
@@ -389,7 +429,9 @@ export async function pluginPackagesOfACheckout({
       if (!entry.isDirectory()) {
         continue;
       }
-      if (FOLDERS_A_WALK_SKIPS.has(entry.name,) || entry.name.startsWith('.',)) {
+      if (FOLDERS_A_WALK_SKIPS.has(entry.name,)
+        || entry.name
+          .startsWith('.',)) {
         continue;
       }
       toRead.push({
@@ -404,15 +446,22 @@ export async function pluginPackagesOfACheckout({
   return {
     // Sorted by the folder each plugin sits in, so two starts read the same list in the same order whatever order the file system
     // hands a folder's entries back in, and the line and the record a reader compares do not move under them.
-    plugins: answers.flatMap(function pluginOf(answer: ManifestAnswer,): readonly PiPluginBuiltFile[] {
-      return answer.kind === 'plugin' ? [answer.plugin,] : [];
-    },).sort(function byName(left: PiPluginBuiltFile, right: PiPluginBuiltFile,): number {
-      return left.name.localeCompare(right.name,);
-    },),
-    lines: answers.flatMap(function lineOf(answer: ManifestAnswer,): readonly string[] {
-      return answer.kind === 'unreadable' ? [answer.line,] : [];
-    },),
-    folderIsThere: foldersRead > 0,
+    plugins: answers
+      .flatMap(function pluginOf(answer: ManifestAnswer,): readonly PiPluginBuiltFile[] {
+        return answer.kind === 'plugin' ? [answer.plugin,] : [];
+      },)
+      .toSorted(function byName(
+        left: PiPluginBuiltFile,
+        right: PiPluginBuiltFile,
+      ): number {
+        return left.name
+          .localeCompare(right.name,);
+      },),
+    lines: answers
+      .flatMap(function lineOf(answer: ManifestAnswer,): readonly string[] {
+        return answer.kind === 'unreadable' ? [answer.line,] : [];
+      },),
+    folderIsThere: walked.folders > 0,
   };
 }
 

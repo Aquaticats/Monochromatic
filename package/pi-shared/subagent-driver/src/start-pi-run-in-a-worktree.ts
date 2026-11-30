@@ -19,8 +19,6 @@ import { spawn, } from 'node:child_process';
 import {
   mkdir,
   readdir,
-  rm,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import {
@@ -30,6 +28,7 @@ import {
 import { setTimeout as wait, } from 'node:timers/promises';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { bringTheBuiltFilesOfThePiPluginsUpToDate, } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
+import { refreshLinesOfAStart, } from './saying-what-the-refresh-owed-a-start.ts';
 import {
   StartRefusedError,
   startRefusalsIn,
@@ -299,14 +298,14 @@ const plugins = await bringTheBuiltFilesOfThePiPluginsUpToDate({
   run: runCommandWithChildProcess,
 },);
 /**
- Every line the refresh owed a reader, from every check this start makes, in the order it said them: printed as it says them, and kept
- in the run folder so a batch start's entry carries it too (see the second check, below).
+ The lines both refreshes of this start owe a reader, printed as each says them and written beside the run once its folder is there.
  */
-const pluginLines: string[] = [];
-for (const line of plugins.lines) {
-  pluginLines.push(line,);
-  console.error(`${options.name}: ${line}`,);
-}
+const refreshLines = refreshLinesOfAStart({
+  report: function sayOnStandardError(line: string,) {
+    console.error(`${options.name}: ${line}`,);
+  },
+},);
+refreshLines.keep(plugins.lines);
 
 /**
  Every other reason this start is refused, which is read before anything is made: a start that was refused leaves no worktree, no
@@ -365,37 +364,9 @@ await mkdir(
   { recursive: true, },
 );
 
-/**
- The file in the run folder that keeps every line the refresh owed a reader, which a start that prints it on standard error alone
- loses wherever its output is only tailed: a batch entry that succeeded keeps nothing of what it printed.
-
- It is written here, before the unit starts, so a refresh that could not bring a file up to date is in the run's own record even when
- the run it started never writes a summary.
- */
-const pluginLinesFile = join(
-  runFolder,
-  'pi-plugins-refresh.txt',
-);
-
-/**
- Writes the lines the refresh owed a reader so far, or removes what an earlier attempt with the same run folder left when this start
- owes none.
- */
-async function keepPluginLines(): Promise<void> {
-  if (pluginLines.length === 0) {
-    await rm(
-      pluginLinesFile,
-      { force: true, },
-    );
-    return;
-  }
-  await writeFile(
-    pluginLinesFile,
-    `${pluginLines.join('\n',)}\n`,
-    'utf8',
-  );
-}
-await keepPluginLines();
+// The refresh's lines are kept beside the run as well as printed, so a start whose output is only tailed still leaves them where a
+// reader of the run finds them, even when the run it started never writes a summary.
+await refreshLines.writeTo(runFolder,);
 
 /**
  How many model turns the run may start.
@@ -449,17 +420,15 @@ const unit = unitCommandOf({
 // hour on this machine (issue 6563), while the files it brought up to date are the ones Pi loads when the unit starts. So the check is
 // asked again as late as this command can ask it, which costs one commit read, one record read and one hash of each built file when
 // nothing moved, and prints and keeps the same lines when something did.
+/**
+ The same question asked again as late as this command can ask it, whose lines join the ones the first check owed.
+ */
 const pluginsBeforeTheUnit = await bringTheBuiltFilesOfThePiPluginsUpToDate({
   mainCheckout: options.checkoutFolder,
   run: runCommandWithChildProcess,
 },);
-if (pluginsBeforeTheUnit.lines.length > 0) {
-  for (const line of pluginsBeforeTheUnit.lines) {
-    pluginLines.push(line,);
-    console.error(`${options.name}: ${line}`,);
-  }
-  await keepPluginLines();
-}
+refreshLines.keep(pluginsBeforeTheUnit.lines);
+await refreshLines.writeTo(runFolder,);
 
 /**
  The process that follows the unit, which this launcher ends once the unit has ended rather than waiting on the manager's own
