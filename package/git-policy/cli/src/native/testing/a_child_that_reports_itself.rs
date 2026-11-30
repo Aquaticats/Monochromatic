@@ -4,8 +4,7 @@
 //!  and one read of the child's own result once its end is asked for.
 //! Why:
 //!  `child_test_process` waits for a child that runs to its end on its own,
-//!  and a control whose child must stay alive while the control judges something in this process
-//!  cannot use it:
+//!  and a control whose child must stay alive while the control judges something in this process cannot use it:
 //!  the point of such a child is that it holds a state this process reads before the child is ended.
 //!  So the child writes one line naming the state it reached,
 //!  the control waits for that line and then judges,
@@ -23,12 +22,36 @@
 //! ```
 
 /// What:
+///  `Read` is how bytes come out of the child's pipe.
+/// Why:
+///  The report line is read one byte at a time,
+///  so nothing the child wrote after its line is taken by mistake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // pipe.read(buffer);
+/// ```
+use std::io::Read as _;
+/// What:
+///  `AsRawFd` is the trait that turns a handle into the number the kernel calls take.
+/// Why:
+///  `libc::poll` takes a number,
+///  not a handle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // pipe.fd;
+/// ```
+use std::os::fd::AsRawFd as _;
+/// What:
 ///  `Child` is a running process,
 ///  `ChildStdout` the pipe that carries the line the child reports itself on,
 ///  `Output` its ending with both streams,
 ///  and `ExitStatus` that ending alone.
 /// Why:
-///  This file waits for one, reads the pipe the child wrote its line into, and answers what the others hold.
+///  This file waits for one,
+///  reads the pipe the child wrote its line into,
+///  and answers what the others hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,26 +63,6 @@ use std::process::{
     ExitStatus,
     Output,
 };
-/// What:
-///  `Read` is how bytes come out of the child's pipe.
-/// Why:
-///  The report line is read one byte at a time, so nothing the child wrote after its line is taken by mistake.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // pipe.read(buffer);
-/// ```
-use std::io::Read as _;
-/// What:
-///  `AsRawFd` is the trait that turns a handle into the number the kernel calls take.
-/// Why:
-///  `libc::poll` takes a number, not a handle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // pipe.fd;
-/// ```
-use std::os::fd::AsRawFd as _;
 /// What:
 ///  `Duration` is a span of time,
 ///  and `Instant` a moment on the monotonic clock.
@@ -211,7 +214,9 @@ pub(crate) fn wait_until_a_child_reports(
             // ```ts
             // const text = new TextDecoder().decode(bytes).trimEnd();
             // ```
-            let text: String = String::from_utf8_lossy(line.as_slice()).trim_end().to_string();
+            let text: String = String::from_utf8_lossy(line.as_slice())
+                .trim_end()
+                .to_string();
             line.clear();
             if report(text.as_str()) {
                 // What: `Some(text)` is the present variant of `Option`, wrapping the line the child wrote.

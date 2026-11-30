@@ -27,6 +27,7 @@
 //! ```
 
 /// What:
+/// What:
 ///  `Child` is the running test binary that holds the namespace,
 ///  `ChildStdout` is the pipe it reports itself on,
 ///  and `Stdio` is one of the three streams it is started with.
@@ -44,17 +45,6 @@ use std::process::{
     ChildStdout,
     Stdio,
 };
-/// What:
-///  `Read` gives `read_to_string`, which reads the inner half's input to its end,
-///  and its sibling `read_line` stops at the first line, which is not what ends this half.
-/// Why:
-///  The outer half ends its input by closing the pipe, so reading to the end is how the inner half waits for that.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await stream.text(); // reads to the stream's end
-/// ```
-use std::io::Read as _;
 /// What:
 ///  `Duration` is a span of time,
 ///  and `Instant` a moment on the monotonic clock.
@@ -104,25 +94,12 @@ use super::child_test_process::{
     started,
 };
 /// What:
-///  The task of a number this file asks the kernel for,
-///  and the procfs the inner half mounts before it reads that namespace's own records.
-/// Why:
-///  The writer is one of those tasks,
-///  and the record that proves it holds the number is a file of `/proc`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { ATaskOfANumber } from './a_task_of_a_number_the_control_asks_for';
-/// // import { mountProcOfThisPidNamespace } from './mounting_the_proc_of_this_pid_namespace';
-/// ```
-use super::a_task_of_a_number_the_control_asks_for::ATaskOfANumber;
-use super::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
-/// What:
 ///  The one answer to "does this host let an unprivileged process make a namespace at all",
 ///  which fails the control unless the run states that it does not.
 /// Why:
 ///  A skip that a host's refusal reaches silently is what this file is written against:
-///  the line it prints names the control, and the refusal it prints is `unshare`'s own.
+///  the line it prints names the control,
+///  and the refusal it prints is `unshare`'s own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,17 +107,18 @@ use super::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_n
 /// ```
 use super::root_namespace_test_support::this_host_makes_user_namespaces;
 /// What:
-///  The process table this control's numbers are read from,
-///  which is the judge's own mount of it.
+///  The process table the outer half reads,
+///  which is the one this process and every control of this crate see.
 /// Why:
-///  The wait below and the judgement after it must read one table,
-///  or the number could stand in one and not the other.
+///  The wait below and the control's own judgement read the same table,
+///  or the number could stand in one and not the other,
+///  and this test support file reaches into no shipped module to name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_PROCESS_TABLE = '/proc';
 /// ```
-use crate::stale_ref_lock_judge_environment::PROC_MOUNT_POINT as THE_PROCESS_TABLE;
+const THE_PROCESS_TABLE: &str = "/proc";
 
 /// What:
 ///  The number the writer holds in its own namespace,
@@ -149,7 +127,8 @@ use crate::stale_ref_lock_judge_environment::PROC_MOUNT_POINT as THE_PROCESS_TAB
 ///  This host's process table counts up from one and holds a few thousand entries,
 ///  so three million is a number no process of it has,
 ///  and the writer's own namespace gives the writer exactly this one.
-///  It is a number asked for rather than a free one waited for, so no host's load decides it.
+///  It is a number asked for rather than a free one waited for,
+///  so no host's load decides it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,7 +169,8 @@ const THE_SWITCHES_FOR_A_PID_NAMESPACE: &[&str] = &[
 
 /// What:
 ///  The one test the child of this file runs:
-///  the inner half, which mounts the namespace's own procfs and holds a writer of the number asked for.
+///  the inner half,
+///  which mounts the namespace's own procfs and holds a writer of the number asked for.
 /// Why:
 ///  The outer half starts this test binary on this name and on no other,
 ///  and a name that matches no test would end successfully and prove nothing,
@@ -198,21 +178,21 @@ const THE_SWITCHES_FOR_A_PID_NAMESPACE: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_INNER_HALF = 'testing::a_writer_a_nested_namespace_gives_its_number::a_writer_of_the_number_the_control_asks_for';
+/// const THE_INNER_HALF = 'testing::a_writer_a_nested_namespace_gives_its_number::tests::a_writer_of_the_number_the_control_asks_for';
 /// ```
-pub(crate) const THE_INNER_HALF: &str =
-    "testing::a_writer_a_nested_namespace_gives_its_number::a_writer_of_the_number_the_control_asks_for";
+pub(crate) const THE_INNER_HALF: &str = "testing::a_writer_a_nested_namespace_gives_its_number::tests::a_writer_of_the_number_the_control_asks_for";
 
 /// What:
 ///  The start of the line the inner half writes once the writer holds the number,
 ///  and the line the outer half prints so the control's own log carries it.
 /// Why:
 ///  The outer half waits on a line that names the state itself rather than on a pause,
-///  and a reader of the run's log has to see that the writer was there and that its number came from a
-///  namespace.
+///  and a reader of the run's log has to see that the writer was there,
+///  and that its number came from a namespace.
 /// Gotcha:
-///  libtest writes the test's own name and a ` ... ` before the half's first print, and it writes no newline of
-///  its own there, so the report is *in* the line the pipe carries and never at its start.
+///  libtest writes the test's own name and a ` ... ` before the half's first print,
+///  and it writes no newline of its own there,
+///  so the report is *in* the line the pipe carries and never at its start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -236,8 +216,8 @@ const THE_WINDOW_FOR_THE_WRITER: Duration = Duration::from_secs(30);
 /// What:
 ///  How often a read of the process table looks for the writer's record again.
 /// Why:
-///  The record appears within one turn of the kernel's scheduler, so the read is repeated rather than slept
-///  through for a guess.
+///  The record appears within one turn of the kernel's scheduler,
+///  so the read is repeated rather than slept through for a guess.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -252,7 +232,8 @@ const PAUSE_BEFORE_ANOTHER_LOOK: Duration = Duration::from_millis(20);
 ///  The number is one this process's own table answers for only inside the writer's entry,
 ///  so a lock that names it names no process this table holds,
 ///  which is the state the judgement must leave alone.
-///  `end` closes the child's input, which ends the inner half and with it the namespace and the writer,
+///  `end` closes the child's input,
+///  which ends the inner half and with it the namespace and the writer,
 ///  so the number is free again once the control has judged.
 ///
 /// In TS you'd write (pseudocode):
@@ -342,7 +323,9 @@ impl AWriterInANamespaceOfItsOwn {
             "the inner half names the number it asked the kernel for, and this control asked for {number}: {said}"
         );
         wait_until_the_table_shows_the_writer(number, began);
-        println!("this process's own table shows {number} in the writer's entry, and no process of its own has it");
+        println!(
+            "this process's own table shows {number} in the writer's entry, and no process of its own has it"
+        );
         // What: `Some(...)` is the present variant of `Option`, wrapping the running child and its report pipe.
         // Why: the caller judges this process's table while the writer holds the number, and `end` is what stops it.
         //
@@ -506,40 +489,13 @@ impl Drop for AWriterInANamespaceOfItsOwn {
     }
 }
 
-/// What:
-///  The inner half of `a_writer_in_a_real_nested_namespace_is_not_judged_gone`:
-///  mount the procfs of this PID namespace,
-///  start a writer of the number the control asks for,
-///  read that number back from this namespace's own table,
-///  and hold the writer until this half's input ends.
-/// Why:
-///  Only a process in the namespace can ask for its number,
-///  and only the outer half can judge this process's table,
-///  so the two halves meet at the one number and the one line.
-///  The record read here is the namespace's own,
-///  and the number in it is the one the kernel was asked for,
-///  so the outer half's wait on this process's table is a read of a fact this half proved.
-#[test]
-#[ignore = "the inner half of `a_writer_in_a_real_nested_namespace_is_not_judged_gone`, in a PID namespace of its own"]
-fn a_writer_of_the_number_the_control_asks_for() {
-    mount_the_proc_of_this_pid_namespace();
-    let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
-    let writer: ATaskOfANumber = ATaskOfANumber::start(number);
-    let record: String = std::fs::read_to_string(format!("{THE_PROCESS_TABLE}/{number}/status"))
-        .expect("the writer's record in this namespace's own table");
-    assert!(
-        record.lines().any(|line| return line.starts_with("NSpid:")),
-        "the writer's record names the namespaces it belongs to: {record}"
-    );
-    println!("{THE_INNER_HALF_S_REPORT} its namespace gave it: number={number}");
-    // What: this half's standard input, read until its end, which the outer half writes by closing the pipe.
-    // Why: the writer must hold the number while the outer half judges, and only that half knows when it is done.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await once(process.stdin, 'end');
-    // ```
-    let mut held: String = String::new();
-    let _read: std::io::Result<usize> = std::io::stdin().read_to_string(&mut held);
-    writer.end();
-}
+/// The inner half of the writer control is a unit test,
+/// which this crate keeps in the sidecar beside this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // tests.ts: the inner half, started only by `AWriterInANamespaceOfItsOwn::start`.
+/// ```
+#[cfg(test)]
+#[path = "a_writer_a_nested_namespace_gives_its_number_tests.rs"]
+mod tests;

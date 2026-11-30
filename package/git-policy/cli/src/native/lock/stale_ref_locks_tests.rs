@@ -24,6 +24,11 @@ use crate::wrapper_names_old_and_new::PROGRAM;
 /// The bytes of a command name that `/proc/<pid>/comm` keeps.
 const KERNEL_COMMAND_NAME_BYTES: usize = 15;
 use super::*;
+use crate::a_writer_a_nested_namespace_gives_its_number::{
+    AWriterInANamespaceOfItsOwn,
+    THE_NUMBER_THE_WRITER_IS_GIVEN,
+};
+use crate::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;
 use crate::stale_ref_lock_killed_git as killed;
 use crate::stale_ref_lock_killed_git::{
     GONE_REF,
@@ -32,11 +37,6 @@ use crate::stale_ref_lock_killed_git::{
     Stage,
 };
 use crate::test_support::remove;
-use crate::a_writer_a_nested_namespace_gives_its_number::{
-    AWriterInANamespaceOfItsOwn,
-    THE_NUMBER_THE_WRITER_IS_GIVEN,
-};
-use crate::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;
 use std::path::{
     Path,
     PathBuf,

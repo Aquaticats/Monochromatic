@@ -2,7 +2,8 @@
 //!  The one call in this crate that asks the kernel for the number a new task is given,
 //!  and the task that holds it.
 //! Why:
-//!  A control of the number a task held, or of a number the outer table cannot answer for,
+//!  A control of the number a task held,
+//!  or of a number the outer table cannot answer for,
 //!  needs a task of a number it chose itself,
 //!  and `clone3(2)`'s `set_tid` is the one call that gives a task the number the caller names.
 //!  It asks for the number at the task's own creation rather than writing the namespace's counter,
@@ -31,7 +32,8 @@
 ///  `CString` is a text buffer with one extra zero byte at its end,
 ///  and `CStr` would be a borrowed view of such a buffer this file never needs.
 /// Why:
-///  The program, its argument and the device its streams go to are handed to kernel calls,
+///  The program,
+///  its argument and the device its streams go to are handed to kernel calls,
 ///  which read each text until its own zero byte,
 ///  so each one is built into this type before the task starts.
 ///

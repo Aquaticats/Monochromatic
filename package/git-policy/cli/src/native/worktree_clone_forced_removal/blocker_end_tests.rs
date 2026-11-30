@@ -9,6 +9,11 @@
 //!  which a child test holds in a PID namespace of its own,
 //!  where another task is created holding a pinned child's ended number.
 
+use crate::a_task_of_a_number_the_control_asks_for::{
+    ATaskOfANumber,
+    PAUSE_BEFORE_ANOTHER_TRY,
+};
+use crate::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
 use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
@@ -20,11 +25,6 @@ use crate::worktree_clone_forced_removal::blocker_end::*;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
-use crate::a_task_of_a_number_the_control_asks_for::{
-    ATaskOfANumber,
-    PAUSE_BEFORE_ANOTHER_TRY,
-};
-use crate::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
 use std::process::Child;
 use std::time::Duration;
 

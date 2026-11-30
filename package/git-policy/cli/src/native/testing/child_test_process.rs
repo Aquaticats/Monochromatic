@@ -466,8 +466,8 @@ pub(crate) fn passed(request: ChildTest<'_>) -> Output {
 ///  `passed` waits for a child that ends on its own,
 ///  and a control whose child must stay alive while the control judges something waits for it itself
 ///  (`a_child_that_reports_itself.rs`);
-///  both then ask this one thing of the ending, so the rule that a name matching no test proves nothing
-///  is written here once.
+///  both then ask this one thing of the ending,
+///  so the rule that a name matching no test proves nothing is written here once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
