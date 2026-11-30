@@ -1,0 +1,43 @@
+attempt	size	step	start	end	seconds	read-from
+outside-1a: the container build refused at its crate folder	b3-8-flex	snapshot	2026-11-29T21:45:23-05:00	2026-11-29T21:45:34-05:00	10.170	host-clock
+outside-1a: the container build refused at its crate folder	b3-8-flex	wait-for-slot	2026-11-29T21:45:23-05:00	2026-11-29T22:11:37-05:00	1573.115	host-clock
+outside-1a: the container build refused at its crate folder	b3-8-flex	create	2026-11-29T22:11:41-05:00	2026-11-29T22:13:52-05:00	130.352	host-clock
+outside-1a: the container build refused at its crate folder	b3-8-flex	guest-facts	2026-11-29T22:13:52-05:00	2026-11-29T22:13:59-05:00	6.939	host-clock
+outside-1a: the container build refused at its crate folder	b3-8-flex	prepare	2026-11-29T22:13:59-05:00	2026-11-29T22:25:54-05:00	715.596	host-clock
+outside-1a: the container build refused at its crate folder	b3-8-flex	container-build	2026-11-29T22:11:37-05:00	2026-11-29T22:12:24-05:00	47.215	host-clock
+outside-1a: the container build refused at its crate folder	b3-8-flex	destroy	2026-11-29T22:26:02-05:00	2026-11-29T22:27:02-05:00	60.044	host-clock
+outside-1a: the container build refused at its crate folder	b3-8-flex	list-count	2026-11-29T22:27:02-05:00	2026-11-29T22:27:25-05:00	22.599	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	snapshot	2026-11-29T22:29:21-05:00	2026-11-29T22:29:43-05:00	22.427	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	wait-for-slot	2026-11-29T22:29:21-05:00	2026-11-29T22:41:42-05:00	740.702	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	create	2026-11-29T22:41:44-05:00	2026-11-29T22:44:33-05:00	168.894	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	guest-facts	2026-11-29T22:44:33-05:00	2026-11-29T22:44:41-05:00	8.237	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	prepare	2026-11-29T22:44:41-05:00	2026-11-29T22:55:43-05:00	661.636	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	container-build	2026-11-29T22:41:42-05:00	2026-11-29T23:00:22-05:00	1119.472	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	artifacts-push	2026-11-29T23:00:22-05:00	2026-11-29T23:00:36-05:00	13.795	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	place	2026-11-29T23:00:36-05:00	2026-11-29T23:00:45-05:00	9.032	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	arms	2026-11-29T23:00:36-05:00	2026-11-29T23:00:56-05:00	20.333	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	pull	2026-11-29T23:00:56-05:00	2026-11-29T23:01:44-05:00	47.615	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	arms	2026-11-29T23:00:56-05:00	2026-11-29T23:00:56-05:00	0.000	guest-log
+outside-1b: the guest commands lost their quoting	b3-8-flex	destroy	2026-11-29T23:01:44-05:00	2026-11-29T23:02:27-05:00	42.956	host-clock
+outside-1b: the guest commands lost their quoting	b3-8-flex	list-count	2026-11-29T23:02:27-05:00	2026-11-29T23:02:38-05:00	10.955	host-clock
+outside-1c: three creates refused by the provider	b3-8-flex	snapshot	2026-11-30T00:01:35-05:00	2026-11-30T00:01:38-05:00	3.134	host-clock
+outside-1c: three creates refused by the provider	b3-8-flex	wait-for-slot	2026-11-30T00:01:35-05:00	2026-11-30T00:25:58-05:00	1462.904	host-clock
+outside-1c: three creates refused by the provider	b3-8-flex	create-retry	2026-11-30T00:27:37-05:00	2026-11-30T00:28:37-05:00	60.005	host-clock
+outside-1c: three creates refused by the provider	b3-8-flex	create-retry	2026-11-30T00:34:08-05:00	2026-11-30T00:35:08-05:00	60.005	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	snapshot	2026-11-30T00:48:37-05:00	2026-11-30T00:48:40-05:00	2.756	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	wait-for-slot	2026-11-30T00:48:37-05:00	2026-11-30T01:05:40-05:00	1022.724	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	create	2026-11-30T01:05:44-05:00	2026-11-30T01:07:52-05:00	127.646	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	guest-facts	2026-11-30T01:07:52-05:00	2026-11-30T01:07:58-05:00	6.686	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	prepare	2026-11-30T01:07:58-05:00	2026-11-30T01:18:48-05:00	650.230	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	container-build	2026-11-30T01:05:40-05:00	2026-11-30T01:11:53-05:00	372.796	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	source-push	2026-11-30T01:18:53-05:00	2026-11-30T01:19:01-05:00	8.358	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	artifacts-push	2026-11-30T01:19:01-05:00	2026-11-30T01:19:12-05:00	11.274	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	place	2026-11-30T01:19:12-05:00	2026-11-30T01:19:20-05:00	7.515	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	destroy	2026-11-30T01:19:20-05:00	2026-11-30T01:19:47-05:00	26.644	host-clock
+outside-1d: the place step's own check failed the step	b3-8-flex	list-count	2026-11-30T01:19:47-05:00	2026-11-30T01:19:53-05:00	6.010	host-clock
+inside-b3-16-1a: this round's job-count guard refused one job	b3-16-flex	create	2026-11-30T02:10:13-05:00	2026-11-30T02:12:31-05:00	138.022	host-clock
+inside-b3-16-1a: this round's job-count guard refused one job	b3-16-flex	guest-facts	2026-11-30T02:12:31-05:00	2026-11-30T02:12:35-05:00	4.523	host-clock
+inside-b3-16-1a: this round's job-count guard refused one job	b3-16-flex	prepare	2026-11-30T02:12:35-05:00	2026-11-30T02:19:10-05:00	394.699	host-clock
+inside-b3-16-1a: this round's job-count guard refused one job	b3-16-flex	source-push	2026-11-30T02:19:16-05:00	2026-11-30T02:19:32-05:00	15.862	host-clock
+inside-b3-16-1a: this round's job-count guard refused one job	b3-16-flex	destroy	2026-11-30T02:19:32-05:00	2026-11-30T02:20:00-05:00	28.113	host-clock
+inside-b3-16-1a: this round's job-count guard refused one job	b3-16-flex	list-count	2026-11-30T02:20:00-05:00	2026-11-30T02:20:14-05:00	13.058	host-clock

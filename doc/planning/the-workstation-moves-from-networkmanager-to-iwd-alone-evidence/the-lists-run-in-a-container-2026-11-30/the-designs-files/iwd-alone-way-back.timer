@@ -1,0 +1,14 @@
+# /etc/systemd/system/iwd-alone-way-back.timer
+# /etc/systemd/system/iwd-alone-way-back.timer
+[Unit]
+Description=Judge once, half a minute after boot, whether iwd alone brought the machine up
+
+[Timer]
+# Late enough that a healthy boot has its IPv4 route, early enough that a broken one is mended
+# before the owner reaches for a keyboard.
+OnBootSec=30s
+AccuracySec=1s
+Unit=iwd-alone-way-back.service
+
+[Install]
+WantedBy=timers.target

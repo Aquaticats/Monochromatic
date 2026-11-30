@@ -1,0 +1,17 @@
+zfsstep19	none	no	on
+zfsstep19/ROOT	none	no	on
+zfsstep19/ROOT/home	none	no	on
+zfsstep19/ROOT/home/monochromatic-git-checkout	/home/zfs-step19-fixture/home/monochromatic-git-checkout	yes	on
+zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets	legacy	no	off
+zfsstep19/ROOT/home/vm-builder-output	/home/zfs-step19-fixture/home/monochromatic-git-checkout/nested-output	no	noauto
+zfsstep19/nosnap	legacy	no	off
+zfsstep19/nosnap/git-worktree-probe	legacy	no	off
+zfsstep19/store	/var/lib/monochromatic-git-policy-cli	yes	on
+snapdir	disabled	local
+snapdir	disabled	local
+/home/zfs-step19-fixture/home/monochromatic-git-checkout zfsstep19/ROOT/home/monochromatic-git-checkout
+STEP19-LAYOUT checkout=/home/zfs-step19-fixture/home/monochromatic-git-checkout container=zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets nested=/home/zfs-step19-fixture/home/monochromatic-git-checkout/nested-output slot=onecannot unmount 'zfsstep19/ROOT/home/vm-builder-output': not currently mounted
+Created symlink /etc/systemd/system/multi-user.target.wants/zfs.target → /etc/systemd/system/zfs.target.
+Created symlink /etc/systemd/system/zfs-import.target.wants/zfs-import-cache.service → /etc/systemd/system/zfs-import-cache.service.
+Created symlink /etc/systemd/system/zfs.target.wants/zfs-key-provider-stand-in.service → /etc/systemd/system/zfs-key-provider-stand-in.service.
+Created symlink /etc/systemd/system/zfs.target.wants/zfs-mount.service → /etc/systemd/system/zfs-mount.service.

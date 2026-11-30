@@ -502,6 +502,22 @@ pub fn make_tree(
 /// const noMountNamed = (): MountTable => fromParts(names([]), names([]), names([]));
 /// ```
 pub fn no_mount_named() -> crate::lean_mounts::MountTable {
-    let none: crate::lean_mounts::DeclaredMounts = crate::lean_mounts::DeclaredMounts::Names(Vec::new());
-    return crate::lean_mounts::MountTable::from_parts(none.clone(), none.clone(), none);
+    return crate::lean_mounts::MountTable::from_parts(named(&[]), named(&[]), named(&[]));
+}
+
+/// What:
+/// `pub fn named(points: &[&Path]) -> DeclaredMounts` is one of the three readings,
+/// naming exactly these mount points.
+/// Why:
+/// A control of the rule that keeps a nightly for a folder a pass saw mounted hands in the record itself,
+/// because no test may write this account's record or mount anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const named = (points: string[]): DeclaredMounts => ({ kind: 'names', names: points });
+/// ```
+pub fn named(points: &[&Path]) -> crate::lean_mounts::DeclaredMounts {
+    return crate::lean_mounts::DeclaredMounts::Names(points.iter().map(|point| {
+        return (*point).to_path_buf();
+    }).collect());
 }

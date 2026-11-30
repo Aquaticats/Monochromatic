@@ -1,0 +1,28 @@
+    Finished `release` profile [optimized] target(s) in 0.16s
+────────────
+ Nextest run ID <uuid> with nextest profile: default
+    Starting 1 test across 1 binary (1397 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli::native_binary zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm
+
+running 1 test
+SHUTDOWN-UNMOUNT layout=two-mounts
+SHUTDOWN-UNMOUNT readiness=published
+SHUTDOWN-UNMOUNT pass-line: shutdown-unmount in boot <uuid>: readiness for boot <uuid> was withdrawn before any mount was touched; 2 mount(s) of this boot's clone container stood at a slot, 1 unmounted, 1 held, 0 left, and no durable intent was changed
+SHUTDOWN-UNMOUNT pass-line: shutdown-unmount: unmounted slot `one` at /home/shutdown-unmount/checkout/.claude/worktrees/one of `zfsshutdownunmount/step8/monochromatic-git-worktree-clone-datasets/one`, which was mount 69
+SHUTDOWN-UNMOUNT pass-line: shutdown-unmount: held slot `two` at /home/shutdown-unmount/checkout/.claude/worktrees/two of `zfsshutdownunmount/step8/monochromatic-git-worktree-clone-datasets/two`, which is mount 70 and stays exactly as it was; the kernel answered `Device or resource busy (os error 16)`, and the all-namespace scan found 1 mount(s) of it in this process's own mount namespace and no other namespace holding one, and 0 read(s) of it could not be completed. Nothing was forced and nothing was detached
+SHUTDOWN-UNMOUNT idle=unmounted
+SHUTDOWN-UNMOUNT busy=held
+SHUTDOWN-UNMOUNT holder=named
+SHUTDOWN-UNMOUNT readiness=withdrawn
+SHUTDOWN-UNMOUNT intent=unchanged
+SHUTDOWN-UNMOUNT second-line: shutdown-unmount in boot <uuid>: this boot had published no readiness record; this boot published no readiness record, so nothing here says it verified the pool and the checkout, so no mount was unmounted and no durable intent was changed
+SHUTDOWN-UNMOUNT second-pass=proves-nothing
+umount: /home/shutdown-unmount/checkout/.claude/worktrees/two: target is busy.
+SHUTDOWN-UNMOUNT done
+test zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 0.18s
+
+        PASS [   0.182s] (1/1) monochromatic-git-policy-cli::native_binary zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm
+────────────
+     Summary [   0.183s] 1 test run: 1 passed, 1397 skipped

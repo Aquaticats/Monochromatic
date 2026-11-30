@@ -69,9 +69,14 @@ const MANIFEST = JSON.stringify({
 },);
 
 /**
- The name of that plugin's folder.
+ The name of the plugin's own folder, which is what the fixture makes under `package/pi-plugin`.
  */
-const PLUGIN_NAME = 'stand-in-plugin';
+const PLUGIN_FOLDER_NAME = 'stand-in-plugin';
+
+/**
+ The plugin's folder below the checkout, which names it in the record and in every line.
+ */
+const PLUGIN_NAME = `package/pi-plugin/${PLUGIN_FOLDER_NAME}`;
 
 /**
  What the stand-in build writes, which is the bytes a start would load.
@@ -105,6 +110,16 @@ type Fixture = {
    Whether the stand-in build fails instead of writing the file.
    */
   buildFails: boolean;
+
+  /**
+   Whether the stand-in build answers 0 and leaves no file, which is a build that did nothing.
+   */
+  buildLeavesNoFile: boolean;
+
+  /**
+   The paths `git status --porcelain` answers, which a case fills to stand for source in the working tree that no commit covers.
+   */
+  changedInTheWorkingTree: readonly string[];
 
   /**
    Every command the refresh ran, in the order it ran them, which is how a case says what it did not do.
@@ -141,7 +156,7 @@ async function makeFixture({ holdsAPluginFolder = true, }: { readonly holdsAPlug
       checkout.path,
       'package',
       'pi-plugin',
-      PLUGIN_NAME,
+      PLUGIN_FOLDER_NAME,
     );
     await mkdir(packageFolder, { recursive: true, },);
     await writeFile(join(packageFolder, 'package.json',), MANIFEST, 'utf8',);
@@ -151,6 +166,8 @@ async function makeFixture({ holdsAPluginFolder = true, }: { readonly holdsAPlug
     head: FIRST_HEAD,
     changed: ['package/pi-plugin/stand-in-plugin/src/index.ts',],
     buildFails: false,
+    buildLeavesNoFile: false,
+    changedInTheWorkingTree: [],
     commands: [],
     [Symbol.asyncDispose]: async function removeTheCheckout(): Promise<void> {
       /**
@@ -199,11 +216,27 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
         stderr: '',
       };
     }
+    if ((request.command === 'git') && (request.words.at(0,) === 'status')) {
+      return {
+        status: 0,
+        stdout: `${fixture.changedInTheWorkingTree.join('\n',)}${
+          fixture.changedInTheWorkingTree.length === 0 ? '' : '\n'
+        }`,
+        stderr: '',
+      };
+    }
     if (fixture.buildFails) {
       return {
         status: 1,
         stdout: '',
         stderr: 'ERROR Build failed with 1 error:\n[TSCONFIG_ERROR] Failed to load tsconfig\n',
+      };
+    }
+    if (fixture.buildLeavesNoFile) {
+      return {
+        status: 0,
+        stdout: '',
+        stderr: '',
       };
     }
     /**
@@ -348,7 +381,7 @@ await describe({
           },
         },),
         it({
-          name: 'says that the commit could not be read, and does nothing else',
+          name: 'says that the commit could not be read, why, and what this start loads, and builds nothing',
           fn: async () => {
             await using fixture = await makeFixture();
             fixture.head = '';
@@ -369,9 +402,174 @@ await describe({
 
             const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({ mainCheckout: fixture.mainCheckout, run: runRefusedGit, },);
 
-            expect(refresh.lines,).toStrictEqual([],);
+            // A commit no reader could read used to end in no line at all, and a reader learned nothing of the files this start loads.
+            expect(linesOf({ refresh, },),).toContain('could not read the commit',);
+            expect(linesOf({ refresh, },),).toContain('fatal: not a git repository',);
+            expect(linesOf({ refresh, },),).toContain('this start loads the files that are there',);
+            expect(refresh.current,).toBe(false,);
             expect(refresh.head,).toBeUndefined();
             expect(buildCountOf({ fixture, },),).toBe(0,);
+          },
+        },),
+        it({
+          name: 'finds and builds a plugin outside the folder of plugin packages, because a settings entry may name one there',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            /**
+             The folder of a second plugin, outside `package/pi-plugin`, which carries its own meta package above it.
+             */
+            const elsewhereFolder = join(
+              fixture.mainCheckout,
+              'package',
+              'search-fetch',
+              'pi-plugin',
+            );
+            await mkdir(elsewhereFolder, { recursive: true, },);
+            await writeFile(join(elsewhereFolder, 'package.json',), MANIFEST, 'utf8',);
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(refresh.rebuilt,).toStrictEqual([
+              'package/pi-plugin/stand-in-plugin',
+              'package/search-fetch/pi-plugin',
+            ],);
+            expect(buildCountOf({ fixture, },),).toBe(2,);
+          },
+        },),
+        it({
+          name: 'builds a file that changed behind the record at the commit the record names',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            const run = runnerFor({ fixture, },);
+            await bringTheBuiltFilesOfThePiPluginsUpToDate({ mainCheckout: fixture.mainCheckout, run, },);
+            /**
+             The built file, which a person's hand rebuild or a deletion leaves different from what the record says.
+             */
+            const builtFile = join(
+              fixture.mainCheckout,
+              'package',
+              'pi-plugin',
+              PLUGIN_FOLDER_NAME,
+              'dist',
+              'final',
+              'node',
+              'index.mjs',
+            );
+            await writeFile(builtFile, 'stand-in-version: built-by-hand\n', 'utf8',);
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({ mainCheckout: fixture.mainCheckout, run, },);
+
+            expect(refresh.rebuilt,).toStrictEqual([PLUGIN_NAME,],);
+            expect(linesOf({ refresh, },),).toContain('1 of 1',);
+            expect(buildCountOf({ fixture, },),).toBe(2,);
+            /**
+             What the file holds now, which the record names so the start after this one builds nothing.
+             */
+            expect(await readFile(builtFile, 'utf8',),).toBe(BUILT_TEXT,);
+          },
+        },),
+        it({
+          name: 'builds nothing and says that the working tree holds changes no commit covers',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            fixture.changedInTheWorkingTree = [' M package/pi-plugin/stand-in-plugin/src/index.ts',];
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(linesOf({ refresh, },),).toContain('working tree',);
+            expect(linesOf({ refresh, },),).toContain('1 changed path(s)',);
+            expect(linesOf({ refresh, },),).toContain('this start loads the files built for no commit this refresh knows',);
+            expect(refresh.current,).toBe(false,);
+            expect(buildCountOf({ fixture, },),).toBe(0,);
+            /**
+             The record, which a build that did not happen must not advance.
+             */
+            const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
+            expect(record.stamp,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'builds nothing and says that the installed dependencies are not the checkout lock file',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeFile(
+              join(fixture.mainCheckout, 'pnpm-lock.yaml',),
+              'lockfileVersion: 9.0\n',
+              'utf8',
+            );
+            await mkdir(
+              join(
+                fixture.mainCheckout,
+                'node_modules',
+                '.pnpm',
+              ),
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                fixture.mainCheckout,
+                'node_modules',
+                '.pnpm',
+                'lock.yaml',
+              ),
+              'lockfileVersion: 9.0\nimporters: {}\n',
+              'utf8',
+            );
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(linesOf({ refresh, },),).toContain('were not installed from',);
+            expect(refresh.current,).toBe(false,);
+            expect(buildCountOf({ fixture, },),).toBe(0,);
+            const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
+            expect(record.stamp,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'names a build that exited 0 and left no file, because Pi drops a plugin whose file is not there',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            fixture.buildLeavesNoFile = true;
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(refresh.failed,).toStrictEqual([PLUGIN_NAME,],);
+            expect(linesOf({ refresh, },),).toContain('left no file at',);
+            expect(refresh.current,).toBe(false,);
+            const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
+            expect(record.stamp,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'builds the merge that landed between two checks, which is the second check a start makes',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            const run = runnerFor({ fixture, },);
+            await bringTheBuiltFilesOfThePiPluginsUpToDate({ mainCheckout: fixture.mainCheckout, run, },);
+            // A merge lands after the first check and before Pi starts, which is the window the launcher asks the second question in.
+            fixture.head = SECOND_HEAD;
+            fixture.changed = ['package/pi-plugin/stand-in-plugin/src/index.ts',];
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({ mainCheckout: fixture.mainCheckout, run, },);
+
+            expect(refresh.head,).toBe(SECOND_HEAD,);
+            // The stand-in build writes the same bytes every time, so the line that names rebuilt files is rightly absent; what says
+            // the second check did its work is the build it ran and the record it left at the commit that landed between the checks.
+            expect(buildCountOf({ fixture, },),).toBe(2,);
+            const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
+            expect(record.stamp?.head,).toBe(SECOND_HEAD,);
           },
         },),
         it({

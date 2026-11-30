@@ -1,0 +1,124 @@
+NAME: subagent-driver-a-tests-alone-change-gets-a-brief-with-a-planted-break-per-test
+KIND: feat
+ISSUES: 6423
+TITLE: A change that touches tests alone is reviewed: its brief names the changed test files and asks the reviewer to plant a break under each and say whether it fails.
+  CPU: 400
+MEMORY: 12G
+QUOTE: doc/decision/cli-git-wrapper-owner-answers-2026-11-05-to-2026-11-14.md :: - **A change that touches tests alone**: "Writer reviews tests (Recommended)":
+QUOTE: package/pi-shared/subagent-driver/src/material-of-a-review.ts :: The file suffixes a review does not read: the tests that check the change, which a reviewer cannot judge as the change itself, and which the package's own tests already run.
+QUOTE: package/pi-shared/subagent-driver/src/writing-a-review-brief.ts :: A change that leaves nothing to read under the source folder writes nothing and answers one line, because a reviewer given no file reports nothing, which reads as a clean review although nothing was reviewed.
+REPORT: what the writer answered for a tests-only range before and after, the brief it now writes for one (quoted), each control red and then green, why the old branch was or was not rebased, and what you did not verify
+BODY:
+## What this is
+
+`package/pi-shared/subagent-driver` starts and supervises Pi runs,
+and one of its commands writes the brief a review of a finished branch reads:
+`src/write-a-brief-for-a-review.ts`,
+`src/writing-a-review-brief.ts`,
+`src/review-brief.ts`,
+and the text itself in `src/briefs/review-of-a-change-template.ts`.
+A review's brief names the rules file, the commit, the files to read, the folder its reproductions go in,
+and where its own files go.
+The files it names come from `materialOfAReview` (`src/material-of-a-review.ts`),
+which reads the diff of the range under the reviewed source folder.
+
+That module leaves the tests out on purpose
+(`src/material-of-a-review.ts:32-35`):
+
+> The file suffixes a review does not read: the tests that check the change, which a reviewer cannot judge as the change itself, and which the package's own tests already run.
+
+So a range whose only code is tests leaves nothing to read,
+and the writer answers one line and writes no brief
+(`src/writing-a-review-brief.ts:5-8`).
+The issue reports the consequence and the decision that closes it:
+
+> When a range of changes holds no code other than tests, the driver package's writer of review briefs does not list the changed test files or ask the reviewer to plant a break under each changed test and say whether it fails. Such a change gets a brief written by hand.
+
+The owner decided this on 2026-11-14 through the question tool
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-05-to-2026-11-14.md:48-49`),
+recorded as "A change that touches tests alone":
+"Writer reviews tests (Recommended)",
+and the issue states what that means as asked:
+"when a range has no other code, the writer of review briefs lists the changed test files,
+and its brief asks the reviewer to plant a break under each changed test and say whether it fails."
+
+The work exists on an unmerged branch,
+`feat/pi-shared-subagent-driver-review-brief-writer-takes-a-change-that-touches-tests-alone`,
+whose tip is `1c4bbe5552511b1eb38a722619e3cac2825d419d`
+(`git ls-remote origin refs/heads/feat/pi-shared-subagent-driver-review-brief-writer-takes-a-change-that-touches-tests-alone`
+on 2026-11-30 answers the same),
+and the issue says why it is not merged:
+"Merging the branch after one more read of its diff against current `main`
+(it is far behind and touches the driver's start and naming paths as well), or redo the change on current `main`".
+
+## Your task
+
+One thing: a range whose only changes are tests gets a review brief from the writer,
+that brief names the changed test files,
+and it asks the reviewer to plant a break under each changed test and say whether that test fails.
+
+1. Read the old branch's diff against its merge base before you design anything:
+   `git log --oneline main..1c4bbe5552 -- package/pi-shared/subagent-driver`
+   and the diff of the writer's own files.
+   It is more than 2,900 commits behind `main` and touches this package's start and naming paths,
+   so a straight merge carries changes nobody asked this task for.
+   Say in your report what of it is worth keeping and what of it would move code this task does not own.
+   Which way you take it, take the smaller: the writer's files and their tests only.
+2. The behaviour, from the decision's own words:
+   when the range holds no file the review reads (no shipped code, no manifest),
+   and does hold test files,
+   the writer writes a brief,
+   the brief lists the changed test files,
+   and its text asks for one planted break per changed test file
+   with the answer to whether that test fails.
+   A range that changes neither code nor tests keeps the answer it gives today,
+   which is that there is nothing to review.
+3. Design the shape before you code it, and say in your report what you weighed:
+   whether the tests-only brief is the same template with a part filled,
+   or a section the template gains,
+   and where the changed-test list comes from
+   (`materialOfAReview` already reads the diff, and the test suffixes it leaves out are the list you need).
+   What the brief must not lose: the rules file first, the commit, and the focus sentence,
+   which are the parts every review brief carries.
+4. A person's view: the command that writes a brief prints the line it prints today
+   (`src/writing-a-review-brief.ts` builds it) and the brief file is there,
+   with the changed test files named and the planted-break instruction in it.
+   Quote the whole brief for one tests-only range in your report.
+5. `README.md`'s section on reviewing a change
+   (`## Reviewing a change`, from its heading to the next `##`) says what a tests-only range now gets,
+   and no more.
+
+## What the work has to meet
+
+Every control is shown red first:
+the writer's answer for a tests-only range,
+the brief's list of changed test files,
+and the planted-break instruction,
+each fails against the code as it stands and passes after the change.
+A range that changes a shipped file and its test is still read as a code change,
+and a range that changes no file at all still gets the answer it gives today,
+so a control for each of those two shows the change did not widen the door.
+
+How this package's code and tests are written: `.agents/skills/testing-practices/SKILL.md`.
+Read it before the first change,
+and the package's own `README.md` section on reviewing a change before you write about it.
+
+Once after the last change:
+
+- `mise run //package/pi-shared/subagent-driver:test:unit -- src/material-of-a-review.unit.test.ts src/review-brief.unit.test.ts src/writing-a-review-brief.unit.test.ts`
+  (and the file of every module you touched);
+- `mise run //package/pi-shared/subagent-driver:lint:types`;
+- `mise run //package/pi-shared/subagent-driver:lint:oxlint`.
+  That task is red on `main` for findings that are not this task's (issue 6726),
+  so run it and say whether your files add a finding,
+  and mend the ones in the lines you write.
+
+## What your report must say
+
+What the writer answered for a tests-only range before the change, quoted;
+what it answers after it, and the brief it writes, quoted whole;
+the shape you chose and what you weighed against it;
+what of the old branch you took and what you left, with the reason;
+each control red and then green;
+the README paragraph before and after;
+and what you did not verify, and why.

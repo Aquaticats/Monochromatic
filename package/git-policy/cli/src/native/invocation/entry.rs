@@ -794,7 +794,7 @@ fn become_git(
             "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
              then reinstall Git or the wrapper; no Git command ran.\n",
             real_git.display(),
-            real_git.display()
+            crate::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
         )
         .as_str(),
     );
@@ -939,7 +939,7 @@ fn become_report(
             "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
              then reinstall Git or the wrapper; no Git command ran.\n",
             real_git.display(),
-            real_git.display()
+            crate::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
         )
         .as_str(),
     );

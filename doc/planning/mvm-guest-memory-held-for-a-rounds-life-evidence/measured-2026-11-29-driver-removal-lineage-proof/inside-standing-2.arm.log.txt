@@ -1,0 +1,120 @@
+    Finished `release` profile [optimized] target(s) in 0.35s
+────────────
+ Nextest run ID <a run id, not recorded> with nextest profile: default
+    Starting 5 tests across 1 binary (11632 tests skipped)
+       START [         ] (1/5) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
+
+running 1 test
+CANCEL destroyed=zfsstep17cancel/clones/fix-flaky-test@sanoid-hourly-2026-11-22_03 plan=kept mounted=at-its-slot
+CANCEL already-cancelled=reported plan=removed requests=0
+CANCEL done
+test worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.81s
+
+        PASS [   0.832s] (1/5) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
+       START [         ] (2/5) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+
+running 1 test
+FINISH guest=mvm-yj-rlp-i2 pool=zfsstep16finish
+FINISH step=arm-1-build
+FINISH step=arm-1-enter
+FINISH left=head-gone registration=standing binding=standing
+FINISH step=arm-2-enter
+FINISH settled=registration records=removed plan=removed claim=released lines=2
+FINISH done
+test worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.59s
+
+        PASS [   0.609s] (2/5) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+       START [         ] (3/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+
+running 1 test
+COMPLETION guest=mvm-yj-rlp-i2 pool=zfsstep16completion
+COMPLETION step=arm-1-build
+COMPLETION step=arm-1-enter
+COMPLETION mounted=refused sent=0 snapshot=kept
+COMPLETION step=arm-2-build
+COMPLETION step=arm-2-enter
+COMPLETION healthy=destroyed snapshots=2 head=gone origin=gone registration=gone
+COMPLETION step=arm-3-build
+COMPLETION step=arm-3-enter
+COMPLETION blocked=origin registration=settled plan=removed record=blocked
+COMPLETION step=arm-4-build
+COMPLETION step=arm-4-first-enter
+COMPLETION step=arm-4-second-enter
+COMPLETION resume=finished requests=0 registration=settled
+COMPLETION done marks=0
+test worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 1.56s
+
+        PASS [   1.578s] (3/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+       START [         ] (4/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+
+running 1 test
+DESTRUCTION guest=mvm-yj-rlp-i2 pool=zfsstep15destruction
+DESTRUCTION step=fixture-open
+DESTRUCTION step=arm-1-build
+DESTRUCTION step=arm-1-enter
+DESTRUCTION healthy=destroyed snapshots=2 remaining=0 head=present
+DESTRUCTION step=arm-2-build
+DESTRUCTION step=arm-2-enter
+DESTRUCTION look=refused stop=origin-check-refused cause=origin-marked-before-the-unmount pending=none plan=none
+DESTRUCTION step=arm-3-build
+DESTRUCTION step=arm-3-enter
+DESTRUCTION first-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy sent=0 lost=nothing
+DESTRUCTION step=arm-4-build
+DESTRUCTION step=arm-4-enter
+DESTRUCTION head-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy plan=kept registration=kept
+DESTRUCTION step=arm-5-build
+DESTRUCTION step=arm-5-enter
+DESTRUCTION replacement=refused stop=the-clone-cannot-be-proved field=cloneGuid recorded=17812110704597381390 answered=13928064292765585367 origin-marked=1 sent=0 plan=none
+DESTRUCTION done marks=0/1
+test worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 1.62s
+
+        PASS [   1.635s] (4/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+       START [         ] (5/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
+
+running 1 test
+REMOVAL guest=mvm-yj-rlp-i2 pool=zfsstep14
+REMOVAL healthy=entered snapshots=1 bookmarks=0
+REMOVAL promoted=refused cause="origin-is-not-the-recorded-one" protected=survived
+REMOVAL reverse-promotion=proved origin=zfsstep14/checkout@origin
+REMOVAL bookmark-live=passed
+REMOVAL bookmark-stale=refused name=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL bookmark-count=one-refused name=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL bookmark-count=two-passed lost=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL grants=lineage-changing-absent
+REMOVAL replacement=refused field=cloneGuid
+REMOVAL done
+test worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.86s
+
+        PASS [   0.873s] (5/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
+────────────
+     Summary [   5.539s] 5 tests run: 5 passed, 11632 skipped
+    Finished `release` profile [optimized] target(s) in 0.18s
+────────────
+ Nextest run ID <a run id, not recorded> with nextest profile: default
+    Starting 1 test across 1 binary (1397 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
+
+running 1 test
+REMOVAL-ARMS unmounted-clone=refused force=none clone=stands plan=nothing
+REMOVAL-ARMS promoted=refused force=one refusal=the-clone-cannot-be-proved inherited-tuple=measured guid=3114659657289964276 group=343
+REMOVAL-ARMS reverse-promotion=restored-lineage
+REMOVAL-ARMS bookmark-stale=refused force=one refusal=bookmarks-refused name=removal-refusal/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test#from-gone
+REMOVAL-ARMS whole-removal=done clone=gone snapshots=gone records=gone unmount=the-handler
+REMOVAL-ARMS done
+test zfs_removal_refusal_guest::zfs_removal_refusal_guest ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 1.45s
+
+        PASS [   1.458s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
+────────────
+     Summary [   1.460s] 1 test run: 1 passed, 1397 skipped

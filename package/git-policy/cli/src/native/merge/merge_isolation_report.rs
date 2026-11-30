@@ -79,10 +79,11 @@ pub fn conflict_finding(
             "git merge {reference} was not run: merging it into the current branch conflicts in {}. Conflicts have \
              to be resolved in a worktree, and this checkout holds staged changes that are not yours, so nothing was \
              changed. Valid ways forward: merge in a clean linked worktree (`git worktree add -b merge-work \
-             ../merge-work <this branch>`, then `git merge {reference}` there, resolve, commit, and bring the result \
+             ../merge-work <this branch>`, then `git merge {quoted_reference}` there, resolve, commit, and bring the result \
              back with `git merge --ff-only merge-work` here); or resolve in a clean checkout of the repository; or \
              rebase or adjust {reference} so that it no longer conflicts.",
-            paths.join(", ")
+            paths.join(", "),
+            quoted_reference = crate::shell_quote::shell_quote(reference.as_bytes())
         ),
     );
 }

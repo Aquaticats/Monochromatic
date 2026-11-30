@@ -69,12 +69,12 @@ export {
 export { headerReset, } from './rate-limit-evidence.ts';
 
 /**
- How long the pool holds a member whose request it could not deliver, exported so the suites use the
- shipped value.
+ How long the pool holds a member whose last request failed without naming a time, exported so the
+ suites use the shipped value.
 
  @internal
  */
-export { UNREACHABLE_MEMBER_HOLD_MS, } from './rate-limit-evidence.ts';
+export { FAILED_REQUEST_HOLD_MS, } from './rate-limit-evidence.ts';
 
 /**
  The lane reading of one NeuralWatt rate-limit response, exported because no shipped pool asks the

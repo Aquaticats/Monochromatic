@@ -1,0 +1,8 @@
+[info] [2026-11-30T06:45:26.343Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T06:45:27.251Z] [mvm] [ovhCreate] region DE1 has no room for another instance: instances: 3 of 3 used; trying the next region
+[info] [2026-11-30T06:45:27.252Z] [mvm] [ovhCreate] region EU-SOUTH-MIL has no room for another instance: instances: 3 of 3 used; trying the next region
+[info] [2026-11-30T06:45:28.534Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.179685 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is RBX-A
+[info] [2026-11-30T06:45:28.534Z] [mvm] [ovhCreate] creating mvm-yn-ss-big-1b (flavor b3-16-flex, image Ubuntu 24.04) in RBX-A
+[info] [2026-11-30T06:45:31.263Z] [mvm] [waitUntilRunning] instance yn-ss-big-1b is BUILD
+[info] [2026-11-30T06:46:22.225Z] [mvm] [ovhCreate] instance yn-ss-big-1b is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T06:46:36.512Z] [mvm] [ovhCreate] VM yn-ss-big-1b is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yn-ss-big-1b

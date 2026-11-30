@@ -542,6 +542,13 @@ export { domainXml, } from './domain-xml.ts';
 export * from './exec.ts';
 export * from './file-transfer-route.ts';
 export * from './file-transfer.ts';
+/**
+ The folder a scan's Git reads run in, found from the folder the scan was started in
+ without asking Git, exposed for built-artifact verification.
+
+ @internal
+ */
+export * from './folder-git-reads-run-in.ts';
 export * from './guest-exec-errors.ts';
 export * from './guest-exec.ts';
 export * from './guest-file-retry.ts';

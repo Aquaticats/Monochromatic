@@ -59,25 +59,25 @@ use std::path::{
 };
 
 /// The folder under a task that names its working directory.
-pub const WORKING_DIRECTORY_LINK: &str = "cwd";
+pub(crate) const WORKING_DIRECTORY_LINK: &str = "cwd";
 
 /// The folder under a task that names its root.
-pub const ROOT_LINK: &str = "root";
+pub(crate) const ROOT_LINK: &str = "root";
 
 /// The folder under a task that holds its open descriptors.
-pub const DESCRIPTORS_FOLDER: &str = "fd";
+pub(crate) const DESCRIPTORS_FOLDER: &str = "fd";
 
 /// The file under a task that lists its mappings.
-pub const MAPPINGS_FILE: &str = "maps";
+pub(crate) const MAPPINGS_FILE: &str = "maps";
 
 /// The file under a task that prints its control-group memberships.
-pub const CONTROL_GROUP_FILE: &str = "cgroup";
+pub(crate) const CONTROL_GROUP_FILE: &str = "cgroup";
 
 /// The folder under a task that holds the namespace links.
-pub const NAMESPACES_FOLDER: &str = "ns";
+pub(crate) const NAMESPACES_FOLDER: &str = "ns";
 
 /// The link that names a task's mount namespace.
-pub const MOUNT_NAMESPACE_LINK: &str = "mnt";
+pub(crate) const MOUNT_NAMESPACE_LINK: &str = "mnt";
 
 /// The bound one task's mappings are read within.
 /// Why:
@@ -85,7 +85,7 @@ pub const MOUNT_NAMESPACE_LINK: &str = "mnt";
 ///  and a read that waited on it would decide how long the act takes;
 ///  a table past this bound is read as one this act could not make,
 ///  so the task is left alone rather than ended on a guess.
-pub const MAPPINGS_LIMIT: u64 = 1024 * 1024;
+pub(crate) const MAPPINGS_LIMIT: u64 = 1024 * 1024;
 
 /// The suffix the kernel appends to a path that has been removed.
 /// Why:
@@ -93,7 +93,7 @@ pub const MAPPINGS_LIMIT: u64 = 1024 * 1024;
 ///  clone,
 ///  and the kernel prints ` (deleted)` after its path,
 ///  so the suffix is taken off before the path is compared with a mount point.
-pub const DELETED_SUFFIX: &str = " (deleted)";
+pub(crate) const DELETED_SUFFIX: &str = " (deleted)";
 
 /// What:
 ///  How one task was shown to hold the clone.

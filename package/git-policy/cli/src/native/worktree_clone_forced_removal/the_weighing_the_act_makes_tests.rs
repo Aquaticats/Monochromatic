@@ -27,6 +27,8 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderItCannotEnd,
     AHolderTheScanNamed,
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
     ThePlanToReread,
     TheRestOfTheAct,
     TheRestOfTheRemoval,
@@ -286,6 +288,15 @@ fn the_act<'a>(
         records_root: table.root.as_path(),
         namespaces,
         detached: false,
+        claim: TheClaimTheChildTakesOver {
+            file: table.root.join("a-slot.claim.1"),
+            prefix: std::ffi::OsString::from("a-slot.claim"),
+        },
+        trace: TheForcedActsTrace {
+            receipt: Box::leak(table.root.join("a-receipt").into_boxed_path()),
+            lines: Box::leak(table.root.join("a-lines").into_boxed_path()),
+            nonce: "00112233445566778899aabbccddeeff",
+        },
     };
 }
 

@@ -1,0 +1,3 @@
+git-policy adoption guest: step 'run' finished; logs in /home/user/temp/agent/guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/work/logs/inside-standing-run-1
+
+[//package/git-policy/cli:e2e:mount-git-worktree-clone-datasets] $ node e2e/mount-git-worktree-clone-datasets-guest.ts run --name yg-inside-1 --log-dir /home/user/temp/agent/guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/work/logs/inside-standing-run-1

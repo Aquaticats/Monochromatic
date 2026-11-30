@@ -1,0 +1,2 @@
+/var/log/kern.log:0
+/var/log/syslog:0

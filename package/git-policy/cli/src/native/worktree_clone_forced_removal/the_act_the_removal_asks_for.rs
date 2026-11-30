@@ -10,18 +10,6 @@
 //! Why:
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the read that names the requester,
-//!  round 7 built the child that takes the act out of the command's session,
-//!  and the round that built the never-end set built the set;
-//!  this file is where all four meet the removal's order:
-//!  it is asked once,
-//!  before the first unmount request, holder scan or destroy,
-//!  with the plan the order wrote and the holders one fresh scan saw.
-//!  The set is read here and nowhere else,
-//!  because a holder it spares refuses the whole act before any signal
-//!  (`the_never_end_set.rs`),
-//!  and a read the scan could not make refuses it too,
-//!  because the act does not know what stands
-//!  (`ForcedRefusal::Blind`).
 //!  It ends nothing the table does not end,
 //!  it refuses whole rather than ending part of a request,
 //!  and a holder the command's own session or an ancestor names is ended only
@@ -49,7 +37,11 @@ use crate::worktree_clone_forced_removal::caller_property::{
 };
 use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
+use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
+    AHolderTheActWeighed,
+    TheActTheArmMakes,
+    end_here,
+};
 use crate::worktree_clone_forced_removal::the_childs_act::detach_the_act;
 use crate::worktree_clone_forced_removal::the_never_end_set::TheNeverEndSet;
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_command_own_cgroup_path;
@@ -58,11 +50,7 @@ use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     the_manager_started_this_command,
     the_units_a_two_force_removal_keeps,
 };
-use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
-    AHolderTheActWeighed,
-    TheActTheArmMakes,
-    the_weighing_the_act_makes,
-};
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::the_weighing_the_act_makes;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 
 /// What:
@@ -74,10 +62,16 @@ use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 ///  and end the ones the table ends,
 ///  here or in a child of the command's own session.
 /// Why:
-///  The order asks once before its first act,
-///  so a refusal here changes nothing,
-///  and a detach is the only answer that lets a command go on to end
-///  a process it could not end itself.
+///  This is the act a person's two-force removal makes:
+///  it reads the unit the command's own line names and refuses a manager's child whose line names none,
+///  weighs every holder a fresh scan named,
+///  and ends the ones the table ends by ending their blockers,
+///  here or in a child of the command's own session.
+///  It runs after the entry's unmount and plan,
+///  so a refusal here has already changed the slot,
+///  and a holder that holds the clone through its working directory in the command's own namespace is
+///  named by no read of this file:
+///  an unmount such a holder refuses stops the removal before this act is asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,10 +120,19 @@ where
             ),
         });
     }
-    let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| {
+    // What: the request this act answers, which is the plan's own unmount nonce and not one the act makes.
+    // Why:  the next command matches the act's answer against the plan's nonce,
+    //  so a fresh one here answered no plan and the line a person is owed never printed
+    //  (the alpha.58 read's finding 5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nonce = RequestNonce.parse(request.trace.nonce);
+    // ```
+    let nonce: RequestNonce = RequestNonce::parse(request.trace.nonce).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "the forced removal cannot name its own request, so nothing was ended: {}",
+                "the plan's own request could not be named for the act, so nothing was ended: {}",
                 refusal.message()
             ),
         };

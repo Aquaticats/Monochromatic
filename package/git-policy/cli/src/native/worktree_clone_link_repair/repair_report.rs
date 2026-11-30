@@ -285,7 +285,10 @@ fn kept_and_restorable(
         || return String::from("the record names none"),
         |path| return path.display().to_string(),
     );
-    let repair_command: String = format!("`git worktree repair {}`", facts.slot_path.display());
+    let repair_command: String = format!(
+        "`git worktree repair {}`",
+        crate::shell_quote::shell_quote(facts.slot_path.as_os_str().as_encoded_bytes())
+    );
     let next_after_repair: String =
         format!("next safe command: {repair_command}, then `git worktree list`");
     return match state {

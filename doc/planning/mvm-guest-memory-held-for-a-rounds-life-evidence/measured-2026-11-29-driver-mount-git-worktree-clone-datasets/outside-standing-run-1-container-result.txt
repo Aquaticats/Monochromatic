@@ -1,0 +1,22 @@
+{
+  "arm": "outside-standing",
+  "run": "1",
+  "size": "b3-8-flex",
+  "jobs": 4,
+  "imageTag": "localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29",
+  "waitForSlotSeconds": "641.444",
+  "waitForSlotStart": "2026-11-30T00:55:36.652-05:00",
+  "waitForSlotEnd": "2026-11-30T01:06:18.096-05:00",
+  "slotAttempts": 59,
+  "containerStart": "2026-11-30T06:07:37+00:00",
+  "containerEnd": "2026-11-30T06:13:47+00:00",
+  "compilerFinishedLine": "",
+  "memoryPeakBytes": 10711375872,
+  "memoryPeakGib": "9.98",
+  "peakCgroup": "/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-<sha256>.scope/container",
+  "peakSamples": 185,
+  "status": 0,
+  "buildSeconds": 825.008,
+  "waitForBuildSeconds": 0,
+  "readAt": "2026-11-30T01:21:18.913-05:00"
+}

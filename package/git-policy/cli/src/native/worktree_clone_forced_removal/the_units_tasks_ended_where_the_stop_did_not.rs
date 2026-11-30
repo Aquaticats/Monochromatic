@@ -36,8 +36,8 @@
 //!  "The two-forces design's five open states"),
 //!  so the read is taken once here and travels in the answer rather than ending anything further.
 //!  Nothing of this build calls the fallback:
-//!  the act's caller is a round of its own,
-//!  and the table's one caller makes no ending.
+//!  the act asks the signal stage and no manager,
+//!  and the preflight that would read the unit answers no caller.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

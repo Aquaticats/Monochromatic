@@ -1,0 +1,23 @@
+# This package is loaded by Pi from its TypeScript source (`"pi"."extensions"` names `./src/index.ts`), so it declares no `build`
+# task and writes no `dist`: a built copy would be an artifact that can be older than its source, which is the whole defect this plugin
+# exists to close. The repository's lint plugin exempts a package with no build task from importing its own source in tests
+# (`package/oxlint-plugin/test-import/src/build-task.ts`), so the tests here import the same files Pi loads.
+
+[tasks.lint]
+extends = "lint"
+
+[tasks."lint:types"]
+extends = "lint:types"
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
+[tasks."test:unit"]
+extends = "test:unit"
+
+[tasks."put-this-plugin-first-in-the-account-settings"]
+description = "Put this plugin's folder first in the extension list of the account's Pi settings, so Pi imports it before every other plugin, or with --remove take it out again, or with --check only say where it stands"
+run = "node src/put-this-plugin-first-in-the-account-settings.ts"

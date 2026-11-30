@@ -18,10 +18,11 @@
 //!  `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  accepted with its V10 answer "Stop that unit" by
 //!  `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
-//!  Nothing in this folder ends a holder:
-//!  its table has one caller of its own
-//!  (`the_holders_a_force_ends.rs`),
-//!  which asks it what each holder's kind owes and makes no ending.
+//!  Nothing in this folder ends a holder except the act's own caller:
+//!  `the_holders_a_force_ends.rs` asks the arm the crate root builds,
+//!  and that arm's `before_the_removal_acts` weighs the holders a fresh scan named
+//!  and ends the ones the table ends by ending their blockers,
+//!  here or in a child of the command's own session.
 //!  A person's command reaches that caller,
 //!  because the crate root builds the arm and threads it down every frame of the removal's own command path,
 //!  and the seam's shapes live in `foundation`
@@ -31,15 +32,14 @@
 //!  and the crate's folder-uses rule tolerates that loop,
 //!  and lets a round remove a use and never add one.
 //!  Two forces are the count that reaches the arm,
-//!  one force and none never do,
-//!  and the arm this build has makes no ending:
-//!  so a person's two-force command stops at its sentence,
-//!  naming every holder the scan saw and what that kind owes.
-//!  No sentence of a release offers `--force`,
-//!  the endings themselves are what the rounds still owed build,
+//!  one force and none never do.
+//!  What a person's two-force removal reaches is a holder ended through its own pin,
+//!  or a sentence that names every holder it ended and every one it could not.
+//!  The endings the preflight would make are not built into the order:
+//!  the structural stage and the unmount stage of one holder namespace answer no caller,
 //!  and the guest arms are what shows the act against a real pool.
-//!  The cancelled removal and the `cancel-worktree-removal` command are the sibling design's and not built
-//!  here.
+//!  No sentence of a release offers `--force`,
+//!  and the cancelled removal and the `cancel-worktree-removal` command are the sibling design's and not built here.
 //!  Every ending this folder would make is gated twice:
 //!  by the evidence the probe rounds recorded for that kind of holder
 //!  (`holder_endings.rs`),
@@ -47,8 +47,8 @@
 //!  which is set (`forced_arm_numbers.rs`).
 //!  A kind the evidence does not show keeps the ending the decision gives it,
 //!  and its row names the arm still owed;
-//!  no ending of any kind is made,
-//!  so nothing ends a holder.
+//!  a kind the table does not end by ending its blockers is refused whole,
+//!  and every other kind is ended through the signal stage.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -273,13 +273,6 @@ pub mod holder_endings;
 /// and their refusals.
 pub mod holder_preflight;
 
-/// Which tasks one holder namespace has,
-/// and which of them something shows to hold the clone.
-pub mod the_tasks_a_holder_namespace_has;
-
-/// The weighing of the holders one fresh scan named.
-pub mod the_weighing_the_act_makes;
-
 /// The signal stage.
 pub mod blocker_end;
 
@@ -316,6 +309,10 @@ pub mod the_namespace_listing;
 // import { findTheTasklessNamespacesHolding } from './tasklessNamespaceWalk.js';
 // ```
 pub mod taskless_namespace_walk;
+
+/// Which tasks one holder namespace has,
+/// and which of them something shows to hold the clone.
+pub mod the_tasks_a_holder_namespace_has;
 
 /// The shapes the act speaks in,
 /// and the word a failed child's report becomes.
@@ -360,6 +357,9 @@ pub(crate) mod the_detached_child;
 /// The shapes the act and its child share,
 /// and the endings made in this command.
 pub mod the_acts_shapes_and_endings;
+
+/// The weighing of the holders one fresh scan named.
+pub mod the_weighing_the_act_makes;
 
 /// The child of the act's own session and the answer it files.
 pub mod the_childs_act;
@@ -445,10 +445,10 @@ pub use forced_arm_numbers::{
 pub use forced_receipt::{
     FilingRefusal,
     TheActsAnswer,
-    file_the_receipt,
     receipt_of,
     refusal_answer,
 };
+
 /// Every word this arm writes or answers.
 pub use forced_removal_words::{
     CALLER_PROPERTY,

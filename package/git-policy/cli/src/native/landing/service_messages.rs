@@ -194,8 +194,9 @@ pub fn render(failure: &ClientFailure) -> String {
             amend,
         } => format!(
             "The branch {branch} moved while this commit was being prepared, so it was not made. The message you wrote is saved \
-             in {file}. Run `git commit {}-F {file}` to make the commit on the branch as it is now. {NOTHING_CHANGED}",
-            if *amend { "--amend " } else { "" }
+             in {file}. Run `git commit {}-F {quoted_file}` to make the commit on the branch as it is now. {NOTHING_CHANGED}",
+            if *amend { "--amend " } else { "" },
+            quoted_file = crate::shell_quote::shell_quote(file.as_bytes())
         ),
         ClientFailure::BranchSwitched {
             branch,
@@ -206,7 +207,8 @@ pub fn render(failure: &ClientFailure) -> String {
              to {branch} and run the commit again, or run it here to commit on {now}. {NOTHING_CHANGED}",
             match file {
                 Some(saved) => format!(
-                    "The message you wrote is saved in {saved}; `git commit -F {saved}` uses it."
+                    "The message you wrote is saved in {saved}; `git commit -F {quoted_saved}` uses it.",
+                    quoted_saved = crate::shell_quote::shell_quote(saved.as_bytes())
                 ),
                 None => String::new(),
             }

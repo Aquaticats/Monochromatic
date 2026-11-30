@@ -1,9 +1,14 @@
 /**
  The projects and accounts a line names: the handle a provider gives an account,
- and the number a line names as a project's or an account's.
+ and the number a project's or an account's own word names.
 
  Both are things a provider could bill, and neither is an address of a machine, so
  they are read here rather than with the shapes a machine's own identifier takes.
+ A number is read only where the word that names a project or an account stands just
+ in front of it: a line that names an account and prints a count somewhere else, such
+ as the `account=another ... ms=12345` line a forced act's arm prints, holds no
+ project's or account's number, and a quota answer that names a project in a URL and
+ then prints the mebibytes it asked for holds none either.
 
  @module
  */
@@ -31,6 +36,31 @@ const PROJECT_OR_ACCOUNT_WORDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ The most words that may stand between such a word and the number it names: one,
+ which is the word saying what the number is, as in `the account number <digits>
+ billed it`. Nothing further, so a count the line prints in another clause is no
+ account's number.
+ */
+const WORDS_NAMING_THE_NUMBER = 1;
+
+/**
+ Whether one word of a line names a project, an account or a tenant.
+ 
+ @param text - one word of a line
+ 
+ @returns whether the word is such a name, in either case it is written in
+
+ @example
+ ```ts
+ isAProjectOrAccountWord('Project'); // true
+ isAProjectOrAccountWord('BHS5');    // false
+ ```
+ */
+function isAProjectOrAccountWord(text: string,): boolean {
+  return PROJECT_OR_ACCOUNT_WORDS.has(text.toLowerCase(),);
+}
+
+/**
  Whether a line names a project, an account or a tenant in words.
  
  @param line - one line of the text being scanned
@@ -48,12 +78,7 @@ const PROJECT_OR_ACCOUNT_WORDS: ReadonlySet<string> = new Set([
 export function holdsAProjectOrAccountWord(line: string,): boolean {
   return tokensIn(line,)
     .some(function isAProjectWord(token,) {
-      /**
-       The word lowercased, so one comparison covers every case it is written in.
-       */
-      const lower = token.text
-        .toLowerCase();
-      return PROJECT_OR_ACCOUNT_WORDS.has(lower,);
+      return isAProjectOrAccountWord(token.text,);
     },);
 }
 
@@ -168,8 +193,48 @@ function looksLikeAnAccountNumber({
 }
 
 /**
+ Whether one of a line's words is the number a project's or an account's own word
+ names, which is a word just in front of it.
+ 
+ @param tokens - the line's words, in the order they stand
+ 
+ @returns whether such a word stands a word or two before a number
+
+ @example
+ ```ts
+ // Joined from its parts, so this file holds no account's number.
+ const number = ['765', '4321'].join('');
+ holdsANumberNamedByAWord({ tokens: tokensIn(`the account number ${number} billed it`) }); // true
+ holdsANumberNamedByAWord({ tokens: tokensIn('the account was billed, and it ran 7654321 ms') }); // false
+ ```
+ */
+function holdsANumberNamedByAWord({
+  tokens,
+}: {
+  readonly tokens: readonly { readonly text: string }[];
+},): boolean {
+  /**
+   How many words may follow the name, which is the one that says what the number is
+   and the number itself.
+   */
+  const wordsAfterTheName = WORDS_NAMING_THE_NUMBER + 1;
+  for (const [index, token,] of tokens.entries()) {
+    if (!isAProjectOrAccountWord(token.text,)) continue;
+    for (let offset = 1; offset <= wordsAfterTheName; offset += 1) {
+      /**
+       The word that stands that far after the name, which a number may be.
+       */
+      const candidate = tokens[index + offset];
+      if (candidate === undefined) break;
+      if (looksLikeAnAccountNumber({ text: candidate.text, },)) return true;
+    }
+  }
+  return false;
+}
+
+/**
  Whether a line holds a project's or an account's own identifier, in either of the
- two shapes a provider writes one in: its handle, or a number the line names.
+ two shapes a provider writes one in: its handle, or the number its own word names.
  
  @param line - one line of the text being scanned
  
@@ -185,15 +250,12 @@ function looksLikeAnAccountNumber({
  */
 export function holdsAProjectOrAccountShape(line: string,): boolean {
   /**
-   Whether the line names a project or an account, which a bare number needs
-   before it can be one.
+   The line's words, read once for both shapes.
    */
-  const named = holdsAProjectOrAccountWord(line,);
-  return tokensIn(line,)
-    .some(function isAProjectIdentifier(token,) {
-      if (looksLikeAnAccountHandle({ text: token.text, },)) return true;
-      return named && looksLikeAnAccountNumber({ text: token.text, },);
-    },);
+  const tokens = tokensIn(line,);
+  return tokens.some(function isAnAccountHandle(token,) {
+    return looksLikeAnAccountHandle({ text: token.text, },);
+  },) || holdsANumberNamedByAWord({ tokens, },);
 }
 
 //endregion The handles and numbers a provider writes one in

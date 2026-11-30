@@ -9,20 +9,29 @@ export {
   type BuiltFilesStamp,
   type PiPluginBuiltFile,
   BUILD_TASK_OF_A_PLUGIN,
+  INSTALLED_LOCK_FILE_PARTS,
+  LOCK_FILE_NAME,
+  MANIFEST_FILE_NAME,
   PI_EXTENSIONS_FIELD,
-  PI_PLUGIN_FOLDER_PARTS,
+  PLUGIN_SEARCH_ROOT_PARTS,
   PluginManifestUnreadableError,
   SOURCE_ENTRY_EXTENSION,
+  WORKSPACE_FILE_NAME,
   builtFilesOfPluginFolder,
   lineOfAClaimThatCouldNotBeMade,
+  lineOfACommitThatCouldNotBeRead,
   lineOfAFailedRebuild,
   lineOfARefreshAnotherStartIsDoing,
   lineOfARefreshThatStopped,
+  lineOfAWorkingTreeThatCouldNotBeRead,
+  lineOfAWorkingTreeWithChanges,
+  lineOfAnInstallThatDoesNotMatchTheLock,
   lineOfAnUnreadableManifest,
   lineOfAnUnreadableRecord,
   linesOfTheFilesRebuilt,
   readsAsBuiltFilesStamp,
   stampIsCurrentFor,
+  taskPathOfPlugin,
 } from './built-files-of-the-pi-plugins.ts';
 export {
   CLAIM_FILE_NAME,
@@ -35,6 +44,10 @@ export {
   type PiPluginsRefresh,
   bringTheBuiltFilesOfThePiPluginsUpToDate,
 } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
+export {
+  type PluginPackagesOfACheckout,
+  pluginPackagesOfACheckout,
+} from './reading-the-plugin-packages-of-a-checkout.ts';
 export {
   type BuildAnswer,
   buildOne,

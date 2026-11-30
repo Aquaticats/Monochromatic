@@ -1,0 +1,1 @@
+zfs step 19 guest: step 'refusals' finished; logs in /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/keep/logs/outside-standing-run-1-proper

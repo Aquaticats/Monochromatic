@@ -1,0 +1,3 @@
+image tag: localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29 (found standing; this round built no image)
+zig 0.17.1, cargo-zigbuild 0.24.1, rustc 1.100.0 (0ef1bc386 2026-11-09), image glibc 2.44, file 5.48, jq 1.8.2
+read at 2026-11-30T01:44-05:00 with a container from that tag, capped at one processor and 1 GiB

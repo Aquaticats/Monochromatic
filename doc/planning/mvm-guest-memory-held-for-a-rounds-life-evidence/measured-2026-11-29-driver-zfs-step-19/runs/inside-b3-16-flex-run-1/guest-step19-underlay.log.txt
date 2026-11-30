@@ -1,0 +1,26 @@
+    Finished `release` profile [optimized] target(s) in 0.14s
+     Running unittests src/native/lib.rs (target/release/build/monochromatic-git-policy-cli/d438576194b65cbf/out/git_policy_cli-d438576194b65cbf)
+
+running 1 test
+STEP19-UNDERLAY plain verdict=unprotected same-device-as-parent=true immutable=false attributes-reported=true owner=0
+STEP19-UNDERLAY flagged verdict=protected same-device-as-parent=true immutable=true attributes-reported=true owner=0
+STEP19-UNDERLAY removal-refused=1
+STEP19-UNDERLAY rename-refused=1
+STEP19-UNDERLAY mounted verdict=unprotected same-device-as-parent=false immutable=false attributes-reported=true owner=0
+STEP19-UNDERLAY unmounted-again verdict=protected same-device-as-parent=true immutable=true attributes-reported=true owner=0
+STEP19-UNDERLAY other-owner verdict=unprotected same-device-as-parent=true immutable=true attributes-reported=true owner=65534
+
+thread 'checkout_underlay_entry::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest' (152984) panicked at src/native/checkout_underlay_entry/underlay_entry_immutable_guest_tests.rs:136:5:
+`/usr/bin/chown --recursive 0 /var/lib/covered-entry-arm/monochromatic-git-checkout` failed: /usr/bin/chown: changing ownership of '/var/lib/covered-entry-arm/monochromatic-git-checkout': Operation not permitted
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test checkout_underlay_entry::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest ... FAILED
+
+failures:
+
+failures:
+    checkout_underlay_entry::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `--lib`

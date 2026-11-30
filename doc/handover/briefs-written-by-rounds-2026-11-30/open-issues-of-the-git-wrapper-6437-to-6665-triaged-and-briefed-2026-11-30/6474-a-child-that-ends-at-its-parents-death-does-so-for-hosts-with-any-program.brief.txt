@@ -1,0 +1,129 @@
+NAME: git-policy-cli-a-child-that-ends-at-its-parents-death-does-so-for-hosts-with-any-program
+KIND: test
+ISSUES: 6474
+TITLE: Why `/bin/sleep` outlives the parent-death signal on this host is measured and written down, and either the mechanism or the record says what a stand-in may trust.
+ CPU: 400
+MEMORY: 24G
+QUOTE: doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md :: `/bin/sleep 600`: still running two seconds later, in state `S`, reparented;
+QUOTE: doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md :: The cause of `/bin/sleep` outliving the parent-death signal is not established.
+QUOTE: doc/troubleshooting/pdeathsig-is-cleared-by-a-confined-exec.md :: because every exec that enters an enforced AppArmor profile clears the signal.
+QUOTE: package/git-policy/cli/src/native/testing/test_process_owner.rs :: pub(crate) fn spawn_owned(command: &mut Command) -> std::io::Result<Child> {
+REPORT: the measured answer to why `/bin/sleep` outlives the signal, the probe and its source in the repository's records, what a stand-in may trust after it, and what you did not establish
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`, and its tests are
+threads of one process.
+A child a test starts is therefore owned twice over:
+by the test's own fixtures, which end it however the test ends,
+and by the kernel's parent-death signal, which ends it when the test process is killed outright and no
+`Drop` can run.
+The second is set in `spawn_owned`
+(`src/native/testing/test_process_owner.rs:408`,
+`pub(crate) fn spawn_owned(command: &mut Command) -> std::io::Result<Child> {`),
+in a `pre_exec` that asks for `PR_SET_PDEATHSIG` with `SIGKILL`.
+
+The issue says, of that mechanism:
+
+> `test_support::spawn_owned` now sets `PR_SET_PDEATHSIG` with `SIGKILL`, so a child ends when the test
+> process is killed outright. Measured on this host: a child running the test binary and one running
+> `/usr/bin/tail` end with the killed parent, while `/bin/sleep 600` stays alive, started directly or
+> through `sh -c 'exec /bin/sleep 600'`. The cause is not known and the measurement is recorded in
+> `doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`. A later round should find
+> it before trusting the mechanism for a stand-in.
+
+The measurement is there, in the section
+"`PR_SET_PDEATHSIG` ended a helper but not `/bin/sleep` here (2026-11-25T23:00:00-05:00)":
+a child that runs this crate's test binary is gone within 10 ms,
+`/usr/bin/tail -f /dev/null` within 100 ms,
+"`/bin/sleep 600`: still running two seconds later, in state `S`, reparented;",
+and the section's last line is the open question:
+"The cause of `/bin/sleep` outliving the parent-death signal is not established."
+
+Two troubleshooting records on `main` may bear on it, and you read both whole before you design a
+probe, because each states a way a parent-death signal is not delivered:
+`doc/troubleshooting/pdeathsig-fires-when-the-parent-thread-ends.md`
+(the signal belongs to the spawning thread, not the process)
+and `doc/troubleshooting/pdeathsig-is-cleared-by-a-confined-exec.md`,
+whose own words are
+"because every exec that enters an enforced AppArmor profile clears the signal."
+A third, `doc/troubleshooting/sigkill-does-not-end-a-process-in-uninterruptible-sleep.md`,
+states what a `SIGKILL` does to a process in uninterruptible sleep.
+None of them measured `/bin/sleep`, and none of them is a cause of this observation.
+The crate's own safety is recorded beside the measurement:
+"Nothing depends on the parent-death signal alone for a stand-in", because the stand-in is in the
+group `spawn_owned` made and the fixtures' drop kills that group.
+
+## Your task
+
+One thing: why `/bin/sleep` outlives the signal here, measured.
+
+1.  Reproduce the four arms of the recorded measurement with your own probe, and record what each shows:
+   this crate's test binary,
+   `/usr/bin/tail -f /dev/null`,
+   `/bin/sleep 600`,
+   and `/bin/sh -c 'exec /bin/sleep 600'`.
+   Each arm is a middle process of the probe's own that starts one child with the same `pre_exec`,
+   and the middle is ended by the probe with `SIGKILL`.
+   The probe signals only the process it started, by the number `spawn` answered, never a process
+   group or a name.
+2.  Test the candidates each record names, one at a time, until one explains the difference or each is
+   refused:
+   whether `/bin/sleep` on this host is a different file than the path the probe ran
+   (`readlink -f`, the file's own identity),
+   whether the `pre_exec`'s signal is cleared before `/bin/sleep` reaches its own `main`
+   (a probe that records the signal's disposition in the child, as
+   `src/native/testing/signal_disposition_of_the_process.rs` reads one),
+   whether an AppArmor profile confines the exec of that path and no other arm's
+   (`/sys/kernel/security/apparmor/profiles` read, and `aa-exec` only if a profile of the round's own
+   makes the point without changing this machine),
+   whether the parent thread that forked the middle differs between the arms (a middle that forks from
+   a thread of its own, which
+   `doc/troubleshooting/pdeathsig-fires-when-the-parent-thread-ends.md` is about),
+   and whether the child's own state at the moment of the kill is what differs.
+3.  Write the answer, or the exact state of the question, into
+   `doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md` as a part of its own,
+   headed by the clock's time, with every number it printed and with the probe's own source kept
+   where the record's neighbours keep one.
+   A probe of yours is a control of this package (a `#[test]` that is `#[ignore]`d for a measurement,
+   in the module whose subject it is), or, where it cannot be one, a command whose exact text the
+   record quotes so a reader can repeat it.
+   Never a shell script: `AGENTS.md`'s `SCR` forbids writing one.
+   Where the cause is an AppArmor profile, `AGENTS.md`'s `AAW` is the rule:
+   the answer is a widened profile's `local/` file if the work must go there, and this machine's
+   profiles are not a round's to change, so a refusal is reported and not routed around.
+4.  Where the answer changes what a control may trust, say it where a control reads it:
+   the measurement's own paragraph, the guide's section on owning children, or the module doc of
+   `src/native/testing/test_process_owner.rs`.
+   No control changes what it asserts unless a measurement shows that it must.
+
+## What the build must meet
+
+- The probe is a control of this package or a command the record quotes whole, so a reader can repeat
+  every arm.
+  A probe run binds its run to a deadline and ends the middles it started on every path.
+- A person sees nothing: no printed line, exit status or `SPEC.md` sentence changes.
+  A record changes, and the record says it is unapproved and non-final if that is what it is.
+- Nothing of yours generates host load, mounts anything, or changes this machine outside the
+  repository.
+  No AppArmor profile is edited from this round; if the answer needs one widened, say so.
+- Run once after your last change, where you change Rust:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  the module of every test file you changed, threaded, and
+  `mise run //package/git-policy/cli:native:test:host` where a `testing::` control is the change.
+  A record-only change needs no task.
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+  The guide's section "Own every child, end it on every path" is this task's own subject, and
+  `.agents/skills/troubleshooting-doc/SKILL.md` is the shape of the record you write.
+
+## What the report must say
+
+The four arms, each with what the probe saw, and the numbers;
+each candidate you tried, and what refused or confirmed it;
+the answer, or the exact question that stands, written into the record with its path;
+what a stand-in may now trust, and what it may not;
+and what you did not establish.

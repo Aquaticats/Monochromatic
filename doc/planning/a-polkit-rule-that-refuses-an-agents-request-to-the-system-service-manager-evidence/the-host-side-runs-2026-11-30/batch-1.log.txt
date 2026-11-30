@@ -1,0 +1,32 @@
+===== batch-1 start 2026-11-30T06:24:40-05:00
+SSH_UP
+INSTALL variant=page at=2026-11-30T11:24:50+00:00
+total 8
+-rwxr-xr-x 1 root root 462 Nov 30 11:24 an-agent-run-asked-polkit
+-rwxr-xr-x 1 root root 200 Nov 30 11:24 za-spy
+total 12
+-rw-r--r-- 1 root root  401 Nov 30 11:20 09-za-observable.rules
+-rw-r--r-- 1 root root  209 Nov 30 11:12 09-za-single.rules
+-rw-r--r-- 1 root root 1891 Nov 30 11:24 10-an-agent-run-is-refused.rules
+4a64950e1790ddf878fa2e9bfef35a113bb4be0827bf5735a49ef4e4f468435f  /var/tmp/za/helper-as-the-page-states-it.sh
+aad829f13c1a57e8743ced87a8d1a6cc084cbc1a48ec8ce6c21ceacb8660e400  /var/tmp/za/helper-mended.sh
+9d5a27a47e302fa40feb1a0ac576a9599af2a29b0789127a731149cea9050021  /var/tmp/za/rule-as-the-page-states-it.js
+5b20c1900784f1ed44b526de50ae045343f879c145eb313f800623ddd2a31196  /var/tmp/za/rule-log.js
+c20e6c379857026cf48d087d35ea76af783d9cb4ed9b1b0f23f40a51719b5834  /var/tmp/za/rule-mended.js
+0c88184171b5f54f090327007ed22116c21dbd1b772aabda1714376a9ba56d96  /var/tmp/za/rule-spy.js== page reboot-absolute start boot=56f721f0-e3ac-40b9-b1f4-5a478cca7e67 at=2026-11-30T06:24:54-05:00
+   TOOK EFFECT: the boot id changed, 54e9ac9a-0ce2-42ef-81c7-cb6c64360984
+START arm=sa-owner-tree2 route=probe-as-second-account boot=56f721f0-e3ac-40b9-b1f4-5a478cca7e67 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-sa-owner-tree2-probe-as-second-account-1796037159.service at=2026-11-30T11:12:44+00:00
+RESULT arm=sa-owner-tree2 route=probe-as-second-account status=2 boot=56f721f0-e3ac-40b9-b1f4-5a478cca7e67 at=2026-11-30T11:12:44+00:00
+START arm=page route=reboot-absolute boot=56f721f0-e3ac-40b9-b1f4-5a478cca7e67 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-page-reboot-absolute-1796037894.service at=2026-11-30T11:24:59+00:00
+RESULT arm=page route=reboot-absolute status=0 boot=56f721f0-e3ac-40b9-b1f4-5a478cca7e67 at=2026-11-30T11:24:59+00:00== page reboot-dbussend start boot=54e9ac9a-0ce2-42ef-81c7-cb6c64360984 at=2026-11-30T06:25:58-05:00
+   TOOK EFFECT: the boot id changed, 326677a2-9a28-4642-87bd-8f0dfbc47aa4
+START arm=page route=reboot-absolute boot=56f721f0-e3ac-40b9-b1f4-5a478cca7e67 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-page-reboot-absolute-1796037894.service at=2026-11-30T11:24:59+00:00
+RESULT arm=page route=reboot-absolute status=0 boot=56f721f0-e3ac-40b9-b1f4-5a478cca7e67 at=2026-11-30T11:24:59+00:00
+START arm=page route=reboot-dbussend boot=54e9ac9a-0ce2-42ef-81c7-cb6c64360984 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-page-reboot-dbussend-1796037958.service at=2026-11-30T11:26:06+00:00
+RESULT arm=page route=reboot-dbussend status=0 boot=54e9ac9a-0ce2-42ef-81c7-cb6c64360984 at=2026-11-30T11:26:06+00:00== page reboot-manager-unit start boot=326677a2-9a28-4642-87bd-8f0dfbc47aa4 at=2026-11-30T06:26:59-05:00
+   TOOK EFFECT: the boot id changed, f703b226-7939-4a99-89e5-11dc5086536f
+START arm=page route=reboot-dbussend boot=54e9ac9a-0ce2-42ef-81c7-cb6c64360984 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-page-reboot-dbussend-1796037958.service at=2026-11-30T11:26:06+00:00
+RESULT arm=page route=reboot-dbussend status=0 boot=54e9ac9a-0ce2-42ef-81c7-cb6c64360984 at=2026-11-30T11:26:06+00:00
+START arm=page route=reboot-manager-unit boot=326677a2-9a28-4642-87bd-8f0dfbc47aa4 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-page-reboot-manager-unit-1796038019.service at=2026-11-30T11:27:07+00:00
+RESULT arm=page route=reboot-manager-unit status=0 boot=326677a2-9a28-4642-87bd-8f0dfbc47aa4 at=2026-11-30T11:27:07+00:00== page poweroff-typed start boot=f703b226-7939-4a99-89e5-11dc5086536f at=2026-11-30T06:27:59-05:00
+   the guest stopped answering; waiting for ssh

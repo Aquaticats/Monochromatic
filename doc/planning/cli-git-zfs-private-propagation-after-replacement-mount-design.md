@@ -2862,6 +2862,8 @@ They are additions to the record the build already owes ([measurements][measurem
   for the nested dataset and for the checkout's propagation;
   then
   `zfs mount -a` and read again.
+  The owner destroyed `zpcachyos/nosnap/vm-builder-output` on 2026-11-30,
+  so the measurement needs a dataset of its own mounted under the checkout.
   Would show:
   whether the legacy clones are among the changelist's dependents (F27),
   and whether the nested dataset is

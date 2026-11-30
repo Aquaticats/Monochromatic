@@ -1,0 +1,4 @@
+# no listing's lines are kept here: only counts, and the count of this round's own prefix
+lines the project's listing showed: 5
+lines beginning with this round's own prefix: 0
+this run's arms printed every line they print: yes

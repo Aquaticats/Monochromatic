@@ -305,8 +305,32 @@ pub(super) fn pins_in_workspaces_of(
     // const seen: Set<string> = new Set();
     // ```
     let mut seen: HashSet<PathBuf> = HashSet::new();
+    // What: `absent_file_system_at(base)` asks whether the base itself, or a folder above it, is a mount point a register or a pass
+    // names and no file system is mounted at now, and that is asked before the folder the ledgers live in.
+    // Why: a bare mount point is an ordinary folder that is there, and whatever a build wrote into it while its file system was away
+    // stands in it, so `absence_of(base/toolchain)` answers `Present` about a recreated `toolchain` folder and every ledger on the
+    // dataset that is away reads as absent:
+    // the nightly such a ledger pins was retired with no line about the base
+    // (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
+    // The question about the base is a different question from the one about the folder the ledgers live in, and it is the one a
+    // base that anything has been written into leaves answerable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const baseAbsent = absentFileSystemAt(base); if (baseAbsent) pins.notRead(base, `no ledger was read, so no pin file a ledger leads to was read: ${whyNotConfirmed(baseAbsent)}`);
+    // ```
+    let base_absent: Option<Absence> = crate::lean_mounts::absent_file_system_at(base);
+    if let Some(absence) = &base_absent {
+        pins.not_read(
+            base,
+            &format!(
+                "no ledger was read, so no pin file a ledger leads to was read: {}",
+                absence.why_not_confirmed().unwrap_or_default()
+            ),
+        );
+    }
     // What: `absence_of(&base.join(KEYED_DIRECTORY))` asks whether the folder the ledgers live in may be the mount point of a file
-    // system that is not mounted: the build base itself.
+    // system that is not mounted.
     // Why: every ledger under such a folder answers `NotFound`, so every pin file a ledger leads to was read as absent and the
     // nightlies they name were retired
     // (Medium 2 of the second-pass read of `0.1.5-alpha.25`,
@@ -317,17 +341,18 @@ pub(super) fn pins_in_workspaces_of(
     // away, and the pass cannot tell the two apart:
     // it keeps what it could not prove unwanted and says in one line which base and why,
     // which is what a person with an unmounted dataset reads before the nightly goes.
-    // A base that is mounted, or whose folder holds anything no fact names, is not this state,
-    // so a machine that built anything at all is judged as it was.
+    // This question is asked only when the one about the base answered nothing, because both lines say the same thing about the same
+    // pass and one is enough.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const keyed = join(base, KEYED_DIRECTORY); const absence = absenceOf(keyed); if (absence.kind === 'maybe-not-mounted') pins.notRead(keyed, `no ledger was read, so no pin file a ledger leads to was read: ${whyNotConfirmed(absence)}`);
+    // const keyed = join(base, KEYED_DIRECTORY); const absence = baseAbsent ?? absenceOf(keyed); if (absence?.kind === 'maybe-not-mounted' && !baseAbsent) pins.notRead(keyed, `no ledger was read, so no pin file a ledger leads to was read: ${whyNotConfirmed(absence)}`);
     // ```
     let keyed: PathBuf = base.join(KEYED_DIRECTORY);
-    if let absence @ Absence::MaybeNotMounted {
-        ..
-    } = absence_of(&keyed)
+    if base_absent.is_none()
+        && let absence @ Absence::MaybeNotMounted {
+            ..
+        } = absence_of(&keyed)
     {
         pins.not_read(
             &keyed,

@@ -1,0 +1,3 @@
+jobs=1
+memtotal-kib=15989964
+vcpus=4

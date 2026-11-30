@@ -1,0 +1,17 @@
+#!/bin/sh
+# /usr/local/bin/nmcli, a stand-in written for these runs only.  The container has no wireless card and no
+# access point, so the real nmcli cannot answer for a Wi-Fi connection here.
+# It prints fixed values and asks NetworkManager nothing: the network name and the passphrase below are
+# made-up probe values, so no real name and no real secret is involved.  Every claim these runs make is
+# about what the design's own steps do with the answers, not about what the real nmcli prints; the shape
+# of the real answers was read on this machine with `nmcli --get-values` and is reported in the page.
+case "$*" in
+*--fields\ TYPE,NAME*) printf '802-11-wireless:probe-network\n' ;;
+*psk-flags*) printf '0\n' ;;
+*802-11-wireless.ssid*) printf 'probe-network\n' ;;
+*802-11-wireless-security.psk*) printf ' \\probe\\ path9\n' ;;
+*802-11-wireless.hidden*) printf 'yes\n' ;;
+*ipv4.method*) printf 'auto\n' ;;
+*ipv6.method*) printf 'auto\n' ;;
+*) echo "stand-in nmcli: unexpected arguments: $*" >&2; exit 1 ;;
+esac

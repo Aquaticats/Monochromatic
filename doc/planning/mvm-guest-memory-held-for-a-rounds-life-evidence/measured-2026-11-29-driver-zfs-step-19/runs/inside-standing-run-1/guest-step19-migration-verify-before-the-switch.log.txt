@@ -1,0 +1,15 @@
+STEP19-MIGRATION section=Verify before the switch step=verify-before-the-switch
+/home/zfs-step19-migration/Monochromatic/.claude/worktrees/linked/.git
+STEP19-MIGRATION registration-names-the-source-path=true
+STEP19-MIGRATION verified=status-worktrees-and-fsck+ git -C /home/zfs-step19-migration/Monochromatic status --porcelain=v1 --untracked-files=all --ignored=matching
++ git -C /mnt/checkout-migration status --porcelain=v1 --untracked-files=all --ignored=matching
++ diff --unified /root/step19-migration-source-status.txt /root/step19-migration-copy-status.txt
++ git -C /mnt/checkout-migration fsck --no-progress --connectivity-only
++ git -C /home/zfs-step19-migration/Monochromatic worktree list --porcelain
++ git -C /mnt/checkout-migration worktree list --porcelain
++ grep --invert-match ^worktree  /root/step19-migration-source-worktrees.txt
++ grep --invert-match ^worktree  /root/step19-migration-copy-worktrees.txt
++ diff --unified /root/step19-migration-source-worktree-heads.txt /root/step19-migration-copy-worktree-heads.txt
++ cat /mnt/checkout-migration/.git/worktrees/linked/gitdir
++ echo STEP19-MIGRATION registration-names-the-source-path=true
++ echo STEP19-MIGRATION verified=status-worktrees-and-fsck

@@ -1,5 +1,6 @@
 //! What:
-//!  The act's own caller, asked once by the removal's order:
+//!  The act's own caller,
+//!  asked once by the removal's order:
 //!  the fresh scan that sees the holders,
 //!  the plan the order wrote,
 //!  and the answer the act gives.
@@ -7,8 +8,10 @@
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the requester's unit,
 //!  and round 7 built the detached child;
-//!  this file is where the removal's order asks them, once, after the entry wrote the plan
-//!  and before the first unmount request, holder scan or destroy.
+//!  this file is where the removal's order asks them,
+//!  once,
+//!  after the entry unmounted the clone and wrote the plan,
+//!  and before this removal's first destroy.
 //!  The order may not name the forced folder,
 //!  so the ask and its answer travel by the seam in `foundation`
 //!  (`foundation/the_holders_a_forced_removal_hands_over.rs`).
@@ -25,15 +28,19 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderTheScanNamed,
     TheActToMake,
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
     ThePlanToReread,
     WhereTheActWasMade,
 };
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::the_holder_lines;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
+use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::RemovalClaim;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use std::path::Path;
 
@@ -45,8 +52,11 @@ use std::path::Path;
 ///  Two forces end what holds the clone,
 ///  and a holder that is the command's own session leader or one of its ancestors
 ///  can be ended by no process this command started in place,
-///  so the act must be asked before the first unmount request, holder scan or destroy
-///  rather than after them.
+///  so the act is a step of the order rather than a pass after it.
+///  It is asked after the entry's own unmount and plan,
+///  which is what makes the clone the act meets one already unmounted from its slot:
+///  a holder that refuses that unmount stops the removal before this call,
+///  and the holder the act meets is one that did not refuse it.
 ///  A scan that saw no holder asks nothing and the removal goes on as it does without one,
 ///  and a smaller count never reaches the act.
 ///
@@ -64,6 +74,7 @@ pub(crate) fn the_act_the_removal_asks_for(
     plan: &DestructionPlan,
     acts: &mut ForcedActs,
     rest: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheRestOfTheRemoval,
+    claim: &RemovalClaim,
 ) -> Result<(), RemovalStop> {
     let scan: HolderScan = input
         .holders
@@ -78,6 +89,17 @@ pub(crate) fn the_act_the_removal_asks_for(
             incomplete: scan.incomplete.len(),
         });
     }
+    // What: where this clone's forced act files its answer and its own lines,
+    //       which is the account's own record home and not the handler's `/run` folder.
+    // Why:  an account without privilege cannot write the handler's folder,
+    //  so the answer the next command prints must live where the account already writes
+    //  (the alpha.58 read's finding 5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trace = ForcedActTraces.home(input.entry.commonDir);
+    // ```
+    let trace: ForcedActTraces = ForcedActTraces::home(input.entry.common_dir);
     let mut rows: Vec<AHolderTheScanNamed> = Vec::with_capacity(scan.holders.len());
     for holder in &scan.holders {
         // What: every mount of the clone this namespace holds, as the namespace spells it.
@@ -147,6 +169,15 @@ pub(crate) fn the_act_the_removal_asks_for(
         reread: &reread,
         rest,
         records_root: Path::new("/proc"),
+        claim: TheClaimTheChildTakesOver {
+            file: claim.path().to_path_buf(),
+            prefix: claim.prefix(),
+        },
+        trace: TheForcedActsTrace {
+            receipt: trace.receipt_path(plan.facts.clone_guid).as_path(),
+            lines: trace.lines_path(plan.facts.clone_guid).as_path(),
+            nonce: plan.facts.unmount_nonce.as_str(),
+        },
     });
     return match made {
         WhereTheActWasMade::InThisCommand {

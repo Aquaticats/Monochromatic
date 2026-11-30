@@ -595,6 +595,60 @@ Before the first commit on any branch other than the one the worktree came with,
 `git rev-parse --abbrev-ref @{upstream}` either fails or names that same branch on the remote.
 Quote each new test's failing output in the report.
 
+Nothing a run commits holds an identifier of the machine it ran on:
+its host name,
+its `/etc/machine-id`,
+a boot id of it (`/proc/sys/kernel/random/boot_id`,
+the `boot=` field of its journal),
+an address of it,
+or a hardware address.
+Read a journal with `--no-hostname` or `--output=cat`,
+write `<host name>`,
+`<machine id>` and `<boot id>` where a line kept as evidence held one,
+and give a test that needs a boot id a made-up one.
+A guest that no longer exists is another matter:
+its boot ids and unit invocation ids may stand.
+On 2026-11-30 nine files on `main` were found to hold this workstation's host name,
+machine id and boot id,
+committed between 2026-11-18 and 2026-11-29,
+five of them tests that used the boot id of the day as their fixture.
+
+A branch that adds a workspace package (a new `package.json` under `package/`),
+or changes the dependencies a `package.json` names,
+regenerates `pnpm-lock.yaml` with `mise exec -- pnpm install --lockfile-only` from the worktree's root
+and commits the lock in that same branch.
+Every workflow on `main` installs with `--frozen-lockfile`,
+and one package with no entry in the lock fails all of them
+(`doc/troubleshooting/pnpm-frozen-install-validation-drift.md`).
+On 2026-11-30 a merged plugin package without its entry stopped two release dry runs with
+`ERR_PNPM_PACKAGE_MANAGER_NO_IMPORTER`.
+Read the lock's diff before you commit it:
+it holds your package's entry and what your manifest change asks for,
+and anything else in it is named in your report.
+
+A commit is public the moment it is pushed,
+and a push follows every commit here,
+so nothing a run commits lists what the home folder holds beside this project.
+A listing kept as evidence (`du`,
+`find`,
+`ls`,
+`tree`,
+a snapshot's contents) holds only rows under the checkout and under `~/temp/agent`;
+everything else of the home folder is one row,
+"the other folders of the home folder",
+with their count and their total.
+Filter the listing when it is written,
+never afterwards,
+and say in the file's first line or its README what was left out:
+a file once pushed stays in the public history,
+whatever a later commit removes.
+On 2026-11-30 a round committed two listings of the whole home folder to depth three as evidence,
+names and sizes of folders that had nothing to do with its task,
+after its brief had told it not to;
+they were reduced on `main` an hour later and are still in the history
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The home folder listings that reached the public history").
+
 ## The final report
 
 Give each change,

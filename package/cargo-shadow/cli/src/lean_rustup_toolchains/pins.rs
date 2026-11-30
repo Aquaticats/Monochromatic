@@ -577,6 +577,21 @@ impl Pins {
             "a pin file or a ledger this pass could not read may name any dated nightly, so every dated nightly is kept until that file is read: {first}{more}"
         ));
     }
+
+    /// What:
+    /// `pub fn files_not_read_count(&self) -> usize` is how many pin files and ledgers this pass could not read.
+    /// Why:
+    /// A pass that retires nothing because it could not read a file prints the same count as one that had nothing to retire,
+    /// so the line that counts the nightlies says how many files froze them
+    /// (Medium 5 of the second-pass read of `0.1.5-alpha.27`).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const filesNotReadCount = (pins: Pins): number => pins.filesNotRead.length;
+    /// ```
+    pub fn files_not_read_count(&self) -> usize {
+        return self.files_not_read.len();
+    }
 }
 
 /// What:

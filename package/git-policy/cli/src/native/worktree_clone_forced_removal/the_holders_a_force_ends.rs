@@ -1,8 +1,8 @@
 //! What:
 //!  The arm this build answers a two-force removal with:
-//!  the kind it names each holder the arm is handed by,
-//!  the ending the table gives that kind,
-//!  and the sentence it answers while it makes no ending.
+//!  the act's own caller,
+//!  the ending its weighing gives each holder the scan named,
+//!  and the bound the removal's destroy is re-asked under.
 //! Why:
 //!  The design's second round is to hand the force count to the forced arm,
 //!  and the removal's own folder may not use this one:
@@ -14,14 +14,16 @@
 //!  (`foundation/the_holders_a_forced_removal_hands_over.rs`),
 //!  and the value is threaded down from the crate root that builds this arm.
 //!  What is built here is the arm such a removal is answered by:
-//!  it is asked once per scan that saw a holder,
-//!  it asks `ending_of` for every kind it can name,
-//!  and it says what that answer is.
-//!  No command reaches it yet,
-//!  and the round that threads the seam down is the one that makes one reach it.
-//!  It ends nothing:
-//!  the mechanism that ends a holder of each kind is what the rounds after this one build,
-//!  and the sentence says so rather than promising an end this build does not make.
+//!  `before_the_removal_acts` asks the act's own caller,
+//!  which weighs every holder the fresh scan named and ends the ones the table ends,
+//!  and it answers the removal with what the act did or with its sentence.
+//!  A person's command reaches it,
+//!  at two forces alone.
+//!  The act ends a holder of this account's own session task through its pin,
+//!  and it reads no lock and no control group to name a kind:
+//!  the kind is the account the holder's task runs as.
+//!  The structural stage and the unmount stage of one holder namespace answer no caller,
+//!  and the rounds beside this one build those.
 //!  A holder whose kind this build cannot name refuses,
 //!  because the design keeps a read the act could not make among its refusals
 //!  (`ForcedRefusal::Blind`).
@@ -36,7 +38,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const made = arm.endTheHolders({ slot, dataset, holders });   // throws a refusal this build makes no ending under
+//! const made = arm.beforeTheRemovalActs({ slot, dataset, commonDir, datasetGuid, holders, reread, rest });
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -52,25 +54,23 @@ use crate::worktree_clone_forced_removal::forced_arm_numbers::{
 };
 use crate::worktree_clone_forced_removal::the_act_the_removal_asks_for::make_the_act;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::TheLiveProcessTable;
-use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
+use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::TheActTheArmMakes;
 
 /// What:
 ///  The arm this build has:
-///  it asks the table for each holder's kind and makes no ending.
+///  it asks the act's own caller,
+///  once per removal at two forces.
 /// Why:
-///  The count's path is what this round builds and the endings are the rounds
-///  after it,
-///  so the arm answers with the table's own word for each kind and with the arm
-///  that kind still owes,
-///  and it must end nothing:
-///  no signal,
-///  no unmount and no unit is touched here.
-///  A run with no holder answers nothing and the removal goes on as it did.
+///  The act weighs every holder the fresh scan named,
+///  ends the ones the table ends by ending their blockers through their own pins,
+///  and sends the command to a child of its own session where one holder is its own session leader or an ancestor.
+///  A run with no holder answers nothing and the removal goes on as it did,
+///  and the bound the destroy's re-ask spends is answered here too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class TheForcedArmThisBuildHas implements TheHoldersAForceEnds {
-///   endTheHolders(request) { ... throw new AHolderItCannotEnd(sentence); }
+///   beforeTheRemovalActs(request) { return makeTheAct({ ...request }); }
 /// }
 /// ```
 pub struct TheForcedArmThisBuildHas;
@@ -104,6 +104,8 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
                 records_root: over.records_root,
                 namespaces: &namespaces,
                 detached: false,
+                claim: over.claim.clone(),
+                trace: over.trace,
             });
         return match made {
             Ok(where_it_was_made) => where_it_was_made,

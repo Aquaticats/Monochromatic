@@ -1,0 +1,3 @@
+boot id before: <an-identifier-withheld>
+Connection to <an-address-withheld> closed by remote host.boot id after: <an-identifier-withheld>
+the guest answers again on a new boot at 2026-11-30T01:50:42-05:00

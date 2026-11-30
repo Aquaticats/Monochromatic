@@ -3542,3 +3542,185 @@ and the mounts tests hold both.
   The direction is keep,
   the line names the path,
   and the remedy is `git worktree prune` or removing the empty folder.
+
+## The alpha.27 read: a mount point with a recreated folder in it, a stray folder below a mount point, and two calls no control held
+
+The read is the second-pass read of `0.1.5-alpha.27` of 2026-11-30,
+a same-vendor second pass and not an independent review,
+made at the release commit `c433e2eb03fc1557f63b7f2d49402f429ca4d6e8` against
+`0.1.5-alpha.26`'s `5e4e9f3ec6c265e1658748a0af5f48a9bb1a4bf0`.
+It found no High,
+confirmed the two removals of the read before it closed in the states that read built,
+and named two variants of the same defect one step away from each:
+a recorded base that holds a recreated `toolchain/` folder still retires a nightly that only a ledger on the unmounted dataset
+pins (Medium 1),
+and a recorded mount point is only matched when it is the deepest folder that is there,
+so a stray folder below it reads as gone and trees under it go (Medium 2).
+It also named two calls that no control held (Medium 3),
+sentences that claim more than the code does (Medium 4),
+and a standing state on this account in which no dated nightly is ever retired (Medium 5).
+This section is written by the round that answered it,
+so it says what the read found and what the answer changed.
+
+The round's branch is
+`fix/cargo-shadow-alpha-27-read-a-recreated-toolchain-folder-and-a-stray-folder-below-a-mount-point-are-not-read-as-gone`;
+its report was in its scratch folder's `keep/`,
+which expires a day after its last change,
+and what must outlast it is in this section,
+in `README.md`,
+in `doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`,
+and in the controls it added.
+
+### The property, and the rule that keeps it
+
+The three reads of the alpha.25,
+alpha.26 and alpha.27 releases each found a new variant of one defect,
+so this round wrote the property down and built to it:
+once a pass has recorded that a path is a mount point with a file system on it,
+every later pass judges anything at or below that path by one question,
+whether that file system is mounted there now,
+and while it is not,
+nothing at or below it is evidence of absence,
+whatever folders stand on the bare mount point.
+
+Two questions follow from that and they are what changed in `src/lean_mounts/absence.rs`:
+
+- the folders asked about are all the folders at and above the path,
+  deepest first,
+  and not only the deepest one that is there.
+  A folder a register or the record names and the mount table does not is the mount point of a file system that is away,
+  and the answer names it.
+  A folder the mount table names is passed over:
+  what is missing below a mounted file system is missing.
+- a path whose entry is there is asked about the same way,
+  and answers `Present` only when no folder at or above it is such a mount point.
+  A bare mount point is an ordinary folder that holds what a build wrote into it while its file system was away,
+  so `Present` there is the copy the outage made and not the file system the base is meant to hold.
+
+`MountTable::absent_file_system_at` asks the same question about a folder that is there,
+for the one caller that needs it:
+`pins_in_workspaces_of` asks it about the build base before it asks about the folder the ledgers live in,
+and keeps every dated nightly with one line naming the base when it fires.
+The guard there was widened and not replaced:
+the question about `<base>/toolchain` still runs when the base's own question answers nothing.
+
+### The states, as the released binary and this round's build answer them
+
+Each state below is a fixture of its own,
+with its own `HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`XDG_STATE_HOME` and `XDG_CACHE_HOME`,
+run first with the released `0.1.5-alpha.27` binary (sha256 `2854e82d826084f1d1881a5d9da7a2961a571638757930358783ddb1042c66e4`,
+the code `main` holds)
+and then with the release build of this round.
+A dry pass and a real pass ran in each,
+and the real pass of the release-shaped binary is the control that shows a fixture can remove or retire at all.
+
+- The record names a mount point a file system is mounted at now,
+  and the ledger names a missing workspace below it:
+  both remove the tree.
+  The rule does not keep a mount point that is mounted,
+  which is the arm that proves these fixtures can still remove.
+- The mount point is a bare empty folder and the record names it:
+  both keep.
+  The record names the mount point and not the folder that held the workspace,
+  and the answer names it.
+- The mount point holds one file and the record names it:
+  both keep.
+- A folder something recreated stands in the bare mount point and the workspace lies in it:
+  the released binary removes the tree (`its workspace <FX>/mnt/a/ws is gone`),
+  and this round's keeps it and names `<FX>/mnt` as the folder a pass saw a file system mounted at.
+- The same,
+  laid out as this account's cache dataset
+  (`M/monochromatic-dev/test-scratch/<run>/package/...`,
+  another run's folder standing beside it):
+  the released binary removes the tree,
+  this round's keeps it.
+- A legacy tree whose only lead is `M/a/ws/src/lib.rs`:
+  the released binary removes the tree on that lead,
+  this round's keeps it.
+- A registered worktree at `M/a/wt` whose lock would pin the nightly:
+  the released binary drops the worktree and retires the nightly,
+  this round's keeps the nightly and names the worktree's folder.
+- The record names the base and the base holds an empty `toolchain/` folder something recreated:
+  the released binary retires the nightly and says nothing about the base,
+  this round's keeps every dated nightly and one line names the base.
+- The same with a fresh keyed tree of another workspace in the recreated folder:
+  the same two answers.
+- The record names the base and the base folder itself went with the dataset:
+  the released binary retires the nightly,
+  this round's keeps it and names the base.
+  The released read of `0.1.5-alpha.26` recorded that state as one the rule could not cover;
+  a line of the record covers it now.
+- No record and the base holds nothing:
+  both keep.
+  This is the state the alpha.26 read built,
+  and the empty-folder arm is what keeps it.
+- No record and a stray file stands at the mount point:
+  both remove.
+  This is the state no pass of this tool ever saw mounted,
+  and it is still open.
+- The record names the mount point and cannot be read:
+  both keep,
+  and one line names the record.
+  The silence the record's absence leaves is the same for both.
+- The record was written before the mount point was made,
+  so it does not name it:
+  both remove.
+  The record can only close what a pass has seen.
+- A pass in a fixture with no records at all leaves the mount points it read:
+  both write the same record.
+  The call that writes it has a control now (Medium 3).
+
+### The two calls no control held
+
+`run_lean` writes the record and prints the notes of the readings it could not make.
+The read found that deleting either call left every test green.
+One binary test holds both now:
+a pass in a fixture with no record leaves a record naming the table's mount points with `/` among them,
+and a pass whose record is mode `000` prints the note that says which file it was and that the next pass reads it again.
+Each was shown red with its own call removed,
+reddening that test and nothing else.
+
+### What this round tells a person, and what it does not close
+
+- The line that counts the dated nightlies says how many files froze them
+  (`retirement frozen by 1232 pin file(s) or ledger(s) this pass could not read`),
+  so a pass that retired nothing because it could not read a file is not read as a pass with nothing to retire (Medium 5).
+- The sentence for an empty folder tells a person to remove that empty folder,
+  not to delete what the line keeps,
+  and says that the next pass then reads the file it held as absent.
+  On this account 154 ledger workspaces under one empty test-scratch root
+  (`package/git-policy/cli/node_modules/.monochromatic/git-policy` of a worktree)
+  are the standing instance:
+  the folder is empty between test runs,
+  no mount point of the machine is there,
+  and the keep is right because it is the one shape a bare mount point has,
+  so a person removes that folder or runs `git worktree prune`
+  and the retirement is judged again.
+- A pass with no state directory at all says the mount rule has nowhere to remember a mount point (Low 1 of the read).
+- Open,
+  and named in `README.md` where its readers meet it:
+  a mount point that neither the register nor the record names and no pass saw mounted;
+  a path reached under a spelling the mount table does not use (Low 3);
+  and a folder that will never hold a file system again keeping everything below it until a person removes its line of the record (Low 4).
+
+### What the round left, and why
+
+- Low 3 (a mounted,
+  empty folder reached through a symbolic link is kept,
+  with a line that calls it no mount point of a mounted file system)
+  is left:
+  matching a spelling needs `realpath` per answered path,
+  and the direction is keep.
+  This account's base path holds no symbolic link (`readlink -f` of the home folder,
+  `~/.cargo`,
+  `~/.cargo/build` and `~/.cargo/build/toolchain` returns each of them).
+- Low 4 (the record only grows,
+  and the installed unit names no mount) is left and named in `README.md`:
+  dropping a line is a person's decision about a file system the tool cannot see,
+  and a unit that names a mount this account's ZFS datasets have no row for is a change to the unit and not to this rule.
+- Medium 6 of the read (removal by access time,
+  and the owner's acceptance of the rule) is untouched by this round:
+  no file it decides changed.

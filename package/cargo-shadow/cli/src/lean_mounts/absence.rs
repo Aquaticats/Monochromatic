@@ -1,23 +1,26 @@
 //! What:
 //! The three answers to whether the entry at a path is there,
 //! why an absence the pass may not rest on is one,
-//! and the two questions about the folder above a path that is not there.
+//! and the questions about the folders above a path that is not there.
 //! Why:
 //! An unmounted file system leaves its mount point as an ordinary directory,
 //! and every path below it answers `NotFound`,
 //! so a path that is written down where a build ran read as confirmed gone while its file system was away.
 //! The rule a pass can keep is a rule about what it can tell apart,
 //! and there are four facts that tell an unmounted file system from a folder a file was deleted from:
-//! the folder is a mount point of a file system mounted now,
+//! a folder at or above the path is a mount point of a file system mounted now,
 //! so what is missing below it is missing;
-//! a register of mounts names it,
+//! a register of mounts names such a folder,
 //! so a file system is meant to be there;
 //! a pass of this tool saw a file system mounted there,
 //! so one was there and is not now;
-//! and the folder holds nothing,
+//! and the folder that held the path holds nothing,
 //! so a file system that is not mounted there answers exactly as the folder does.
 //! After the first of those,
-//! an absence is gone only when no other fact names the folder.
+//! an absence is gone only when no other fact names the folder that held it and no folder above it
+//! (Medium 2 of the second-pass read of `0.1.5-alpha.27`,
+//! where a stray folder written into the bare mount point stood between the mount point and the path,
+//! and was the only folder the rule asked about).
 //! It sits in a file of its own because `src/lean_mounts.rs` has no code line left for it (`rust/max-lines`,
 //! 300).
 //!
@@ -27,6 +30,7 @@
 //! export type WhyNotConfirmed = 'a-register-names-it' | 'a-pass-saw-it-mounted' | 'the-folder-holds-nothing' | 'the-mount-table-could-not-be-read' | 'the-record-could-not-be-read';
 //! export const nearestExistingDirectory = (path: string): string | undefined
 //! export const holdsNothing = (folder: string): boolean
+//! export const notMountedAtOrAbove = (mounted, declared, remembered, ancestors): [string, WhyNotConfirmed] | undefined
 //! ```
 
 /// What:
@@ -44,8 +48,8 @@ use std::path::{
 };
 /// Imports the two readings the rule asks about a folder:
 /// what is mounted now,
-/// what a register declares and what an
-/// earlier pass saw.
+/// and what a register declares
+/// and what an earlier pass saw.
 use super::declared_and_mounted::DeclaredMounts;
 /// Imports the operating system's own answer about whether an entry is there,
 /// which is where every question here starts.
@@ -157,7 +161,7 @@ impl Absence {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const whyNotConfirmed = (a: Absence): string | undefined => { if (a.kind !== 'maybe-not-mounted') return undefined; const state = states[a.why](a.folder); const remedy = a.why === 'a-pass-saw-it-mounted' ? 'mount it and run again, or delete its line in lean-mount-points ...' : 'mount it and run again, or delete what this line keeps if nothing will be mounted there again'; return `no entry answers at it, and ${state}, so a file system that is not mounted there answers as this does: ${remedy}`; };
+    /// const whyNotConfirmed = (a: Absence): string | undefined => { if (a.kind !== 'maybe-not-mounted') return undefined; const state = states[a.why](a.folder); const remedy = remedies[a.why](a.folder); return `no entry answers at it, and ${state}, so a file system that is not mounted there answers as this does: ${remedy}`; };
     /// ```
     pub fn why_not_confirmed(&self) -> Option<String> {
         let Absence::MaybeNotMounted {
@@ -168,30 +172,40 @@ impl Absence {
             return None;
         };
         let named: String = folder.display().to_string();
-        let (state, remedy): (String, &str) = match why {
+        let (state, remedy): (String, String) = match why {
             WhyNotConfirmed::ARegisterNamesIt => (
                 format!("a register of mounts names {named} and no file system is mounted there now"),
-                "mount it and run again, or delete what this line keeps if nothing will be mounted there again",
+                String::from(
+                    "mount it and run again, or delete its line in the register if nothing will be mounted there again",
+                ),
             ),
             WhyNotConfirmed::APassSawItMounted => (
                 format!(
                     "a pass of this tool saw a file system mounted at {named} and none is mounted there now"
                 ),
-                "mount it and run again, or delete its line in the state file lean-mount-points if nothing will be mounted there again",
+                String::from(
+                    "mount it and run again, or delete its line in the state file lean-mount-points if nothing will be mounted there again",
+                ),
             ),
             WhyNotConfirmed::TheFolderHoldsNothing => (
                 format!(
                     "the folder {named} that held it is empty and is no mount point of a mounted file system"
                 ),
-                "mount it and run again, or delete what this line keeps if nothing will be mounted there again",
+                String::from(
+                    "mount it and run again, or remove that empty folder if nothing will be mounted there again, and the next pass then reads the file it held as absent",
+                ),
             ),
             WhyNotConfirmed::TheMountTableCouldNotBeRead => (
                 String::from("no folder can be told from a mount point nothing is mounted at, because the table of the file systems mounted in this process could not be read"),
-                "the next pass reads the table again, and nothing is removed or retired on an absence this pass could not qualify",
+                String::from(
+                    "the next pass reads the table again, and nothing is removed or retired on an absence this pass could not qualify",
+                ),
             ),
             WhyNotConfirmed::TheRecordCouldNotBeRead => (
                 String::from("no folder can be told from one a file system was mounted at, because the record of the mount points an earlier pass saw could not be read"),
-                "the next pass reads the record again, and nothing is removed or retired on an absence this pass could not qualify",
+                String::from(
+                    "the next pass reads the record again, and nothing is removed or retired on an absence this pass could not qualify",
+                ),
             ),
         };
         return Some(format!(
@@ -212,7 +226,7 @@ impl Absence {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const absenceOfThePath = (mounted, declared, remembered, path): Absence => { if (!missing(path)) return Present; const folder = nearestExistingDirectory(path); if (folder === undefined) return Gone; if (mounted.kind === 'not-read') return MaybeNotMounted(folder, TheMountTableCouldNotBeRead); if (mounted.names.includes(folder)) return Gone; if (declared.kind === 'names' && declared.names.includes(folder)) return MaybeNotMounted(folder, ARegisterNamesIt); if (remembered.kind === 'not-read') return MaybeNotMounted(folder, TheRecordCouldNotBeRead); if (remembered.kind === 'names' && remembered.names.includes(folder)) return MaybeNotMounted(folder, APassSawItMounted); return holdsNothing(folder) ? MaybeNotMounted(folder, TheFolderHoldsNothing) : Gone; };
+/// const absenceOfThePath = (mounted, declared, remembered, path): Absence => { if (!missing(path)) return Present; const folder = nearestExistingDirectory(path); if (folder === undefined) return Gone; if (mounted.kind === 'not-read') return MaybeNotMounted(folder, TheMountTableCouldNotBeRead); const between = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path).slice(0, indexOf(folder))); if (between) return MaybeNotMounted(...between); if (mounted.names.includes(folder)) return Gone; if (declared.names.includes(folder)) return MaybeNotMounted(folder, ARegisterNamesIt); if (remembered.kind === 'not-read') return MaybeNotMounted(folder, TheRecordCouldNotBeRead); if (remembered.names.includes(folder)) return MaybeNotMounted(folder, APassSawItMounted); const above = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path).slice(indexOf(folder) + 1)); if (above) return MaybeNotMounted(...above); return holdsNothing(folder) ? MaybeNotMounted(folder, TheFolderHoldsNothing) : Gone; };
 /// ```
 pub(super) fn absence_of_the_path(
     mounted: &DeclaredMounts,
@@ -220,8 +234,26 @@ pub(super) fn absence_of_the_path(
     remembered: &DeclaredMounts,
     path: &Path,
 ) -> Absence {
+    // What: an entry that is there is `Present` unless a folder at or above it is a mount point a register or a pass names and no file
+    // system is mounted at now.
+    // Why: a bare mount point is an ordinary folder that is there, so an entry below it is what was written into it while its file system
+    // was away, and that entry is no evidence about what the file system holds.
+    // A build base whose dataset is away holds a recreated `toolchain` folder and still answered `Present` for the folder the ledgers live
+    // in, so the nightly a ledger on that dataset pinned was retired with no line about the base
+    // (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!missing(path)) { const found = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path)); return found ? { kind: 'maybe-not-mounted', folder: found[0], why: found[1] } : { kind: 'present' }; }
+    // ```
     if !missing(path) {
-        return Absence::Present;
+        return match not_mounted_at_or_above(mounted, declared, remembered, path.ancestors()) {
+            Some((folder, why)) => Absence::MaybeNotMounted {
+                folder,
+                why,
+            },
+            None => Absence::Present,
+        };
     }
     // What: `nearest_existing_directory(path)` is the deepest folder above the path that is there, which is the folder a file
     // system that is not mounted would have to be mounted at.
@@ -234,6 +266,29 @@ pub(super) fn absence_of_the_path(
     let Some(folder): Option<PathBuf> = nearest_existing_directory(path) else {
         return Absence::Gone;
     };
+    // What: `not_mounted_at_or_above(mounted, declared, remembered, path.ancestors().take_while(|above| above != folder))` asks about every folder
+    // between the path and the deepest folder that is there: those folders are not there at all, so a mount point among them is the mount
+    // point of a file system whose dataset was unmounted and whose mount point a later pass or a person removed.
+    // Why: the record is the only file that still names such a folder, and a path below a mount point that is not there at all reads as gone
+    // exactly as one below a bare mount point does (a base whose folder does not exist was retired by both reads of `0.1.5-alpha.26`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const between = notMountedAtOrAbove(mounted, declared, remembered, path.ancestors().slice(0, indexOf(folder))); if (between) return { kind: 'maybe-not-mounted', folder: between[0], why: between[1] };
+    // ```
+    if let Some((point, why)) = not_mounted_at_or_above(
+        mounted,
+        declared,
+        remembered,
+        path.ancestors().take_while(|above| {
+            return *above != folder.as_path();
+        }),
+    ) {
+        return Absence::MaybeNotMounted {
+            folder: point,
+            why,
+        };
+    }
     // What: a mount table this pass could not read qualifies nothing, so no absence is one a removal may rest on.
     // Why: the folder may be the mount point of a file system that is mounted now, and a pass that guessed would remove
     // what a live file system holds.
@@ -310,6 +365,32 @@ pub(super) fn absence_of_the_path(
             why: WhyNotConfirmed::APassSawItMounted,
         };
     }
+    // What: `not_mounted_at_or_above(mounted, declared, remembered, path.ancestors().skip_while(|above| above != folder).skip(1))` asks about every
+    // folder above the one that held the path.
+    // Why: the deepest folder that is there is the folder the rule asked about before this, and it is the wrong one as soon as anything has
+    // written a folder into a bare mount point: what cargo recreates under `~/.cache` is a folder the rule names, and the dataset is the
+    // folder above it (Medium 2 of the second-pass read of `0.1.5-alpha.27`).
+    // A folder a file system is mounted at now is passed over, because what is missing below it is missing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const above = notMountedAtOrAbove(mounted, declared, remembered, path.ancestors().slice(indexOf(folder) + 1)); if (above) return { kind: 'maybe-not-mounted', folder: above[0], why: above[1] };
+    // ```
+    if let Some((point, why)) = not_mounted_at_or_above(
+        mounted,
+        declared,
+        remembered,
+        path.ancestors()
+            .skip_while(|above| {
+                return *above != folder.as_path();
+            })
+            .skip(1),
+    ) {
+        return Absence::MaybeNotMounted {
+            folder: point,
+            why,
+        };
+    }
     // What: an empty folder that no fact names may be the mount point of a file system that is not mounted.
     // Why: a file system that is not mounted there answers exactly as an empty folder does, so the pass cannot tell.
     //
@@ -324,6 +405,110 @@ pub(super) fn absence_of_the_path(
         };
     }
     return Absence::Gone;
+}
+
+/// What:
+/// `fn not_mounted_at_or_above<'a>(mounted: &DeclaredMounts, declared: &DeclaredMounts, remembered: &DeclaredMounts, ancestors: impl Iterator<Item = &'a Path>) -> Option<(PathBuf, WhyNotConfirmed)>`
+/// is the deepest folder among these ancestors
+/// that a register or a pass names as a mount point
+/// and that no file system is mounted at now,
+/// with the fact that names it.
+/// Why:
+/// The mount point is the fact,
+/// and the folder that held a missing path is only where the pass happens to look:
+/// anything written into a bare mount point stands between the two,
+/// and so does every folder of a path below one whose own folder was removed with the dataset.
+/// A folder a file system is mounted at now is passed over rather than answered,
+/// because the walk is only asked whether some folder above is missing its file system,
+/// and the caller's own arms decide a folder that is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const notMountedAtOrAbove = (mounted, declared, remembered, ancestors): [string, WhyNotConfirmed] | undefined => { for (const above of ancestors) { if (mounted.kind === 'names' && mounted.names.includes(above)) continue; if (declared.kind === 'names' && declared.names.includes(above)) return [above, 'a-register-names-it']; if (remembered.kind === 'names' && remembered.names.includes(above)) return [above, 'a-pass-saw-it-mounted']; } return undefined; };
+/// ```
+fn not_mounted_at_or_above<'a>(
+    mounted: &DeclaredMounts,
+    declared: &DeclaredMounts,
+    remembered: &DeclaredMounts,
+    ancestors: impl Iterator<Item = &'a Path>,
+) -> Option<(PathBuf, WhyNotConfirmed)> {
+    for above in ancestors {
+        if let DeclaredMounts::Names(names) = mounted
+            && names.iter().any(|point| {
+                return point.as_path() == above;
+            })
+        {
+            continue;
+        }
+        if let DeclaredMounts::Names(names) = declared
+            && names.iter().any(|point| {
+                return point.as_path() == above;
+            })
+        {
+            return Some((
+                above.to_path_buf(),
+                WhyNotConfirmed::ARegisterNamesIt,
+            ));
+        }
+        if let DeclaredMounts::Names(names) = remembered
+            && names.iter().any(|point| {
+                return point.as_path() == above;
+            })
+        {
+            return Some((
+                above.to_path_buf(),
+                WhyNotConfirmed::APassSawItMounted,
+            ));
+        }
+    }
+    return None;
+}
+
+/// What:
+/// `pub(super) fn file_system_not_mounted_at(mounted: &DeclaredMounts, declared: &DeclaredMounts, remembered: &DeclaredMounts, folder: &Path) -> Option<Absence>`
+/// is whether the folder itself,
+/// or a folder above it,
+/// is a mount point a register or a pass names
+/// and no file system is mounted at now,
+/// and whether a reading this pass needed for that question could not be made.
+/// Why:
+/// The question above is about a path that is missing,
+/// so it answers `Present` about a folder that is there,
+/// and a build base whose dataset is away is exactly such a folder:
+/// the nightly a ledger on that dataset pinned was retired with no line about the base
+/// (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
+/// The two readings that qualify nothing are this question's own,
+/// because a folder that is there is answered before they are reached above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fileSystemNotMountedAt = (mounted, declared, remembered, folder): Absence | undefined => { if (mounted.kind === 'not-read') return { kind: 'maybe-not-mounted', folder, why: 'the-mount-table-could-not-be-read' }; const found = notMountedAtOrAbove(mounted, declared, remembered, ancestors(folder)); if (found) return { kind: 'maybe-not-mounted', folder: found[0], why: found[1] }; if (remembered.kind === 'not-read') return { kind: 'maybe-not-mounted', folder, why: 'the-record-could-not-be-read' }; return undefined; };
+/// ```
+pub(super) fn file_system_not_mounted_at(
+    mounted: &DeclaredMounts,
+    declared: &DeclaredMounts,
+    remembered: &DeclaredMounts,
+    folder: &Path,
+) -> Option<Absence> {
+    if matches!(mounted, DeclaredMounts::NotRead(_)) {
+        return Some(Absence::MaybeNotMounted {
+            folder: folder.to_path_buf(),
+            why: WhyNotConfirmed::TheMountTableCouldNotBeRead,
+        });
+    }
+    if let Some((point, why)) = not_mounted_at_or_above(mounted, declared, remembered, folder.ancestors()) {
+        return Some(Absence::MaybeNotMounted {
+            folder: point,
+            why,
+        });
+    }
+    if matches!(remembered, DeclaredMounts::NotRead(_)) {
+        return Some(Absence::MaybeNotMounted {
+            folder: folder.to_path_buf(),
+            why: WhyNotConfirmed::TheRecordCouldNotBeRead,
+        });
+    }
+    return None;
 }
 
 /// What:

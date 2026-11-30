@@ -1,0 +1,19 @@
+STEP19-MIGRATION section=Before anything step=before-anything
+STEP19-MIGRATION no-holder
+worktree /home/zfs-step19-migration/Monochromatic
+HEAD e2c8b4c5e167520c0d268f63fa67860974faf249
+branch refs/heads/main
+
+worktree /home/zfs-step19-migration/Monochromatic/.claude/worktrees/linked
+HEAD e2c8b4c5e167520c0d268f63fa67860974faf249
+detached
+
+zfsstep19mig/ROOT/cos/home	/home/zfs-step19-migration	60K	832M
+57344	/home/zfs-step19-migration/Monochromatic+ apt-get --option Acquire::Retries=2 --yes install lsof rsync
++ lsof +D /home/zfs-step19-migration/Monochromatic
++ echo STEP19-MIGRATION no-holder
++ git -C /home/zfs-step19-migration/Monochromatic worktree list --porcelain
++ findmnt --list --output TARGET,SOURCE,FSTYPE --submounts /home/zfs-step19-migration/Monochromatic
++ true
++ zfs list -H -o name,mountpoint,used,avail -r zfsstep19mig/ROOT/cos/home
++ du --one-file-system --summarize --block-size=1 /home/zfs-step19-migration/Monochromatic

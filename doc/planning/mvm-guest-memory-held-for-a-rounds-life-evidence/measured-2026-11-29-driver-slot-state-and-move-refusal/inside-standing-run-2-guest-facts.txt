@@ -1,0 +1,13 @@
+release=Ubuntu 24.04.4 LTS
+kernel=6.8.0-136-generic
+hostname=mvm-yn-ss-inside-2
+vcpus=2
+memtotal=7937924
+zfs=
+
+# the create line that named the size, any address masked
+[info] [2026-11-30T08:24:54.234Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is DE1
+
+# the OpenZFS the preparation built, read from the guest
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1

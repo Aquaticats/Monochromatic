@@ -1,0 +1,118 @@
+#!/bin/sh
+# /root/iwd-alone/the-copies, which the second moment runs as its step 2.
+#
+# Copies into /var/cache/iwd-alone-way-back every package file an offline reinstall of NetworkManager
+# needs, at the version installed now.  The set is worked out, not taken from the page: the two packages,
+# and of everything a reinstall of them needs, every package that the removal would leave unrequired, so
+# that an orphan clean-up afterwards cannot take a library the reinstall would then ask a repository for.
+#
+# It refuses rather than copying a different version: a copy at another version is a daemon the week of
+# iwd alone did not test.
+set -eu
+
+copies=/var/cache/iwd-alone-way-back
+staged=/root/iwd-alone
+list=$staged/the-copy-names
+
+install -d -m 0755 "$copies"
+
+# The removal, as the second moment runs it, and the package sets on this machine read once.  The awk
+# settles two questions: which packages the removal leaves unrequired, and what a reinstall of the two
+# needs, each as a fixed point.
+pacman --query --info |
+	awk '
+	BEGIN {
+		split("plasma-nm networkmanager-qt networkmanager-openvpn networkmanager-vpn-plugin-openvpn " \
+			"libnma-gtk4 libnma-common networkmanager wpa_supplicant", removal, " ")
+		for (i in removal) removed[removal[i]] = 1
+	}
+	/^Name *:/ { name = $3; names[++count] = name; next }
+	/^Depends On *:/ { dep = $0; sub(/^Depends On *: */, "", dep); depends[name] = dep; next }
+	/^Required By *:/ { req = $0; sub(/^Required By *: */, "", req); required[name] = req; next }
+	END {
+		# A package is left unrequired when every package that requires it is being removed.
+		do {
+			changed = 0
+			for (i = 1; i <= count; i++) {
+				pkg = names[i]
+				if (pkg in removed) continue
+				n = split(required[pkg], who, " ")
+				if (n == 0) continue
+				all = 1
+				for (j = 1; j <= n; j++) if (!(who[j] in removed)) all = 0
+				if (all) { removed[pkg] = 1; changed = 1 }
+			}
+		} while (changed)
+
+		# Everything a reinstall of the two needs, through their dependencies.
+		seen["networkmanager"] = 1
+		seen["wpa_supplicant"] = 1
+		queue[++tail] = "networkmanager"
+		queue[++tail] = "wpa_supplicant"
+		while (head < tail) {
+			pkg = queue[++head]
+			n = split(depends[pkg], need, " ")
+			for (j = 1; j <= n; j++) {
+				if (need[j] == "" || (need[j] in seen)) continue
+				seen[need[j]] = 1
+				queue[++tail] = need[j]
+			}
+		}
+
+		print "networkmanager"
+		print "wpa_supplicant"
+		for (pkg in seen) if ((pkg in removed) && pkg != "networkmanager" && pkg != "wpa_supplicant")
+			print pkg
+	}
+' | sort >"$list"
+
+# The versions, kept in a file of their own: after the removal `pacman --query` cannot answer for a
+# package that is gone, and the read-back that ends the second moment needs the answer.
+while IFS= read -r name; do
+	installed=$(pacman --query "$name")
+	printf '%s %s\n' "$name" "${installed#* }"
+done <"$list" >"$staged/the-copies-installed"
+
+while IFS= read -r name; do
+	installed=$(pacman --query "$name")
+	version=${installed#* }
+	file=
+	for candidate in /var/cache/pacman/pkg/"$name"-"$version"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && file=$candidate
+	done
+	if [ -z "$file" ]; then
+		echo "the cache holds no $name $version, so it is fetched now, while the link is still up"
+		pacman --sync --downloadonly --noconfirm "$name" </dev/null
+		for candidate in /var/cache/pacman/pkg/"$name"-"$version"-*.pkg.tar.zst; do
+			[ -e "$candidate" ] && file=$candidate
+		done
+	fi
+	if [ -z "$file" ]; then
+		echo "no package file for $name $version could be had, so nothing was copied and nothing may" >&2
+		echo "be removed: update the machine (pacman --sync --sysupgrade) and run this step again" >&2
+		exit 1
+	fi
+	install -m 0644 "$file" "$copies/"
+done <"$list"
+
+# Read back: one file in the copies for every name, at the version installed now.
+while IFS= read -r name; do
+	installed=$(pacman --query "$name")
+	version=${installed#* }
+	found=
+	for candidate in "$copies"/"$name"-"$version"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && found=$candidate
+	done
+	if [ -z "$found" ]; then
+		echo "the copies hold no $name $version, which the reinstall needs; nothing may be removed" >&2
+		exit 1
+	fi
+done <"$list"
+
+echo "the copies hold, at the versions installed now:"
+while IFS= read -r name; do
+	echo "  $name"
+done <"$list"
+# The apparent size, not the disk use: these files are copies of files already on the same filesystem, so
+# `du` counts shared extents once and a copy of a reflinked file reads as almost nothing.
+du -ch --apparent-size --total "$copies"/*.pkg.tar.zst | tail --lines=1

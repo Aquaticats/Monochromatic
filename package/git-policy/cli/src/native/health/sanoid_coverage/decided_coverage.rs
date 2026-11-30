@@ -2,17 +2,25 @@
 //!  The coverage the project decided:
 //!  the home dataset snapshotted recursively,
 //!  the template it keeps,
-//!  and the nine exclusion datasets with whether the decision mounts each.
+//!  and the eight exclusion datasets with whether the decision mounts each.
 //! Why:
 //!  Step 20 owns the `sanoid.conf` text,
 //!  and the excluded datasets are a decision rather than a reading:
-//!  eight from the owner's answer of 2026-11-18
+//!  seven from the owner's answer of 2026-11-18
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Snapshots and setup reporting")
-//!  and the start probe's own dataset as the ninth
+//!  and the start probe's own dataset as the eighth
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  "Amendments made with this record",
 //!  which amends the exclusion count).
+//!  That answer's list also held `zpcachyos/nosnap/vm-builder-output`,
+//!  which the owner destroyed on 2026-11-30 because the builder writes to the
+//!  account's cache folder from every checkout
+//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  "Four answers of 2026-11-30 at about 05:22",
+//!  its subsection on that dataset),
+//!  so no section names that dataset,
+//!  and a machine that holds none is not drift.
 //!  Each exclusion stands after the recursive section because sanoid copies a
 //!  recursive section's settings onto every child without checking for a child
 //!  section of its own,
@@ -130,7 +138,6 @@ pub fn decided_coverage() -> CoverageDecision {
         ("zpcachyos/nosnap/cargo-registry", ExclusionMount::Path),
         ("zpcachyos/nosnap/npm", ExclusionMount::Path),
         ("zpcachyos/nosnap/user-cache", ExclusionMount::Path),
-        ("zpcachyos/nosnap/vm-builder-output", ExclusionMount::Path),
         ("zpcachyos/nosnap/libvirt-images", ExclusionMount::Path),
         (
             "zpcachyos/nosnap/git-worktree-probe",

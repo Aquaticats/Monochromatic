@@ -78,7 +78,7 @@ pub(crate) fn the_manager_started_this_command(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (parent.command === 'systemd') return true;
+    // if (parent.commandWord === 'systemd') return true;
     // ```
     if parent.command.text() == THE_SERVICE_MANAGERS_COMMAND {
         return true;

@@ -27,6 +27,10 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForce
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
+use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::TheHoldersAForceAsksAboutOwned;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
@@ -58,6 +62,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
 use crate::worktree_clone_removal_proof_and_plan::removal_report::TheRemovalDone;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
+    RemovalUnmount,
+    UnmountAnswer,
+};
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::process::Child;
@@ -126,14 +134,26 @@ impl AWholeRemovalForTheArm {
         force: RemovalForce,
         arm: &dyn TheHoldersAForceEnds,
     ) -> Result<TheRemovalDone, RemovalStop> {
+        let unmount: ADoneUnmount = ADoneUnmount {
+            clone_guid: self.fixture.recorded().clone_guid,
+        };
+        return self.completed_with_unmount(force, arm, &unmount);
+    }
+
+    /// The whole removal of this fixture at `force`,
+    /// answered by `arm`,
+    /// over the unmount answer a control states.
+    fn completed_with_unmount(
+        &self,
+        force: RemovalForce,
+        arm: &dyn TheHoldersAForceEnds,
+        unmount: &dyn RemovalUnmount,
+    ) -> Result<TheRemovalDone, RemovalStop> {
         let probe: EpochProbe = EpochProbe {
             pool: the_checks_pool(),
             hidden: Rc::clone(&self.hidden),
         };
         let settle: ScriptedSettle = ScriptedSettle::succeeding();
-        let unmount: ADoneUnmount = ADoneUnmount {
-            clone_guid: self.fixture.recorded().clone_guid,
-        };
         let staging: AStagingFolderAControlAnswers =
             AStagingFolderAControlAnswers::making_nothing();
         return complete_with_the_arm(
@@ -151,7 +171,7 @@ impl AWholeRemovalForTheArm {
             },
             NOW,
             &staging,
-            &unmount,
+            unmount,
             force,
             arm,
         );
@@ -303,6 +323,90 @@ fn a_scan_of_the_holder_that_holds_the_clone(held: &AHolderHoldingTheClone) -> H
         }],
     };
     return a_scan(vec![holder], Vec::new());
+}
+
+/// What:
+///  An unmount the scripted slot refuses,
+///  as a slot whose clone is held by a task of this command's own namespace would answer.
+/// Why:
+///  The order's own unmount is the removal's first act on the slot,
+///  and a holder of the command's own mount namespace that keeps the clone busy is named by no scan,
+///  so a control that states that refusal is the only way to see what the removal does with it
+///  without a live pool (the alpha.58 read's Finding 16).
+///  The answer is the handler's own shape:
+///  an `Unmount` operation for this clone's GUID,
+///  the intent's nonce,
+///  and an outcome that is not `done`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AnUnmountTheSlotRefuses { requestTheUnmount(intent, guid) { return { ..., outcome: 'refused', failedStep: 'unmount', errno: '16' }; } }
+/// ```
+struct AnUnmountTheSlotRefuses {
+    /// The GUID the answer is filed for.
+    clone_guid: DatasetGuid,
+}
+
+impl RemovalUnmount for AnUnmountTheSlotRefuses {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        _the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        return Ok(UnmountAnswer {
+            dataset: self.clone_guid,
+            operation: intent.operation,
+            nonce: intent.nonce.clone(),
+            outcome: ReceiptOutcome::Refused,
+            mount_id: None,
+            failed_step: None,
+            errno: Some(libc::EBUSY.to_string()),
+        });
+    }
+}
+
+/// What:
+///  The unmount's refusal stops the removal before the act is asked,
+///  whatever the count,
+///  and the sentence says so.
+/// Why:
+///  The act is asked once,
+///  after the entry's unmount and plan,
+///  so a holder that keeps the clone busy in this command's own namespace is never handed to it:
+///  the removal stops at the unmount's sentence,
+///  which is the one a person who typed two forces and met a shell standing in the slot reads
+///  (the alpha.58 read's Finding 16).
+#[test]
+fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-unmount-refused",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+    let unmount: AnUnmountTheSlotRefuses = AnUnmountTheSlotRefuses {
+        clone_guid: whole.fixture.recorded().clone_guid,
+    };
+    let stop: RemovalStop = whole
+        .completed_with_unmount(RemovalForce::of_count(2), &arm, &unmount)
+        .expect_err("an unmount the slot refuses stops the removal");
+    assert!(
+        matches!(stop, RemovalStop::UnmountFailed { .. }),
+        "the unmount's own refusal is the stop, not {stop:?}"
+    );
+    assert_eq!(
+        arm.times_asked(),
+        0,
+        "the act is asked after the unmount, and the unmount refused"
+    );
+    assert!(
+        whole.device.sent.borrow().is_empty() && whole.head.sent.borrow().is_empty(),
+        "nothing was destroyed under an unmount that refused"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "the holder the scan named was not ended by any act"
+    );
 }
 
 /// What:
@@ -625,5 +729,68 @@ fn a_scan_that_sees_the_holder_again_stops_the_destroy() {
         stop.message().contains("held again"),
         "the later scan's own refusal is the stop: {}",
         stop.message()
+    );
+}
+
+/// What:
+///  The act is handed the plan's own unmount nonce and the account's own folder for its answer.
+/// Why:
+///  The next command matches the act's answer against the plan's nonce and reads it where the account
+///  writes,
+///  so an act that made its own nonce answered no plan and printed nothing,
+///  and one told to file under the handler's `/run` folder could not file at all
+///  (the alpha.58 read's finding 5).
+#[test]
+fn the_act_is_handed_the_plans_own_nonce_and_the_accounts_own_folder() {
+    let (mut holder, task) = a_holder_of_this_control_in_the_commands_session();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-trace-handover",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::detaching();
+    let _stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a detach stops the command");
+    let asked: TheHoldersAForceAsksAboutOwned = arm
+        .requests
+        .borrow()
+        .first()
+        .map(|request| return request.clone())
+        .expect("the act was asked once");
+    // What: the plan the order wrote for this removal, which is what the act's request must answer.
+    // Why:  the plan is the record a later command reads, and its nonce is the one the answer is matched by.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const plan = readThePlanAt(planPath);
+    // ```
+    let plan: crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan =
+        crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan(
+            whole.fixture.common(),
+            whole.fixture.recorded().clone_guid,
+        )
+        .expect("the plan the order wrote reads")
+        .expect("a plan stands");
+    assert_eq!(
+        asked.nonce,
+        plan.facts.unmount_nonce.as_str(),
+        "the act answers the plan's own unmount request"
+    );
+    assert_eq!(
+        asked.receipt,
+        crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+            whole.fixture.common(),
+        )
+        .receipt_path(plan.facts.clone_guid),
+        "the answer is filed in the account's own record home and not under /run"
+    );
+    assert!(
+        !asked.receipt.starts_with("/run"),
+        "no path the account cannot write is named: {}",
+        asked.receipt.display()
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "the command itself ended nothing"
     );
 }

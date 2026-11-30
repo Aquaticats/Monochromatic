@@ -1,0 +1,4 @@
+[info] [2026-11-30T06:35:54.636Z] [mvm] [ovhDestroy] destroying yg-outside-1 (id <uuid>)
+[info] [2026-11-30T06:35:54.857Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yg-outside-1; waiting for the project's listing to let it go
+[info] [2026-11-30T06:35:59.754Z] [mvm] [waitUntilDeleted] instance yg-outside-1 is DELETING
+[info] [2026-11-30T06:36:15.758Z] [mvm] [ovhDestroy] VM yg-outside-1 destroyed and gone from the project's listing

@@ -2898,25 +2898,31 @@ With `--force`,
 a removal ends the holders other than the caller and its session,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 the removal's order asks it once,
-after the entry wrote the plan and before its first unmount request,
-holder scan or destroy,
+after the entry unmounted the clone and wrote the plan,
+and before this removal's first destroy,
 and it reads every holder the fresh scan named,
 refuses the whole act when a record cannot be read or a kind's ending is not the blockers' end,
 and otherwise sends `SIGTERM` through each holder's own pin,
 waits `T_wait`,
 and sends `SIGKILL` to a survivor.
+The unmount comes first:
+a holder that refuses it stops the removal before the act is asked,
+and every holder the act meets is one that did not refuse the unmount.
 The requester's own pin is the authority read before every signal,
 so a request whose command has gone ends nothing.
 A holder that is the command's own session leader or one of its ancestors is ended by a child of the
 command's own session
-(`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
+(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+over `the_detached_child.rs`):
 the command forks,
 the child starts a session of its own,
 rereads the plan,
 makes the act and the rest of the removal,
 and files its receipt,
-and the command stops with the line that names the child and the receipt's file,
-ending `0`.
+and the command stops with the line that names the child,
+what the command had already done
+(unmounting the clone and writing the plan),
+the receipt's file and the status it ends with.
 The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
@@ -2931,8 +2937,13 @@ which is the account's own user manager,
 an enclosing unit,
 or a control group the unit's own sits inside;
 the machine's first process is in the set by its number.
-A holder there refuses the removal in both arms,
+A holder there refuses the removal where the preflight is read,
 and with `--force` the word it answers is `caller-protected-holds`.
+No command reads that set in this release:
+`TheNeverEndSet` answers no caller,
+and what a command's own act spares in place is the command,
+its session leader and its ancestors,
+which is the last entry below.
 The caller's session and the ancestors of the command are no longer the set:
 a removal started in a scope spares the scope's own tasks and not the shell that launched it,
 and the ancestors are walked for the set the request records of the processes the detached child may end
@@ -2942,11 +2953,14 @@ the last component of that line must end `.service` or `.scope`,
 and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
 A line whose last component names no unit refuses only where the account's service manager started the command,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
-a command no manager started, such as one inside a container that reads `0::/`, keeps its removal.
+a command no manager started,
+such as one inside a container that reads `0::/`,
+keeps its removal.
 What this caller does not reach is the structural stage of one holder namespace,
-and its unmount stage,
-and the `T_release` wait the destroy is re-asked under;
-the rounds beside this one build those.
+and its unmount stage;
+the `T_release` wait the destroy is re-asked under it does reach,
+because every removal asks that seam;
+and the rounds beside this one build the two stages.
 
 The child the act runs in is reached by a command whose holder is the command's own session
 leader or one of its ancestors
@@ -2999,19 +3013,23 @@ prints nothing.
 The preflight's refusal for a holder that is the command's own session or an ancestor is a route for
 that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded.
-The two kinds only another account's privilege reaches,
-a task of another account and a task of a unit,
-take one mechanism:
+The one mechanism every holder the act ends takes,
+and the kinds it tells apart,
+(`src/native/worktree_clone_forced_removal/blocker_end.rs`):
 a request naming each holder by its number,
 its start time and its kind,
 a `pidfd` taken before any signal,
 and `SIGTERM`,
-the wait and `SIGKILL` through that descriptor alone
-(`src/native/worktree_clone_forced_removal/blocker_end.rs`).
+the wait and `SIGKILL` through that descriptor alone.
 Two host controls show it over children this account started in place of such tasks,
 and two more show a locked namespace's tasks ending the same way,
 over a child this account started in a user namespace and a mount namespace of its own,
 so each row says a stand-in showed its ending and names the guest arm still owed.
+The signal is the wrapper's own call from its own process,
+with no root handler in the path,
+so another account's task and a system unit's task are signalled by an unprivileged caller,
+which the kernel answers `EPERM` for,
+and a task whose mount-namespace link this account cannot read is never named as a holder at all.
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
 takes one of two routes,
@@ -3023,7 +3041,8 @@ so the tasks of its namespace are what frees it:
 the preflight hands the act each task of that namespace the endability read proved endable,
 the signal stage ends them through their pins,
 and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
-A locked namespace that holds no task the act may end still refuses `holder-locked`,
+A locked namespace that holds no task the act may end still refuses `holder-locked`
+where the preflight is read,
 and its sentence names the act a person can take instead.
 The stop is built and was measured in a guest on 2026-11-27
 (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
@@ -3048,8 +3067,10 @@ the wait a stop is given has a value and no caller spends it,
 so this fallback is reached by no line of this release.
 A typed `git worktree remove --force --force` does reach the signal stage,
 through the act's own caller (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`),
-so a holder the table ends by ending its blockers is ended by a command of this release,
-and a locked holder of either kind is still met by a refusal.
+so a holder the table ends by ending its blockers is ended by a command of this release.
+A locked holder is met by no refusal there:
+the act weighs each holder the scan named by the account its task runs as and reads no lock,
+so a locked namespace's copy goes when the act ends the task the scan named there.
 
 
 Before a `git worktree prune` the wrapper compares each managed clone's pointer with the bytes the add recorded,
@@ -5438,7 +5459,7 @@ When every conflicted file resolves,
 the operation is finished the way Git finishes it after a clean run (through the wrapper's
  own command path,
 so the commit policies apply):
-a merge commits with its prepared message,
+a merge commits with its prepared message and the lines of every part the pass settled (see below),
 a cherry-pick or revert commits and
  continues,
 a rebase continues,
@@ -5479,6 +5500,45 @@ your side and the other side,
 ```text
 monochromatic-git-policy-cli: word-level merge: notes.md: part 1 of 1: base line 3, ours line 3, theirs lines 3 to 4 became "Flags are optional, see below.\nExit code is zero on success.\n"
 ```
+
+The commit that ends a merge the pass settled carries those same lines,
+after the message Git prepared or the message you gave (`-m`,
+`-F`,
+an edited one),
+which is kept byte for byte and separated from them by one blank line.
+The example is one run of this package's build on 2026-11-30,
+in a throwaway repository whose `HOME` and `XDG_RUNTIME_DIR` are its own:
+real Git stopped on the merge,
+the pass settled the file,
+and the commit was made with the words the finish's own commit carries.
+
+```text
+Merge branch 'topic'
+
+word-level merge: notes.md: part 1 of 1: base lines 3 to 4, ours lines 3 to 4, theirs lines 3 to 5 became "Flags are required.\nExit code is zero on success.\nRetries are bounded.\n" from base blob 6db139ac510a8e7ae02ffeba07fc2116a0b360f5, ours blob d9ad5bc16a03387ef62311a080e2e5deef4db70e, theirs blob 6d19a4e67e4fe239af900ed1f4142aac35172555
+Each part line ends with the three blobs it came from; `git cat-file blob <oid>` shows one.
+```
+
+The lines are written into `MERGE_MSG`,
+the message every command that concludes the merge reads,
+so a `git commit` you type after `--no-commit` or `--squash`,
+the editor `--edit` opens
+and a commit you make after resolving the remaining files by hand all carry them,
+and so does the finish's own commit,
+which writes them after cutting Git's conflict hint from that file.
+A `git commit -m` or `git commit -F` you type after `--no-commit` or `--squash` names a message of its own,
+which Git reads in place of the prepared one,
+and that message carries no line.
+A path in those lines is written the way Git writes a path into a message
+(`core.quotePath` on,
+as `git ls-tree` does),
+so a name holding a line feed,
+a tab or a quote stays on the one line that names it
+and no part of it reads as a comment or as the scissors line.
+A merge the pass did not touch keeps exactly the message it had,
+and a cherry-pick's,
+a revert's and a rebase's commit message keeps the picked commit's,
+without these lines.
 
 The journal gets one entry per merged file (`journalctl --identifier=monochromatic-git-policy-cli`),
 with the fields
@@ -7831,7 +7891,8 @@ so it is copied);
 `test-results` and `.serena/cache`.
 The run records follow the constant `COPY_RUN_RECORDS` in `src/native/worktree_copying/worktree_copy_prune.rs`,
 which is `false`.
-A linked or bare source copies everything it ignores except its nested registered worktrees.
+A linked or bare source copies everything it ignores except its nested registered worktrees,
+and except an ignored entry that stands on another file system than the source root's own.
 An ignored file or directory that the user cannot read,
 such as a log written by `root`,
 is left out of any copy instead of
@@ -7858,7 +7919,7 @@ because a copy that crossed into another data set would pay for every byte
 and one stderr line says which mount points were left out:
 `monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than
  "/path/to/source" does: "package/vm-builder/cli/output".
-The new worktree stays on the checkout's own file system, and those entries stay where they are.`
+The new worktree stays on the checkout's own file system, and that entry stays where it is.`
 The copy clones files with a copy-on-write request,
 in parallel on a large tree,
 and trusts the clone:

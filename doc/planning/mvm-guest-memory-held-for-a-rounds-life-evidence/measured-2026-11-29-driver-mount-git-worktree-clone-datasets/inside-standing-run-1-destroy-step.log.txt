@@ -1,0 +1,29 @@
+
+[//package/git-policy/cli:e2e:mount-git-worktree-clone-datasets] $ node e2e/mount-git-worktree-clone-datasets-guest.ts destroy --name yg-inside-1 --log-dir /home/user/temp/agent/guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/work/logs/inside-standing-run-1
+file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/zfs/request-to-openzfs-kernel-device/e2e/host-commands.ts:178
+      ?? new Error(`${command} ${args.join(' ',)} exited ${result.status}; see ${log}`,);
+         ^
+
+Error: mvm --backend ovh destroy yg-inside-1 exited 1; see mvm-destroy.log
+    at host (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/zfs/request-to-openzfs-kernel-device/e2e/host-commands.ts:178:10)
+    at destroy (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:1100:3)
+    at file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:2455:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.13.1
+file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/bin/mvm-guest-recipe-step.ts:103
+    throw new GuestDriverError(`the guest recipe's ${step} step exited ${String(status,)}`,);
+          ^
+
+GuestDriverError: the guest recipe's destroy step exited 1
+    at runGuestRecipeStep (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/bin/mvm-guest-recipe-step.ts:103:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async recipe (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/bin/mvm-guest-host-command.ts:110:3)
+    at async destroy (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts:261:3)
+    at async runTheStep (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts:438:3)
+    at async file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts:451:1
+
+Node.js v26.13.1
+[//package/git-policy/cli:e2e:mount-git-worktree-clone-datasets] ERROR task failed

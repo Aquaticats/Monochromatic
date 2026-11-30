@@ -21,6 +21,8 @@ use super::end_here;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderItCannotEnd,
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
     ThePlanToReread,
     TheRestOfTheAct,
     TheRestOfTheRemoval,
@@ -43,7 +45,7 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     HowItHolds,
     TaskHolds,
 };
-use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
+use super::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
 };
@@ -164,6 +166,15 @@ fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
         records_root: Path::new("/proc"),
         namespaces: &A_READ,
         detached: false,
+        claim: TheClaimTheChildTakesOver {
+            file: common.join("a-slot.claim.1"),
+            prefix: std::ffi::OsString::from("a-slot.claim"),
+        },
+        trace: TheForcedActsTrace {
+            receipt: Box::leak(common.join("a-receipt").into_boxed_path()),
+            lines: Box::leak(common.join("a-lines").into_boxed_path()),
+            nonce: "00112233445566778899aabbccddeeff",
+        },
     };
 }
 

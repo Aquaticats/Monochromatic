@@ -154,7 +154,9 @@ const NO_MATCH_STATUS = 1;
  
  @param names - every label the listing holds
 
- @param repo - the folder git reads in
+ @param repo - the folder git reads in, which is the top of the checkout the scan was
+ started in: the read then covers the branch's whole tree, and this repository's
+ wrapper accepts the command (`./folder-git-reads-run-in.ts`)
 
  @param revision - the revision to read
  

@@ -297,7 +297,8 @@ pub(crate) fn worded_skipped(
         "The backup push of branch {branch} for commit {shown} was not made, so that commit exists only on this computer for now. \
          It is saved in this repository and nothing was lost.\n{detail}\n\
          Either give the branch a destination the commit service can name (the `push.default` setting of `git help config` says \
-         which values do), or push it yourself with `git push <remote> {branch}`."
+         which values do), or push it yourself with `git push <remote> {quoted_branch}`.",
+        quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
     );
 }
 
@@ -317,7 +318,8 @@ pub(crate) fn worded_lost(
     return format!(
         "The backup push of branch {branch} for commit {shown} had not finished when the worktree that made the commit was \
          removed, so that commit may exist only on this computer for now. It is saved in this repository and nothing was lost. \
-         Run `git push` in a worktree that has branch {branch} checked out, or `git push <remote> {branch}` from any worktree."
+         Run `git push` in a worktree that has branch {branch} checked out, or `git push <remote> {quoted_branch}` from any worktree.",
+        quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
     );
 }
 

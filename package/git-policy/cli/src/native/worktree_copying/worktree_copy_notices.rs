@@ -335,7 +335,7 @@ pub(crate) fn unsettled_notice(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `monochromatic-git-policy-cli: left out ${count} ignored ${noun} that stand on another file system than ${source} does: ${first.join(', ')}${more}. A copied worktree stays on the checkout's own file system, and those entries stay where they are.\n`
+/// `monochromatic-git-policy-cli: left out ${count} ignored ${noun} that ${verb} on another file system than ${source} does: ${first.join(', ')}${more}. The new worktree stays on the checkout's own file system, and ${they} ${stay} where ${theyAre}.\n`
 /// ```
 pub(crate) fn another_file_system_notice(
     source_root: &Path,
@@ -351,13 +351,25 @@ pub(crate) fn another_file_system_notice(
     } else {
         format!(" and {rest} more")
     };
-    let noun: &str = if other_file_system.len() == 1 {
-        "entry"
+    let one: bool = other_file_system.len() == 1;
+    let noun: &str = if one { "entry" } else { "entries" };
+    // What: the verb and the two pronouns the rest of the line inflects on, so the one line reads for one entry as it does for many.
+    // Why:  `left out 1 ignored entry that stand` was the line's defect (`doc/release-pass-findings-2026-11-27.md`), and the
+    //       sentence after the colon inflects the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verb = one ? 'stands' : 'stand'; const they = one ? 'that entry' : 'those entries';
+    // ```
+    let verb: &str = if one { "stands" } else { "stand" };
+    let they: &str = if one { "that entry" } else { "those entries" };
+    let stays: &str = if one {
+        "stays where it is"
     } else {
-        "entries"
+        "stay where they are"
     };
     return format!(
-        "monochromatic-git-policy-cli: left out {} ignored {noun} that stand on another file system than {} does: {}{more}. The new worktree stays on the checkout's own file system, and those entries stay where they are.\n",
+        "monochromatic-git-policy-cli: left out {} ignored {noun} that {verb} on another file system than {} does: {}{more}. The new worktree stays on the checkout's own file system, and {they} {stays}.\n",
         other_file_system.len(),
         quote(source_root.to_string_lossy().as_ref()),
         named.join(", ")
@@ -453,3 +465,8 @@ pub(crate) fn registered_by_another_notice(
         "monochromatic-git-policy-cli: {shown} was registered by another `git worktree add` ({owner}) while this one ran, so this command copied nothing into it. `git worktree list` shows the worktrees of this repository.\n"
     );
 }
+
+/// Controls for the words of these notices stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_copy_notices_tests.rs"]
+mod tests;

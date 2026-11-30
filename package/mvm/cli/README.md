@@ -1369,6 +1369,27 @@ by a command this package carries beside `mvm`:
 mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh
 ```
 
+It is started from any folder of the checkout a round works in,
+which is the folder a round is already in,
+and it asks Git at that checkout's top:
+the nearest folder above it,
+that folder itself included,
+holding `.git`.
+It has to,
+because this repository's `git` is its own wrapper,
+whose `require-root` policy refuses every Git command whose working folder is not the top of the repository,
+and `mise` runs a package task in the package's own folder
+(`package/git-policy/cli/README.md`,
+"Rules before forwarding";
+`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`).
+So the reads name that top with `-C`,
+which the policy allows,
+and they cover the branch checked out in that worktree:
+the whole of its tree,
+and never the tree of the checkout the worktree was made from.
+`src/folder-git-reads-run-in.ts` finds the top,
+and `src/the-scan-reads-the-checkout-it-was-started-in.unit.test.ts` holds that read.
+
 The rule it holds is the project's
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "A destroyed machine's label may stay in evidence"):
@@ -1452,6 +1473,14 @@ and a branch of a few thousand files answers in a second or two.
   the handle a provider gives an account,
   a number the line names as a project's or an account's,
   and thirty-two hexadecimal digits the line names with those words.
+  A number counts when such a word stands in front of it,
+  with at most one word between them,
+  which is the word that says what the number is,
+  as in `the account number <digits> billed it`.
+  A line that names an account and prints a count in another clause holds none:
+  the forced act's arm prints its account as a word and its own timing last,
+  and a quota answer names the project in its URL
+  and prints the mebibytes of memory after a colon.
 - **`key`**:
   a public key's material,
   a key's fingerprint,
@@ -1463,6 +1492,12 @@ and a branch of a few thousand files answers in a second or two.
   a label of a round's own shape,
   the state `mvm list` prints,
   and either the size the machine was given or the place it stands in.
+  A label's own shape is two lowercase letters,
+  a hyphen,
+  and a body of lowercase letters,
+  digits and hyphens,
+  so a prefix a new round is given is read from that shape,
+  and never from a list of the prefixes in use.
 
 The last class exists because a machine's life is not a fact of the branch.
 Six files on `main` on 2026-11-30 held whole listings of the project's machines,
@@ -1554,6 +1589,9 @@ and never one of them.
   the class reads the handle and the number a provider gives it.
   The project's own identifier is one of them,
   and is reported.
+- A number whose line names a project or an account away from it is not reported,
+  because a count a line prints in another clause is not the account's:
+  the class reads a number only where the word about a project or an account stands in front of it.
 - A commit message already pushed cannot be mended by editing a file,
   because mending it means rewriting the branch's history,
   so a finding in one is a branch to rewrite,

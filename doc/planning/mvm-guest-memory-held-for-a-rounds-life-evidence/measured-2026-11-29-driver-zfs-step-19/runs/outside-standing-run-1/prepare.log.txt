@@ -1,0 +1,3 @@
+the guest 'yp-z19-o1' boots kernel 6.8.0-136-generic, which this run prepares against
+zfs step 2 fixture: step 'prepare' finished; logs in /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/keep/logs/outside-standing-run-1-proper
+zfs step 19 guest: step 'prepare' finished; logs in /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/keep/logs/outside-standing-run-1-proper

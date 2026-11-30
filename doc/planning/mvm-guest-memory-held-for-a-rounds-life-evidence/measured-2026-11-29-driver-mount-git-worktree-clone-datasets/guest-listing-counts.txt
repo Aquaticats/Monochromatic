@@ -1,0 +1,5 @@
+No machine's line is kept here, only two counts, because the project's rule is that a committed file
+holds no listing of rented machines with other rounds' names in it. The first count is this round's
+own prefix's lines (the figure wanted), and the second is every line the listing showed at that moment.
+this round prefix lines: 1
+all machine lines: 9
