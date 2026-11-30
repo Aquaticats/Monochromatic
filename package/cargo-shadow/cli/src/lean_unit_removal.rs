@@ -20,6 +20,21 @@
 //! export function applyRemovals(profile: string, planner: Planner, env: GuardEnvironment, now: number): ProfileOutcome
 //! ```
 
+/// The decision a planner hands this protocol,
+/// the claiming of its paths into the trash,
+/// and the re-export of both vocabularies,
+/// so a planner and a caller name them the way they always did.
+pub use crate::lean_removal_claiming::{
+    Claimed,
+    claim_all,
+    items_of_unit,
+};
+/// The decision a planner hands this protocol,
+/// re-exported so a planner names one path for it.
+pub use crate::lean_removal_decision::{
+    Planner,
+    Removals,
+};
 /// The streaming log line.
 use crate::lean_run_report::emit;
 /// Paths.
@@ -45,50 +60,20 @@ use crate::lean_identity::{
 };
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::{
-    Item,
     Refusal,
     TRASH_DIRECTORY_NAME,
     allocated_bytes_of,
-    claim_into_trash,
     delete_claimed,
     empty_trash,
-    item_of,
     modes_named,
 };
 /// Imports the names this file uses from `crate::lean_sizes`.
 use crate::lean_sizes::add_tree_bytes;
 /// Imports the names this file uses from `crate::lean_unit_reader`.
 use crate::lean_unit_reader::{
-    IncrementalDirectory,
     ProfileRead,
-    ProfileUnits,
-    Unit,
     read_profile,
 };
-
-/// What a planner decided to remove.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Removals {
-    /// Whole units.
-    pub units: Vec<Unit>,
-    /// Incremental directories.
-    pub incremental: Vec<IncrementalDirectory>,
-    /// Why,
-    /// for the log line.
-    pub reason: String,
-}
-
-/// Something that decides,
-/// from what a profile directory holds,
-/// what to remove.
-pub trait Planner {
-    /// The decision for these units at this time.
-    fn plan(
-        &self,
-        units: &ProfileUnits,
-        now: i64,
-    ) -> Removals;
-}
 
 /// What happened to one profile directory.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -109,28 +94,15 @@ pub struct ProfileOutcome {
     /// Entries a process was using,
     /// kept.
     pub kept_in_use: usize,
+    /// Units a planner kept because no file of theirs is one a reusing build reads,
+    /// so no read of them can be seen and their age cannot be judged.
+    pub without_a_use_file: usize,
+    /// Units a planner kept unjudged for a reason the pass states once,
+    /// such as a file system that has not recorded reads for the whole bar yet.
+    pub withheld: usize,
     /// Refusals,
     /// with the reason of each.
     pub refusals: Vec<String>,
-}
-
-/// What:
-/// `fn items_of_unit(unit: &Unit) -> Vec<Item>` is the identity of every path of a unit that still exists.
-/// Why:
-/// The identity is the one the removal checks again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const itemsOfUnit = (unit: Unit): Item[] => unit.paths.flatMap((p) => { try { return [itemOf(p)]; } catch { return []; } });
-/// ```
-fn items_of_unit(unit: &Unit) -> Vec<Item> {
-    let mut items: Vec<Item> = Vec::new();
-    for path in &unit.paths {
-        if let Ok(item) = item_of(path) {
-            items.push(item);
-        }
-    }
-    return items;
 }
 
 /// What:
@@ -157,153 +129,6 @@ fn bytes_of_removals(
         bytes += add_tree_bytes(&directory.path, &mut seen, deadline, allocated_bytes_of).bytes;
     }
     return bytes;
-}
-
-/// One path of a unit that was claimed into the trash,
-/// and what the run says about it.
-struct Claimed {
-    /// Where it now is.
-    target: PathBuf,
-    /// What it was when it was judged.
-    identity: Identity,
-    /// What the removal line says before the deletion adds the mode clause,
-    /// held by the first path of a unit;
-    /// the other paths of the same unit are covered by that one line.
-    line: Option<String>,
-}
-
-/// What:
-/// `fn claim_all(guarded: &Guarded, removals: &Removals, trash: &Path, outcome: &mut ProfileOutcome, log: &mut Vec<String>) -> Vec<Claimed>`
-/// moves every unit and incremental directory of the decision into the trash while the locks are held.
-/// Why:
-/// A unit with a path a process is using is kept whole.
-/// A path that changed identity ends that unit and is reported.
-/// The removal's proof line is written once the entry is deleted,
-/// so it can say that a mode was changed,
-/// as it says which locks were taken.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function claimAll(guarded: Guarded, removals: Removals, trash: string, outcome: ProfileOutcome, log: string[]): Claimed[]
-/// ```
-fn claim_all(
-    guarded: &Guarded,
-    removals: &Removals,
-    trash: &Path,
-    outcome: &mut ProfileOutcome,
-    log: &mut Vec<String>,
-) -> Vec<Claimed> {
-    let mut claimed: Vec<Claimed> = Vec::new();
-    let mut serial: u64 = 0;
-    for unit in &removals.units {
-        let items: Vec<Item> = items_of_unit(unit);
-        let mut blocked: Option<String> = None;
-        for item in &items {
-            if let Some(used) = guarded.scan.blocks(&item.path) {
-                blocked = Some(format!(
-                    "pid {} uses {} as {}",
-                    used.pid,
-                    used.path.display(),
-                    used.how
-                ));
-            }
-        }
-        if let Some(reason) = blocked {
-            outcome.kept_in_use += 1;
-            emit(log, format!("kept unit {}: {reason}", unit.label));
-            continue;
-        }
-        let mut moved: Vec<(PathBuf, Identity)> = Vec::new();
-        let mut failed: bool = false;
-        for item in &items {
-            serial += 1;
-            match claim_into_trash(item, trash, serial) {
-                Ok(target) => moved.push((target, item.identity)),
-                Err(refusal) => {
-                    outcome
-                        .refusals
-                        .push(format!("unit {}: {refusal}", unit.label));
-                    failed = true;
-                    break;
-                }
-            }
-        }
-        if !failed {
-            outcome.units += 1;
-            let description: String = format!(
-                "removed unit {} ({} paths, compiler {}, last invoked {}): {}; proof: {}",
-                unit.label,
-                moved.len(),
-                unit.compiler,
-                unit.invoked,
-                removals.reason,
-                guarded.proof
-            );
-            match moved.split_first() {
-                Some((first, rest)) => {
-                    claimed.push(Claimed {
-                        target: first.0.clone(),
-                        identity: first.1,
-                        line: Some(description),
-                    });
-                    for (target, identity) in rest {
-                        claimed.push(Claimed {
-                            target: target.clone(),
-                            identity: *identity,
-                            line: None,
-                        });
-                    }
-                }
-                // A unit whose paths are all gone already holds nothing to delete, so its line has no deletion to add to.
-                None => emit(log, description),
-            }
-        }
-        // A unit that failed half way leaves what moved in the trash for the next run's sweep to finish,
-        // and the refusal above already named it.
-    }
-    for directory in &removals.incremental {
-        if let Some(used) = guarded.scan.blocks(&directory.path) {
-            outcome.kept_in_use += 1;
-            emit(
-                log,
-                format!(
-                    "kept incremental directory {}: pid {} uses {} as {}",
-                    directory.path.display(),
-                    used.pid,
-                    used.path.display(),
-                    used.how
-                ),
-            );
-            continue;
-        }
-        serial += 1;
-        match item_of(&directory.path) {
-            Ok(item) => match claim_into_trash(&item, trash, serial) {
-                Ok(target) => {
-                    outcome.incremental += 1;
-                    claimed.push(Claimed {
-                        target,
-                        identity: item.identity,
-                        line: Some(format!(
-                            "removed incremental directory {} (modified {}): {}; proof: {}",
-                            directory.path.display(),
-                            directory.modified,
-                            removals.reason,
-                            guarded.proof
-                        )),
-                    });
-                }
-                Err(refusal) => outcome.refusals.push(format!(
-                    "incremental {}: {refusal}",
-                    directory.path.display()
-                )),
-            },
-            Err(error) => outcome
-                .refusals
-                .push(format!("incremental {}: {error}", directory.path.display())),
-        }
-    }
-    return claimed;
 }
 
 /// What:
@@ -337,6 +162,11 @@ pub fn apply_removals(
             return outcome;
         }
     };
+    outcome.without_a_use_file = first.without_a_use_file;
+    outcome.withheld = first.withheld;
+    for line in &first.kept_notes {
+        emit(log, line.clone());
+    }
     if first.units.is_empty() && first.incremental.is_empty() {
         return outcome;
     }
@@ -344,6 +174,20 @@ pub fn apply_removals(
         outcome.units = first.units.len();
         outcome.incremental = first.incremental.len();
         outcome.bytes = bytes_of_removals(&first, deadline);
+        // What: a dry run names each unit it would remove, with what the planner says about it.
+        // Why: the answer a dry run gives is the one a person reads before a real pass,
+        // and a unit with a reason of its own must not be reduced to a count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // first.units.forEach((unit, index) => { const note = first.unitNotes[index]; emit(log, note === undefined ? `would remove unit ${unit.label}` : `would remove unit ${unit.label}: ${note}`); });
+        // ```
+        for (index, unit) in first.units.iter().enumerate() {
+            match first.unit_notes.get(index) {
+                Some(note) => emit(log, format!("would remove unit {}: {note}", unit.label)),
+                None => emit(log, format!("would remove unit {}", unit.label)),
+            }
+        }
         return outcome;
     }
     let guarded: Guarded = match guard_profile(profile, environment) {
@@ -361,6 +205,8 @@ pub fn apply_removals(
             return outcome;
         }
     };
+    outcome.without_a_use_file = second.without_a_use_file;
+    outcome.withheld = second.withheld;
     let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
     let sweep = empty_trash(&trash);
     // What: the pass says what the sweep deleted, what it left and what it finished or could not finish.
@@ -410,3 +256,11 @@ pub fn apply_removals(
     let _ = std::fs::remove_dir(&trash);
     return outcome;
 }
+
+/// The tests of the lines a pass and a dry run print,
+/// and of the status-change floor on the rules that already read a time.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so the module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_age_lines_tests.rs"]
+mod lean_age_lines_tests;

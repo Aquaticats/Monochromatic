@@ -135,6 +135,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/forbidden-strings/cli/bin/evidence-guard-comparison.ts',
     'package/forbidden-strings/cli/bin/observe-guards-container.ts',
     'package/forbidden-strings/cli/bin/snapshot-constants.ts',
+    'package/firewall/ivpn-ipv6-rule-repair/mise.toml',
     'package/git-policy/cli/bin/build-git-test-image.ts',
     'package/git-policy/cli/bin/e2e-native-container.ts',
     'package/git-policy/cli/bin/native-planted-controls-only.ts',
@@ -183,6 +184,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/upstream-fork/deepmerge-ts.fuzz/mise.toml',
     'package/vm-builder/cli/mise.toml',
     'package/vm-builder/cli/src/container-arguments.ts',
+    'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts',
     'package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts',
   ].map((path,) => ({ path, role: 'starts' as const, }),),
   // Files whose only container command is `podman build`, which has no weight option.

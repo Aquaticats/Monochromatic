@@ -1388,7 +1388,9 @@ Read-only commands,
   It does so only for a worktree that the repository you run it in registered and that Git would pick for the name you typed
    (Git matches the name against the last components of every registered path before it resolves the path);
      an empty name,
-   another repository's worktree and a name that Git resolves differently go to Git,
+   another repository's worktree,
+   a name written with a separator after it whose folder is gone,
+   and a name that Git resolves differently go to Git,
      which words its answer.
   A subvolume destroy cannot be undone,
      and the command prints a line that says so each time it removes one:
@@ -2627,7 +2629,11 @@ its dataset and the one next safe action beside it,
 is written to standard error before the removal's first step,
 so a person waiting at a terminal can tell a removal that runs from one that hung,
 and a kill leaves a line saying a removal was running.
-A terminal that refuses the line does not keep the removal from running.
+A terminal that refuses the line does not keep the removal from running,
+and neither does one that stopped reading it:
+the line goes to the crate's own stream of standard error,
+which writes it on a thread of its own and waits for it no longer than a notice's ceiling of 250 ms,
+so a reader that takes none of it costs the person that line and never the removal.
 The removal then takes the slot's per-slot claim,
 proves the lineage,
 makes the folder the handler's unmount binds,
@@ -2848,9 +2854,20 @@ which already uses the removal's folder for its plan's shapes,
 and the crate's folder-uses rule allows a round to remove a use,
 and never to add one:
 the executable builds the arm and threads it down the removal's own command path.
-What it never ends is the caller's session and every ancestor of the command up to the first process:
-a holder there refuses the removal in both arms,
+What it never ends is the never-end set:
+the command itself,
+the tasks the kernel lists in the unit that command's own control-group line names,
+and every process above that unit,
+which is the account's own user manager,
+an enclosing unit,
+or a control group the unit's own sits inside;
+the machine's first process is in the set by its number.
+A holder there refuses the removal in both arms,
 and with `--force` the word it answers is `caller-protected-holds`.
+The caller's session and the ancestors of the command are no longer the set:
+a removal started in a scope spares the scope's own tasks and not the shell that launched it,
+and the ancestors are walked for the set the request records of the processes the detached child may end
+(`src/native/worktree_clone_forced_removal/the_never_end_set.rs`).
 `--force` asks the command's own control-group line which unit it belongs to:
 the last component of that line must end `.service` or `.scope`,
 and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
@@ -2962,6 +2979,10 @@ except the add route's own call to the delegation and the dataset checks,
 so a receipt,
 readiness record or clone record is not printed by `doctor` yet,
 and the sentences that name one say so.
+The library target publishes that gather,
+so another crate can call it and,
+on a machine with `/dev/zfs`,
+have it open the device and answer this machine's own facts.
 
 Four of those lines answer from facts this release already carries,
 and one still cannot.
@@ -6598,6 +6619,20 @@ fractional or non-numeric value is ignored.
   and both ways out.
    One of them is to change the commit or the rule and commit again;
   the other is to push by hand.
+  One refusal of GitHub's is retried on that same uncounted schedule,
+  which the decision of 2026-11-03 had kept out:
+  a push GitHub could not check the Git LFS objects of is answered with
+   `GH009: Git LFS object integrity could not be checked`,
+  and the service tries it again with the pauses above until it lands or something moves the branch
+   (owner decision,
+  2026-11-29:
+  "Keep trying").
+  The cause is the server's own integrity check,
+  which runs after the push's objects are uploaded,
+  so no change here mends it;
+  the retry record names it and says so.
+  Its code is matched with its own words,
+  as GitHub's protected-branch words are.
   Three failures stop the retry until the person's next commit
    (owner decision,
   2026-11-03:
@@ -6610,7 +6645,7 @@ fractional or non-numeric value is ignored.
   or
    SSH's "Permission denied ("),
    and a hook on the server that declined the push (a `[remote rejected]` line whose reason ends in "hook declined",
-  with no protected-branch code anywhere in the push's output).
+  with neither of the codes above anywhere in the push's output).
   The failure record then starts with plain words that say which one it was,
   above Git's own words
    (for a decline,

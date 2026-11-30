@@ -483,6 +483,8 @@ Tradeoffs:
   for example after a kernel upgrade without a reboot.
   See [the kernel-upgrade doc][doc-kernel-modules] for that state and its workaround.
   The module also needs a rebuild after each kernel update.
+  No AUR helper here does that rebuild:
+  [the helper record](shelly-3-4-2-no-rebuild-of-a-aur-package-whose-recipe-compiles-against-kernel-headers.md).
   One probe it builds,
   `kprobe__iptunnel_xmit`,
   reads a `struct sk_buff` field at an offset that a later kernel moved,

@@ -483,8 +483,11 @@ UQT:
  transcript prose may go unread.
 
 YKZ:
- Before ranking several options:
- widen to plausible alternatives (with their libraries and repo incumbents);
+ Before ranking options:
+ widen to plausible alternatives
+ (their libraries,
+ repo incumbents,
+ more of a resource the owner called unconstrained);
  design each until disqualifying problems surface.
 
 ODM:
@@ -1619,6 +1622,13 @@ LQM:
  size bounds) cite a workload measurement or owner decision beside the value;
  agent-command cgroup rules never size shipped code.
 
+OLR:
+ A limit someone else owns (a model's context window,
+ a provider's quota,
+ a tool's maximum) is read from its owner at build or run time
+ or learned from its refusal;
+ never typed as a number.
+
 GFP:
  A guard test proves nothing until shown to fail:
  commit it,
@@ -1841,8 +1851,11 @@ DL1:
  is `doc/<family>/README.md`.
 
 DL3:
- Bug reports become a section of the most relevant `doc/troubleshooting/<topic>.md`,
- never their own family.
+ Bug reports,
+ and an external tool's diagnosed defects,
+ quirks and workarounds,
+ go into the most relevant `doc/troubleshooting/<topic>.md` that turn,
+ never their own family or another record alone.
 
 DL4:
  Delete a doc only when its work landed and no durable fact (root causes,
