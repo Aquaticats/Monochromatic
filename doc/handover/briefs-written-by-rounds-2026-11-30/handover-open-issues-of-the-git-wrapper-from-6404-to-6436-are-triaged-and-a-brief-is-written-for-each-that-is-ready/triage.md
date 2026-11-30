@@ -122,7 +122,7 @@ Read:
 `Older` only on `pid_at < lock_at`,
 and `Unproven` for everything else,
 and `Judge::pid_file_state` (line 288) feeds it;
-the only caller that clears a lock is `clear_one` in `src/native/lock/abandoned_lock_proving.rs:234`,
+the clearing of a lock that carries no service marker goes through `clear_one` in `src/native/lock/abandoned_lock_proving.rs:234`,
 which returns unless the state is `Names`,
 so a lock whose two birth stamps are equal is never cleared.
 The branch that fixes it is still on origin at `f6dce5b9f7`
