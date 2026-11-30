@@ -104,6 +104,17 @@ pub(super) const REFUSED_WITH_RETRY_MAGIC: &str =
 pub(super) const UNFINISHED_NO_RETRY_MAGIC: &str =
     "monochromatic-git-policy-cli push unfinished-no-retry 1";
 
+/// What:
+///  First line of a record of a push whose address holds no repository,
+///  so no try of it can ever land.
+/// Why:
+///   What the push came to is the record's own first line and never a reading of Git's words,
+/// and this is a fourth thing a push can come to:
+/// not refused by the server, not unfinished, and not skipped:
+/// the address itself can never be a remote (the owner's decision of 2026-11-13).
+pub(super) const NO_REMOTE_AT_THE_ADDRESS_MAGIC: &str =
+    "monochromatic-git-policy-cli push no-remote-at-the-address 1";
+
 /// First line of a record of a push the service did not make because the branch has no destination it can name;
 /// its fields are
 ///  those of a failure record,
@@ -114,6 +125,16 @@ pub(super) const SKIPPED_MAGIC: &str = "monochromatic-git-policy-cli push skippe
 pub(crate) const BRANCH_FIELD: &str = "branch: ";
 
 pub(crate) const COMMIT_FIELD: &str = "commit: ";
+
+/// What:
+///  The field a record of a push whose address holds no repository names that address with.
+/// Why:
+///   The address is a fact of the push's own destination and of nothing Git printed,
+/// so it is kept as its own field rather than read back out of Git's words,
+///  which a release may word differently.
+/// The line stands only in that kind of record,
+/// so every other record's header is unchanged.
+pub(crate) const ADDRESS_FIELD: &str = "address: ";
 
 /// Said when Git gave no words at all.
 pub(crate) const NO_REASON: &str = "Git gave no reason.";
@@ -256,6 +277,10 @@ pub(super) enum RecordKind<'a> {
     /// A push that did not finish and that nothing will try again by itself,
     /// with Git's cleaned words.
     UnfinishedWithNoRetry(&'a str),
+    /// A push whose address holds no repository,
+    /// so no try of it can ever land,
+    /// with Git's cleaned words.
+    NoRemoteAtTheAddress(&'a str),
     /// A push the service did not make,
     /// with its cleaned words.
     Skipped(&'a str),

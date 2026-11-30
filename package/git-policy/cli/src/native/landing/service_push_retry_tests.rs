@@ -4132,3 +4132,314 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
     crate::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
     remove(root.as_path());
 }
+
+//region A push whose address can never be a remote
+
+/// What:
+///  A plan that already stands for a branch is ended by the round that owes it a try,
+///  rather than retried again,
+///  and the person is told once.
+/// Why:
+///  A plan written before this release,
+/// or one written while the address still answered,
+/// would otherwise be tried again and again on an address no try can reach;
+/// the round that owes it the try is where the answer arrives,
+/// so it is where the plan ends.
+/// The try's answer is handed in,
+/// because the arm this control is about reads the answer and not a push.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const retries = world([retry, noRemoteAtTheAddress]); round(); sleep(wait); const second = round(); expect(second).toBeUndefined();
+/// ```
+#[test]
+fn a_plan_that_stands_for_an_address_that_cannot_be_a_remote_ends_on_its_next_try() {
+    let (root, git_dir, handlers, mut retries): (PathBuf, PathBuf, Arc<Scripted>, PushRetries) =
+        scripted_world(
+            "due-retry-address-that-cannot-be-a-remote",
+            vec![
+                Verdict::Retry(String::from("stalled")),
+                Verdict::NoRemoteAtTheAddress {
+                    address: String::from("DISABLED"),
+                    said: String::from("fatal: 'DISABLED' does not appear to be a git repository"),
+                },
+            ],
+        );
+    let wait: Duration =
+        round_of(git_dir.as_path(), &handlers, &mut retries).expect("the first failure is planned");
+    std::thread::sleep(wait);
+    assert_eq!(
+        round_of(git_dir.as_path(), &handlers, &mut retries),
+        None,
+        "the plan of the branch ended on the try that named the address"
+    );
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        2,
+        "the standing plan was tried once and not again"
+    );
+    let record: String = notice_text_from(&git_dir);
+    for said in [
+        "`DISABLED`",
+        "auto-push is off for this clone",
+        "`git push <remote> main`",
+    ] {
+        assert!(record.contains(said), "{said} in {record}");
+    }
+    assert!(
+        !record.contains("keeps trying"),
+        "the notice promised a retry that no try can make: {record}"
+    );
+    remove(root.as_path());
+}
+
+/// The words of every record of failed pushes one Git directory holds.
+fn notice_text_from(git_dir: &Path) -> String {
+    return std::fs::read_dir(notice_directory(git_dir))
+        .map(|entries| {
+            return entries
+                .flatten()
+                .map(|entry| {
+                    return std::fs::read_to_string(entry.path()).expect("notice");
+                })
+                .collect::<String>();
+        })
+        .unwrap_or_default();
+}
+
+/// What:
+///  The address rule `APQ` of `AGENTS.md` plants in a throwaway clone,
+///  as the clone's own configuration holds it.
+/// Why:
+///   It is a name below the worktree and no repository,
+/// which is the one shape a push can never reach,
+/// and the issue this control is about named it (issue 6320).
+const AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE: &str = "DISABLED";
+
+/// What:
+///  A push to an address that can never be a remote ends its plan at once,
+///  and the person is told once,
+///  in words that name the address and the way on.
+/// Why:
+///   A plan kept for such an address spends one try after another for as long as the clone lives:
+/// the service's own journal of the reported clone climbed to try 5 and 600 s with no end,
+///  and a later, unrelated command of that clone printed the retry notice again for a commit already on the remote.
+/// The owner's decision of 2026-11-13 is that the plan ends on the first refusal with one line,
+/// while an address that might come back keeps its retries.
+///  The address is planted in the clone's own configuration,
+/// so real Git answers the push and no stand-in is asked,
+/// and the remote the stage pushed to before is left where it was:
+/// the commit is not delivered and nothing about the plan says it will be.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// pointThePushAt(clone, 'DISABLED'); const wait = round(clone); expect(wait).toBeUndefined(); expect(notices).toHaveLength(1);
+/// ```
+#[test]
+fn a_push_to_an_address_that_can_never_be_a_remote_ends_its_plan_and_tells_the_person_once() {
+    let stage: Stage = stage_without_a_hook("push-address-that-can-never-be-a-remote");
+    let before: String = remote_tip(&stage);
+    git(
+        stage.repo.as_path(),
+        &[
+            "remote",
+            "set-url",
+            "--push",
+            "origin",
+            AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE,
+        ],
+    );
+    let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
+    let wait: Option<Duration> = round_with_real_git(&stage, &mut retries);
+    assert_eq!(
+        wait, None,
+        "no try of a name that holds no repository can land, so no wake is asked for"
+    );
+    assert!(
+        retries.directories().is_empty(),
+        "the plan of the branch ended: {:?}",
+        retries.directories()
+    );
+    assert_eq!(notices(&stage), 1, "the person is told once");
+    let shown: String =
+        crate::test_support::shown_notices(push_failures(stage.repo.join(".git").as_path()))
+            .join("\n");
+    for said in [
+        "branch main",
+        AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE,
+        "auto-push is off for this clone",
+        "`git remote set-url --push <remote> <address>`",
+        "`git push <remote> main`",
+        "does not appear to be a git repository",
+    ] {
+        assert!(shown.contains(said), "{said} in {shown}");
+    }
+    assert!(
+        !shown.contains("keeps trying"),
+        "the notice promised a retry that will not come: {shown}"
+    );
+    assert_eq!(
+        remote_tip(&stage),
+        before,
+        "a push to a name that holds no repository delivered nothing"
+    );
+    assert_eq!(
+        notices(&stage),
+        0,
+        "the record is settled by the line that showed it once"
+    );
+    remove(stage.root.as_path());
+}
+
+/// What:
+///  A push to a path that is not there keeps its plan,
+///  and the plan delivers the commit once the repository appears.
+/// Why:
+///   That is the arm the owner's decision keeps:
+/// a path from the root of the filesystem may be a drive that is not mounted,
+/// and Git words that failure exactly as it words the one above,
+/// so only the shape of the address tells them apart.
+/// The control creates the remote the address names after the first try,
+///  which is what mounting the drive does,
+/// and asserts the retry the service kept delivers without a new commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// pointThePushAt(clone, `${root}/absent.git`); const wait = round(clone); mkdir(abs); const second = round(clone); expect(remoteTip).toBe(landed);
+/// ```
+#[test]
+fn a_push_to_a_path_that_is_not_there_keeps_its_plan_and_delivers_when_it_is_back() {
+    let stage: Stage = stage_without_a_hook("push-address-path-that-may-return");
+    let absent: PathBuf = stage.root.join("drive").join("backup.git");
+    git(
+        stage.repo.as_path(),
+        &[
+            "remote",
+            "set-url",
+            "--push",
+            "origin",
+            absent.to_str().expect("utf-8"),
+        ],
+    );
+    let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
+    let first: Option<Duration> = round_with_real_git(&stage, &mut retries);
+    let wait: Duration = first.expect("a retry is planned for a path that may be mounted later");
+    assert!(
+        wait <= PAUSE + RETRY_SLACK,
+        "the wake is for the retry: {wait:?}"
+    );
+    assert_eq!(
+        retries.directories().len(),
+        1,
+        "a path from the root of the filesystem keeps its retry"
+    );
+    assert!(
+        notice_text(&stage).contains("tries this push again by itself"),
+        "the notice promises the retry the plan keeps: {}",
+        notice_text(&stage)
+    );
+    // The drive is mounted: the directory the address names holds a remote now.
+    std::fs::create_dir_all(
+        absent
+            .parent()
+            .expect("the directory the remote is made in"),
+    )
+    .expect("the drive's directory");
+    git(
+        stage.root.as_path(),
+        &["init", "--bare", "--quiet", absent.to_str().expect("utf-8")],
+    );
+    // The plan's own pause is the promise this control waits on, so it waits exactly that long and no guess longer.
+    std::thread::sleep(wait);
+    let _second: Option<Duration> = round_with_real_git(&stage, &mut retries);
+    assert_eq!(
+        remote_tip_at(absent.as_path()).as_str(),
+        stage.landed,
+        "the retry delivered the commit once the path held a remote"
+    );
+    remove(stage.root.as_path());
+}
+
+/// The branch tip a bare remote holds, read from its own ref file.
+fn remote_tip_at(remote: &Path) -> String {
+    return std::fs::read_to_string(remote.join("refs").join("heads").join("main"))
+        .map(|text| {
+            return text.trim().to_owned();
+        })
+        .unwrap_or_default();
+}
+
+/// What:
+///  A push whose address holds no repository but whose failure is one that can pass keeps its plan.
+/// Why:
+///   The reading asks the failure's own words as well as the address,
+/// because a stall, a login, a held lock and a server's answer say nothing about the address;
+/// a reading that ended every plan for that address would end one of them too,
+///  and the owner's decision keeps every cause that can pass.
+///  The words are a real capture of Git 2.56.1 refusing a push to a port nothing listens on
+/// (`arm-d-https-to-a-port-nothing-listens-on.log` of this run's kept report),
+/// printed by a stand-in Git because a push to a name that holds no repository cannot fail that way:
+/// the stand-in says so here, and no claim about the real push of that address rests on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// pointThePushAt(clone, 'DISABLED'); standInGitPrints(NETWORK_REFUSAL); const wait = round(clone); expect(wait).toBeDefined();
+/// ```
+#[test]
+fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
+    let stage: Stage = stage_without_a_hook("push-address-network-failure-keeps-its-plan");
+    let marker: PathBuf = stage.root.join("stand-in-answered-the-push");
+    let words: PathBuf = stage.root.join("stand-in-words");
+    std::fs::write(
+        words.as_path(),
+        "fatal: unable to access 'http://127.0.0.1:1/x.git/': Failed to connect to 127.0.0.1:1 after 0 ms: Could not connect to server\n",
+    )
+    .expect("the words the stand-in prints");
+    let script: String = format!(
+        "#!/bin/sh\ncase \" $* \" in\n  *' push '*)\n    : > '{marker}'\n    cat '{words}' >&2\n    exit 128\n    ;;\nesac\nexec '{real}' \"$@\"\n",
+        marker = marker.display(),
+        words = words.display(),
+        real = crate::test_support::REAL_GIT,
+    );
+    let stand_in: PathBuf = stage.root.join("git-stand-in");
+    crate::test_support::executable(stand_in.as_path(), script.as_bytes());
+    git(
+        stage.repo.as_path(),
+        &[
+            "remote",
+            "set-url",
+            "--push",
+            "origin",
+            AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE,
+        ],
+    );
+    let mut context: crate::transaction_git::GitContext = git_context();
+    context.real_git = stand_in;
+    let handlers: Arc<GitHandlers> =
+        Arc::new(GitHandlers::new(context).with_push_environment(NO_PROMPT));
+    let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
+    let first: Option<Duration> =
+        round_of(stage.repo.join(".git").as_path(), &handlers, &mut retries);
+    assert!(
+        marker.exists(),
+        "the stand-in answered the push, so these are one push's own words"
+    );
+    let wait: Duration = first.expect("the network can come back, so the try is planned again");
+    assert!(
+        wait <= PAUSE + RETRY_SLACK,
+        "the wake is for the retry: {wait:?}"
+    );
+    assert_eq!(
+        retries.directories().len(),
+        1,
+        "the plan of the branch is kept"
+    );
+    assert!(
+        notice_text(&stage).contains("tries this push again by itself"),
+        "the notice promises the retry the plan keeps: {}",
+        notice_text(&stage)
+    );
+    remove(stage.root.as_path());
+}
+
+//endregion

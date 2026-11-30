@@ -1506,3 +1506,120 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
         },
     );
 }
+
+/// What:
+///  A record of a push whose address holds no repository names the address,
+///  says no retry is coming,
+///  and gives both ways on,
+///  and the line that shows it settles the record once.
+/// Why:
+///   This is the one failure a person cannot wait out,
+/// so its notice must not carry the promise every other failure's does,
+/// and the address it names is the only thing they have to change.
+///  The words are Git 2.56.1's own for an address that holds no repository,
+/// measured on 2026-11-30 in a clone whose push address was planted as `DISABLED`
+/// (`arm-a-bare-word-that-is-not-an-address.log` of this run's kept report).
+#[test]
+fn a_record_of_an_address_that_holds_no_repository_names_it_and_promises_no_retry() {
+    const SAID: &str = "fatal: 'DISABLED' does not appear to be a git repository\nfatal: Could not read from remote repository.\n";
+    let directory: PathBuf = fixture("notice-address-holds-no-repository");
+    record_no_remote_at_the_address(directory.as_path(), BRANCH, COMMIT, "DISABLED", SAID)
+        .expect("recorded");
+    let shown: Vec<String> = take_push_failures(directory.as_path());
+    assert_eq!(shown.len(), 1, "one record: {shown:?}");
+    let notice: &str = shown[0].as_str();
+    for said in [
+        "branch main",
+        COMMIT,
+        "`DISABLED`",
+        "auto-push is off for this clone",
+        "will not try it again by itself",
+        "`git remote set-url --push <remote> <address>`",
+        "`git push <remote> main`",
+        "does not appear to be a git repository",
+    ] {
+        assert!(notice.contains(said), "{said} in {notice}");
+    }
+    assert!(
+        !notice.contains("keeps trying") && !notice.contains("tries this push again"),
+        "the notice promised a retry that no try can make: {notice}"
+    );
+    let again: Vec<String> = take_push_failures(directory.as_path());
+    assert!(
+        again.is_empty(),
+        "the record is settled by the line that showed it once: {again:?}"
+    );
+    remove(directory.as_path());
+}
+
+/// What:
+///  A record of that kind is read back with its address,
+///  and every other kind of record is read with none.
+/// Why:
+///   The address is the header's fourth line in that one kind,
+/// so a reading that took it from the words or from every record would name an address for a push that had none.
+#[test]
+fn the_address_is_read_back_from_the_kind_that_keeps_one() {
+    let root: PathBuf = fixture("notice-address-read-back");
+    record_no_remote_at_the_address(
+        root.as_path(),
+        BRANCH,
+        COMMIT,
+        "DISABLED",
+        "Git said nothing",
+    )
+    .expect("recorded");
+    record_push_skip(
+        root.as_path(),
+        "refs/heads/other",
+        OTHER_COMMIT,
+        "no destination",
+    )
+    .expect("recorded");
+    let files: Vec<PathBuf> = std::fs::read_dir(notice_directory(root.as_path()))
+        .expect("the notices")
+        .flatten()
+        .map(|entry| {
+            return entry.path();
+        })
+        .collect();
+    let mut addresses: Vec<String> = Vec::new();
+    for file in files {
+        let text: String = std::fs::read_to_string(file.as_path()).expect("the record");
+        let parsed = crate::push_failure_notice_record_parsed::parse_record(
+            text.as_str(),
+            crate::push_failure_notice_reports::REPORT_MAGIC,
+        )
+        .expect("a record this release wrote");
+        addresses.push(parsed.address.to_owned());
+    }
+    addresses.sort();
+    assert_eq!(addresses, vec![String::new(), String::from("DISABLED")]);
+    remove(root.as_path());
+}
+
+/// TEMPORARY probe for this round's report: prints the notice a person reads for a push whose address holds no
+/// repository, and the notice the same failure leaves without the reading. Deleted before the round's last commit.
+#[test]
+fn temporary_probe_prints_the_notice_a_person_reads() {
+    const SAID: &str = "fatal: 'DISABLED' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n";
+    const THE_RETRY_IT_PROMISED: &str = "monochromatic-git-policy-cli: the commit service tries this push again by itself in 80 seconds (try 5), and keeps trying with longer pauses until the push lands or a conflict needs you.";
+    let root: PathBuf = fixture("notice-probe-prints");
+    record_no_remote_at_the_address(root.as_path(), BRANCH, COMMIT, "DISABLED", SAID)
+        .expect("recorded");
+    for notice in take_push_failures(root.as_path()) {
+        println!("----NO-REMOTE-AT-THE-ADDRESS----\n{notice}\n----END----");
+    }
+    record_push_failure(
+        root.as_path(),
+        BRANCH,
+        COMMIT,
+        PushOutcome::Unfinished,
+        format!("{THE_RETRY_IT_PROMISED}\n{SAID}").as_str(),
+    )
+    .expect("recorded");
+    for notice in take_push_failures(root.as_path()) {
+        println!("----WITHOUT-THE-READING----\n{notice}\n----END----");
+    }
+    remove(root.as_path());
+}

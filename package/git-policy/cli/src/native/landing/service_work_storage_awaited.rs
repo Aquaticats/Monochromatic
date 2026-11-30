@@ -43,6 +43,7 @@ use crate::claim_time::ClaimTime;
 use crate::push_failure_notice::{
     PushOutcome,
     clear_push_failures_before,
+    record_no_remote_at_the_address,
     record_push_failure,
     record_push_report,
     record_push_skip,
@@ -171,6 +172,62 @@ pub(crate) async fn record_push_failure_awaiting(
     if let Err(reason) = &refusal {
         crate::service_error!(
             "the push of {commit} did not land, and what Git said could not be recorded for the person: {reason}. What it said:\n{for_the_journal}"
+        );
+    }
+    return refusal;
+}
+
+/// What:
+///  Leave the person a record of a push whose address holds no repository,
+///  naming that address,
+///  with a refusal said in the journal.
+/// Why:
+///   The record is a file written into the repository's directory,
+/// which can wait on storage like any other write,
+/// and it is the only thing that tells the person which address stopped the backup:
+/// the plan of the branch ends at once, so no later try says it again.
+///  A refusal is said in the journal with the words it refused,
+/// and the caller leaves the work unsettled so that a later look writes it then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await recordNoRemoteAtTheAddressAwaiting(gitDir, branch, commit, address, said)
+/// ```
+pub(crate) async fn record_no_remote_at_the_address_awaiting(
+    git_dir: &Path,
+    branch_ref: &str,
+    commit: &str,
+    address: &str,
+    said: &str,
+) -> Result<(), String> {
+    let directory: PathBuf = git_dir.to_path_buf();
+    let branch: String = String::from(branch_ref);
+    let oid: String = String::from(commit);
+    let destination: String = String::from(address);
+    let words: String = String::from(said);
+    let for_the_journal: String = crate::push_failure_notice::clean_words(said);
+    let refusal: Result<(), String> = match a_storage_step_awaited_no_longer_than(
+        AFTER_COMMIT_STATE_CEILING,
+        "the record of a push whose address holds no repository",
+        "none was written",
+        move || {
+            return record_no_remote_at_the_address(
+                directory.as_path(),
+                branch.as_str(),
+                oid.as_str(),
+                destination.as_str(),
+                words.as_str(),
+            );
+        },
+    )
+    .await
+    {
+        Ok(answer) => answer,
+        Err(refusal) => Err(refusal),
+    };
+    if let Err(reason) = &refusal {
+        crate::service_error!(
+            "the push of {commit} went to an address that holds no repository, and that could not be recorded for the person: {reason}. What Git said:\n{for_the_journal}"
         );
     }
     return refusal;
