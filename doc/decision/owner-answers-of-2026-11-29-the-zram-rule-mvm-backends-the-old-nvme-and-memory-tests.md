@@ -3632,3 +3632,37 @@ The owner's standing words for this session:
   and each folder keeps one owner.
   The other half of that entry is built:
   since merge `ec99783291` the launcher makes each run's scratch folder and names it in the run's first prompt.
+
+## The owner confirms the two picks: the documented link step, and the expiry for a killed launcher's scratch: 2026-11-30 at about 14:36
+
+Unapproved and non-final.
+Written 2026-11-30T14:33:21-05:00 by the coordinating session.
+
+The section "What `prune` leaves of a `rustup-components` row,
+and two picks the session made itself" recorded two picks as the session's own.
+Both were then put to the owner through the question tool,
+each with what the session had done and its ranking,
+and both are the owner's answers now.
+
+What repairs `search-shadow`'s links in the other checkouts after an upgrade.
+The options were "The documented step (Recommended)",
+"Install repairs every checkout" and "Keep the old version folder".
+The owner chose:
+
+> The documented step (Recommended)
+
+whose text read:
+"nothing is built.
+I run the README's step once in every checkout after the next release is installed;
+links written from then on survive later upgrades."
+So that one run is owed after `0.2.3-alpha.3` is installed.
+
+Whether the sweep that removes finished worktrees also clears a scratch folder a killed launcher left.
+The options were "Let the expiry take it (Recommended)" and "The sweep clears it too".
+The owner chose:
+
+> Let the expiry take it (Recommended)
+
+whose text read:
+"nothing is built.
+A folder a killed launcher left goes when the 24-hour rule reaches its files."

@@ -44,9 +44,11 @@ const HTTP_REFUSAL_START = 400;
 /**
  Alibaba Cloud's suggested pause for a request-rate error, not a quota cap.
 
- Quoted fragments from the Token Plan FAQ, section "Rate limiting and concurrency" and its error
- table: the refusal is named `429 Requests rate limit exceeded`, and the advice is "Wait about 1
- minute before retrying" (https://www.alibabacloud.com/help/en/model-studio/token-plan-faq).
+ The Token Plan FAQ's section "Rate limiting and concurrency" holds an error table whose row for
+ `429 Requests rate limit exceeded` gives "Requests are too concentrated in a short period" as
+ the cause and, read 2026-11-30,
+ "Wait about 1 minute before retrying and reduce the request frequency" as the handling.
+ https://www.alibabacloud.com/help/en/model-studio/token-plan-faq#:~:text=Wait%20about%201%20minute%20before%20retrying%20and%20reduce%20the%20request%20frequency
  */
 const QWEN_REQUEST_RATE_WAIT_MS = 60_000;
 
@@ -607,10 +609,14 @@ function resetDuration(value: string,): number {
 
 /**
  Longest delay a refusal body may set.
- The provider's own documented retry strategies name at most 60 seconds
- (`max_delay_s: 60` on its uncached-TPM case, https://docs.neuralwatt.com/guides/rate-limits.md,
- "Uncached TPM Limits"), so a longer suggestion is a wrong or hostile number rather than a hint,
- and holding a member past that would hide one that had recovered.
+
+ Neuralwatt's rate-limit guide, in "The window is full" under "Uncached TPM Limits", gives the
+ `tpm_uncached` refusal's `retry_strategy` as `"suggested_initial_delay_s": 2,` followed by
+ `"max_delay_s": 60,`, read 2026-11-30, and no other example body in the guide names a larger
+ value (`"max_delay_s": 30,` in the concurrency case, 60 in the 503 case). So a longer
+ suggestion is a wrong or hostile number rather than a hint, and holding a member past that would
+ hide one that had recovered.
+ https://docs.neuralwatt.com/guides/rate-limits#:~:text=%22max_delay_s%22%3A%2060
  */
 const BODY_DELAY_CAP_MS = 60_000;
 

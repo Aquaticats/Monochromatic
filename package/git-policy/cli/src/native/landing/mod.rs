@@ -373,6 +373,8 @@
 //!   and the cleanup of staging files.
 //! - `service_index_staging.rs`:
 //!   the staging files of the index lock.
+//! - `service_index_next_wake.rs`:
+//!   how long one wait for the held index lock blocks before it looks again.
 //! - `service_index_holder_look.rs`:
 //!   what one look at the held index lock proves,
 //!   and the words the person is told about its holder.
@@ -1152,6 +1154,9 @@ pub mod owed_index_repair;
 pub mod owed_index_entries;
 
 pub mod service_land_start;
+
+/// How long one wait for the held index lock blocks before it looks again.
+pub mod service_index_next_wake;
 
 /// What one look at the held index lock proves,
 /// and the words the person is told about its holder.

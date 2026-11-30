@@ -4397,6 +4397,27 @@ and removes the empty `worktrees` directory when the
 last registration goes,
 as the wrapper does.
 
+A removal reports success only for a folder that is gone.
+A program of this wrapper writes into a new worktree after its add returned:
+the package state the commit service relinks or fills,
+and the ignored-state copy a later add makes.
+A write that makes its own directories again puts the folder back at the name the destroy or Git's own walk freed,
+so a removal that finished looks at that name once more through the descriptor of the directory that holds it,
+takes what stands there with the walk the trash uses,
+and answers with one line instead of success when a folder stays:
+the folder,
+what it holds,
+the record of the writer when this wrapper keeps one,
+and the command that takes it once nothing writes there.
+A line that names no record says that no record this wrapper keeps names the folder,
+so a program outside it wrote there,
+and never guesses which one.
+The writer's own answer is the other half:
+the ignored-state copy proves before every batch of entries that the directory it fills is still the worktree it was
+made for,
+and a copy that stops there rolls nothing back,
+because the names it would remove were made in the directory that is gone.
+
 The unshown push-failure notices and the unfinished push records of a linked worktree live in its own Git directory,
 which the removal deletes,
 so before `git worktree remove` or `git worktree prune` runs,
@@ -11588,12 +11609,16 @@ the notice says that it could not be told and names the commit still.
 The person must act for a conflict,
 for a login the service does not have,
 for a hook on the server that declined the push with neither of those codes,
-and for a protected-branch refusal whose last try the server refused as well
+for a protected-branch refusal whose last try the server refused as well,
+and for a push whose address holds no repository at all
 (owner decisions,
-2026-11-03 and 2026-11-11:
+2026-11-03,
+2026-11-11 and 2026-11-13:
 "Offline is retried,
 but auth and server hook declines stop until your next commit.",
-"Make the wrapper auto retry on GH006"):
+"Make the wrapper auto retry on GH006",
+and "End the plan at once,
+say so once (Recommended)"):
 these stop the retry until the person's next commit,
 and the failure record says in plain words which one it was,
 and for a decline that a push by hand may succeed if the cause has cleared,
@@ -11860,6 +11885,46 @@ a stall,
 an HTTP 5xx answer of the LFS server and a held lock are tried again.
 A rejection by the server with a reason no rule names is tried again,
 and the journal names its line.
+A push whose address holds no repository at all ends its plan at once,
+and the person is told once (`src/native/push/push_address_that_cannot_be_a_remote.rs`):
+no later try reaches such an address,
+so a plan kept for it spends one try every pause for as long as the clone lives.
+The clone rule `APQ` of `AGENTS.md` plants exactly that address,
+and a service retried it from try 5 to 600 s with no end while each later command of the clone printed the retry notice
+again for a commit already on the remote (issue 6320).
+The owner's decision of 2026-11-13 is that such a plan ends on the first refusal with one line,
+while an address that might come back keeps its retries:
+"End the plan at once,
+say so once (Recommended)",
+"an address that might come back (an unmounted drive,
+a host that is down) keeps its retries"
+(`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
+Two facts are asked,
+and both come from the repository:
+the one address the push went to,
+which `git remote get-url --push --all <remote>` answers exactly as Git's own push reads it,
+and Git's own refusal naming that address,
+`'<address>' does not appear to be a git repository`.
+The address's own shape then says whether a later try could reach it:
+a URL or a `host:path` is a computer that may answer later and a path from the root of the filesystem is where a drive
+may be mounted,
+so both keep their retries,
+while a name below the worktree lives on the filesystem the worktree itself is on and no mount and no host can put a
+repository there.
+A push to two addresses proves nothing this way,
+because the working one may have taken the commit,
+and neither does a failure whose words do not name this address,
+which is how a stall,
+a login,
+a lock and a server's answer keep the schedule they have.
+Git's words are pinned to the release they were measured on (Git 2.56.1 of 2026-11-30),
+and a release that words the refusal differently ends no plan:
+the reading answers nothing and the push keeps the retry it has today.
+The plan of a branch whose try failed this way ends,
+and its record says which address it was,
+that no try of it can land,
+that auto-push is off for that clone while the address stands,
+and the two commands that carry the commit to a remote.
 The classification reads Git's own words,
 which are cited beside the rules in `src/native/push/push_retry.rs`.
 The schedule of the plan is owned by the service's work loop alone:
@@ -15801,6 +15866,15 @@ and the upstream a push follows comes from that one read.
   record kept none,
   it is not trying the push again by itself and the person pushes by hand
   (`src/native/push/push_failure_notice_words.rs`).
+  A push whose address holds no repository is worded as a fourth thing,
+  from the address the record keeps on a line of its own (`address: `):
+  the note names that address,
+  says it is a name and no address a computer or a mounted drive answers,
+  that no try of it can land,
+  that auto-push is off for that clone while the address stands,
+  and gives the two commands that carry the commit to a remote.
+  Its own first line (`push no-remote-at-the-address 1`) is what selects that wording,
+  so a hook that prints the same words changes no framing.
   A round says so as it writes the record,
   because it is the round that plans the next try or forgets the
   branch's plan,
@@ -21725,6 +21799,19 @@ by the names Git's summary lines carry:
 `monochromatic-git-policy-cli: the branch moved during the commit, so it was built again; 1a2b3c4 did not land, 5d6e7f8 did.`
 Several builds that did not land are joined with commas and `and`.
 A commit that was not built again prints no note.
+A commit the service refuses after Git built it keeps the same shape,
+and the refusal after Git's lines is where the wrapper says what stands of it:
+Git's summary and change lines are Git's own output from the build step,
+and the ending that follows them names the commit Git printed,
+says it was built and is in the repository and that no branch names it,
+and names the read of it (`git show <name>`) and the command that gives it a branch
+(`git update-ref refs/heads/<the name you want> <name>`) (issue 6290).
+"Nothing in the repository changed."
+is never printed beside a commit object that exists;
+that sentence stays the ending of a refusal of a commit no object was built for,
+which is the commit the service builds itself from the request.
+The name the refusal prints is the one Git's summary printed,
+abbreviated by the same function that names a commit the service built itself.
 That note,
 and every other note the commit path writes on standard error (issue 6421:
 the policy events of the landing and of the gate,

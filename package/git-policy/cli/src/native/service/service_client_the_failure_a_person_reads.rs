@@ -67,6 +67,10 @@ pub fn failure_for(
             branch: request.reference.short().spoken(),
         },
         FailureCode::StepTooSlow => ClientFailure::StepTooSlow,
-        FailureCode::Unavailable => ClientFailure::Unavailable,
+        FailureCode::Unavailable => ClientFailure::Unavailable {
+            // The commit the service was asked about, when this command built one before it asked:
+            // its object is in the repository, and a refusal must not deny it (`service_messages.rs`).
+            built: request.commit.clone(),
+        },
     };
 }

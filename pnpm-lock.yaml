@@ -3799,6 +3799,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-plugin-rate-limit-fallback':
+        specifier: workspace:*
+        version: link:../rate-limit-fallback
       type-fest:
         specifier: 'catalog:'
         version: 6.0.3

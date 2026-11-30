@@ -44,6 +44,11 @@ mod through_a_child_process;
 #[path = "held_programs/through_a_child_process.rs"]
 mod held_programs;
 
+/// The reader of the sentence a refusal's message prints about the tries it made,
+/// shared with the crate's other test binaries.
+#[path = "retry_lines/read_from_a_message.rs"]
+mod retry_lines;
+
 /// What:
 /// `fn fixture_root() -> tempfile::TempDir` declares a helper returning a disposable directory that is
 ///           removed when the returned guard drops.

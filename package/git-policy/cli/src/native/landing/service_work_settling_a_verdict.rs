@@ -23,6 +23,7 @@ use crate::push_failure_notice::PushOutcome;
 use crate::service_claim_renewal::HeldClaims;
 use crate::service_work_storage_awaited::{
     clear_push_failures_before_awaiting,
+    record_no_remote_at_the_address_awaiting,
     record_push_failure_awaiting,
     record_push_report_awaiting,
     record_push_skip_awaiting,
@@ -208,6 +209,52 @@ pub(super) async fn settle_after_the_push(
                 members
             };
             forget_the_programs_of(over);
+            return settle_all_awaiting(held, work_dir, settling, FAILED).await;
+        }
+        Verdict::NoRemoteAtTheAddress {
+            address,
+            said,
+        } => {
+            // What: The record of a push whose address holds no repository names that address, and says no retry is coming.
+            // Why:  The kind is what the person is told, so a failure no retry can mend is not worded as one a retry would
+            //  mend; the record goes before the items settle for the reason every record here does, and a storage that
+            //  refused it leaves the claims to their lease, so the service asks again and records it then.
+            let recorded: bool = match newest {
+                Some(latest) => record_no_remote_at_the_address_awaiting(
+                    git_dir,
+                    latest.item.branch_ref.as_str(),
+                    latest.item.oid.as_str(),
+                    address.as_str(),
+                    said.as_str(),
+                )
+                .await
+                .is_ok(),
+                None => true,
+            };
+            if !recorded {
+                return Some(held);
+            }
+            // The line the journal keeps names the address and the proof, and it is said only once the record that explains it
+            //  to the person is written.
+            if let Some(latest) = newest {
+                crate::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
+                    latest.item.branch_ref.as_str(),
+                    latest.item.oid.as_str(),
+                    latest.item.repository.as_path(),
+                    address.as_str(),
+                    said.as_str(),
+                );
+            }
+            // The push is given up on, so its records can no longer run and none of them keeps a value that can hold a password.
+            forget_the_programs_of(members);
+            // The plan of the branch ends, and its file goes only once the record is written: a service killed between the two
+            //  then leaves the plan, so a later one tries the push again instead of the person waiting for a try nothing
+            //  schedules.
+            if let Some(latest) = newest {
+                replanning
+                    .forget(git_dir, latest.item.branch_ref.as_str())
+                    .await;
+            }
             return settle_all_awaiting(held, work_dir, settling, FAILED).await;
         }
         Verdict::Failed(text) => {
