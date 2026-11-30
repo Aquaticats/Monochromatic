@@ -407,5 +407,140 @@ await describe({
           .selectedSlug,).toBe('second-provider/reviewer',);
       },
     },),
+    //region Candidates whose own record cannot size a review
+
+    it({
+      name: 'passes over a scoped model whose record cannot size a review',
+      fn: async function testUnsizedCandidatePassedOver() {
+        /** Provider whose first scoped model publishes no output cap. */
+        const unsizedProvider = fauxProvider({
+          api: 'faux',
+          provider: 'unsized-provider',
+          models: [{
+            id: 'uncapped-reviewer',
+            reasoning: false,
+            maxTokens: 0,
+          },],
+        },);
+        /** Provider whose scoped model publishes a usable cap. */
+        const sizeableProvider = fauxProvider({
+          api: 'faux',
+          provider: 'sizeable-provider',
+          models: [{
+            id: 'reviewer',
+            reasoning: false,
+            maxTokens: advisorConfig.maxAdvisorOutputTokens,
+          },],
+        },);
+        sizeableProvider.setResponses([
+          function sizeableProviderResponse() {
+            return fauxAssistantMessage('sizeable advisor answer',);
+          },
+        ],);
+        /** Host run context exposing both scoped models. */
+        const ctx = {
+          cwd: '/repo',
+          scopedModels: [
+            unsizedProvider.getModel(),
+            sizeableProvider.getModel(),
+          ],
+          modelRegistry: {
+            getAll() {
+              return [
+                ...unsizedProvider.models,
+                ...sizeableProvider.models,
+              ];
+            },
+            async getApiKeyAndHeaders() {
+              return {
+                ok: true,
+                apiKey: 'test-key',
+              };
+            },
+            getProvider(provider: string,) {
+              return provider === 'unsized-provider'
+                ? unsizedProvider.provider
+                : sizeableProvider.provider;
+            },
+          },
+          transcript: {
+            ...testAdvisorTranscriptSerialization,
+            buildContextEntries() {
+              return [retainedEntry,];
+            },
+          },
+        } as unknown as AdvisorRunContext;
+        /** Operation completing against the one candidate that can be sized. */
+        const result = await runAdvisor({
+          ctx,
+          config: advisorConfig,
+        },);
+        expect(result.text,).toContain('sizeable advisor answer',);
+        expect(result.details
+          .selectedSlug,).toBe('sizeable-provider/reviewer',);
+        expect(result.details
+          .defaultSelectionReason,).toContain('passed over unsized-provider/uncapped-reviewer',);
+        expect(result.details
+          .defaultSelectionReason,).toContain('publishes no usable output cap',);
+      },
+    },),
+    it({
+      name: 'refuses an explicitly requested model whose record cannot size a review',
+      fn: async function testUnsizedExplicitModelRefused() {
+        /** Provider whose only model publishes a cap as wide as its window. */
+        const filledProvider = fauxProvider({
+          api: 'faux',
+          provider: 'filled-provider',
+          models: [{
+            id: 'filled-reviewer',
+            reasoning: false,
+            contextWindow: 4_096,
+            maxTokens: 4_096,
+          },],
+        },);
+        /** Host run context exposing the unsizeable model. */
+        const ctx = {
+          cwd: '/repo',
+          scopedModels: [filledProvider.getModel(),],
+          modelRegistry: {
+            getAll() {
+              return [...filledProvider.models,];
+            },
+            async getApiKeyAndHeaders() {
+              return {
+                ok: true,
+                apiKey: 'test-key',
+              };
+            },
+            getProvider() {
+              return filledProvider.provider;
+            },
+          },
+          transcript: {
+            ...testAdvisorTranscriptSerialization,
+            buildContextEntries() {
+              return [];
+            },
+          },
+        } as unknown as AdvisorRunContext;
+        /** Failure raised instead of dispatching a review without room. */
+        let caught: unknown;
+        try {
+          await runAdvisor({
+            ctx,
+            config: advisorConfig,
+            requestedSlug: 'filled-provider/filled-reviewer',
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('leaves no room',);
+        expect(filledProvider.state.callCount,).toBe(0,);
+      },
+    },),
+
+    //endregion Candidates whose own record cannot size a review
   ],
 },);

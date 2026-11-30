@@ -45,11 +45,15 @@ function reviewerModel(
     id,
     inputCost,
     outputCost,
+    maxTokens = 16_384,
+    contextWindow = 128_000,
   }: {
     readonly provider: string;
     readonly id: string;
     readonly inputCost: number;
     readonly outputCost: number;
+    readonly maxTokens?: number;
+    readonly contextWindow?: number;
   },
 ): Model<Api> {
   return {
@@ -66,8 +70,8 @@ function reviewerModel(
       cacheRead: 0,
       cacheWrite: 0,
     },
-    contextWindow: 128_000,
-    maxTokens: 16_384,
+    contextWindow,
+    maxTokens,
   };
 }
 
@@ -85,6 +89,7 @@ function reviewerCandidate(model: Model<Api>,): GoalReviewerCandidate {
     systemPrompt: 'Review independently.',
     userContent: 'Evidence.',
     transcriptTruncated: false,
+    maxOutputTokens: model.maxTokens,
   };
 }
 
@@ -243,10 +248,132 @@ await describe({
             userContent: candidate.userContent,
             transcriptTruncated: candidate.transcriptTruncated,
             estimatedInputTokens: 100,
+            maxOutputTokens: candidate.maxOutputTokens,
           } satisfies PromptedReviewer;
         },),)[0]?.canonicalSlug,).toBe('review/higher',);
       },
     },),
+    it({
+      name: 'passes over a candidate whose own cap cannot size a review',
+      fn: async () => {
+        /** Candidate publishing no output cap at all. */
+        const uncapped = reviewerModel({
+          provider: 'review',
+          id: 'uncapped',
+          inputCost: 9,
+          outputCost: 9,
+          maxTokens: 0,
+        },);
+        /** Candidate whose cap fills its whole window. */
+        const filled = reviewerModel({
+          provider: 'review',
+          id: 'filled',
+          inputCost: 8,
+          outputCost: 8,
+          maxTokens: 128_000,
+          contextWindow: 128_000,
+        },);
+        /** Candidate whose cap leaves room beside the framing allowance. */
+        const sizeable = reviewerModel({
+          provider: 'review',
+          id: 'sizeable',
+          inputCost: 1,
+          outputCost: 1,
+        },);
+        /** Active primary model outside the reviewer scope. */
+        const primary = reviewerModel({
+          provider: 'primary',
+          id: 'model',
+          inputCost: 100,
+          outputCost: 100,
+        },);
+        /** Effective live-scope and auth context over three candidates. */
+        const context = {
+          cwd: process.cwd(),
+          model: primary,
+          getScopedModels() {
+            return [{ model: uncapped, }, { model: filled, }, { model: sizeable, },];
+          },
+          modelRegistry: {
+            getAvailable() {
+              return [uncapped, filled, sizeable,];
+            },
+            async getApiKeyAndHeaders() {
+              return { ok: true, apiKey: 'key', };
+            },
+          },
+        } as unknown as ExtensionContext;
+        /** Pool holding only the candidate that can be sized. */
+        const pool = await resolveGoalReviewerPool({
+          context,
+          evidence: {
+            objective: 'Objective',
+            transcriptChunks: ['Evidence',],
+          },
+        },);
+        expect(pool.candidates.map(function identity(candidate: GoalReviewerCandidate,) {
+          return `${candidate.model.provider}/${candidate.model.id}`;
+        },),).toEqual(['review/sizeable',],);
+        expect(pool.diagnostics,).toHaveLength(2,);
+        expect(pool.diagnostics,).toContain('review/uncapped: Reviewer model publishes no usable output cap',);
+        expect(pool.diagnostics.join('\n',),).toContain('review/filled: Reviewer context of 128000 tokens leaves no room',);
+      },
+    },),
+    it({
+      name: 'requests each candidate its own published cap',
+      fn: async () => {
+        /** Candidate publishing one cap. */
+        const narrow = reviewerModel({
+          provider: 'review',
+          id: 'narrow',
+          inputCost: 1,
+          outputCost: 1,
+          maxTokens: 1_024,
+        },);
+        /** Candidate publishing a larger cap. */
+        const wide = reviewerModel({
+          provider: 'review',
+          id: 'wide',
+          inputCost: 1,
+          outputCost: 1,
+          maxTokens: 4_096,
+        },);
+        /** Active primary model outside the reviewer scope. */
+        const primary = reviewerModel({
+          provider: 'primary',
+          id: 'model',
+          inputCost: 100,
+          outputCost: 100,
+        },);
+        /** Effective live-scope and auth context over both candidates. */
+        const context = {
+          cwd: process.cwd(),
+          model: primary,
+          getScopedModels() {
+            return [{ model: narrow, }, { model: wide, },];
+          },
+          modelRegistry: {
+            getAvailable() {
+              return [narrow, wide,];
+            },
+            async getApiKeyAndHeaders() {
+              return { ok: true, apiKey: 'key', };
+            },
+          },
+        } as unknown as ExtensionContext;
+        /** Pool carrying each candidate's own reserve. */
+        const pool = await resolveGoalReviewerPool({
+          context,
+          evidence: {
+            objective: 'Objective',
+            transcriptChunks: ['Evidence',],
+          },
+        },);
+        expect(pool.candidates.map(function reserve(candidate: GoalReviewerCandidate,) {
+          return [candidate.model.id, candidate.maxOutputTokens,];
+        },),).toEqual([['wide', 4_096,], ['narrow', 1_024,],],);
+      },
+    }),
   ],
 },);
 
@@ -329,7 +456,10 @@ await describe({
               'Assistant:\n67 is prime in these five ways:\n1. Trial division\n2. Sieve\n3. Wilson\n4. Lucas\n5. Residues',
             ],
           },
-          contextWindow: model.contextWindow,
+          model: {
+            contextWindow: model.contextWindow,
+            maxTokens: model.maxTokens,
+          },
           humanInputAvailable: true,
         },);
         /** Candidate prompt containing only abandoned exploration. */
@@ -341,7 +471,10 @@ await describe({
               'Finalized tool result bash:\npoints 0',
             ],
           },
-          contextWindow: model.contextWindow,
+          model: {
+            contextWindow: model.contextWindow,
+            maxTokens: model.maxTokens,
+          },
           humanInputAvailable: true,
         },);
         const present = await runGoalReviewerPool({

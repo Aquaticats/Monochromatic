@@ -10,6 +10,7 @@ import {
   buildAdvisorContext,
   maxContextCharsForAdvisorModel,
 } from './context.ts';
+import { AdvisorOutputCapacityError, } from './context-capacity-error.ts';
 import {
   applyConfiguredInitialReviewer,
   resolveConfiguredDefaultReviewer,
@@ -191,6 +192,43 @@ function selectedContextCandidate(
   );
 }
 
+/**
+ Return the context built for an explicitly requested model.
+
+ @param options - built contexts, capacity diagnostics, and the requested slug
+
+ @returns serialized context using the requested model's own budget
+
+ @throws {@link AdvisorOutputCapacityError} when the requested model cannot size a review
+
+ @example
+ ```typescript
+ contextForSelectedModel({ contexts, unsizedDiagnostics, canonicalSlug: 'provider/model' });
+ ```
+ */
+function contextForSelectedModel(
+  {
+    contexts,
+    unsizedDiagnostics,
+    canonicalSlug,
+  }: {
+    readonly contexts: ReadonlyMap<string, AdvisorContext>;
+    readonly unsizedDiagnostics: ReadonlyMap<string, string>;
+    readonly canonicalSlug: string;
+  },
+): AdvisorContext {
+  /**
+   Context built for the requested model, absent when its cap cannot size a review.
+   */
+  const advisorContext = contexts.get(canonicalSlug,);
+  if (advisorContext !== undefined)
+    return advisorContext;
+  throw new AdvisorOutputCapacityError(
+    unsizedDiagnostics.get(canonicalSlug,)
+    ?? `${canonicalSlug}: requested model has no context budget`,
+  );
+}
+
 //endregion Candidate lookup
 
 //region Public API
@@ -211,10 +249,52 @@ function selectedContextCandidate(
 export function selectAdvisorRunContext(
   options: SelectAdvisorRunContextOptions,
 ): AdvisorSelectionContext {
+  /**
+   Serialized context keyed by canonical slug, built once per scoped model.
+   */
+  const contexts = new Map<string, AdvisorContext>();
+  /**
+   Capacity diagnostic keyed by canonical slug for each model that cannot size a review.
+   */
+  const unsizedDiagnostics = new Map<string, string>();
+  for (const scopedModel of options.scope.entries) {
+    try {
+      contexts.set(
+        scopedModel.canonicalSlug,
+        buildContextForScopedModel({
+          branch: options.branch,
+          transcript: options.transcript,
+          config: options.config,
+          advisorSystemPrompt: options.advisorSystemPrompt,
+          scopedModel,
+          ...(options.question
+            === undefined ? {} : { question: options.question, }),
+          ...(options.toolCallId
+            === undefined ? {} : { toolCallId: options.toolCallId, }),
+        },),
+      );
+    }
+    catch (error) {
+      if (!(error instanceof AdvisorOutputCapacityError))
+        throw error;
+      unsizedDiagnostics.set(scopedModel.canonicalSlug, error.message,);
+    }
+  }
+  /**
+   Effective scope holding only the candidates whose own caps size a review.
+   */
+  const sizeableScope: ReadonlyDeep<EffectiveModelScope> = {
+    ...options.scope,
+    entries: options.scope.entries.filter(function keepsSizeable(
+      scopedModel,
+    ): boolean {
+      return contexts.has(scopedModel.canonicalSlug,);
+    },),
+  };
   if (options.requestedSlug
     !== undefined) {
     /**
-     Explicit Advisor model selection.
+     Explicit Advisor model selection within the whole scope, so a naming error stays a naming error.
      */
     const selection = selectAdvisorModel({
       scope: options.scope,
@@ -227,18 +307,19 @@ export function selectAdvisorRunContext(
     },);
     return {
       selection,
-      advisorContext: buildContextForScopedModel({
-        branch: options.branch,
-        transcript: options.transcript,
-        config: options.config,
-        advisorSystemPrompt: options.advisorSystemPrompt,
-        scopedModel: selection.selected,
-        ...(options.question
-          === undefined ? {} : { question: options.question, }),
-        ...(options.toolCallId
-          === undefined ? {} : { toolCallId: options.toolCallId, }),
+      advisorContext: contextForSelectedModel({
+        contexts,
+        unsizedDiagnostics,
+        canonicalSlug: selection.selected
+          .canonicalSlug,
       },),
     };
+  }
+  if (sizeableScope.entries.length
+    === 0) {
+    throw new AdvisorOutputCapacityError(
+      `no scoped model sizes a review: ${[...unsizedDiagnostics.values(),].join('; ',)}`,
+    );
   }
 
   /**
@@ -250,10 +331,22 @@ export function selectAdvisorRunContext(
     modelRegistry: options.modelRegistry,
   },);
   /**
+   Capacity diagnostic for a configured reviewer whose own cap cannot size a review.
+   */
+  const configuredReviewerDiagnostic = configuredReviewerResolution
+    .entry
+    === undefined
+    ? undefined
+    : unsizedDiagnostics.get(
+      configuredReviewerResolution
+        .entry
+        .canonicalSlug,
+    );
+  /**
    Default-selection scope with current main model removed when alternatives exist.
    */
   const defaultScope = scopeAvoidingCurrentMainModel({
-    scope: options.scope,
+    scope: sizeableScope,
     ...(options.currentMainModel
       === undefined ? {} : { currentMainModel: options.currentMainModel, }),
   },);
@@ -262,31 +355,36 @@ export function selectAdvisorRunContext(
    */
   const rankingScope = scopeIncludingConfiguredReviewer({
     scope: defaultScope,
-    ...(configuredReviewerResolution
-      .entry
-      === undefined ? {} : { configuredReviewer: configuredReviewerResolution
-        .entry, }),
+    ...(configuredReviewerDiagnostic
+      === undefined
+      ? (configuredReviewerResolution
+        .entry
+        === undefined
+        ? {}
+        : { configuredReviewer: configuredReviewerResolution
+          .entry, })
+      : {}),
   },);
   /**
    Context candidates using each scoped model's effective context budget.
    */
-  const candidates: AdvisorContextCandidate[] = [];
-  for (const scopedModel of rankingScope.entries) {
-    candidates.push({
-      scopedModel,
-      advisorContext: buildContextForScopedModel({
-        branch: options.branch,
-        transcript: options.transcript,
-        config: options.config,
-        advisorSystemPrompt: options.advisorSystemPrompt,
+  const candidates: AdvisorContextCandidate[] = rankingScope
+    .entries
+    .map(function contextCandidate(scopedModel,): AdvisorContextCandidate {
+      /**
+       Context built once for this scoped model.
+       */
+      const advisorContext = contexts.get(scopedModel.canonicalSlug,);
+      if (advisorContext === undefined) {
+        throw new AdvisorOutputCapacityError(
+          `${scopedModel.canonicalSlug}: selected without a context budget`,
+        );
+      }
+      return {
         scopedModel,
-        ...(options.question
-          === undefined ? {} : { question: options.question, }),
-        ...(options.toolCallId
-          === undefined ? {} : { toolCallId: options.toolCallId, }),
-      },),
+        advisorContext,
+      };
     },);
-  }
   /**
    Input token estimates keyed by canonical scoped model slug.
    */
@@ -315,8 +413,29 @@ export function selectAdvisorRunContext(
    */
   const composedSelection = applyConfiguredInitialReviewer({
     defaultSelection,
-    resolution: configuredReviewerResolution,
+    resolution: configuredReviewerDiagnostic
+      === undefined
+      ? configuredReviewerResolution
+      : {},
   },);
+  /**
+   Selection reason carrying every candidate passed over because its own cap cannot size a review.
+   */
+  const selectionReason = unsizedDiagnostics.size
+    === 0
+    ? composedSelection.reason
+    : `${composedSelection.reason}; ${
+      configuredReviewerDiagnostic
+        === undefined
+        ? ''
+        : 'configured defaultReviewerModel falls through; '
+    }passed over ${
+      [...unsizedDiagnostics.entries(),]
+        .map(function passedOverEntry([slug, message,],): string {
+          return `${slug} (${message})`;
+        },)
+        .join('; ',)
+    }`;
   /**
    Context candidate matching the initial default model.
    */
@@ -328,7 +447,10 @@ export function selectAdvisorRunContext(
   return {
     selection: {
       selected: composedSelection.selected,
-      defaultSelection: composedSelection,
+      defaultSelection: {
+        ...composedSelection,
+        reason: selectionReason,
+      },
     },
     advisorContext: selectedCandidate.advisorContext,
     candidates: composedSelection.ranking
