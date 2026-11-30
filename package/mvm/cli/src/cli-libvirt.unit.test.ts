@@ -43,6 +43,21 @@ const DOMAINS = [
 ];
 
 /**
+ Machines two rounds rented at once, of the shape each round names its own: `yd-`
+ is this round's prefix and `yz-` is another round's.
+ */
+const TWO_ROUNDS = [
+  {
+    name: 'mvm-yd-01',
+    state: 'running',
+  },
+  {
+    name: 'mvm-yz-02',
+    state: 'running',
+  },
+];
+
+/**
  Path of the troubleshooting document the fallback warning must name.
  */
 const TROUBLESHOOTING_DOC =
@@ -282,5 +297,48 @@ await describe({
     },),
 
     //endregion Missing tools
+
+    //region One round's own listing
+
+    it({
+      name: 'shows only the machines whose name begins the prefix the caller names, out of a listing holding two rounds',
+      fn: async () => {
+        // Two rounds rent machines at once, and a listing printed whole names the other
+        // round's machine: a round reads its own, and this listing may be committed.
+        await using sandbox = await createSandbox({ domains: TWO_ROUNDS, },);
+        const result = await runCli({
+          args: [
+            'list',
+            '--prefix',
+            'yd-',
+          ],
+          // The stand-in virsh this sandbox lists its two rounds' machines through.
+          env: fakeVirshEnv(sandbox,),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('yd-01',);
+        // The other round's machine is counted and never named.
+        expect(result.stdout,).not.toContain('yz-02',);
+        expect(result.stderr,).toContain('1 left out',);
+      },
+    },),
+
+    it({
+      name: 'shows every machine when the caller names no prefix, which is the control the case above rests on',
+      fn: async () => {
+        await using sandbox = await createSandbox({ domains: TWO_ROUNDS, },);
+        const result = await runCli({
+          args: ['list',],
+          env: fakeVirshEnv(sandbox,),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('yd-01',);
+        expect(result.stdout,).toContain('yz-02',);
+      },
+    },),
+
+    //endregion One round's own listing
   ],
 },);

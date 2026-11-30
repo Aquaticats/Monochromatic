@@ -1,0 +1,185 @@
+//! What:
+//!  The one line a person reads about a forced act that stopped short:
+//!  the slot,
+//!  what the receipt says the act came to,
+//!  the step it stopped at,
+//!  the errno where the act's own call answered one,
+//!  and the two commands that answer it.
+//! Why:
+//!  The act's child files its answer and returns to nobody,
+//!  so this sentence is the act's only voice once the shell that asked is gone,
+//!  and it has to name the slot a person types,
+//!  the step that stopped the act,
+//!  and the command that resumes it,
+//!  without naming a record the person would have to guess at.
+//!  It is written beside the sentences of a removal's stops,
+//!  which this folder keeps in `removal_stop_sentences.rs`,
+//!  and that file's own doc points here,
+//!  so the round that writes the act's vocabulary,
+//!  `worktree_clone_forced_removal/the_refusal_sentences.rs`,
+//!  `forced_removal_words.rs` and `removal_force_refusal_sentences.rs`,
+//!  finds this line where the others are.
+//!  Nothing here says how the line is printed or that it is printed at all:
+//!  the reader that prints it is `the_failed_acts_receipt_line.rs`,
+//!  and it adds no word of its own.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const said = theFailedActsReceiptSentence({ slot, receipt });          // the sentence
+//! const said = theReceiptThatCouldNotBeRead({ slot, refusal });          // a file that is no receipt
+//! ```
+
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::CloneMountReceipt;
+use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
+
+/// What:
+///  The slot a person types and the receipt the act's child filed,
+///  which are the two facts one sentence about a failed act names.
+/// Why:
+///  A receipt names its clone and not its slot,
+///  so the slot travels beside it,
+///  rather than being derived from a record the sentence would then read,
+///  and the two are the whole of what the sentence needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheActsReceiptAsAPersonReadsIt = { slot: string; receipt: CloneMountReceipt };
+/// ```
+pub(crate) struct TheActsReceiptAsAPersonReadsIt<'a> {
+    /// The slot the command's own words name.
+    pub(crate) slot: &'a str,
+    /// The receipt the act's child filed.
+    pub(crate) receipt: &'a CloneMountReceipt,
+}
+
+/// What:
+///  The slot a person types,
+///  and the refusal one file in the receipts folder answered,
+///  which are the two facts the sentence about an unreadable receipt names.
+/// Why:
+///  The refusal already names the file and what the read answered,
+///  so the sentence adds the slot,
+///  and nothing the read did not say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AReceiptNobodyCouldRead = { slot: string; refusal: ReceiptsRefusal };
+/// ```
+pub(crate) struct AReceiptNobodyCouldRead<'a> {
+    /// The slot the command's own words name.
+    pub(crate) slot: &'a str,
+    /// What the folder's reader answered about this clone's file.
+    pub(crate) refusal: &'a ReceiptsRefusal,
+}
+
+/// What:
+///  The one line about the forced act this plan's child did not finish.
+/// Why:
+///  The act's child files its answer and returns to nobody,
+///  so the sentence is the act's only voice once the shell that asked is gone.
+///  It names the slot a person types,
+///  what the receipt says the act came to and at which step,
+///  the errno where the act's own call answered one,
+///  the plan that still stands,
+///  and the two commands that answer it.
+///  The plan is named by the clone GUID its receipt is filed under,
+///  which is the identity both records share.
+///  A path a person must derive would send them to the records folder,
+///  to guess at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = `the forced removal of the slot ${slot} did not finish: ...`;
+/// ```
+pub(crate) fn the_failed_acts_receipt_sentence(ask: &TheActsReceiptAsAPersonReadsIt<'_>) -> String {
+    let slot: &str = ask.slot;
+    // What: the step the receipt names,
+    //       shown as text that cannot rewrite the sentence it lands in.
+    // Why:  the word is the act's own,
+    //       and this program only prints it,
+    //       so a byte the terminal acts on is escaped here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const step = shownSoItCannotRewriteTheLine(receipt.failedStep ?? 'no step', TheWrappingAroundTheName.Backticks);
+    // ```
+    let step: String = shown_so_it_cannot_rewrite_the_line(
+        ask.receipt.failed_step.as_deref().unwrap_or("no step"),
+        TheWrappingAroundTheName::Backticks,
+    );
+    // What: the clause that names the step,
+    //       which is the receipt's own word or the state of naming none.
+    // Why:  the receipt's grammar makes a refusal or a failed step name its step,
+    //       and an act that named none is said as that,
+    //       rather than as a step called "no step".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = receipt.failedStep ? `at the step \`${step}\`` : 'at no step it named';
+    // ```
+    let at: String = match &ask.receipt.failed_step {
+        Some(_named) => format!("at the step `{step}`"),
+        None => String::from("at no step it named"),
+    };
+    // What: the errno clause,
+    //       which stands only where the act's own call answered one.
+    // Why:  the grammar's word for no answer is not a number,
+    //       and a sentence that printed it would name an errno the kernel never
+    //       gave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const errno = receipt.errno ? ` and errno ${receipt.errno}` : ' and no errno';
+    // ```
+    let errno: String = match &ask.receipt.errno {
+        Some(number) => format!(" and errno {number}"),
+        None => String::from(" and no errno"),
+    };
+    return format!(
+        "the forced removal of the slot `{slot}` did not finish: its child's receipt, filed under the clone GUID `{receipt}`, says `{outcome}` {at}{errno}. The destruction plan that still stands is what this line is read from, and a removal of this slot resumes it. Ways forward: `git worktree remove {slot}` resumes that plan, proves every name it records again, and carries what the act already destroyed into its report; `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot where the plan records nothing destroyed. Every command that reads this slot says this line again until that plan is gone, and nothing was written, moved or rewritten to say it.",
+        receipt = ask.receipt.dataset.file_name(),
+        outcome = ask.receipt.outcome.word(),
+    );
+}
+
+/// What:
+///  The line a person reads when the file under this clone's GUID cannot be read
+///  as a receipt at all.
+/// Why:
+///  A file that is no receipt is a person's mistake or a damaged file.
+///  A command that stayed silent about it would leave no trace a person can read,
+///  and would say nothing about why.
+///  A command that refused on it would refuse the slot for a trace,
+///  rather than for the slot's own records,
+///  so the sentence says what the file is,
+///  and stops nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = `the slot ${slot} has a file where a forced removal's receipt is filed, ...`;
+/// ```
+pub(crate) fn the_receipt_that_could_not_be_read(ask: &AReceiptNobodyCouldRead<'_>) -> String {
+    let slot: &str = ask.slot;
+    // What: the refusal's own words as one line,
+    //       because one arm of that message carries a line break.
+    // Why:  a message with a newline in it would end the line this program prints,
+    //       and start one it never wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = refusal.message().replaceAll('\n', ' ');
+    // ```
+    let said: String = ask.refusal.message().replace('\n', " ");
+    return format!(
+        "the slot `{slot}` has a file where a forced removal's receipt is filed, and it cannot be read as one: {said} This line stops nothing: the plan that stands is what a removal of this slot resumes (`git worktree remove {slot}`), and `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot. Nothing was written, moved or rewritten to say it."
+    );
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_failed_acts_receipt_sentence_tests.rs"]
+mod tests;

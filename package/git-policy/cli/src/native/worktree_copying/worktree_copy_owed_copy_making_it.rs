@@ -93,6 +93,30 @@ pub(super) fn finish_one_owed_copy(
         );
         return Ok(None);
     }
+    // A copy into this worktree already ended, and it ends the same way again: the record it left names the worktree, what
+    // ended that copy and the two commands that settle it, so nothing is staged for it a second time. The claim goes with
+    // it, because the copy it named is over; the record stays and every command names the worktree until it is removed or
+    // replaced.
+    if crate::worktree_copy_unfilled_record::ended_copy_of(common_dir, add.destination.as_path())?
+        .is_some()
+    {
+        crate::diagnostic_log::debug(
+            "worktreeCopyOwed",
+            format!(
+                "{} was named by a copy that ended, so nothing is staged for it",
+                add.destination.display()
+            )
+            .as_str(),
+        );
+        if let Some(claim) = StageClaim::adopted(
+            add.claim.as_path(),
+            add.container.as_path(),
+            Some(add.record.as_path()),
+        ) {
+            claim.release()?;
+        }
+        return Ok(None);
+    }
     // The add's own Git may never have finished its checkout: a kill inside it leaves a registered worktree with no
     // index, or with the lock of the step that publishes one. A command in that worktree finishes it here, and only
     // where everything standing there came from the source, so no file of the person's is ever replaced.

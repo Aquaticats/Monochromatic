@@ -77,6 +77,7 @@ impl Rig {
             host: super::super::context::Host {
                 platform: "linux-x64".to_string(),
                 family: Some(super::super::model::OsFamily::Linux),
+            rustup_host: std::cell::RefCell::new(None),
             },
         };
     }
@@ -115,6 +116,7 @@ impl Rig {
             host: super::super::context::Host {
                 platform: "linux-x64".to_string(),
                 family: Some(super::super::model::OsFamily::Linux),
+            rustup_host: std::cell::RefCell::new(None),
             },
         };
         return (rig, canonical_home);

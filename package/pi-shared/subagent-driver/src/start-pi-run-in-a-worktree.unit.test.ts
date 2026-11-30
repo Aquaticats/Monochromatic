@@ -105,6 +105,23 @@ const MISSING_PATH_CODE = 'ENOENT';
 const WALL_SECONDS_OF_A_TEST_RUN = 60;
 
 /**
+ The one plugin package a fixture's checkout can hold, whose manifest names a built file and whose folder owes a build this checkout
+ has no bundler for: what a repository of another shape, or one whose package has no build task, answers a start with.
+ */
+const PLUGIN_THAT_OWES_A_BUILD = {
+  name: 'stand-in-plugin',
+  manifest: JSON.stringify({
+    name: '@monochromatic-dev/pi-plugin-stand-in-plugin',
+    pi: { extensions: ['./dist/final/node/index.mjs',], },
+  },),
+};
+
+/**
+ The commit a fixture's checkout stands at, which the refresh asks about when that checkout holds a plugin package that owes a build.
+ */
+const CHECKOUT_COMMIT = 'c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00';
+
+/**
  Seconds the launcher may take before the test calls it a launch that never ended. A refusal is a few process starts; this only
  keeps one that hangs from holding the test.
  */
@@ -305,7 +322,8 @@ async function launch({
  fails, and a session whose git is the wrapper and whose Pi prints its help.
 
  @param request - the folder the launcher's own search path finds, the session's own search path, the checkout folder, the prompt
- file, the marker the unit manager leaves, and the file it writes the words it was asked with to
+ file, the marker the unit manager leaves, the file it writes the words it was asked with to, whether the manager lists no unit,
+ and whether the checkout holds a plugin package that owes a build
 
  @returns nothing, once every program is written
 
@@ -322,6 +340,7 @@ async function standInsThatReachTheUnit({
   unitMarker,
   unitWords,
   unitsCannotBeListed = false,
+  withAPluginThatOwesABuild = false,
 }: {
   readonly launcherBin: string;
   readonly sessionBin: string;
@@ -330,19 +349,40 @@ async function standInsThatReachTheUnit({
   readonly unitMarker: string;
   readonly unitWords: string;
   readonly unitsCannotBeListed?: boolean;
+  readonly withAPluginThatOwesABuild?: boolean;
 },): Promise<void> {
   await mkdir(
     checkout,
     { recursive: true, },
   );
+  if (withAPluginThatOwesABuild) {
+    /**
+     The folder of the one plugin package the checkout holds.
+     */
+    const packageFolder = join(
+      checkout,
+      'package',
+      'pi-plugin',
+      PLUGIN_THAT_OWES_A_BUILD.name,
+    );
+    await mkdir(packageFolder, { recursive: true, },);
+    await writeFile(join(packageFolder, 'package.json',), PLUGIN_THAT_OWES_A_BUILD.manifest,);
+  }
   await writeFile(prompt, 'do the work',);
   /**
-   The git the launcher itself uses, which records nothing and resolves the base and the checkout's root.
+   The answer the launcher's own git gives to the commit of the checkout, which only a launch that reaches the refresh's build asks
+   for: every other launch here reads no commit, so it records nothing and claims nothing in the checkout it was given.
+   */
+  const commitCase = withAPluginThatOwesABuild
+    ? `  'rev-parse HEAD')\n    printf '%s\\n' '${CHECKOUT_COMMIT}'\n    exit 0 ;;\n`
+    : '';
+  /**
+   The git the launcher itself uses, which resolves the base and the checkout's root, and that commit when this launch reaches it.
    */
   await writeProgram({
     folder: launcherBin,
     name: 'git',
-    body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
+    body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n${commitCase}esac\nexit 1\n`,
   },);
   /**
    The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
@@ -449,8 +489,8 @@ async function writeLauncherProcess({
 
  @param request - the provider and model the run names, when it names them; the environment the launcher runs with; the branch
  the run works on; the runs another launch has going, which the counts read; whether the manager lists no unit at all; whether the
- run's brief wrote in its scratch folder, which this test fills with the tree a run leaves there; and whether a process the run left
- working works in its run folder
+ run's brief wrote in its scratch folder, which this test fills with the tree a run leaves there; whether a process the run left
+ working works in its run folder; and whether the checkout holds a plugin package that owes a build
 
  @returns what the launcher ended with, whether its unit manager was reached, the words that manager was asked with, and what its
  runs, checkout and scratch folders hold
@@ -469,6 +509,7 @@ async function launchThroughTheStandIns({
   unitsCannotBeListed = false,
   withScratchFolder = false,
   withOwnWorkStillRunning = false,
+  withAPluginThatOwesABuild = false,
 }: {
   readonly provider?: string;
   readonly model?: string;
@@ -478,6 +519,7 @@ async function launchThroughTheStandIns({
   readonly unitsCannotBeListed?: boolean;
   readonly withScratchFolder?: boolean;
   readonly withOwnWorkStillRunning?: boolean;
+  readonly withAPluginThatOwesABuild?: boolean;
 },): Promise<{
   readonly code: number;
   readonly stdout: string;
@@ -578,6 +620,7 @@ async function launchThroughTheStandIns({
     unitMarker,
     unitWords,
     unitsCannotBeListed,
+    withAPluginThatOwesABuild,
   },);
   /**
    The folder every run's scratch lives in, under the home the launcher is given.
@@ -1650,6 +1693,34 @@ await describe({
         expect(answered.unitWords.filter(function isTheLimitsWord(word,) {
           return word.startsWith(`--setenv=${POOL_LIMITS_VARIABLE}=`,);
         },),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'starts a run in a checkout that holds no folder of Pi plugins, and says nothing about their built files',
+      fn: async () => {
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+        },);
+        expect(answered.unitWasReached,).toBe(true,);
+        // A checkout of another shape owes no built file, so a start there says nothing about plugins: a line per start about files
+        // a checkout never had is one a reader learns to skip.
+        expect(`${answered.stdout}${answered.stderr}`,).not.toContain('pi plugins',);
+      },
+    },),
+    it({
+      name: 'starts a run whose plugin folder holds a package that owes a build this checkout cannot make, saying one line naming it',
+      fn: async () => {
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          withAPluginThatOwesABuild: true,
+        },);
+        expect(answered.unitWasReached,).toBe(true,);
+        // The build this checkout has no bundler for fails, and the start goes ahead on the file that was there: one line names the
+        // plugin, what the build answered and the command that mends it by hand.
+        expect(answered.stderr,).toContain(`could not rebuild ${PLUGIN_THAT_OWES_A_BUILD.name}`,);
+        expect(answered.stderr,).toContain(`mise run //package/pi-plugin/${PLUGIN_THAT_OWES_A_BUILD.name}:build`,);
       },
     },),
     it({

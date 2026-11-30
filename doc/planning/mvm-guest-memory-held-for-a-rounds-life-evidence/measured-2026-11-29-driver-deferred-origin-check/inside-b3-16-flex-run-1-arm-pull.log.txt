@@ -1,0 +1,1 @@
+pulled /mnt/shared/deferred-origin-arm.log -> /home/user/temp/agent/guest-build-measurement-the-deferred-origin-check-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/logs/inside-b3-16-flex-r1/deferred-origin-arm.log from VM yb-doc-b1

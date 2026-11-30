@@ -1,0 +1,1 @@
+pushed <round folder>/step-logs/control-inside-standing-1/subject.tar.gz -> /mnt/shared/subject.tar.gz in VM yt-control-1

@@ -33,13 +33,17 @@ pub struct IdlePolicy {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type KeepCause = 'workspace-present' | 'prerequisite-present' | 'within-its-period' | 'holds-a-workspace' | 'guards-another-tree' | 'gone-before-judged';
+/// type KeepCause = 'workspace-present' | 'retirement-frozen' | 'prerequisite-present' | 'within-its-period' | 'holds-a-workspace' | 'guards-another-tree' | 'gone-before-judged';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum KeepCause {
     /// Its workspace exists,
     /// or its absence cannot be shown.
     WorkspacePresent,
+    /// Its toolchain would be retired,
+    /// and a pin file or a ledger this pass could not read may name it,
+    /// so the toolchains pass keeps every dated nightly and this pass keeps the tree.
+    RetirementFrozen,
     /// A prerequisite its dependency information lists exists,
     /// or its absence cannot be shown.
     PrerequisitePresent,
@@ -62,11 +66,12 @@ pub enum KeepCause {
 
 /// Every cause,
 /// in the order a pass counts them.
-pub const KEEP_CAUSES: [KeepCause; 8] = [
+pub const KEEP_CAUSES: [KeepCause; 9] = [
     KeepCause::WithinItsPeriod,
     KeepCause::UnidentifiedWithinItsPeriod,
     KeepCause::PrerequisitePresent,
     KeepCause::WorkspacePresent,
+    KeepCause::RetirementFrozen,
     KeepCause::UnreadInformation,
     KeepCause::HoldsAWorkspace,
     KeepCause::GuardsAnotherTree,
@@ -108,7 +113,8 @@ impl KeepCause {
             KeepCause::WithinItsPeriod => Some(KeepCause::UnidentifiedWithinItsPeriod),
             KeepCause::UnidentifiedWithinItsPeriod => Some(KeepCause::PrerequisitePresent),
             KeepCause::PrerequisitePresent => Some(KeepCause::WorkspacePresent),
-            KeepCause::WorkspacePresent => Some(KeepCause::UnreadInformation),
+            KeepCause::WorkspacePresent => Some(KeepCause::RetirementFrozen),
+            KeepCause::RetirementFrozen => Some(KeepCause::UnreadInformation),
             KeepCause::UnreadInformation => Some(KeepCause::HoldsAWorkspace),
             KeepCause::HoldsAWorkspace => Some(KeepCause::GuardsAnotherTree),
             KeepCause::GuardsAnotherTree => Some(KeepCause::GoneBeforeJudged),
@@ -141,6 +147,9 @@ impl KeepCause {
                 "a prerequisite its dependency information lists is there"
             }
             KeepCause::WorkspacePresent => "its workspace is there, or cannot be shown to be gone",
+            KeepCause::RetirementFrozen => {
+                "its toolchain would be retired, and a pin file or a ledger this pass could not read may name it"
+            }
             KeepCause::UnreadInformation => "its dependency information could not be read whole",
             KeepCause::HoldsAWorkspace => "another tree's workspace lies inside it",
             KeepCause::GuardsAnotherTree => {

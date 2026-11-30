@@ -313,7 +313,7 @@ export async function collect(stream: AssistantMessageEventStream,): Promise<{
  */
 export type MemberCall = {
   readonly model: Model<Api>;
-  readonly context: Context;
+  readonly context: TranscriptContext;
   readonly options?: SimpleStreamOptions;
 };
 
@@ -467,9 +467,11 @@ export function fixture({
       /**
        Captured physical request delivered to the scripted member.
        */
-      const call = {
+      const call: MemberCall = {
         model,
-        context,
+        // Pi normalizes the transcript before it reaches a provider, so the context a member receives
+        // is the branded one the pool's own estimator reads.
+        context: context as TranscriptContext,
         ...(options === undefined ? {} : { options, }),
       };
       calls.push(call,);

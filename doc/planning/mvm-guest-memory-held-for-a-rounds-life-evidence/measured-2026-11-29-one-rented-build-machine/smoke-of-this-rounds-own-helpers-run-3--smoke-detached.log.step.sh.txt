@@ -1,0 +1,23 @@
+sudo --non-interactive -- timeout 300 sh -ec 'set -u
+SAMPLE=/mnt/shared/guest-meminfo.log
+SAMPLER=0
+( while true; do
+    printf '\''smoke-detached-script %s '\'' "$(date --iso-8601=seconds)"
+    grep --extended-regexp "^(MemTotal|MemAvailable|AnonPages|SwapTotal|SwapFree):" /proc/meminfo | tr "\n" " "
+    printf "\n"
+    sleep 5
+  done >> "$SAMPLE" 2>/dev/null ) &
+SAMPLER=$!
+set +e
+(
+  set -e
+set -eu
+sleep 3
+printf "the detached script ran as %s on %s\n" "$(id --user --name)" "$(hostname)"
+exit 3
+)
+STEP_STATUS=$?
+kill "$SAMPLER" 2>/dev/null || true
+exit $STEP_STATUS' > /mnt/shared/smoke-detached.log 2>&1
+status=$?
+echo "DONE=$status" >> /mnt/shared/smoke-detached.log

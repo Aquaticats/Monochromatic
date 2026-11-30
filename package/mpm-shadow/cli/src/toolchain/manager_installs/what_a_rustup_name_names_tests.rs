@@ -2,7 +2,10 @@
 //! One control per shape rustup can print,
 //! plus the two names that begin with a channel and are not it.
 
-use super::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
+use super::what_a_rustup_name_names::{
+    the_channel_a_listed_toolchain_names,
+    the_directory_a_channel_resolves_to,
+};
 
 #[test]
 fn the_names_a_real_rustup_listed_stand_for_the_channel_each_was_installed_as() {
@@ -117,6 +120,96 @@ fn a_channel_is_followed_by_a_hyphen_and_a_target_rustup_would_read() {
             the_channel_a_listed_toolchain_names(row).as_deref(),
             Some(channel),
             "{row:?}"
+        );
+    }
+}
+
+#[test]
+fn a_name_that_names_an_operating_system_keeps_the_tuple_it_names() {
+    // L4 of the second-pass read of 0.2.7-alpha.28: rustup fills the environment from the host only when the name
+    // names no operating system, because a name that names one has to be able to say "no environment at all"
+    // (`src/dist/mod.rs`, `PartialToolchainDesc::resolve`: `if self.target.os.is_some() { self.target.env } else
+    // { self.target.env.or(host_env) }`). A real rustup 1.29.3 in a throwaway `RUSTUP_HOME` resolved `stable-linux`
+    // to `stable-x86_64-linux` and `stable` and `stable-gnu` to `stable-x86_64-unknown-linux-gnu`.
+    let gnu_host: &str = "x86_64-unknown-linux-gnu";
+    let cases: [(&str, &str); 6] = [
+        ("stable", "stable-x86_64-unknown-linux-gnu"),
+        ("stable-gnu", "stable-x86_64-unknown-linux-gnu"),
+        ("stable-linux", "stable-x86_64-linux"),
+        ("stable-unknown-linux", "stable-x86_64-unknown-linux"),
+        ("stable-x86_64-linux", "stable-x86_64-linux"),
+        ("nightly-musl", "nightly-x86_64-unknown-linux-musl"),
+    ];
+    for (name, resolved) in cases {
+        assert_eq!(
+            the_directory_a_channel_resolves_to(name, gnu_host).as_deref(),
+            Some(resolved),
+            "{name}"
+        );
+    }
+    // The same rule under a musl host: the host's own environment is filled in where the name leaves it out, and a
+    // name that names an operating system keeps the tuple it names.
+    let musl_host: &str = "x86_64-unknown-linux-musl";
+    assert_eq!(
+        the_directory_a_channel_resolves_to("stable-linux", musl_host).as_deref(),
+        Some("stable-x86_64-linux")
+    );
+    assert_eq!(
+        the_directory_a_channel_resolves_to("stable", musl_host).as_deref(),
+        Some("stable-x86_64-unknown-linux-musl")
+    );
+}
+
+#[test]
+fn the_two_part_versions_one_point_zero_to_one_point_eight_are_the_channels_rustup_settles_on() {
+    // L4 of the second-pass read of 0.2.7-alpha.28: rustup turns `1.0` to `1.8` into `x.y.0` before it reads the
+    // channel, because those releases have no v2 manifest and no point releases (`src/dist/mod.rs`,
+    // `ParsedToolchainDesc::from_str`), so a lock naming `1.8` and a listing that printed `1.8.0-…` are one
+    // toolchain. A real rustup 1.29.3 resolved `1.8` to `1.8.0-x86_64-unknown-linux-gnu`.
+    for two_part in ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8"] {
+        assert_eq!(
+            the_channel_a_listed_toolchain_names(two_part).as_deref(),
+            Some(format!("{two_part}.0").as_str()),
+            "{two_part}"
+        );
+    }
+    // A version outside that range stands as it is, and so does a two-part version whose patch rustup does not add.
+    for unchanged in ["1.9", "1.80", "1.80.0", "2.0"] {
+        assert_eq!(
+            the_channel_a_listed_toolchain_names(unchanged).as_deref(),
+            Some(unchanged),
+            "{unchanged}"
+        );
+    }
+    assert_eq!(
+        the_directory_a_channel_resolves_to("1.8", "x86_64-unknown-linux-gnu").as_deref(),
+        Some("1.8.0-x86_64-unknown-linux-gnu"),
+        "a lock that spells the channel 1.8 names the toolchain rustup installed for it"
+    );
+}
+
+#[test]
+fn a_beta_tag_rustup_refuses_is_no_channel_of_this_tool_either() {
+    // L4 of the second-pass read of 0.2.7-alpha.28 read rustup's channel pattern as accepting `-beta.01`. That
+    // pattern does match it (`src/dist/mod.rs`, the alternation at the `TOOLCHAIN_CHANNEL_RE`), but the channel text
+    // is then read by `Channel::from_str`, which hands the part after the hyphen to `semver::Prerelease` (the same
+    // file, `PartialVersion::from_str`), and a numeric prerelease identifier may not carry a leading zero. A real
+    // rustup 1.29.3 in a throwaway `RUSTUP_HOME` answered ``error: toolchain '1.80.0-beta.01' is not installed`` and
+    // ``info: no toolchain installed for '1.80.0-beta.01'``, which is what it says about a custom name, while
+    // `1.80.0-beta.1` resolved to `1.80.0-beta.1-x86_64-unknown-linux-gnu`. So this crate refuses both, and the
+    // two agree.
+    for refused in ["1.80.0-beta.01", "1.80.0-beta.00", "1.80.0-beta.100"] {
+        assert_eq!(
+            the_channel_a_listed_toolchain_names(refused),
+            None,
+            "{refused} is a name rustup keeps as a custom toolchain, so it stands for no channel"
+        );
+    }
+    for accepted in ["1.80.0-beta", "1.80.0-beta.1", "1.80.0-beta.0", "1.80.0-beta.10"] {
+        assert_eq!(
+            the_channel_a_listed_toolchain_names(accepted).as_deref(),
+            Some(accepted),
+            "{accepted}"
         );
     }
 }

@@ -1,0 +1,17 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        48G  4.3G   44G  10% /
+               total        used        free      shared  buff/cache   available
+Mem:         7937936      536876     4177096        1020     3538412     7401060
+Swap:              0           0           0
+Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
+no label, UUID=<instance id>
+               total        used        free      shared  buff/cache   available
+Mem:         7937936      536552     4176376        1020     3539456     7401384
+Swap:        6291452           0     6291452
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/step22-measurement/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 32m 41s
+Terminated
+script-start=2026-11-30T02:19:35+00:00 build-start=2026-11-30T02:19:35+00:00 build-end=2026-11-30T02:52:18+00:00 script-end=2026-11-30T02:52:18+00:00
+ls: cannot access 'target/release/deps': No such file or directory
+DONE=0

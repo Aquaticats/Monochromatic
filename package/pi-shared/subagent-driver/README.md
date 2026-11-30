@@ -81,10 +81,39 @@ in the folder the session would work in,
 and then ask that program for its policy namespace help:
 `git monochromatic-git-policy-cli --help` prints that help only when the wrapper answers it.
 
-The question is bounded at ten seconds,
-well above the 72 ms it took in this checkout on 2026-11-11,
-because a session starts unattended and nothing here waits forever.
-A program that does not answer is refused as well as one that answers wrongly.
+The question is bounded,
+and a slow answer is not a wrong one.
+Three endings are told apart
+([issue 1768](https://github.com/Aquaticat/Monochromatic/issues/1768),
+`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
+"A start refused because the wrapper answered slowly"):
+
+- It answered with the policy namespace help,
+  and the session runs,
+  however long that took.
+  The wait for one answer is three minutes
+  (`GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS`),
+  which is 155 times the slowest real answer measured on this machine:
+  1163.3 ms on 2026-11-29 at a load average of 46 to 68 with the disk busy two thirds of the time.
+  Plain Git's own `--help` took 3.2 ms in the same rounds,
+  and the wrapper's answer paid a walk over the repository's Git directories the answer does not need,
+  which the wrapper now skips for this question alone.
+- It answered something else,
+  or could not be run at all,
+  and it is not this wrapper,
+  so the session is refused and the sentence names what the program answered.
+- It had not answered when the wait ran out,
+  and nothing is known about which program it is.
+  That is refused by its own sentence,
+  `GitWrapperPreflightUnansweredError`,
+  which says a slow wrapper is not a wrong one
+  and names `--wait-for-the-git-wrapper`:
+  a launcher passed that switch asks again rather than ending the question,
+  which is what a caller who knows the machine needs.
+
+After five seconds of silence the wait says on the launcher's standard error that it is still waiting,
+naming the program and the question,
+because a silent wait cannot be told from a hang and the line is what tells an operator where the seconds went.
 
 `start-pi-run-in-a-worktree` asks it first,
 before any other check and before anything is made,
@@ -105,6 +134,14 @@ and it exits 1 saying:
   which `mise run toolchain:install` makes,
   and that folder has to come before the system one on the session's `PATH`.
 
+What the preflight asks has not changed:
+the same `git monochromatic-git-policy-cli --help` through the same executable the search path resolves,
+judged against the same first help line.
+So a stand-in that prints that line is taken,
+which is why the controls are the question's own spellings rather than a weaker signal:
+a program named `git` that answers anything else is refused,
+and one that never answers is neither accepted nor called a wrong git.
+
 The launcher is the only place this is asked.
 `drive-pi-subagent` used to ask the same question of the environment it was about to hand Pi,
 and that second preflight is gone:
@@ -121,6 +158,68 @@ whether `git-lfs` resolves,
 which the same incident also needed;
 and the launcher's own `git worktree add` runs with the launcher's own `PATH`,
 which a protected session already sets.
+
+### The built files Pi loads
+
+Pi loads each of this repository's plugins from the file the plugin's `package.json` names under
+`pi.extensions`,
+`./dist/final/node/index.mjs`,
+which is a build product Git ignores,
+and the account's Pi settings name the plugin folders of the main checkout.
+A merge changes a plugin's `src/` and nothing rebuilds that file,
+so until 2026-11-30 a merged change was not in effect until somebody ran the build by hand
+(`doc/troubleshooting/a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md`).
+
+The launcher therefore brings those files up to the commit the main checkout stands at,
+before it asks Pi whether it loads what the session's settings name,
+so that question is asked of the files this start would load.
+
+- The question is the main checkout's commit,
+  `git rev-parse HEAD`,
+  against the commit recorded in `.cache/pi-plugin-built-files.json` of that checkout.
+  A record naming another commit is stale;
+  a record that is there and cannot be read makes every file be built again.
+- A stale record builds nothing unless `git diff --name-only <recorded> <head> -- package
+  pnpm-lock.yaml pnpm-workspace.yaml` names something.
+  The paths are the packages because every source a bundle inlines is under one,
+  and the two files that decide which workspace and which bundler produce it,
+  because a newer bundler changes every bundle's bytes while no source moved.
+- What is built is every plugin package whose manifest names a built file,
+  with the same rolldown command the package's own `build:js:node` task runs.
+  Seventeen packages were measured at 3.03 s all at once on 2026-11-30 under load.
+  A package whose `build` task adds a gate does not get that gate here.
+- One refresh at a time is claimed through `.cache/pi-plugin-built-files.claim` of that checkout.
+  Twenty starts that meet after one merge build once;
+  a start that loses the claim waits for the winner's record,
+  bounded by `CLAIM_WAIT_SECONDS`,
+  and then goes ahead on the files that are there.
+  The claim is an ordering and not a safety property:
+  each package's rolldown config renames its emitted file into place
+  (`package/config/rolldown/src/atomic-output-dir.ts`),
+  so two refreshes of the same sources write the same bytes.
+- Nothing here refuses a start.
+  A build that fails leaves the file that was there,
+  and one line says which plugin,
+  what the build answered and the command that mends it by hand.
+  A refresh that could not rebuild every plugin records nothing,
+  so the next start tries again.
+  A checkout with no `package/pi-plugin` folder is one that owes no built file,
+  so nothing is claimed,
+  built or recorded there,
+  and the start says nothing about plugins.
+  Any other failure of this work,
+  a folder or a record the operating system refuses,
+  ends in one line naming what stopped it and in nothing recorded,
+  so a run starts either way.
+- When nothing changed this costs one `git rev-parse` and one file read:
+  8 to 12 ms measured in one running process on 2026-11-30.
+
+`mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand,
+which is what a person whose own Pi session started on a file older than `main` runs.
+It prints the same lines and exits non-zero when the built files are not the ones the checkout's commit would produce:
+a rebuild failed,
+the folder or a record could not be read,
+or the commit could not be read.
 
 ### The main checkout is read-only for a run
 
@@ -235,6 +334,234 @@ for three reasons:
 
 What catches a change there today is a reader:
 the coordinating session's `git status` in the main checkout found the three files of the round of 6625.
+
+### The system service manager a run may not ask
+
+A request an account's process makes to the system service manager does not fail:
+polkit asks the person at the screen,
+the dialog waits,
+and the command ends only when that dialog is cancelled or expires.
+It happened twice on this machine,
+and both are recorded
+(`doc/troubleshooting/a-system-manager-request-that-needs-authorization-opens-a-password-dialog-on-the-owners-desktop.md`):
+a probe that ran `systemctl kill` on a system unit on 2026-11-22,
+and on 2026-11-29 a round's own script that built `systemd-run systemd-run --user --scope ...`
+and ran it again on every refusal.
+The rule every brief carries tells a run to say `--user`,
+and the script's words did say it:
+the program name in front of them is what reached the system manager,
+and a guard that reads typed commands could not see a program the run wrote.
+
+So the guard is a program.
+`src/arming-the-stand-ins-of-a-run.ts` makes `<run folder>/stand-ins-for-the-system-manager/`,
+puts a link in it for each of `systemctl`,
+`systemd-run`,
+`reboot`,
+`poweroff`,
+`halt` and `shutdown`,
+and puts that folder first on the `PATH` Pi is handed,
+the way the checkout's Git wrapper is the `git` a session reaches.
+Both routes end at the same links:
+a typed command,
+and a program of the run's that starts the tool by name.
+
+The links point at `src/system-manager-guard-stand-in.ts`,
+which reads its words the way the tool's own parser reads them
+(`src/reading-the-words-of-a-call-to-the-system-manager.ts`,
+from the option table in `src/options-the-system-manager-tools-accept.data.ts`,
+read out of systemd 262's own tables for `systemctl` and `systemd-run`):
+
+- `--user` and `--system` are read in the order they stand,
+and the last one wins,
+as it does in the tool;
+- `--host`,
+`--machine` and `--capsule`,
+with their short letters,
+reach another machine's manager,
+so a call that names one is refused wherever it stands;
+- `systemctl` reads its options wherever they stand,
+and stops at `--`;
+- `systemd-run` stops at the first word that is not an option,
+so everything after the command word belongs to that command,
+which is how the doubled name asked the system manager;
+- an option or a letter the table cannot place is refused rather than guessed at,
+because an option nobody here knows may be one that picks a manager,
+and the table is systemd 262's.
+
+A call that says `--user` runs untouched:
+the stand-in becomes the real tool with `process.execve`,
+so the call keeps its process number,
+its exit status,
+its output and its signals,
+which is what most commands of a run are.
+The one exception is a `systemd-run` whose command word is a name this folder stands in front of,
+which is refused even with `--user`
+("The names that end the machine" says why).
+A call that only reads a system unit runs with `--no-ask-password` in front of its words,
+and those verbs are the ones whose manager methods consult no polkit:
+`status`,
+`show`,
+`cat`,
+`list-units`,
+`list-unit-files`,
+`list-sockets`,
+`list-timers`,
+`list-jobs`,
+`list-dependencies`,
+`list-machines`,
+`is-active`,
+`is-failed`,
+`is-enabled`,
+`is-system-running`,
+`get-default`,
+`show-environment`,
+`whoami` and `help`.
+Every other call to the system manager is refused before it leaves the process,
+with the status `77` (`EX_NOPERM`,
+which no verb of either tool returns),
+and a sentence that names the call,
+says what it would have asked and that a request like that puts a password dialog on the owner's desktop,
+says what to write instead,
+says the program name is written once when the call's command word is a second manager client,
+and says the refusal comes from the guard rather than a manager that was busy.
+Each refusal is also appended to `<run folder>/system-manager-refusals.jsonl`,
+so a reader of the run finds the attempts even when the model said nothing about them,
+and the run's feed holds a `system-manager-guard` line naming the folder,
+its links and each tool's real path.
+
+The table is held against the tools this machine has by
+`src/the-options-of-the-installed-tools-are-the-ones-this-table-holds.unit.test.ts`,
+which gives each long name and short letter to the installed tool as `--user --<name>=1 --version`:
+the tool reads the option and prints its version before any request,
+so a name the table has wrong,
+a name it lacks,
+and a release whose options changed all fail there.
+
+#### The names that end the machine
+
+`reboot`,
+`poweroff`,
+`halt` and `shutdown` are not tools of their own here:
+each is a symbolic link to `systemctl`
+(`lrwxrwxrwx 1 root root 9 Nov  5 08:36 /usr/bin/reboot -> systemctl`),
+so a run that typed one reached the real tool by `PATH` under a name this folder did not hold.
+That is the sharpest word a run can say,
+because the login manager's policy answers it with no dialog at all:
+`power-off`,
+`reboot`,
+`suspend` and `hibernate` are `allow_active` `yes` in `/usr/share/polkit-1/actions/org.freedesktop.login1.policy`,
+polkit resolves a process with no session of its own to its owner's graphical session,
+and `/run/systemd/sessions/2` on this machine holds `STATE=active`;
+so one typed word would end this machine and every run on it,
+and rule `RBT` of `AGENTS.md` says what a reboot costs here.
+
+So the folder holds a link for each of the four as well,
+and no call of one of them runs:
+the stand-in refuses every word it is given to them,
+with status `77` and one sentence naming the call,
+saying that no run may power this machine off,
+reboot it,
+halt it or put it to sleep,
+and saying that a machine that needs restarting is the owner's to decide.
+There is no word a run can add to make a call of `reboot` safe,
+so the refusal does not read the words at all.
+
+A `systemd-run` whose command word is a name this folder holds is refused the same way,
+and this is the shape a control found during the round of 2026-11-30:
+`systemd-run --user -- systemctl suspend` was let through,
+because the unit a manager starts is handed the manager's own `PATH` rather than this run's,
+so the guard's link was not in front of the `systemctl` inside it,
+and a `--user` in front of the call selects which manager starts the unit,
+not which `PATH` the unit gets.
+The command word is read without the folder it stands in,
+so `/usr/bin/systemctl reboot` is refused there too,
+and `systemd-run --user --scope -- <command>` is what the sentence says to write instead:
+a scope keeps this run's `PATH`,
+so the guard's link is in front of the command it runs.
+
+#### What it does not see
+
+An absolute path names the real tool and skips this folder:
+`/usr/bin/systemctl kill the-unit` and `/usr/bin/reboot` are not refused,
+and neither is a program of the run's that hands its own child a `PATH` without this folder in front.
+A program the run writes can also speak the bus itself,
+which no folder of links can stand in front of.
+The same limit covers the other clients of the system manager and the login manager a run could start:
+`pkexec` and `run0`,
+`busctl --system call org.freedesktop.login1 ...`,
+`gdbus call --system`,
+`dbus-send --system`,
+`qdbus6 --system`,
+`timedatectl set-time`,
+`hostnamectl set-hostname`,
+`loginctl terminate-session`
+and `loginctl terminate-user`.
+A `loginctl` power verb is not among them:
+the `loginctl` of systemd 262 has none,
+so `loginctl poweroff` answers `Unknown command verb` in the tool itself.
+
+Three routes are worth naming where a reader meets them,
+because no link on a `PATH` reaches them at all.
+
+- The desktop's own interface:
+  `/usr/share/dbus-1/services/org.kde.Shutdown.service` starts `plasma-shutdown`,
+  whose interface holds `logoutAndShutdown` and `logoutAndReboot`,
+  and a run that calls it on the session bus has asked a session process to shut the machine down.
+  The request the login manager receives comes from that session process,
+  which is the owner's own session,
+  so polkit answers `allow_active` and no dialog stands.
+  Nothing in this repository can refuse it:
+  the requester is the desktop,
+  not the run.
+- `sudo reboot`,
+  if the owner's account still holds the passwordless sudo recorded on 2026-11-17.
+  A run may not run `sudo`;
+  the rule is a sentence,
+  and this guard cannot see the program.
+- `systemctl --user exit`,
+  which ends this account's user manager and every run under it.
+  The guard hands `--user` calls to the real tool,
+  and the real tool accepts this one.
+
+What covers the routes in the first paragraph,
+whatever a run types or writes,
+is a polkit rule that refuses a request from a process of an agent's run without asking,
+which is proposed and not installed
+(`doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`).
+What the run's own unit could be denied instead,
+and what each denial costs,
+is in `doc/planning/a-run-cannot-power-the-machine-off-or-reboot-it.md`
+with the policy and source lines that decided it.
+
+#### What it costs
+
+The stand-in is a Node program,
+so a call that it lets through pays Node's startup before the tool runs.
+Measured on this machine on 2026-11-29,
+three arms interleaved over 15 rounds
+(`~/temp/agent/pi-shared-subagent-driver-a-runs-request-to-the-system-service-manager-is-refused-before-it-opens-a-password-dialog-scratch/keep/the-guards-added-time.jsonl`):
+`systemctl --user is-active` took 4.96 ms bare and 37.34 ms through the guard,
+a ratio of 7.3 (2.6 to 32.9 over the 15 pairs),
+and `systemd-run --user --scope -- true` took 17.18 ms bare and 35.76 ms through the guard,
+a ratio of 2.1 (0.6 to 2.9);
+the control arm,
+the bare tool measured twice,
+gave 0.91 (0.3 to 1.8),
+so the pair-wise extremes are that arm's noise and the medians are the measurement.
+A compiled stand-in would cut most of the ~30 ms,
+and is not built:
+it would be a Rust package beside this one,
+built before a run starts,
+where the Git wrapper is Rust for the same reason.
+
+The four names this folder gained on 2026-11-30 cost a start four more links and nothing else:
+no real tool is looked for behind them,
+because no call of theirs is handed on,
+and a name that is not in the folder costs the one failed `stat` it cost before.
+Measured over 20 interleaved rounds on 2026-11-30,
+the four links add 0.18 ms to a start whose whole arming step is 0.43 ms,
+and a shell resolving `git` with this folder first on its `PATH` answers the same with six links in it as with two,
+with a positive control of 500 links moving nothing either.
 
 ### The provider pools
 
@@ -654,13 +981,98 @@ and a branch that already exists is added as it is,
 keeping its own commits,
 because moving it would rewrite work someone else may be reading;
 the line the launcher prints says which of the two it did.
-A `git worktree add` killed by its own bound is cleared and tried once more,
+The add is bounded by the wrapper's own silence and never by a clock,
+which is the owner's answer of 2026-11-29,
+in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"How a slow `git worktree add` is judged:
+a bound on silence".
+An add that goes on showing work is waited for however long it takes,
+and one that shows none is ended after the window its step runs under:
+60 seconds for a quick query step and 300 for a bulk one,
+the wrapper's own two figures.
+The wrapper states them in its README,
+defines them in `package/git-policy/cli/src/native/push/child_class.rs`,
+and names the subcommands that separate the two kinds of step there too.
+`CLI_GIT_CHILD_WAIT_SECONDS` in the launcher's environment gives both windows one figure of the person's own,
+read the way the wrapper reads it,
+so a launcher never ends an add on a window the wrapper would not use.
+`quiet-windows-of-the-git-wrapper.unit.test.ts` holds the three to that file and to the wrapper's README,
+and fails when any of them would differ.
+
+What counts as a sign of work is what the wrapper counts,
+read the way a launcher can read it:
+
+- the lines of the wrapper's two notices,
+  the standing notice and its notice of a Git child,
+  are read for the step or the child they name and never for the seconds they count,
+  so a notice that names the same step again is no sign of work;
+  both notices are printed by a clock,
+  and a copy that stopped would print one for ever,
+  as `add_standing_notice.rs` and `wait_progress.rs` both say;
+- any other line is a sign of work,
+  because the wrapper and Git print one only for something that happened,
+  such as Git's own `Updating files: 12% (3221/26836)` meter;
+- the bytes the add's process tree moves on the disk are a sign of work,
+  from `read_bytes` plus `write_bytes` of `/proc/<pid>/io` for the add and every process it started.
+  This is the sign the lines cannot give:
+  the copy of the checkout's ignored state runs inside the wrapper,
+  and prints nothing but the standing notice,
+  while an add of 2026-11-27 spent 801 to 891 seconds in it and moved bytes.
+  The figure is the block layer's and not the `rchar` and `wchar` the wrapper sums for a push,
+  for the reason the wrapper itself recorded:
+  `git-lfs` wrote its own upload meter while it waited,
+  and "each of those lines reset the window",
+  so a process's account of its waiting is no work.
+  An add's notices are written from inside the process whose bytes would be counted,
+  so counting them would keep a wedged add alive for ever.
+  Processor time is left out for the same reason,
+  and a task able to run or waiting for the disk is left out so that a stuck add is noticed after the window:
+  a process wedged in the kernel moves no bytes and prints nothing.
+
+What that gives up,
+which the owner's answer states:
+an add on a busy machine takes longer instead of failing,
+and a stuck add is noticed only after its window.
+Two limits are worth naming.
+An add whose copy moves no disk byte for a whole window,
+while its lines only count,
+is ended;
+a kernel that keeps a whole copy in its cache could produce that for a short while,
+and the clearing and the second attempt answer it.
+And a process wedged in an uninterruptible wait is ended at the window rather than waited for,
+which is the opposite of what the wrapper does for the Git steps it watches itself.
+
+The launcher runs that add through `runWatchedCommand`,
+which starts the command,
+reads its standard error as it arrives,
+looks at its process tree every second,
+and sends it `SIGKILL` once a whole window has passed with no sign of work.
+The line the failed start then prints names the add,
+the step it last said it was in,
+the window that held,
+which kind of step that window belongs to,
+and `CLI_GIT_CHILD_WAIT_SECONDS` as what changes it,
+because an add ended on a machine that was only slow is a cost a reader has to be able to read and act on.
+
+An attempt ended for its silence is cleared and tried once more,
 and when both attempts fail the branch the first one made is removed too:
 whoever makes a thing cleans it up,
 and `git branch --delete`,
 never the forced form,
 is what decides,
 so a branch holding anything unmerged stays and the line that says the start failed names it.
+The clearing,
+`git worktree remove --force`,
+keeps a bound of its own,
+which is a clock of fifteen minutes:
+it is another program with another job,
+this launcher reads no progress of it,
+and leaving a clock over the add itself would make "the add's bound is progress and no longer a clock" false.
+A removal of what a killed add left took 25 to 124 seconds on 2026-11-27,
+so fifteen minutes is a bound rather than a measurement.
+The add's own children keep the pipes they were given,
+so the launcher answers at the command's own exit,
+and gives the last bytes of a pipe a quarter of a second.
 The checkout it works in is the repository,
 found by walking up from the folder it was started in to the folder a checkout marks and then reading which repository that
 folder belongs to:
@@ -1592,6 +2004,9 @@ before it makes anything
   `workProblem` says what the driver could not read when it asked what the run left running,
   `modelError` carries what the model said when the run ended on it,
   `piRetryGaveUp` carries what Pi's own automatic retry reported when it gave up on that error,
+  `asksToGoOn` names each refusal for size the driver answered by asking the session to go on,
+  with the compaction Pi finished after it,
+  `askToGoOnProblem` says why a run that asked ended on that refusal anyway,
   `compactionProblem` carries what Pi reported of a compaction that kept the prompt waiting,
   `piStartAttempts` says how many times Pi was started,
   `piStartFailures` holds every start that ended before its Pi took the prompt,
@@ -2192,6 +2607,9 @@ and `modelError` holds what the model said.
 `modelErrorAttempts` says how many attempts the run made at it,
 which is the turn Pi made plus each attempt the driver sent after it,
 and the driver's own message names that count too.
+An ask to go on after a refusal for size counts as one of those attempts,
+and `asksToGoOn` names each such refusal and the compaction that finished after it
+(the section "The driver's ask after a refusal for size").
 `piRetryGaveUp` is there when Pi's own automatic retry reported giving up on that error,
 which is how a 429 reads:
 it says how many attempts Pi's retry made and what Pi said when it stopped.
@@ -2418,6 +2836,10 @@ both in `@earendil-works/pi-ai/dist/utils/retry.js` in Pi 1.5.2:
   so Pi leaves them to the run;
 - a context overflow is not,
   because Pi compacts the session instead.
+  For a wording its own list does not know,
+  it compacts the session and asks the turn again never,
+  which is why the driver has an ask of its own
+  (the section "The driver's ask after a refusal for size").
 
 The settings that bound Pi's retry are Pi's own,
 and the driver reads none of them:
@@ -2511,8 +2933,13 @@ in the shape the providers write it:
   because another attempt reaches the same answer:
   a missing key or credential,
   an unknown provider or model,
-  a context overflow,
   and an abort the coordinator asked for.
+
+A refusal for size is the one failure whose answer another attempt may change,
+and only because Pi compacts the transcript after one:
+the driver asks the session to go on when that compaction finished,
+and asks nothing when it did not
+(the section "The driver's ask after a refusal for size").
 
 One case stays as it was,
 and costs a retry of Pi's as well as one of the driver's:
@@ -2626,6 +3053,53 @@ whether or not another attempt could fix them,
 because those are measured apart from other failures.
 It counts each failed attempt of Pi's own retry,
 so a 429 that Pi's retry spent three attempts on adds four to it.
+
+### The driver's ask after a refusal for size
+
+A refusal for size is a model error of its own kind,
+`refused-for-size`:
+another attempt at the same request earns the same answer,
+and one built after Pi compacted the transcript does not,
+because the transcript is the whole of what differs between them.
+Pi compacts the session after such a refusal,
+and for a wording its own overflow list does not know it asks the turn again never,
+which is the list the section "Which layer retries what" describes.
+Four runs of 2026-11-29 ended on `400 "Context limit exceeded"` that way,
+and `doc/troubleshooting/pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`
+holds what happened.
+
+So the driver reads the run's own events rather than the text alone:
+an assistant message that ended in an error,
+a compaction that started after it and finished with a result,
+and nothing asked since.
+That is a refusal for size Pi compacted the transcript after,
+and the driver asks the session to go on with one prompt that says what happened and asks for nothing new.
+No wait sits before that ask:
+nothing about the provider has to pass,
+and the compacted transcript is already in the session.
+A compaction that failed,
+was aborted,
+or never came is none of this,
+because the request a new attempt builds is the one that was refused:
+the run ends as `model-error` exactly as it did before,
+and a compaction Pi reported failing is named in `compactionProblem`.
+
+One run asks once (`ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE` in `src/driver-constants.ts`).
+A session that meets the same refusal again has shown that what Pi kept is still more than the member takes,
+so a second request built from it earns the same answer,
+even when Pi compacts again,
+and the run ends on the refusal.
+The ask is one attempt like any other:
+`retries` counts it,
+`modelErrorAttempts` counts the turn Pi made and the ask together,
+and the feed's `retry` line carries `errorKind: "refused-for-size"`,
+a delay of zero and the compaction it answers.
+`asksToGoOn` in the summary names each refusal the driver answered that way,
+with the compaction that finished after it,
+so a run that went on and finished reads `idle` with no `modelError` and a reader still finds what it met.
+A run that ended anyway carries `askToGoOnProblem` as well,
+in words that name the refusal and the compaction,
+and the line the driver prints as it ends carries the same words.
 
 Pi has a per-run switch of its own,
 the `set_auto_retry` RPC command,
@@ -2909,6 +3383,10 @@ Its `RuntimeMaxSec` is what bounds the driver itself;
 
 A failure to keep Pi's standard error is reported as a `problem` line and does not by itself change how the run ends,
 because it is the diagnostic record and not the record the caller reads.
+
+The ask a run makes after a refusal for size is bounded by its count rather than by a wait:
+one run asks once,
+and a session that refuses that size again ends the run.
 
 ## Owner answers of 2026-11-10
 
