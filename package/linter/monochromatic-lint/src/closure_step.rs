@@ -22,6 +22,7 @@
 pub use crate::closure_step_package::ClosureOutcome;
 /// Import the per-package steps the step runs and merges.
 use crate::closure_step_package::{
+    SkipCause,
     absorb,
     check_package,
     skip_packages,
@@ -261,9 +262,21 @@ pub fn run_closure_step_at_with(
     if let Some(reason) = machine_gap {
         let everything: Vec<&ClosurePackage> =
             grouping.packages.iter().collect::<Vec<&ClosurePackage>>();
-        outcome
-            .skips
-            .extend(skip_packages(everything.as_slice(), reason.as_str(), cwd));
+        // What: a machine-wide gap is a cause the record of 2026-11-29 names on neither side,
+        //  so its packages keep the status a skip had.
+        // Why: the decision gives the missing driver a status of its own and leaves every other cause as it was,
+        // and a machine without `cargo-dylint` is not a driver gap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outcome.skips.push(...skipPackages(everything, reason, cwd, 'package-prerequisite'));
+        // ```
+        outcome.skips.extend(skip_packages(
+            everything.as_slice(),
+            reason.as_str(),
+            cwd,
+            SkipCause::PackagePrerequisite,
+        ));
         return outcome;
     }
     let gaps: DriverGaps = driver_gaps(
@@ -277,9 +290,21 @@ pub fn run_closure_step_at_with(
     for gap in &gaps.gaps {
         let affected: Vec<&ClosurePackage> =
             packages_of_library(grouping.packages.as_slice(), &gap.library);
-        outcome
-            .skips
-            .extend(skip_packages(affected.as_slice(), gap.reason.as_str(), cwd));
+        // What: every `DriverState::Missing` is a driver gap, and it is the cause the owner gave a status on 2026-11-29.
+        // Why: the cause is known here, where the finding is built,
+        //  and carrying it on the finding is what the status reads;
+        //  the message keeps its words, so nothing a consumer parses changes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outcome.skips.push(...skipPackages(affected, gap.reason, cwd, 'missing-driver'));
+        // ```
+        outcome.skips.extend(skip_packages(
+            affected.as_slice(),
+            gap.reason.as_str(),
+            cwd,
+            SkipCause::MissingDriver,
+        ));
     }
     let targets: Targets = targets_of(plans);
     let search: OsString = std::env::var_os("PATH").unwrap_or_default();
