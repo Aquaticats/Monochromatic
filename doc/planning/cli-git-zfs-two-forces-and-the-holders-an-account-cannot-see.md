@@ -249,13 +249,13 @@ pub const MAXIMUM_DETAIL_LINES: usize = 1024;
 
 The specification states the same two facts in its own words:
 
-<!-- quote: package/git-policy/cli/SPEC.md:10548-10551 -->
+<!-- quote: package/git-policy/cli/SPEC.md:10553-10556 -->
 > A refused thread link is not a finding of a namespace:
 > it is a thread whose namespace is unknown,
 > it is never a namespace,
 > and it spends neither the finding bound nor the reading of a namespace.
 
-<!-- quote: package/git-policy/cli/SPEC.md:10579-10580 -->
+<!-- quote: package/git-policy/cli/SPEC.md:10584-10585 -->
 > So a holder standing behind a flood of refused links is in the result exactly as it is without one,
 > and a scan on a machine whose account is refused thousands of links still reads every namespace it may read.
 
@@ -295,7 +295,7 @@ and so could be told apart from a holder.
 Two records on `main` say otherwise,
 and the page takes theirs:
 
-<!-- quote: package/git-policy/cli/SPEC.md:10581-10590 -->
+<!-- quote: package/git-policy/cli/SPEC.md:10586-10595 -->
 > A kernel thread is not left out of that set:
 > the kernel creates one with no namespace of its own,
 > so it shares the namespace of the task that created it,
@@ -433,7 +433,7 @@ Why is stated by the man pages and not by this machine.
 `proc_pid_cwd(5)` and `proc_pid_fd(5)` both say that permission to read them is
 "governed by a ptrace access mode PTRACE_MODE_READ_FSCREDS check",
 and the scan's own specification says the same of `ns/mnt`
-(`package/git-policy/cli/SPEC.md:10498-10508`).
+(`package/git-policy/cli/SPEC.md:10508-10516`).
 
 ### This account's own five refused tasks
 
@@ -455,7 +455,7 @@ a wrapper process of this account whose `ns/user` was readable and whose `cwd` r
 answered `No such file or directory`,
 which is a task that ended during the read.
 The scan's specification names both long-lived causes in one sentence
-(`package/git-policy/cli/SPEC.md:10498-10508`).
+(`package/git-policy/cli/SPEC.md:10508-10516`).
 This page names the five by their program's own word and names no other account's task.
 
 ### What the counts mean, and what they do not
@@ -577,7 +577,7 @@ a sentence naming the pool's word,
 and the list of the clone's own snapshots that no longer exist.
 The built path is the cancellation,
 which the release's command path always hands the removal
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs:62-88`,
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs:75-95`,
 `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion_head_present.rs:203-217`).
 
 ### The request's authority ends with the command that asked
@@ -663,7 +663,7 @@ all read from files and none run:
   `ns/mnt`,
   `cwd` and `fd` are all refused without a ptrace-grade access,
   as `proc_pid_cwd(5)` and `proc_pid_fd(5)` say for the last two,
-  and as `package/git-policy/cli/SPEC.md:10498-10508` says for the first.
+  and as `package/git-policy/cli/SPEC.md:10508-10516` says for the first.
   The committed guest reading of a scan run without `CAP_SYS_PTRACE` names no holder at all
   (`package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md:207`).
   So "mount tables only" is not cheaper to allow than the fuller walk.
@@ -837,7 +837,7 @@ and the record does not keep the question's full text.
 
 What the built release does now is the earlier answer's shape:
 
-<!-- quote: package/git-policy/cli/SPEC.md:10488-10492 -->
+<!-- quote: package/git-policy/cli/SPEC.md:10493-10497 -->
 > A result whose own mounts,
 > holders and incomplete reads are all empty is the only one reported as clear.
 > An incomplete read makes the result not clear without refusing a removal by
@@ -906,8 +906,8 @@ two forces keep finishing on a machine where some links are always refused,
 and the one thing that can happen to a person is the recorded cancellation,
 with the clone back at its slot and the lost names listed.
 Gives up:
-the clone's own snapshot history can be destroyed before anyone learns that something outside
-the scan's reach held it,
+the clone's own snapshot history can be destroyed,
+before anyone learns that something outside the scan's reach held it,
 and the person learns the pool's word rather than a task's name.
 Ends what the person did not name:
 no process beyond the ones the scan named,
@@ -946,7 +946,7 @@ nothing for the refusal itself,
 and a way to finish for anything to be finishable.
 That way is root's scan,
 specified as a second root-owned file beside the receipt and unbuilt
-(`package/git-policy/cli/SPEC.md:10661-10664`),
+(`package/git-policy/cli/SPEC.md:10666-10669`),
 and the install the design's step 19 names,
 which is absent here.
 How a person reaches root without a password dialog is not decided by any record this page read,
@@ -1162,8 +1162,11 @@ and this page builds no argument on either answer:
 
 ## Answering the gate read of 2026-11-30
 
-The read is copied beside this page as `gate-read-of-the-2026-11-30-second-revision.md`,
-unchanged.
+The read is copied beside this page as `gate-read-of-the-2026-11-30-second-revision.md`.
+Every word of it is the read's and no word changed.
+Its line breaks were set to this repository's rule,
+which asks for one clause to a line,
+and a reader who compares it with the read's original finds the same text in another shape.
 It is a Claude Sonnet pass,
 the same vendor as this page's writer and as the earlier read,
 so it is a second pass and not an independent review.
@@ -1184,7 +1187,7 @@ The source:
 which gives a refused link its own bound,
 and `:385-414`,
 which counts every refused link and lists the first up to that bound,
-and `package/git-policy/cli/SPEC.md:10548-10551` and `:10579-10580`,
+and `package/git-policy/cli/SPEC.md:10553-10556` and `:10584-10585`,
 and the controls at `holder_scan_tests.rs:695`,
 `:722` and `:774`,
 and the commits `0cf1066a06`,
@@ -1227,7 +1230,7 @@ is stated where destroying anyway is described.
 
 **Held.**
 The source:
-`package/git-policy/cli/SPEC.md:10661-10664`,
+`package/git-policy/cli/SPEC.md:10666-10669`,
 which promises "a scan that names every holder it can read",
 and the holder-scan record's own answer,
 and the read already built for landed worktrees
@@ -1342,7 +1345,7 @@ before the clone is destroyed.
 The source:
 `proc_pid_cwd(5)` and `proc_pid_fd(5)`,
 which both name PTRACE_MODE_READ_FSCREDS,
-and `package/git-policy/cli/SPEC.md:10498-10508` for `ns/mnt`,
+and `package/git-policy/cli/SPEC.md:10508-10516` for `ns/mnt`,
 and `/etc/apparmor.d/zed` as installed,
 which grants `capability sys_admin`,
 `@{PROC}/@{pids}/mounts r` and `owner @{PROC}/@{pids}/fd/ r`,
@@ -1390,7 +1393,7 @@ This page prints no command of its own.
 The source:
 the authority record's "mount again and report" at `:198-206`,
 and the built cancellation
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs:62-88`,
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs:75-95`,
 `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion_head_present.rs:203-217`).
 What the page does now:
 option A's account of how it works and of what it changes states the cancellation,
@@ -1428,7 +1431,7 @@ The source:
 the scan reports a copy of the clone in the reader's own namespace as its own mounts,
 and names no process there
 (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/fresh_holder_scan.rs:122-140`,
-`package/git-policy/cli/SPEC.md:10608-10612`),
+`package/git-policy/cli/SPEC.md:10613-10617`),
 and what answers busy at the unmount is a process holding the slot's mount,
 through a working directory or an open file,
 which is a reference.
@@ -1444,7 +1447,7 @@ and the question's text says which of the two each read can find.
 The source:
 `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md:4566-4570`,
 which ends with "a `Kthread: 1` line therefore settles nothing about who holds a clone",
-and `package/git-policy/cli/SPEC.md:10581-10590`,
+and `package/git-policy/cli/SPEC.md:10586-10595`,
 which says which of those threads a scan's rights reach is settled by the capability set alone,
 and not by the kind of task.
 What the page does now:
