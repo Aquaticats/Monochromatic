@@ -310,9 +310,10 @@ mise run //package/search-shadow/cli:lint
 mise run //package/search-shadow/cli:lint:clippy
 mise run //package/search-shadow/cli:test
 # Installs the tools this host lacks inside a podman container (no network at run time, 2 GiB, 2 CPUs, the lowest
-# disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks
-# every shadow against its real tool
-# (a lone --version must equal the real tool's output plus the one announcement line).
+# disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks what the links and the shim do there:
+# every shadowed name but fdfind is linked, a lone --version prints the real tool's output plus exactly one last line
+# and leaves its stderr and exit code alone, a shadowed grep and a shadowed find run at best-effort level 7, and at a
+# repository root each refusal exits 2 while the tools that are only throttled are not refused.
 mise run //package/search-shadow/cli:test:container
 ```
 
