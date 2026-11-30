@@ -27,7 +27,7 @@ extends = "lint:types"
 # All 27 unit test files import the package by its bare name, which the exports map resolves to `dist/final/neutral/index.d.mts`
 # (counted over the import statements on 2026-11-29), so this check passes or fails by what was last built rather than by the sources
 # it is asked about: with a copy built from the package's entry at 592d78b14301eb1939e879e568f1dbc3c058dfd6 it reported
-# `src/size.unit.test.ts(13,10): error TS2305: Module '"@monochromatic-dev/or-throw-core"' has no exported member 'getSize'`
+# `src/size.unit.test.ts(13,10): error TS2305: Module '"@monochromatic-dev/or-throw-core"' has no exported member 'getSize'.`
 # (issue 6707). `build:js:browser` is the task that writes that folder, since the neutral bundle comes from
 # `rolldown.browser.config.ts`.
 depends = ["build:js:browser"]
