@@ -22,11 +22,11 @@ use super::{
     MOUNT_NAMESPACE_LINK,
     NAMESPACES_FOLDER,
     TaskHolds,
-    TheLiveProcessTable,
     is_under,
     the_number_of_a_process_folder,
 };
 use crate::test_support::fixture;
+use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
 use std::path::{
     Path,
     PathBuf,

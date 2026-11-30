@@ -95,16 +95,6 @@
 //! - `holder_preflight.rs`:
 //!   the reads a forced removal makes before it ends anything,
 //!   and the refusal each incomplete or unusable answer is.
-//! - `the_tasks_a_holder_namespace_has.rs`:
-//!   the tasks of one holder namespace,
-//!   and which of them something shows to hold the clone through its working
-//!   directory,
-//!   its root,
-//!   an open file or a mapping.
-//! - `the_weighing_the_act_makes.rs`:
-//!   every task of every holder namespace a fresh scan named,
-//!   weighed by what each read showed and which half of the never-end set
-//!   spared it.
 //! - `blocker_end.rs`:
 //!   the signal stage:
 //!   `SIGTERM` through a pin,
@@ -206,6 +196,20 @@
 //!   the session leader and ancestors the request records,
 //!   the plan it rereads,
 //!   and the receipt and progress file a person reads afterwards.
+//! - `the_tasks_a_holder_namespace_has.rs`:
+//!   the tasks of one holder namespace,
+//!   and which of them something shows to hold the clone through its working
+//!   directory,
+//!   its root,
+//!   an open file or a mapping.
+//! - `the_live_process_table.rs`:
+//!   the live answer to one holder namespace's tasks:
+//!   every thread group of one mount namespace,
+//!   read from the kernel's own tree under the root the caller names.
+//! - `the_weighing_the_act_makes.rs`:
+//!   every task of every holder namespace a fresh scan named,
+//!   weighed by what each read showed and which half of the never-end set
+//!   spared it.
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
 //!   with the line a person reads and the journal line for each ending.
@@ -360,6 +364,9 @@ pub mod the_acts_shapes_and_endings;
 
 /// The weighing of the holders one fresh scan named.
 pub mod the_weighing_the_act_makes;
+
+/// The live answer to one holder namespace's tasks.
+pub mod the_live_process_table;
 
 /// The child of the act's own session and the answer it files.
 pub mod the_childs_act;

@@ -38,8 +38,13 @@
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHeldMount,
     AHolderItCannotEnd,
     AHolderTheScanNamed,
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
+    ThePlanToReread,
+    TheRestOfTheRemoval,
 };
 
 use crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager;
@@ -54,10 +59,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ProcessRecord,
     ReadOutcome,
 };
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
-    AHolderTheActWeighed,
-    TheActTheArmMakes,
-};
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_never_end_set::{
     TheNeverEndSet,
     the_holder_the_set_spares,
@@ -73,6 +75,99 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  One holder the act weighed,
+///  with every read that decides what happens to it.
+/// Why:
+///  The pair the request names a task by,
+///  the read that showed it holds the clone,
+///  the half of the never-end set that spared it,
+///  and whether it is one of the processes the command may not end in place
+///  are all facts of one read of one task,
+///  so the two decisions cannot describe two processes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AHolderTheActWeighed = { at; namespace; mounts; proved; command; session; how; protected; spared; sparedByGroup };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) struct AHolderTheActWeighed {
+    /// The scan's own line about the namespace.
+    pub(super) at: String,
+    /// The mount namespace's kernel identity.
+    pub(super) namespace: String,
+    /// The mounts of the clone the namespace holds,
+    /// which the act's line names.
+    pub(super) mounts: Vec<AHeldMount>,
+    /// The pair and kind the request names the task by.
+    pub(super) proved: AHolderProvedEndable,
+    /// The kernel's name for the process,
+    /// which the line a person reads names beside its number.
+    pub(super) command: String,
+    /// The session the process belongs to,
+    /// which the journal line carries.
+    pub(super) session: i32,
+    /// The read that showed this process holds the clone.
+    pub(super) how: HowItHolds,
+    /// Whether the command's own session or an ancestor of it names this process,
+    /// which is the state the detach exists for.
+    pub(super) protected: bool,
+    /// The half of the never-end set that spared it,
+    /// which is a refusal in the command's read and a route in the child's.
+    pub(super) spared: Option<SparedBy>,
+    /// The unit or control group a refusal names for the half that spared it,
+    /// which is the set's own answer and not a caller's guess.
+    pub(super) spared_by_group: String,
+}
+
+/// What:
+///  Everything the arm needs to make the act once for one removal.
+/// Why:
+///  The order hands the plan and the clone,
+///  the scan hands the holders,
+///  and the arm's own read decides whether it acts here or in a child,
+///  so one value carries the whole question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheActTheArmMakes = { slot; dataset; commonDir; datasetGuid; holders; reread; rest; recordsRoot; detached; blind; namespaces; claim; trace };
+/// ```
+pub(crate) struct TheActTheArmMakes<'a> {
+    /// The slot the removal is about.
+    pub(crate) slot: &'a str,
+    /// The clone's dataset name.
+    pub(crate) dataset: &'a str,
+    /// The checkout whose plans folder holds the plan the child rereads.
+    pub(crate) common_dir: &'a Path,
+    /// The clone's GUID.
+    pub(crate) dataset_guid: u64,
+    /// One entry per holder namespace the scan found.
+    pub(crate) holders: &'a [AHolderTheScanNamed],
+    /// The removal's own reader of the plan the child rereads.
+    pub(crate) reread: &'a dyn Fn(&ThePlanToReread<'_>) -> Result<(), String>,
+    /// The rest of this removal, which the detached child makes.
+    pub(crate) rest: &'a dyn TheRestOfTheRemoval,
+    /// The tree the kernel's process records are read under.
+    pub(crate) records_root: &'a Path,
+    /// Whether this call is the detached child's own,
+    /// which sits in neither the command's session nor its ancestry.
+    pub(crate) detached: bool,
+    /// The reads a scan could not make that say it did not read every namespace
+    /// it meant to,
+    /// one sentence each,
+    /// which refuse the act before any signal.
+    pub(crate) blind: &'a [String],
+    /// The reads of a holder namespace's tasks,
+    /// which a release answers from `/proc` and a control states.
+    pub(crate) namespaces: &'a dyn AHolderNamespacesTasks,
+    /// The claim the command holds on the slot,
+    /// which the detached child takes over before it acts.
+    pub(crate) claim: TheClaimTheChildTakesOver,
+    /// The two files the child files its answer and its own lines in,
+    /// and the request its answer names.
+    pub(crate) trace: TheForcedActsTrace<'a>,
+}
 
 /// What:
 ///  Every task of every holder namespace the act may end,
