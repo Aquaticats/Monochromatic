@@ -45,6 +45,14 @@
 mod the_preview;
 /// One entry a run judges by the locks and the manager.
 mod the_entries_it_judges;
+/// What the plan is made of:
+/// why an entry is judged,
+/// the removal it plans,
+/// and the plan itself.
+mod what_the_plan_is_made_of;
+/// The host tuple this run compares a rustup channel with,
+/// and the line it prints when that answer could not be read.
+mod the_host_tuple_it_compares_with;
 /// What this run's own install step did,
 /// whether a row of this scope's lock still asks for an install,
 /// and the version that row names now.
@@ -84,12 +92,8 @@ use std::collections::BTreeMap;
 /// Imports the path type the records are held by.
 use std::path::PathBuf;
 
-/// Imports `Context` from `super::super::context`,
-/// and what a run learned when it asked rustup for the host tuple.
-use super::super::context::{
-    Context,
-    TheRustupHostTuple,
-};
+/// Imports `Context` from `super::super::context`.
+use super::super::context::Context;
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
 /// Imports `LockedTool` from `super::super::model`.
@@ -117,7 +121,11 @@ use super::the_record::{
 use super::the_manager_answer::{
     ManagerAnswer,
     ask_the_manager,
-    the_host_tuple,
+};
+/// Imports the host tuple and its fallback line.
+use self::the_host_tuple_it_compares_with::{
+    any_entry_needs_the_tuple,
+    the_host_tuple_it_compares_with,
 };
 /// Imports the sentences for what stays and what left.
 use super::the_sentences::{
@@ -133,7 +141,6 @@ use super::the_sentences::{
     the_replacement_needs_install_sentence,
     the_row_moved_sentence,
     the_unasked_sentence,
-    the_host_tuple_could_not_be_read_sentence,
     the_unreadable_lock_sentence,
     the_unreadable_locks_sentences,
 };
@@ -143,86 +150,13 @@ use super::what_the_known_locks_name::{
     named_installs,
 };
 
-/// What:
-/// Why one recorded install is judged at all,
-/// which decides the sentence a removal prints.
-/// Why:
-/// An install whose row left and one a later install replaced are both removed,
-/// but a sentence that said the lock declares no such row any more would be false for the second,
-/// so the reason travels with the removal rather than being guessed from the record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RemovalBecause = { kind: 'row-left' } | { kind: 'replaced'; now: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum RemovalBecause {
-    /// No row of this scope's lock declares the row the install was made for.
-    RowLeft,
-    /// The row is still declared and now asks for another install,
-    /// which this run's install of it made.
-    Replaced {
-        /// What the row asks for now,
-        /// in words.
-        now: String,
-    },
-}
-
-/// What:
-/// One install the plan names for removal:
-/// the record file its entry lives in,
-/// the entry,
-/// and why it goes.
-/// Why:
-/// What a manager installed is one install for the account,
-/// so a removal may belong to another worktree's record,
-/// and the file has to travel with the entry for the write-back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PlannedRemoval = { file: string; entry: Entry; because: RemovalBecause };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PlannedRemoval {
-    /// The record file the entry lives in.
-    pub file: PathBuf,
-    /// The recorded install.
-    pub entry: Entry,
-    /// Why it is judged.
-    pub because: RemovalBecause,
-}
-
-/// What:
-/// What the retirement plans to do with the recorded installs:
-/// the records as they stand after the run,
-/// the entries it removes,
-/// and one sentence per entry it leaves,
-/// including the ones it only forgets.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Plan = { held: HeldRecord[]; removals: PlannedRemoval[]; left: string[]; forgotten: string[] };
-/// ```
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Plan {
-    /// The records after the run,
-    /// which is what a real run writes back and a dry run does not.
-    pub held: Vec<HeldRecord>,
-    /// The entries whose manager install is there and is this tool's to remove.
-    pub removals: Vec<PlannedRemoval>,
-    /// One sentence per entry that stays,
-    /// saying what it is and why nothing was removed.
-    pub left: Vec<String>,
-    /// One sentence per entry the manager no longer lists at all,
-    /// which is only forgotten.
-    pub forgotten: Vec<String>,
-    /// How many entries stay only because a known lock still names them or still declares their row,
-    /// which `list`'s summary counts apart from drift.
-    pub kept_by_a_lock: usize,
-    /// How many entries stay only because a known lock could not be read,
-    /// which is a different sentence from the one above and is counted apart.
-    pub kept_unread: usize,
-}
+/// Re-exports what the plan is made of,
+/// so callers keep importing it from `the_plan`.
+pub use self::what_the_plan_is_made_of::{
+    Plan,
+    PlannedRemoval,
+    RemovalBecause,
+};
 
 /// What `list` prints about the record:
 /// one line per install the next `install` would remove,
@@ -467,31 +401,21 @@ pub fn plan_the_retirement(
     // const rustupHost = judged.some((one) => one.entry.manager === 'rustup') ? theHostTuple(ctx) : undefined;
     // let named = namedInstalls(locks, ctx.host.family, rustupHost);
     // ```
-    let rustup_host: Option<String> = if judged.iter().any(|one| {
-        return one.entry.manager == Manager::Rustup && !is_a_dated_nightly(&one.entry.package);
-    }) {
-        // What: rustup's own answer about the host tuple, or one line saying it could not be read.
-        // Why: the tuple is what `rustup toolchain uninstall` resolves a channel with, so without it every entry is
-        //  compared by channel text alone, which is what every release before alpha.28 did; a run that said nothing
-        //  about it made a person believe the comparison this release describes had happened
-        //  (the second-pass read of `0.2.7-alpha.28`, L3).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const answer = theHostTuple(ctx);
-        // if (answer.kind === 'unreadable') plan.left.push(theHostTupleCouldNotBeReadSentence(answer.why));
-        // return answer.kind === 'answered' ? answer.tuple : undefined;
-        // ```
-        match the_host_tuple(ctx) {
-            TheRustupHostTuple::Answered(tuple) => Some(tuple),
-            TheRustupHostTuple::Unreadable(why) => {
-                plan.left.push(the_host_tuple_could_not_be_read_sentence(&why));
-                None
-            }
-        }
-    } else {
-        None
-    };
+    // What: rustup's own answer about the host tuple, and the line to print when it could not be read.
+    // Why: one question answers every entry this run judges and every removal's read-back, and a run that could not
+    //  read the tuple compares by channel text alone and says so once (the second-pass read of `0.2.7-alpha.28`,
+    //  L3 and L5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { tuple: rustupHost, line } = theHostTupleItComparesWith(ctx, anyEntryNeedsTheTuple(judged));
+    // if (line) plan.left.push(line);
+    // ```
+    let (rustup_host, could_not_read): (Option<String>, Option<String>) =
+        the_host_tuple_it_compares_with(ctx, any_entry_needs_the_tuple(&judged));
+    if let Some(line) = could_not_read {
+        plan.left.push(line);
+    }
     let named: NamedInstalls = named_installs(&locks, ctx.host.family, rustup_host.as_deref())?;
     if !named.unreadable.is_empty() {
         // What: every entry this run would have judged stays, because a lock nobody could read may ask for it.

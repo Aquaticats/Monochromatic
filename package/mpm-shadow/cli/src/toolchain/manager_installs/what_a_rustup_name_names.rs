@@ -75,11 +75,14 @@ const DATE_LENGTH: usize = 10;
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct TargetParts {
-    /// The CPU architecture, when the tuple names one.
+    /// The CPU architecture,
+    /// when the tuple names one.
     pub arch: Option<String>,
-    /// The operating system, when the tuple names one.
+    /// The operating system,
+    /// when the tuple names one.
     pub os: Option<String>,
-    /// The environment, when the tuple names one.
+    /// The environment,
+    /// when the tuple names one.
     pub env: Option<String>,
 }
 

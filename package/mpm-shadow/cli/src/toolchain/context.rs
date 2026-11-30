@@ -68,8 +68,10 @@ use super::util::find_tool;
 /// Why:
 /// Injected so tests exercise `linux-arm64-musl` or `macos-arm64` on any host,
 /// and the tuple is remembered here because every place a run needs it reads the same `Host`:
-/// the plan asks it once, and each entry it judges and each removal's read-back reuses that answer instead of
-/// starting `rustup show` again (the second-pass read of `0.2.7-alpha.28`, L5).
+/// the plan asks it once,
+/// and each entry it judges and each removal's read-back reuses that answer instead of
+/// starting `rustup show` again (the second-pass read of `0.2.7-alpha.28`,
+/// L5).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,11 +107,35 @@ pub struct Host {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum TheRustupHostTuple {
-    /// `rustup show` printed the tuple it resolves a channel with.
-    Answered(String),
-    /// `rustup show` was asked and its answer could not be read,
-    /// with the words about what it said.
-    Unreadable(String),
+    /// What:
+    ///  The tuple `rustup show` printed.
+    /// Why:
+    ///  It is the tuple `rustup toolchain uninstall` resolves a channel with,
+    ///  so it is the one answer that tells a channel's own toolchain from the same channel for another target.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'answered'; tuple: string }
+    /// ```
+    Answered {
+        /// The host tuple as rustup printed it.
+        tuple: String,
+    },
+    /// What:
+    ///  The question `rustup show` was asked and could not answer.
+    /// Why:
+    ///  The words travel with the answer,
+    ///  so the one line a run prints names what rustup said rather than only that it said nothing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'unreadable'; why: string }
+    /// ```
+    Unreadable {
+        /// What rustup answered,
+        /// or the sentence naming what its answer lacked.
+        why: String,
+    },
 }
 
 /// The methods of `Host`.

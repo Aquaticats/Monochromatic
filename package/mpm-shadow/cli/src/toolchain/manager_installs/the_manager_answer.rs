@@ -230,7 +230,8 @@ fn the_warning_in(stderr: &str) -> Option<String> {
 /// (the same file,
 /// `show`).
 /// So this is the one answer that tells the host's toolchain of a channel from the same channel installed for
-/// another target, which `uninstall` never takes away.
+/// another target,
+/// which `uninstall` never takes away.
 /// A `rustup show` this release cannot read leaves the comparison as it was,
 /// which is the channel text alone:
 /// the listing has already shown that rustup answers at all,
@@ -238,7 +239,8 @@ fn the_warning_in(stderr: &str) -> Option<String> {
 /// `RUSTUP_AUTO_INSTALL=0` is what the request carries,
 /// because `rustup show` looks for the active toolchain and rustup installs a missing default toolchain it is asked
 /// for (`src/cli/common.rs`,
-/// `list_toolchains`, which the record of the alpha.26 read measured).
+/// `list_toolchains`,
+/// which the record of the alpha.26 read measured).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -265,16 +267,20 @@ pub(super) fn the_host_tuple(ctx: &Context) -> TheRustupHostTuple {
     return ctx.host.the_rustup_host_tuple(|| {
         let outcome: RunOutcome = ctx.run(&ctx.rustup_query(&["show"]));
         if !outcome.succeeded() {
-            return TheRustupHostTuple::Unreadable(the_failed_question(Manager::Rustup, &outcome));
+            return TheRustupHostTuple::Unreadable {
+                why: the_failed_question(Manager::Rustup, &outcome),
+            };
         }
         let Some(tuple) = the_host_tuple_rustup_prints(&outcome.stdout) else {
-            return TheRustupHostTuple::Unreadable(
-                "`rustup show` printed no line beginning `Default host: `, so the tuple it resolves a channel \
-                 with cannot be read"
+            return TheRustupHostTuple::Unreadable {
+                why: "`rustup show` printed no line beginning `Default host: `, so the tuple it resolves a \
+                      channel with cannot be read"
                     .to_string(),
-            );
+            };
         };
-        return TheRustupHostTuple::Answered(tuple);
+        return TheRustupHostTuple::Answered {
+            tuple,
+        };
     });
 }
 
@@ -289,7 +295,10 @@ pub(super) fn the_host_tuple(ctx: &Context) -> TheRustupHostTuple {
 /// `toolchain_remove`),
 /// so the entry's install is the directory `rustup show`'s default host tuple completes the channel to.
 /// A listing row of the same channel for another target is another toolchain:
-/// read as listed, the removal ran, took nothing, and every later `install` ended non-zero on a read-back that still
+/// read as listed,
+/// the removal ran,
+/// took nothing,
+/// and every later `install` ended non-zero on a read-back that still
 /// found the sibling (the second-pass read of `0.2.7-alpha.27`,
 /// M1).
 /// A row that merely begins with the channel is another toolchain (a dated nightly beside the bare `nightly`,
@@ -333,7 +342,9 @@ fn the_rustup_answer(
     // ```ts
     // const wanted = (() => { const host = theHostTuple(ctx); return host ? theDirectoryAChannelResolvesTo(entry.package, host) : undefined; })();
     // ```
-    if let TheRustupHostTuple::Answered(host) = the_host_tuple(ctx)
+    if let TheRustupHostTuple::Answered {
+        tuple: host,
+    } = the_host_tuple(ctx)
         && let Some(wanted) = the_directory_a_channel_resolves_to(&entry.package, &host)
     {
         if names.contains(&wanted.as_str()) {

@@ -187,12 +187,17 @@ fn the_worktree_list_gives_each_lock_and_names_a_worktree_it_could_not_read() {
 }
 
 /// What:
-/// A lock behind a symbolic link whose target is not there, which is a lock that is there and cannot be read
+/// A lock behind a symbolic link whose target is not there,
+/// which is a lock that is there and cannot be read
 /// through.
 /// Why:
-/// Reading through the link reports "no such file or directory", which is the answer an absent lock gives too, and
-/// this command deletes directories: a lock that is there may name the version it would delete
-/// (the second-pass read of `0.2.7-alpha.28`, M1).
+/// Reading through the link reports "no such file or directory",
+/// which is the answer an absent lock gives too,
+/// and
+/// this command deletes directories:
+/// a lock that is there may name the version it would delete
+/// (the second-pass read of `0.2.7-alpha.28`,
+/// M1).
 #[test]
 fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_nothing() {
     let rig = Rig::new();
@@ -245,11 +250,15 @@ fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_n
 }
 
 /// What:
-/// A lock path that is a link to a directory, a link loop, and a link through a folder this account cannot search,
+/// A lock path that is a link to a directory,
+/// a link loop,
+/// and a link through a folder this account cannot search,
 /// each with a lock behind it in the shape it needs.
 /// Why:
-/// Each is a lock that is there and cannot be read through, and none of them may be read as a lock that names
-/// nothing (the second-pass read of `0.2.7-alpha.28`, M1).
+/// Each is a lock that is there and cannot be read through,
+/// and none of them may be read as a lock that names
+/// nothing (the second-pass read of `0.2.7-alpha.28`,
+/// M1).
 #[test]
 fn a_lock_that_cannot_be_read_through_refuses_the_prune_whatever_the_shape_of_the_link() {
     let rig = Rig::new();

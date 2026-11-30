@@ -23,9 +23,11 @@
 //! export function knownLocks(scope: Scope, runner: Runner, extra: string[]): KnownLocks  // throws
 //! ```
 
-/// Imports `fs` from `std`, which asks a path's own metadata without following a symbolic link.
+/// Imports `fs` from `std`,
+/// which asks a path's own metadata without following a symbolic link.
 use std::fs;
-/// Imports the error type a read hands back, so the state of a lock that is there can quote it.
+/// Imports the error type a read hands back,
+/// so the state of a lock that is there can quote it.
 use std::io::Error;
 /// Imports what this module uses from `std::path`.
 use std::path::{
@@ -53,7 +55,8 @@ pub struct ListedWorktree {
     /// The worktree's directory as git prints it.
     pub directory: PathBuf,
     /// Whether git marks it `prunable` (the `.git` file the entry points at is gone and `git worktree prune` would
-    /// drop it, unless the entry is locked).
+    /// drop it,
+    /// unless the entry is locked).
     pub prunable: bool,
     /// Whether the entry is locked,
     /// which is what a managed clone's registration is from its first moment and what a person's worktree is not.
@@ -425,10 +428,16 @@ fn the_names_in_a_directory(directory: &Path) -> Vec<std::ffi::OsString> {
 /// The words for a lock path that is there and whose bytes could not be read because the read said "no such file",
 /// or nothing when the path itself is not there.
 /// Why:
-/// Reading through a symbolic link whose target is missing reports "no such file or directory", which is the answer an
-/// absent file gives too, and the two states are not the same: a lock that is not there names nothing, while a lock
-/// that is there and cannot be read through may name any install, so the run keeps what it may ask for
-/// (the second-pass read of `0.2.7-alpha.28`, M1).
+/// Reading through a symbolic link whose target is missing reports "no such file or directory",
+/// which is the answer an
+/// absent file gives too,
+/// and the two states are not the same:
+/// a lock that is not there names nothing,
+/// while a lock
+/// that is there and cannot be read through may name any install,
+/// so the run keeps what it may ask for
+/// (the second-pass read of `0.2.7-alpha.28`,
+/// M1).
 /// `symlink_metadata` is what tells them apart,
 /// because it asks about the path itself and never follows the link.
 ///

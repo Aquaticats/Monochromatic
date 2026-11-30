@@ -1471,10 +1471,14 @@ fn a_clone_git_does_not_list_is_not_a_known_lock() {
 
 /// What:
 /// A helper that makes the other worktree of a rig a directory whose `toolchain.lock.json` is a symbolic link to
-/// `target`, and answers the worktree list with both.
+/// `target`,
+/// and answers the worktree list with both.
 /// Why:
-/// A lock behind a link is the state this round's M1 was found in, and each shape of the link (missing target, a
-/// directory, a loop) has to be built the same way for the three controls below.
+/// A lock behind a link is the state this round's M1 was found in,
+/// and each shape of the link (missing target,
+/// a
+/// directory,
+/// a loop) has to be built the same way for the three controls below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
