@@ -7,7 +7,9 @@ the owner declares completion.
 Written 2026-11-30T15:48:59-05:00 (`date --iso-8601=seconds`),
 read from commit `b2a3330e14f9a3077b826daa5dbaf379d2ec6341` (`git rev-parse HEAD`),
 and revised at 2026-11-30T15:55:50-05:00,
-when it was reflowed to the linter's semantic line breaks and its quotations were moved into fenced blocks.
+when it was reflowed to the linter's semantic line breaks and its quotations were moved into fenced blocks,
+and again after the merge of `origin/main` moved two cited passages,
+whose line ranges were then re-read and are the merged tree's.
 Read by a Pi run on a second-vendor model,
 not by the project.
 
@@ -233,7 +235,7 @@ The read that the accepted design calls the preflight is not on that path at all
 `plan_the_forced_removal` (`holder_preflight.rs:445`) has no caller outside its own folder's tests;
 the specification says so itself:
 
-<!-- quote-block: package/git-policy/cli/SPEC.md:7157-7166 -->
+<!-- quote-block: package/git-policy/cli/SPEC.md:7162-7171 -->
 ```text
 The command's own preflight read is not made by anything,
 and where it were made,
@@ -343,7 +345,7 @@ after the entry unmounted the clone and wrote the plan,
 The one record that speaks of the departure as a departure is the coordinating session's,
 and it defers the question rather than deciding it:
 
-<!-- quote-block: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3922-3923 -->
+<!-- quote-block: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3936-3937 -->
 ```text
   Its reader also found that the accepted design scans before the first unmount while the build unmounts first;
   that is checked by a round of its own.
@@ -435,7 +437,7 @@ where the second pass left it untraced.
 One smaller statement is still wrong,
 and it belongs with this finding.
 After the correction,
-`SPEC.md` says the act is asked "before the first holder scan or destroy" (its line 7113),
+`SPEC.md` says the act is asked "before the first holder scan or destroy" (its line 7118),
 yet the act's ask makes the first holder scan itself
 (`removal_act_the_order_asks_for.rs:79`,
 before `:126`).
