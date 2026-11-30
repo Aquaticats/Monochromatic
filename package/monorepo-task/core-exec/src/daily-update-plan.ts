@@ -102,6 +102,30 @@ export type UpdateStep = {
 };
 
 /**
+ What a group does when a resolution its steps run is refused over peer dependencies: which file declares the family's
+ versions, which file records the version that resolution was resolved from, which file keeps what the run held back, and
+ the command that re-records the declarations in the lock once a hold is lifted.
+ */
+export type PeerHold = {
+  /**
+   The catalog file whose default catalog a hold writes the held version into, for the length of one retry.
+   */
+  readonly declarations: string;
+  /**
+   The lock whose catalog record says which version the family last resolved to.
+   */
+  readonly lock: string;
+  /**
+   The file this machine's holds are written down in, outside the files the group commits.
+   */
+  readonly record: string;
+  /**
+   The command that makes the lock record the declarations again, which a hold's catalog value leaves out of step.
+   */
+  readonly refresh: UpdateCommand;
+};
+
+/**
  A group: the steps whose files land in one commit, or fail to land together.
  */
 export type UpdateGroup = {
@@ -140,6 +164,10 @@ export type UpdateGroup = {
    Steps in the order they run.
    */
   readonly steps: readonly UpdateStep[];
+  /**
+   How a step holds a family back when pnpm refuses its resolution over peers, for a group whose steps run pnpm.
+   */
+  readonly peerHold?: PeerHold;
 };
 
 /**
@@ -249,12 +277,22 @@ const TOOLCHAIN_LOCK: PathSelector = {
 };
 
 /**
+ The file the pnpm catalog is declared in, which a hold writes a family's version into for one retry.
+ */
+const WORKSPACE_FILE = 'pnpm-workspace.yaml';
+
+/**
+ The lock that records what each catalog entry resolved to, which is the version a hold puts a family back to.
+ */
+const PNPM_LOCK_FILE = 'pnpm-lock.yaml';
+
+/**
  The pnpm files the dependency group changes.
  */
 const PNPM_FILES: PathSelector = {
   exact: [
-    'pnpm-lock.yaml',
-    'pnpm-workspace.yaml',
+    PNPM_LOCK_FILE,
+    WORKSPACE_FILE,
   ],
   suffixes: [],
 };
@@ -281,6 +319,11 @@ const RUST_DEPENDENCY_FILES: PathSelector = {
     '/Cargo.toml',
   ],
 };
+
+/**
+ The file this machine's dependency holds are written down in, beside the update's other state.
+ */
+const DEPENDENCY_HOLDS_FILE = '.cache/toolchain-daily-update-holds.json';
 
 /**
  Everything the dependency group may change.
@@ -415,6 +458,18 @@ export function dailyUpdateGroups({
       commitSubject: 'chore(*): daily update of the pnpm and Cargo dependency locks',
       owns: DEPENDENCY_FILES,
       externalFiles: [],
+      peerHold: {
+        declarations: WORKSPACE_FILE,
+        lock: PNPM_LOCK_FILE,
+        record: DEPENDENCY_HOLDS_FILE,
+        refresh: miseExec({
+          words: [
+            'pnpm',
+            'install',
+          ],
+          timeoutMs: INSTALL_TIMEOUT_MS,
+        },),
+      },
       steps: [
         {
           name: 'update the pnpm lock',

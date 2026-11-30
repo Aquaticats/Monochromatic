@@ -38,7 +38,18 @@ and the sentences this build made untrue are named at the end of this file.
   its `build/<package>-<hash>/`,
   and every `deps/<name>-<hash>.*` file with the same hash.
   Nothing smaller is ever claimed,
-  so a unit that is half gone cannot be produced by a removal.
+  so a removal does not decide to leave a unit half gone.
+  A removal that is interrupted part of the way,
+  or whose `deps` folder cannot be listed,
+  can still leave one half gone:
+  a claim that fails after the first path of a unit has moved leaves that path in the trash and the unit's other paths
+  in place,
+  and a unit whose `deps` folder cannot be listed is claimed without its artifacts
+  (`src/lean_removal_claiming.rs` and `src/lean_unit_reader.rs`).
+  A build repairs both by rebuilding the unit,
+  and this account's Cargo writes the newer layout,
+  where a unit's hash file is the one thing the rule reads
+  (Low 8 of the second-pass read of `0.1.5-alpha.26`).
 - The rule runs in the units pass,
   between the older-compiler sweep and the size caps,
   and only over the profile directories of the shared build folder.

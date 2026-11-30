@@ -1685,14 +1685,27 @@ fn a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_
         why.contains(&shard.display().to_string()),
         "the line names the folder it could not list: {why}"
     );
-    // The second control: a folder of the base that is not there is an empty answer, not a folder that could not be read.
-    let empty: PathBuf = root.path().join("base-without-toolchains");
-    fs::create_dir_all(&empty).expect("a base with no keyed folders");
-    let nothing: Pins = pinned_by(&[], &settings, Some(&empty), &no_fallback(root.path()));
+    // The second control: a folder of the base that is not there is an empty answer, not a folder that could not be read, while
+    // the base itself holds something that shows it is there.
+    let without: PathBuf = root.path().join("base-without-toolchains");
+    fs::create_dir_all(without.join("0a")).expect("a base with a tree of the older layout and no keyed folders");
+    let nothing: Pins = pinned_by(&[], &settings, Some(&without), &no_fallback(root.path()));
     assert!(
         nothing.files_not_read.is_empty(),
         "a folder that is not there is an empty answer: {:?}",
         nothing.files_not_read
+    );
+    // The third control: a base that exists and holds nothing is not an empty answer but the state a file system that is not
+    // mounted leaves, so every dated nightly is kept for it and the line names the base
+    // (Medium 1 of the second-pass read of `0.1.5-alpha.26`).
+    let away: PathBuf = root.path().join("a-base-that-may-be-unmounted");
+    fs::create_dir_all(&away).expect("an empty folder where the base would be mounted");
+    let kept: Pins = pinned_by(&[], &settings, Some(&away), &no_fallback(root.path()));
+    assert_eq!(kept.files_not_read.len(), 1, "{:?}", kept.files_not_read);
+    assert!(
+        kept.files_not_read[0].contains(&away.join("toolchain").display().to_string()),
+        "the line names the folder of the base the pass could not read: {:?}",
+        kept.files_not_read
     );
 }
 
@@ -1809,3 +1822,85 @@ fn a_registered_checkouts_member_directory_is_read_without_a_keyed_folder() {
         second.names
     );
 }
+
+//region The three pin-side call sites, each held by a control that reddens when the reading goes back to `missing`
+
+/// The call site in `pins_in` that reads a checkout whose folder is not confirmed gone as files the pass could not read.
+/// A revert to reading its pin files straight away reads every one of them as absent,
+/// and the nightly they name is retired.
+#[test]
+fn a_checkout_that_is_not_confirmed_gone_keeps_every_dated_nightly_with_a_line_that_names_it() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let empty: PathBuf = root.path().join("a-file-system-that-is-away");
+    fs::create_dir_all(&empty).expect("an empty folder");
+    let hidden: PathBuf = empty.join("a-checkout");
+    let pins: Pins = pinned_by(
+        std::slice::from_ref(&hidden),
+        &root.path().join("no-settings.toml"),
+        None,
+        &no_fallback(root.path()),
+    );
+    let why: String = pins
+        .unread_reason()
+        .expect("a checkout that cannot be shown to be gone keeps every dated nightly");
+    assert!(
+        why.contains(&hidden.display().to_string()),
+        "the line names the folder the pass could not read: {why}"
+    );
+    assert!(
+        why.contains("the folder of this checkout is not confirmed gone"),
+        "the reading is the checkout's own, not each pin file's inside it: {why}"
+    );
+}
+
+/// The call site in `pin_file_text` that answers a pin file which is not there inside a folder the pass could not qualify.
+/// A revert to `Absent` reads `rust-toolchain.toml` of a workspace on a file system that is not mounted as a file that pins
+/// nothing.
+#[test]
+fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let empty: PathBuf = root.path().join("a-file-system-that-is-away");
+    fs::create_dir_all(&empty).expect("an empty folder");
+    let lock: PathBuf = empty.join("toolchain.lock.json");
+    match super::pins::pin_file_text(&lock) {
+        super::pins::PinText::NotRead(why) => assert!(
+            why.contains(&empty.display().to_string()),
+            "the answer names the folder that may be away: {why}"
+        ),
+        super::pins::PinText::Absent => panic!(
+            "a pin file inside a folder that may be the mount point of a file system that is not mounted is not a file that pins nothing"
+        ),
+        super::pins::PinText::Text(text) => panic!("a file that is not there was read: {text}"),
+    }
+}
+
+/// The guard in `pins_in_workspaces_of` that keeps every dated nightly while the build base may be a file system that is not
+/// mounted.
+/// A revert to asking a register of mounts froze nothing on this account,
+/// because a ZFS dataset mounts by its own property and
+/// `/etc/fstab` names no row for it,
+/// so the nightly a ledger-named workspace pins was retired.
+#[test]
+fn a_build_base_that_is_not_confirmed_gone_keeps_every_dated_nightly() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let base: PathBuf = root.path().join("a-build-base");
+    fs::create_dir_all(&base).expect("an empty folder where the base would be mounted");
+    let pins: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    let why: String = pins
+        .unread_reason()
+        .expect("a base that may be a file system that is not mounted keeps every dated nightly");
+    assert!(
+        why.contains(&base.join("toolchain").display().to_string()),
+        "the line names the folder of the base the pass could not read: {why}"
+    );
+}
+
+//endregion

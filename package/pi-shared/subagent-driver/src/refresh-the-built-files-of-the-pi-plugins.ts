@@ -22,8 +22,9 @@ import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 
 /**
- The status this command leaves when a rebuild failed or the checkout's commit could not be read, which is what makes it usable in a
- script that stops when the files are not current.
+ The status this command leaves when the built files are not the ones the checkout's commit would produce, which is what makes it
+ usable in a script that stops when they are not current: a rebuild failed, a folder or a record could not be read, or the commit
+ could not be read.
  */
 const NOT_CURRENT_STATUS = 1;
 
@@ -53,16 +54,15 @@ function linesOfTheRefresh({
   readonly refresh: PiPluginsRefresh;
   readonly mainCheckout: string;
 },): readonly string[] {
-  if (refresh.head === undefined) {
-    return [
-      ...refresh.lines,
-      `pi plugins: could not read the commit ${mainCheckout} stands at, so no built file was refreshed`,
-    ];
-  }
+  // A line this refresh already owes a reader says what stopped it or what it rebuilt, and the state of the files is read from
+  // those words rather than from a sentence about them.
   if (refresh.lines
     .length
     > 0) {
     return refresh.lines;
+  }
+  if (refresh.head === undefined) {
+    return [`pi plugins: could not read the commit ${mainCheckout} stands at, so no built file was refreshed`];
   }
   return [`pi plugins: every built file in ${mainCheckout} is current for main at ${refresh.head}`];
 }
@@ -87,9 +87,7 @@ stderr.write(`${linesOfTheRefresh({
   mainCheckout,
 },)
   .join('\n',)}\n`,);
-if ((refresh.head === undefined) || (refresh.failed
-  .length
-  > 0)) {
+if (!refresh.current) {
   process.exitCode = NOT_CURRENT_STATUS;
 }
 

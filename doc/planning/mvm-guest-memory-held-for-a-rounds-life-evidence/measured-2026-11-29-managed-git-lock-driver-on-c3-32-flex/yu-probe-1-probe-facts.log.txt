@@ -1,0 +1,8 @@
+release=Ubuntu 24.04.4 LTS
+kernel=6.8.0-136-generic
+vcpus=16
+memtotal-kib=32089152
+memavailable-kib=31256452
+swaptotal-kib=0
+hostname=mvm-yu-probe-1
+/            48G   46G

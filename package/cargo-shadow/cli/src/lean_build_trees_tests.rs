@@ -2309,3 +2309,80 @@ fn the_leading_fragment_of_a_path_inside_a_build_base_with_a_space_names_no_lead
         other => panic!("{} got {other:?}", copy.display()),
     }
 }
+
+//region The two ways a tree's dependency information names a source, each held by a control that reddens when the reading goes
+//region back to `missing`
+
+/// The call site in `workspace_of` that takes the first lead whose absence is not confirmed.
+/// A revert to `missing` skips a lead on a file system that is not mounted and judges the tree on the next one,
+/// which is a different workspace.
+#[test]
+fn the_first_lead_that_is_not_confirmed_gone_is_the_workspace_the_tree_is_judged_on() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let empty: PathBuf = root.path().join("a-file-system-that-is-away");
+    fs::create_dir_all(&empty).expect("an empty folder");
+    let hidden: PathBuf = empty.join("first/src/lib.rs");
+    let there: PathBuf = root.path().join("second/src/lib.rs");
+    fs::create_dir_all(there.parent().expect("the source")).expect("the source");
+    fs::write(&there, b"").expect("the source");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000301", None);
+    written(
+        &dependency_file(&tree, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[
+                &hidden.display().to_string(),
+                &there.display().to_string(),
+            ],
+        ),
+    );
+    age_everything(&tree, NOW - 5 * DAY);
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: hidden,
+            file: dependency_file(&tree, "alpha"),
+            lists_relative_prerequisites: false,
+        },
+        "the lead the file lists first is the one the tree is judged on while its absence is not confirmed"
+    );
+}
+
+/// The call site in `takes_a_fragment_lead`.
+/// A revert to `missing` drops a token of a rule the producer broke inside an escape,
+/// so the tree nothing identifies is judged as one nothing identifies rather than on the source it listed.
+#[test]
+fn a_fragment_that_is_not_confirmed_gone_is_a_lead_to_the_workspace() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let empty: PathBuf = root.path().join("a-file-system-that-is-away");
+    fs::create_dir_all(&empty).expect("an empty folder");
+    // What: the token ends inside an escape, which is how a file whose own name ends in a backslash is written, so the rule names
+    // no whole path and each token it broke into is answered as a fragment.
+    // Why: that is the only shape in which this call site is reached, and the file system's answer is the only evidence a token is a
+    // whole path.
+    let fragment: PathBuf = empty.join("odd\\");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000302", None);
+    written(
+        &dependency_file(&tree, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[&fragment.display().to_string()],
+        ),
+    );
+    age_everything(&tree, NOW - 5 * DAY);
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: fragment,
+            file: dependency_file(&tree, "alpha"),
+            lists_relative_prerequisites: false,
+        },
+        "a token whose absence is not confirmed is a lead the tree is judged on"
+    );
+}
+
+//endregion

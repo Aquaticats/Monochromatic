@@ -488,3 +488,20 @@ pub fn make_tree(
     }
     return tree;
 }
+
+/// What:
+/// `pub fn no_mount_named() -> MountTable` is a mount table,
+/// a register and a record that name no mount point,
+/// which a control installs so that the only fact about a fixture's absent path is the folder it is missing from.
+/// Why:
+/// A control of the absence rule must not read this machine's mounts,
+/// and a fixture folder this account's `findmnt` has no row for would make the test's answer depend on the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noMountNamed = (): MountTable => fromParts(names([]), names([]), names([]));
+/// ```
+pub fn no_mount_named() -> crate::lean_mounts::MountTable {
+    let none: crate::lean_mounts::DeclaredMounts = crate::lean_mounts::DeclaredMounts::Names(Vec::new());
+    return crate::lean_mounts::MountTable::from_parts(none.clone(), none.clone(), none);
+}

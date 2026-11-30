@@ -44,10 +44,14 @@ What the question must state:
   and prints nothing;
   and a mount point that holds any file makes every path under it read as gone,
   so trees whose only evidence lies there go at seven days.
-- The dry run of alpha.26 on the real build folder started at 03:33:10 and had not ended at this writing;
-  its counts,
-  and whether either named tree is listed,
-  belong in the question.
+- The dry run of alpha.26 on the real build folder ran from 03:33:10 to 05:03:09 and ended with status 0
+  (log `~/temp/agent/cargo-shadow-alpha-26-lean-dry-run-2026-11-30.log`,
+  scratch).
+  It lists neither named tree.
+  It would remove 216 of 18,246 idle trees (26.69 GiB by disk blocks),
+  2,972 units and 2 incremental directories of older compilers (3.95 GiB),
+  and 13 podman images;
+  it would retire none of the 4 dated nightlies and remove no run record.
   The reader notes the dry run cannot see two mechanisms this time:
   retirement was held back by a test worktree's registration,
   and the age rule has not yet reached its first day.

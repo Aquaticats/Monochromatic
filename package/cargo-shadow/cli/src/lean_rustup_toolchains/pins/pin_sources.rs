@@ -305,22 +305,27 @@ pub(super) fn pins_in_workspaces_of(
     // const seen: Set<string> = new Set();
     // ```
     let mut seen: HashSet<PathBuf> = HashSet::new();
-    // What: `absence_of(&base.join(KEYED_DIRECTORY))` asks whether the folder the ledgers live in is a mount point a register names
-    // and no file system is mounted at.
+    // What: `absence_of(&base.join(KEYED_DIRECTORY))` asks whether the folder the ledgers live in may be the mount point of a file
+    // system that is not mounted: the build base itself.
     // Why: every ledger under such a folder answers `NotFound`, so every pin file a ledger leads to was read as absent and the
     // nightlies they name were retired
-    // (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
-    // The register is what decides it:
-    // a build base that no file names is a base nothing was built in yet, and freezing retirement there would keep every dated nightly
-    // on a machine that has not built anything.
+    // (Medium 2 of the second-pass read of `0.1.5-alpha.25`,
+    // and Medium 1 of the second-pass read of `0.1.5-alpha.26`,
+    // where the base's dataset mounted by its own property and no register named it,
+    // so a guard that asked only a register never fired there).
+    // A folder that holds nothing and that no fact names may be a base nothing was built in yet or a base whose file system is
+    // away, and the pass cannot tell the two apart:
+    // it keeps what it could not prove unwanted and says in one line which base and why,
+    // which is what a person with an unmounted dataset reads before the nightly goes.
+    // A base that is mounted, or whose folder holds anything no fact names, is not this state,
+    // so a machine that built anything at all is judged as it was.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const keyed = join(base, KEYED_DIRECTORY); const absence = absenceOf(keyed); if (absence.kind === 'maybe-not-mounted' && absence.declared) pins.notRead(keyed, `no ledger was read, so no pin file a ledger leads to was read: ${whyNotConfirmed(absence)}`);
+    // const keyed = join(base, KEYED_DIRECTORY); const absence = absenceOf(keyed); if (absence.kind === 'maybe-not-mounted') pins.notRead(keyed, `no ledger was read, so no pin file a ledger leads to was read: ${whyNotConfirmed(absence)}`);
     // ```
     let keyed: PathBuf = base.join(KEYED_DIRECTORY);
     if let absence @ Absence::MaybeNotMounted {
-        declared: true,
         ..
     } = absence_of(&keyed)
     {
