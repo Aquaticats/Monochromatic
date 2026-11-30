@@ -4,7 +4,10 @@ Unapproved and non-final.
 Written 2026-11-29T22:22:56-05:00 by the coordinating session from the runs' own files and the installed sources,
 extended 2026-11-30T00:52:11-05:00 with the source citations,
 the upstream searches,
-the constraint audit and a prototype.
+the constraint audit and a prototype,
+and extended again with the driver's own part,
+which landed in commit `41e87033c7`
+(2026-11-29T23:42:30-05:00).
 The owner has not declared it complete.
 Open:
 the upstream decision,
@@ -153,8 +156,9 @@ and under a directly selected `writer-pool` it does not.
 
 ### The driver ends the run
 
-`package/pi-shared/subagent-driver/src/retries-of-a-model-error.ts` files this under the kind another
-attempt cannot fix:
+What stood when this was written,
+2026-11-29T22:22:56-05:00:
+`package/pi-shared/subagent-driver/src/retries-of-a-model-error.ts` filed this under the kind another attempt cannot fix,
 "Everything else,
 such as a missing key,
 an unknown provider or model,
@@ -163,6 +167,33 @@ or an abort the coordinator asked for:
 another attempt cannot fix it."
 Pi had just compacted,
 so another attempt would have been asked with a small transcript.
+
+What the driver does now,
+since commits `41e87033c7` and `01ac83e2dc`:
+a refusal for size is the kind `refused-for-size`,
+read before the status the text starts with,
+and the driver reads the run's own events beside it.
+An assistant message that ended in an error,
+a compaction that started after it and finished with a result,
+and nothing asked since,
+is a refusal for size Pi compacted the transcript after,
+and the driver asks the session to go on once with a prompt that says what happened and asks for nothing new
+(`askToGoOnAfterARefusal` and `promptThatSendsTheSessionOn` in
+`package/pi-shared/subagent-driver/src/asking-a-session-to-go-on-after-a-refusal.ts`,
+and `package/pi-shared/subagent-driver/README.md`,
+"The driver's ask after a refusal for size").
+A compaction that failed,
+was aborted,
+or never came keeps the ending above,
+because the request a new attempt builds is the one that was refused.
+A session that meets the same refusal again ends the run,
+and its `summary.json` names the refusal and the compaction in `asksToGoOn` and `askToGoOnProblem`.
+The driver runs from its source rather than from a built file,
+so no build stands between that landing and the next run started:
+the `node` a launcher starts is `src/drive-pi-subagent.ts` itself.
+Those commits left the router alone,
+and the router's own part landed in `d4d72a0c5a`
+(the section "The plugin hands the refusal on and remembers the size (landed)").
 
 ## Verification
 
@@ -269,6 +300,15 @@ so that size and larger are not asked of it again in the session.
 When no member can hold the request,
 the pool raises a failure whose text Pi reads as an overflow,
 so Pi compacts and asks the turn again.
+It did not take effect when it merged,
+because Pi loads a plugin from a built file in the main checkout that a merge does not rebuild:
+two rounds resumed at 02:14 on 2026-11-30 ended at their first request as before,
+and after that built file was rebuilt at 02:16:39 the same two rounds,
+resumed at 02:18,
+went on,
+standing at 33 and 12 turns with no error by 02:25
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Every outdated Pi plugin is rebuilt in the main checkout").
 
 Tradeoffs:
 
