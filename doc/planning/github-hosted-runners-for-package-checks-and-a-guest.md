@@ -119,9 +119,10 @@ so `//package/container-limit/core:test:unit` is green again (issue 6721 closed 
 What that does to the options:
 nothing about which option is right,
 and everything about the state a yes lands in.
-The advisory profile is now red only for the two suites it has never been shown to pass on a runner,
-`//package/forbidden-strings/cli:test` and `//package/linter/monochromatic-lint:test`,
-and for whichever static file a push range changes.
+Those merge's reds are gone,
+and what keeps the profile red now is named in "What still keeps the profile red":
+three reds of the repository's own state,
+none of them a missing tool and none of them this file's to fix.
 
 ### Both fast subsets now report every task, and the first nextest suite passed on a runner
 
@@ -152,7 +153,7 @@ and that is the repository's state rather than that change's.
 
 What that does to the options:
 
-- decision 1's question of what a red run covers is answered:
+- the coverage question of decision 1b is answered by it:
   every task reports,
   so a red lists its failing packages instead of hiding them;
 - the page's statements that a run stops at its first failure are now dated to the runs before this merge.
@@ -233,8 +234,8 @@ What that does to the options:
 decision 3's option 1 rests on far more than "one arm of one driver",
 and its cost line was understated in the other direction:
 a guest round is a machine held for the whole recipe,
-whose measured steps run to about an hour and a half,
-not twenty minutes.
+whose measured steps of that one run run to about an hour and it was billed for all of it,
+not for the twenty minutes the earlier revision gave.
 
 ### The two merges of 2026-11-29 that bear on what the gate returns
 
@@ -268,8 +269,8 @@ and that is the local reference decision 2's options 1 and 2 are priced against.
 
 ### The newest gate on this machine is green, and it runs the test the runner failed
 
-Measured from the gate's own log,
-`~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-cdda34f89f-20261129T184259-0500.log`,
+Measured from the gate log of the run on `cdda34f89f` on this machine,
+a run artefact under the account's `temp` folder which expires a day after its last change,
 created 2026-11-29T18:42:59-05:00 and last written 19:04:55-05:00:
 
 ```text
@@ -298,12 +299,13 @@ in 962.4 seconds of suite and 21 minutes 56 seconds from the log's first line to
 `git log origin/main --since='2026-11-28T12:00:00Z' --format='%h %cI %an %s'`,
 filtered to `github-actions[bot]` and to subjects of the form `chore(<package>): release `,
 prints twenty-five release bump commits,
-the earliest `4618b3ae1d` at 2026-11-28T12:15:25Z and the newest `f7c23421e9` at 2026-11-30T00:07:25Z.
+the earliest `4618b3ae1d` at 2026-11-28T12:15:25Z and the newest `f7c23421e9` at 2026-11-30T00:07:25Z,
+which is 35.9 hours and about seventeen bumps a day at that rate.
 Two were the page's earlier examples;
 twenty-three are later.
 
 What that does to the options:
-decision 4's option 2 would refuse a push that happens about sixteen times a day,
+decision 4's option 2 would refuse a push that happens about seventeen times a day,
 not an occasional one.
 
 ### What did not move
@@ -316,7 +318,7 @@ Read at this revision and unchanged from what the page states:
   `required_status_checks.strict: true`,
   and both `contexts` and `checks` empty
   (`gh api repos/Aquaticats/Monochromatic/branches/main/protection`,
-  read 2026-11-30T00:5xZ);
+  read 2026-11-29T20:02:33-05:00);
 - every `push` trigger filtered to `main`,
   and the twenty-two workflow files under `.github/workflows/`,
   every `push` trigger among them filtered to `main`;
@@ -328,7 +330,8 @@ Read at this revision and unchanged from what the page states:
   (`package/git-policy/cli/bin/native-gate-container-limits.ts`);
 - the gate's unit caps,
   `unitCpuQuota: '1000%'` and `unitMemoryMax: '20G'`
-  (`package/git-policy/cli/bin/native-gate-caps.ts:66` and `:71`);
+  (`package/git-policy/cli/bin/native-gate-caps.ts:66`,
+  and `package/git-policy/cli/bin/native-gate-caps.ts:71`);
 - the five questions' subjects,
   which no merge has decided.
 
@@ -606,7 +609,7 @@ Their provenance is in the heading of the subsection that carries them.
 
 **Held.**
 The forks count is now a dated one-time reading:
-five at 2026-11-30T00:5xZ,
+five at 2026-11-29T20:02:33-05:00,
 by `gh api repos/Aquaticats/Monochromatic --jq .forks_count`.
 
 ### L10. The 401-second run is a different workflow, and its log has expired
@@ -665,25 +668,29 @@ and it waits.
 **Waits for one green dispatch:
 decision 1,
 and within it 1a and 1b.**
-Options 3 and 4 of that question deliver the same number of finished runs at every job length now measured,
-and what separates them depends on a green run's length,
+Options 1 and 2 of question 1a deliver the same number of finished runs at every job length now measured,
+and what would separate them at a longer one is the length of a green run,
 which no dispatch has produced.
-The two suites no runner has been shown to pass are the thing in the way,
-and they are named as work below.
+Three reds of the repository's own state are what stand in the way,
+and they are work below and not a question.
 
 **Work,
 not questions.**
-Four things this file names are the author's or the repository's to fix,
+These are the repository's to fix,
 and none of them needs the owner:
 
-- the four `nextest` and ledger reds the profile now reports need three repository fixes,
-  named below and in "What still keeps the profile red";
-- `package/config/pnpr/config.yaml` is one package behind the workspace,
+- `package/firewall/ivpn-ipv6-rule-repair/mise.toml` names `podman` and is missing from the container start-sites
+  ledger in `package/container-limit/core`,
+  so `//package/container-limit/core:test:unit` is red;
+- `package/config/pnpr/config.yaml` is one published package behind the workspace,
   so the `pnpr config drift` step is red on `main`;
+- one test of the linter's own suite,
+  `run_directive_tests::semantic_findings_follow_the_same_directive_rules`,
+  failed on the runner at `35f5f3fec5`,
+  and whether it is still red needs a run of that suite;
 - a new workflow file of the trial's shape fails the repository's shell rules,
   so a yes to decision 2 or to decision 3's option 2 needs the steps moved into programs;
-- the ledger in `package/container-limit/core` must be widened by any new file that starts a container;
-- one dispatch on `main` would show what the profile does with every task reporting its own result,
+- one dispatch on `main` would show what the profile does now that every task reports its own result,
   which is the state the merge `ff7a6f6df7` put it in.
 
 ## The aim, and the owner's words about it
@@ -715,16 +722,16 @@ and this revision states each with what it does and does not decide.
 
 **"I paid for the whole machine,
 I'm going to use the whole machine".**
-Recorded 2026-11-25 in [the troubleshooting record][oomd record],
+Recorded 2026-11-25 in [the freezing desktop's record][oomd record],
 "Swap capacity was never short;
 the writeback to disk was capped":
-the slice every round,
-gate and agent scope runs in carried `MemoryHigh=30G` for about fifteen minutes,
-and the owner removed it with those words.
+"It carried `MemoryHigh=30G` for about fifteen minutes;
+the owner removed it",
+with those words.
 The slice's own unit file keeps them beside the change,
 and the slice has no memory ceiling now:
 `systemctl --user show agent-work.slice --property=MemoryHigh --property=MemoryMax` answers `infinity` for both,
-read 2026-11-29T19:4x-05:00.
+read 2026-11-29T19:51:00-05:00.
 
 What it does:
 it was said of a ceiling on agent work,
@@ -756,10 +763,10 @@ and it decides no option.
 **The cap answer that names the gate.**
 The owner chose "Three quarters,
 six guests",
-whose own text says it "Gives up:
-host builds,
+whose own text gives up "host builds,
 the gate (its unit may take 20 GiB) and the desktop share 15.4 GiB,
 so they swap instead",
+and gives six guest rounds at once,
 and whose follow-up text says "host work swaps and the gate waits longer for its 8 GB"
 ([the same record][owner answers],
 "The unit's cap").
@@ -914,10 +921,10 @@ The gate job counts the newest 100 runs of the workflow and refuses when any win
 the `Count recent admitted runs` step):
 
 ```text
-# .github/workflows/advisory-core.yml, line 46, as written
+# .github/workflows/advisory-core.yml:46, as written
           runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow advisory-core.yml --limit 100 --json databaseId,createdAt --jq '.' 2>/dev/null || echo '[]')
 
-# the same file, lines 61 and 63, as written
+# the same file, :61 and :63, as written
             echo "- budgets: 2 per minute, 4 per hour, 8 per day"
           if [ "$minute" -ge 2 ] || [ "$hour" -ge 4 ] || [ "$day" -ge 8 ]; then
 ```
@@ -949,7 +956,7 @@ The first gate read counted five outside pull requests in 47 seconds on 2026-11-
 that count was not re-measured here.
 
 The concurrency group is the other half.
-The workflow's own group is `advisory-core-${{ github.ref }}` with `cancel-in-progress: false` (lines 12 and 13),
+The workflow's own group is `advisory-core-${{ github.ref }}` with `cancel-in-progress: false` (`.github/workflows/advisory-core.yml:12` and `.github/workflows/advisory-core.yml:13`),
 and GitHub's page on concurrency says that "there can be at most one running job or workflow in a concurrency group at any time",
 that a newly queued one is `pending`,
 and that under the default `queue: single` "any existing pending job or workflow in the same concurrency group will be canceled and the new queued job or workflow will take its place" ([the concurrency page][concurrency page],
@@ -1139,7 +1146,8 @@ Two were live when the fourth gate read was made and are fixed on `main` now.
   lists both files the ledger had missed:
   `package/cargo-shadow/cli/src/lean_podman_real_tests.rs`,
   and `package/git-policy/cli/bin/native-fuzz-base-image.ts`
-  (in `package/container-limit/core/src/container-start-sites.unit.test.ts:239` and `:285`),
+  (in `package/container-limit/core/src/container-start-sites.unit.test.ts:239`,
+  and `package/container-limit/core/src/container-start-sites.unit.test.ts:285`),
   and closes issue 6721.
 - The five `markdown/semantic-line-breaks` errors are fixed by `634e50c089`,
   2026-11-29T06:56:21-05:00.
@@ -1457,15 +1465,19 @@ This proposal's earlier round ran three package unit tasks in capped scopes on a
 one run each:
 `//package/logger/core:test:unit`,
 `//package/toml-edit/core:test:unit` and `//package/container-limit/core:test:unit`.
-and all three exited 1,
-naming the failing files.
-The third is the shape of issue 6588,
-closed on 2026-11-27 for one missing ledger entry:
-nothing on this project's loop runs these tests after a merge,
-so the ledger fell behind again.
-The second read reproduced these three runs' results.
-This round changes nothing that ships,
-so the red is recorded and not fixed.
+All three exited 1 on this host,
+naming the failing files,
+and the second gate read reproduced that.
+Those are this host's figures of that day and not a runner's:
+on a runner,
+three of the fast subset's tasks passed in both 2026-11-29 runs,
+and the fourth's red was the container ledger,
+which `2b491736c6` fixed.
+The ledger's own history is the lesson the placement record draws:
+it is the shape of issue 6588,
+closed on 2026-11-27 for one missing entry,
+and missing another by 2026-11-29,
+because nothing on this project's loop runs these tests after a merge.
 
 ## The container gate: what it runs, what it needs, what a runner must still answer
 
@@ -1552,7 +1564,7 @@ the difference between the two gates is one test.
 The gate's whole length is not one number,
 and this file does not pretend it is:
 
-- every gate log under `~/temp/agent/gate/` whose run reached the suite's summary was measured,
+- every gate log of the wrapper on this machine whose run reached the suite's summary was measured,
   from file creation to last write,
   on 2026-11-29:
   there are twenty of them,
@@ -1981,12 +1993,13 @@ and the run's own beside it:
   this host 1.6T available on a 1.7T pool;
 - the gate's images:
   the runner 7.76 GB from three images,
-  this host's eleven gate images of 4.32 to 4.36 GB,
-  derived bases of 2.22 to 2.27 GB and the pulled base of 1.24 GB;
+  this host's gate images of 4.32 to 4.35 GB,
+  derived bases of 2.22 to 2.27 GB and the pulled base of 1.24 GB,
+  measured at 2026-11-29T20:07:21-05:00;
 - the suite:
   the runner `Summary [1174.720s] 12787 tests run: 12786 passed (9 slow), 1 failed, 52 skipped`,
-  this host `Summary [1104.852s] 12517 tests run: 12517 passed (6 slow), 51 skipped` on an older commit of the same crate,
-  whose test count the crate has since raised;
+  this host `Summary [ 962.428s] 12983 tests run: 12983 passed (7 slow), 53 skipped` at `cdda34f89f`,
+  which is the newest crate commit either has run;
 - the suite's container peak:
   the runner 1,092.1 MiB,
   this host 1,486.0 MiB,
@@ -2272,14 +2285,15 @@ Guests left this machine by the owner's rule:
 "from 2026-11-28T08:00-05:00 no guest work runs on this machine" ([the OVHcloud record][ovh record],
 "All guest work runs on OVHcloud,
 2026-11-28"),
-and a driver takes its backend from the environment variable `MVM_BACKEND`,
-so an arm's guest is an OVHcloud machine unless a caller says otherwise (merge `832b3e25c2`,
-the same record).
+and since `a4cffe6940` a guest run refuses to start unless a caller names its backend,
+with `--backend` or `MVM_BACKEND`
+(`package/mvm/cli/src/cli.ts:150`).
+Two rounds have run arms there since,
+and the newer record is the one this file's option 1 rests on.
 
-One arm of one driver has run there,
-recorded at 2026-11-28T08:16:54-05:00 from the report of the round that moved the guest drivers
-(merge `034df18341`,
-the same record):
+The first,
+2026-11-28T08:16:54-05:00,
+moved the guest drivers (merge `034df18341`):
 the driver `e2e:doctor-zfs-route` ran on one OVHcloud machine of four cores and 16 GiB,
 through the shared guest steps and with no arm script changed,
 and its steps took create 75 s,
@@ -2293,6 +2307,23 @@ which the record words as the arm expecting the cancel command's check to answer
 while two steps' facts are unread,
 where the product answers `pass`,
 and no local control was run for it.
+
+The second,
+merge `deb135bf18`,
+2026-11-28T23:42:20-05:00,
+ran the arms the evening's removal merges owed on one rented `b3-8-flex` machine:
+the forced removal's eleven arms green,
+the step 21 arms green,
+the slot-state arm green while its step ends 1,
+three of the removal lineage proof's five library arms green,
+the destruction arm red at its fifth scene (issue 6679),
+and the refusal arm red at its second scene.
+Its record is a section of `package/git-policy/cli/e2e/README.md`,
+"The ZFS removal's guest arms on the merged tree,
+2026-11-28",
+with the tree,
+the machine's four facts,
+each step's wall time and every marker line.
 
 What does not run there:
 the recipe's steps whose subject is a reboot or a power cut,
@@ -2465,7 +2496,10 @@ and its figures are recorded here before that answer is read as settled.
 Named here so the trial's prints can answer them,
 and so nothing in the decisions rests on them.
 The trial run of 2026-11-28 answered these,
-which its own subsection records:
+which its own subsection records,
+and one of them was answered again by the merges after it:
+the base image's download now goes through a program of the repository's own,
+which races a name's addresses (`510a50cfbd`).
 the anonymous pull of the base image
 (`cachyos-v4` 1.24 GB on one machine and `cachyos-v3` 1.22 GB on another),
 the pull's duration,
@@ -2486,7 +2520,10 @@ not this one.
   Measured today the repository holds 0.99 GB in 10 entries,
   most of it `codeql-trap` entries of 132 MB each.
   A gate that cached its 4.33 GB image plus a cargo cache would press that cap,
-  and the owner called paid expansion "prohibitively expensive" (the Depot-era interview).
+  and the same third-person note of the Depot-era interview records
+  that the user "considers that prohibitively expensive",
+  and that "Paid GitHub cache expansion is not an accepted fallback",
+  beside "The user highlighted GitHub's 10 GB cache space as another concern".
 - **the runner label.**
   `advisory-core.yml` names `ubuntu-latest`;
   `ide-release.yml` names `ubuntu-24.04` because "GitHub moves that label to Ubuntu 26.04 (glibc 2.43) in November 2026".
@@ -2498,7 +2535,7 @@ not this one.
   because the images are updated weekly.
 - **the pull-request path.**
   `advisory-core.yml` admits every `pull_request` and every `workflow_dispatch` without counting,
-  so the window removal of decision 1 changes pushes only,
+  so the window removal of question 1a changes pushes only,
   and an open pull request has always run the checks.
 - **memory beside the guests.**
   The gate's 6.6 GiB of container peak,
@@ -2675,15 +2712,17 @@ which named the Scorecard workflow's sliding windows as its starting point and "
 and that record opens with "withdrawn on 2026-11-01".
 Options 2 to 4 below differ in exactly that:
 option 1 has no bound of either kind,
-option 2 keeps a rate bound over executions,
-and option 3 keeps a rate bound over arrivals.
+options 2 and 3 keep a rate bound over executions,
+and option 4 keeps a rate bound over arrivals,
+which is what the workflow does today.
 
 #### Option 1: no cap; the concurrency group alone (recommended)
 
 How it works:
 the counting step,
 its job and the `needs.gate.outputs.allowed` condition are deleted,
-and `advisory-core-${{ github.ref }}` keeps `cancel-in-progress: false` (`advisory-core.yml:12` and `:13`).
+and `advisory-core-${{ github.ref }}` keeps `cancel-in-progress: false`
+(`.github/workflows/advisory-core.yml:12` and `.github/workflows/advisory-core.yml:13`).
 Every push is admitted,
 one run executes and one waits per ref.
 
@@ -2696,7 +2735,7 @@ so the repository keeps no record that the replaced push was ever admitted.
 What it gives up:
 a push whose waiting run was replaced starts no run at all:
 239 of the sample's 400 at 476 seconds,
-180 of them under option 3's cap at the same length.
+180 of them under option 2's hourly cap at the same length.
 Nothing names those commits again.
 
 Example:
@@ -2739,7 +2778,8 @@ Example:
 the sample's 25.34 hours admit 13 runs,
 because the first 8 start before any day's history exists;
 in steady state it is 8 a day,
-and the newest 300 pushes of `main` would be examined in about three weeks.
+and 8 a day would take 37 days to examine the newest 300 pushes,
+which the repository makes in under a day at 379 a day.
 
 What a yes leaves undecided:
 whether 8 an hour is the number the owner wants,
@@ -2825,9 +2865,7 @@ the minutes are free,
 and option 1 needs one step deleted where option 2 keeps a paginated query.
 
 What every option leaves undecided:
-what a red should cause,
-and whether every unit task should report its own result,
-which is question 1b.
+what a red should cause.
 
 ### 1b. What is the advisory profile for, and should it exist? (waits for one green dispatch)
 
@@ -2843,18 +2881,25 @@ The question is whether it should exist,
 and what it is for.
 
 What the records say it is for:
-the same interview note says "The user emphasized twice that current CI is far from sufficient or comprehensive.
+the same interview note records two sentences of the owner's:
+"The user emphasized twice that current CI is far from sufficient or comprehensive.
 The target includes missing checks,
-not merely faster execution of the existing workflows" (`doc/handover/depot-trial-grilling.md:3843`).
-Coverage of checks is therefore the one recorded aim the profile serves,
-and the profile is the only place several of them run at all.
+not merely faster execution of the existing workflows."
+(`doc/handover/depot-trial-grilling.md:3843`).
+That is an agent's third-person note of a Depot-era interview,
+written before this file existed,
+and it is the one recorded aim the profile serves:
+coverage of checks,
+not speed.
+The profile is also the only place several of those checks run at all,
+which is not an aim and is a fact.
 
 #### Option 1: keep it as it is (recommended)
 
 How it works:
 nothing changes in the workflow.
-The work this file names (the unit step reporting each task separately) lands as ordinary work and makes its red say
-which package is red.
+The work that makes its red say which package is red has landed:
+the unit step reports every task separately since `ff7a6f6df7`.
 
 What it stores or changes for good:
 the five drift gates keep their only automated home:
@@ -2925,6 +2970,12 @@ The question is where it should run:
 here as it does,
 on a GitHub-hosted runner,
 or in both places with the local one after a red.
+
+The project's own rule fixes the shape the question moves:
+"A round runs no whole gate of its own;
+it runs the host checks of the modules it touched."
+([merges and publishes do not wait][merge bar record],
+"What runs after a merge").
 
 What a release waits for is not this question:
 a release of the wrapper waits for `native:release:host-controls` on this machine
@@ -3019,7 +3070,7 @@ fourteen times green out of the twenty logs that reached a summary.
 What it gives up:
 the memory and CPU block stays here:
 ten CPUs of quota and a 20 GiB cap per batch,
-21 to 42 minutes of the machine's own time.
+and 18.7 to 38.6 minutes of the machine's own time per batch.
 
 Example:
 the gate at `cdda34f89f`:
@@ -3088,7 +3139,11 @@ so the question is not where the arms run but whether a second path should exist
 on a GitHub-hosted runner that boots the guest in a nested virtual machine.
 
 What decides it:
-the owner's rule of 2026-11-28 puts every guest on OVHcloud,
+the owner's rule of 2026-11-28 puts every guest on OVHcloud
+([the OVHcloud record][ovh record],
+"Set a reminder for yourself for OVH for 8am.
+By then,
+switch to OVH for all guest work no matter what."),
 and the arms have run there since,
 most of them green.
 GitHub documents nested virtualization on a runner as unsupported and experimental,
@@ -3193,7 +3248,9 @@ the owner's standing rule about merges.
 Read from its own file,
 `doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md:15`:
 "Merging to main shouldn't need a gate or a pass.",
-and at `:27` to `:31`:
+and in the same file,
+at `doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md:27`
+to `doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md:32`:
 "No container gate,
 Sonnet pass,
 review or mutation run is a condition of the merge."
@@ -3336,7 +3393,10 @@ of `git-policy-cli-fuzz.yml`,
 in the same read.
 So reds arrive and are not read:
 that is the fact this question rests on,
-and it does not depend on how many are red this week.
+and no tally here is its premise.
+The tallies move,
+and one moved after this file was first written:
+`forbidden-strings.yml` had 92 failures in its newest 300 runs on 2026-11-28 and none on 2026-11-29.
 
 The session's routine is option 2,
 adopted here with the veto open.
@@ -3433,11 +3493,12 @@ What any answer leaves undecided:
 how long a red may stand,
 and whether a round or a person acts on it.
 
-## Two settings this file adopts unasked
+## Two settings this file records with the veto open
 
-Neither of these is a question for the owner:
+These stand beside the decisions taken the same way.
+Neither is a question for the owner:
 a measurement or a record settles each,
-so this file takes the answer and records it here with the owner's veto open.
+so this file records the answer here and leaves the veto open.
 
 ### The advisory group keeps `cancel-in-progress: false`
 
@@ -3591,7 +3652,7 @@ Combinations that look sealed and are not:
   reachable,
   and its arithmetic is 400 starts,
   49 finishes and 50 job-hours,
-  which is why the setting is not adopted (see "Two settings this file adopts unasked").
+  which is why the setting is not taken (see "Two settings this file records with the veto open").
 - question 1a's option 4 with `cancel-in-progress: true`:
   also reachable,
   and there the cancel almost never fires,
@@ -3602,37 +3663,49 @@ Combinations that look sealed and are not:
 
 ## What this round did not measure
 
-- Anything on a hosted runner beyond the gate's own trial:
-  no other workflow was dispatched,
-  no other file under `.github/` was edited,
+- Anything on a hosted runner:
+  no workflow was dispatched,
+  no file under `.github/` was edited,
   and no hosted guest was tried.
-  What one run of the gate does not show is listed in "The trial run of 2026-11-28",
-  under the heading that says so.
-- Whether a green gate is reachable on a runner,
-  because both trial runs that ran the suite were red.
-- Whether the one failure that repeated on a runner is the wrapper's or the runner's,
-  which needs the same test run on this host at the same commit.
+  Every GitHub-side figure here is a read of a run that already existed,
+  with the command and the time it was read.
+- Whether a green advisory run is reachable now that every task reports its own result.
+  Run `46328522201` is the nearest,
+  and three reds of the repository's own state stand in its way,
+  named in "What still keeps the profile red".
+- Whether the linter's `run_directive_tests::semantic_findings_follow_the_same_directive_rules`
+  still fails at this revision;
+  that needs a run of the linter's own suite,
+  which this round did not start.
+- Whether a green gate is reachable on a hosted runner:
+  both hosted runs that ran the suite were red.
+- Whether the one failure that repeated on a hosted run is the wrapper's or the runner's.
+  Five local gates ran the same test at five commits of 2026-11-29 and it passed in 0.550 to 0.618 seconds each time,
+  which is not the same-commit measurement the question asks for.
 - Whether OpenZFS builds and loads in a nested guest on a runner,
-  and how long its recipe takes.
+  and how long its recipe takes there.
 - Whether a required status check refused the release bot's bump,
   which needs a write.
 - How much of the 2026-11-27 out-of-memory came from gates rather than guests.
-- Whether the pnpr config gate and the Rust lockfile gate pass on `main` today.
-- The owner's Actions notification setting,
-  which is an account setting,
-  not a repository one.
+- Whether the owner's Actions notification setting is on,
+  which is an account setting and not a repository one.
+- How a green advisory run's length compares with the red ones,
+  which is what question 1a's figures wait for.
 
 ## Gate reads of this proposal
 
-Three,
+Four,
 all same-vendor second passes,
 as the status says.
-Their findings and this revision's answer to each are in the report of the run that made this revision,
+What the fourth found is carried in this file under "What the fourth gate read found",
 finding by finding,
-with the command or the line each answer rests on.
-What this revision changed is in that report,
-which names the file's lines and the commands;
-an earlier revision's changelog does not belong in a proposal the owner reads to decide.
+with what this revision did about each,
+because that folder expires a day after its last change.
+The first three are kept outside the repository and expire the same way;
+what this revision took from the third is its corrections to the figures,
+which stand here without its text.
+An earlier revision's changelog does not belong in a proposal the owner reads to decide;
+what this revision changed is in the report of the run that made it.
 
 The arithmetic behind every admission figure is in this folder,
 and reruns with `node` and no other input:
@@ -3644,10 +3717,26 @@ and reruns with `node` and no other input:
   with its model in its header;
 - `github-hosted-runners-for-package-checks-and-a-guest-evidence/admission-arithmetic-output-at-401-476-and-557-seconds.json`,
   what it printed,
-  which is what this file quotes.
+  which is what this file quotes,
+  and the file the length figures of 1a are rerun against.
+
+Two checks of this file are in the same folder,
+and both are read-only and rerun from the repository root:
+
+- `github-hosted-runners-for-package-checks-and-a-guest-evidence/check-cited-lines.ts`,
+  which reads every `path:line` citation this file makes out of its prose and confirms the file and the line exist,
+  and whose last run found sixteen citations and no failure:
+  `node doc/planning/github-hosted-runners-for-package-checks-and-a-guest-evidence/check-cited-lines.ts doc/planning/github-hosted-runners-for-package-checks-and-a-guest.md`;
+- `github-hosted-runners-for-package-checks-and-a-guest-evidence/check-quotations-in-their-record.ts`
+  with `github-hosted-runners-for-package-checks-and-a-guest-evidence/quotations-of-records.json`,
+  which finds every passage this file quotes from a record of this repository in that record,
+  with whitespace collapsed,
+  and whose last run found forty-seven of forty-seven in their record and in this file,
+  given the page and the list as its two arguments.
 
 [owner answers]: ../decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md
-[oomd record]: ../troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md
+[oomd record]: ../troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md
+[owner answers 29]: ../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md
 [linter record]: ../planning/repository-linter-stays-at-zero.md
 [placement record]: ../planning/git-policy-cli-where-the-typescript-unit-tests-and-lint-run.md
 [releases record]: ../decision/releases-run-in-ci.md
