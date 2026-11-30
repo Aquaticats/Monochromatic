@@ -223,3 +223,51 @@ and not accepting yet.
 
 Whether the wrapper may ever finish a removal over a marked origin was not asked:
 the decided refusal stands.
+
+## Carried from the questions file on 2026-11-30: the round that revised the two-forces design against its gate read
+
+The heading `The two-forces design, revised against its gate read` left `doc/handover/questions-for-the-owner.md`
+on 2026-11-30,
+because the design it revised,
+`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+is the design this record and `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`
+answer,
+and the round asked the owner nothing beyond it.
+
+Round:
+`zfs-two-forces-design-revised-against-its-gate-read-with-one-table-of-holders-and-the-settling-runs-made`,
+branch `docs/planning-zfs-two-forces-design-revised-against-its-gate-read-with-one-table-of-holders-and-the-settling-runs-made`,
+merge into `main` `0d8230bed6`.
+Its ten numbered decisions stay in the design,
+each with what a yes leaves undecided beside it there.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The detach candidate is recommended first,
+  before the unit route.
+  The brief asked for it to be designed and put beside the unit route,
+  and does not say where it ranks.
+  Way not taken:
+  the unit route first,
+  which costs a manager and lingering on every account and gives back a journal line.
+- The unenterable namespace is no longer a refusal.
+  The read asked why a locked namespace is passed by ending its tasks while an unenterable one is refused,
+  and the same act works on both.
+  Way not taken:
+  keeping the refusal,
+  which costs a removal that could have finished.
+- A system unit's task refuses,
+  which is question 2's exception.
+  Way not taken:
+  ending it,
+  which costs a machine-wide service on the strength of a typed flag.
+- `T_release` is proposed as a new constant with no measured lower bound.
+  Way not taken:
+  no retry at all,
+  which costs a refusal for a removal the kernel has already freed.
+- Ten questions rather than five.
+  The read's M3 asks for the bundles split.
+  Way not taken:
+  five questions with the bundles,
+  which costs an owner an answer he did not mean to give.
