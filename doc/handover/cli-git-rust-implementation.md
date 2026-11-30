@@ -4081,8 +4081,18 @@ which counted `main` alone and supposed the merge scans had missed a label.
   1 and 2 distinct labels.
   So a label that was gone when a branch merged is alive again at a later arm,
   and every count of 0 here is a reading of one moment.
-  The eighth and ninth merge owners' scans named no `yq` machine alive at their merges,
-  which fits this and does not show a scan that missed.
+  Two measurements at 05:10 bear on the merge scans.
+  The scratch scan,
+  given one of `main`'s six listings as its control lines and the standing name as live,
+  ended with status 1 and `lines naming a live machine: 1 of 1 live`,
+  so it finds such a label when the name is among the live names it is handed.
+  And in the `yq` round's own branch,
+  4 destroy logs and 8 create logs hold the standing name,
+  all first committed at 03:42:44:
+  that name was destroyed at least once before then and stands now,
+  so it was created again.
+  Whether the name was gone at the minute of each merge cannot be measured any more:
+  no listing of those minutes was kept.
 - **The larger carrier is a round's own evidence**,
   committed and pushed while its machine stands:
   a commit pushes at once here,
