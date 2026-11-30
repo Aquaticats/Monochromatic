@@ -3718,6 +3718,60 @@ had not merged at this writing;
 the driver runs from source,
 so its merge needs no build.
 
+#### What the fifth merge owner merged, and what was started at 02:30, written 2026-11-30T02:29:10-05:00
+
+Unapproved and non-final;
+the session wrote it.
+Every check on a merged round is as that round reported it.
+
+The fifth merge owner made ten merges between 02:06 and 02:26 on 2026-11-30:
+the eight-packages model-selection round (`3e543ecb7d`),
+the 6319 real-child control (`f1dc7a3d0e`),
+forced-act round 5 (`dd13bfda0e`),
+the detached child's receipt line (`395314a8d1`),
+the fallback plugin's fix for a refusal for size (`d4d72a0c5a`),
+the planning page on typed limits (`d22aa6d8ee`),
+the driver's guard against requests to the system service manager (`4528dc628a`),
+the driver round on a wrapper that answers slowly (`b3c83e68cc`),
+and two records (`f34de1a1c2`,
+`557dd0b969`).
+It refused one:
+the driver's fix that lets a run go on after Pi's compaction conflicts with `main` in the record of the refusal,
+which the plugin's round had rewritten a minute before.
+That round was resumed at 02:28 to merge `main` into its branch.
+
+Twenty-one ended runs were unread when it stopped.
+A sixth merge owner on Claude Sonnet was started at about 02:30 with its order in the digest,
+and with one duty more:
+to name at the top of its final message every merge that touches `package/pi-plugin/`,
+so the session rebuilds that plugin.
+
+Two pages that end on questions for the owner were merged,
+and each has a gate read on Claude Sonnet started at about 02:30,
+its review to be written under `~/temp/agent/`:
+
+- `doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md`,
+  five questions
+  (`gate-read-of-the-typed-limits-planning-page-2026-11-30/keep/review.md`);
+- `doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`
+  (`gate-read-of-the-polkit-rule-proposal-2026-11-30/keep/review.md`).
+
+Neither goes to the owner before its review is read and its findings are folded in by a round.
+
+The session's ruling on numbers the fifth merge owner asked about:
+the windows,
+output caps and shares typed in the fallback plugin's `verify-*` files describe stand-in members the verifier invents,
+so rule `OLR` does not reach them;
+they are a finding under rule `MGN`,
+to route,
+and held no merge.
+
+Rented machines:
+9 stood at 02:20:08,
+each prefix with a running round that owns it,
+by the merge owner's count;
+the session's own watch for a prefix without a running round has run since 02:12.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
