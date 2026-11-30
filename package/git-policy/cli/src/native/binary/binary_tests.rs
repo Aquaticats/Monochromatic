@@ -1130,6 +1130,12 @@ mod native_git_bound;
 #[path = "binary_commit_timing_tests.rs"]
 mod commit_timing;
 
+/// What a fresh commit service's first commit costs beside the later commits of that same service,
+/// read from the two records the wrapper and the service already write,
+/// and the two index-lock markers the service makes ahead.
+#[path = "binary_fresh_service_commit_timing_measurement_tests.rs"]
+mod fresh_service_commit_timing_measurement;
+
 /// A landing that waits for a foreign index lock in one repository,
 /// beside a landing in another.
 #[path = "binary_service_lane_tests.rs"]
