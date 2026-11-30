@@ -79,14 +79,15 @@ pub(crate) fn a_submodule_repository_report(
 }
 
 /// What:
-///  The report of a removal whose subvolume is gone and whose registration holds a
+///  The report of a removal whose files are gone and whose registration holds a
 ///  `modules` folder, where a submodule's own repository stands.
 /// Why:
-///   A forced removal that was cut short runs on as an unforced command, and the
-///  registration is emptied only with the force that removal carried,
-///  so the folder stands when the files are already gone.
-///  The ordinary report for that state sends the person to `git worktree prune`,
-///  which deletes the whole registration and the repository with it,
+///   A forced removal that was cut short runs on as an unforced command,
+///  and the registration is emptied only with the force that removal carried,
+///  so the folder stands when the worktree's files are already gone.
+///  The general report for an unfinished removal sends the person to
+///  `git worktree prune`, which deletes the whole registration and that repository
+///  with it,
 ///  so this one names the folder to copy out first and the removal that takes it
 ///  afterwards.
 ///
@@ -100,7 +101,7 @@ pub(crate) fn a_submodule_repository_left_in_the_registration_report(
     folder: &Path,
 ) -> String {
     return format!(
-        "monochromatic-git-policy-cli: the worktree {target} was removed (its subvolume was destroyed), but its registration {admin} was not: it keeps the `modules` folder {folder}, where `git submodule update` puts each submodule's own repository, and this removal carried no force to delete it. \n\
+        "monochromatic-git-policy-cli: the worktree {target} was removed (its subvolume was destroyed), but its registration {admin} was not: it keeps the `modules` folder {folder}, where `git submodule update` puts each submodule's own repository, and this command carried no force to delete it. \n\
          Copy each submodule's repository out of that folder first, because a commit in one may exist nowhere else. Then remove the registration yourself (`rm --recursive {admin}`), which takes the folder with it. Do not run `git worktree prune` for this: it deletes the same folder. Git lists the worktree as missing until the registration goes.",
         target = target.display(),
         admin = admin.display(),

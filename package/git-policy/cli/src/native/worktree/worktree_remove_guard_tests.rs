@@ -764,13 +764,13 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
 fn a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands() {
     let root: PathBuf = fixture("remove-guard-submodule-repository-resumed");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
-    std::fs::write(repo.join("keep.txt"), b"a file this control leaves standing\n")
-        .expect("the file writes");
+    std::fs::write(
+        repo.join("keep.txt"),
+        b"a file this control leaves standing\n",
+    )
+    .expect("the file writes");
     git(repo.as_path(), &["add", "keep.txt"]);
-    git(
-        repo.as_path(),
-        &["commit", "--quiet", "--message=keep"],
-    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=keep"]);
     let library: PathBuf = repository_with_file(root.as_path(), "library");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
@@ -823,7 +823,8 @@ fn a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands() {
         },
     )
     .expect("the record of a pass that began");
-    std::fs::remove_file(worktree.join("tracked.txt").as_path()).expect("the deletion a pass leaves");
+    std::fs::remove_file(worktree.join("tracked.txt").as_path())
+        .expect("the deletion a pass leaves");
     let stand: Stand = Stand::new(vec![worktree.clone()]);
     let refused: RemoveOutcome = run(
         &stand,
@@ -845,7 +846,82 @@ fn a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands() {
         submodule.join("HEAD").is_file(),
         "the submodule's own repository is untouched"
     );
-    assert!(admin.join("HEAD").is_file(), "the registration is untouched");
+    assert!(
+        admin.join("HEAD").is_file(),
+        "the registration is untouched"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A removal whose files are already gone empties the registration only with the force
+///  that removal carried,
+///  and keeps a `modules` folder with the registration when it carried none.
+/// Why:
+///  A forced removal that was cut short runs on as an unforced command,
+///  and that command is the one that empties the registration,
+///  so a folder holding a submodule's own repository would go with it although the
+///  command a person ran carried no force.
+///  The report names the folder to copy out first and refuses `git worktree prune`,
+///  which would delete the same folder.
+#[test]
+fn a_finished_removal_keeps_a_submodules_repository_when_it_carried_no_force() {
+    let root: PathBuf = fixture("remove-finish-submodule-repository");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let admin: PathBuf = admin_of(repo.as_path(), "wt");
+    let submodule: PathBuf = admin.join("modules/lib");
+    std::fs::create_dir_all(submodule.as_path()).expect("the modules folder");
+    crate::test_support::git(
+        submodule.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(submodule.join("unpushed.txt"), b"the only copy\n").expect("the file");
+    crate::test_support::git(submodule.as_path(), &["add", "unpushed.txt"]);
+    crate::test_support::git(
+        submodule.as_path(),
+        &["commit", "--quiet", "--message=unpushed work"],
+    );
+    // The state a forced removal leaves when a command killed it between the destroy and the registration: the destroy
+    // recorded, the files gone, and the registration with the folder still standing.
+    let identity = crate::fs_beneath::identity_of(
+        &std::fs::File::open(admin.as_path()).expect("registration"),
+    )
+    .expect("identity");
+    record_destroy_with_owner(
+        common.as_path(),
+        std::ffi::OsStr::new("wt"),
+        &identity,
+        worktree.as_path(),
+        Some(ENDED_OWNER),
+    )
+    .expect("record");
+    record_destroyed(common.as_path(), std::ffi::OsStr::new("wt"));
+    remove(worktree.as_path());
+    let problems: Vec<String> = finish_interrupted_destroys(common.as_path());
+    assert_eq!(
+        problems.len(),
+        1,
+        "one thing a person still has to do: {problems:?}"
+    );
+    let report: &String = &problems[0];
+    assert!(
+        report.contains("modules"),
+        "the report names the folder a person copies out: {report}"
+    );
+    assert!(
+        report.contains("Do not run `git worktree prune`"),
+        "the report refuses the command that would delete the folder too: {report}"
+    );
+    assert!(
+        submodule.join("unpushed.txt").is_file(),
+        "the submodule's own repository stands"
+    );
+    assert!(
+        admin.join("HEAD").is_file(),
+        "the registration stands as the destroy left it"
+    );
     remove(root.as_path());
 }
 
