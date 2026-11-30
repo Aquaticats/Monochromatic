@@ -469,10 +469,9 @@ and the commands are named so a later reader can repeat each.
 `git log --format=%h cd418f9477..HEAD -- <each file>` answers with no commit for `src/worktree-of-a-run.ts`,
 `src/batch-list.ts`,
 `src/going-runs.ts` and `src/git-wrapper-preflight.ts`.
-So every line this page cites in those files still stands where it says:
+So every line this page cites in those files still stood where it said at `3911483996`:
 the twenty-second stagger at `package/pi-shared/subagent-driver/src/batch-list.ts:23`,
 the fifteen-minute bound at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:48`,
-which `f5b16c52ba` (2026-11-29T22:45:28-05:00) moved to line 69 and onto the clearing,
 the two attempts at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:64`,
 and the ten-second preflight at `package/pi-shared/subagent-driver/src/git-wrapper-preflight.ts:51`.
 One driver file the page relies on did change,
@@ -491,11 +490,15 @@ So of the four lines named above:
 
 - the fifteen minutes is no longer the add's:
   it bounds the `git worktree remove --force` that clears what an ended attempt left,
-  at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:69`;
+  at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:69`,
+  and the line at `:48` now holds the TSDoc of `GitRunner.silenceWindows`;
 - the add itself is judged by the wrapper's two quiet windows,
   `package/pi-shared/subagent-driver/src/quiet-windows-of-the-git-wrapper.ts:43` and `:49`,
   which `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:349` hands to it;
 - the two attempts stand at `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:86`;
+- the line at `:64`,
+  which the page cited for the attempts,
+  is now blank inside the TSDoc above that constant;
 - the twenty-second stagger stands at `package/pi-shared/subagent-driver/src/batch-list.ts:23`.
 
 The preflight named above is a second thing this page is behind on,
