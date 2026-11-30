@@ -45,6 +45,16 @@ and the tests use one per wait inside a polling loop.
   reading the file again after each look.
   Reading once and giving up would make every such test a sleep in disguise.
 
+- The wait for another start's refresh of the built files
+  (`src/building-every-pi-plugin-that-owes-a-build.ts`):
+  a look at the record that start writes,
+  then one wait,
+  then the next look.
+  The answer is a file another process writes,
+  so a promise per look would have to be told when to stop,
+  which is the deadline the loop already keeps,
+  and reading it once would give up on a start that is a second behind.
+
 ## Why the other shapes do not work
 
 - Recursion keeps a frame per look for a run that lasts hours.

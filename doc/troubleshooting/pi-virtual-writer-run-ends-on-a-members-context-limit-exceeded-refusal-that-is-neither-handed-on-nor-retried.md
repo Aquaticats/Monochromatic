@@ -286,6 +286,10 @@ Tradeoffs:
   It is never a window,
   a margin or a number this package sets.
 
+This fix was not in effect until the built file it is loaded from was rebuilt at 02:16:39 on 2026-11-30,
+three of its own commits after it merged at 02:10:41:
+see [`a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md`](a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md).
+
 ### Restarting the round from its compacted session
 
 Measured:

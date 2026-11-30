@@ -100,6 +100,17 @@ Why guarded reads emit missing-Git debug records for expected workspace bin path
 - broad workspace-bin `PATH` inheritance is expected and needed,
    not the defect
 
+### [A merged Pi plugin change is not what a run loads](a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md)
+
+Why a fix that merged into `main` did not change what a run did:
+
+- Pi loads the built file each plugin's `pi.extensions` names,
+   and a merge rebuilds nothing
+- a plugin inlines sibling packages,
+   so five built files were stale with no newer file of their own
+- the start now rebuilds them against the main checkout's commit,
+   and the hand command is named
+
 ### [Pi 0.87 extension API breakage](pi-0-87-extension-api-breakage.md)
 
 Why auto-mode failed every guarded call and reviewers lost their prompt after the Pi 0.87 update:

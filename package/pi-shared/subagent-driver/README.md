@@ -159,6 +159,57 @@ which the same incident also needed;
 and the launcher's own `git worktree add` runs with the launcher's own `PATH`,
 which a protected session already sets.
 
+### The built files Pi loads
+
+Pi loads each of this repository's plugins from the file the plugin's `package.json` names under
+`pi.extensions`,
+`./dist/final/node/index.mjs`,
+which is a build product Git ignores,
+and the account's Pi settings name the plugin folders of the main checkout.
+A merge changes a plugin's `src/` and nothing rebuilds that file,
+so until 2026-11-30 a merged change was not in effect until somebody ran the build by hand
+(`doc/troubleshooting/a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md`).
+
+The launcher therefore brings those files up to the commit the main checkout stands at,
+before it asks Pi whether it loads what the session's settings name,
+so that question is asked of the files this start would load.
+
+- The question is the main checkout's commit,
+  `git rev-parse HEAD`,
+  against the commit recorded in `.cache/pi-plugin-built-files.json` of that checkout.
+  A record naming another commit is stale;
+  a record that is there and cannot be read makes every file be built again.
+- A stale record builds nothing unless `git diff --name-only <recorded> <head> -- package
+  pnpm-lock.yaml pnpm-workspace.yaml` names something.
+  The paths are the packages because every source a bundle inlines is under one,
+  and the two files that decide which workspace and which bundler produce it,
+  because a newer bundler changes every bundle's bytes while no source moved.
+- What is built is every plugin package whose manifest names a built file,
+  with the same rolldown command the package's own `build:js:node` task runs.
+  Seventeen packages were measured at 3.03 s all at once on 2026-11-30 under load.
+  A package whose `build` task adds a gate does not get that gate here.
+- One refresh at a time is claimed through `.cache/pi-plugin-built-files.claim` of that checkout.
+  Twenty starts that meet after one merge build once;
+  a start that loses the claim waits for the winner's record,
+  bounded by `CLAIM_WAIT_SECONDS`,
+  and then goes ahead on the files that are there.
+  The claim is an ordering and not a safety property:
+  each package's rolldown config renames its emitted file into place
+  (`package/config/rolldown/src/atomic-output-dir.ts`),
+  so two refreshes of the same sources write the same bytes.
+- Nothing here refuses a start.
+  A build that fails leaves the file that was there,
+  and one line says which plugin,
+  what the build answered and the command that mends it by hand.
+  A refresh that could not rebuild every plugin records nothing,
+  so the next start tries again.
+- When nothing changed this costs one `git rev-parse` and one file read:
+  8 to 12 ms measured in one running process on 2026-11-30.
+
+`mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand,
+which is what a person whose own Pi session started on a file older than `main` runs.
+It prints the same lines and exits non-zero when a rebuild failed or the commit could not be read.
+
 ### The main checkout is read-only for a run
 
 A run works in a worktree,
