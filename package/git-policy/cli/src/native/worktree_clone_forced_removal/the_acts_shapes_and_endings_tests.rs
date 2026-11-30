@@ -281,7 +281,7 @@ fn a_requester_that_has_gone_stops_the_act_before_the_next_signal() {
     assert!(
         refused
             .said
-            .contains("went before the act ended its holders"),
+            .contains("went before the act had ended every holder"),
         "the sentence says the requester went: {}",
         refused.said
     );

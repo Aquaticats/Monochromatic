@@ -140,7 +140,9 @@ pub enum SparedBy {
     /// The command's own process.
     Caller,
     /// A task the kernel lists in the requester's own unit's control group,
-    /// or a process in a control group below that unit's.
+    /// a process in a control group below that unit's,
+    /// or a process of the control group the command's own line prints when
+    /// that line names no unit.
     RequesterUnit,
     /// A process of the manager,
     /// of an enclosing unit,

@@ -43,7 +43,10 @@ use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
     end_here,
 };
 use crate::worktree_clone_forced_removal::the_childs_act::detach_the_act;
-use crate::worktree_clone_forced_removal::the_never_end_set::TheNeverEndSet;
+use crate::worktree_clone_forced_removal::the_never_end_set::{
+    SparedBy,
+    TheNeverEndSet,
+};
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_command_own_cgroup_path;
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
@@ -181,7 +184,21 @@ where
     let set: TheNeverEndSet = TheNeverEndSet::of(caller, unit, read_the_command_own_cgroup_path());
     let weighed: Vec<AHolderTheActWeighed> =
         the_weighing_the_act_makes(request, &read, &chain, &set, request.namespaces)?;
-    if !request.detached && weighed.iter().any(|holder| return holder.protected) {
+    // What: the two states one holder asks the detach for, and the only route either of them is ended by.
+    // Why:  a command cannot end the session it prints into, and it cannot end a task of the group it runs in
+    //  without ending the job that asked; the child the fifth answer describes is beneath neither, and the sixth
+    //  decision hands the child the tasks of the unit that asked while it keeps the manager, the first process and
+    //  every group above the unit refused. Without this the child's own half of that rule would answer no command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = weighed.some((h) => h.protected || h.spared === 'requester-unit');
+    // if (!request.detached && asked) return detachTheAct(request, weighed, read, chain, requester);
+    // ```
+    let asks_the_child: bool = weighed.iter().any(|holder| {
+        return holder.protected || holder.spared == Some(SparedBy::RequesterUnit);
+    });
+    if !request.detached && asks_the_child {
         return detach_the_act(request, &weighed, &read, &chain, &requester);
     }
     return end_here(request, &weighed, &requester, request.detached);

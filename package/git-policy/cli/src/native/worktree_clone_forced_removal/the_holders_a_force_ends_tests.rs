@@ -219,18 +219,19 @@ fn ended_within(child: &mut Child) -> bool {
 }
 
 /// What:
-///  A holder that is a task of the removal's own unit is spared by the whole
-///  act,
-///  and the sentence names the process and the half that spared it.
+///  A holder that is a task of the removal's own control group takes the detach,
+///  and the child ends it.
 /// Why:
-///  This is the spare the design gives and the released command did not reach:
+///  This is the route the sixth decision gives and the released command did not
+///  reach:
 ///  a child of the removal's own control group holds the clone,
-///  and the act refuses rather than ending the job that asked.
+///  so the command may not end it without ending the job that asked,
+///  and the child of its own session, which is beneath neither that session
+///  nor that ancestor, is what ends it.
 ///  A control cannot start a process outside its own control group,
-///  so this is the shape every child of a control has,
-///  and the ending itself is `the_acts_shapes_and_endings_tests.rs`'s subject.
+///  so this is the shape every child of a control has.
 #[test]
-fn a_holder_in_the_removal_s_own_unit_is_spared_by_the_whole_act() {
+fn a_holder_in_the_removal_s_own_group_takes_the_detach() {
     let (mut holder, _task) = a_holder_of_this_control(true);
     let common: PathBuf = fixture("forced-arm-act-in-place");
     let table: AProcessTable = AProcessTable::under(common.as_path());
@@ -258,25 +259,24 @@ fn a_holder_in_the_removal_s_own_unit_is_spared_by_the_whole_act() {
     let made: WhereTheActWasMade = TheForcedArmThisBuildHas.before_the_removal_acts(
         &the_act_to_make(table.root.as_path(), common.as_path(), holders.as_slice()),
     );
-    let WhereTheActWasMade::Refused {
+    let WhereTheActWasMade::InAChildOfItsOwnSession {
+        number,
         said,
+        ..
     } = made
     else {
-        panic!("a holder of the removal's own unit is spared, not {made:?}");
+        panic!("a holder of the removal's own group takes the detach, not {made:?}");
     };
-    for part in [
-        "two forces were given",
-        "(sleep)",
-        "mount namespace mnt:[4026532011]",
-        "through its working directory",
-        "which runs the removal and whose tasks a removal never ends",
-        "nothing was ended",
-    ] {
-        assert!(said.contains(part), "the sentence says {part}: {said}");
-    }
     assert!(
-        holder.try_wait().expect("the holder answers").is_none(),
-        "the holder the control started was not signalled"
+        said.contains("child of its own session"),
+        "the line names the child: {said}"
+    );
+    let owned: OwnedDetachedChild = OwnedDetachedChild::of(number);
+    let status: i32 = owned.done();
+    assert_eq!(status, 0, "the child ended as one that finished");
+    assert!(
+        ended_within(&mut holder),
+        "the child ended the holder the command's own group spared"
     );
 }
 
