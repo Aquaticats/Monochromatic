@@ -64,6 +64,14 @@ run = ["mise run build", "mise run test:unit"]
 description = "Bring the built file Pi loads of every plugin of this repository up to the commit the main checkout stands at, say which changed or could not be rebuilt, and exit non-zero when it could not bring them there: the same work a start does before it asks Pi whether it loads them"
 run = "node src/refresh-the-built-files-of-the-pi-plugins.ts"
 
+[tasks."rebuild-pi-plugins-while-main-moves"]
+description = "Rebuild Pi's built plugin files for the commit main of the checkout stands at, take another pass for each move of main that lands while a pass runs, and name what a person can do about a rebuild that could not run: the work pi-plugins-refresh.service does at each move"
+run = "node src/refresh-the-built-files-while-main-moves.ts"
+
+[tasks."pi-plugins-rebuild-unit"]
+description = "Install, remove or check the systemd user units that rebuild Pi's built plugin files at each move of main in the main checkout: --install, --remove or --check, and --home <path> for an account other than the one running this, which names the units folder from that home; run it from the main checkout"
+run = "node src/install-the-pi-plugins-rebuild-unit.ts"
+
 [tasks."start-pi-run-when-a-pool-has-room"]
 description = "Start one Pi run when its provider pool has room, or say why it started none: the worktree launcher's options, plus --session-of=<run folder> and --counts-only"
 run = "node src/start-pi-run-when-a-pool-has-room.ts"

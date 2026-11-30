@@ -393,6 +393,11 @@ export * from './index-of-starting-a-run.ts';
 export * from './index-of-the-built-files-of-the-pi-plugins.ts';
 
 /**
+ The library surface of the two units that rebuild those files at each move of `main`, kept in a file of its own for the same reason.
+ */
+export * from './index-of-the-pi-plugins-rebuild-unit.ts';
+
+/**
  The library surface of the review commands, kept in a file of its own for the same reason.
  */
 export * from './index-of-reviewing-a-change.ts';
