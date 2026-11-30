@@ -37,7 +37,7 @@ What the measurements of 2026-11-30 settled:
   paid even where the landing writes no entry and reads no file.
   It is a defect in code the project controls,
   and it is filed as [issue 6744](https://github.com/Aquaticats/Monochromatic/issues/6744).
-- Every shape measured is inside the package's rule
+- Every shape the first round measured is inside the package's rule
   (`package/git-policy/cli/README.md`,
   "Latency requirements":
   the wrapper's time minus native Git's time is at most `max(5,000 ms, 2 x native time)`) except one:
@@ -51,6 +51,12 @@ What the measurements of 2026-11-30 settled:
   the section "What could not be measured" says so.
   With the walk made cheap in an uncommitted build of the same release,
   the 4,200-path shape is inside it in six of six.
+  The second round's largest shape,
+  a `git commit -a` of 8,192 files of 8 KiB,
+  was outside it in its one pass as well (9,001 ms of paired difference against a bound of 5,000),
+  and its landing held the index lock for 8,808 ms of that:
+  the walk again,
+  which is issue 6744 and not this question.
 - The proof is priced **per path and capped in bytes**,
   not priced in bytes:
   one open,
@@ -932,6 +938,11 @@ The two shapes with files of 8 KiB are the cap's measurement:
   of **one** file and of **2,048** files of 8 KiB,
   recorded 1 and 2,048,
   so the bound is a landing's budget and neither a file's size nor the shape.
+
+The past shape's landing also shows what the walk costs at that size:
+`index_update_ms` 8,808 and `lock_hold_ms` 8,812,
+against 2,355 and 2,360 for the cap shape's 4,096 names.
+Its bytes are the same 32 MiB the cap shape reads.
 
 So the bytes a landing reads are 32 MiB whatever the change list holds,
 and what grows with the change list is the number of paths the proof opens:
