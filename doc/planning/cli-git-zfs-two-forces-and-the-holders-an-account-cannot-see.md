@@ -701,7 +701,7 @@ This is what the release does today,
 and it is what the owner refused on 2026-11-23 as the way a person is told about a holder.
 One sentence moves with this candidate and nothing else:
 the stop's way forward names the root scan beside the account's,
-and says how many namespace reads could not be completed,
+and says how many namespace-read findings the scans left,
 so the person is not sent to the blind scan alone.
 
 What it needs installed or allowed.
@@ -861,7 +861,7 @@ by what each gives up for it.
    with the blind count in its sentence (the third candidate).**
    Delivers a truthful stop:
    the person learns the pool refused,
-   that the scan could not read 733 of 1,086 tasks,
+   that the scan could not read 733 of 1,086 process links,
    and that the snapshots are already gone.
    It does not deliver the clone gone or the holder named,
    which is why it ranks below every shape that ends the holder.
@@ -930,7 +930,7 @@ the scan's unreadable links stay a report;
 the removal destroys the clone's snapshots and asks the head destroy until its own bound ends;
 if the pool refuses,
 the sentence says a holder stands,
-how many namespace reads could not be completed,
+how many namespace-read findings the scans left,
 and the exact command a person runs as root to name the holder
 (`monochromatic-git-policy-cli zfs-root holder-scan --dataset <the clone>`).
 What it changes for good:
