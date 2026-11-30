@@ -1,0 +1,2 @@
+318 /mnt/shared/yd-o2-memory.log
+MemAvailable:    7407768 kB SwapTotal:             0 kB SwapFree:              0 kB AnonPages:         50620 kB 
