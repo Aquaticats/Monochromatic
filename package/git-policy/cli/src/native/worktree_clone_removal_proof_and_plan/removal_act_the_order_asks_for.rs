@@ -23,6 +23,7 @@ use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
     TheActToMake,
+    TheClaimTheChildTakesOver,
     ThePlanToReread,
     WhereTheActWasMade,
 };
@@ -32,6 +33,7 @@ use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
+use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::RemovalClaim;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use std::path::Path;
 
@@ -62,6 +64,7 @@ pub(crate) fn the_act_the_removal_asks_for(
     plan: &DestructionPlan,
     acts: &mut ForcedActs,
     rest: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheRestOfTheRemoval,
+    claim: &RemovalClaim,
 ) -> Result<(), RemovalStop> {
     let scan: HolderScan = input
         .holders
@@ -111,6 +114,10 @@ pub(crate) fn the_act_the_removal_asks_for(
         reread: &reread,
         rest,
         records_root: Path::new("/proc"),
+        claim: TheClaimTheChildTakesOver {
+            file: claim.path().to_path_buf(),
+            prefix: claim.prefix(),
+        },
     });
     return match made {
         WhereTheActWasMade::InThisCommand {

@@ -18,6 +18,7 @@
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    TheClaimTheChildTakesOver,
     AHolderTheScanNamed,
     TheActToMake,
     TheHoldersAForceEnds,
@@ -26,6 +27,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
+use crate::single_owner_claim::plant_claim_for_tests;
 use crate::test_support::{
     fixture,
     spawn_owned,
@@ -37,6 +39,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 };
 use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
 use std::os::unix::process::CommandExt as _;
+use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
@@ -93,6 +96,32 @@ fn a_holder_of_this_control(leads_its_own_session: bool) -> (Child, PathBuf) {
     return (child, task);
 }
 
+/// The prefix the claim a control plants is named under,
+/// which is the value the child reads the generations with.
+const A_CLAIMS_PREFIX: &str = "a-slot.claim";
+
+/// What:
+///  The claim file a control's command holds when it forks,
+///  planted in the control's own folder.
+/// Why:
+///  The child takes the claim over before it acts,
+///  and the record it plants is the one `take_claim` writes rather than a text written by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claim = plantAClaimIn(folder);   // folder/a-slot.claim.1
+/// ```
+fn a_claim_planted_in(folder: &Path) -> PathBuf {
+    plant_claim_for_tests(
+        folder,
+        OsStr::new(A_CLAIMS_PREFIX),
+        1,
+        i64::from(std::process::id()),
+        "linux:42",
+    );
+    return folder.join(format!("{A_CLAIMS_PREFIX}.1"));
+}
+
 /// A reader that proves a plan a control planted.
 fn a_plan_that_stands(_place: &ThePlanToReread<'_>) -> Result<(), String> {
     return Ok(());
@@ -106,6 +135,15 @@ fn the_act_to_make<'a>(
     common: &'a Path,
     holders: &'a [AHolderTheScanNamed],
 ) -> TheActToMake<'a> {
+    // What: the claim file the command holds when it forks, planted in the control's own folder.
+    // Why:  the child takes the claim over before it acts, so a control whose subject is the detach
+    //  needs a claim for the child to write its own record over.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const claim = plantAClaimIn(common);
+    // ```
+    let claim: PathBuf = a_claim_planted_in(common);
     return TheActToMake {
         slot: SLOT,
         dataset: DATASET,
@@ -116,6 +154,10 @@ fn the_act_to_make<'a>(
         reread: &a_plan_that_stands,
         rest: &A_REST_THAT_FINISHES,
         records_root,
+        claim: TheClaimTheChildTakesOver {
+            file: claim,
+            prefix: OsStr::new(A_CLAIMS_PREFIX).to_os_string(),
+        },
     };
 }
 

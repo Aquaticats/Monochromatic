@@ -200,6 +200,30 @@ pub struct TheActToMake<'a> {
     /// The tree the kernel's process records are read under,
     /// which a release names as `/proc` and a control states.
     pub records_root: &'a std::path::Path,
+    /// The claim the command holds on the slot,
+    /// which the child takes over before it acts.
+    pub claim: TheClaimTheChildTakesOver,
+}
+
+/// What:
+///  The claim file a command holds on the slot,
+///  and the prefix its generations are named under.
+/// Why:
+///  The command ends before the act does,
+///  so a claim that named it would say the slot is free while the child still destroys,
+///  and the child needs both facts to write its own record over that one file and to see whether
+///  another command has taken the slot since the fork.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheClaimTheChildTakesOver = { file: string; prefix: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TheClaimTheChildTakesOver {
+    /// The claim file the command created.
+    pub file: std::path::PathBuf,
+    /// The prefix that file's generation number follows.
+    pub prefix: std::ffi::OsString,
 }
 
 /// What:

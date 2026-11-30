@@ -70,6 +70,8 @@ use crate::worktree_clone_forced_removal::caller_property::{
     CallerIdentity,
     the_requester_of_this_process,
 };
+use crate::single_owner_claim::take_claim_over;
+use crate::foundation::iso_time::now_iso;
 use crate::worktree_clone_forced_removal::forced_receipt::{
     FilingRefusal,
     TheActsAnswer,
@@ -89,6 +91,7 @@ use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in
 };
 use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
 use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use std::os::fd::RawFd;
@@ -120,6 +123,19 @@ pub(crate) const THE_RECORDS_ROOT: &str = "/proc";
 ///  and no worktree clone can stand at a mount's own root,
 ///  so `/` is outside every clone this wrapper makes.
 pub(crate) const THE_OUTSIDE_DIRECTORY: &str = "/";
+
+/// What:
+///  The word the child's failure line carries when the slot's claim had already gone to another
+///  command.
+/// Why:
+///  The line's step is read as one word,
+///  and a person reading the refusal must be able to tell this stop from a call the kernel refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CLAIM_STEP = 'claim';
+/// ```
+pub(crate) const THE_CLAIM_STEP: &str = "claim";
 
 /// What:
 ///  The plan the removal wrote before it forked,
@@ -180,6 +196,9 @@ pub(crate) struct TheHandedRequest<'a> {
     pub(crate) command: &'a CallerIdentity,
     /// The directory the child changes to.
     pub(crate) outside: &'a Path,
+    /// The claim the command holds on the slot,
+    /// which the child takes over before it acts.
+    pub(crate) claim: &'a TheClaimTheChildTakesOver,
 }
 
 /// What:
@@ -355,6 +374,27 @@ where
     }
     // SAFETY: `signal` takes a signal number and a disposition and touches no memory of ours.
     let _ignored: libc::sighandler_t = unsafe { libc::signal(libc::SIGHUP, libc::SIG_IGN) };
+    // What: the slot's claim taken over from the command that forked this child, before the act and
+    //       before the parent is told anything.
+    // Why:  the command ends before the act does, so a claim naming it would say the slot is free
+    //  while this child still destroys; and a claim another command took after the fork means two
+    //  writers, so the child stops rather than acting beside it (the alpha.58 read's finding 4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { takeClaimOver(claim.file, claim.prefix, nowIso()); } catch { sayFailed(report, 'claim', undefined); endNow(1); }
+    // ```
+    if let Some(directory) = handed.claim.file.parent() {
+        if let Err(_refused) = take_claim_over(
+            directory,
+            handed.claim.prefix.as_os_str(),
+            handed.claim.file.as_path(),
+            now_iso().as_str(),
+        ) {
+            says_what_stopped_it(report, THE_CLAIM_STEP, None);
+            end_now(1);
+        }
+    }
     writes_the_session_it_started(report);
     close(report);
     let answer: TheActsAnswer = makes_the_act(handed, reread, act);

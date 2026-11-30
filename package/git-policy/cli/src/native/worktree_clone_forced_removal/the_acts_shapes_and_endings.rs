@@ -15,6 +15,7 @@
 //! const made = endHere(request, weighed, requester, sparesAUnit);
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     AHolderTheScanNamed,
@@ -99,6 +100,9 @@ pub(crate) struct TheActTheArmMakes<'a> {
     /// Whether this call is the detached child's own,
     /// which sits in neither the command's session nor its ancestry.
     pub(crate) detached: bool,
+    /// The claim the command holds on the slot,
+    /// which the detached child takes over before it acts.
+    pub(crate) claim: TheClaimTheChildTakesOver,
 }
 
 /// What:

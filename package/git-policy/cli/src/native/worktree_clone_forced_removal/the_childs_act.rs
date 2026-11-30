@@ -107,6 +107,7 @@ where
         progress: &progress,
         command: requester,
         outside: Path::new(THE_OUTSIDE_DIRECTORY),
+        claim: &request.claim,
     };
     // What: the child is beneath none of the holders it was handed, so none of them is protected from it.
     // Why:  the protected set is the command's, and the child is the process the fifth answer makes the act's caller.
