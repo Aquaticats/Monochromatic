@@ -65,7 +65,7 @@ systemd-run --user --scope --slice=agent-work.slice -p MemoryMax=8G -p CPUQuota=
   -p IOWeight=1 -p RuntimeMaxSec=21600 -- env MVM_BACKEND=ovh mise exec -- \
   node <scratch>/scripts/arm.ts --mode inside --arm control-inside-standing --run 1 \
   --size b3-8-flex --jobs 1 --name yu-ctl-1 --log-dir <scratch>/step-logs/control-inside-standing-1 \
-  --steps-file <scratch>/steps.tsv --regions DE1,EU-SOUTH-MIL,EU-WEST-PAR,GRA11,RBX-A,SBG5,UK1,WAW1
+  --steps-file <scratch>/steps.tsv --regions <the eight regions other than the first, in the order `mvm --backend ovh update` printed them>
 ```
 
 The arm script runs the driver's own step words:
@@ -215,6 +215,172 @@ a provider identifier,
 a UUID and a checksum wider than eight digits are replaced by a `<masked-...>` marker,
 and a checksum keeps its first eight digits,
 as the proposal page's prose writes them.
+
+## The job count the size gives, and which bound decided it
+
+The proposal page's rule is written in its part "A larger size,
+building inside at more jobs":
+the one-job build's own peak,
+a reserve of 2.0 GiB for the rest of the guest and the page cache,
+and the machine's `MemTotal`,
+capped by the virtual CPUs.
+
+- the one-job build's peak,
+  from this round's own control:
+  `AnonPages` 2,665,272 kB,
+  or 2.5418 GiB;
+- the page's one-job reading:
+  2,646,952 kB,
+  or 2.5244 GiB;
+- a `c3-32-flex` guest's `MemTotal`,
+  read from two machines of that size:
+  32,089,152 kB and 32,089,144 kB,
+  or 30.6035 GiB;
+- `(30.6035 - 2.0) / 2.5418` is 11.25,
+  and `(30.6035 - 2.0) / 2.5244` is 11.33,
+  so the rule gives eleven `rustc` processes either way;
+- the size holds 16 vCPUs,
+  which caps at sixteen and does not bind.
+
+So the arm builds at `--jobs 11`,
+and the bound that decided it is memory and not cores.
+
+## The probe of the size
+
+`yu-probe-1`,
+one `c3-32-flex` machine made and destroyed with nothing built in it,
+so that the job count rests on the size's own `MemTotal` and not on an estimate.
+Its steps are the arm `probe-c3-32-flex` in `steps.tsv`:
+
+- the wait for room:
+  642.7 s,
+  the provider's,
+  before the create;
+- create:
+  76.3 s;
+- the machine's facts:
+  6.2 s;
+- destroy:
+  34.8 s.
+
+What it answered:
+
+- `Ubuntu 24.04.4 LTS`,
+  kernel `6.8.0-136-generic`;
+- `nproc` 16,
+  `MemTotal` 32,089,152 kB,
+  `MemAvailable` 31,256,452 kB;
+- no swap at all,
+  `SwapTotal` 0;
+- 48 GB of disk,
+  46 GB of it available.
+
+Its create's own line,
+with the region masked (`yu-probe-1-mvm-create.log.txt`):
+
+```text
+the size named outright, made as typed, is c3-32-flex (16 vCPUs, 32000 MiB (31.25 GiB) of memory, which OVHcloud lists as 32 GiB, 50 GB of disk), 0.599985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <masked-region>
+```
+
+## `inside-c3-32-flex`, run 1
+
+`yu-ins-1`,
+a `c3-32-flex` machine,
+the driver's own steps with its build at eleven jobs.
+Its four facts:
+
+- `Ubuntu 24.04.4 LTS`,
+  `VERSION_ID=24.04`;
+- kernel `6.8.0-136-generic`;
+- OpenZFS `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1` after the preparation;
+- `MemTotal` 32,089,144 kB,
+  `nproc` 16.
+
+Its steps:
+
+- create:
+  75.9 s;
+- the machine's facts:
+  4.2 s;
+- the preparation:
+  251.6 s,
+  against the control's 654.1 s on two cores;
+- its OpenZFS:
+  7.9 s;
+- the source push:
+  8.4 s;
+- the build,
+  as a detached script:
+  194.2 s,
+  of which the compiler's own two clock lines read 139 s and cargo's `Finished` line reads `2m 18s`;
+- the pool:
+  7.7 s;
+- the arm:
+  9.8 s,
+  and 1.0 s by the harness's own line;
+- the arm log pulled:
+  8.2 s;
+- destroy:
+  29.6 s;
+- the billed window:
+  609.3 s,
+  or 10.2 minutes,
+  against the control's 1,790.8 s.
+
+The arm passed with its fifteen `LOCK` lines and no `SKIP` line,
+and its harness's own summary line reads `1 passed; 0 failed; 1397 filtered out; finished in 0.50s`.
+The machine's own memory peaked at `AnonPages` 4,991,836 kB (4.76 GiB) inside the build window,
+with `MemAvailable` never below 25,806,044 kB (24.61 GiB),
+and its 6 GiB swap file was never written to.
+
+## `outside-c3-32-flex`, run 1: a machine that ran no arm
+
+`yu-out-1` was made for the outside arm and stopped inside its preparation,
+so its line in `summary.tsv` carries `arms-passed` `no` and its billed window holds no arm.
+
+What ran before the stop:
+
+- the slot wait:
+  860.6 s,
+  the two slot files both held by other rounds' builds;
+- the image:
+  the tag `localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29` already stood,
+  so this round used it and built nothing,
+  and its `image-build` line is 0.036 s;
+- the container build at four jobs:
+  224.2 s by this host's clock,
+  of which the container's own two clock lines read 221 s;
+- its container's `memory.peak`:
+  4,722,368,512 bytes,
+  or 4.40 GiB,
+  with `memory.events` reading `max 0`,
+  `oom 0` and `oom_kill 0`;
+- its two artifacts:
+  the test binary 18,369,456 bytes and the wrapper 32,560,528 bytes,
+  each `GLIBC_2.39`;
+- this host while the build ran:
+  a one-minute load average of 9.1 to 13.6,
+  and `MemAvailable` 13.0 to 20.3 GiB;
+- create:
+  84.5 s;
+  the machine's facts:
+  8.1 s;
+- then the recipe's preparation stopped:
+  `mvm exec exited 1`,
+  and the log holds `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`;
+- the destroy:
+  `mvm` accepted the delete at `2026-11-30T05:30:27Z`,
+  and the listing let the machine go at `2026-11-30T05:30:50Z`,
+  and the recipe's own destroy step then reported failure,
+  because its listing read met a second `500`.
+
+Its billed window,
+from the create's issue to `mvm`'s own line that the machine was gone,
+is 177.3 s.
+The stop is the provider's answer and not the size:
+the same size prepared in 251.6 s in `inside-c3-32-flex` run 1.
+The two instants of its `destroy` line are read from the arm's own `destroy starting` line and from `mvm`'s last line,
+because the step threw before the script could time it.
 
 ## What this round did not measure, and why
 
