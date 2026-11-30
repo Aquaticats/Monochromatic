@@ -389,11 +389,28 @@ because an option nobody here knows may be one that picks a manager,
 and the table is systemd 262's.
 
 A call that says `--user` runs untouched:
-the stand-in becomes the real tool with `process.execve`,
-so the call keeps its process number,
+the shell the links point at becomes the real tool,
+by `exec`,
+so the call keeps its words,
+its process number,
 its exit status,
 its output and its signals,
 which is what most commands of a run are.
+That shell is `src/the-call-a-stand-in-passes-on.ts`,
+written into the folder on every start,
+and each link points at it.
+It asks `src/system-manager-guard-stand-in.ts` what the call comes to,
+with three descriptors of its own (`/dev/null` for the question's input and standard error,
+a pipe for the answer),
+and the answer is the real tool's path and then,
+on a second line,
+the one word to put in front of the call's own words.
+The answer is written to a private descriptor and read from it,
+so a program of the guard never touches a descriptor the caller shares:
+a Node process cannot keep a call's words as the bytes it was given,
+nor its descriptors as its caller set them,
+and `doc/troubleshooting/node-cannot-pass-on-a-calls-bytes-or-descriptors.md`
+is the measurement of both.
 The one exception is a `systemd-run` whose command word is a name this folder stands in front of,
 which is refused even with `--user`
 ("The names that end the machine" says why).
@@ -535,7 +552,7 @@ with the policy and source lines that decided it.
 
 #### What it costs
 
-The stand-in is a Node program,
+The stand-in is a shell that runs a Node program,
 so a call that it lets through pays Node's startup before the tool runs.
 Measured on this machine on 2026-11-29,
 three arms interleaved over 15 rounds
@@ -553,6 +570,22 @@ and is not built:
 it would be a Rust package beside this one,
 built before a run starts,
 where the Git wrapper is Rust for the same reason.
+What the shell costs beside that Node start is one `/bin/sh` of its own,
+which reads about thirty lines and then replaces itself with the tool.
+Measured on this machine on 2026-11-30 over 20 rounds with three arms interleaved,
+`systemctl --user is-active an-ordinary-unit.service` with the built `.mjs` entry behind the shell took a median 36.36 ms through the guard and 4.26 ms bare,
+a ratio of 8.5 (8.6 by the pair-wise median,
+4.4 to 13.3 over the pairs),
+where the control arm,
+the same bare tool measured twice,
+gave 1.04 (0.5 to 3.4),
+so the guard's whole cost is that Node start and the shell adds nothing visible beside it.
+The same call with the checkout's `.ts` entry behind the shell took a median 74.89 ms,
+a ratio of 20.0 (20.6 by the pair-wise median,
+3.6 to 27.8),
+which is Node stripping types once per start:
+a run started from a checkout pays it,
+and a run started from this package's build does not.
 
 The four names this folder gained on 2026-11-30 cost a start four more links and nothing else:
 no real tool is looked for behind them,
