@@ -363,7 +363,7 @@ Against that:
 
 - `~/Monochromatic/.claude/worktrees`:
   90.36 GiB at 19:00 to 429.07 GiB at 23:00,
-  a growth of 337.66 GiB,
+  a growth of 338.71 GiB,
   and 271.0 GiB of the peak hour's 281.96 GiB of `written`;
 - `~/temp/agent`:
   25.53 GiB to 29.90 GiB,
@@ -554,8 +554,8 @@ Of the 646.10 GiB the four snapshots recorded,
 this page accounts for:
 
 - the worktrees place's growth,
-  337.66 GiB,
-  52.3 percent,
+  338.71 GiB,
+  52.4 percent,
   measured by `du` inside the snapshots at both ends of the window;
 - `~/temp/agent`'s growth,
   4.37 GiB,
