@@ -5052,7 +5052,8 @@ by the package that carries each value:
 - `package/dsh-plugin/advisor`:
   keeps the shared four-character estimator and its own catalog substitution,
   so its character budget is unchanged and its reserve is whatever record its catalog serves;
-  it supplies no refusal reading, so it keeps pi-ai's overflow detector alone.
+  it supplies no refusal reading,
+  so it keeps pi-ai's overflow detector alone.
 - The goal reviewer's 256-token framing allowance stays typed until its own round,
   which has to bring the same shorten-and-ask-again path.
 
@@ -5096,9 +5097,8 @@ which is the branch `fix/agent-harness-shared-advisor-keeps-no-typed-framing-mar
   the last raises `AdvisorOutputCapacityError` naming the model and the provider's own answer.
 - Which answers count is the host's to say,
   through `AdvisorRunContext.readsSizeRefusal`.
-  The pi adapter hands in `isSizeRefusal` from
-  `@monochromatic-dev/pi-plugin-rate-limit-fallback`,
-  so the wording that package already owns is read once,
+  The pi adapter hands in that package's `isSizeRefusal`,
+  so the wording it already owns is read once,
   and DSH keeps pi-ai's overflow detector alone.
 
 The goal reviewer keeps `REVIEW_FRAMING_TOKENS = 256` and has no shorten-and-ask-again path yet,

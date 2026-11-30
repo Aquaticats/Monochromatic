@@ -410,13 +410,12 @@ Advisor then shortens the evidence and asks the same model again,
 It shortens by the refusal's own numbers where the answer states them,
  and otherwise by removing one whole part of the serialized conversation per refusal,
  until the request is accepted or no shorter evidence is left.
-That last answer ends the call with a capacity refusal naming the model and the
- provider's own text,
+That last answer ends the call with a capacity refusal,
+ naming the model and the provider's own text,
  and a failure of any other kind is returned unchanged.
 
 Which answers count as a refusal for size comes from the pool package:
- `src/run-context.ts` hands the core `isSizeRefusal` from
- `@monochromatic-dev/pi-plugin-rate-limit-fallback`,
+ `src/run-context.ts` hands the core that package's `isSizeRefusal`,
  the one place this account's refusal wordings live,
  including the recorded `400 "Context limit exceeded"`
  that pi-ai's own overflow list does not read.

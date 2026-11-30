@@ -193,9 +193,12 @@ delegation case.
 
 Two modules were written here rather than moved,
 with their unit tests:
-`size-refusal-numbers`, which reads the sizes a refusal states,
-and `evidence-shrink`, which turns a refusal into a smaller evidence budget,
-beside `evidence-size-retry`, which asks the same model again.
+`size-refusal-numbers`,
+which reads the sizes a refusal states,
+and `evidence-shrink`,
+which turns a refusal into a smaller evidence budget,
+beside `evidence-size-retry`,
+which asks the same model again.
 
 ## Review reserve and token estimate
 
@@ -225,7 +228,8 @@ and the answer that placed them there is
   No figure is typed for the framing,
   and nothing is reserved for the provider's own share of the window.
 
-So a candidate's evidence room is its `contextWindow` less its `maxTokens`
+So a candidate's evidence room is its `contextWindow`,
+less its `maxTokens`,
 less the estimator's count of that framing,
 and a host that hands in no estimate is refused in words,
 naming the model and the sealed seam,
@@ -261,16 +265,17 @@ in `src/evidence-size-retry.ts`.
   a size the provider counted,
   or a distance over the limit,
   from the shapes providers document for themselves.
-  A stated limit is scaled onto the host estimator's own count when the answer
-  also states the size it counted,
+  A stated limit is scaled onto the host estimator's own count,
+  when the answer also states the size it counted,
   so a provider that counts tokens differently still guides the cut.
 - By one whole part of the serialized conversation where it states none.
   `src/evidence-shrink.ts` removes the largest middle part the cut may drop,
   and falls back to the head and the tail once no middle part is left.
-  Parts are the serializer's own: a serialized conversation is its messages
-  joined by a blank line.
-  Each refusal removes one part, so the path ends in the evidence rather than
-  in a typed count of retries.
+  Parts are the serializer's own:
+  a serialized conversation is its messages joined by a blank line.
+  Each refusal removes one part,
+  so the path ends in the evidence,
+  rather than in a typed count of retries.
 - It ends when the request is accepted,
   when the answer is a failure of any other kind (which is returned unchanged),
   or when no shorter evidence can be sent.
@@ -283,8 +288,9 @@ through `AdvisorRunContext.readsSizeRefusal`.
 A host that supplies no reading keeps pi-ai's overflow detector,
 which is the list pi itself recovers from.
 The pi adapter supplies the reading the pool package owns,
-because this account's routes answer with one wording pi's detector does not read
-(`package/pi-plugin/advisor/README.md`, "A refusal for size asks the same model again").
+because this account's routes answer with one wording pi's detector does not read;
+`package/pi-plugin/advisor/README.md` says how,
+under "A refusal for size asks the same model again".
 
 The evidence room each candidate on this account had before this change,
 and has after it,
