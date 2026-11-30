@@ -49,4 +49,9 @@ pub struct StagedSnapshot {
     /// Repository paths that kept changing under the copy and were left in their source;
     ///  empty for a stage rebuilt from a journal.
     pub unsettled: Vec<Vec<u8>>,
+    /// Repository paths that stand on a file system other than the source checkout's own,
+    /// such as the mount point of another dataset inside it,
+    /// left out of the stage;
+    ///  empty for a stage rebuilt from a journal.
+    pub other_file_system: Vec<Vec<u8>>,
 }

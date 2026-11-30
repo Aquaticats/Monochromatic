@@ -31,6 +31,7 @@ use crate::worktree_copy_error::{
 use crate::worktree_copy_journal::create_journal;
 use crate::worktree_copy_journal_encoding_and_validation::PendingJournal;
 use crate::worktree_copy_notices::{
+    another_file_system_notice,
     registration_changed,
     uncopiable_notice,
     unreadable_notice,
@@ -240,6 +241,14 @@ pub fn synchronize_created_worktree_noting(
                 // The same writer and the same silence: a socket the copy cannot hold is named once, and the rest arrived.
                 let _written = notice.write_all(
                     uncopiable_notice(source_root, snapshot.uncopiable.as_slice()).as_bytes(),
+                );
+            }
+            if !snapshot.other_file_system.is_empty() {
+                // The same writer and the same silence: a mount point inside the checkout is named once, and nothing of
+                //  the file system behind it was read.
+                let _written = notice.write_all(
+                    another_file_system_notice(source_root, snapshot.other_file_system.as_slice())
+                        .as_bytes(),
                 );
             }
             if !snapshot.unsettled.is_empty() {
