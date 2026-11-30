@@ -33,7 +33,7 @@ import type {
  Megabytes in one gibibyte, the factor between a flavor's `ram` and a quota's
  `maxRam`/`usedRAM`.
  */
-const MEGABYTES_PER_GIBIBYTE = 1024;
+const MEGABYTES_PER_GIBIBYTE = 1_024;
 
 /**
  The number of instances one machine adds to a region's use.
@@ -62,19 +62,19 @@ export type RoomVerdict =
   | {
     readonly kind: 'room';
   }
-  | {
+    | {
     /**
      The three numbers this size does not fit under, each written as what is
      used of what may be used, in instances, cores, memory order.
      */
-    readonly missing: readonly string[];
+      readonly missing: readonly string[];
     /**
      Why this size fits nowhere in the region, in one line beginning with the
      region's name.
      */
-    readonly line: string;
-    readonly kind: 'short';
-  };
+      readonly line: string;
+      readonly kind: 'short';
+    };
 
 //endregion Shapes
 
@@ -125,9 +125,9 @@ export function roomsByRegion({
  instance, which saves reading a region's flavor and image lists for a count that
  already says no.
  
- @param flavor - the machine a create picked, already its flexible twin where the region has one, or `undefined` to ask only about the instance count
+ @param flavor - the machine a create picked, already its flexible twin where the region has one, or omitted to ask only about the instance count
  
- @param quota - the region's instance quota, or `undefined` when the API reported none
+ @param quota - the region's instance quota, or omitted when the API reported none
  
  @param region - region name, the first word of the line
  
@@ -144,8 +144,8 @@ export function roomFor({
   quota,
   region,
 }: {
-  readonly flavor: OvhFlavor | undefined;
-  readonly quota: OvhInstanceQuota | undefined;
+  readonly flavor?: OvhFlavor;
+  readonly quota?: OvhInstanceQuota;
   readonly region: string;
 },): RoomVerdict {
   if (quota === undefined) {
@@ -179,7 +179,11 @@ export function roomFor({
    The numbers this machine does not fit under, in a fixed order so two runs say
    the same thing.
    */
-  const short: readonly RoomNumber[] = (['instances', 'cores', 'memory',] as const)
+  const short: readonly RoomNumber[] = ([
+    'instances',
+    'cores',
+    'memory',
+  ] as const)
     .filter(function lacks(
       number: RoomNumber,
     ) {

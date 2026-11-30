@@ -3,6 +3,7 @@
 //!  each cause names what could not be read,
 //!  a namespace with no live member says its mounts are unknown and never
 //!  clear,
+//!  the refused links' bound says the true count and how many it leaves out,
 //!  and the two bounds say the scan stopped rather than that it found nothing.
 //! Why:
 //!  A removal reads these causes to report the residual the destroy-anyway
@@ -16,6 +17,7 @@
 //! ```
 
 use super::IncompleteRead;
+use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
 use std::path::PathBuf;
 
 /// A namespace with no live member names the namespace,
@@ -52,6 +54,31 @@ fn a_task_that_ended_names_the_task_and_the_retry() {
     let said: String = read.message();
     assert!(said.contains("/proc/11"), "{said}");
     assert!(said.contains("ordinary churn"), "{said}");
+}
+
+/// The refused links' bound says the true count,
+/// how many it names and how many it leaves out,
+/// and it stands for every one of them in a count of unfinished reads.
+#[test]
+fn the_refused_links_bound_counts_every_link_and_says_its_bound() {
+    let counted: usize = MAXIMUM_REFUSED_LINKS_LISTED + 63;
+    let read: IncompleteRead = IncompleteRead::RefusedLinksPastTheBound {
+        counted,
+        bound: MAXIMUM_REFUSED_LINKS_LISTED,
+    };
+    assert_eq!(read.kind(), super::REFUSED_LINKS_PAST_THE_BOUND_WORD);
+    assert_eq!(read.namespace(), None);
+    assert_eq!(read.task(), None);
+    let said: String = read.message();
+    assert!(said.contains(counted.to_string().as_str()), "{said}");
+    assert!(
+        said.contains(MAXIMUM_REFUSED_LINKS_LISTED.to_string().as_str()),
+        "the bound is said: {said}"
+    );
+    assert!(
+        said.contains(format!("{} more", counted - MAXIMUM_REFUSED_LINKS_LISTED).as_str()),
+        "the left-out number is said: {said}"
+    );
 }
 
 /// The two bounds say the scan stopped,

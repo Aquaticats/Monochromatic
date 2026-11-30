@@ -1,8 +1,9 @@
 /**
  The system-manager guard a run is armed with: the links that stand in front of `systemctl`, `systemd-run` and the four names this
- machine links to `systemctl`, the table of options those tools read, the reading of one call, the decision about it, and what a
- stand-in does with the call it was given. The entry itself is `system-manager-guard-stand-in.ts`, which is not exported: it runs a
- program and replaces its process.
+ machine links to `systemctl`, the shell those links point at, the table of options those tools read, the reading of one call, the
+ decision about it, and what the shell's entry answers with. `system-manager-guard-of-a-run.ts` is that entry, and
+ `system-manager-guard-stand-in.ts` is the entry a run armed before 2026-11-30 still holds a link to: neither is exported, because
+ a caller reaches each of them only as a program.
 
  Kept in a file of its own because `index-of-starting-a-run.ts` had come to the line budget a file is allowed, and this is the group
  that grows when the guard learns another name.
@@ -13,8 +14,27 @@
 export {
   type ArmingOfTheStandIns,
   armingOfTheStandIns,
+  FOLDERS_THE_REAL_TOOLS_ARE_IN,
   realToolPathOf,
-} from './arming-the-stand-ins-of-a-run.ts';
+} from './arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts';
+
+export {
+  type AFileOfTheGuardsCopy,
+  copyOfTheGuardMadeIn,
+  THE_PACKAGES_THE_GUARD_IMPORTS_FOLDER_NAME,
+  type TheCommitAGuardsCopyWasMadeFrom,
+  type TheGuardsCopy,
+} from './copying-a-runs-own-guard.ts';
+
+export {
+  ARMED_FROM_FILE_NAME,
+  FILES_THE_GUARDS_COPY_HOLDS,
+  GUARD_ENTRY_FILE_NAME,
+  PACKAGES_THE_GUARDS_COPY_HOLDS,
+  THE_GUARDS_SOURCE_FOLDER_NAME,
+} from './names-of-a-runs-own-guard.ts';
+
+export { guardsSourceFolderOf, } from './the-folder-a-runs-guard-is-read-from.ts';
 
 export {
   CALLS_REFUSED_FILE_NAME,
@@ -60,3 +80,9 @@ export {
   pathOfTheRealTool,
   programOfThisStandIn,
 } from './the-call-a-stand-in-runs.ts';
+
+export {
+  PASSES_THE_CALL_ON_SCRIPT_NAME,
+  passesTheCallOnScript,
+  writeThePassesTheCallOnScript,
+} from './the-call-a-stand-in-passes-on.ts';

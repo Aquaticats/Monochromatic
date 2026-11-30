@@ -7888,7 +7888,9 @@ so it is copied);
 The run records follow the constant `COPY_RUN_RECORDS` in `src/native/worktree_copying/worktree_copy_prune.rs`,
 which is `false`.
 A linked or bare source copies everything it ignores except its nested registered worktrees,
-and except an ignored entry that stands on another file system than the source root's own.
+and except what a copy may not read,
+which is the same for every source:
+an entry on another file system (see "What a copy leaves out because it stands on another file system").
 An ignored file or directory that the user cannot read,
 such as a log written by `root`,
 is left out of any copy instead of
@@ -7906,16 +7908,49 @@ and one stderr line
  says which ones:
 `monochromatic-git-policy-cli: left out 1 ignored entry that cannot be copied into a worktree from
  "/path/to/source": "node_modules/dev.sock"`.
-The rest of the ignored state is copied,
-and a directory that another file system is mounted on is left out whole:
+The rest of the ignored state is copied.
+
+## What a copy leaves out because it stands on another file system
+
+A directory that another file system is mounted on is left out whole:
 the copy stays on the checkout's own file system,
 so an image or another data set mounted inside a checkout costs a new worktree nothing to read,
 because a copy that crossed into another data set would pay for every byte
-(`FICLONE` answers `EXDEV` across two of them and `copy_file_range` copies the whole file),
-and one stderr line says which mount points were left out:
+(`FICLONE` answers `EXDEV` across two of them and `copy_file_range` copies the whole file).
+A directory is left out only when copying it would read real blocks from another file system into the checkout's:
+
+- an entry of the walk's own mount is copied,
+  whatever device number it answers:
+  a file of an overlay whose layers lie on two file systems reports the layer's device number and is the checkout's own file,
+  and a btrfs subvolume nested in a checkout reports a device number of its own while a clone still crosses it;
+- a second mount of the checkout's own file system is copied:
+  a bind mount,
+  and any mount of the same btrfs file system,
+  whose clone crosses its subvolumes and whose mounts name one source in the mount table;
+- everything else is another file system:
+  a ZFS dataset,
+  a tmpfs,
+  a disk or another btrfs file system mounted inside the
+  checkout,
+  and an entry of the checkout's own overlay that lies in a layer the checkout's own new files are not written to if
+  that layer is a different file system.
+
+The walk reads the mount table once for the whole walk,
+and only when an entry answers a device number other than the walk
+root's own,
+so a checkout whose ignored files are all its own reads no table at all.
+One stderr line says which entries were left out:
 `monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than
  "/path/to/source" does: "package/vm-builder/cli/output".
-The new worktree stays on the checkout's own file system, and that entry stays where it is.`
+The new worktree stays on the checkout's own file system, so the bytes behind it are not read; that entry stays where it is,
+and copying one by hand from "/path/to/source" is how the new worktree gets it.`
+
+An entry the wrapper cannot place is left out too,
+and the line says what failed rather than calling the entry another file
+system's:
+`monochromatic-git-policy-cli: left out 1 ignored entry from "/path/to/source" because this machine's mount table could not be
+read, so the copy could not tell whether it stands on another file system than the checkout's: "cache/data".
+It stays where it is, and copying one by hand from "/path/to/source" is how the new worktree gets it.`
 The copy clones files with a copy-on-write request,
 in parallel on a large tree,
 and trusts the clone:
