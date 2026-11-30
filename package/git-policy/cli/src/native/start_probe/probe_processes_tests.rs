@@ -2,14 +2,14 @@
 //!  Controls of the process layer on a machine that mounts nothing:
 //!  a pipe pair carries a byte,
 //!  a forked child ends in `_exit` and its status is the one it was given,
-//!  and a process group of the child's own can be made and signalled.
+//!  a process group of the child's own can be made and signalled,
+//!  and the two orders a kill can meet are each forced by the control that states it.
 //! Why:
 //!  The mode's whole supervision rests on these calls,
 //!  and a status the parent misreads would name the wrong ending in the record.
-//!  The child of the group controls ends in no way but the parent's own close of the pipe,
-//!  and the parent closes it only after the kill,
-//!  so the ending the parent reads is the kill's,
-//!  never the scheduler's choice between two runs that need nothing of each other.
+//!  A child that needs nothing to finish would end whenever the scheduler ran it next,
+//!  so the control whose assertion is the kill's signal holds its child on a pipe,
+//!  and the control whose assertion is an exit status lets the child end first and waits for it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,7 +17,10 @@
 //! ```
 
 use super::super::probe_call_error::CallError;
-use super::super::probe_child_prelude::exit_now;
+use super::super::probe_child_prelude::{
+    exit_now,
+    join_own_process_group,
+};
 use super::super::probe_pipe_lines::{
     read_one_blocking,
     write_all,
@@ -35,11 +38,11 @@ use crate::testing::test_process_owner::own_group_of_number;
 
 /// What:
 ///  `const ENDED_BY_ITSELF: i32 = 0` is the status the child of this file ends with,
-///  once the parent's close lets it run to its own end,
+///  once its own end is what lets it finish,
 ///  and `i32` is the signed 32-bit integer such a status is,
 ///  beside its siblings `u32` and `i64`.
 /// Why:
-///  The child states its own status once,
+///  Both controls' children state their own status once,
 ///  and the assertion reads the same name,
 ///  so a status changed in one place is never asserted as another,
 ///  and `i32` is what a wait status's exit code and `libc::_exit` both take.
@@ -49,46 +52,6 @@ use crate::testing::test_process_owner::own_group_of_number;
 /// const ENDED_BY_ITSELF = 0;
 /// ```
 const ENDED_BY_ITSELF: i32 = 0;
-
-/// What:
-///  The child half of both group controls,
-///  `fn the_child_waits_for_the_release(release: PipeEnds) -> !`,
-///  closes this process's copy of the pipe's writing end,
-///  waits on the reading end until the parent closes its own copy,
-///  and ends with `ENDED_BY_ITSELF`.
-///  `PipeEnds` is the pair of owned descriptors one pipe is,
-///  beside a `RawFd` number,
-///  which owns nothing,
-///  and `!` is the type of a call that never returns to its caller.
-/// Why:
-///  A child that needs nothing to finish would end whenever the scheduler ran it next,
-///  and the control would then read its exit status instead of the kill's signal.
-///  With the parent's copy the only writing end,
-///  nothing can end this child but the parent's close,
-///  and a child that outlived its parent's death reads the same end of file,
-///  because that close is the kernel's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theChildWaitsForTheRelease(release: { read: FileHandle; write: FileHandle }): never {
-///   release.write.close();
-///   release.read.read(1);
-///   process.exit(ENDED_BY_ITSELF);
-/// }
-/// ```
-fn the_child_waits_for_the_release(release: PipeEnds) -> ! {
-    // What: `drop(release.write)` closes this process's copy of the writing end,
-    //  since a handle is closed in TS when nothing holds it any more.
-    // Why: the parent's copy must be the pipe's only writing end,
-    //  or this read would never see the end of file the parent's close means.
-    drop(release.write);
-    // What: `read_one_blocking` waits for one byte and answers the pipe's end as an error,
-    //  which is the answer this child expects.
-    // Why: the wait is the hold,
-    //  and no line after it runs until the parent has closed its copy.
-    let _signalled: Result<u8, CallError> = read_one_blocking(raw(&release.read));
-    exit_now(ENDED_BY_ITSELF)
-}
 
 /// A child forked here ends with the status it was given,
 /// and its parent reads that status.
@@ -125,11 +88,45 @@ fn a_pipe_pair_carries_one_byte() {
 /// So the end of file that would let the child exit with status 0 comes after the kill,
 /// and a kill that reached no child releases it to the exit status this control then fails on,
 /// rather than leaving it waiting for a signal no group sends.
+/// The wait that reads the ending therefore ends where the child's death comes,
+/// which is the kill,
+/// or the parent's close when the kill reached nothing.
 #[test]
 fn a_process_group_is_made_and_its_kill_is_a_signal() {
+    // What: `pipe_pair()` answers the two owned ends of one pipe (siblings: a `RawFd` number pair,
+    //  which owns nothing and closes nothing).
+    // Why: the child waits on this pipe, and the parent's close of the writing end is its release.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const release = pipe(); // { read: FileHandle; write: FileHandle }
+    // ```
     let release: PipeEnds = pipe_pair().expect("the release pipe is made");
     match fork().expect("the fork is made") {
-        None => the_child_waits_for_the_release(release),
+        None => {
+            // What: `drop(release.write)` closes this process's copy of the writing end,
+            //  since a handle is closed in TS when nothing holds it any more.
+            // Why: the parent's copy must be the pipe's only writing end,
+            //  or this read would never see the end of file the parent's close means.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // release.write.close();
+            // ```
+            drop(release.write);
+            // What: `read_one_blocking` waits for one byte and answers the pipe's end as an error,
+            //  which is the answer this child expects,
+            //  and `Result<u8, CallError>` is either answer (siblings: `Option<u8>`, which cannot say why).
+            // Why: the wait is the hold,
+            //  and no line after it runs until the parent has closed its copy.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const signalled: number | Error = release.read.read(1); // an Error at the end of the pipe
+            // ```
+            let _signalled: Result<u8, CallError> = read_one_blocking(raw(&release.read));
+            exit_now(ENDED_BY_ITSELF)
+        }
         Some(pid) => {
             set_process_group(pid).expect("the group is made");
             // What: `u32::try_from(pid)` reads the process number (a signed `pid_t`),
@@ -158,9 +155,13 @@ fn a_process_group_is_made_and_its_kill_is_a_signal() {
             //  and answers the kernel's refusal as an error or its acceptance as `Ok`.
             // Why: this is the call the control's assertion is about,
             //  and a refused kill is a defect this line reports.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const killed: void | Error = killProcessGroup(pid);
+            // ```
             let killed: Result<(), CallError> = super::kill_process_group(pid);
-            // What: `drop(release.write)` closes the parent's writing end,
-            //  since a handle is closed in TS when nothing holds it any more.
+            // What: `drop(release.write)` closes the parent's writing end.
             // Why: this close is the only thing that lets a child the kill did not reach end,
             //  so the assertion below reads a status rather than waiting for ever.
             drop(release.write);
@@ -178,28 +179,41 @@ fn a_process_group_is_made_and_its_kill_is_a_signal() {
 /// A kill whose group holds only a child that already ended is not an error,
 /// and the ending the parent reads is that child's own exit status.
 ///
-/// The mode reaps the worker with `WNOHANG` and kills its group only after that,
-/// and it throws both of those kills' answers away
-/// (`start_probe/probe_mode.rs`,
-/// `reap_now` and then `kill_process_group`),
-/// so this order is the one the product keeps:
-/// a kill that finds nothing to end is no error,
-/// and the ending the parent read before it stands.
-/// The child's own ending is placed before the kill by a wait that reaps nothing,
-/// so no host's speed decides the answer.
+/// This is the order the mode can meet:
+/// `start_probe/probe_mode.rs` reaps the worker with `reap_now` and then,
+/// only on a deadline,
+/// kills its group and the worker,
+/// and it throws both of those answers away,
+/// so a worker that ended in that window leaves its group behind for the kill,
+/// and one that was already reaped leaves no group at all,
+/// which `kill_process_group` answers as an error.
+/// Neither answer reaches the record,
+/// which says `TimedOut`,
+/// and the ending the parent read before the kill is the worker's own either way.
+/// The child ends itself here,
+/// because the parent cannot put it in a group without a race against that end,
+/// and the wait below reaps nothing,
+/// so the kill still finds the group the child led.
+/// No group number is registered with the test thread's owner,
+/// since a child that has already ended is nothing the owner has to end,
+/// and a registered number outlives the group it named.
 #[test]
 fn a_kill_after_the_child_ended_leaves_its_exit_status() {
-    let release: PipeEnds = pipe_pair().expect("the release pipe is made");
     match fork().expect("the fork is made") {
-        None => the_child_waits_for_the_release(release),
+        None => {
+            // What: `join_own_process_group()` runs `setpgid(0, 0)` in this child,
+            //  which puts it in a new process group whose number is its own process number.
+            // Why: the parent kills that group,
+            //  and a child that set its own group can end at once without racing the parent's call.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const group: void | Error = ownProcessGroup();
+            // ```
+            let _group: Result<(), CallError> = join_own_process_group();
+            exit_now(ENDED_BY_ITSELF)
+        }
         Some(pid) => {
-            set_process_group(pid).expect("the group is made");
-            let group: u32 = u32::try_from(pid).expect("a pid fits a group number");
-            own_group_of_number(group);
-            // What: `drop(release.write)` releases the child,
-            //  which then runs to its own end.
-            // Why: the order this control is about needs the child ended before the kill.
-            drop(release.write);
             // What: `libc::siginfo_t` is the record a wait writes about an ended process,
             //  and `unsafe { std::mem::zeroed() }` makes an empty one,
             //  which is how TS gives an object its initial value with `{}`.
