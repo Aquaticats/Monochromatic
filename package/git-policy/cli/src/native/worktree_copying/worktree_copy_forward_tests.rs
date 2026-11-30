@@ -883,3 +883,157 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A removal Git performed whose worktree a program of this wrapper fills again after the walk ends
+///  with the folder gone,
+///  and says nothing new.
+/// Why:
+///  The promise of issue 6298 is one sentence and it holds on every route:
+///  a removal that reports success reports a folder that is gone.
+///  The folder that comes back is made by the step the run takes after a removal ended well, which is
+///  where a writer of this wrapper lands when it is still writing, so the writer stands there at every
+///  run of this control and never twice in eight.
+#[cfg(unix)]
+#[test]
+fn a_folder_a_writer_fills_after_gits_own_removal_is_taken_again_and_the_command_finishes() {
+    let root: PathBuf = fixture("forward-removal-folder-back");
+    let (main, common) = source(root.as_path());
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let facts: CopyFacts = CopyFacts {
+        identity: main_identity(main.as_path(), common.as_path()),
+        common_dir: Some(common.clone()),
+        creates: false,
+        destination: None,
+        add_plan: None,
+        remove_plan: Some(RemovePlan {
+            target: worktree.clone(),
+            operand: worktree.clone().into_os_string(),
+            force: true,
+        }),
+        removal_target: Some(worktree.clone()),
+        removal_force: 1,
+        quiet: false,
+    };
+    let written: PathBuf = worktree.clone();
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            "--force",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal:
+                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+            // The writer of this wrapper lands here: the step after a removal ended well is where a command
+            // that is still filling the worktree writes, and it stands here at every run.
+            stop_units: &|_about: &WorktreeAboutToGo| {
+                let store: PathBuf = written.join("node_modules/.pnpm-store/v11/files");
+                std::fs::create_dir_all(store.as_path()).expect("the directories a writer makes");
+                std::fs::write(store.join("blob"), b"the bytes an install was writing\n")
+                    .expect("a file the writer left");
+            },
+        },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert_eq!(
+        finished,
+        ForwardedRun::Ran(0),
+        "a removal whose folder was taken again finished"
+    );
+    assert!(
+        !worktree.exists(),
+        "the folder the writer made is gone, so the removal reports a folder that is gone"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A folder that a writer fills after Git's own removal and that this removal may not take makes the
+///  command fail with the one line that names it and the command that ends it.
+/// Why:
+///  A removal that cannot finish says so; a folder that stands there with the registration gone leaves
+///  nothing that could remove it but the person's own command, and a success would send them to a
+///  `git worktree add` that answers only that the path exists.
+#[cfg(unix)]
+#[test]
+fn a_folder_this_removal_may_not_take_after_gits_own_removal_fails_the_command_with_its_line() {
+    let root: PathBuf = fixture("forward-removal-folder-stays");
+    let (main, common) = source(root.as_path());
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let facts: CopyFacts = CopyFacts {
+        identity: main_identity(main.as_path(), common.as_path()),
+        common_dir: Some(common.clone()),
+        creates: false,
+        destination: None,
+        add_plan: None,
+        remove_plan: Some(RemovePlan {
+            target: worktree.clone(),
+            operand: worktree.clone().into_os_string(),
+            force: true,
+        }),
+        removal_target: Some(worktree.clone()),
+        removal_force: 1,
+        quiet: false,
+    };
+    let written: PathBuf = worktree.clone();
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            "--force",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal:
+                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+            stop_units: &|_about: &WorktreeAboutToGo| {
+                // A link at the name is what this removal's walk refuses, so the folder stays and the words
+                // have to say what met the removal there.
+                std::os::unix::fs::symlink(written.join("elsewhere"), written.as_path())
+                    .expect("a link at the name the removal freed");
+            },
+        },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    match finished {
+        ForwardedRun::Failed {
+            stderr,
+            code,
+        } => {
+            assert_ne!(code, 0, "a removal whose folder stands is not a success");
+            assert!(
+                stderr.contains(worktree.to_str().expect("utf8")),
+                "the line names the folder: {stderr}"
+            );
+            assert!(
+                stderr.contains("rm --recursive --"),
+                "the line names the command that ends it: {stderr}"
+            );
+        }
+        other => panic!("a folder that stands at the name is not a finished removal: {other:?}"),
+    }
+    let _removed = std::fs::remove_file(worktree.as_path());
+    remove(root.as_path());
+}
