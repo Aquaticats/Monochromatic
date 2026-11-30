@@ -140,14 +140,37 @@ type Fixture = {
  await using fixture = await makeFixture();
  ```
  */
-async function makeFixture({ holdsAPluginFolder = true, }: { readonly holdsAPluginFolder?: boolean } = {},): Promise<
+async function makeFixture({
+  holdsAPluginFolder = true,
+  holdsAPackageFolderWithoutAPlugin = false,
+}: {
+  readonly holdsAPluginFolder?: boolean;
+  readonly holdsAPackageFolderWithoutAPlugin?: boolean;
+} = {},): Promise<
   Fixture & AsyncDisposable
-> {
+  > {
   await mkdir(SCRATCH_ROOT, { recursive: true, },);
   /**
    The checkout this test reads and writes, made fresh so no earlier case's record or claim reaches it.
    */
   const checkout = await mkdtempDisposable(join(SCRATCH_ROOT, CHECKOUT_FOLDER_PREFIX,),);
+  if (holdsAPackageFolderWithoutAPlugin) {
+    /**
+     A folder of packages that holds a manifest naming no built file, which is a checkout that owes Pi nothing.
+     */
+    const notAPluginFolder = join(
+      checkout.path,
+      'package',
+      'pi-shared',
+      'stand-in-library',
+    );
+    await mkdir(notAPluginFolder, { recursive: true, },);
+    await writeFile(
+      join(notAPluginFolder, 'package.json',),
+      JSON.stringify({ name: '@monochromatic-dev/stand-in-library', },),
+      'utf8',
+    );
+  }
   if (holdsAPluginFolder) {
     /**
      The folder of the one plugin package it holds.
@@ -679,6 +702,32 @@ await describe({
             expect(buildCountOf({ fixture, },),).toBe(0,);
             /**
              What the checkout's record says, which a refresh that built nothing must not have written.
+             */
+            const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
+            expect(record.stamp,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'says nothing and builds nothing in a checkout whose folder of packages names no plugin',
+          fn: async () => {
+            await using fixture = await makeFixture({
+              holdsAPluginFolder: false,
+              holdsAPackageFolderWithoutAPlugin: true,
+            },);
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            // Nothing is owed, so there is nothing to say: before this case passed, the refresh answered `current: false` with no line,
+            // which made the by-hand command print that every file was current and exit 1.
+            expect(refresh.lines,).toStrictEqual([],);
+            expect(refresh.rebuilt,).toStrictEqual([],);
+            expect(refresh.current,).toBe(true,);
+            expect(buildCountOf({ fixture, },),).toBe(0,);
+            /**
+             What the checkout's record says, which a refresh that owed nothing must not have written.
              */
             const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
             expect(record.stamp,).toBeUndefined();

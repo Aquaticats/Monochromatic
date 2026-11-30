@@ -13,12 +13,16 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { errorCodeOf, } from './error-code-of.ts';
-import { complaintOf, } from './reading-the-main-checkout-before-a-refresh.ts';
-import type {
-  CommandOutput,
-  RunCommand,
-} from './run-command.ts';
+import {
+  complaintOf,
+  textIfThere,
+} from './reading-the-main-checkout-before-a-refresh.ts';
+import type { RunCommand, } from './run-command.ts';
+import {
+  COMMAND_MILLISECONDS,
+  resetTheLastRun,
+  runOrExplain,
+} from './a-manager-command-of-the-pi-plugins-rebuild-unit.ts';
 import {
   PATH_UNIT_NAME,
   SERVICE_UNIT_NAME,
@@ -30,11 +34,6 @@ import {
  Where a step's report goes, one line at a time, which is the terminal of a person running the command.
  */
 export type UnitReport = (line: string) => void;
-
-/**
- How long one manager command of a step may take, which is the bound `run-command.ts` ships for a question of the machine.
- */
-const COMMAND_MILLISECONDS = 60_000;
 
 /**
  What an install or a check is given.
@@ -127,65 +126,6 @@ export type CheckStep = UnitStep & {
 
 //endregion
 
-//region Running one manager command
-
-/**
- Runs one manager command, and reports what a failed step leaves standing.
-
- The units are written before the verification, the reload and the enable, so a failure at any of those leaves the files in place and
- the path unit not enabled; a report that says only that a command failed leaves a person with units they cannot see and no step to
- take, so each report names both.
-
- @param program - the manager's program, which a case stands in for
-
- @param words - its words, in the order a person would type them
-
- @param step - the step's name, in the words the report uses
-
- @param state - what a failure at this step leaves standing
-
- @param run - how a command is run
-
- @param report - where a failed step's line goes
-
- @returns what the command answered
-
- @example
- ```ts
- const answered = await runOrExplain({ program: 'systemctl', words: ['--user', 'daemon-reload'], step: 'the reload', state: 'the units are written', run, report, },);
- ```
- */
-async function runOrExplain({
-  program,
-  words,
-  step,
-  state,
-  run,
-  report,
-}: {
-  readonly program: string;
-  readonly words: readonly string[];
-  readonly step: string;
-  readonly state: string;
-  readonly run: RunCommand;
-  readonly report: UnitReport;
-},): Promise<CommandOutput> {
-  /**
-   What the command answered.
-   */
-  const answered = await run({
-    command: program,
-    words: [...words,],
-    timeoutMilliseconds: COMMAND_MILLISECONDS,
-  },);
-  if (answered.status !== 0) {
-    report(`${step} failed, so ${state}: ${complaintOf({ answered, },)}`,);
-  }
-  return answered;
-}
-
-//endregion
-
 //region The three steps
 
 /**
@@ -273,6 +213,9 @@ export async function installTheUnits({
   },)).status !== 0) {
     return 1;
   }
+  // What the service last did before this install is not this install's state, so the check a person runs next speaks about these
+  // units rather than about a run a previous install left behind.
+  await resetTheLastRun({ run, },);
   if ((await runOrExplain({
     program: 'systemctl',
     words: [
@@ -362,6 +305,8 @@ export async function removeTheUnits({
     run,
     report,
   },);
+  // The runs these units made are not a state a person should meet after removing them.
+  await resetTheLastRun({ run, },);
   report(
     `removed ${PATH_UNIT_NAME} and ${SERVICE_UNIT_NAME} from ${unitDirectory}:`
       + ' a move of main starts no rebuild there until --install is run again',
@@ -538,45 +483,6 @@ export async function checkTheUnits({
       + ` ${SERVICE_UNIT_NAME} succeeded`,
   );
   return 0;
-}
-
-/**
- What a file holds, or nothing when the operating system says it is not there.
- */
-type TextOfAFile = {
-  /**
-   What the file holds, absent when the operating system says it is not there.
-   */
-  readonly text?: string;
-};
-
-/**
- Reads a file, answering nothing when the operating system says it is not there.
-
- @param path - the file to read
-
- @returns what it holds, or nothing
-
- @throws whatever the operating system answers other than a missing path
-
- @example
- ```ts
- const read = await textIfThere({ path: '/home/someone/.config/systemd/user/pi-plugins-refresh.path', },);
- ```
- */
-async function textIfThere({ path, }: { readonly path: string },): Promise<TextOfAFile> {
-  try {
-    return { text: await readFile(
-      path,
-      'utf8',
-    ), };
-  }
-  catch (error) {
-    if (errorCodeOf(error,) !== 'ENOENT') {
-      throw error;
-    }
-    return {};
-  }
 }
 
 //endregion

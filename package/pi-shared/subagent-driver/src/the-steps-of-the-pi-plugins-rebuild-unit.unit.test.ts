@@ -229,6 +229,8 @@ await describe({
             expect(fixture.commands[0],).toContain('systemd-analyze --user verify',);
             expect(fixture.commands[0],).toContain(join(fixture.unitDirectory, SERVICE_UNIT_NAME,),);
             expect(fixture.commands.at(-1,),).toBe(`systemctl --user --no-ask-password enable --now ${PATH_UNIT_NAME}`,);
+            // What the service last did before this install is cleared, so the next check speaks about these units.
+            expect(fixture.commands,).toContain(`systemctl --user --no-ask-password reset-failed ${SERVICE_UNIT_NAME}`,);
             expect(fixture.reported.at(-1,),).toContain('enabled and started',);
           },
         },),
