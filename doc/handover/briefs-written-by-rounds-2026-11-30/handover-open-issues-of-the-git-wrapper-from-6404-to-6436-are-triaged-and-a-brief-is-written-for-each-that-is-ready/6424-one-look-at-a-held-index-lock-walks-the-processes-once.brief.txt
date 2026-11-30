@@ -3,7 +3,7 @@ NAME: git-policy-cli-one-look-at-a-held-index-lock-walks-the-processes-once
 KIND: fix
 ISSUES: 6424
 TITLE: A look at a held index.lock walks the process table once, and the removal's proof is not weakened by it
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/src/native/landing/service_index_holder_look.rs :: The scan is the platform's, the same one the removal is decided on, so one acquisition reads one host;
 QUOTE: package/git-policy/cli/src/native/landing/service_index_attempts.rs :: The evidence is read at the first look and at each repeat of the line, not at every wake or poll.

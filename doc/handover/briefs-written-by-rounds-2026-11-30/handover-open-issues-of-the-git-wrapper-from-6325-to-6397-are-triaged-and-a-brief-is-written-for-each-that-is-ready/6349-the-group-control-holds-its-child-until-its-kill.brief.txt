@@ -3,7 +3,7 @@ NAME: git-policy-cli-the-start-probes-group-control-holds-its-child-until-its-ki
 KIND: test
 ISSUES: 6349
 TITLE: The control of a forked child's process group depends on nothing but the kill for the ending it reads.
-CPU: 400
+PROCESSOR: 400
 MEMORY: 24G
 QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise; report the measured cause, never host load.
 QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail: commit it, remove the guard, rebuild, run, restore; restoring discards uncommitted work on that file.
