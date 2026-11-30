@@ -512,7 +512,8 @@ async function cgroupShownByMachine({ pid, }: { readonly pid: number },): Promis
  The number a test holds is not the process. A look at the process folder answers for a process that ended and was not yet reaped
  exactly as it answers for one that runs, so a wait built out of the driver's looks waits on whoever reaps that process, which for the
  work this helper leaves behind is the user manager and no party to the test. The work is no child of the test either, so the kernel
- reports no event of its end here. What this reads instead is the state the kernel writes for the process itself, after the program's
+ reports no event of its end here, and the wait this file has for a process the test does own, `endWithinTheHandoverWait`, has nothing
+ to race. What this reads instead is the state the kernel writes for the process itself, after the program's
  name in `/proc/<pid>/stat`: `Z` is a process that ended and was not yet reaped, `X` one the kernel reports dead, and a folder that no
  longer holds the entry (`ENOENT`, or `ESRCH` for a record whose task the kernel released) is a process that ended too.
 
@@ -704,7 +705,8 @@ type AShellAndItsChild = {
 
  Every look the driver makes at a process folder answers for a process that ended and was not yet reaped exactly as it answers for
  one that runs, so a wait built out of those looks is a wait on whoever reaps that process, and a test that owns the process has an
- event to wait for instead. The bound is not the subject of any test here: it is what turns a shell that never ends into a failed
+ event to wait for instead. A process the test does not own has no such event here, and `waitForTheProcessToEnd` reads that process's
+ own state letter for it. The bound is not the subject of any test here: it is what turns a shell that never ends into a failed
  test rather than a held suite.
 
  @param ended - what the kernel reports, as a promise of the process's own ending
