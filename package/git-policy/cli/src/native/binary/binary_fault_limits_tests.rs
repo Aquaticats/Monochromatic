@@ -915,15 +915,21 @@ fn process_limit_bites() -> bool {
 ///  and a refused thread or process ends it with status 4 by design,
 ///  so a limit lowered before its greeting settles nothing about a service under pressure:
 ///  the fixture's start therefore hands this control back only after the service greeted it
-///  (`the_fixture_hands_back_a_service_only_after_it_has_greeted`, beside the fixture's own controls).
+///  (`the_fixture_hands_back_a_service_only_after_it_has_greeted`,
+///  beside the fixture's own controls).
 ///  Measured on this host on 2026-11-30 in a `systemd-run --user --scope --slice=agent-work.slice` at `CPUQuota=300%`,
-///  `MemoryMax=6G`, `TasksMax=512` and `IOWeight=1`,
+///  `MemoryMax=6G`,
+///  `TasksMax=512` and `IOWeight=1`,
 ///  with the fixture's start counting a listener instead of a greeting:
-///  two runs of two failed,
+///  three runs of three failed,
 ///  the service saying `cannot start the acceptor of connections: this process has no worker thread to run it on`
 ///  and a further commit finding no service at its socket,
 ///  which is the failure the gate of the repository-lint branch met once on 2026-11-07.
-///  With the greeting required the same arms pass, and the service says what a refused blocking step was:
+///  With the greeting required the same arm passes:
+///  the family's own threaded run landed it in 20.820 s at `CPUQuota=600%`,
+///  and two runs at `CPUQuota=25%`,
+///  `MemoryMax=6G` and `TasksMax=512` took 18.44 s and 17.99 s and passed,
+///  the service saying what a refused blocking step was,
 ///  `the instance of a Git directory could not be looked at: the system refused a thread for a blocking step`,
 ///  after which it lands the commit the recovery runs.
 ///  What the control does not claim is that the service can never end at its limit:

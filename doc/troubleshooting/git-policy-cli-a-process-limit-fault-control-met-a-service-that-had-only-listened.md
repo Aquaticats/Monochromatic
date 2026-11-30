@@ -39,7 +39,8 @@ so it ends with status 4 and the manager starts it again
 
 ## Root cause
 
-The failure is the fixture's, not the product's,
+The failure is the fixture's,
+not the product's,
 and it sits in the order of two facts:
 
 1. `FixtureService::serve` started the service and waited for the socket to be *listening*
@@ -48,7 +49,8 @@ and it sits in the order of two facts:
    The kernel accepts a connection as soon as the socket is bound,
    so a connection proved the bind and nothing else.
 2. The control lowered the service's `RLIMIT_NPROC` soft limit to 1 immediately after the start returned
-   (`LimitKind::Processes.lift_for`, `package/git-policy/cli/src/native/binary/binary_support_resource_limits.rs:87`,
+   (`LimitKind::Processes.lift_for`,
+   `package/git-policy/cli/src/native/binary/binary_support_resource_limits.rs:87`,
    through `prlimit`).
    Every thread and process the service starts from that moment is refused with `EAGAIN`,
    because `RLIMIT_NPROC` counts every process of the account.
@@ -78,11 +80,13 @@ so the requirement is the whole difference and it needed a control.
 
 ## Verification
 
-Version under test: this worktree's build of release `0.6.1-alpha.58`,
+Version under test:
+this worktree's build of release `0.6.1-alpha.58`,
 the package's `native_binary` test binary at
 `/home/user/.cargo/build/toolchain/nightly-2026-11-30/13/3350922af26178/debug/build/monochromatic-git-policy-cli/39464679e0cc3db2/out/native_binary-39464679e0cc3db2`.
 
-Every run was one process of that binary in its own scope:
+Every run below is one process of that binary in its own scope,
+whose values are stated with each catalog:
 
 ```sh
 systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
@@ -92,11 +96,20 @@ systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
   --nocapture --test-threads 1
 ```
 
+The starved arm is the same command with `-p CPUQuota=25% -p RuntimeMaxSec=1800`,
+and the stand-in's arm is `--exact fixture_guard::the_fixture_hands_back_a_service_only_after_it_has_greeted`.
+The runs through the package's tasks used
+`mise run //package/git-policy/cli:native:test:binary:host -- <filter>` in scopes of
+`MemoryMax=16G -p CPUQuota=600% -p TasksMax=1024 -p IOWeight=1`.
+
 The plant for the failing catalog was the readiness check of 2026-11-07 put back in that one file:
 `while !service_is_serving(&address)` became a poll that counted `Reaches::Ours` from `reach`,
 which the kernel answers as soon as the socket is bound.
 
-Patterns that fail, with the plant in place (2 runs, 2 failures):
+Patterns that fail,
+with the plant in place (`CPUQuota=300%`:
+the process-limit control failed in 2 runs of 2 before the controls below existed and in 1 run of 1 after,
+and the stand-in's control failed in 1 run of 1 in 10.70 s):
 
 ```text
 the service logged (822 bytes kept):
@@ -105,21 +118,25 @@ monochromatic-git-policy-cli-service: ready at_ms=...
 monochromatic-git-policy-cli-service: cannot start the acceptor of connections: this process has no worker thread to run it on, so it ends here and the manager starts it again. the runtime was built as the current-thread runtime, because not one worker fitted under this process's thread and address-space limits in 30 ms. ...
 ```
 
-and the control's own failure, at `binary_fault_limits_tests.rs:964`:
+and the control's own failure,
+at the line that requires the further commit to land:
 
 ```text
 nproc-service: a further commit must land, exit Some(1): monochromatic-git-policy-cli: Waiting for the commit service of this worktree... nothing has answered at .../56adf1a44ff5a412ad880428e8fb6d46.sock yet (and no service manager can be asked to start it); this wait ends as soon as it answers.
 The commit service did not start, so this commit was not made: ...
 ```
 
-Patterns that pass, with the fixture as it stands (1 run of 1 at 300%,
-and two more runs at a starved quota recorded below):
+Patterns that pass,
+with the fixture as it stands:
+the family's own threaded run landed it in 20.820 s at `CPUQuota=600%` (16 of 16 tests of the module),
+and two runs of the control alone in the starved scope
+(`CPUQuota=25%`) took 18.44 s and 17.99 s:
 
 ```text
 the service logged:
 monochromatic-git-policy-cli-service: the instance of a Git directory could not be looked at: the system refused a thread for a blocking step, and the pool had already queued that step before it asked for one, so the step may still run later; ...
-monochromatic-git-policy-cli-service: answered request="785bf1b6-..." branch="refs/heads/main" outcome=landed ... repository=".../native-binary-3994889-0-nproc-service/repo" ...
-test result: ok. 1 passed; 0 failed; ...
+monochromatic-git-policy-cli-service: answered request="d3841196-..." branch="refs/heads/main" outcome=landed ... repository=".../native-binary-2733283-0-nproc-service/repo" ...
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1407 filtered out; finished in 18.44s
 ```
 
 The refused step is a *value* in this build (`BlockingJobError::MayStillRunAfterItsThreadWasRefused`,
@@ -137,13 +154,23 @@ writes a file,
 and only then answers connections with `encode_service`'s own `Welcome` line.
 The control requires that file to exist when `serve` returns:
 
-- with the readiness that counts a listener, the start returns while the stand-in is still inside that wait,
+- with the readiness that counts a listener,
+  the start returns while the stand-in is still inside that wait,
   so the file is not there and the control fails;
-- with the greeting required, the start cannot return before the stand-in greets, so the file is always there.
+- with the greeting required,
+  the start cannot return before the stand-in greets,
+  so the file is always there.
 
 The file is written before the greeting on purpose:
 a start that waited for the greeting finds it written whatever the host's timing does,
 and a start that did not wait finds it missing.
+
+The stand-in is `/usr/bin/python3`,
+which this host has and the gate's image installs
+(`package/git-policy/cli/native-test-base.Containerfile` names `python` in its pacman list);
+it is a stand-in written for the control and not a capture of the service,
+and the one line it writes to a client is the product's own,
+built by `encode_service` from `ServiceMessage::Welcome`.
 
 ## What does not work
 
@@ -160,14 +187,16 @@ the next commit would land through a *fresh* service with no limit,
 so the control would keep passing while its claim (the next commit lands through the same service) was false.
 
 Running the control many times to find the failure.
-The gate's recheck ran 60 and saw none, and this record reproduces it in two runs by planting the order instead.
+The gate's recheck ran 60 and saw none,
+and this record reproduces it in two runs by planting the order instead.
 
 ## What is not claimed
 
 - The latency of the window in the 2026-11-07 build is not measured:
   that build's start began its work threads with `std::thread::Builder::spawn`
   (`start_thread_or_exit` in that build's `service/service_server.rs`),
-  which this build replaced with tasks of one runtime, so its timings are its own.
+  which this build replaced with tasks of one runtime,
+  so its timings are its own.
 - The claim is not that a service can never end at a process limit.
   A service that ends is the manager's to start again,
   and this control's fixture does not start one again,
@@ -179,4 +208,5 @@ Nothing to file.
 The defect is in this repository's fixture,
 and the tool whose behaviour matters (`RLIMIT_NPROC` refusing `clone` with `EAGAIN`) does what its manual says.
 The five upstream constraints are therefore not walked further:
-constraint 1 fails, because the behaviour is this repository's own.
+constraint 1 fails,
+because the behaviour is this repository's own.

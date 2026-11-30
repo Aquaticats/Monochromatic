@@ -622,15 +622,19 @@ const SILENT_LISTENER_WAIT: Duration = Duration::from_millis(300);
 /// which is the stretch the fixture's start has to spend waiting for a greeting.
 /// Why:
 ///  The control's red run needs the fixture's start to come back inside this stretch when the fixture counts a listener
-///  as a service that is serving (measured 2026-11-30: a start that counted a listener came back within the stand-in's
-///  own start, some tens of milliseconds, and one that waits for the greeting spends the whole stretch).
+///  as a service that is serving,
+///  which a run of 2026-11-30 measured:
+/// a start that counted a listener came back within the stand-in's own start,
+///  some tens of milliseconds,
+/// and one that waits for the greeting spends the whole stretch.
 const THE_STAND_IN_LISTENS_BEFORE_IT_GREETS: Duration = Duration::from_millis(1500);
 
 /// What:
 ///  The program a stand-in service below is started as,
 ///  and the words that make it bind a socket and greet no client for a while.
 /// Why:
-///   A fixture's service is the built executable, and no switch of it makes its greeting late,
+///   A fixture's service is the built executable,
+///  and no switch of it makes its greeting late,
 ///  so the only way to see the order the fixture's start keeps is a program that listens first and greets later.
 ///  It is a stand-in and not a capture of the service:
 ///  it binds `--path`,
@@ -638,11 +642,13 @@ const THE_STAND_IN_LISTENS_BEFORE_IT_GREETS: Duration = Duration::from_millis(15
 ///  writes a file,
 ///  and then answers every connection with the greeting line it was given,
 ///  which is `encode_service`'s own `Welcome` line and no hand-written text.
-///  The file is written before the greeting, so a start that came back without waiting for one can be told apart from a
-///  start that waited for it.
+///  The file is written before the greeting,
+///  so a start that came back without waiting for one can be told apart from one that waited for it.
 /// Gotcha:
 ///  `/usr/bin/python3` is the `python` package of this host and of the gate's image (its `native-test-base.Containerfile`
-///  names `python`), and the stand-in is started with `/usr/bin` on its path, so the program is named absolutely.
+///  names `python`),
+///  and the stand-in is started with `/usr/bin` on its path,
+///  so the program is named absolutely.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -679,24 +685,32 @@ while True:
 /// What:
 ///  The fixture hands back a service only once that service has answered a client with its greeting:
 ///  a stand-in that listens first and greets `THE_STAND_IN_LISTENS_BEFORE_IT_GREETS` later has written the file it keeps
-///  for that stretch by the time `serve` returns, and the address answers with the greeting.
+///  for that stretch by the time `serve` returns,
+///  and the address answers with the greeting.
 /// Why:
-///   A control that changes a running service (a lowered process limit, a signal) acts on what the fixture gave it back,
+///   A control that changes a running service (a lowered process limit,
+///  a signal) acts on what the fixture gave it back,
 ///  and a service that has only listened has starts left that a refused thread or process ends with status 4 by design.
-///  Measured on this host on 2026-11-30 in a `systemd-run --user --scope --slice=agent-work.slice` at
-///  `CPUQuota=300%`,
+///  Measured on this host on 2026-11-30 in a `systemd-run --user --scope --slice=agent-work.slice` at `CPUQuota=300%`,
 ///  `MemoryMax=6G`,
 ///  `TasksMax=512`,
 ///  `IOWeight=1`:
-///  with the start counting a listener, two runs of two of the process-limit control failed,
+///  with the start counting a listener,
+///  this control failed in one run of one in 10.70 s,
+///  and the process-limit control failed in three runs of three,
 ///  the service saying `cannot start the acceptor of connections: this process has no worker thread to run it on`
 ///  and later commits finding no service at its socket;
-///  with the greeting required, three runs of three passed and the same service served the commit after the limit was
-///  raised.
-///  So the order this control states is the one the process-limit control rests on, and a start that counts a listener
-///  fails here at the line that reads the file instead of in a gate run nobody can settle.
+///  with the greeting required,
+///  the start spent the stand-in's own wait and this control passed in 3.79 s,
+///  and the process-limit control passed in the family's threaded run and in two runs at a `CPUQuota=25%` scope,
+///  the same service serving the commit after the limit was raised.
+///  So the order this control states is the one the process-limit control rests on,
+///  and a start that counts a listener fails here at the line that reads the file instead of in a gate run nobody can
+///  settle.
 /// Gotcha:
-///  The address has to be a socket file: the stand-in is given it as `--path`, and the fixture's own short runtime
+///  The address has to be a socket file:
+///  the stand-in is given it as `--path`,
+///  and the fixture's own short runtime
 ///  directory makes one (an abstract name is refused here rather than read as a failure of the start).
 ///
 /// In TS you'd write (pseudocode):
