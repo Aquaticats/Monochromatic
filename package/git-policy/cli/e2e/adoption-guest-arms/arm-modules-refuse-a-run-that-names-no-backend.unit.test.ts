@@ -191,7 +191,15 @@ function environmentNaming({ backend, }: { readonly backend?: string; },): NodeJ
 }
 
 /**
- The sentence a run that names no backend is refused with, read from the resolver rather than copied into this file.
+ The words the refusal opens with, copied from the throw `resolveGuestBackend` makes in `bin/mvm-guest-backend.ts` rather
+ than derived at run time: a control that read the sentence out of the resolver would follow whatever the resolver then
+ said, so taking the refusal's own line out would leave it passing.
+ */
+const REFUSAL_OPENS_WITH = 'no backend named: a guest driver drives';
+
+/**
+ The sentence a run that names no backend is refused with, read from the resolver so this control also holds the whole
+ of what a refused run is told, both ways of naming a backend included.
 
  @returns the message `resolveGuestBackend` throws when nothing names a backend
 
@@ -248,6 +256,7 @@ await describe({
             // A step that had started would print, and every arm of this folder prints once it runs.
             expect(started.stdout,).toBe('',);
             expect(started.status,).toBe(1,);
+            expect(started.stderr,).toContain(REFUSAL_OPENS_WITH,);
             expect(started.stderr,).toContain(refusalSentence(),);
           },
         },);
