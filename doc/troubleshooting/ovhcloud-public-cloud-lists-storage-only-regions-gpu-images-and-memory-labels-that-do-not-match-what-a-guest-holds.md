@@ -1,4 +1,4 @@
-# OVHcloud's Public Cloud API calls a storage-only region missing, a GPU driver image the newest Ubuntu, and a size's memory label what a guest holds
+# OVHcloud's Public Cloud API answers 404 for a storage-only region, names a GPU driver image the newest Ubuntu, and counts a size's memory in thousands
 
 Status:
 unapproved and non-final,
@@ -14,7 +14,7 @@ run against built code over hand-made records.
 What is open:
 no call reached OVHcloud for this record,
 so nothing here observes a fresh provider answer,
-and the three questions "What is not answered" lists have no answer.
+and the questions "What is not answered" lists have no answer.
 Who wrote what:
 every paragraph says whether it rests on a capture,
 on a document,
@@ -48,8 +48,9 @@ What it does not hold is an `instance` service.
 the instance region beside it,
 answered a flavor list of 182 sizes.
 
-The same 404 arrives for a region's flavor list whenever the region offers no instance service,
-which the round's read of all 18 regions of the project settled
+The same 404 answered for every region of that project that offers no instance service,
+which the round's read of all 18 of its regions settled,
+and no region that offers one answered it
 (the count is under "Verification").
 
 ### A create OVHcloud accepts can stand without reaching `ACTIVE`
@@ -125,12 +126,12 @@ read on 2026-11-28T16:12:28-05:00,
 holds 182 sizes,
 94 of them for Linux,
 38 of those named `-flex`.
-Every twin states 50 GB of disk where its plain size states 50 to 400 GB,
+Every twin states 50 GB of disk where its plain size states 25 to 400 GB,
 and every twin carries its plain size's hourly plan code
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md:568-583`).
-So `b3-12-flex`,
-a size a person might read as a 12 vCPU machine with its own disk,
-is a 50 GB machine at the price of `b3-12.consumption`,
+So `b3-16-flex`,
+a size a person might read as a 16 vCPU machine with the 100 GB disk of `b3-16`,
+is a 50 GB machine at the price of `b3-16.consumption`,
 and a machine created on a plain size with 400 GB of local disk is a different machine.
 
 ## Why it happens
@@ -257,7 +258,7 @@ with the size's true amount printed beside it
 
 OVHcloud's own Python client maps five codes under a 403,
 each of them a fault of the caller's request or key,
-and maps every other 403 to its generic forbidden error
+and raises its generic `APIError` for any other 403
 (`ovh/client.py:522-543` at commit `3a1485d056` of `ovh/python-ovh`).
 None of the five is a quota,
 and the refusal this record captured carries no `errorCode` at all,
@@ -350,7 +351,7 @@ and the walk then ends on the 404 under "What does not work".
 A create walks the kept regions,
 takes the first whose quota holds the machine,
 and every command finds the machine wherever it stands
-(`README.md`,
+(`package/mvm/cli/README.md`,
 "Regions and quota").
 An answer that is not a `NoSizeFitsError` or a `NoFlavorInStockError`,
 a 404 on a flavor list among them,
@@ -397,7 +398,9 @@ The provider's pages cited here were read on 2026-11-30.
 
 `controls.mjs` runs this backend's own selectors over records written by hand,
 with no network and no OVHcloud call.
-Save it anywhere and run it from a checkout whose `package/mvm/cli` has been built,
+Save it anywhere and run it with a Node that strips types,
+which this machine's does,
+from a checkout whose `package/mvm/cli` has been built,
 naming that checkout twice:
 
 ```sh
@@ -698,7 +701,7 @@ and an image OVHcloud withdraws is a create that fails by name.
 - Read a create's `403` for the word `quota` before treating it as a fault.
   A caller's own check of a create's failure can do what `quotaRefusal` does:
   a 4xx whose message or code carries `quota` is the project's room,
-and the next region may have some.
+  and the next region may have some.
   Gives up:
   a wording change turns a full region into a hard failure,
   and nothing in a status alone tells the two apart.
@@ -947,7 +950,8 @@ The create in the full region answered:
    The 404's message says the region is not found, which reads as a wrong region name.
 2. Is a quota refusal meant to arrive as 403?
    Your Python client maps five 403 `errorCode` values to faults of the request or key
-   and every other 403 to a generic forbidden error, so a client has to read the message text.
+   and every other 403 to a generic forbidden error,
+   so a client has to read the message text.
 
 ## What I did not test
 
@@ -959,7 +963,7 @@ One project, one day, one region set. I did not test a second account, and I mad
 - Observed by this round on 2026-11-30:
   the harness and its output,
   every count stated as measured,
-  the six provider pages and each text fragment in a browser,
+  the five provider pages and seven text fragments in a browser,
   `.out-of-scope/` and the duplicate searches' results.
 - A round's capture,
   quoted above and restated so it survives the scratch folder:
