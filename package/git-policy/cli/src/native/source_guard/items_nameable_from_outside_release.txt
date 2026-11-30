@@ -4668,7 +4668,6 @@ landing::unreachable_git_dir_proven_gone struct MayReturn
 landing::unreachable_git_dir_proven_gone struct NothingIsMounted
 landing::unreachable_git_dir_proven_gone struct TheMountTable
 landing::unreachable_git_dir_proven_gone trait Mounts
-landing::work_item_claim_taking fn claim_all_of
 landing::work_item_claim_taking fn claim_next
 landing::work_item_claim_taking fn claim_next_of
 landing::work_item_claim_taking fn find_claim

@@ -72,6 +72,22 @@ The owner's decision of 2026-11-12T11:58:45-05:00 is "Memory only".
   `GIT_SSH_COMMAND` or `GIT_PROXY_COMMAND`.
   The journal's intent keeps that flag per commit,
   so a service that restarts re-holds the push with it.
+- A push record a merge,
+  a cherry-pick,
+  a revert,
+  an applied patch or a pull leaves names the command whose programs are coming,
+  in a field of its own (`programsFrom`,
+  `src/native/landing/push_record_waiting_for_its_programs.rs`).
+  The value is that process's identity,
+  `<boot id>/<pid>/<birth identity>`,
+  and never a name or a value of an environment:
+  a round leaves such a record in `pending` while that command lives and this service holds nothing for it,
+  takes it as soon as the wake's values are in the service's memory,
+  and takes it as it always did once that command is proven gone,
+  so a command killed between its record and its wake loses the push nothing.
+  The journal says which records a look left and when it looks again,
+  and a command says the sentence about such a push,
+  with the process that owes it and what the push does when that command ends.
 - A push whose transport the command chose,
   and whose settings a restart took away,
   stops before it runs,
@@ -136,6 +152,77 @@ The owner's decision of 2026-11-12T11:58:45-05:00 is "Memory only".
   and waits for no start,
   while `a_running_service_is_told_which_records_can_no_longer_run` proves a service that is running is told exactly
   the records the command named.
+- `push_programs_end_to_end::a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel` forms the
+  window itself.
+  A wrapped merge is held at the phase marker `push-record-written`,
+  which the trigger reaches after the record is on disk and before it reads the route or wakes the service;
+  a record of upkeep queued beside the merge's record tells the control that the service's claim step ran over that
+  queue,
+  because a look claims every record of the kinds it holds in one step;
+  and the merge is only then released to hand its programs over.
+  Both arms run in 5.5 to 8.3 s against a fixture service that is running and looking,
+  and every service and wrapper they start is a child of the control.
+- `push_record_waiting_for_its_programs::tests` controls the field and the rule on their own:
+  a record written with a command reads it back,
+  a field that names no process is no command,
+  a look leaves a record whose command lives and takes it once the values are held,
+  and a record whose command is gone is claimed as it always was.
+- `landing::service_handoff::tests::a_push_record_waiting_for_its_commands_programs_is_named_as_waiting_and_not_as_queued`
+  proves the sentence a command says,
+  that it never claims no service looked,
+  and that the same record is the queued line again once its command is gone.
+
+## What the round that closed the window measured
+
+`doc/` and this record hold what was run,
+not the round's scratch folder,
+which expires a day after its last change.
+An ellipsis inside a quotation stands for a value this record leaves out:
+the push record's own id,
+the process number of the command that wrote it,
+and the repository's path.
+
+- The window holds on `main`.
+  With the claim step's guard removed,
+  which is `main`'s decision,
+  the control failed in 5.9 s at its assertion:
+  the merge's push record was gone from `pending` and nothing was in `claimed`,
+  the person's next command printed
+  "The backup push of branch main for commit 9d547e1 was not made,
+  so that commit exists only on this computer for now",
+  then the stop with its reason and
+  "Run this in ...:
+  git push origin refs/heads/main:refs/heads/main",
+  and the stand-in `git-lfs` of the shell's list never ran.
+  The service's own line about the push says
+  `outcome=skipped push_ms=0` and the same stop.
+- With the rule in place the same control passed in 5.9 s and 5.5 s,
+  which are the two runs of the code this record describes,
+  and in 7.5 s and 5.8 s in earlier runs of it before the person's line was read.
+  The service wrote,
+  once per look while the command lived,
+  "the look left 1 push record waiting for the programs of the command that asked for their push,
+  so the push cannot search or speak as that command would until they arrive or that command ends:
+  ... (process ...);
+  the look is made again in 5 seconds".
+  After the release the push landed,
+  the stand-in recorded `request-mark=set`,
+  `path-has-the-shell-folder=yes` and `ssh-command=the-fake`,
+  and the person's next command printed
+  "the push of ... of refs/heads/main waits for the programs of the command that asked for it
+  (process ...),
+  which still runs and has not handed them over yet;
+  no round of the commit service runs that push with its own list while that command lives,
+  and a push whose command chose GIT_SSH,
+  GIT_SSH_COMMAND or GIT_PROXY_COMMAND stops rather than speaking another transport once that command is gone".
+- What was not measured:
+  a production cold start through socket activation.
+  The fixture starts the service itself and has no user manager,
+  so the runs above are a service that was already running and looking.
+  A service started by the wake remembers the values before its first round,
+  and its first look is a bound of `LOOK_AGAIN_AFTER` away,
+  so the rule covers that order as well,
+  but no run here met it.
 
 ## Limits
 
@@ -146,13 +233,25 @@ The owner's decision of 2026-11-12T11:58:45-05:00 is "Memory only".
   and writing the values is what this change removes.
 - A push an earlier release queued carries no list,
   so it searches the service's own and its refusal says so.
-- A merge's,
-  a cherry-pick's or a pull's own push is written as a record before the wake that carries its values,
-  so a round that claims that record in between runs the push with the service's own list,
-  and a push whose command chose a transport stops with the words above rather than speaking another.
-  That window is issue 6332,
-  which carries the ranked shapes of a fix;
-  a commit's own push is not exposed,
+- The window issue 6332 named is closed:
+  a merge's,
+  a cherry-pick's,
+  a revert's,
+  an applied patch's or a pull's own push record is written before the wake that carries its values,
+  and it names the command whose programs it waits for,
+  so a round that meets it in that window leaves it and says so.
+  What remains is narrower and named:
+  a record an earlier release queued names no command,
+  so it is claimed as it always was and either searches the service's own list or stops with the words above;
+  a record whose command lives and whose wake never reached any service waits for that command to end:
+  the hand-over's own greeting bound ends the wake
+  (`HAND_OVER_GREETING_WAIT`,
+  two seconds),
+  and the next look of a running service takes the record,
+  so the push waits one look of `LOOK_AGAIN_AFTER` at most;
+  and a service that restarted after that command ended holds nothing for the record,
+  which is the first limit above.
+  A commit's own push carries no such field,
   because the service writes its record and holds its values in the same step.
 - The values are a few hundred bytes per push in flight;
   a service that keeps running holds them until each record settles,

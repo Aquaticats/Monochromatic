@@ -3393,3 +3393,76 @@ with the note:
   its prompts came from one round that started guests on the workstation,
   which rounds do not do,
   and the round was told so.
+
+## The reject rule on Git, a round on OpenSnitch, and restarts of its daemon: three answers of 2026-11-30 at about 14:02
+
+Unapproved and non-final.
+Written 2026-11-30T14:04:40-05:00 by the coordinating session.
+What was read and measured before the questions is in
+`doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`.
+
+### What becomes of `reject-git`
+
+Asked:
+the rule refuses every connection the daemon judges as `/usr/bin/git`;
+27 pushes had been refused that day within 5 to 61 ms against 375 that went through,
+11 of them while another repository's push succeeded within ten seconds;
+the daemon's source shows how a forked child can be stored under the program that forked it;
+the daemon was not seen doing it.
+The options were "Let port 443 through (Recommended)",
+"Keep it as it is" and "Switch the rule off".
+The owner chose:
+
+> Let port 443 through (Recommended)
+
+whose text read:
+"one new allow rule that takes precedence,
+for `/usr/bin/git` to port 443 only,
+with a name that sorts before `reject-git`,
+which stays and still refuses everything else."
+Installed at 2026-11-30T14:03:07-05:00 and proved;
+the rule's text is `doc/troubleshooting/opensnitch-git-on-port-443-rule.json`.
+
+### Whether a round may work on OpenSnitch
+
+Asked because rounds work seven named packages ("Named packages only",
+this record,
+"Two answers of 2026-11-30 at about 06:00"),
+and OpenSnitch is none of them.
+The options were "Start the round (Recommended)" and "No round".
+The owner chose:
+
+> Start the round (Recommended)
+
+whose text read:
+"one Pi round on its own rented OVHcloud machine installs the same OpenSnitch build,
+fills the table with sleeping programs,
+shows a forked child judged as its parent with the debug log on,
+then tries one change (a table type that never refuses an insert) and shows the effect gone.
+The result and a draft report go into the troubleshooting record.
+Nothing is filed upstream;
+filing stays your decision."
+This is one round for this fault,
+and no widening of the seven packages.
+
+### Whether the daemon is restarted when its table is full
+
+The options were "No restart (Recommended)" and "Restart when full".
+The owner wrote in their own words:
+
+> Restart when full,
+> and look into expanding the table or something.
+
+So the daemon is restarted when new programs get no place in its table,
+against the session's recommendation,
+and the table's size is looked into.
+The session's reading of "when full",
+its own and open to a veto:
+three or more of five programs started in a row get no place,
+on two reads five minutes apart,
+and no more than one restart in thirty minutes.
+"Look into expanding the table" goes to the round:
+what a larger table,
+or one that never refuses an insert,
+takes to build and to install on the workstation.
+Installing such a build on the workstation was not asked and is not covered by this answer.

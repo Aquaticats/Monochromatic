@@ -64,22 +64,41 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   so the piped lines would be dropped and the search would run over the path.
   The message names the command,
   says the piped input would be ignored,
-  and gives both ways forward:
+  and gives the ways forward:
   drop the search path to filter the pipe,
-  or drop the pipe to search the path.
-  Naming `-` as a path,
+  drop the pipe to search the path,
+  or keep both by naming the pipe as one of ripgrep's own inputs:
+  `-f -` and `--file=-` read the patterns from it,
+  `--in -` and `--in0 -` read the list of search paths from it,
+  and `-` beside a path searches the pipe and that path.
+  Naming `-` as a path or as the value of those four flags,
   `--files`,
   a redirected file,
   a socket and an unpiped run are all left alone.
+  A path list read from a file with `--in PATHLIST` is a named search path as well,
+  because ripgrep searches those paths and none of the pipe,
+  while `--in -` reads that list from the pipe.
   There is no escape hatch.
 - Refuses `rg` with `--hidden` / `--no-ignore*` / `-u` / `-.`,
   no search path and no piped input,
   when run from a git repository root.
+  A search path is a word of ripgrep's command line that is neither a flag nor a flag's value,
+  or a path list named with `--in` / `--in0`,
+  so `rg --hidden --max-bytes 100000 needle` is refused exactly as `rg --hidden needle` is,
+  and `rg --hidden --in PATHLIST PATTERN` is not.
   The exit code is 2,
   and the message names the command and the directory,
   then gives two ways forward:
   name a narrower path,
   or set `SEARCH_SHADOW_ALLOW_WIDE=1` for one deliberate full walk.
+- Refuses neither of those when the argument list holds a flag it does not know:
+  a long flag outside ripgrep's own manual,
+  or a one-letter flag ripgrep does not have.
+  Such a flag may take the next word as its value,
+  so the count of search paths would be a guess,
+  and a wrong guess refuses a search that runs.
+  The flag vocabulary is in `src/rg_flags.rs`,
+  and `src/rg_flags_tests.rs` holds it against the installed ripgrep's own `rg --generate man`.
 - Refuses a recursive `grep` / `egrep` / `fgrep`
   (`-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`)
   that names no path or names a wide one.
@@ -307,8 +326,10 @@ search-shadow link .cache/search-shadow-bin
 ```
 
 `link` links a name only when a real tool of that name is found on PATH (not counting a shadow of any version),
+repairs a link whose program an upgrade removed,
 removes a shadow link whose real tool has gone,
 and reports what it linked,
+repaired,
 removed,
 skipped,
 and left alone.
@@ -323,10 +344,45 @@ and the run names it on standard error,
 so pointing `link` at a directory you also use for other things (`~/.local/bin`) cannot destroy a file there.
 Run it again after installing or removing a tool.
 
+### What a link names
+
+A link names the toolchain's `current/search-shadow` path when that path leads to this very program,
+and the program's own path otherwise
+(a copy of the binary outside an install is one).
+The toolchain keeps `current` beside the version folders and points it at the newest one,
+and each version folder holds a `search-shadow` link of its own,
+so `current/search-shadow` names this program whichever version `current` names.
+A version folder's name carries the version,
+and every install deletes the folders that came before it,
+so a link naming one of those paths dangles at the next upgrade,
+in every checkout but the one whose install ran.
+A search through a dangling link starts no program at all:
+the shell falls through to the next entry on PATH
+and runs that tool unshadowed,
+at the caller's disk priority,
+with none of the refusals (issue 6772).
+
+### After an install or an upgrade
+
+`mise run toolchain:install` installs the release archive of the locked version,
+and its postinstall runs `search-shadow link .cache/search-shadow-bin` in the checkout that ran it,
+so that checkout's links are made or repaired by the install itself.
+Every other checkout keeps its own link folder,
+and nothing in it runs on its own.
+Run `search-shadow link .cache/search-shadow-bin` in each of them after an upgrade.
+
+A link an older release wrote names the version folder that release sat in.
+The next `link` in that folder rewrites it and reports it as repaired,
+naming the path the link used to name and the path it names now;
+a link whose target is another program is left where it is.
+
 In this repository it is installed by `mpm-shadow` from the toolchain plan
 (entry `cargo:monochromatic-search-shadow` in `toolchain.plan.jsonc`):
-`mise run toolchain:install` runs `cargo binstall` for the locked version,
-and `.config/mise/conf.d/20-env.toml` puts `.cache/search-shadow-bin` first on PATH,
+`mise run toolchain:install` downloads the release archive of the locked version,
+checks its `sha256` against the lock,
+and unpacks it into a folder named for the version,
+with a `current` link beside it;
+`.config/mise/conf.d/20-env.toml` puts `.cache/search-shadow-bin` first on PATH,
 ahead of `.cache/toolchain-bin`,
 which holds the locked ripgrep.
 

@@ -52,6 +52,46 @@ pub struct Bound {
     pub rerun: String,
 }
 
+/// How a call's bound and the run's own stop of what it started become the deadline the
+/// service manager is given for that call's scope.
+impl Bound {
+    /// What:
+    /// `pub fn scope_runtime_max(&self) -> Duration` is the longest the scope of this call may stay active,
+    /// as the manager counts it from the moment the scope was made.
+    /// Why:
+    /// The manager ends a scope that is still active then,
+    /// so a scope a killed run or a lost notification left empty cannot live for ever;
+    /// and a run that ends inside its own bound still ends first,
+    /// because the deadline lies after the bound by the wait the run gives its own stop
+    /// (`REAP_BOUND` for the killed child,
+    /// `QUIESCE_BOUND` for the group to become empty).
+    /// Both are the waits already spent at the end of every call,
+    /// so no number is typed here and a change to either wait moves the deadline with it.
+    /// `Duration::MAX` saturates instead of panicking,
+    /// and the launcher clamps the property to what the manager's parser holds
+    /// (`control_group.rs`):
+    /// a call with no finite bound of its own today,
+    /// and one added later gets the manager's largest deadline rather than none.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// scopeRuntimeMax(): number  // milliseconds
+    /// ```
+    pub fn scope_runtime_max(&self) -> Duration {
+        // What:     `self.limit.saturating_add(REAP_BOUND).saturating_add(QUIESCE_BOUND)` adds the two waits.
+        // Why:      A span that does not fit saturates rather than panicking, so the total stays a `Duration`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.limit + REAP_BOUND + QUIESCE_BOUND;
+        // ```
+        return self
+            .limit
+            .saturating_add(super::REAP_BOUND)
+            .saturating_add(super::QUIESCE_BOUND);
+    }
+}
+
 /// Why a bounded run did not produce output.
 #[derive(Debug)]
 pub enum RunError {

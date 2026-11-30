@@ -44,8 +44,21 @@ use std::fs;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 
-/// Imports the borrowed path type.
+/// What:
+/// `use std::path::Path;` imports the borrowed path type,
+/// and `PathBuf` (below) the owned one.
+/// Why:
+/// A path the fixture keeps in a struct must own its text,
+/// so the borrowed view would dangle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // TS uses plain strings for both.
+/// ```
 use std::path::Path;
+
+/// `PathBuf` is the owned path (`&Path` is the borrowed sibling and `Path` alone the unsized one).
+use std::path::PathBuf;
 
 /// Imports `Command` (start a program) and `Output` (its result)
 /// and `Stdio` (what its standard input is attached to).
@@ -569,6 +582,155 @@ fn runs_a_piped_search_that_names_no_path() {
     );
 }
 
+/// Every spelling that hands ripgrep the pipe through a flag's value (`-f -`,
+/// `--file=-`,
+/// `--file -`,
+/// `-f-`,
+/// `--in -`,
+/// `--in0 -`) and every value flag the shadow once read as a search path
+/// (`-G`,
+/// `--glob-not`,
+/// `--max-bytes`,
+/// `--hostname-bin`) must reach the real tool through a real pipe.
+/// The fake real `rg` prints its arguments,
+/// so its own line is the proof that the shadow did not refuse.
+#[test]
+fn runs_every_piped_spelling_that_hands_the_pipe_or_a_value_to_ripgrep() {
+    let (root, path_variable) = make_world();
+    let repository = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+
+    // `--in=-` is the spelling that already passed; it stays beside the others so a change to it shows.
+    for arguments in [
+        &["-f", "-", "a.txt"][..],
+        &["--file=-", "a.txt"],
+        &["--file", "-", "a.txt"],
+        &["-f-", "a.txt"],
+        &["--in", "-", "needle"],
+        &["--in0", "-", "needle"],
+        &["--in=-", "needle"],
+        &["-G", "*.txt", "needle"],
+        &["--glob-not", "*.txt", "needle"],
+        &["--max-bytes", "10000", "needle"],
+        &["--hostname-bin", "/usr/bin/hostname", "needle"],
+    ] {
+        let output = run_rg_with_piped_stdin(
+            root.path(),
+            &texts(arguments),
+            &repository,
+            &path_variable,
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+        let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "{arguments:?} was refused although ripgrep reads that pipe: {stderr}"
+        );
+        assert!(
+            stdout.contains("REAL "),
+            "{arguments:?} did not reach the real tool: {stdout}"
+        );
+    }
+}
+
+/// A flag the shadow does not know refuses nothing:
+/// the real tool decides,
+/// exactly as it would without a shadow.
+#[test]
+fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {    let (root, path_variable) = make_world();
+
+    let output = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--a-flag-ripgrep-does-not-have", "VALUE", "PATTERN"]),
+        root.path(),
+        &path_variable,
+    );
+
+    assert!(
+        output.status.success(),
+        "the shadow refused an argument list it cannot read: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("REAL "),
+        "the real tool did not run"
+    );
+}
+
+/// The wide walk behind a value flag:
+/// `100000` is the value of `--max-bytes`,
+/// not a search path,
+/// so `rg --hidden --max-bytes 100000 needle` walks the whole repository and is refused.
+#[test]
+fn refuses_a_wide_walk_whose_value_flag_sits_before_the_pattern() {
+    let (root, path_variable) = make_world();
+    let repository = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+
+    let refused = run_rg(
+        root.path(),
+        &texts(&["--hidden", "--max-bytes", "100000", "needle"]),
+        &repository,
+        &path_variable,
+        &[],
+    );
+    let bounded = run_rg(
+        root.path(),
+        &texts(&["--hidden", "--max-bytes", "100000", "needle", "."]),
+        &repository,
+        &path_variable,
+        &[],
+    );
+    let listed = run_rg(
+        root.path(),
+        &texts(&["--hidden", "--in", "paths.txt", "needle"]),
+        &repository,
+        &path_variable,
+        &[],
+    );
+
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("refused"));
+    assert!(refused.stdout.is_empty(), "the real tool must not have run");
+    assert!(String::from_utf8_lossy(&bounded.stdout).contains("REAL --hidden --max-bytes 100000 needle ."));
+    // A path list in a file names the paths, so the walk is bounded there too.
+    assert!(String::from_utf8_lossy(&listed.stdout).contains("REAL --hidden --in paths.txt needle"));
+}
+
+/// A pipe beside a path list that lives in a file is dropped there exactly as it is beside a named path,
+/// so the refusal fires.
+#[test]
+fn refuses_a_pipe_beside_a_path_list_that_lives_in_a_file() {
+    let (root, path_variable) = make_world();
+
+    let output = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--in", "paths.txt", "needle"]),
+        root.path(),
+        &path_variable,
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert_eq!(output.status.code(), Some(2), "{stderr}");
+    assert!(stderr.contains("standard input is a pipe"), "{stderr}");
+    assert!(output.stdout.is_empty(), "the real tool must not have run");
+
+    // `--in -` reads the list from the pipe itself, so it runs.
+    let through = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--in", "-", "needle"]),
+        root.path(),
+        &path_variable,
+    );
+    assert!(
+        String::from_utf8_lossy(&through.stdout).contains("REAL --in - needle"),
+        "{}",
+        String::from_utf8_lossy(&through.stderr)
+    );
+}
+
 /// An unbounded find from a repository root is refused,
 /// and the same find with a small depth limit runs.
 #[test]
@@ -606,4 +768,415 @@ fn refuses_an_unbounded_find_from_a_repository_root_but_runs_a_bounded_one() {
     assert!(String::from_utf8_lossy(&refused.stderr).contains("-maxdepth 3"));
     assert!(String::from_utf8_lossy(&allowed.stdout).contains("REAL find . -maxdepth 2 -name x"));
     assert!(String::from_utf8_lossy(&escaped.stdout).contains("REAL find . -name x"));
+}
+
+/// What:
+///     `const TOOL_ID_DIRECTORY: &str = "cargo-monochromatic-search-shadow";` is the folder the installed toolchain
+///     holds this crate under,
+///     so the tool's own folder is `<toolchain root>/cargo-monochromatic-search-shadow`.
+/// Why:
+///     The fixture must leave the layout the real install leaves,
+///     because where a program sits is what `link` reads to decide what its links name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TOOL_ID_DIRECTORY = 'cargo-monochromatic-search-shadow';
+/// ```
+const TOOL_ID_DIRECTORY: &str = "cargo-monochromatic-search-shadow";
+
+/// What:
+///     `const CURRENT_LINK_NAME: &str = "current";` is the name of the link the toolchain keeps beside a tool's
+///     version folders,
+///     naming the newest installed version.
+/// Why:
+///     `env::current_exe()` answers a path inside a version folder,
+///     and that folder goes at the next install,
+///     so this link is the one name of the program that survives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CURRENT_LINK_NAME = 'current';
+/// ```
+const CURRENT_LINK_NAME: &str = "current";
+
+/// What:
+///     `const UNPACKED_FOLDER_NAME: &str = "unpacked";` names the folder below a version folder that the release
+///     archive unpacks into,
+///     so a program sits at `<tool folder>/<version>/unpacked/search-shadow`.
+/// Why:
+///     The real install's folder carries the version in its name
+///     (`package/mpm-shadow/cli/src/toolchain/install_archive.rs`,
+///     `link_stable_programs`);
+///     this name carries a fixed word instead,
+///     because nothing `link` does reads it,
+///     and a fixture that copied the version into it would be the thing under test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNPACKED_FOLDER_NAME = 'unpacked';
+/// ```
+const UNPACKED_FOLDER_NAME: &str = "unpacked";
+
+/// What:
+///     `const PROGRAM_NAME: &str = "search-shadow";` is the file name of the shadow program itself,
+///     inside the folder the archive unpacks into and at the version folder's version-independent link.
+/// Why:
+///     Both names are written from it,
+///     and `link` recognizes a link by the last segment of what it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROGRAM_NAME = 'search-shadow';
+/// ```
+const PROGRAM_NAME: &str = "search-shadow";
+
+/// What:
+///     `const OLDER_VERSION: &str = "0.2.3-alpha.1";` is the version whose links an older release wrote,
+///     and `const NEWER_VERSION` the one an upgrade installs.
+/// Why:
+///     The two versions are the input the tests are about;
+///     naming them keeps each test's upgrade readable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OLDER_VERSION = '0.2.3-alpha.1';
+/// ```
+const OLDER_VERSION: &str = "0.2.3-alpha.1";
+const NEWER_VERSION: &str = "0.2.3-alpha.2";
+/// The version a second upgrade installs.
+/// It is the one whose install leaves the newer version removed.
+const NEWEST_VERSION: &str = "0.2.3-alpha.3";
+
+/// What:
+///     `fn install_one_version(tool_directory: &Path, version: &str) -> PathBuf` makes the folders and the two links
+///     one install of this repository's release archive leaves:
+///     `<tool folder>/<version>/<unpacked>/search-shadow` as a copy of this build's binary,
+///     and `<tool folder>/<version>/search-shadow` as a link to it.
+/// Why:
+///     `link` names its links from the program it runs,
+///     so the tests must run a real copy from inside a version folder.
+/// `PathBuf` is the owned path the caller keeps (`&Path` is the borrowed sibling);
+/// it is owned because it outlives this function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function installOneVersion(toolDirectory: string, version: string): string
+/// ```
+fn install_one_version(
+    tool_directory: &Path,
+    version: &str,
+) -> PathBuf {
+    let version_directory: PathBuf = tool_directory.join(version);
+    // What:     `version_directory.join(UNPACKED_FOLDER_NAME).join(PROGRAM_NAME)` is the program inside the folder the
+    //           archive untarred into.
+    // Why:      This is the path `env::current_exe()` answers for a run of the installed program.
+    let unpacked_program: PathBuf = version_directory.join(UNPACKED_FOLDER_NAME).join(PROGRAM_NAME);
+    // `copy_program` copies through a child process, so no thread's child can inherit a write descriptor.
+    crate::through_a_child_process::copy_program(Path::new(SHADOW_EXECUTABLE), &unpacked_program);
+    // What:     `symlink(UNPACKED_FOLDER_NAME, ...)` writes the version folder's version-independent name for the
+    //           program, which the toolchain's own install writes too, so `current/search-shadow` names a file.
+    // Here only the part below the version folder is named, so the link works whatever the folder is called.
+    std::os::unix::fs::symlink(
+        Path::new(UNPACKED_FOLDER_NAME).join(PROGRAM_NAME),
+        version_directory.join(PROGRAM_NAME),
+    )
+    .expect("write the version folder's version-independent link");
+    return unpacked_program;
+}
+
+/// What:
+///     `fn point_current_at(tool_directory: &Path, version: &str)` writes the tool's `current` link beside its version
+///     folders,
+///     naming `version`.
+/// Why:
+///     This is the step the toolchain's install makes after it unpacks an archive
+///     (`package/mpm-shadow/cli/src/toolchain/published_archive.rs`,
+///     `point_current_at_newest_archive`),
+///     and the reason `current/search-shadow` names a program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pointCurrentAt(toolDirectory: string, version: string): void
+/// ```
+fn point_current_at(
+    tool_directory: &Path,
+    version: &str,
+) {
+    let current: PathBuf = tool_directory.join(CURRENT_LINK_NAME);
+    // What:     `let _ = fs::remove_file(&current);` removes the link if one is there and ignores the error of a run
+    //           where none is.
+    // Why:      `symlink` refuses a path that is taken.
+    // The real install replaces the link in one step (`atomic_symlink`); this fixture runs one step at a time.
+    let _ = fs::remove_file(&current);
+    std::os::unix::fs::symlink(version, &current).expect("point current at the version");
+}
+
+/// What:
+///     `fn remove_one_version(tool_directory: &Path, version: &str)` deletes a version folder whole.
+/// Why:
+///     This is what an upgrade does to the folder an older release's links named
+///     (`package/mpm-shadow/cli/src/toolchain/published_archive.rs`,
+///     `remove_older_archives`),
+///     and it is the state the repair has to mend.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeOneVersion(toolDirectory: string, version: string): void
+/// ```
+fn remove_one_version(
+    tool_directory: &Path,
+    version: &str,
+) {
+    fs::remove_dir_all(tool_directory.join(version)).expect("remove the superseded version folder");
+}
+
+/// What:
+///     `fn link_from_current(tool_directory: &Path, real_directory: &Path, link_directory: &Path) -> Output` runs the
+///     install's own postinstall command,
+///     `<tool folder>/current/search-shadow link <link directory>`,
+///     with a PATH holding only this fixture.
+/// Why:
+///     This is the command `.config`'s plan runs after an install
+///     (`toolchain.plan.jsonc`,
+///     the `cargo:monochromatic-search-shadow` row),
+///     and it runs the program through the one name of it that survives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linkFromCurrent(toolDirectory: string, realDirectory: string, linkDirectory: string): Output
+/// ```
+fn link_from_current(
+    tool_directory: &Path,
+    real_directory: &Path,
+    link_directory: &Path,
+) -> Output {
+    return Command::new(tool_directory.join(CURRENT_LINK_NAME).join(PROGRAM_NAME))
+        .arg("link")
+        .arg(link_directory)
+        // What:     `env_clear()` gives the command no inherited variable at all, and the two `env` calls put back
+        //           only the PATH and HOME the fixture owns.
+        // Why:      Nothing of this machine's toolchain may decide what the run finds or writes.
+        .env_clear()
+        .env("PATH", real_directory)
+        .env("HOME", link_directory.join("home"))
+        .env("XDG_RUNTIME_DIR", link_directory.join("runtime"))
+        .stdin(Stdio::null())
+        .output()
+        .expect("run the postinstall's link command");
+}
+
+/// What:
+///     `fn run_through_the_link(...) -> Output` runs `rg --version` through a shadow link with the fixture's own PATH.
+/// Why:
+///     A search is what the links are for,
+///     so a link that resolves is only half the claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runThroughTheLink(link: string, linkDirectory: string, realDirectory: string): Output
+/// ```
+fn run_through_the_link(
+    link: &Path,
+    link_directory: &Path,
+    real_directory: &Path,
+) -> Output {
+    let path_variable = format!(
+        "{}:{}",
+        link_directory.display(),
+        real_directory.display()
+    );
+    return Command::new(link)
+        .arg("--version")
+        .env_clear()
+        .env("PATH", path_variable)
+        .env("HOME", link_directory.join("home"))
+        .stdin(Stdio::null())
+        .output()
+        .expect("run a search through the shadow link");
+}
+
+/// What:
+///     The two-version fixture the upgrade tests share:
+///     a toolchain folder with one version installed and `current` naming it,
+///     a real `rg` of the fixture's own,
+///     and the link directory a checkout would hold.
+/// Why:
+///     Both tests start from an install and then upgrade it,
+///     and only what they do after that differs.
+struct Installed {
+    /// Kept alive so the fixture is not deleted while a test runs.
+    root: tempfile::TempDir,
+    /// `<toolchain root>/cargo-monochromatic-search-shadow`.
+    tool_directory: PathBuf,
+    /// The directory holding a stand-in real `rg`.
+    real_directory: PathBuf,
+    /// The directory `link` fills with shadow links.
+    link_directory: PathBuf,
+}
+
+/// What:
+///     `fn installed_with(version: &str) -> Installed` builds the fixture with one version installed.
+/// Why:
+///     Each test names its own first version and then upgrades from there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function installedWith(version: string): Installed
+/// ```
+fn installed_with(version: &str) -> Installed {
+    let root = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a scratch directory");
+    let tool_directory: PathBuf = root.path().join("toolchain").join(TOOL_ID_DIRECTORY);
+    install_one_version(&tool_directory, version);
+    point_current_at(&tool_directory, version);
+    let real_directory: PathBuf = root.path().join("real");
+    fs::create_dir(&real_directory).expect("make the real directory");
+    // What:     The stand-in real tool prints one version line and nothing else.
+    // Why:      The shadow adds one line after it,
+    //           which is how a run through a link proves the shadow ran and not the tool alone.
+    write_script(&real_directory, "rg", "printf 'ripgrep 16.0.0 (a stand-in)\n'");
+    let link_directory: PathBuf = root.path().join("worktree").join(".cache").join("search-shadow-bin");
+    return Installed {
+        root,
+        tool_directory,
+        real_directory,
+        link_directory,
+    };
+}
+
+/// What:
+///     A link `link` wrote inside a version folder must still resolve after an upgrade removes that folder.
+/// Why:
+///     An upgrade in any checkout deletes the version folder every other checkout's links named,
+///     and a search through a dangling link runs the next tool on PATH at whatever priority the caller had,
+///     with none of the shadow's refusals (issue 6772).
+#[test]
+fn a_link_written_in_a_version_folder_resolves_after_an_upgrade_removes_it() {
+    let fixture = installed_with(OLDER_VERSION);
+    let linked = link_from_current(
+        &fixture.tool_directory,
+        &fixture.real_directory,
+        &fixture.link_directory,
+    );
+    assert!(
+        linked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&linked.stderr)
+    );
+    let link: PathBuf = fixture.link_directory.join("rg");
+
+    // What:     The upgrade: the newer version is unpacked, `current` moves to it, and the older folder goes.
+    // Why:      This is the order `.mpm-shadow` installs and removes in, and it is what the link has to survive.
+    let newer_program: PathBuf = install_one_version(&fixture.tool_directory, NEWER_VERSION);
+    point_current_at(&fixture.tool_directory, NEWER_VERSION);
+    remove_one_version(&fixture.tool_directory, OLDER_VERSION);
+
+    let resolved = fs::canonicalize(&link)
+        .expect("the shadow link still resolves after the upgrade removed the folder it was written in");
+    assert_eq!(
+        resolved,
+        fs::canonicalize(&newer_program).expect("resolve the program the upgrade installed"),
+        "the link must name the version `current` names"
+    );
+
+    let searched = run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
+    let stdout = String::from_utf8_lossy(&searched.stdout).to_string();
+    assert!(
+        searched.status.success(),
+        "the search failed: {}",
+        String::from_utf8_lossy(&searched.stderr)
+    );
+    assert!(
+        stdout.contains("shadowing rg at"),
+        "the search did not run the shadow: {stdout}"
+    );
+    drop(fixture.root);
+}
+
+/// What:
+///     A link an older release wrote,
+///     left dangling by an upgrade,
+///     is repaired by the next `link` in that folder,
+///     and the repaired link then survives the next upgrade.
+/// Why:
+///     The worktrees an older release installed cannot repair themselves:
+///     nothing runs through a dangling link,
+///     so the next `link` a person runs there is the whole repair,
+///     and it is worth nothing unless what it writes outlives the next version move.
+#[test]
+fn a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrade() {
+    let fixture = installed_with(OLDER_VERSION);
+    // What:     The link an older release wrote: the resolved path of the program, inside the folder its version
+    //           unpacks into.
+    // Why:      That release named `env::current_exe()` itself, and every install removes the folders that came before
+    //           it, so 0.2.3-alpha.2's links in the worktrees of this machine dangle over a removed 0.2.3-alpha.1
+    //           folder (issue 6772, measured 2026-11-30: 128 of 416 links, in 52 worktrees).
+    //           The fixture writes that shape by hand because it starts only this build's program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(join(toolDirectory, OLDER_VERSION, 'unpacked', PROGRAM_NAME), join(linkDirectory, 'rg'));
+    // ```
+    let link: PathBuf = fixture.link_directory.join("rg");
+    fs::create_dir_all(&fixture.link_directory).expect("make the link directory");
+    std::os::unix::fs::symlink(
+        fixture
+            .tool_directory
+            .join(OLDER_VERSION)
+            .join(UNPACKED_FOLDER_NAME)
+            .join(PROGRAM_NAME),
+        &link,
+    )
+    .expect("write the link an older release wrote");
+
+    // The upgrade an older release's worktrees met: the newer version is installed and the older folder goes.
+    install_one_version(&fixture.tool_directory, NEWER_VERSION);
+    point_current_at(&fixture.tool_directory, NEWER_VERSION);
+    remove_one_version(&fixture.tool_directory, OLDER_VERSION);
+    assert!(
+        fs::canonicalize(&link).is_err(),
+        "the link from the older release must dangle after the upgrade, or this test proves nothing"
+    );
+
+    // What:     The repair: the next `link` in that folder, run by the program the install just exposed.
+    // Why:      A dangling link runs nothing, so no search can notice or repair it.
+    let repaired = link_from_current(
+        &fixture.tool_directory,
+        &fixture.real_directory,
+        &fixture.link_directory,
+    );
+    let repair_stdout = String::from_utf8_lossy(&repaired.stdout).to_string();
+    assert!(
+        repaired.status.success(),
+        "{}",
+        String::from_utf8_lossy(&repaired.stderr)
+    );
+    assert!(
+        repair_stdout.contains("repaired"),
+        "the run must say it repaired a link whose program is gone: {repair_stdout}"
+    );
+    assert_eq!(
+        fs::read_link(&link).expect("read the repaired link"),
+        fixture.tool_directory.join(CURRENT_LINK_NAME).join(PROGRAM_NAME),
+        "the repaired link must name the path that survives the next upgrade"
+    );
+    assert!(
+        fs::canonicalize(&link).is_ok(),
+        "the repaired link must resolve: {repair_stdout}"
+    );
+
+    // The next upgrade must leave the repaired link alone.
+    install_one_version(&fixture.tool_directory, NEWEST_VERSION);
+    point_current_at(&fixture.tool_directory, NEWEST_VERSION);
+    remove_one_version(&fixture.tool_directory, NEWER_VERSION);
+    assert!(
+        fs::canonicalize(&link).is_ok(),
+        "the repaired link must resolve after the next upgrade too"
+    );
+    let searched = run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
+    let stdout = String::from_utf8_lossy(&searched.stdout).to_string();
+    assert!(
+        stdout.contains("shadowing rg at"),
+        "the search after the repair did not run the shadow: {stdout}"
+    );
+    drop(fixture.root);
 }
