@@ -3016,11 +3016,20 @@ fn a_btrfs_landed_worktree(name: &str) -> Option<Landed> {
 ///  about a registration nothing can empty,
 ///  and the pool of snapshots ahead is the one thing below that registration this
 ///  program made.
+///  The sweep removes the worktree in place only where the mount allows the destroy;
+///  on any other mount it hands the removal to the commit service
+///  (`remove_here_or_hand_over`, `worktree_landed_removal_one_candidate.rs`),
+///  so the pool's own fate there is the service's and not this control's.
 #[test]
 fn btrfs_a_swept_worktree_takes_a_pool_a_killed_clear_left_with_it() {
     let Some(landed) = a_btrfs_landed_worktree("landed-btrfs-pool-left-taken") else {
         return;
     };
+    if !crate::fs_btrfs_test_support::removal_allowed(landed.root.as_path()) {
+        // Nothing on this mount can destroy a subvolume, so the sweep hands the removal over and removes nothing here.
+        remove(landed.root.as_path());
+        return;
+    }
     let admin: PathBuf = landed.common.join("worktrees/worktree");
     let data: PathBuf = admin.join("monochromatic-git-policy-cli");
     let left: PathBuf = data.join("removing-0f0e0d0c-0b0a-4908-8706-050403020100");
