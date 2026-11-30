@@ -295,6 +295,8 @@ pub fn source_still_being_filled_notice(
     unfinished: UnfinishedCopy,
 ) -> String {
     let shown_destination: String = quote(destination.to_string_lossy().as_ref());
+    let quoted_destination: String =
+        crate::shell_quote::shell_quote(destination.as_os_str().as_encoded_bytes());
     let shown_source: String = quote(source.to_string_lossy().as_ref());
     let why: String = match unfinished {
         UnfinishedCopy::Running => format!(
@@ -308,7 +310,7 @@ pub fn source_still_being_filled_notice(
         ),
     };
     return format!(
-        "monochromatic-git-policy-cli: {shown_destination} was made, but it received no ignored-state copy, {why}, `git worktree remove {shown_destination}` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
+        "monochromatic-git-policy-cli: {shown_destination} was made, but it received no ignored-state copy, {why}, `git worktree remove {quoted_destination}` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
     );
 }
 
