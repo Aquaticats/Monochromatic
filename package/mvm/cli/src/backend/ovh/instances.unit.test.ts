@@ -331,6 +331,28 @@ await describe({
         expect(caughtValueText(error,),).toContain('ambiguous',);
       },
     },),
+    it({
+      name: 'findMvmInstance names each machine of an ambiguous name by its identifier and status, and both commands that end one',
+      fn: async () => {
+        await using _env = await installEnv();
+        using _standIn = installStandIn(() => jsonAnswer([
+          instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'ACTIVE',
+          },),
+          instanceAnswer({
+            id: 'instance-2',
+            name: 'mvm-dev',
+            status: 'SHUTOFF',
+          },),
+        ],),);
+        const error = await errorFrom({ run: () => findMvmInstance({ name: 'dev', },) },);
+        expect(caughtValueText(error,),).toBe(
+          'ambiguous: 2 mvm-managed OVHcloud instances named dev (instance-1 as ACTIVE, instance-2 as SHUTOFF): end one by its identifier with mvm --backend ovh destroy --by id <identifier>, or end every machine of that name with mvm --backend ovh destroy --by name dev.',
+        );
+      },
+    },),
 
     //endregion Lookup
 
@@ -388,7 +410,7 @@ await describe({
         ],),);
         const error = await errorFrom({ run: () => assertNameIsFree({ name: 'dev', },) },);
         expect(caughtValueText(error,),).toBe(
-          'OVHcloud already lists mvm-dev as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev would leave two machines of that name and every command that finds one by name would refuse: end that machine with mvm --backend ovh destroy dev.',
+          'OVHcloud already lists mvm-dev as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev would leave two machines of that name, and exec, push, pull, shell and a clone\'s source would refuse that name until one of them is gone: end that machine with mvm --backend ovh destroy dev.',
         );
         // One read of the listing and the clock read every request makes, and no
         // request at all that could make a machine.
@@ -451,7 +473,7 @@ await describe({
       },
     },),
     it({
-      name: 'nameHeldMessage says a name two machines hold with both statuses and the sweep that reaches them',
+      name: 'nameHeldMessage says a name two machines hold with both statuses and the two commands that end them',
       fn: async () => {
         const message = nameHeldMessage({
           held: [
@@ -469,7 +491,7 @@ await describe({
           name: 'dev',
         },);
         expect(message,).toBe(
-          'OVHcloud lists 2 instances named mvm-dev as ACTIVE, SHUTOFF, and OVHcloud bills each until it is deleted, so only mvm --backend ovh destroy --all ends them: every command that finds a machine by name refuses a name more than one machine holds.',
+          'OVHcloud lists 2 instances named mvm-dev as ACTIVE, SHUTOFF, and OVHcloud bills each until it is deleted, so end every machine of that name with mvm --backend ovh destroy --by name dev, or one of them by its identifier with mvm --backend ovh destroy --by id <identifier>: every other command that finds a machine by name refuses a name more than one machine holds.',
         );
       },
     },),
@@ -1221,6 +1243,41 @@ await describe({
       },
     },),
 
+    it({
+      name: 'waitUntilDeleted names one destroy command for two machines a timeout left under one name',
+      fn: async () => {
+        await using _env = await installEnv();
+        using _standIn = installStandIn(() => jsonAnswer([
+          instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETING',
+          },),
+          instanceAnswer({
+            id: 'instance-2',
+            name: 'mvm-dev',
+            status: 'DELETING',
+          },),
+        ],),);
+        const error = await errorFrom({
+          run: () => waitUntilDeleted({
+            instances: [
+              { id: 'instance-1', name: 'dev', },
+              { id: 'instance-2', name: 'dev', },
+            ],
+            pollIntervalMs: 1,
+            timeoutMs: 20,
+          },),
+        },);
+        /**
+         The message the bound's passing throws.
+         */
+        const message = caughtValueText(error,);
+        // One command, because a name reaches every machine the listing holds
+        // under it, and two of them would be the same sentence twice.
+        expect(message.split('mvm --backend ovh destroy dev',),).toHaveLength(2,);
+      },
+    },),
     it({
       name: 'waitUntilDeleted reads again when the provider fails a read of the listing, and stops when a later read names no machine',
       fn: async () => {

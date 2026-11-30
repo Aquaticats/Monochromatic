@@ -22,7 +22,9 @@
 
  The state directory holds `world.json`, which the case writes before the run:
 
- - `instances`: the OVHcloud instances the project holds, each `{ id, name }`.
+ - `instances`: the OVHcloud instances the project holds, each `{ id, name }`; a
+   `GET .../flavor?region=...` answers an empty list, so a listing prints no size
+   and a case reads the row without one.
  - `servers`: the Hetzner servers the project holds, each `{ id, name }`, and
    optionally the `deleteActionId` its delete answers.
  - `deleteActions`: the statuses one action answers, keyed by action id, each a
@@ -326,6 +328,11 @@ async function ovhAnswer(path: string,): Promise<unknown> {
   }
   if (path.endsWith('/snapshot',))
     return [];
+  // A region's flavor list is read by `mvm list` for every region an instance
+  // stands in; an empty answer prints no size and names no flavor.
+  if (path.includes('/flavor')) {
+    return [];
+  }
   return undefined;
 }
 

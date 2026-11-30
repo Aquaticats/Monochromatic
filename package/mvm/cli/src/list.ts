@@ -25,6 +25,16 @@ export type VmInfo = {
   readonly name: string;
   readonly state: string;
   /**
+   The provider's own identifier for the machine, or absent when the backend keeps
+   none or the listing does not print one.
+
+   `mvm list` prints it only at the end of a row whose name another row of the same
+   listing also holds, because that is the one moment a person has to tell two rows
+   apart, and a column on every row would put a provider's identifier into each
+   listing a round reads.
+   */
+  readonly identifier?: string;
+  /**
    Place the machine stands in, for a backend whose machines stand in more than
    one: a cloud region's public name, or absent when the backend has one place.
    */
