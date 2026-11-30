@@ -161,9 +161,13 @@ which is the 34.559 ms above.
 That margin is the judgement in this bound,
 and it is stated as such:
 the same rounds showed a slowest sample up to 3.26 times its own median,
-so a host three times worse again than the worst sample here still answers inside the bound;
-the round chose 14 times rather than a round 100 or a round 10.
-The number is also below `A_WAIT_LONGER_THAN_ORDINARY`,
+so a host three times worse again than the worst sample here still answers inside the bound.
+Of the round figures near it:
+250 ms would be 7 times that answer,
+1 s 29 times,
+and 2 s 58 times;
+500 ms is the smallest one that keeps a whole order of magnitude over the worst answer measured,
+and every one of them is below `A_WAIT_LONGER_THAN_ORDINARY`,
 the 2 s at which the wait line prints,
 so neither question ever reaches a line whose sentence would say no deadline ends the wait it names.
 
