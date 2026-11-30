@@ -49,6 +49,13 @@ mod test_process_owner;
 #[path = "../testing/child_test_process.rs"]
 mod child_test_process;
 
+/// The shape of a control whose child reports one line and then waits to be ended,
+/// which the plant over the processor-time readers needs:
+/// the same file the unit tests use,
+/// which this crate includes because the library's own modules are private to it.
+#[path = "../testing/a_child_that_reports_itself.rs"]
+mod a_child_that_reports_itself;
+
 /// The one place a test body runs in a child under a chosen umask;
 /// the same file the unit tests use,
 /// which this crate includes because the library's own modules are private to it.
@@ -348,8 +355,9 @@ mod wrapper_store_guard;
 #[path = "binary_fixture_tests.rs"]
 mod fixture_guard;
 
-/// The reader of one process's processor time:
-/// a thread that ends between the listing and its own read is no process that ended.
+/// The readers of one process's processor time:
+/// a thread that ends between the listing and its own read is no process that ended,
+/// and the sum over live threads falls where the process-wide number does not.
 #[path = "binary_support_process_cpu_counters_tests.rs"]
 mod process_cpu_counters_guard;
 

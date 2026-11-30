@@ -888,9 +888,9 @@ fn a_record_the_installer_wrote_in_the_removals_window_is_left_as_it_wrote_it() 
 /// which is what the name a record is set aside under carries once the pass that set it aside is killed.
 fn dead_process_number() -> u32 {
     loop {
-        let child: std::process::Child = std::process::Command::new("true")
-            .spawn()
-            .expect("a short-lived process");
+        let child: std::process::Child =
+            crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
+                .expect("a short-lived process");
         let pid: u32 = child.id();
         let _waited = child.wait_with_output();
         if !std::path::Path::new(format!("/proc/{pid}").as_str()).exists() {
