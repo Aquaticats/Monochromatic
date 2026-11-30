@@ -19,6 +19,11 @@ journalctl --disk-usage
 # Archived and active journals take up 51.4M in the file system.
 ```
 
+The `<host>` in that line is the host-name field `--output=short-iso` prints between the timestamp and the identifier,
+and `--no-hostname` drops it in the short family of modes;
+[journalctl-short-iso-output-carries-the-host-name.md](journalctl-short-iso-output-carries-the-host-name.md)
+is that behaviour's record.
+
 Every kernel line from power-on to 05:19:33 is missing from the journal,
 which is where a machine check found at boot would be logged.
 The kernel's own buffer still held them (`sudo dmesg`,
