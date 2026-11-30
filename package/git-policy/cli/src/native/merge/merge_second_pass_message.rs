@@ -1,0 +1,191 @@
+//! What:
+//!  The pass's per-part lines as they enter the message of the commit that carries the merge:
+//!  the block itself,
+//!  a message with the block after it,
+//!  and the write of that block into the message Git prepared for a merge waiting in the checkout.
+//! Why:
+//!  The owner decided on 2026-11-30 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//! "What a merge the word-level pass finished says in its commit")
+//! that a merge a person ran and the pass finished carries the pass's per-part lines in its commit message,
+//! as the auto-push reconcile merge does.
+//!  The merges computed from objects (the reconcile merge and the isolated merge) have the message in hand and
+//!  append the block themselves;
+//!  a merge Git stopped keeps its prepared message in `MERGE_MSG`,
+//!  and the commit that concludes it is made by whatever command comes next,
+//!  so the block is written into that file instead.
+//!  Every place that words the block lives here,
+//!  so no two of those callers can write it differently.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const block = partLinesBlock(merged); // string | undefined
+//! const message = messageWithTheBlock(prepared, block);
+//! keepThePassLines(gitDir, merged); // writes the block into MERGE_MSG
+//! ```
+
+use crate::merge_second_pass_tree::report;
+/// What the pass merged,
+/// which the block lists.
+use crate::merge_second_pass_verdicts::Merged;
+/// `Path` is a borrowed filesystem path.
+use std::path::Path;
+
+/// The file Git prepared for the merge a commit will conclude,
+/// which every commit that ends a stopped merge reads its message from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PREPARED_MESSAGE = 'MERGE_MSG';
+/// ```
+pub(crate) const PREPARED_MESSAGE: &str = "MERGE_MSG";
+
+/// The pseodoref a merge leaves while it waits,
+/// and the message a squashed merge leaves,
+/// either of which says a merge in this checkout is waiting for its commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MERGE_WAITING_FILES = ['MERGE_HEAD', 'SQUASH_MSG'];
+/// ```
+pub(crate) const MERGE_WAITING_FILES: &[&str] = &["MERGE_HEAD", "SQUASH_MSG"];
+
+/// What:
+///  The block a merge's commit message gains when the word-level pass settled parts of it,
+///  or nothing when the pass merged nothing.
+/// Why:
+///   The block begins with the blank line that separates it from the message,
+///  and the caller that hands it to a commit decides what ends the message,
+///  because the commit of a merge Git stopped is a `git commit` that adds the last line feed itself.
+///  The lines are `report`'s,
+///  which writes each path the way Git writes a path into a message read by line,
+///  so the block is one line per part whatever the file is called.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const partLinesBlock = (merged: Merged[]): string | undefined => merged.length === 0 ? undefined : `\n${report('', merged).join('\n')}`;
+/// ```
+pub(crate) fn part_lines_block(merged: &[Merged]) -> Option<String> {
+    if merged.is_empty() {
+        return None;
+    }
+    return Some(format!("\n{}", report("", merged).join("\n")));
+}
+
+/// What:
+///  `message` with the block after it,
+///  every byte of `message` kept.
+/// Why:
+///   A message of the person's own (`-m`, `-F`, an edited one) is theirs,
+/// so the block goes after it and never in place of anything;
+///  a message that already ends in a line feed gains the block's own blank line,
+///  and one that does not gains the line feed it lacked,
+///  so the two never land on the same line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const messageWithTheBlock = (message: Buffer, block: string): Buffer => Buffer.concat([message.length === 0 || message[message.length - 1] === 0x0a ? message : Buffer.concat([message, Buffer.from('\n')]), Buffer.from(`${block}\n`)]);
+/// ```
+pub(crate) fn message_with_the_block(
+    message: &[u8],
+    block: &str,
+) -> Vec<u8> {
+    // What: the bytes the commit's message is made of, once the block is added.
+    // Why:  The caller writes them where the commit reads them, so they are built here in one piece.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written: Buffer = Buffer.concat([message, Buffer.from(`${block}\n`)]);
+    // ```
+    let mut written: Vec<u8> = Vec::with_capacity(message.len() + block.len() + 1);
+    written.extend_from_slice(message);
+    // A message that holds nothing of anyone's needs no line feed of its own: the block brings the blank line.
+    if !written.is_empty() && written.last() != Some(&b'\n') {
+        written.push(b'\n');
+    }
+    written.extend_from_slice(block.as_bytes());
+    written.push(b'\n');
+    return written;
+}
+
+/// What:
+///  Add a block to the message Git prepared for the merge waiting in this checkout.
+/// Why:
+///   The message file is what the person's own `git commit` reads,
+/// whether that commit is the finish's own
+///  (`git merge` that commits at once),
+/// the command the person types after `--no-commit` or `--squash`,
+/// the editor `--edit` opens,
+/// or a `git commit` after they resolved the rest by hand;
+///  so the block written here is the block every one of those commits carries.
+/// A message file that is not there holds nothing of anyone's,
+/// and the block is then the whole of what stands in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addTheBlockToTheMessage(gitDir: string, block: string): void {
+///   const at = join(gitDir, PREPARED_MESSAGE);
+///   writeFileSync(at, messageWithTheBlock(existsSync(at) ? readFileSync(at) : Buffer.alloc(0), block));
+/// }
+/// ```
+pub(crate) fn add_the_block_to_the_message(
+    git_dir: &Path,
+    block: &str,
+) -> Result<(), String> {
+    let message_at: std::path::PathBuf = git_dir.join(PREPARED_MESSAGE);
+    // A message file that cannot be read is treated as one that holds nothing, and the block is then all of it; the
+    //  write below says whether the file can be written at all.
+    let message: Vec<u8> = std::fs::read(message_at.as_path()).unwrap_or_default();
+    let written: Vec<u8> = message_with_the_block(message.as_slice(), block);
+    if let Err(error) = std::fs::write(message_at.as_path(), written.as_slice()) {
+        return Err(format!(
+            "the message of this merge could not be written, so its commit cannot name what the word-level pass merged: {} ({error})",
+            message_at.display()
+        ));
+    }
+    return Ok(());
+}
+
+/// What:
+///  Whether a merge is waiting in this checkout for the commit that concludes it.
+/// Why:
+///   A cherry-pick or a revert keeps its own message in the same file,
+/// and the pass runs on those too;
+///  only a merge leaves `MERGE_HEAD`,
+/// and only a squashed merge leaves `SQUASH_MSG`,
+///  so this is the question that keeps a pick's commit free of a merge's lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aMergeIsWaiting = (gitDir: string): boolean => MERGE_WAITING_FILES.some((name) => existsSync(join(gitDir, name)));
+/// ```
+pub(crate) fn a_merge_is_waiting(git_dir: &Path) -> bool {
+    return MERGE_WAITING_FILES
+        .iter()
+        .any(|name| git_dir.join(name).exists());
+}
+
+/// What:
+///  Write the pass's lines into the message of the merge waiting in this checkout.
+/// Why:
+///   The pass has just staged files as resolved,
+/// and the merge it settled parts of is concluded by a command that is not this one,
+///  so the lines are put where that command reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepThePassLines(gitDir: string, merged: Merged[]): Result<void, string>;
+/// ```
+pub(crate) fn keep_the_pass_lines(
+    git_dir: &Path,
+    merged: &[Merged],
+) -> Result<(), String> {
+    let Some(block) = part_lines_block(merged) else {
+        return Ok(());
+    };
+    return add_the_block_to_the_message(git_dir, block.as_str());
+}
+
+/// Controls for the block and the message that carries it.
+#[cfg(test)]
+#[path = "merge_second_pass_message_tests.rs"]
+mod tests;

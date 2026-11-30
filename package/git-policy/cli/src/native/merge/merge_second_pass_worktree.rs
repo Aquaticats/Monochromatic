@@ -62,6 +62,11 @@ use crate::merge_second_pass_finish::{
 /// The finish a resolved operation is ended by,
 /// and the words of one that failed.
 use crate::merge_second_pass_finish_step::finishing;
+use crate::merge_second_pass_message::{
+    a_merge_is_waiting,
+    keep_the_pass_lines,
+    part_lines_block,
+};
 use crate::merge_second_pass_tree::announce;
 /// What a second pass leaves for the caller that ends the operation,
 /// and the words a finish that failed adds.
@@ -286,6 +291,21 @@ pub(crate) fn resolve_after(
         );
     }
     let Some(plan) = planned else {
+        // What: a merge the pass settled parts of and no finish concludes gains the lines in the message that the commit
+        //       concluding it reads.
+        // Why:  The person may still have files to resolve, or an option the wrapper does not read leaves Git's own
+        //       completion in their hands; whichever command commits the merge, it reads `MERGE_MSG`, and that is where
+        //       the lines go. A cherry-pick or a rebase leaves no merge waiting there, so its message stays as it is.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (aMergeIsWaiting(layout.gitDir)) keepThePassLines(layout.gitDir, installed);
+        // ```
+        if a_merge_is_waiting(layout.git_dir.as_path())
+            && let Err(reason) = keep_the_pass_lines(layout.git_dir.as_path(), installed.as_slice())
+        {
+            warn(TAG, reason.as_str());
+        }
         return Resolution::Nothing;
     };
     // What: the finish runs as a step of the top level, so the pass answers with what the words of a failed finish read.
@@ -301,6 +321,7 @@ pub(crate) fn resolve_after(
             forward.command.arguments[..forward.command.subcommand_index].to_vec(),
             forward.command.word().to_vec(),
             forward.environment.clone(),
+            part_lines_block(installed.as_slice()),
         )),
         left: WhatAFailedFinishLeft {
             listed,
