@@ -160,7 +160,7 @@ in its own capped scope
   32.66 GiB at 22:00,
   29.90 GiB at 23:00,
   33.90 GiB at 00:00,
-  39.29 GiB at 01:00.
+  39.30 GiB at 01:00.
 
 So the worktrees place is what moved,
 and the scratch place is not:
@@ -362,7 +362,7 @@ The four snapshots created at 20:00:30,
 Against that:
 
 - `~/Monochromatic/.claude/worktrees`:
-  90.36 GiB at 19:00 to 429.07 GiB at 23:00,
+  90.36 GiB at 19:00 to 429.08 GiB at 23:00,
   a growth of 338.71 GiB,
   and 271.0 GiB of the peak hour's 281.96 GiB of `written`;
 - `~/temp/agent`:
