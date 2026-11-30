@@ -1383,3 +1383,63 @@ writing,
 investigation,
 routing and brief-writing go to Pi over RPC;
 a Claude subagent stays for a Sonnet gate or work only this session's context can do."
+
+## Spectacle slow to open: `sync=disabled` on the datasets that hold only caches
+
+Recorded 2026-11-29T21:00:00-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The owner,
+at about 20:30 on 2026-11-29:
+"Spectacle has extremely low perf.
+I am suspecting it's because we're using the old garbage nvme as zram writeback."
+Asked through the question tool which part was slow,
+the owner chose "Opening it".
+
+What was found is in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`:
+Qt saves a file as an unnamed temporary file and names it with `linkat`,
+OpenZFS makes that call wait for a whole transaction-group sync unless the dataset has `sync=disabled`,
+and the pool's syncs were taking up to 26 seconds.
+The old NVMe behind zram was measured and is not on that path.
+
+The session offered `sync=disabled` on the cache dataset and the home dataset,
+on the cache dataset alone,
+or on neither.
+The owner's answer:
+"Cache only,
+but we probably have more than just ~/.cache for datasets that only store cache."
+
+What the session did with those words,
+its own reading and open to correction:
+it set `sync=disabled` at 2026-11-29T20:57:22-05:00 on the five datasets whose mount points are caches by their nature,
+`zpcachyos/nosnap/user-cache` (`~/.cache`),
+`zpcachyos/nosnap/cargo-build` (`~/.cargo/build`),
+`zpcachyos/nosnap/cargo-registry` (`~/.cargo/registry`),
+`zpcachyos/nosnap/npm` (`~/.npm`)
+and `zpcachyos/ROOT/cos/varcache` (`/var/cache`).
+It left `zpcachyos/nosnap/vm-builder-output` and `zpcachyos/nosnap/libvirt-images` as they were,
+because a builder's output and guest images are not caches,
+and it left the home and root datasets as they were,
+by the owner's choice.
+`sudo zfs inherit sync <dataset>` undoes each.
+
+Two things the session did under words the owner gave earlier,
+and what became of each:
+
+- Under "If you think ZFS ARC is the problem,
+  feel free to change ARC config."
+  (2026-11-25),
+  it raised the ZFS cache's floor to 8 GiB at 20:50:30 as a trial.
+  Free memory fell to 0.3 GiB and swap traffic rose to 142,574 pages a second,
+  so it put the floor back at 20:54:12.
+  The floor in use is the default again.
+- To time a probe it set `vm.page-cluster` to 3 for about ten seconds at 20:46 and put it back to 0.
+
+Two statements to the owner in that hour were wrong and were corrected to them:
+that Spectacle's swapped-out memory explained the stall
+(the stall came while its memory was still resident),
+and that the ZFS cache was held between 2 and 4 GiB
+(it swings between its 1.9 GiB floor and about 18 GiB).
