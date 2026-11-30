@@ -483,8 +483,16 @@ export type {
   SizesRequest,
 } from './backend/types.ts';
 export * from './branch-scan-additions.ts';
+export * from './branch-scan-addresses.ts';
+export * from './branch-scan-characters.ts';
+export * from './branch-scan-identifiers.ts';
+export * from './branch-scan-keys.ts';
+export * from './branch-scan-live-listing.ts';
+export * from './branch-scan-live-names.ts';
 export * from './branch-scan-main.ts';
-export * from './branch-scan-shapes.ts';
+export * from './branch-scan-projects-and-accounts.ts';
+export * from './branch-scan-report.ts';
+export * from './branch-scan-what-a-branch-adds.ts';
 export * from './branch-scan.ts';
 export * from './clone.ts';
 /**

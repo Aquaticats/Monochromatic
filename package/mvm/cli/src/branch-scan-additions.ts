@@ -15,35 +15,41 @@
 //region Places a scan reads
 
 /**
+ A line the branch adds to a file, numbered as the file numbers it.
+ */
+export type AddedLineLocation = {
+  readonly kind: 'added-line';
+  readonly path: string;
+  readonly line: number;
+};
+
+/**
+ The name of a file the branch makes, which has no line of its own.
+ */
+export type NewFileNameLocation = {
+  readonly kind: 'new-file-name';
+  readonly path: string;
+};
+
+/**
+ A line of a commit's message, numbered as the message numbers it.
+ */
+export type CommitMessageLineLocation = {
+  readonly kind: 'commit-message-line';
+  readonly commit: string;
+  readonly line: number;
+};
+
+/**
  Where one piece of a branch's text stands.
  
  A finding prints this place, which is the whole of what a person needs to mend it
  and nothing of what a scan matched.
  */
 export type ScanLocation =
-  | {
-    /**
-     A line the branch adds to a file, numbered as the file numbers it.
-     */
-    readonly kind: 'added-line';
-    readonly path: string;
-    readonly line: number;
-  }
-  | {
-    /**
-     The name of a file the branch makes, which has no line of its own.
-     */
-    readonly kind: 'new-file-name';
-    readonly path: string;
-  }
-  | {
-    /**
-     A line of a commit's message, numbered as the message numbers it.
-     */
-    readonly kind: 'commit-message-line';
-    readonly commit: string;
-    readonly line: number;
-  };
+  | AddedLineLocation
+    | NewFileNameLocation
+    | CommitMessageLineLocation;
 
 /**
  One piece of a branch's text, and where it stands.
@@ -57,7 +63,7 @@ export type ScannedText = {
  The place one piece of text stands at, as the first column of a finding prints
  it.
  
- @param args - the place to render
+ @param location - the place to render
  
  @returns a path and a line, a path alone, or the commit and the message's line
 
@@ -84,7 +90,7 @@ export function locationText({
  The file a place belongs to, which is empty where the place names no file and so
  can be no test file's constant.
  
- @param args - the place to read
+ @param location - the place to read
  
  @returns the place's path, or the empty string for a commit's message
 
@@ -129,8 +135,12 @@ const HUNK_HEADER_PREFIX = '@@';
 const ADDED_LINE_PREFIX = '+';
 
 /**
- The two characters a hunk header puts in front of the new side's first line and
- its count.
+ What a diff puts in front of a line the file it stands for loses.
+ */
+const REMOVED_LINE_PREFIX = '-';
+
+/**
+ The two characters a hunk header puts in front of the new side's first line.
  */
 const NEW_SIDE_SIGN = ' +';
 
@@ -152,10 +162,10 @@ function firstLineOfNewSide({
   readonly hunkHeader: string;
 },): number {
   /**
-   Where the new side's own words start in the header.
+   Where the new side's own words start in the header, or -1 when it names none.
    */
   const at = hunkHeader.indexOf(NEW_SIDE_SIGN,);
-  if (at < 0) return 0;
+  if (at === (-1)) return 0;
   /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
      function's root is what `no-function-root-let` refuses. */
   return (function readNumber(): number {
@@ -180,9 +190,28 @@ function firstLineOfNewSide({
 }
 
 /**
- What a diff puts in front of a line the file it stands for loses.
+ Whether a diff's line is a header about the side the diff lost, which is the line
+ a file's own header follows.
+ 
+ @param line - one line of what `git diff --unified=0` printed
+ 
+ @returns whether the line opens the lost side of a file
+
+ @example
+ ```ts
+ isARemovedHeader({ line: '--- a/README.md' }); // true
+ isARemovedHeader({ line: '--- ' });            // true
+ ```
  */
-const REMOVED_LINE_PREFIX = '-';
+function isARemovedHeader({
+  line,
+}: {
+  readonly line: string;
+},): boolean {
+  if (!line.startsWith(REMOVED_LINE_PREFIX,)) return false;
+  if (line.startsWith(NEW_SIDE_HEADER_PREFIX,)) return false;
+  return !line.startsWith(HUNK_HEADER_PREFIX,);
+}
 
 /**
  Every line a diff adds, with the file and the line it lands on.
@@ -190,7 +219,7 @@ const REMOVED_LINE_PREFIX = '-';
  Only the added lines are read: a line the branch removes already stands in the
  base, which the remote holds, and a scan of a branch reads what it publishes.
  
- @param args - what `git diff --unified=0` printed
+ @param diff - what `git diff --unified=0` printed
  
  @returns each added line, in the order the diff prints it
 
@@ -226,13 +255,15 @@ export function addedLinesIn({
      */
     let afterARemovedHeader = false;
     for (const line of diff.split('\n',)) {
-      if (line.startsWith(NEW_SIDE_HEADER_PREFIX,) && afterARemovedHeader) {
-        path = line.slice(NEW_SIDE_HEADER_PREFIX.length,);
-        afterARemovedHeader = false;
-        continue;
-      }
-      if (line.startsWith(GONE_SIDE_HEADER_PREFIX,) && afterARemovedHeader) {
-        path = '';
+      /**
+       Whether the line is one of a diff's own headers about the file that follows.
+       */
+      const isAHeaderOfAFile = afterARemovedHeader
+        && (line.startsWith(NEW_SIDE_HEADER_PREFIX,) || line.startsWith(GONE_SIDE_HEADER_PREFIX,));
+      if (isAHeaderOfAFile) {
+        path = line.startsWith(GONE_SIDE_HEADER_PREFIX,)
+          ? ''
+          : line.slice(NEW_SIDE_HEADER_PREFIX.length,);
         afterARemovedHeader = false;
         continue;
       }
@@ -240,9 +271,7 @@ export function addedLinesIn({
         nextLine = firstLineOfNewSide({ hunkHeader: line, },);
         continue;
       }
-      afterARemovedHeader = (line.startsWith(REMOVED_LINE_PREFIX,)
-        && (!line.startsWith(NEW_SIDE_HEADER_PREFIX,))
-        && (!line.startsWith(HUNK_HEADER_PREFIX,)));
+      afterARemovedHeader = isARemovedHeader({ line, },);
       if ((path === '') || (!line.startsWith(ADDED_LINE_PREFIX,))) continue;
       added.push({
         location: {
@@ -269,7 +298,7 @@ export function addedLinesIn({
  branch publishes for a file it makes, and a label the branch may not hold reaches
  the remote as soon as the name does.
  
- @param args - what `git diff --name-only --diff-filter=A` printed
+ @param names - what `git diff --name-only --diff-filter=A` printed
  
  @returns each new file's name, in the order git prints it
 
@@ -322,7 +351,7 @@ const COMMIT_LINE_PREFIX = '@';
  for good, so a label or an address a message holds is published the moment the
  branch is pushed.
  
- @param args - what `git log --format=@%h%n%B` printed for the branch's own commits
+ @param log - what `git log --format=@%h%n%B` printed for the branch's own commits
  
  @returns each message line, numbered within its own commit
 

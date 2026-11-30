@@ -15,11 +15,19 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   REFUSAL_EXIT_STATUS,
+} from './branch-scan.ts';
+import {
   runBranchScan,
 } from './branch-scan-main.ts';
 
+/**
+ The words after the command's own name, which are the scan's.
+ */
+const argv = process.argv
+  .slice(2,);
+
 try {
-  process.exitCode = await runBranchScan({ argv: process.argv.slice(2,), },);
+  process.exitCode = await runBranchScan({ argv, },);
 }
 catch (error) {
   // Exact terminal output: the message is the diagnostic, and a stack through a

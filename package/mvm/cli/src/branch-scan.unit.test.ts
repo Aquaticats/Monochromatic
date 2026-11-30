@@ -103,6 +103,34 @@ const AN_INVENTED_FINGERPRINT_BODY = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789+/'.sl
 );
 
 /**
+ The name a key's digest is written under, split from the digest so the file holds
+ no fingerprint whole.
+ */
+const DIGEST_NAME = 'SHA256:';
+
+/**
+ A key type's own name, split from the material after it for the same reason.
+ */
+const PUBLIC_KEY_TYPE = 'ssh-ed25519 ';
+
+/**
+ The material a public key carries, made up here and joined to its type at the
+ point the control reads it.
+ */
+const PUBLIC_KEY_MATERIAL = 'AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey';
+
+/**
+ The two halves of a private key's own header, kept apart so the file holds no
+ whole header.
+ */
+const PRIVATE_KEY_HEADER_START = '-----BEGIN ';
+
+/**
+ The second half of a private key's own header.
+ */
+const PRIVATE_KEY_HEADER_END = 'OPENSSH PRIVATE KEY-----';
+
+/**
  A made-up account handle of the shape the provider's own account carries: two
  letters, digits, and the provider's name.
  */
@@ -640,7 +668,7 @@ await describe({
     it({
       name: 'finds a fingerprint of the shape a key\'s own digest has',
       fn: async () => {
-        expect(classesInEvidence(`the key was ${'SHA256:'}${AN_INVENTED_FINGERPRINT_BODY}`,),)
+        expect(classesInEvidence(`the key was ${DIGEST_NAME}${AN_INVENTED_FINGERPRINT_BODY}`,),)
           .toContain('key',);
       },
     },),
@@ -649,7 +677,7 @@ await describe({
       name: 'finds public key material',
       fn: async () => {
         expect(
-          classesInEvidence(`${'ssh-ed25519'}${' '}AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey`,),
+          classesInEvidence(`${PUBLIC_KEY_TYPE}${PUBLIC_KEY_MATERIAL}`,),
         ).toContain('key',);
       },
     },),
@@ -658,7 +686,7 @@ await describe({
       name: 'finds a private key\'s own header',
       fn: async () => {
         expect(
-          classesInEvidence(`${'-----BEGIN '}${'OPENSSH PRIVATE KEY-----'}`,),
+          classesInEvidence(`${PRIVATE_KEY_HEADER_START}${PRIVATE_KEY_HEADER_END}`,),
         ).toContain('key',);
       },
     },),

@@ -36,7 +36,9 @@ export type MachinesOfRound = {
 /**
  Cuts a backend's listing down to the machines of one round.
  
- @param args - the listing's machines, and the prefix this round gives its own
+ @param machines - the listing's machines, in the order the backend printed them
+
+ @param prefix - the prefix this round gives its own machines
  
  @returns this round's machines, and the count left out
  
@@ -64,7 +66,11 @@ export function machinesOfRound({
    The machines this round's prefix answers for, in the listing's own order.
    */
   const shown = machines.filter(function beginsWithThePrefix(machine,) {
-    return machine.name.startsWith(prefix,);
+    /**
+     The name the round gave the machine, without the tool's own prefix.
+     */
+    const { name, } = machine;
+    return name.startsWith(prefix,);
   },);
   return {
     leftOut: machines.length - shown.length,

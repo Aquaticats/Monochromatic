@@ -237,9 +237,9 @@ async function dispatch(): Promise<void> {
      */
     const vms = await backend.list();
     /**
-     The machines this listing shows, and the count of the machines it leaves out:
-     a round that names its own prefix reads only its own, and the count says how
-     many other rounds shared the listing without naming one of them.
+     This round's own machines and the count left out: a round that names its own
+     prefix reads only its own, and the count says how many machines of other
+     rounds shared the listing without naming one of them.
      */
     const listing = (args.prefix === undefined)
       ? {
@@ -250,15 +250,19 @@ async function dispatch(): Promise<void> {
         machines: vms,
         prefix: args.prefix,
       },);
-    if (listing.shown.length
-      === 0)
+    /**
+     The machines this listing shows, which is every machine of the backend's when
+     the caller named no prefix.
+     */
+    const { shown, } = listing;
+    if (shown.length === 0)
       console.error((args.prefix === undefined) ? 'no VMs found' : 'no VM begins this round\'s prefix',);
     else {
       /**
        Column width for aligned output.
        */
       const NAME_COL_WIDTH = 24;
-      listing.shown.forEach(function printVm(vm: ReadonlyDeep<(typeof listing.shown)[number]>,) {
+      shown.forEach(function printVm(vm: ReadonlyDeep<(typeof shown)[number]>,) {
         /**
          The place the machine stands in, when the backend has more than one, so
          one listing says where each machine is.

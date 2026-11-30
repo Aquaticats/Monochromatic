@@ -23,16 +23,20 @@ import {
   type ScannedText,
 } from './branch-scan-additions.ts';
 import {
-  holdsAProjectOrAccountShape,
-  holdsAProjectOrAccountWord,
-  holdsAProviderMachineHostName,
-  holdsAMachineIdentifierWord,
-  holdsALiveName,
   holdsIpv4Address,
   holdsIpv6Address,
-  holdsKeyMaterial,
+} from './branch-scan-addresses.ts';
+import {
+  holdsAMachineIdentifierWord,
+  holdsAProviderMachineHostName,
   identifierShapesIn,
-} from './branch-scan-shapes.ts';
+} from './branch-scan-identifiers.ts';
+import { holdsKeyMaterial, } from './branch-scan-keys.ts';
+import { holdsALiveName, } from './branch-scan-live-names.ts';
+import {
+  holdsAProjectOrAccountShape,
+  holdsAProjectOrAccountWord,
+} from './branch-scan-projects-and-accounts.ts';
 
 //region The classes a scan refuses
 
@@ -119,9 +123,9 @@ const FIXTURE_FILE_PREFIXES: readonly string[] = [
 
  @example
  ```ts
- isATestOrFixtureFile('src/list.unit.test.ts');          // true
- isATestOrFixtureFile('src/fixture.ovh-api-stand-in.ts'); // true
- isATestOrFixtureFile('doc/planning/example/README.md');  // false
+ isATestOrFixtureFile('src/list.unit.test.ts');           // true
+ isATestOrFixtureFile('src/fixture.ovh-api-stand-in.ts');  // true
+ isATestOrFixtureFile('doc/planning/example/README.md');   // false
  ```
  */
 function isATestOrFixtureFile(path: string,): boolean {
@@ -129,12 +133,16 @@ function isATestOrFixtureFile(path: string,): boolean {
    The file's own name, without the folders it stands in.
    */
   const base = path.slice(path.lastIndexOf('/',) + 1,);
-  return TEST_FILE_SUFFIXES.some(function endsATestName(suffix,) {
+  /**
+   Whether the file's own name ends with a test's own suffix.
+   */
+  const endsATestName = TEST_FILE_SUFFIXES.some(function endsTheName(suffix,) {
     return base.endsWith(suffix,);
-  },)
-    || FIXTURE_FILE_PREFIXES.some(function startsAFixtureName(prefix,) {
-      return base.startsWith(prefix,);
-    },);
+  },);
+  if (endsATestName) return true;
+  return FIXTURE_FILE_PREFIXES.some(function startsTheName(prefix,) {
+    return base.startsWith(prefix,);
+  },);
 }
 
 /**
@@ -146,13 +154,18 @@ function isATestOrFixtureFile(path: string,): boolean {
  is no finding; the same digits in a place that records a machine's answer still
  are.
  
- @param args - the line, the place it stands at, and the shapes found in it
+ @param line - the line to read
+
+ @param path - the place the line stands at
+
+ @param shapes - the identifier shapes the line holds
  
  @returns whether the line defines such a constant in a test's own file
 
  @example
  ```ts
- definesAConstantInATestFile({ line: "const ID = '0f8f';", path: 'a.test.ts', shapes: [{ at: 12, shape: 'thirty-two-hex' }] }); // true
+ const shapes = [{ at: 12, shape: 'thirty-two-hex' as const }];
+ definesAConstantInATestFile({ line: "const ID = '0f8f';", path: 'a.test.ts', shapes }); // true
  ```
  */
 function definesAConstantInATestFile({
@@ -174,7 +187,8 @@ function definesAConstantInATestFile({
    Where the line's first assignment stands, or -1 when it assigns nothing.
    */
   const assignment = line.indexOf('=',);
-  return (assignment >= 0) && (assignment < firstShape.at);
+  if (assignment === (-1)) return false;
+  return assignment < firstShape.at;
 }
 
 //endregion The constants a test file defines
@@ -188,15 +202,19 @@ function definesAConstantInATestFile({
  a machine's identifier and its address is both, and a scan that printed the same
  class twice for one line would send a person to the same place twice.
  
- @param args - the line to read, the place it stands at, and every label the
- listing holds
+ @param line - the line to read
+
+ @param liveNames - every label the listing holds, in either of the two forms a
+ branch writes one in
+
+ @param path - the place the line stands at
  
  @returns each class the line holds, in the order {@link REFUSING_CLASSES} names
  them
 
  @example
  ```ts
- refusingClassesInLine({ line: 'it answered on 111.222.33.44', path: 'README.md', liveNames: [] });
+ refusingClassesInLine({ line: 'it answered on 111.222.33.44', liveNames: [], path: 'README.md' });
  // ['address']
  ```
  */
@@ -237,18 +255,25 @@ export function refusingClassesInLine({
      thirty-two hexadecimal digits needs before it is a provider's.
      */
     const namesAnIdentifier = holdsAMachineIdentifierWord(line,);
-    if (holdsAProviderMachineHostName(line,)
-      || shapes.some(function isAVersionFourShape(shape,) {
-        return (shape.shape === 'uuid') || namesAnIdentifier;
-      },)) {
+    /**
+     Whether one of the line's shapes is a provider's own identifier of
+     something: a version-4 identifier stands alone, and thirty-two hexadecimal
+     digits need the words beside them.
+     */
+    const holdsAnIdentifierShape = shapes.some(function isAProviderIdentity(shape,) {
+      return (shape.shape === 'uuid') || namesAnIdentifier;
+    },);
+    if (holdsAProviderMachineHostName(line,) || holdsAnIdentifierShape)
       classes.push('machine-identifier',);
-    }
-    if (holdsAProjectOrAccountShape(line,)
-      || (shapes.some(function isAShape(shape,) {
-        return shape.shape === 'thirty-two-hex';
-      },) && holdsAProjectOrAccountWord(line,))) {
+    /**
+     Whether a project's or an account's identifier is named in words beside a
+     thirty-two-digit shape.
+     */
+    const namesAProjectIdentifier = shapes.some(function isAProjectShape(shape,) {
+      return shape.shape === 'thirty-two-hex';
+    },) && holdsAProjectOrAccountWord(line,);
+    if (holdsAProjectOrAccountShape(line,) || namesAProjectIdentifier)
       classes.push('project-or-account',);
-    }
   }
   if (holdsKeyMaterial(line,)) classes.push('key',);
   return classes;
@@ -259,7 +284,7 @@ export function refusingClassesInLine({
  listing prints, and the name the provider's side carries with the tool's own
  prefix in front.
  
- @param args - the labels the listing holds
+ @param names - the labels a listing holds
  
  @returns each label twice, once bare and once prefixed, with no empty label
 
@@ -294,7 +319,9 @@ function nameFormsOf({
 /**
  Everything one branch's text reports, one finding for each place and class.
  
- @param args - every piece of the branch's text, and every label the listing holds
+ @param additions - every piece of the branch's text, as the place it stands at
+
+ @param liveNames - every label the listing holds
  
  @returns each finding, in the order the places were handed in
 
@@ -342,15 +369,55 @@ export function findingsIn({
 const MASK_OF_A_LIVE_LABEL = '[a live machine\'s label]';
 
 /**
+ A text with every live machine's label in it replaced by
+ {@link MASK_OF_A_LIVE_LABEL}.
+ 
+ @param names - every label the listing holds
+
+ @param text - the text to mask
+ 
+ @returns the text, with no label the listing holds left in it
+
+ @example
+ ```ts
+ maskedTextOf({ text: 'zz-live-one-build.log', names: ['zz-live-one'] });
+ // '[a live machine's label]-build.log'
+ ```
+ */
+function maskedTextOf({
+  names,
+  text,
+}: {
+  readonly names: readonly string[];
+  readonly text: string;
+},): string {
+  return names.reduce(
+    function withoutTheLabel(
+      masked,
+      name,
+    ) {
+      if (name === '') return masked;
+      return masked.replaceAll(
+        name,
+        MASK_OF_A_LIVE_LABEL,
+      );
+    },
+    text,
+  );
+}
+
+/**
  The one line a scan prints for a finding: where it stands, which class it is, and
  for a place that is not an added line, which kind of place it is.
  
  A place can hold a live machine's label, because a file a round makes may be
  named after the machine it recorded. So every label the listing holds is masked in
- what this prints: the round still reads which file to mend by the rest of its name,
- and the line it reads carries no label that is alive.
+ what this prints: the round still reads which file to mend by the rest of its
+ name, and the line it reads carries no label that is alive.
  
- @param args - the finding to print, and every label the listing holds
+ @param finding - the finding to print
+
+ @param liveNames - every label the listing holds
  
  @returns the place, the class, and the kind of place where one needs saying
 
@@ -368,46 +435,23 @@ export function formatFinding({
   readonly liveNames: readonly string[];
 },): string {
   /**
+   The finding's place, which this run reads for itself below.
+   */
+  const { location, } = finding;
+  /**
    The finding's place as the first column, with every live label masked.
    */
   const place = maskedTextOf({
     names: liveNames,
-    text: locationText({ location: finding.location, },),
+    text: locationText({ location, },),
   },);
-  if (finding.location.kind === 'added-line') return `${place}\t${finding.class}`;
+  if (location.kind === 'added-line') return `${place}\t${finding.class}`;
   /**
    What kind of place stands where an added line would have a number, which a
    person reading the line needs to find it.
    */
-  const kind = (finding.location.kind === 'new-file-name') ? 'new file name' : 'commit message';
+  const kind = (location.kind === 'new-file-name') ? 'new file name' : 'commit message';
   return `${place}\t${finding.class}\t${kind}`;
-}
-
-/**
- A text with every live machine's label in it replaced by
- {@link MASK_OF_A_LIVE_LABEL}.
- 
- @param args - the text to mask, and every label the listing holds
- 
- @returns the text, with no label the listing holds left in it
-
- @example
- ```ts
- maskedTextOf({ text: 'zz-live-one-build.log', names: ['zz-live-one'] });
- // '[a live machine's label]-build.log'
- ```
- */
-function maskedTextOf({
-  names,
-  text,
-}: {
-  readonly names: readonly string[];
-  readonly text: string;
-},): string {
-  return names.reduce(function withoutTheLabel(masked, name,) {
-    if (name === '') return masked;
-    return masked.replaceAll(name, MASK_OF_A_LIVE_LABEL,);
-  }, text,);
 }
 
 //endregion What a branch's text reports

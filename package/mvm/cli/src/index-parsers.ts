@@ -47,7 +47,10 @@ export type MvmArgs =
       cmd: 'shell';
       name: string;
     }
-    | { cmd: 'list'; prefix?: string; }
+    | {
+      cmd: 'list';
+      prefix?: string;
+    }
     | { cmd: 'leftovers'; }
     | { cmd: 'update'; }
     | {
