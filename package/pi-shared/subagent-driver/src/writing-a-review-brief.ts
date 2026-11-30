@@ -6,6 +6,10 @@
  file reports nothing, which reads as a clean review although nothing was reviewed. What a change leaves to read is the code
  under that folder and the files that decide how that code is built, checked or run.
 
+ A change to tests alone leaves no such file, and a reviewer can still show something about it: whether each changed test fails
+ under a break planted beneath it. Its brief is written as a review of tests, which names every changed test and asks for that
+ break, so a change of tests is reviewed rather than answered as nothing to review.
+
  @module
  */
 
@@ -20,7 +24,7 @@ import {
   type ReviewReading,
   materialOfAReview,
 } from './material-of-a-review.ts';
-import { briefOfAReview, } from './review-brief.ts';
+import { briefOfAChangeToTests, briefOfAReview, } from './review-brief.ts';
 import {
   briefFileOfAReview,
   diffFileOfAReview,
@@ -97,12 +101,21 @@ export async function writeReviewBrief({
   },);
   if (material.files
     .length
+    === 0
+    && material.tests
+      .length
     === 0) {
     return {
       written: false,
       line: `nothing to review under ${source} in ${ranges.join(' and ',)}`,
     };
   }
+  /**
+   The files this review judges: the code and build decisions a change touched, or the changed tests when it touched no code.
+   */
+  const files = (material.files.length === 0)
+    ? material.tests
+    : material.files;
   /**
    The review's own folder.
    */
@@ -142,16 +155,27 @@ export async function writeReviewBrief({
   );
   await writeFile(
     briefFile,
-    briefOfAReview({
-      review,
-      commit,
-      source,
-      files: material.files,
-      focus,
-      reviewsFolder,
-      runsFolder,
-      rulesFile,
-    },),
+    (material.files.length === 0)
+      ? briefOfAChangeToTests({
+        review,
+        commit,
+        source,
+        files,
+        focus,
+        reviewsFolder,
+        runsFolder,
+        rulesFile,
+      },)
+      : briefOfAReview({
+        review,
+        commit,
+        source,
+        files,
+        focus,
+        reviewsFolder,
+        runsFolder,
+        rulesFile,
+      },),
     'utf8',
   );
   // What the review read is kept beside its files: a branch moves on as soon as anyone commits to it, and a fix that answers
@@ -175,8 +199,7 @@ export async function writeReviewBrief({
   );
   return {
     written: true,
-    line: `${runNameOfAReview({ review, },)}: ${String(material.files
-      .length,)} files to read, brief at ${briefFile}; `
+    line: `${runNameOfAReview({ review, },)}: ${String(files.length,)} files to read, brief at ${briefFile}; `
       + `its worktree starts at ${commit}. Its folder is ${reviewFolder}`,
   };
 }

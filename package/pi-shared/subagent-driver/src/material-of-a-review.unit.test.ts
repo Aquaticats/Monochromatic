@@ -1,6 +1,7 @@
 /**
- What a review of a change reads: the range that names what changed, the diff of it under the reviewed source folder, and the
- code files a reviewer is given. Every git answer here is handed in by the test, so no checkout, worktree or process is involved.
+ What a review of a change reads: the range that names what changed, the diff of it under the reviewed source folder, the code
+ files a reviewer is given, and the tests the change touched, which a review of a change to tests alone judges. Every git answer
+ here is handed in by the test, so no checkout, worktree or process is involved.
 
  @module
  */
@@ -16,6 +17,7 @@ import {
   codeFilesAmong,
   materialOfAReview,
   rangeOfABranch,
+  testFilesAmong,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -246,6 +248,38 @@ await describe({
       ],
     },),
     describe({
+      name: testFilesAmong.name,
+      children: [
+        it({
+          name: 'keeps the tests a change touched, which a review leaves out beside code and judges on their own when no code changed',
+          fn: async () => {
+            expect(testFilesAmong({
+              paths: [
+                'package/a/src/gate.rs',
+                'package/a/src/gate_tests.rs',
+                'package/a/src/gate.unit.test.ts',
+                'package/a/src/stand-in-git.ts',
+                'package/a/test_support/fixture.rs',
+                'package/a/src/notes.md',
+              ],
+            },),).toEqual(['package/a/src/gate_tests.rs', 'package/a/src/gate.unit.test.ts',],);
+          },
+        },),
+        it({
+          name: 'keeps no fixture and no stand-in program, because no run of one says whether a test still catches anything',
+          fn: async () => {
+            expect(testFilesAmong({
+              paths: [
+                'package/a/src/stand-in-git.ts',
+                'package/a/test_support/fixture.rs',
+                `${aSourceFolder()}/stand-in-pi.ts`,
+              ],
+            },),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: materialOfAReview.name,
       children: [
         it({
@@ -345,7 +379,7 @@ await describe({
           },
         },),
         it({
-          name: 'answers no file for a change that touches only tests under the source folder, which is what makes a review of it not start',
+          name: 'answers no file for a change that touches only tests under the source folder, and answers the test it touched, which is what a review of it judges',
           fn: async () => {
             /**
              A git whose change is one test file.
@@ -357,13 +391,17 @@ await describe({
                   ? `${aSourceFolder()}/gate_tests.rs`
                   : 'a diff of a test');
             }
-            expect((await materialOfAReview({
+            expect(await materialOfAReview({
               git,
               checkoutFolder: '/repo',
               ranges: [`${anIntegrationBranch()}...${aBranch()}`,],
               source: aSourceFolder(),
               commit: aCommit(),
-            },)).files,).toEqual([],);
+            },),).toEqual({
+              diff: 'a diff of a test',
+              files: [],
+              tests: [`${aSourceFolder()}/gate_tests.rs`,],
+            },);
           },
         },),
         it({
@@ -391,15 +429,52 @@ await describe({
           },
         },),
         it({
-          name: 'answers no file for a change that touches only notes and tests under the source folder, which is what makes a review of it not start',
+          name: 'answers the tests a change touched beside a note, which is no file to read, and beside a code file, because a caller decides which of the two a review reads',
           fn: async () => {
-            expect((await materialOfAReview({
+            expect(await materialOfAReview({
               git: gitTouching({ paths: [aNotePath(), `${aSourceFolder()}/gate.unit.test.ts`,], },),
               checkoutFolder: '/repo',
               ranges: [`${anIntegrationBranch()}...${aBranch()}`,],
               source: aSourceFolder(),
               commit: aCommit(),
-            },)).files,).toEqual([],);
+            },),).toEqual({
+              diff: 'a diff of them',
+              files: [],
+              tests: [`${aSourceFolder()}/gate.unit.test.ts`,],
+            },);
+            expect(await materialOfAReview({
+              git: gitTouching({ paths: [`${aSourceFolder()}/gate.rs`, `${aSourceFolder()}/gate_tests.rs`,], },),
+              checkoutFolder: '/repo',
+              ranges: [`${anIntegrationBranch()}...${aBranch()}`,],
+              source: aSourceFolder(),
+              commit: aCommit(),
+            },),).toEqual({
+              diff: 'a diff of them',
+              files: [`${aSourceFolder()}/gate.rs`,],
+              tests: [`${aSourceFolder()}/gate_tests.rs`,],
+            },);
+          },
+        },),
+        it({
+          name: 'answers no test the reviewed commit no longer holds, so a reviewer is never asked to break a test that is gone',
+          fn: async () => {
+            /**
+             A git whose change touched two tests, of which the commit holds one.
+             */
+            async function git({ words, }: { readonly words: readonly string[] }): Promise<CommandOutput> {
+              return answered((words[0] === 'ls-tree')
+                ? `${aSourceFolder()}/gate_tests.rs`
+                : (words[1] === '--name-only')
+                  ? `${aSourceFolder()}/gate_tests.rs\n${aSourceFolder()}/gone_tests.rs`
+                  : 'a diff of two tests');
+            }
+            expect((await materialOfAReview({
+              git,
+              checkoutFolder: '/repo',
+              ranges: [`${anIntegrationBranch()}...${aBranch()}`,],
+              source: aSourceFolder(),
+              commit: aCommit(),
+            },)).tests,).toEqual([`${aSourceFolder()}/gate_tests.rs`,],);
           },
         },),
       ],
