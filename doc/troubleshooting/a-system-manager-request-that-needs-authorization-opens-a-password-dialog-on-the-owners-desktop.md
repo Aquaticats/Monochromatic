@@ -188,13 +188,81 @@ then `Dialog cancelled`).
   it could not have seen this one in any case,
   since a program the round wrote issued it.
 
+### A guard a run reaches on both routes, 2026-11-29
+
+Unapproved and non-final.
+Written 2026-11-29T23:16:18-05:00 by the round that built it;
+the owner has not declared it complete.
+
+The driver now arms a program in every run it starts.
+`package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run.ts`
+puts links named `systemctl` and `systemd-run` first on the run's `PATH`,
+the way the checkout's Git wrapper is the `git` a session reaches,
+so a typed command and a program the run wrote both arrive at the same stand-in.
+The stand-in reads the call the way the tool's own parser reads it,
+refuses a call that would reach the system manager with the status `77`
+and a sentence that says what it would have asked and what to write instead,
+and otherwise becomes the real tool with `process.execve`,
+so a call that says `--user` keeps its status,
+its output and its signals.
+The doubled program name of 2026-11-29 is one of the calls it refuses,
+and the sentence says the program name is written once.
+The verbs that only read a system unit are let through,
+with `--no-ask-password` in front so that a verb the list has wrong still cannot open a dialog.
+What it was measured to cost,
+and the option table it reads,
+are in that package's README,
+"The system service manager a run may not ask".
+
+What the guard cannot see,
+stated plainly there and here:
+an absolute path to the real tool (`/usr/bin/systemctl kill the-unit`),
+a program of the run's that hands its own child a `PATH` without the guard's folder,
+and the other clients of the system manager a run can start
+(`pkexec`,
+`run0`,
+`busctl --system`,
+`timedatectl`,
+`hostnamectl`,
+`loginctl terminate-session`,
+`dbus-send --system`).
+`package/pi-plugin/guardrail` was not changed:
+its design reads the text of a typed command and cannot see a program the round wrote,
+which is the route this incident took,
+and a second reader of the same option tables in a second package would drift from the first.
+
+Nothing of this was shown against a real request:
+no test,
+probe or command of the round ran `systemctl` or `systemd-run` without `--user`.
+The controls run against stand-in programs and recorded argument lists,
+and the table is held against the installed tools by `--version` probes that open no connection.
+
 ### Open
 
-- A guard that refuses such a request before it runs,
-  whether a round types it or a script of the round's issues it:
-  a round on `package/pi-shared/subagent-driver` and `package/pi-plugin/guardrail` is started for it.
 - Whether polkit on this machine should refuse,
   without asking,
   a request that comes from an agent's run:
   not decided;
   it is a rule file under `/etc/polkit-1/rules.d` and the owner's to accept.
+  The rule's text,
+what it can know of a requester,
+how a throwaway guest would show it working,
+  and what it would refuse that a person at the keyboard may want are in
+  `doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`.
+- Whether the guard should cover the other clients of the system manager a run can start
+  (`pkexec`,
+`run0`,
+`busctl --system`,
+`timedatectl`,
+`hostnamectl`,
+`loginctl`,
+`dbus-send --system`):
+  not decided,
+and no record names them.
+  Until one does,
+the guard refuses only the two tools this incident used,
+  and the polkit rule above is what would cover the rest.
+- Whether a run's own `systemctl`/`systemd-run` calls should cost the guard's ~30 ms of Node startup per call:
+  the measurement and the compiled alternative are in that package's README.
+  Not decided;
+the guard is what it is until an owner says otherwise.

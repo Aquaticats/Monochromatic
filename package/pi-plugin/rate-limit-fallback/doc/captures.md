@@ -74,6 +74,39 @@ the member’s hold.
 429: {"type":"rate_limit_error","code":"concurrent_budget_exceeded","message":"Concurrent limit reached for deepseek-ai/DeepSeek-V4.1-Flash: 6/6 slots in use. Wait for a request to complete and retry. Your subscription is in overage with auto-renew off, so pay-as-you-go limits apply until it renews. Turn auto-renew back on to restore your account level's limits: https://docs.neuralwatt.com/billing/account-levels#overage-with-auto-renew-off","retry_strategy":{"type":"concurrent_drain","suggested_initial_delay_s":1,"max_delay_s":30,"backoff":"exponential","backoff_base":2,"jitter":true},"retryable":true,"context":{"budget":6,"in_flight":6,"model":"deepseek-ai/DeepSeek-V4.1-Flash","limit_type":"concurrent","tpm_window_tokens":0,"tpm_limit":5242880,"floor":5,"burst":6,"burst_shed":false}}
 ```
 
+## Synthetic's size refusal, quoted form
+
+Four runs ended on this text on 2026-11-29,
+each with the field `modelError` in `summary.json` and the same string on the assistant record in the
+Pi session file the summary names.
+28 characters:
+
+- `pi-runs/git-policy-cli-a-failure-in-the-forced-acts-detached-child-is-printed-by-the-next-command-that-reads-the-slot-1/summary.json`,
+  2026-11-30T00:06:48Z.
+- `pi-runs/mpm-shadow-alpha-28-read-a-lock-behind-a-dangling-link-keeps-its-installs-and-the-printed-remedy-works-where-it-is-printed-1/summary.json`,
+  2026-11-30T00:13:24Z.
+- `pi-runs/zfs-forced-act-the-removals-order-asks-the-act-so-two-forces-end-the-holders-they-name-1/summary.json`,
+  2026-11-30T00:22:46Z.
+- `pi-runs/monochromatic-lint-a-run-that-left-the-closure-rule-out-for-a-missing-dylint-driver-ends-with-a-status-of-its-own-1/summary.json`,
+  2026-11-30T00:47:46Z.
+
+```text
+400 "Context limit exceeded"
+```
+
+The quoted shape comes from the provider body being a JSON string rather than an object:
+the `openai` SDK's `APIError.makeMessage` prints `${status} ${JSON.stringify(error)}`, which puts the
+quotes there (`openai` `core/error.mjs`, `makeMessage`),
+and Pi's `normalizeProviderError` finds no plain object to unwrap and keeps the SDK's message
+(`@earendil-works/pi-ai` dist/utils/error-body.js).
+It is not Pi's `formatProviderError` shape.
+
+Pi 1.7.0's overflow list reads none of its words
+(`@earendil-works/pi-ai` dist/utils/overflow.js),
+so the pool reads this text itself (`SIZE_REFUSAL_WORDINGS` in `src/rate-limit-evidence.ts`) beside
+Pi's own detector,
+and the text is replayed by `src/size-refusal-fixture.ts` as `SIZE_REFUSAL`.
+
 ## Transport failures the installed adapters report
 
 Captured on 2026-11-26 on this machine,
@@ -147,12 +180,14 @@ read at `@earendil-works/pi-coding-agent` 1.5.2 and `@earendil-works/pi-ai` 1.5.
   `src/policy-stop-fixture.ts`,
   `src/adapter-refusal.unit.test.ts`):
   `dist/utils/error-body.js` `formatProviderError`.
-- The overflow body `Input length (N) exceeds model's maximum context length (M).`
-  (`src/verify-stand-in-member-extension.ts` `overflowRefusal`,
-  the overflow arm of
-  `src/verify-overflow-session.ts`):
-  Pi's overflow detector lists the OpenAI-compatible shape,
-  `@earendil-works/pi-ai` `dist/utils/overflow.js`.
+- The phrase the pool's own failure states, `exceeds the context window`
+  (`src/request-too-large.ts`):
+  one of the wordings Pi's overflow detector reads,
+  `@earendil-works/pi-ai` dist/utils/overflow.js,
+  `/exceeds the context window/i`.
+  `src/size-refusal.unit.test.ts` holds the whole message against the installed `isContextOverflow`,
+  and against the same message with the phrase removed,
+  so a release that stops reading it turns that control red.
 - The retry and non-retry vocabulary `src/policy-stop-message.ts` strips
   (`RETRY_PHRASES`,
   `SEPARATED_PHRASES`):
@@ -264,7 +299,7 @@ Each is here so a reader never mistakes it for evidence.
   the header path the plugin keeps for an adapter that starts exposing failed responses.
 - `401 Unauthorized: contact support with request 429`,
   `Request timed out`,
-  `400 Context window exceeded`,
+  `400 The request was malformed`,
   `4290 tokens exceeded the window`
   (`src/routing.unit.test.ts` `TERMINAL_ERRORS`):
   boundary:
@@ -272,8 +307,16 @@ Each is here so a reader never mistakes it for evidence.
   opens with a status,
   so a mention of 429,
   a timeout phrase,
-  an overflow body and a number that
+  a 400 that names no size and a number that
   begins with 429 all end the request at that member.
+  A refusal for the size of the request is not one of these any more:
+  `src/size-refusal.unit.test.ts` decides that case.
+- `400 "Request rejected"` (`src/size-refusal-fixture.ts` `UNRECOGNIZED_REFUSAL`,
+  the command-line control arm):
+  a 400 in the recorded refusal's quoted shape whose text names no size.
+  Boundary:
+  neither Pi's overflow list nor this pool reads it,
+  so the turn ends on that member's own error with nothing compacted and nothing retried.
 - `400 Connection reset by an upstream proxy (ECONNRESET)` (`src/unreachable-member.unit.test.ts`
   `REFUSAL_NAMING_A_CODE`):
   boundary:

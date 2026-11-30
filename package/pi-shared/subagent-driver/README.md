@@ -81,10 +81,39 @@ in the folder the session would work in,
 and then ask that program for its policy namespace help:
 `git monochromatic-git-policy-cli --help` prints that help only when the wrapper answers it.
 
-The question is bounded at ten seconds,
-well above the 72 ms it took in this checkout on 2026-11-11,
-because a session starts unattended and nothing here waits forever.
-A program that does not answer is refused as well as one that answers wrongly.
+The question is bounded,
+and a slow answer is not a wrong one.
+Three endings are told apart
+([issue 1768](https://github.com/Aquaticat/Monochromatic/issues/1768),
+`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
+"A start refused because the wrapper answered slowly"):
+
+- It answered with the policy namespace help,
+  and the session runs,
+  however long that took.
+  The wait for one answer is three minutes
+  (`GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS`),
+  which is 155 times the slowest real answer measured on this machine:
+  1163.3 ms on 2026-11-29 at a load average of 46 to 68 with the disk busy two thirds of the time.
+  Plain Git's own `--help` took 3.2 ms in the same rounds,
+  and the wrapper's answer paid a walk over the repository's Git directories the answer does not need,
+  which the wrapper now skips for this question alone.
+- It answered something else,
+  or could not be run at all,
+  and it is not this wrapper,
+  so the session is refused and the sentence names what the program answered.
+- It had not answered when the wait ran out,
+  and nothing is known about which program it is.
+  That is refused by its own sentence,
+  `GitWrapperPreflightUnansweredError`,
+  which says a slow wrapper is not a wrong one
+  and names `--wait-for-the-git-wrapper`:
+  a launcher passed that switch asks again rather than ending the question,
+  which is what a caller who knows the machine needs.
+
+After five seconds of silence the wait says on the launcher's standard error that it is still waiting,
+naming the program and the question,
+because a silent wait cannot be told from a hang and the line is what tells an operator where the seconds went.
 
 `start-pi-run-in-a-worktree` asks it first,
 before any other check and before anything is made,
@@ -104,6 +133,14 @@ and it exits 1 saying:
   the wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
   which `mise run toolchain:install` makes,
   and that folder has to come before the system one on the session's `PATH`.
+
+What the preflight asks has not changed:
+the same `git monochromatic-git-policy-cli --help` through the same executable the search path resolves,
+judged against the same first help line.
+So a stand-in that prints that line is taken,
+which is why the controls are the question's own spellings rather than a weaker signal:
+a program named `git` that answers anything else is refused,
+and one that never answers is neither accepted nor called a wrong git.
 
 The launcher is the only place this is asked.
 `drive-pi-subagent` used to ask the same question of the environment it was about to hand Pi,
@@ -235,6 +272,140 @@ for three reasons:
 
 What catches a change there today is a reader:
 the coordinating session's `git status` in the main checkout found the three files of the round of 6625.
+
+### The system service manager a run may not ask
+
+A request an account's process makes to the system service manager does not fail:
+polkit asks the person at the screen,
+the dialog waits,
+and the command ends only when that dialog is cancelled or expires.
+It happened twice on this machine,
+and both are recorded
+(`doc/troubleshooting/a-system-manager-request-that-needs-authorization-opens-a-password-dialog-on-the-owners-desktop.md`):
+a probe that ran `systemctl kill` on a system unit on 2026-11-22,
+and on 2026-11-29 a round's own script that built `systemd-run systemd-run --user --scope ...`
+and ran it again on every refusal.
+The rule every brief carries tells a run to say `--user`,
+and the script's words did say it:
+the program name in front of them is what reached the system manager,
+and a guard that reads typed commands could not see a program the run wrote.
+
+So the guard is a program.
+`src/arming-the-stand-ins-of-a-run.ts` makes `<run folder>/stand-ins-for-the-system-manager/`,
+puts a link in it for each of `systemctl` and `systemd-run`,
+and puts that folder first on the `PATH` Pi is handed,
+the way the checkout's Git wrapper is the `git` a session reaches.
+Both routes end at the same links:
+a typed command,
+and a program of the run's that starts the tool by name.
+
+The links point at `src/system-manager-guard-stand-in.ts`,
+which reads its words the way the tool's own parser reads them
+(`src/reading-the-words-of-a-call-to-the-system-manager.ts`,
+from the option table in `src/options-the-system-manager-tools-accept.data.ts`,
+read out of systemd 262's own tables for `systemctl` and `systemd-run`):
+
+- `--user` and `--system` are read in the order they stand,
+and the last one wins,
+as it does in the tool;
+- `--host`,
+`--machine` and `--capsule`,
+with their short letters,
+reach another machine's manager,
+so a call that names one is refused wherever it stands;
+- `systemctl` reads its options wherever they stand,
+and stops at `--`;
+- `systemd-run` stops at the first word that is not an option,
+so everything after the command word belongs to that command,
+which is how the doubled name asked the system manager;
+- an option or a letter the table cannot place is refused rather than guessed at,
+because an option nobody here knows may be one that picks a manager,
+and the table is systemd 262's.
+
+A call that says `--user` runs untouched:
+the stand-in becomes the real tool with `process.execve`,
+so the call keeps its process number,
+its exit status,
+its output and its signals,
+which is what most commands of a run are.
+A call that only reads a system unit runs with `--no-ask-password` in front of its words,
+and those verbs are the ones whose manager methods consult no polkit:
+`status`,
+`show`,
+`cat`,
+`list-units`,
+`list-unit-files`,
+`list-sockets`,
+`list-timers`,
+`list-jobs`,
+`list-dependencies`,
+`list-machines`,
+`is-active`,
+`is-failed`,
+`is-enabled`,
+`is-system-running`,
+`get-default`,
+`show-environment`,
+`whoami` and `help`.
+Every other call to the system manager is refused before it leaves the process,
+with the status `77` (`EX_NOPERM`,
+which no verb of either tool returns),
+and a sentence that names the call,
+says what it would have asked and that a request like that puts a password dialog on the owner's desktop,
+says what to write instead,
+says the program name is written once when the call's command word is a second manager client,
+and says the refusal comes from the guard rather than a manager that was busy.
+Each refusal is also appended to `<run folder>/system-manager-refusals.jsonl`,
+so a reader of the run finds the attempts even when the model said nothing about them,
+and the run's feed holds a `system-manager-guard` line naming the folder,
+its links and each tool's real path.
+
+The table is held against the tools this machine has by
+`src/the-options-of-the-installed-tools-are-the-ones-this-table-holds.unit.test.ts`,
+which gives each long name and short letter to the installed tool as `--user --<name>=1 --version`:
+the tool reads the option and prints its version before any request,
+so a name the table has wrong,
+a name it lacks,
+and a release whose options changed all fail there.
+
+#### What it does not see
+
+An absolute path names the real tool and skips this folder:
+`/usr/bin/systemctl kill the-unit` is not refused,
+and neither is a program of the run's that hands its own child a `PATH` without this folder in front.
+The same limit covers the other clients of the system manager a run could start:
+`pkexec` and `run0`,
+`busctl --system call org.freedesktop.systemd1 ...`,
+`timedatectl set-time`,
+`hostnamectl set-hostname`,
+`loginctl terminate-session`
+and `dbus-send --system`.
+What would cover all of them,
+whatever a run types or writes,
+is a polkit rule that refuses a request from an agent's run without asking,
+which is proposed and not installed
+(`doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`).
+
+#### What it costs
+
+The stand-in is a Node program,
+so a call that it lets through pays Node's startup before the tool runs.
+Measured on this machine on 2026-11-29,
+three arms interleaved over 15 rounds
+(`~/temp/agent/pi-shared-subagent-driver-a-runs-request-to-the-system-service-manager-is-refused-before-it-opens-a-password-dialog-scratch/keep/the-guards-added-time.jsonl`):
+`systemctl --user is-active` took 4.96 ms bare and 37.34 ms through the guard,
+a ratio of 7.3 (2.6 to 32.9 over the 15 pairs),
+and `systemd-run --user --scope -- true` took 17.18 ms bare and 35.76 ms through the guard,
+a ratio of 2.1 (0.6 to 2.9);
+the control arm,
+the bare tool measured twice,
+gave 0.91 (0.3 to 1.8),
+so the pair-wise extremes are that arm's noise and the medians are the measurement.
+A compiled stand-in would cut most of the ~30 ms,
+and is not built:
+it would be a Rust package beside this one,
+built before a run starts,
+where the Git wrapper is Rust for the same reason.
 
 ### The provider pools
 

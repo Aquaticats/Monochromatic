@@ -28,6 +28,11 @@
 use crate::worktree_clone_cancel_and_settle_commands::the_answer_one_word_prints::AnAnswer;
 use crate::worktree_clone_cancel_and_settle_commands::the_place_the_two_commands_run_in::TheRoute;
 use crate::worktree_clone_cancel_and_settle_commands::the_pool_a_command_reads::ThePoolACommandReadsWhenAsked;
+use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::{
+    TheSlotAWordReads,
+    the_failed_acts_line_a_word_says,
+    with_the_acts_line,
+};
 use crate::worktree_clone_cancel_and_settle_commands::the_status_a_settling_stop_ends_in::exit_status_of;
 use crate::worktree_clone_record_settling::settling_command::{
     SettlingReads,
@@ -69,10 +74,30 @@ pub(crate) fn a_settling_command_answered(
         probe: &pool,
         mounts: &mounts,
     };
+    // What: the one line about a forced act of this slot that did not finish, read before the command does anything else.
+    // Why:  the act's child returns to nobody, so this command is where its failure reaches a person, and a line read after
+    //       the command ran would be missing from every run the command refused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const act = theFailedActsLineAWordSays({ commonDir, slot: request.slot });
+    // ```
+    let act: Option<String> = the_failed_acts_line_a_word_says(&TheSlotAWordReads {
+        common_dir: common_dir.as_path(),
+        slot: request.slot.as_str(),
+    });
     let answer: AnAnswer =
         match settle_the_records_of_a_slot(common_dir.as_path(), &request, &reads) {
-            Ok(done) => AnAnswer::on_standard_output(0, done.lines.join("\n")).line_terminated(),
-            Err(stop) => a_settling_stop(&stop),
+            Ok(done) => AnAnswer::on_standard_output(
+                0,
+                with_the_acts_line(act.as_deref(), done.lines.join("\n").as_str()),
+            )
+            .line_terminated(),
+            Err(stop) => AnAnswer::on_standard_error(
+                exit_status_of(&stop),
+                with_the_acts_line(act.as_deref(), stop.sentence().as_str()),
+            )
+            .line_terminated(),
         };
     return answer;
 }
