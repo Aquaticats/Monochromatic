@@ -166,3 +166,8 @@ pub(super) fn land_the_group(
     }
     return TheGroupLanding::Landed;
 }
+
+/// The line a group writes for a request it could not admit is a control's subject.
+#[cfg(test)]
+#[path = "service_server_landing_one_group_tests.rs"]
+mod tests;
