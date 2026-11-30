@@ -6987,13 +6987,12 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   Those two reads are the never-end set's
   (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
   `TheNeverEndSet::of`),
-  and a holder the set spares refuses the whole act with a sentence that names
-  the process,
-  the half of the set that spared it and the group that half read.
-- It refuses the whole act before any signal when a read the holder scan made
-  fell short,
-  because a namespace whose mounts are unknown is a state force has nothing to
-  pass
+  and a holder the set spares refuses the whole act.
+  The sentence it answers names the process,
+  the half of the set that spared it,
+  and the group that half read.
+- It refuses the whole act before any signal where a read of the holder scan fell short.
+  Force has nothing to pass in a namespace whose mounts are unknown
   (`src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`,
   `the_scan_fell_short`).
   A mount-namespace link this account may not read at all,
@@ -7012,10 +7011,9 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   one task at a time
   (`src/native/worktree_clone_forced_removal/the_tasks_a_holder_namespace_has.rs`),
   and a task is one of the act's holders only where all four of these hold:
-  its record is read,
+  its record is read;
   the namespace it is in now is the namespace the scan named,
-  so a number the kernel gave another process after that process ended is not
-  taken for it,
+  so a number that the kernel gave another process after that process ended is not taken for the holder;
   one read shows it holds the clone
   (its working directory,
   its root,
@@ -7067,7 +7065,7 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
 The receipt's seven refusal words name what stopped the act.
 A locked holder is met by no refusal in this release:
 no command reads the preflight that answers `holder-locked`,
-so a locked namespace's copy goes when the act ends the task the scan named there.
+so a locked namespace's copy goes when the act ends the tasks of that namespace its reads show to hold it.
 No sentence of this release offers `--force` as a way to end a holder.
 What a force count does pass is the force section of this heading's own list.
 

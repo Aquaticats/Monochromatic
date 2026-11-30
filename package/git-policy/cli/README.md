@@ -2895,8 +2895,8 @@ measured on a guest against a real pool and cited beside it in `forced_arm_numbe
 a destroy that has still met a holder when the bound passes stops the removal with a sentence that says
 `holder-still-holds` and the pool's own words.
 With `--force`,
-a removal ends the holders other than the process it runs in and the groups the
-never-end set names,
+a removal ends the holders other than the process it runs in,
+and other than the groups the never-end set names,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 the removal's order asks it once,
 after the entry unmounted the clone and wrote the plan,
@@ -2910,8 +2910,7 @@ waits `T_wait`,
 and sends `SIGKILL` to a survivor.
 What it ends is never a process a read does not show to hold the clone:
 the act weighs each task of each holder namespace,
-and a task counts only where the namespace it is in now is the namespace the
-scan named,
+and a task counts only where the namespace it is in now is the namespace the scan named,
 one read of that task shows the clone in its working directory,
 its root,
 an open file,
@@ -2922,7 +2921,8 @@ Every ending prints two lines:
 the sentence a person reads,
 naming the process,
 the mount namespace it stood in,
-where that namespace kept the clone and what became of it,
+where that namespace kept the clone,
+and what became of it,
 and the journal's own `blocker-ended` line.
 The unmount comes first:
 a holder that refuses it stops the removal before the act is asked,
@@ -2959,12 +2959,12 @@ or a control group the unit's own sits inside;
 the machine's first process is in the set by its number.
 A holder there refuses the removal where the command reads the set,
 with a sentence that names the process,
-the half of the set that spared it and the group that half read.
+the half of the set that spared it,
+and the group that half read.
 One half of the set is a route and not a refusal:
-a task of the control group the removal itself runs in is ended by the child of
-the act's own session,
-which is beneath neither the session the command prints into nor the ancestry
-it walked,
+a task of the control group the removal itself runs in is ended by the child of the act's own session,
+which is beneath neither the session the command prints into,
+nor the ancestry it walked,
 and every other half,
 the command itself,
 the manager,
@@ -2988,8 +2988,7 @@ the `T_release` wait the destroy is re-asked under it does reach,
 because every removal asks that seam;
 and the rounds beside this one build the two stages.
 
-The child the act runs in is reached by a command whose holder is the command's own session
-leader,
+The child the act runs in is reached by a command whose holder is the command's own session leader,
 one of its ancestors,
 or a task of the control group the removal itself runs in
 (`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
