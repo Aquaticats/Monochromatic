@@ -1221,7 +1221,17 @@ repository exclude state,
 and configured excludes files.
 The source set includes ignored regular files,
 directories,
-and symbolic links.
+and symbolic links,
+and an ignored entry that stands on another file system than the source root's own is left out whole:
+a checkout can hold the mount point of another dataset,
+and a copy that read behind it costs what that dataset holds,
+which is a disk image of 3,966,238,720 bytes on the checkout measured on 2026-11-29
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"What was found").
+The walk reads each entry's file system from the metadata it already took,
+so the rule costs no second lookup,
+and one stderr line names the first mount points it left out and says that the new worktree stays on the
+checkout's own file system.
 Ignored sockets,
 FIFOs and device nodes cannot be copied into another worktree and mean nothing there,
 so the walk leaves each of them out before anything is opened,
@@ -4766,6 +4776,11 @@ and removes it when the installation completes.
 An installation that ends without finishing rewrites that record's reason with what ended it,
 so every later command prints which entry differs or which step failed,
 not only that files are missing.
+The record also says whether the copy ended or a kill cut it off:
+the line `ended=1` is a copy that ended,
+and `ended=0` or no such line is one nothing has finished,
+which is what every record an earlier release wrote reads as.
+A record whose copy ended stops every later command from staging that source again for it.
 Every command that runs the recovery names a worktree whose record's owner is dead and whose destination is still that
 object,
 with the `git worktree remove --force` and same `git worktree add` commands that settle it,
@@ -7238,6 +7253,8 @@ Every pending transaction then reaches an end:
   every other existing entry still requires an exact match.
   A resumed installation that fails ends its transaction as a first attempt would,
   and the recovering invocation writes the failure as a notice and continues.
+  Only the worktree a copy fills resumes it.
+  A stage a live command is filling is never touched.
 - Completed cleanup is resumed without reinstalling entries.
 
 Before the journals,
@@ -7266,6 +7283,14 @@ A command in another worktree writes the line that names the worktree and makes 
 Nothing is overwritten,
 because the installation accepts an exact entry and refuses a differing one,
 so a worktree that gained anything since the add is named instead of written into.
+A worktree that a copy ended in is named by every command of the repository,
+and no command stages its source again:
+the record says the copy ended,
+which is the one state a second attempt cannot change,
+and the two commands that settle the worktree by hand are printed with it.
+A copy a kill cut off is the other state:
+its record says so,
+and the first command run in the worktree it fills finishes it from the source its add recorded.
 One command copies into one destination:
 before it stages,
 it creates a marker in the journal root whose name carries its owner,
@@ -7286,13 +7311,16 @@ and the copy a creating command makes for the worktree it just registered holds 
 because the owner allows that add its own time.
 A copy that reaches the ceiling ends as a copy that could not be finished:
 the installation rolls back what it wrote,
-the worktree is named by the record of an unfilled worktree with the sentence that names the ceiling,
-and `git worktree remove --force` with the same `git worktree add` line copies the same state again,
+its journal and its stage are removed,
+and the worktree is named by the record of an unfilled worktree with the sentence that names the ceiling,
+saying that the copy ended rather than being cut off,
+so no later command stages the source again for a copy that would stop at the same bound.
+`git worktree remove --force` with the same `git worktree add` line copies the same state again,
 with no ceiling on the add.
 So no command waits without a bound for state another command left,
 and no checkout's size decides how long one does.
 A copy that cannot be made ends with the record of an unfilled worktree,
-naming the reason the failure gave,
+naming the reason the failure gave and saying that the copy ended,
 so every later command prints that reason instead of staging the source again;
 the worktree is named with `git worktree remove --force <path>` and the same `git worktree add` line,
 and the record goes when the worktree is removed or replaced.
@@ -7300,6 +7328,9 @@ That record is written before the claim is settled,
 so a command killed between the two leaves the record and the claim that names it,
 and a record that cannot be written leaves the claim too:
 every later command still names the worktree.
+A record that says its copy ended is what the pass that finishes an owed copy reads before it stages anything:
+it releases the claim the copy ran under and stages nothing,
+and the person reads the one line the record already makes.
 A source that is no longer a worktree of this repository ends the copy the same way,
 and so does a source whose directory is gone or is no longer a directory,
 which the registration query cannot even be started in;
