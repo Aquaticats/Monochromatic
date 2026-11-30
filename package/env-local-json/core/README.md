@@ -240,7 +240,7 @@ not a built entry point.
 Every tool call is bounded by a window of silence and a ceiling,
 both counted with the time its output takes to close.
 The window is 60 seconds: a call whose tool prints nothing,
-and is found asking for no processor,
+and is found waiting for neither a processor nor the disk,
 for that long is stopped,
 so a working tool that is merely slow under host load is not failed by it.
 It is sized where the fixture's users run it,

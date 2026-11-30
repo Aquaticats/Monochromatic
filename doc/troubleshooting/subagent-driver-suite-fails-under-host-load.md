@@ -1659,7 +1659,7 @@ failed.
 
 ### The controls
 
-Three stand-ins in `src/fixture.unit.test.ts` carry the controls,
+Four stand-ins in `src/fixture.unit.test.ts` carry the controls,
 each with the arm that was red before the change beside the one that is green
 after it,
 so the file shows both in one run:
@@ -1671,13 +1671,38 @@ so the file shows both in one run:
   and the arm taking the shipped bounds returns the marker after outlasting that
   figure;
 - `waits out a call whose output comes in pieces, where one wall clock of the window cuts it`:
-  a stand-in that prints a head and then a piece every 100 ms for 1,200 ms,
-  against a window of 1,000 ms.
+  a stand-in that prints a head and then a piece every 50 ms until the test stops it,
+  the test writing that stop once it has measured 20 s pass.
   The arm taking the shipped bounds keeps every piece and outlives its window,
-  and the arm given one wall clock of the same 1,000 ms cuts the call;
+  and the arm given one wall clock of the same 20,000 ms cuts the call;
 - `ends a tool that keeps printing at the ceiling, so no test waits behind it forever`:
-  a stand-in that prints a piece every 100 ms without end,
-  ended at its 4,000 ms ceiling with the message naming that ceiling.
+  a stand-in that prints a piece every 50 ms without end,
+  given the wide 20,000 ms window so no chunk gap can end it,
+  and a 2,000 ms ceiling, which is what ends it;
+- `waits out a tool that works without printing, where one wall clock of the window cuts it`:
+  a stand-in that counts a million steps in its shell and prints once at the end,
+  so it works with no byte on either stream.
+  The arm taking the shipped bounds waits it out, past the 500 ms window it was
+  given, and the arm given one wall clock of that 500 ms cuts the call.
+
+`reads the state R as a working tool`, and its siblings over `D`, `S`, `T`, `Z`
+and no record at all, pin what a look counts as work,
+and each of those letters is the whole input to `showsWorkOfState`.
+
+Two things those figures are sized from, both measured on 2026-11-30.
+A chunk of a shell loop arrives later than its own pause on a loaded host:
+with a 1,000 ms window the stand-in printing every 100 ms was ended by that window
+instead of its ceiling at load average near 100,
+with a 4,000 ms window the pieces control lost its green arm at load average 329,
+and with an 8,000 ms window it lost it again at 289,
+which is why the pieces control measures its own window passing and stops its
+stand-in, and why the control of a tool that never stops printing takes a ceiling
+below its window.
+And a look itself can be late: armed for 250 ms, one ran more than fourteen seconds
+late at load average 289,
+so the bound a look reports can arrive well after the figure it names,
+and each timing control's harness net is two windows (120 s) rather than the bound
+it asserts.
 
 Run against the fixture before the change,
 the whole file stops at its first import,
