@@ -1410,7 +1410,7 @@ await describe({
           // A clock that ended the run before this line is a clock too short for what this host gave the run, and never a driver
           // that kept nothing: the failure names both moments and the feed's own record of the run, with the times it wrote.
           throw new Error(
-            `the run ended ${String(run.summary.endReason,)} on the wall clock of ${
+            `the run ended ${run.summary.endReason} on the wall clock of ${
               String(Math.round(clockMilliseconds,),)
             } ms before its feed showed the wait for the work it left, which the run that sized that clock reached at ${
               String(Math.round(measuredMilliseconds,),)
