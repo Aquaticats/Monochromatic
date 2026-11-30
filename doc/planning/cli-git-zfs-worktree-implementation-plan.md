@@ -2825,6 +2825,9 @@ and the `canmount=noauto` change on `zpcachyos/nosnap/vm-builder-output`,
 is the agent's act on the owner's authorisation,
 by the owner's answer of 2026-11-24
 (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`).
+The owner destroyed that dataset on 2026-11-30,
+so that one change is owed on no dataset now
+and this plan's other steps stand.
 The agent runs it itself,
 with sudo,
 at a time it chooses when no process has the checkout open,

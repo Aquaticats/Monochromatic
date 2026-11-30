@@ -90,36 +90,54 @@ and a guard that asked the register froze nothing here
 
 `src/lean_mounts.rs` reads the three facts once per process,
 and the rule in `src/lean_mounts/absence.rs` answers,
-for the deepest folder above a missing path:
+for a path,
+over the folders at and above it:
 
 1. the mount table could not be read,
    so no folder can be qualified:
    **kept**;
-2. that folder is a mount point of the table:
+2. a folder between the path and the folder that is there is a register's or the record's mount point and no file system is mounted at it:
+   **kept**,
+   naming that folder;
+3. the folder that held the path is a mount point of the table:
    **gone**,
    whatever the folder holds;
-3. a register of mounts names it:
+4. a register of mounts names it:
    **kept**,
    and the sentence says a register names it;
-4. the record could not be read:
+5. the record could not be read:
    **kept**,
    and the sentence says the record could not be read;
-5. a pass of this tool saw a file system mounted there:
+6. a pass of this tool saw a file system mounted there:
    **kept**,
    and the sentence says so;
-6. the folder holds nothing:
+7. a folder above it is a register's or the record's mount point and no file system is mounted at it,
+   and no folder above it is a mount point of the table:
+   **kept**,
+   naming that folder;
+8. the folder holds nothing:
    **kept**,
    and the sentence says a file system that is not mounted there answers as it
    does;
-7. otherwise:
+9. otherwise:
    **gone**.
 
 The first answer is why a mount table this pass could not read removes nothing.
-The second is why an empty dataset that is mounted does not keep every tree that was deleted from inside it.
-The fifth is the one the record adds,
-and it is what closes the read's second state:
+The third is why an empty dataset that is mounted does not keep every tree that was deleted from inside it.
+The sixth is the one the record adds,
+and it is what closes the first read's second state:
 a mount point that something wrote into while the dataset was away reads as a folder a workspace was deleted from,
 unless a pass saw a file system mounted there.
+The second and the seventh are what the second-pass read of `0.1.5-alpha.27` added:
+the mount point is the fact wherever it stands above the path,
+because a folder written into the bare mount point puts a folder nothing names between the two,
+and what a build recreates there can be several folders deep.
+A path whose entry is there is asked steps two and seven only,
+and answers `Present` when neither fires:
+a bare mount point is an ordinary folder that holds what was written into it while its file system was away,
+so `Present` there is the copy the outage made and not the file system.
+No walk past a mount point of the table happens,
+because what is missing below a mounted file system is missing.
 
 `src/lean_mounts/remembered_mount_points.rs` keeps the record:
 `lean-mount-points` in `$XDG_STATE_HOME/cargo-shadow`,
@@ -132,27 +150,52 @@ A record this pass cannot read is not overwritten:
 it is named in one line and every absence it would have qualified stays
 open.
 
-`pins_in_workspaces_of` asks the same rule about the base itself,
-so a base that exists and holds nothing keeps every dated nightly and one line names it,
-whichever way the file system that holds it is mounted.
+`pins_in_workspaces_of` asks two questions about the base before it reads a ledger:
+
+- whether the base itself,
+  or a folder above it,
+  is a mount point a register or the record names and no file system is mounted at now
+  (`absent_file_system_at`);
+- whether the folder the ledgers live in may be the mount point of a file system that is not mounted,
+  which is what a base that exists and holds nothing answers.
+
+Either answer keeps every dated nightly and puts one line in the pass's own output,
+the first naming the base and the second naming `<base>/toolchain`,
+whichever way the file system that holds the base is mounted.
 
 ## What this does not cover
 
 - A folder that holds entries,
   that a file system was mounted at once,
   and that no pass of this tool ever saw mounted,
-  still reads as gone.
+  still reads as gone,
+  and so does everything below it.
   The record closes it on any machine whose passes ran while the file system was mounted,
-  and the service's own schedule is a pass a minute.
-- A mount point that is not there at all cannot be told from a folder that was deleted,
+  and the service's own schedule is a pass a minute;
+  the first pass after a mount point was created and unmounted within that window has no line to read.
+- A path reached under a spelling the mount table does not use
+  (a symbolic link that leads to a mount point,
+  a bind mount of a path written another way)
+  is matched with no line of the record,
+  because the record keeps the spelling the table gave it.
+  Under an empty mount point that reads as the empty folder it looks like,
+  which is the keep direction,
+  and the sentence names the folder as one no mounted file system is a mount point of;
+  a fixture that reached a mounted,
+  empty mount point through a symbolic link showed exactly that
+  (Low 3 of the second-pass read of `0.1.5-alpha.27`).
+- A mount point whose own folder went with its dataset and that no line of the record names cannot be told from a folder that was deleted,
   and it reads as gone:
   a unit that requires the mount covers that state
   (`RequiresMountsFor=` in `systemd.unit(5)`),
   and the unit this tool writes names no mount
   (Low 4 of the second-pass read of `0.1.5-alpha.26`).
+  A line of the record covers it once a pass has seen the file system mounted there.
+- The record only grows,
+  so a folder that will never hold a file system again keeps every absence below it open until a person removes its line,
+  and a pass in that state keeps more than it removes
+  (Low 4 of the second-pass read of `0.1.5-alpha.27`).
 - A folder whose name is not valid UTF-8 is not written into the record,
   because a lossy copy would name a different folder.
   This account's pool refuses such a name (`utf8only=on`,
   issue 6550).
-- The rule is asked of the folder above a missing path only,
-  so a mount point *between* two existing paths is the mount table's answer and not the record's.

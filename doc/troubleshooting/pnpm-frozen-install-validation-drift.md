@@ -223,6 +223,42 @@ printed exactly that,
 with `package state ... was not relinked` and the same quoted message,
 before the lockfile was regenerated.
 
+## A merged package without its importer, 2026-11-30
+
+Written 2026-11-30T06:39:53-05:00.
+The first variant again,
+from a branch a Pi round wrote.
+The merge `2d88ede193` (2026-11-30T06:27:07-05:00) carried commit `2fc8771956`,
+which added the workspace package `package/pi-plugin/refresh-before-load` and no change of `pnpm-lock.yaml`.
+The release dry runs of `pnpm-shadow` and `search-shadow`,
+dispatched at 06:32 and 06:33,
+were the first workflows to install after it,
+and both stopped in the step "Install Node,
+pnpm and the workspace dependencies":
+
+```text
+Error: ERR_PNPM_PACKAGE_MANAGER_NO_IMPORTER
+  × installing dependencies
+  ╰─▶ Cannot install with "frozen-lockfile" because pnpm-lock.yaml has no `importers["package/pi-plugin/refresh-before-load"]` entry.
+```
+
+The release of `mpm-shadow` dispatched at 05:59 the same morning had installed without it,
+which bounds the cause to the merges between the two.
+`mise exec -- pnpm install --lockfile-only` in the main checkout (pnpm 12.23.0) added that one importer block and nothing else,
+committed as `67603bd2a5`.
+
+Nothing had checked the branch:
+no workflow runs on a round's branch,
+the round's own checks do not install with a frozen lock,
+and the merge read reports and diffs.
+Two checks were added that day:
+the rules every Pi brief carries tell a round that adds a package or changes a manifest's dependencies to regenerate and commit the lock
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
+"Committing"),
+and the session that merges rounds refuses a branch whose added manifest has no importer in the branch's own lock.
+Neither is a guard in code;
+a check that fails a merge by itself is not built.
+
 ## Verification
 
 Version under test:

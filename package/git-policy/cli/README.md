@@ -7852,7 +7852,8 @@ so it is copied);
 `test-results` and `.serena/cache`.
 The run records follow the constant `COPY_RUN_RECORDS` in `src/native/worktree_copying/worktree_copy_prune.rs`,
 which is `false`.
-A linked or bare source copies everything it ignores except its nested registered worktrees.
+A linked or bare source copies everything it ignores except its nested registered worktrees,
+and except an ignored entry that stands on another file system than the source root's own.
 An ignored file or directory that the user cannot read,
 such as a log written by `root`,
 is left out of any copy instead of
@@ -7879,7 +7880,7 @@ because a copy that crossed into another data set would pay for every byte
 and one stderr line says which mount points were left out:
 `monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than
  "/path/to/source" does: "package/vm-builder/cli/output".
-The new worktree stays on the checkout's own file system, and those entries stay where they are.`
+The new worktree stays on the checkout's own file system, and that entry stays where it is.`
 The copy clones files with a copy-on-write request,
 in parallel on a large tree,
 and trusts the clone:

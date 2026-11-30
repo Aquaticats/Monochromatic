@@ -516,3 +516,81 @@ fn every_kind_is_named_by_its_own_words() {
         );
     }
 }
+
+/// The commands the cleanliness sentence prints name the slot as one word,
+/// whichever state refused and whichever way on that state has,
+/// and `git worktree remove --force` takes the same one word.
+#[test]
+fn every_command_the_cleanliness_sentence_prints_names_the_slot_as_one_word() {
+    use crate::testing::a_printed_command_and_its_words::{
+        every_value,
+        the_words,
+    };
+    let states: [(CleanRefusalKind, &str); 14] = [
+        (CleanRefusalKind::Unreadable, "a read that refused"),
+        (CleanRefusalKind::Unmerged, "a conflict"),
+        (CleanRefusalKind::IntentToAdd, "an intent-to-add entry"),
+        (CleanRefusalKind::SkipWorktree, "a skip-worktree entry"),
+        (
+            CleanRefusalKind::AssumeUnchanged,
+            "an assume-unchanged entry",
+        ),
+        (CleanRefusalKind::Submodule, "a gitlink"),
+        (CleanRefusalKind::SubmoduleRepository, "a `modules` folder"),
+        (CleanRefusalKind::NotPlain, "an entry a reset cannot undo"),
+        (CleanRefusalKind::StagedChange, "a staged change"),
+        (CleanRefusalKind::FileChanged, "modified files"),
+        (CleanRefusalKind::StatStale, "a stale record"),
+        (CleanRefusalKind::Racy, "a file as new as the index"),
+        (CleanRefusalKind::Untracked, "an untracked file"),
+        (
+            CleanRefusalKind::OperationInProgress("MERGE_HEAD"),
+            "a merge",
+        ),
+    ];
+    for value in every_value() {
+        // What: the slot as this sentence's own parameter carries it, a text, because the caller hands it a displayed
+        //       path; a path that is not UTF-8 reaches it as the replacement character and the report records that
+        //       limit of every line whose parameter is a text.
+        // Why:  the word the line prints is the word this control must compare with, or the control would be reading a
+        //       value the function never received.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = value.toString('utf8'); // the replacement characters included
+        // ```
+        let slot: String = String::from_utf8_lossy(value.as_slice()).into_owned();
+        for (kind, reason) in states {
+            let refusal: CleanRefusal = CleanRefusal::new(kind, reason);
+            let sentence: String = a_worktrees_cleanliness_sentence(slot.as_str(), &refusal);
+            for command in crate::testing::a_printed_command_and_its_words::commands_a_line_prints(
+                sentence.as_str(),
+            ) {
+                // What: a command that names the slot must print it as exactly one word; one that names no slot
+                //       (`git worktree remove` without a path, or the sentence's own mention of the slot in backticks)
+                //       takes no value and is passed over.
+                // Why:  the two are told apart before the text is parsed, because that mention holds the value's own
+                //       characters and is no command at all.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!command.startsWith('git ') || !command.includes(slot)) continue;
+                // expect(theWords(command)).toContain(slot);
+                // ```
+                if !command.starts_with("git ") || !command.contains(slot.as_str()) {
+                    continue;
+                }
+                let words: Vec<Vec<u8>> = the_words(command.as_str()).unwrap_or_else(|error| {
+                    panic!(
+                        "{kind:?} about {value:?}: {error}\nsentence: {sentence}\ncommand: {command}"
+                    );
+                });
+                let holds_the_slot: bool = words.iter().any(|word| return word == slot.as_bytes());
+                assert!(
+                    holds_the_slot,
+                    "{kind:?} about {value:?}: {command:?} reads as {words:?}"
+                );
+            }
+        }
+    }
+}
