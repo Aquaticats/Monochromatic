@@ -1,7 +1,10 @@
 /**
- What one stand-in does with the call it was given: reads the words, refuses a call that would ask the system service manager or end
- this machine, and otherwise becomes the real tool in the same process, so a call that is let through keeps its exit status, its
- output and its signals.
+ What one stand-in answers with: it reads the words of the call it was given, refuses a call that would ask the system service
+ manager or end this machine, and otherwise names the real tool the shell in front of it is to become, so a call that is let through
+ keeps the words, the descriptors, the process number, the exit status and the signals its caller gave it.
+
+ The shell is not this program: a Node process cannot keep a call's words as the bytes it was given, nor its standard descriptors as
+ the caller set them (`the-call-a-stand-in-passes-on.ts` measures both), so it answers and the shell becomes the tool.
 
  The stand-ins are links this run's guard makes first on the run's `PATH`: `systemctl` and `systemd-run`, because a program the run
  wrote reaches the same links a typed command does, and `reboot`, `poweroff`, `halt` and `shutdown`, which this machine links to
@@ -70,9 +73,16 @@ const CODES_OF_A_PATH_THAT_CANNOT_BE_RUN: ReadonlySet<string> = new Set([
 export type OutcomeOfAStandInCall =
   | {
     /**
-     The real tool this call became, in this same process.
+     The real tool this call is passed on to, which is the shell's to become: a Node process cannot keep a call's words or its
+     descriptors, so the program that does is the shell the links of this run's guard point at.
      */
-    readonly ran: string;
+    readonly passesOnTo: string;
+
+    /**
+     The words to put in front of the call's own words, which are empty for most calls and `--no-ask-password` for a read of the
+     system manager.
+     */
+    readonly inFrontOfTheWords: readonly string[];
   }
     | {
     /**
@@ -97,15 +107,6 @@ type RealToolOfAStandIn =
   | { readonly path: string }
     | { readonly nowhere: true };
 
-/**
- What becoming the real tool needs, so a test can watch the words without replacing the test's own process.
- */
-export type BecomingTheRealTool = (request: {
-  readonly file: string;
-  readonly words: readonly string[];
-  readonly environment: NodeJS.ProcessEnv;
-},) => void;
-
 //endregion Types
 
 //region Which tool this is
@@ -113,23 +114,24 @@ export type BecomingTheRealTool = (request: {
 /**
  Says which program this program stands in for, from the name it was started as.
 
- `process.argv[1]` is the link's own path, because the kernel starts the entry with the link's path and Node resolves the link only
- afterwards, so the last segment is the program's name even when the link stands in a folder of the run's own.
+ The shell that passed the call on names the link it was reached by as this program's first argument, because the kernel started that
+ shell under the link's path and this program is a child of it. The last segment of that path is the program's name even when the link
+ stands in a folder of the run's own.
 
- @param argv - the words this program was started with, the program's own path first
+ @param invokedAs - the path the call was made through, which is the link's own path
 
  @returns the program it stands in for, which is `systemd-run` when no link of this run's guard named it
 
  @example
  ```ts
- const program = programOfThisStandIn({ argv: ['/node', '/run/bin/systemctl', 'status'], });
+ const program = programOfThisStandIn({ invokedAs: '/run/bin/systemctl', });
  ```
  */
-export function programOfThisStandIn({ argv, }: { readonly argv: readonly string[] },): AProgramTheGuardStandsInFor {
+export function programOfThisStandIn({ invokedAs, }: { readonly invokedAs: string },): AProgramTheGuardStandsInFor {
   /**
    The path this program was started as, which is the link's path when a link started it.
    */
-  const startedAs = argv[1] ?? '';
+  const startedAs = invokedAs;
   /**
    That path's last segment.
    */
@@ -284,36 +286,7 @@ export async function pathOfTheRealTool({
 
 //endregion Finding the real tool
 
-//region Running the call
-
-/**
- Replaces this process with the real tool, keeping its number, its descriptors and its environment.
-
- @param request - the tool, the words, and the environment
-
- @throws Error when this Node cannot replace a process, which ends the call rather than running it another way
-
- @example
- ```ts
- becomeTheRealTool({ file: '/usr/bin/systemctl', words: ['systemctl', '--user', 'is-active', 'a.service'], environment: process.env });
- ```
- */
-function becomeTheRealTool(request: {
-  readonly file: string;
-  readonly words: readonly string[];
-  readonly environment: NodeJS.ProcessEnv;
-},): void {
-  if ((typeof process.execve) !== 'function') {
-    throw new Error(
-      `this Node cannot replace a process (\`process.execve\` is missing), so the system-manager guard cannot become the \`${request.words[0] ?? ''}\` it was asked for. Nothing was sent, so no dialog was opened.`,
-    );
-  }
-  process.execve(
-    request.file,
-    request.words,
-    request.environment,
-  );
-}
+//region Answering the call
 
 /**
  Notes one refused call in the file the driver named, so a reader of the run finds the attempts even when the model that made them
@@ -382,17 +355,28 @@ async function withTheRefusalNoted({
 
  @param environment - this run's environment, which the real tool is handed untouched
 
- @param invokedAs - the path this program was started as
+/**
+ Runs one call to a program this guard stands in front of: answers it with a refusal, or says which real tool the shell in front
+ of this program is to become and with which words.
 
- @param becomes - what replaces the process with the real tool, which is `process.execve` unless a test watches instead
+ A name that only ends the machine is always refused, so the real tool is looked for only after the decision says a manager client is
+ the one to run.
 
- @returns what the call came to, which in production is nothing because the process was replaced
+ @param program - the program this answer is for
+
+ @param words - the words after the program's own name
+
+ @param environment - this run's environment, which the real tool is handed untouched
+
+ @param invokedAs - the path the call was made through, which is the link's own path
+
+ @returns the real tool and the words to put in front of the call's own, or the sentence that refuses it
 
  @throws Error when the real tool cannot be found, before any call is made
 
  @example
  ```ts
- const outcome = await outcomeOfACallToTheSystemManager({ program: 'systemctl', words: ['--user', 'is-active', 'a.service'], environment: process.env, invokedAs: process.argv[1] ?? '' });
+ const outcome = await outcomeOfACallToTheSystemManager({ program: 'systemctl', words: ['--user', 'is-active', 'a.service'], environment: process.env, invokedAs: '/run/bin/systemctl' });
  ```
  */
 export async function outcomeOfACallToTheSystemManager({
@@ -400,13 +384,11 @@ export async function outcomeOfACallToTheSystemManager({
   words,
   environment,
   invokedAs,
-  becomes,
 }: {
   readonly program: AProgramTheGuardStandsInFor;
   readonly words: readonly string[];
   readonly environment: NodeJS.ProcessEnv;
   readonly invokedAs: string;
-  readonly becomes?: BecomingTheRealTool;
 },): Promise<OutcomeOfAStandInCall> {
   /**
    What the guard decides about these words.
@@ -438,21 +420,10 @@ export async function outcomeOfACallToTheSystemManager({
       `the system-manager guard stands in for \`${program}\` and cannot find the real \`${program}\`: ${REAL_SYSTEMCTL_VARIABLE} and ${REAL_SYSTEMD_RUN_VARIABLE} name no runnable path, and no folder of this run's PATH holds one but this guard. Nothing was sent, so no dialog was opened.`,
     );
   }
-  /**
-   The words the tool is handed, with the tool's path as its own name.
-   */
-  const handed = {
-    file: realTool.path,
-    words: decision.runs,
-    environment,
+  return {
+    passesOnTo: realTool.path,
+    inFrontOfTheWords: decision.inFrontOfTheWords,
   };
-  if (becomes === undefined) {
-    becomeTheRealTool(handed,);
-  }
-  else {
-    becomes(handed,);
-  }
-  return { ran: realTool.path, };
 }
 
-//endregion Running the call
+//endregion Answering the call

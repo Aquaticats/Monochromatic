@@ -148,20 +148,24 @@ pub(super) fn read_apart(state: Option<&Path>) -> (BTreeSet<PathBuf>, Option<Str
 /// A record that is there and cannot be read is not overwritten:
 /// overwriting it would drop exactly the evidence the pass could not read,
 /// so the pass says so and goes on keeping.
+/// A pass with no state directory cannot keep a record at all,
+/// and says what that costs the rule rather than going silent.
 /// Nothing is ever dropped from the record,
 /// because a mount point that goes is the one fact the next pass needs;
 /// a person removes a line when nothing will be mounted there again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const remember = (state: string | undefined, mounted: string[]): string[] => { if (state === undefined) return []; const [points, unread] = readApart(state); const lines = unread === undefined ? [] : [`mount record: ${unread}: ...`]; if (unread !== undefined) return lines; const added = mounted.filter((point) => isDirectory(point) && !points.has(point) && points.add(point)); if (added.length === 0) return lines; try { saveStaged(state, MOUNT_RECORD_FILE_NAME, recordText(points)); } catch (error) { lines.push(`mount record: ${error} ...`); } return lines; };
+/// const remember = (state: string | undefined, mounted: string[]): string[] => { if (state === undefined) return ['mount record: neither XDG_STATE_HOME nor HOME names a state directory ...']; const [points, unread] = readApart(state); const lines = unread === undefined ? [] : [`mount record: ${unread}: ...`]; if (unread !== undefined) return lines; const added = mounted.filter((point) => isDirectory(point) && !points.has(point) && points.add(point)); if (added.length === 0) return lines; try { saveStaged(state, MOUNT_RECORD_FILE_NAME, recordText(points)); } catch (error) { lines.push(`mount record: ${error} ...`); } return lines; };
 /// ```
 pub(super) fn remember(
     state: Option<&Path>,
     mounted: &[PathBuf],
 ) -> Vec<String> {
     let Some(directory) = state else {
-        return Vec::new();
+        return vec![String::from(
+            "mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept, and a file system unmounted from now on is a folder this tool will not know",
+        )];
     };
     let (mut points, unread): (BTreeSet<PathBuf>, Option<String>) = read_apart(Some(directory));
     if let Some(why) = unread {
