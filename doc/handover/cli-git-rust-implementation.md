@@ -4744,6 +4744,21 @@ the session wrote it.
   No start is held back for memory
   (`doc/handover/agents-at-once-on-this-machine.md`,
   section "The freeze of 2026-11-22 set no limit on runs").
+  A later read,
+  at 2026-11-30T09:10:03-05:00:
+  69 rounds running,
+  12 compiles,
+  0 worktree adds in flight,
+  load averages 163.25,
+  164.06 and 98.45,
+  the kernel's figures for all tasks stalled on the drive `avg10=8.06 avg60=14.08`,
+  on memory `avg10=1.55 avg60=1.45`,
+  and 9.3 GiB of memory available.
+  The session's own Git commands took tens of seconds then.
+  Which of the rounds' work the drive's share is (the adds' copies,
+  the builds,
+  the commit service's relinks) was not split;
+  the open task on the pool's slow syncs under round load is where it belongs.
 - **The eight fix rounds on the wrapper's alpha.58 reads**,
   at 08:53:
   four merged,
