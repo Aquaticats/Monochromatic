@@ -625,6 +625,131 @@ fn a_worktree_with_a_populated_submodule_is_left_to_git() {
 }
 
 /// What:
+///  A worktree whose registration keeps a submodule's own repository is left to Git
+///  without a force, with its files and that repository untouched;
+///  Git's own removal refuses the same worktree;
+///  and one force removes the worktree and the folder with the registration.
+/// Why:
+///  Git refuses to move or remove such a worktree before it reads any file
+///  (`validate_no_submodules`, called from `check_clean_worktree` in
+///  `builtin/worktree.c` at Git `v2.56.1`),
+///  because the folder is where `git submodule update` puts each submodule's own
+///  repository,
+///  and a commit there can be the only copy that exists.
+///  This route answers before Git does,
+///  so a removal here would destroy the worktree and then empty the registration with
+///  that repository in it.
+///  One force is Git's own way past the refusal, and the folder then goes with the
+///  registration as Git's own forced removal leaves it.
+#[test]
+fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force() {
+    let root: PathBuf = fixture("remove-guard-submodule-repository");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let library: PathBuf = repository_with_file(root.as_path(), "library");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let admin: PathBuf = admin_of(repo.as_path(), "wt");
+    git(
+        worktree.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            library.to_str().expect("UTF-8"),
+            "sub",
+        ],
+    );
+    git(
+        worktree.as_path(),
+        &["commit", "--quiet", "--message=submodule"],
+    );
+    git(
+        worktree.as_path(),
+        &["reset", "--quiet", "--hard", "HEAD~1"],
+    );
+    if worktree.join("sub").exists() {
+        std::fs::remove_dir_all(worktree.join("sub").as_path()).expect("the leftover folder goes");
+    }
+    // This control's subject is the folder inside the registration and not the stat data of a fresh worktree, so every
+    // file is aged and the index refreshed as the file's other controls do: a racy entry would leave the removal to Git
+    // for a reason that is not this one.
+    for name in ["tracked.txt", "a.txt"] {
+        let file: PathBuf = worktree.join(name);
+        if file.is_file() {
+            age(file.as_path());
+        }
+    }
+    git(worktree.as_path(), &["update-index", "--refresh"]);
+    let submodule: PathBuf = admin.join("modules/sub");
+    assert!(
+        submodule.join("HEAD").is_file(),
+        "the submodule's own repository stands below the registration"
+    );
+    assert_eq!(
+        git_output(
+            worktree.as_path(),
+            &["status", "--porcelain", "--ignore-submodules=none"]
+        )
+        .stdout,
+        Vec::<u8>::new(),
+        "the worktree holds no change of its own"
+    );
+    // Git's own words for the state, which is what the route leaves the removal to.
+    let stock: std::process::Output = git_output(
+        repo.as_path(),
+        &["worktree", "remove", worktree.to_str().expect("UTF-8")],
+    );
+    assert_eq!(
+        stock.status.code(),
+        Some(128),
+        "stock Git refuses it: {}",
+        String::from_utf8_lossy(stock.stderr.as_slice())
+    );
+    assert!(
+        String::from_utf8_lossy(stock.stderr.as_slice()).contains("submodules"),
+        "Git names the submodules it refuses: {}",
+        String::from_utf8_lossy(stock.stderr.as_slice())
+    );
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    assert_eq!(
+        run(
+            &stand,
+            repo.as_path(),
+            &plan_named(worktree.as_path(), "../wt")
+        ),
+        RemoveOutcome::LeftToGit
+    );
+    assert!(
+        worktree.join("tracked.txt").is_file(),
+        "the worktree's files are untouched"
+    );
+    assert!(
+        submodule.join("HEAD").is_file(),
+        "the submodule's own repository is untouched"
+    );
+    assert!(
+        admin.join("HEAD").is_file(),
+        "the registration is untouched"
+    );
+    // One force is the way past it, and Git's own forced removal takes the folder with the registration.
+    let forced: RemoveOutcome = run(
+        &Stand::new(vec![worktree.clone()]),
+        repo.as_path(),
+        &forced_plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(
+        removed_here(&forced),
+        "the forced removal is served: {forced:?}"
+    );
+    assert!(
+        !admin.exists(),
+        "the registration and the submodule's own repository went with the worktree"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  The snapshots the wrapper made ahead of an add are gone before the worktree's subvolume is destroyed.
 /// Why:
 ///   The destroy is the irreversible step,
