@@ -3273,3 +3273,95 @@ in the order this file would weigh them:
   It is untouched.
   No repository-wide count was taken this round.
   The 2026-11-07 count and M3's stand where they were.
+
+## Measured 2026-11-29T20:07:33-05:00: `cargo-dylint` built from upstream's merged fix
+
+It runs `rust/avoidable-closure` on the nightly `toolchain.lock.json` names,
+once the library takes `dylint_linting` from the same checkout.
+
+The last of the ways named under "What this round found about Decision 1's own premise" now has a run behind it.
+Nothing about which way to take is decided here;
+this is the measurement,
+and the question stays the owner's.
+The record,
+its scripts and every log it cites are in
+`package/linter/monochromatic-lint/doc/dylint-built-from-upstreams-merged-fix-measured-2026-11-29/`.
+
+What was built:
+`cargo-dylint` and `dylint-link` from `trailofbits/dylint` at `a7c307ff`,
+the squash commit that merged pull request 2203 on 2026-11-24,
+and again at `98e6dcd8`,
+the head of upstream's `master` on 2026-11-29,
+with `RUSTUP_TOOLCHAIN=nightly-2026-11-29` and into an install root of the round's own.
+The fix is `rustc_session::EarlyDiagCtxt::new(Default::default())` in `driver/src/lib.rs:185` and in
+`utils/linting/src/lib.rs:792`,
+in place of the `rustc_session::config::ErrorOutputType::default()` the release carries.
+
+What the arms measured,
+the two positive controls first,
+each with the driver cache and the cargo home its log names:
+
+- released 6.4.0 with the library's file naming `nightly-2026-11-16`:
+  warm status `0`,
+  six `rust/avoidable-closure` records at the six offsets the record folder lists,
+  linter status `0`.
+- released 6.4.0 on the lock's nightly:
+  warm status `1` at `error[E0603]` in `dylint_linting-6.4.0/src/lib.rs:794`,
+  linter status `2` with one `core/processing-failure`.
+- the two built programs on the lock's nightly with the library as the worktree holds it:
+  the same failure,
+  at the same line of `dylint_linting`,
+  because `cargo dylint --path` builds the library before it builds a driver,
+  so the driver fix alone changes nothing.
+- the two built programs with the smallest library patch,
+  a `[patch.crates-io]` naming the checkout's `utils/linting`:
+  warm status `0`,
+  driver built from the checkout,
+  linter status `0`,
+  the same six records at the same six offsets.
+- released 6.4.0 with the same library patch:
+  the library compiles and the driver build fails on `dylint_driver-6.4.0` from crates.io,
+  so the two halves do not substitute for each other.
+
+So the route delivers the six findings on the nightly `toolchain.lock.json` names,
+and it needs the library patch as well as the driver fix.
+
+The two costs this file read for the route:
+
+- "Its driver spec pins `dylint_driver` at its own version",
+  which crates.io need not hold.
+  The pin is there,
+  at `dylint/src/driver_builder/mod.rs:215`,
+  and it is `=6.4.0` for both commits,
+  which crates.io does hold,
+  so nothing failed on a version.
+  What the sentence leaves out is the `path` written beside the pin:
+  `dylint/build.rs:20-39` puts the checkout's own `driver` directory into the spec whenever the crate is built
+  from a source tree,
+  so a locally built `cargo-dylint` builds its driver from that directory and asks crates.io for nothing of Dylint's.
+  The run's own cost is elsewhere:
+  the first build for a toolchain still needs the crates.io index and a `git clone` of `rust-clippy` from github.com,
+  the binary keeps an absolute path to the checkout and cannot outlive it,
+  and the first warm for a toolchain cost 112290 ms here against 853 ms for a later run.
+- "it moves a repository tool outside the lock."
+  Confirmed,
+  and it moves more than the tool:
+  two binaries with no published artifact to verify,
+  a driver cache built by them from that checkout,
+  and the library crate's `dylint_linting` moved from crates.io to a path in the same checkout,
+  which is the library rather than a tool,
+  and is the second half of what made the rule run.
+
+One more sentence in this file is contradicted by the run:
+the paragraph after "in the measured state" says the driver is built "from
+`dylint_driver = "=<its own version>"` on crates.io",
+and that the library cannot patch it,
+and marks that as inference.
+A `cargo-dylint` built from a source checkout resolves that pin from its own `driver` directory,
+and the library can take `dylint_linting` from a path,
+which is exactly the patch the fourth arm needed.
+
+What the run leaves open:
+the repository's own root task still names the worktree's library crate,
+so it still fails on the lock's nightly,
+and a route through it needs the patch in that crate rather than in a copy.
