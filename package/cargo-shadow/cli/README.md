@@ -168,15 +168,40 @@ from a loose object header or a pack index and pack entry.
 The configuration is read with the lexer of Git's `config.c`
 (a comment never continues onto the next line,
 a quoted subsection runs to its closing quote,
-a key without `=` has no value).
+a key without `=` has no value),
+in Git's order:
+the system file,
+the XDG or home file,
+`~/.gitconfig`,
+the repository's own `config`,
+and,
+when that file turns `extensions.worktreeConfig` on,
+the working tree's own `config.worktree`
+(`git-config(1)`,
+FILES and EXTENSIONS;
+`git-worktree(1)`,
+CONFIGURATION FILE:
+the file is `$GIT_DIR/config.worktree`,
+which is the shared directory for the main working tree and `$GIT_COMMON_DIR/worktrees/<id>/` for another,
+and it is read after `config` and overrides it).
+Git reads the extension from the repository's own `config` alone
+(`setup.c` reads that one file's format,
+and a global `extensions.worktreeConfig` leaves the file unread),
+so an `extensions.*` variable in any other file is still Git's to judge,
+and so are `core.bare` and `core.worktree` read from the working tree's own file.
+A `config.worktree` that cannot be read or parsed is Git's to judge as well,
+and the reader says which file it was.
+When the reader declines,
+it says so on standard error with the file it read and the setting that made it decline,
+so a run that starts Git can be explained from its own log.
 Git is started once for everything the files cannot answer exactly,
 and that one start (`git cat-file --batch-check`) answers every candidate base:
 an explicit `CARGO_SHADOW_TRUST_BASE` (git verifies that it names a commit),
 a configuration `include` or `includeIf` in any of the configuration files,
-any `extensions.*` variable (reftable,
-worktree configuration,
+an `extensions.*` variable this reader does not follow (reftable,
 other object formats,
-extensions this reader has never seen),
+extensions it has never seen,
+and any extension in a file other than the repository's own `config`),
 a repository format other than 0 or 1,
 a `GIT_DIR`,
 `GIT_COMMON_DIR`,
@@ -1334,7 +1359,17 @@ and an HTTP 429 is retried after its `Retry-After`.
   a cargo call 30 minutes (offline `cargo update`/`cargo metadata` took 0.05 s to 0.91 s;
   the cold-index case is unmeasured),
   a Git call 60 seconds (0.006 s to 0.018 s warm;
-  cold disk and promisor fetch unmeasured),
+  cold disk and promisor fetch unmeasured;
+  measured again 2026-11-29 at one-minute load average 20.62,
+  six rounds of five arms alternated,
+  the four calls this package makes took 46.6 ms to 194.6 ms against a `git --version` control of 34.2 ms to 59.8 ms,
+  and those readings carry the repository wrapper's own work because the calls start `git` from `PATH`;
+  what ends one of these calls is the first open question of
+  `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
+  so the number is unchanged),
+  a `git check-ignore` that runs past that bound says what was stopped,
+  for which path and after how long,
+  and that the crate is then treated as not ignored,
   `file-enforcer write` 5 minutes (about 0.6 s),
   the dump download 1 hour (the dump is 2.0 GiB,
   so an assumed floor of about 595 KB/s),
