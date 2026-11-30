@@ -656,6 +656,7 @@ fn a_reftable_worktree_holding_a_change_is_refused() {
 /// What:
 ///  A merge in progress,
 ///  a cherry-pick,
+///  a revert,
 ///  and a held index lock are still refused by
 ///  this proof.
 /// Why:
@@ -663,6 +664,11 @@ fn a_reftable_worktree_holding_a_change_is_refused() {
 ///  so every mark outside those four still stops a removal,
 ///  and a proof that read through them would destroy a tree whose index is not the
 ///  commit's state.
+///  A revert is planted here for the reason every other mark is:
+///  it is one of the marks the proof refuses,
+///  which `worktree_clean_state::IN_PROGRESS` lists,
+///  and the one the proof's own doc names that no control made,
+///  so a proof that read a revert through would keep every other control green.
 #[test]
 fn the_marks_outside_the_four_still_stop_the_proof() {
     for (mark, expected) in [
@@ -673,6 +679,10 @@ fn the_marks_outside_the_four_still_stop_the_proof() {
         (
             "CHERRY_PICK_HEAD",
             CleanRefusalKind::OperationInProgress("CHERRY_PICK_HEAD"),
+        ),
+        (
+            "REVERT_HEAD",
+            CleanRefusalKind::OperationInProgress("REVERT_HEAD"),
         ),
         (
             "index.lock",
