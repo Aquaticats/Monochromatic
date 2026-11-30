@@ -2118,3 +2118,93 @@ copy that folder over the plugin's `dist`.
   ("failed at the transport step"),
   so the recorded catalogs stood.
   That was so before the rebuild and is not routed yet.
+
+## The old VM image is moved out of the checkout into the builder's cache folder: the session's pick, veto open
+
+Recorded 2026-11-30T02:57:14-05:00.
+Unapproved and non-final;
+the session wrote it.
+The owner did not decide this.
+It rests on two things the owner did say:
+the VM builder's output lives in the account's cache folder
+(this record,
+"Where mvm's images and the VM builder's output live"),
+and the standing instruction of this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."
+
+### What was found
+
+The Git wrapper fills every new linked worktree with the source checkout's ignored files.
+The main checkout held `package/vm-builder/cli/output/qcow2/disk.qcow2`,
+3,966,238,720 bytes,
+built on 2026-03-31,
+on the dataset `zpcachyos/nosnap/vm-builder-output` mounted inside the checkout,
+and the copy counted it as ignored state.
+
+- At 02:50 on 2026-11-30 three of the wrapper's stage folders stood under `.claude/worktrees/`:
+  5,674 and 5,670 MiB,
+  made at 20:29 and 20:30 the evening before,
+  each holding the whole image,
+  and 1,031 MiB made at 20:16 without it.
+- At 02:55 four processes had the image open at once.
+- The round that measured where the pool's free space went
+  (`troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space`,
+  ended at 02:50:27,
+  not merged at this writing,
+  its figures as it reported them)
+  read the worktrees folder inside home's hourly snapshots:
+  90.36 GiB at 19:00 and 429.08 GiB at 23:00 on 2026-11-29.
+  It counts 48 copies of the image in that window,
+  177.3 GiB,
+  and puts that at 61.7 percent of the 287.23 GiB the pool lost.
+  It reports a `git worktree add` at about 6.1 GiB,
+  of which the image is 3.69 GiB.
+  The measurement behind calling those copies real space and not shared blocks is to be checked when the round is merged.
+
+### What was done
+
+At 02:53:16 the image and the two small files beside it (`domain.xml`,
+`manifest-qcow2.json`) were copied to `~/.cache/monochromatic-dev/vm-builder/output/`,
+the place the builder's README names for its output,
+each compared with its original byte for byte,
+and at 02:54:48 the three originals were removed.
+The dataset and its mount point stay,
+empty but for the folder `qcow2`.
+No process had the old path open afterwards.
+
+To undo:
+move the three files back,
+`mv ~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2 package/vm-builder/cli/output/qcow2/`
+and the two small files into `package/vm-builder/cli/output/`.
+
+What it gives up:
+the cache folder's dataset keeps no snapshots and has `sync=disabled`,
+so a power loss or a mistaken delete can lose the image there;
+the builder can make it again.
+
+### What is open
+
+- Whether `zpcachyos/nosnap/vm-builder-output`,
+  now empty,
+  and `zpcachyos/nosnap/libvirt-images` are destroyed is the owner's to say;
+  the question waits in `doc/handover/questions-for-the-owner.md`.
+- The wrapper still copies whatever large ignored file or mounted file system a checkout holds.
+  The round `git-policy-cli-an-ignored-state-copy-that-cannot-finish-stops-costing-and-never-takes-what-another-file-system-holds`,
+  started at 02:55,
+  mends that.
+- The three stage folders were left in place.
+
+## The fourteen leftover stage folders: read after the install, on 2026-11-30
+
+Recorded 2026-11-30T02:57:14-05:00.
+The section "The fourteen leftover stage folders go with the wrapper's next install" said what the release did would be read after the install and written here.
+
+The wrapper installed is `0.6.1-alpha.57`.
+At 02:50 on 2026-11-30 three stage folders stood under `.claude/worktrees/`,
+made on 2026-11-29 at 20:16,
+20:29 and 20:30.
+None made on 2026-11-26 or 2026-11-27 stood,
+so the fourteen are gone.
+Which command of which day removed them was not read.
+The three that stand were left by copies of the evening of 2026-11-29 and had not been removed six hours on,
+which the round on the ignored-state copy takes up.
