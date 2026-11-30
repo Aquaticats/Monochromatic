@@ -334,7 +334,7 @@ and the two lines that differ are marked.
     timeout: SOPS_TIMEOUT_MS,
     ```
 
-    The `timeout` option ends the child with its `killSignal`,
+    The arm below whose stand-in dies on `SIGTERM` is what that `timeout` option does to an ordinary child,
     and the read itself ends at the child's `close` event
     (`sops.ts:455-459`):
 
