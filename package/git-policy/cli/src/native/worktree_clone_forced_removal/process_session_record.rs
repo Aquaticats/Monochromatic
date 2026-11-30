@@ -3,7 +3,7 @@
 //!  the five fields a forced removal reads from it,
 //!  and what a read that failed proves.
 //! Why:
-//!  The caller's chain and the protected set are read from `/proc/<pid>/stat`:
+//!  The caller's chain is read from `/proc/<pid>/stat`:
 //!  the parent,
 //!  the process group,
 //!  the session and the start time
@@ -165,7 +165,7 @@ impl CommandWord {
 /// Why:
 ///  The chain walk compares a parent's number and start time with the child's
 ///  recorded pair,
-///  and the protected set compares session numbers,
+///  and the set the request records keeps the session's number,
 ///  so one value carries what both need rather than two reads that could
 ///  disagree.
 ///
@@ -190,7 +190,7 @@ pub struct ProcessRecord {
     /// Its process group.
     pub group: i32,
     /// Its session,
-    /// which is what the protected set's first half compares.
+    /// which is the number the request records the leader of.
     pub session: i32,
     /// The start time the kernel recorded,
     /// in clock ticks since boot.
