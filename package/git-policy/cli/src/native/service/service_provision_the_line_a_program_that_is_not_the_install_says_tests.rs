@@ -1,0 +1,203 @@
+//! Controls for the line a program that is not the installed wrapper says:
+//! its words,
+//! the two comparisons that keep it quiet,
+//! and a folder name no line could carry unescaped.
+//! The paths here are the control's own,
+//! under a fixture of this test thread.
+
+use super::*;
+use crate::test_support::{
+    fixture,
+    remove,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The link the sentence names,
+/// which no control writes: only its path is read.
+fn the_link(root: &Path) -> PathBuf {
+    return root.join("runtime/monochromatic-git-policy-cli-bin");
+}
+
+/// The line names the link,
+/// the file the link named,
+/// this program,
+/// and the install,
+/// and says that nothing is asked of the person.
+#[test]
+fn the_line_names_what_moved_and_that_nothing_is_asked() {
+    let root: PathBuf = fixture("not-the-install-line-lib");
+    let link: PathBuf = the_link(root.as_path());
+    let program: PathBuf = root.join("builds/topic/target/release/monochromatic-git-policy-cli");
+    let before: PathBuf = root.join("toolchain/0.6.1-alpha.57/monochromatic-git-policy-cli");
+    let install: PathBuf = root.join("toolchain/current/monochromatic-git-policy-cli");
+    let line: String = the_line(
+        link.as_path(),
+        Some(before.as_path()),
+        program.as_path(),
+        install.as_path(),
+    );
+    for named in [&link, &program, &before, &install] {
+        assert!(
+            line.contains(named.to_string_lossy().as_ref()),
+            "the line names {}: {line}",
+            named.display()
+        );
+    }
+    assert!(
+        line.contains("which is not the installed wrapper"),
+        "the line says what the program is not: {line}"
+    );
+    assert!(
+        line.contains("nothing is asked of you"),
+        "the line says nothing is asked: {line}"
+    );
+    assert!(!line.contains('\n'), "the line is one line: {line:?}");
+    remove(root.as_path());
+}
+
+/// A link that named no program says so,
+/// rather than naming the file it names now as the one it replaced.
+#[test]
+fn the_line_says_the_link_named_no_program() {
+    let root: PathBuf = fixture("not-the-install-line-no-before-lib");
+    let line: String = the_line(
+        the_link(root.as_path()).as_path(),
+        None,
+        root.join("builds/monochromatic-git-policy-cli").as_path(),
+        root.join("toolchain/current/monochromatic-git-policy-cli")
+            .as_path(),
+    );
+    assert!(
+        line.contains("from no program to that program"),
+        "the line says the link named nothing: {line}"
+    );
+    remove(root.as_path());
+}
+
+/// A folder with a space and a line break in it reaches the line whole and escaped,
+/// so the line stays one line and a reader can still tell where the path ends
+/// (`\040` and `\012`, the escape the kernel's own mount table uses,
+/// `clone_holder_scan/holder_scan_text.rs`).
+#[test]
+fn a_path_with_a_space_and_a_line_break_lands_whole_and_escaped() {
+    let root: PathBuf = fixture("not-the-install-line-odd-path-lib");
+    let program: PathBuf = root.join("builds/a topic\nhere/monochromatic-git-policy-cli");
+    let line: String = the_line(
+        the_link(root.as_path()).as_path(),
+        None,
+        program.as_path(),
+        root.join("toolchain/current/monochromatic-git-policy-cli")
+            .as_path(),
+    );
+    assert!(
+        line.contains("builds/a\\040topic\\012here/monochromatic-git-policy-cli"),
+        "the path lands whole with its space and line break escaped: {line}"
+    );
+    assert!(
+        !line.contains('\n'),
+        "no byte of the path ends the line: {line:?}"
+    );
+    remove(root.as_path());
+}
+
+/// The install is named only while this program is not it,
+/// and the file is what decides:
+/// the installed wrapper started through the toolchain's `current` link runs the versioned file,
+/// so two spellings of one file are one program.
+#[test]
+fn the_line_is_due_only_where_the_program_is_not_the_install() {
+    let root: PathBuf = fixture("not-the-install-due-lib");
+    let admin: PathBuf = root.join("repository/.git/worktrees/topic");
+    let checkout: PathBuf = root.join("checkout");
+    std::fs::create_dir_all(admin.as_path()).expect("the administrative directory");
+    std::fs::create_dir_all(checkout.join(".cache/toolchain-launchers").as_path())
+        .expect("the launcher folder");
+    std::fs::write(
+        admin.join("gitdir").as_path(),
+        format!("{}/.git\n", checkout.display()),
+    )
+    .expect("the pointer back");
+    let versioned: PathBuf = root.join(
+        "toolchain/cargo-monochromatic-git-policy-cli/0.6.1-alpha.57/monochromatic-git-policy-cli",
+    );
+    std::fs::create_dir_all(versioned.parent().expect("the install's folder"))
+        .expect("the install's folder");
+    std::fs::write(versioned.as_path(), b"#!/bin/sh\n").expect("the installed wrapper");
+    let current: PathBuf = root
+        .join("toolchain/cargo-monochromatic-git-policy-cli/current/monochromatic-git-policy-cli");
+    std::fs::create_dir_all(current.parent().expect("the current link's folder"))
+        .expect("the current link's folder");
+    std::os::unix::fs::symlink(versioned.as_path(), current.as_path()).expect("the current link");
+    std::fs::write(
+        checkout
+            .join(".cache/toolchain-launchers/monochromatic-git-policy-cli.launch")
+            .as_path(),
+        format!(
+            "{{\"toolId\":\"cargo:monochromatic-git-policy-cli\",\"lockFile\":\"{}/toolchain.lock.json\",\"real\":\"{}\",\"scope\":\"repo\"}}",
+            checkout.display(),
+            current.display()
+        )
+        .as_bytes(),
+    )
+    .expect("the record");
+    let build: PathBuf = root.join("builds/topic/target/release/monochromatic-git-policy-cli");
+    std::fs::create_dir_all(build.parent().expect("the build's folder"))
+        .expect("the build's folder");
+    std::fs::write(build.as_path(), b"#!/bin/sh\n").expect("the build");
+    assert_eq!(
+        the_line_is_due(Some(versioned.as_path()), build.as_path(), admin.as_path()),
+        Some(current.clone()),
+        "a build beside the install is a program that is not it"
+    );
+    assert_eq!(
+        the_line_is_due(None, current.as_path(), admin.as_path()),
+        None,
+        "the installed wrapper through its current link is the install"
+    );
+    assert_eq!(
+        the_line_is_due(None, versioned.as_path(), admin.as_path()),
+        None,
+        "the versioned file of the install is the install too"
+    );
+    assert_eq!(
+        the_line_is_due(Some(build.as_path()), build.as_path(), admin.as_path()),
+        None,
+        "a spelling of this very program is no other program"
+    );
+    remove(root.as_path());
+}
+
+/// With no record of this tool in the checkout,
+/// no install is known and the line is not due,
+/// which is the state a fresh clone and the container gate's tree have:
+/// the checkout is there and the launcher folder an install fills is not.
+#[test]
+fn no_line_is_due_where_no_install_is_known() {
+    let root: PathBuf = fixture("not-the-install-due-unknown-lib");
+    let admin: PathBuf = root.join("repository/.git/worktrees/topic");
+    let checkout: PathBuf = root.join("checkout");
+    std::fs::create_dir_all(admin.as_path()).expect("the administrative directory");
+    std::fs::create_dir_all(checkout.as_path()).expect("the checkout");
+    std::fs::write(
+        admin.join("gitdir").as_path(),
+        format!("{}/.git\n", checkout.display()),
+    )
+    .expect("the pointer back");
+    assert_eq!(
+        crate::service_provision_which_program_the_install_is::install_the_record_names(
+            admin.as_path()
+        ),
+        None,
+        "a checkout with no record names no install"
+    );
+    let build: PathBuf = root.join("builds/topic/target/release/monochromatic-git-policy-cli");
+    assert_eq!(
+        the_line_is_due(None, build.as_path(), admin.as_path()),
+        None,
+        "so nothing is said there"
+    );
+    remove(root.as_path());
+}
