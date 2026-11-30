@@ -64,6 +64,8 @@ use git_policy_cli::service_work::work_directory;
 use git_policy_cli::work_item::{
     HELD,
     PENDING,
+    WorkItem,
+    WorkKind,
     state_directory,
 };
 use std::ffi::{
@@ -1018,6 +1020,31 @@ fn journal_lines_naming(
 }
 
 /// What:
+///  A record of a kind no window of this control is about,
+///  for the queue this control's push record waits in.
+/// Why:
+///  A look claims every record of the kinds it holds in one step,
+///  so this record's claim is the service's own statement that a claim step ran over the queue;
+///  its kind is upkeep, which the round claims beside the pushes and which nothing of this control reads.
+fn a_marker_record(
+    world: &World,
+    oid: &str,
+) -> WorkItem {
+    let git_dir: PathBuf = std::fs::canonicalize(git_dir(world)).expect("the Git directory");
+    return WorkItem {
+        kind: WorkKind::Maintenance,
+        repository: world.repo.clone(),
+        git_dir,
+        branch_ref: String::from("refs/heads/main"),
+        oid: String::from(oid),
+        parent: String::new(),
+        created: git_policy_cli::iso_time::now_iso(),
+        tries: 0,
+        transport: false,
+    };
+}
+
+/// What:
 ///  This file's world with a branch whose merge moves `main`,
 ///  holding a file the push uploads,
 ///  and a command already run in it that woke the service.
@@ -1125,16 +1152,16 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
             return name.starts_with("push-");
         })
         .expect("the merge left one push record");
-    // What: The service looks at the queue while the command that wrote the record still runs, and says what it left.
-    // Why:  That is the window: a round that claims the record here runs the push with the service's own list, and one that
-    //  leaves it says so in its own line before a later look takes it once the programs are there.
-    wait_until(
-        "the service looked at the merge's push record and left it for its programs",
-        &|| {
-            return journal_text(&world).contains(record.as_str())
-                || !names_in(pending.as_path()).contains(&record);
-        },
-    );
+    // What: A record of another kind is queued beside it, and the look that claims that one has seen this queue.
+    // Why:  A look claims every record of the kinds it holds in one step, so the marker leaving `pending` is the service's own
+    //  statement that its claim step ran over the queue the merge's record was already in. A log line is no such statement:
+    //  a copy of the service's stream lags behind it, so no verdict of a control rests on one.
+    let marker: WorkItem = a_marker_record(&world, head_of(&world).as_str());
+    let marker_id: String = marker.id();
+    git_policy_cli::work_item::enqueue(work.as_path(), &marker).expect("the marker record is queued");
+    wait_until("the service claimed the marker record of this queue", &|| {
+        return !names_in(pending.as_path()).contains(&marker_id);
+    });
     let still_waiting: bool = names_in(pending.as_path()).contains(&record);
     assert!(
         still_waiting,
