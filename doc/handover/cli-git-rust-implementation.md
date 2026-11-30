@@ -3529,6 +3529,30 @@ its place is the driver package).
   the IVPN record's round (two matches of the privacy count)
   and the model-selection round (a conflict in `doc/troubleshooting/typescript.md`).
 
+#### What was started and what waits, written 2026-11-29T22:10:31-05:00
+
+- libndp `1.9-1.2` with the address family set is installed since 2026-11-29T22:08:09-05:00,
+  and NetworkManager was not restarted.
+  What waits is the reading at the next boot;
+  the record's section "Installed on this machine" says what to read.
+- The design `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md` is merged.
+  A gate read on Claude Sonnet runs since about 22:08,
+  brief and review under `~/temp/agent/gate-read-of-the-iwd-alone-design-2026-11-29/`.
+  After it:
+  a round folds its findings into the design,
+  then the design's questions go to the owner.
+- Two record rounds of the first batch were refused at their start at about 21:40,
+  because the wrapper's `--help` took more than ten seconds under load
+  (the defect the round `pi-shared-subagent-driver-a-wrapper-that-answers-slowly-under-host-pressure-is-not-refused-as-no-wrapper-at-all` is on).
+  They were started again at 22:04:57.
+- The round `git-policy-cli-a-failure-in-the-forced-acts-detached-child-is-printed-by-the-next-command-that-reads-the-slot`
+  ended on a model error with two files uncommitted;
+  it was resumed from its session at 22:05:32 with a note of what stands.
+- Three rounds run past the usual length and are working
+  (the linter's test-image round and the wrapper's two gate-container control rounds);
+  a watch waits for them and then looks for overdue rounds again.
+- The third merge owner runs since about 21:32.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
