@@ -13,6 +13,7 @@
 use std::{
     collections::HashSet,
     fs,
+    os::unix::fs::PermissionsExt,
     path::{
         Path,
         PathBuf,
@@ -65,7 +66,9 @@ use crate::lean_run_trees::TreeTally;
 use crate::lean_run_trees::{
     counted_by_cause,
     tree_report,
+    tree_report_with_the_folders_not_listed,
     trees_in_order,
+    trees_in_order_with_the_folders_not_listed,
 };
 use crate::lean_test_support::{
     DAY,
@@ -149,13 +152,21 @@ fn report(
         start: PathBuf::from("/"),
         why_trees: why,
     };
-    let trees: Vec<Tree> = trees_in_order(base);
+    // What: the base's trees with the folders of it the pass could not list, which the report names.
+    // Why: a control of a folder that cannot be listed has to see what the pass says about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listing = treesInOrderWithTheFoldersNotListed(base);
+    // ```
+    let listing = trees_in_order_with_the_folders_not_listed(base);
     let scopes: SourceScopes = SourceScopes::new(
         base,
         &base.parent().expect("the fixture root").join(".cargo"),
     );
-    return tree_report(
-        &trees,
+    return tree_report_with_the_folders_not_listed(
+        &listing.trees,
+        &listing.folders_not_listed,
         0,
         &options,
         &Deadline::after(Duration::from_secs(120)),
@@ -1157,4 +1168,83 @@ fn a_removed_tree_is_named_by_every_spelling_of_a_linked_base() {
         &link.join("ab").join("00000000000071"),
         &root.path().join("no-such-base").join("ab").join("00000000000071")
     ));
+}
+
+/// Medium 3 of the second-pass read of `0.1.5-alpha.25`,
+/// in the trees pass:
+/// a folder under the base that is there and cannot be listed hides the trees inside it,
+/// and the pass left them out of its counts with no line at all,
+/// so a person read `idle trees: 1 of 1 trees judged` where the same base with a listable folder says two.
+/// The lines name the folder now,
+/// and the counts are what they were.
+#[test]
+fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_counted() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-workspace-that-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    // What: one tree in a shard the pass can list, and a second shard holding a tree nothing can list.
+    // Why: the second tree is the one that vanished from the counts, and the control needs the first to show the count moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = makeTree(base, 'ab/00000000000001', alive); const hiddenTree = makeTree(base, 'cd/00000000000002', alive);
+    // ```
+    let kept: PathBuf = make_tree(&base, "ab/00000000000001", Some(&alive));
+    let hidden_tree: PathBuf = make_tree(&base, "cd/00000000000002", Some(&alive));
+    let shard: PathBuf = hidden_tree.parent().expect("the shard folder").to_path_buf();
+    age_everything(&base, NOW);
+    // The control: both shards are listable, so both trees are counted.
+    let readable: Vec<String> = report(&base, Vec::new());
+    assert!(
+        readable.iter().any(|line| {
+            return line.contains("2 of 2 trees judged");
+        }),
+        "{readable:?}"
+    );
+    assert!(
+        !readable.iter().any(|line| {
+            return line.contains("could not be listed");
+        }),
+        "a base every folder of which can be listed names no folder: {readable:?}"
+    );
+    // What: the shard folder holding the second tree is there and denies a listing of it.
+    // Why: the tree behind it is not counted, and the finding is that nothing said so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(shard, 0o000); const lines = report(base, []);
+    // ```
+    fs::set_permissions(&shard, fs::Permissions::from_mode(0o000)).expect("mode");
+    let denied: Vec<String> = report(&base, Vec::new());
+    fs::set_permissions(&shard, fs::Permissions::from_mode(0o700)).expect("mode");
+    assert!(
+        denied.iter().any(|line| {
+            return line.contains("1 of 1 trees judged");
+        }),
+        "the tree behind the folder is not counted, as before: {denied:?}"
+    );
+    assert!(
+        denied.iter().any(|line| {
+            return line.contains(&shard.display().to_string()) && line.contains("could not be listed");
+        }),
+        "a line names the folder whose trees were not judged: {denied:?}"
+    );
+    assert!(
+        !denied.iter().any(|line| {
+            return line.contains(&kept.display().to_string());
+        }),
+        "the tree the pass did judge is not named as one behind such a folder: {denied:?}"
+    );
+    // The second control: a folder that is not there is not named, because only the file system's own answer of absence is one.
+    let other: PathBuf = root.path().join("base-without-a-second-shard");
+    fs::create_dir_all(&other).expect("the second base");
+    make_tree(&other, "ab/00000000000003", Some(&alive));
+    let alone: Vec<String> = report(&other, Vec::new());
+    assert!(
+        !alone.iter().any(|line| {
+            return line.contains("could not be listed");
+        }),
+        "a base with nothing missing names no folder: {alone:?}"
+    );
 }
