@@ -2111,7 +2111,8 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
 /// Why:
 ///  The count is what the control compares either side of a removal,
 ///  so a figure that grew names a write the control handed no place for,
-///  and three figures say which folder moved, where one figure would not.
+///  and three figures say which folder moved,
+///  where one figure would not.
 ///  A name of an entry under the account's cache place is nothing this file may print,
 ///  so every message names the folder and its count alone.
 ///
@@ -2122,20 +2123,28 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
 struct Written {
     /// What:
     ///  The `usize` count of every path below the home the child was given.
-    ///  The sibling a reader might expect is `u64`, which no `Vec::len` returns.
+    ///  The sibling a reader might expect is `u64`,
+    ///  which no `Vec::len` returns.
     /// Why:
-    ///  `paths_below` answers a `Vec` and `len` is a `usize`, so a count needs no conversion.
+    ///  `paths_below` answers a `Vec` and `len` is a `usize`,
+    ///  so a count needs no conversion.
     home: usize,
-    /// What: the count of every path below the cache place the child was given.
-    /// Why:  the place the fixture hands its work is the one the wrapper is told to record in.
+    /// What:
+    /// the count of every path below the cache place the child was given.
+    /// Why:
+    ///  the place the fixture hands its work is the one the wrapper is told to record in.
     cache: usize,
-    /// What: the count of every path below this account's own cache place.
-    /// Why:  a route that ignored both places the child named would still be seen here.
+    /// What:
+    /// the count of every path below this account's own cache place.
+    /// Why:
+    ///  a route that ignored both places the child named would still be seen here.
     account: usize,
 }
 
 /// What:
-///  The three counts above, read now, for one window of a removal.
+///  The three counts above,
+///  read now,
+///  for one window of a removal.
 /// Why:
 ///  One reading either side of the removal is the whole measurement the control makes.
 ///
@@ -2174,12 +2183,15 @@ fn written_below(
 ///  It is the guard of the whole route:
 ///  every other control of this file hands `git_context` to `delete_subvolume_of_with`,
 ///  and a control added without one writes the account's cache again unless this control fails.
-///  The child's environment names a fixture folder for both places, so a write it was not given a place for lands
-///  where this control reads it, and the account's own place is read as the net for a route that ignores both.
+///  The child's environment names a fixture folder for both places,
+///  so a write it was not given a place for lands
+///  where this control reads it,
+///  and the account's own place is read as the net for a route that ignores both.
 /// Gotcha:
 ///  The two readings of the account's place stand either side of the child,
 ///  so a wrapper of another session that learns a Git in that window moves the count too:
-///  the assertion names the folder and the two counts, and never a name of an entry.
+///  the assertion names the folder and the two counts,
+///  and never a name of an entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

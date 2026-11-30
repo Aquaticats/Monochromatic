@@ -98,8 +98,10 @@ fn answer_for_query(
 ///  and a child's own environment replaces a name the caller set.
 ///  So the list the scope readers and the cache place are built from is the list the child would run with,
 ///  which is `environment_with_overlay`'s answer:
-///  this process's entries without the names the caller set, then the caller's.
-///  Without that, a caller's `XDG_CACHE_HOME` lost to this process's own and a control's work wrote the person's home
+///  this process's entries without the names the caller set,
+///  then the caller's.
+///  Without that,
+///  a caller's `XDG_CACHE_HOME` lost to this process's own and a control's work wrote the person's home
 ///  cache (issue 6571).
 #[cfg(unix)]
 fn attempt(

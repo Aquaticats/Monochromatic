@@ -319,18 +319,21 @@ fn a_caller_that_names_only_its_git_still_gets_in_process_answers() {
 }
 
 /// What:
-///  The cache place the readers record in, and the home the answer's scope reads,
-///  are the caller's, even where this process names a `HOME` of its own.
+///  The cache place the readers record in,
+///  and the home the answer's scope reads,
+///  are the caller's,
+///  even where this process names a `HOME` of its own.
 /// Why:
 ///  `attempt` built one list from this process's entries and then appended the caller's,
 ///  and `cache_directory` answers with the first entry of a name,
 ///  so a caller's `HOME` lost to this process's own:
 ///  the wrapper then recorded where the system configuration file is under the account's home cache,
 ///  which every session shares and which outlives the run (issue 6571).
-///  `HOME` is the name every process has, so this control sees that order whatever place the run's own environment
-///  names for `XDG_CACHE_HOME`.
+///  `HOME` is the name every process has,
+///  so this control sees that order whatever place the run names for `XDG_CACHE_HOME`.
 /// Gotcha:
-///  The body runs in a child, because the home it gives this process would reach every other test of a threaded run.
+///  The body runs in a child,
+///  because the home it gives this process would reach every other test of a threaded run.
 #[test]
 fn the_cache_place_a_request_names_wins_over_the_one_this_process_names() {
     // What: the home this process is given, and the home the request's own variables name.
