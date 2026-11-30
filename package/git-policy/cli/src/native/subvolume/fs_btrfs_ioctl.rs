@@ -10,7 +10,12 @@
 //! embed instead of spawning),
 //! so each of these jobs is one ioctl on an open directory.
 //! Each call is proven by one real call in a test on
-//!  a btrfs fixture.
+//!  a btrfs fixture,
+//!  and that proof needs a run whose fixture root is on btrfs:
+//!  where there is none,
+//!  each of those controls prints one line naming itself and passes,
+//!  so a host without a btrfs root proves none of these calls
+//!  (`doc/troubleshooting/btrfs-get-subvol-info-returns-one-on-success.md`).
 //!  Permissions (kernel `fs/btrfs/ioctl.c`):
 //! creating a subvolume is unrestricted;
 //! a snapshot needs ownership of the

@@ -94,7 +94,7 @@ function serverClosed({
   readonly folder: string;
 },): AsyncDisposable {
   return {
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       if (server.listening) {
         server.close();
         await once(

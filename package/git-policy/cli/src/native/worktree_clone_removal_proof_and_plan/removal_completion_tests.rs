@@ -24,6 +24,7 @@
 
 //region The one fixture every control starts from
 
+use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
 use crate::worktree_clone_binding_record::registration_home::{
     binding_name,
     claim_prefix,
@@ -67,6 +68,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     a_marked_checks_pool,
     a_record_stands,
     a_scan_with_a_holder,
+    a_scan_with_more_refused_links_than_a_result_names,
     an_intent_property,
     complete,
     the_budget,
@@ -622,6 +624,55 @@ fn an_incomplete_namespace_read_is_carried_into_the_report() {
     assert!(
         done.text()
             .contains("namespace read(s) of the fresh scans could not be completed"),
+        "{}",
+        done.text()
+    );
+}
+
+/// The report's count of the fresh scans' unfinished reads is the count of every refused link,
+/// not the count of lines one result may spend on them.
+#[test]
+fn the_report_counts_every_refused_link_and_not_the_lines_it_names() {
+    let fixture: RemovalFixture = a_fixture("completion-refused-links-counted");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders =
+        ScriptedHolders::always(a_scan_with_more_refused_links_than_a_result_names());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let done = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &pool,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect("an incomplete read does not refuse by itself");
+    let counted: usize = MAXIMUM_REFUSED_LINKS_LISTED + 63;
+    assert_eq!(
+        done.holder_reads_unfinished, counted,
+        "the count a person reads is the count of links"
+    );
+    assert!(
+        done.text().contains(
+            format!("{counted} namespace read(s) of the fresh scans could not be completed")
+                .as_str()
+        ),
         "{}",
         done.text()
     );

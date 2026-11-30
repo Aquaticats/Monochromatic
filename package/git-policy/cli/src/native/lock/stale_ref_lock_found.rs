@@ -33,6 +33,13 @@ pub enum PidFile {
     /// the file system does not record:
     /// nothing shows whether it was written for this lock,
     /// so it proves nothing either way.
+    /// The reference-lock judgement reads that as "leave it",
+    /// because nothing else binds the file to the lock there;
+    /// the removal of a lock file judges one more fact,
+    /// whether a record of this repository's own commands names that number,
+    /// and clears an equal birth under such a record
+    /// (`abandoned_lock_proving.rs`,
+    /// `evidence_of_the_pid_file`).
     Unproven(i64),
 }
 

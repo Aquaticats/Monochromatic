@@ -44,7 +44,6 @@ export const HETZNER_OVERRIDE_OPTIONS: string = overrideWords({
  */
 export const HETZNER_CLONE_OVERRIDE_OPTIONS: string = overrideWords({
   environmentVariable: SERVER_TYPE_ENV,
-  flag: undefined,
 },);
 
 /**

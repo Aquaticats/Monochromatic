@@ -1295,6 +1295,12 @@ Read-only commands,
    command:
      only the cheap checks (no followed links,
      identities compared on opening) guard against it.
+     The installation proves the directory it fills is still the worktree the copy was made for before every batch of
+   entries it writes,
+     so a removal of that worktree that lands between two of them stops the copy there instead of writing entries into
+     a directory that stands at the path afterwards;
+     a copy that stops this way rolls nothing back,
+     because the names it would remove were made in the directory that is gone.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
@@ -1372,6 +1378,17 @@ Read-only commands,
      Without such a record the report says what the command itself did,
      names `--force`,
      and says that moving a volume out cannot finish a tree whose tracked entries are gone.
+     A removal reports success only for a folder that is gone.
+     A program of this wrapper writes into a new worktree after its add returned,
+     and a write whose own directories are made again puts the folder back at the name a destroy or Git's own walk
+     freed,
+     so the removal looks at that name once more through the descriptor of the directory that holds it,
+     takes what stands there with the same walk the trash uses,
+     and a folder that stays makes the command answer with one line instead of success:
+     the line names the folder,
+     what it holds,
+     the record of the writer when the wrapper keeps one,
+     and the command that takes it once nothing writes there.
      A worktree whose stat fields prove nothing yet,
      because its files and its index were written in the same whole second just after the add,
      is proven by its files instead:
@@ -3952,7 +3969,8 @@ for as long as the service has not run the record,
 The record is kept in the repository's work directory,
  so a service that was not running when you added the worktree relinks it the next time it runs for that repository.
 When no service can be reached at all (a session with no user service manager,
- such as a container),
+ such as a container,
+ or a service program that cannot load under the limit on open files it is given),
  the add relinks the worktree itself,
  which is what every release before this one did.
 
@@ -4399,10 +4417,6 @@ noglob and literal forms)
  so `git restore --source -W --staged -- f` (a tag can be named `-W`) is an index-only restore and is refused
  as that form,
  not as a restore of file content.
- A symbolic link or a file where a directory in front of the name should be (`dir` for `dir/file`) is never
- replaced unsaved:
- Git would replace it with a real directory,
- so the refusal names `dir/file` and what stands at `dir` stays as you left it.
  A `GIT_` variable the in-process reader does not tolerate (such as `GIT_CONFIG_GLOBAL`) keeps the refusal
  and names no file,
  because which file the line would replace cannot then be read.
@@ -4506,8 +4520,8 @@ because nothing is copied.
 
 The folder is bounded,
 because it would otherwise grow for as long as the repository lives,
- and the copies are the only remaining content of replaced files.
- When a new copy has been written and synced,
+ and a saved copy is the only remaining content of what the command that saved it deleted.
+ When a new copy has been made and synced,
 the wrapper removes the saves older than 30 days,
  then,
 while the folder is over 1 GiB,
@@ -4707,6 +4721,22 @@ ran `git remote set-url --push origin DISABLED` in it believing it was a separat
 and every push of `main` failed from then on with
 `fatal: 'DISABLED' does not appear to be a git repository` until someone removed that entry,
 with nothing recording which command had made it.
+A push address like that ends its retry plan at once and is reported once:
+the record names the address,
+says that no try of it can land,
+that auto-push is off for that clone while the address stands,
+and gives `git remote set-url --push <remote> <address>` and `git push <remote> <branch>` as the ways on.
+A clone that was given such a word on purpose,
+the way rule `APQ` of `AGENTS.md` keeps a throwaway clone from pushing,
+needs nothing more than the push by hand,
+and the next commit after the address changes is pushed by the service as any other.
+An address that might come back keeps its retries:
+a URL is a computer that may answer later,
+and a path from the root of the filesystem is where a drive may be mounted,
+so neither of those ends a plan
+(`src/native/push/push_address_that_cannot_be_a_remote.rs`;
+the owner's decision of 2026-11-13 is recorded in
+`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
 
 In a linked worktree,
  the one whose Git directory is not the common one,
@@ -5234,14 +5264,27 @@ each with the birth identity,
 boot ID,
 PID namespace and machine ID that the commit service's index lock marker already uses.
 A lock is cleared when its PID file names a number no live process has,
-its own birth is strictly later than the lock's (a file system that records no birth time,
-or one whose
-clock is coarse enough to give both files one tick,
-proves neither order and keeps the lock),
+that file is bound to this lock by its own birth being strictly later than the lock's or by carrying
+the lock's own birth stamp beside a record of this repository naming that number,
 every record of this repository naming that number is a process of this boot,
 this PID namespace and this machine that has ended,
 the file sits on a local file system,
 and the kernel's own read lease says nothing can write into it.
+A file system that records no birth time proves no order at all and keeps the lock.
+One stamp and no order is the state this volume gives the two files one Git writes microseconds
+apart,
+so it is the state a killed Git leaves here,
+and what decides it is the record:
+this repository's commands write down every Git they start,
+with the birth identity they started,
+before that Git can take a lock.
+A lock whose PID file carries the lock's own stamp and which no record explains is kept,
+which is every lock a program other than this wrapper left.
+The two facts this leaves unproven are stated in `SPEC.md`,
+"What cannot be proven, and is therefore kept":
+a PID file an earlier holder left that carries a later lock's own stamp,
+which no removal and no second take can produce inside one birth tick of a local file system,
+and a file system whose tick is coarse enough to span them.
 A number a live process has is never proved gone,
 because the number may have been used before and the live program may be the one that wrote the PID file;
 removing such a lock made a real `git commit --all`,
@@ -5920,6 +5963,15 @@ none is waited out or retried on the moved head yet:
   "Where the service listens").
   An account without user services is still told `loginctl enable-linger`,
   which is also what a session bus with no user manager behind it says.
+  A session that names a runtime directory and a program,
+  where nothing listened and no manager answered,
+  is not told that:
+  the program a service manager would start can be one that cannot load under the limit on open files it is given,
+  and that refusal leaves an address nothing listens at and no answer about any unit.
+  That message names the program,
+  says that a program which cannot open the files it needs to load never starts,
+  names `ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service,
+  and keeps `loginctl enable-linger` among the ways forward.
   The commit service remains the only writer of a commit,
   so a command that cannot reach it changes nothing and stops.
 - The service does not answer within `ANSWER_CEILING` (20 minutes,
@@ -6421,7 +6473,7 @@ A policy whose protection `warn` would remove produces a configuration warning e
 - `discardedCopies.maxAgeDays`:
    positive integer,
    default `30`.
-  Saves older than this many days are removed when a new save is written.
+  Saves older than this many days are removed when a new save is made.
 - `discardedCopies.maxSize`:
    a number of bytes above zero or a string such as `"256m"`
    (`k`,
@@ -6649,7 +6701,8 @@ fractional or non-numeric value is ignored.
   4 minutes for the Markdown check of one file (`LINT_CEILING`,
   abandoned as a quiet one
    is),
-  1 minute for the standards-review call (`REVIEW_CALL_CEILING`) and 2 minutes for the whole review of a commit
+  1 minute for the standards-review call (`REVIEW_CALL_CEILING`) and 2 minutes for the service's wait for the
+   whole review of a commit
    (`REVIEW_CEILING`,
   with the command `SHADOW_REVIEW_SHA=<commit> mise run shadow-review` that reviews it again).
   Each ceiling is the smallest whole number of minutes that is at least five times the longest run measured on this host
@@ -7892,7 +7945,9 @@ so it is copied);
 The run records follow the constant `COPY_RUN_RECORDS` in `src/native/worktree_copying/worktree_copy_prune.rs`,
 which is `false`.
 A linked or bare source copies everything it ignores except its nested registered worktrees,
-and except an ignored entry that stands on another file system than the source root's own.
+and except what a copy may not read,
+which is the same for every source:
+an entry on another file system (see "What a copy leaves out because it stands on another file system").
 An ignored file or directory that the user cannot read,
 such as a log written by `root`,
 is left out of any copy instead of
@@ -7910,16 +7965,49 @@ and one stderr line
  says which ones:
 `monochromatic-git-policy-cli: left out 1 ignored entry that cannot be copied into a worktree from
  "/path/to/source": "node_modules/dev.sock"`.
-The rest of the ignored state is copied,
-and a directory that another file system is mounted on is left out whole:
+The rest of the ignored state is copied.
+
+## What a copy leaves out because it stands on another file system
+
+A directory that another file system is mounted on is left out whole:
 the copy stays on the checkout's own file system,
 so an image or another data set mounted inside a checkout costs a new worktree nothing to read,
 because a copy that crossed into another data set would pay for every byte
-(`FICLONE` answers `EXDEV` across two of them and `copy_file_range` copies the whole file),
-and one stderr line says which mount points were left out:
+(`FICLONE` answers `EXDEV` across two of them and `copy_file_range` copies the whole file).
+A directory is left out only when copying it would read real blocks from another file system into the checkout's:
+
+- an entry of the walk's own mount is copied,
+  whatever device number it answers:
+  a file of an overlay whose layers lie on two file systems reports the layer's device number and is the checkout's own file,
+  and a btrfs subvolume nested in a checkout reports a device number of its own while a clone still crosses it;
+- a second mount of the checkout's own file system is copied:
+  a bind mount,
+  and any mount of the same btrfs file system,
+  whose clone crosses its subvolumes and whose mounts name one source in the mount table;
+- everything else is another file system:
+  a ZFS dataset,
+  a tmpfs,
+  a disk or another btrfs file system mounted inside the
+  checkout,
+  and an entry of the checkout's own overlay that lies in a layer the checkout's own new files are not written to if
+  that layer is a different file system.
+
+The walk reads the mount table once for the whole walk,
+and only when an entry answers a device number other than the walk
+root's own,
+so a checkout whose ignored files are all its own reads no table at all.
+One stderr line says which entries were left out:
 `monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than
  "/path/to/source" does: "package/vm-builder/cli/output".
-The new worktree stays on the checkout's own file system, and that entry stays where it is.`
+The new worktree stays on the checkout's own file system, so the bytes behind it are not read; that entry stays where it is,
+and copying one by hand from "/path/to/source" is how the new worktree gets it.`
+
+An entry the wrapper cannot place is left out too,
+and the line says what failed rather than calling the entry another file
+system's:
+`monochromatic-git-policy-cli: left out 1 ignored entry from "/path/to/source" because this machine's mount table could not be
+read, so the copy could not tell whether it stands on another file system than the checkout's: "cache/data".
+It stays where it is, and copying one by hand from "/path/to/source" is how the new worktree gets it.`
 The copy clones files with a copy-on-write request,
 in parallel on a large tree,
 and trusts the clone:
@@ -10297,6 +10385,19 @@ and a commit that ends there names the journal command.
   and the commit pays one read and,
   when the program moved,
   one rename.
+  Any wrapper program may move that link,
+  and a command whose program is not the installed wrapper says so in one line on standard error when it moves it
+  (`src/native/service/service_provision_the_line_a_program_that_is_not_the_install_says.rs`):
+  one line per change of the link and none for the installed wrapper,
+  naming the file it runs,
+  the file the link named before,
+  the link and the installed wrapper,
+  and saying that nothing is asked of the person.
+  The install is the file the toolchain's launcher record of this checkout names
+  (`src/native/service/service_provision_which_program_the_install_is.rs`);
+  a checkout whose launcher folder no install filled,
+  a bare repository and a Git directory elsewhere say nothing,
+  because a program that cannot tell what the install is cannot say it is not it.
   When the units,
   the link and the record of what the manager was told are right and the socket file is there it opens no connection to
   the bus at all.
@@ -10387,7 +10488,8 @@ and a commit that ends there names the journal command.
   so a service that is running and has stopped inside itself reads as one that took the connection and said nothing,
   and not as one that answers.
 - When the service cannot be set up (no session bus,
-  no user service manager),
+  no user service manager,
+  or a program the manager starts that cannot load under the limit on open files it is given),
   the commit stops with a plain message that
   says what to do,
   and changes nothing:

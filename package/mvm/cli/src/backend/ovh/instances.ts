@@ -114,6 +114,42 @@ export function mvmInstances({
 }
 
 /**
+ The mvm-owned instances a project's listing holds under one name.
+
+ The name is matched against the prefixed full name exactly, and the listing is
+ scoped the way every read of this module scopes it: an instance whose name does
+ not carry {@link VM_PREFIX} is not mvm's, and one the project lists as
+ {@link INSTANCE_DELETED_STATUS} is gone, so neither holds this name.
+
+ @param instances - every instance of the project
+
+ @param name - VM name without the mvm- prefix
+
+ @returns the machines of that name, in the listing's order
+
+ @example
+ ```ts
+ mvmNamedIn({ instances, name: 'dev-01' }); // the project's machines named mvm-dev-01
+ ```
+ */
+export function mvmNamedIn({
+  instances,
+  name,
+}: {
+  readonly instances: readonly OvhInstance[];
+  readonly name: string;
+},): readonly OvhInstance[] {
+  /**
+   Full instance name; the exact match target.
+   */
+  const fullName = `${VM_PREFIX}${name}`;
+  return mvmInstances({ instances, },)
+    .filter(function exactName(instance,) {
+      return instance.name === fullName;
+    },);
+}
+
+/**
  The mvm-owned instances whose unprefixed name is exactly `name`.
 
  The filter is applied twice: the listing is scoped to the tool's prefix, and the
@@ -140,16 +176,12 @@ export async function mvmInstancesNamed({
   readonly name: string;
 },): Promise<readonly OvhInstance[]> {
   /**
-   Full instance name; the exact match target.
-   */
-  const fullName = `${VM_PREFIX}${name}`;
-  /**
    Owned instances whose name is exactly the full name.
    */
-  const matches = mvmInstances({ instances: await listInstances(), },)
-    .filter(function exactName(instance,) {
-      return instance.name === fullName;
-    },);
+  const matches = mvmNamedIn({
+    instances: await listInstances(),
+    name,
+  },);
   if (matches.length > 1) {
     throw new Error(
       `ambiguous: ${String(matches.length,)} mvm-managed OVHcloud instances named ${name}`,
@@ -235,45 +267,106 @@ export function assertNotDeleting({
 }
 
 /**
- Refuses a name the project is still deleting.
+ Refuses a name a listed machine holds.
 
- OVHcloud does not make an instance name unique, so a create under a name the
- project still lists as deleting would leave two machines whose names mvm
- cannot tell apart, and every later lookup by that name would refuse as
- ambiguous. The two settings that create a machine, create and clone, ask this
- first.
- 
+ OVHcloud does not make an instance name unique, so a create or a clone under a
+ name the project already lists would leave two machines whose names mvm cannot
+ tell apart, and every later lookup by that name would refuse as ambiguous. The
+ two settings that create a machine, create and clone, ask this first, before
+ anything is read that could make a machine bill.
+
+ A machine under {@link INSTANCE_DELETING_STATUS} is refused because it still
+ bills and still answers the listing; a machine under any other status the schema
+ names is refused because it is a machine of that name just the same. Only an
+ instance the project lists as {@link INSTANCE_DELETED_STATUS} holds nothing, so
+ a name it carries is free again.
+
  @param name - VM name without the mvm- prefix
- 
- @throws Error when the project lists a machine of that name as deleting
- 
+
+ @throws Error from {@link nameHeldMessage} when the project lists a machine of
+ that name
+
  @example
  ```ts
- await assertNameIsNotDeleting({ name: 'dev-01' });
+ await assertNameIsFree({ name: 'dev-01' });
  ```
  */
-export async function assertNameIsNotDeleting({
+export async function assertNameIsFree({
   name,
 }: {
   readonly name: string;
 },): Promise<void> {
   /**
-   Full instance name; the exact match target.
+   The listed machines holding that name, in the listing's order.
+   */
+  const held = mvmNamedIn({
+    instances: await listInstances(),
+    name,
+  },);
+  if (held.length === 0) {
+    return;
+  }
+  throw new Error(nameHeldMessage({
+    held,
+    name,
+  },),);
+}
+
+/**
+ Says why a name cannot be created under, in the words a person reads.
+
+ One sentence, naming the machine's name as the person typed it and the name the
+ listing gives it, the status the listing gave, and the command that ends it. A
+ name the project still lists as {@link INSTANCE_DELETING_STATUS} is said the way
+ the destroy's own refusal says it, so a person who meets either sentence
+ recognises the other. A name more than one machine holds is said with the
+ statuses of all of them and the one command that reaches them today, because
+ every command that finds a machine by name refuses such a name.
+
+ @param held - the listed machines holding the name, in the listing's order
+
+ @param name - VM name without the mvm- prefix
+
+ @returns the sentence the refusal throws
+
+ @throws Error when no machine holds the name, which is no refusal at all
+
+ @example
+ ```ts
+ nameHeldMessage({ held, name: 'dev-01' });
+ ```
+ */
+export function nameHeldMessage({
+  held,
+  name,
+}: {
+  readonly held: readonly OvhInstance[];
+  readonly name: string;
+},): string {
+  /**
+   Full instance name, the one the listing carries.
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
-   The listed machine of that name, when the project still lists one as deleting.
+   The one machine holding the name, and every machine after it.
    */
-  const deleting = (await listInstances())
-    .find(function sameNameAndDeleting(instance,) {
-      return (instance.name === fullName) && (instance.status === INSTANCE_DELETING_STATUS);
-    },);
-  if (deleting === undefined) {
-    return;
+  const [first, ...others] = held;
+  if (first === undefined) {
+    throw new Error('no machine holds this name, so there is no sentence to say about one',);
   }
-  throw new Error(
-    `OVHcloud is still deleting ${fullName}: the project lists it as ${deleting.status}, and OVHcloud bills an instance until it is deleted. Wait for it to leave the listing (mvm --backend ovh list), or delete it again (mvm --backend ovh destroy ${name}), before creating another machine with that name.`,
-  );
+  if (others.length > 0) {
+    /**
+     Statuses the listing gave those machines, each said once, in the listing's order.
+     */
+    const statuses = [...new Set(held.map(function statusOf(instance,) {
+      return instance.status;
+    },),),];
+    return `OVHcloud lists ${String(held.length,)} instances named ${fullName} as ${statuses.join(', ',)}, and OVHcloud bills each until it is deleted, so only mvm --backend ovh destroy --all ends them: every command that finds a machine by name refuses a name more than one machine holds.`;
+  }
+  if (first.status === INSTANCE_DELETING_STATUS) {
+    return `OVHcloud is still deleting ${fullName}: the project lists it as ${first.status}, and OVHcloud bills an instance until it is deleted, so wait for it to leave the listing (mvm --backend ovh list) or delete it again with mvm --backend ovh destroy ${name} before creating another machine with that name.`;
+  }
+  return `OVHcloud already lists ${fullName} as ${first.status}, and OVHcloud bills an instance until it is deleted, so a second machine called ${name} would leave two machines of that name and every command that finds one by name would refuse: end that machine with mvm --backend ovh destroy ${name}.`;
 }
 
 //endregion Ownership

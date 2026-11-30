@@ -84,7 +84,7 @@ pub struct PlannedRemoval {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Plan = { held: HeldRecord[]; removals: PlannedRemoval[]; left: string[]; forgotten: string[] };
+/// type Plan = { held: HeldRecord[]; removals: PlannedRemoval[]; notices: string[]; left: string[]; forgotten: string[] };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Plan {
@@ -96,6 +96,12 @@ pub struct Plan {
     /// One sentence per entry that stays,
     /// saying what it is and why nothing was removed.
     pub left: Vec<String>,
+    /// What this run could not read and the entries that answer keeps,
+    /// in the order they were decided and before any removal is named.
+    /// It stands apart from `left` because `install` prints removals before the lines of `left`,
+    /// and a notice about a question that could not be read has to be read before the removals it holds back
+    /// (F2 of the second-pass read of `0.2.7-alpha.29`).
+    pub notices: Vec<String>,
     /// One sentence per entry the manager no longer lists at all,
     /// which is only forgotten.
     pub forgotten: Vec<String>,

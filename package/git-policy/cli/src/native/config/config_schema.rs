@@ -315,7 +315,7 @@ pub struct CliGitConfig {
     pub policies: PolicyConfig,
     /// Concurrent-commit tuning.
     pub concurrency: ConcurrencyConfig,
-    /// The limits of the folder of saved copies of conflicted files (`discardedCopies`),
+    /// The limits of the folder of saved copies (`discardedCopies`),
     /// defaults applied.
     pub discarded: Limits,
 }

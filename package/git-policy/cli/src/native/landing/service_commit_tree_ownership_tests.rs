@@ -56,7 +56,9 @@ fn an_unanswered_submission_keeps_the_tree_and_a_definite_refusal_does_not() {
         ClientFailure::ServiceSilent,
         ClientFailure::MayNotHaveLanded,
         ClientFailure::IndexInUse(String::from("Another program")),
-        ClientFailure::Unavailable,
+        ClientFailure::Unavailable {
+            built: None,
+        },
         ClientFailure::StepTooSlow,
     ] {
         assert!(
