@@ -195,21 +195,6 @@ export function rateLimitRefusal({
 }
 
 /**
- The refusal Synthetic's member gave when a request outgrew what it holds, verbatim: 28 characters.
-
- Capture: four runs that ended on it on 2026-11-29, recorded in `doc/captures.md` under "Synthetic's
- size refusal, quoted form". The quoted shape is the `openai` SDK's `APIError.makeMessage`
- (`openai` `core/error.mjs`) printing a body that is a JSON string, not Pi's own `formatProviderError`
- form, and the text names no counts of its own.
-
- @example
- ```ts
- SIZE_REFUSAL; // '400 "Context limit exceeded"'
- ```
- */
-export const SIZE_REFUSAL: string = '400 "Context limit exceeded"';
-
-/**
  Build a physical answer using the identity from the registry, just as Pi adapters do.
 
  @param model - provider and model recorded on the response
@@ -328,7 +313,7 @@ export async function collect(stream: AssistantMessageEventStream,): Promise<{
  */
 export type MemberCall = {
   readonly model: Model<Api>;
-  readonly context: Context;
+  readonly context: TranscriptContext;
   readonly options?: SimpleStreamOptions;
 };
 
@@ -482,9 +467,11 @@ export function fixture({
       /**
        Captured physical request delivered to the scripted member.
        */
-      const call = {
+      const call: MemberCall = {
         model,
-        context,
+        // Pi normalizes the transcript before it reaches a provider, so the context a member receives
+        // is the branded one the pool's own estimator reads.
+        context: context as TranscriptContext,
         ...(options === undefined ? {} : { options, }),
       };
       calls.push(call,);

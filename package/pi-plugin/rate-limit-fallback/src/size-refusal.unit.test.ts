@@ -5,7 +5,12 @@
  @module
  */
 
-import { normalizeContext, type Model, type TranscriptContext, } from '@earendil-works/pi-ai';
+import {
+  normalizeContext,
+  type Api,
+  type Model,
+  type TranscriptContext,
+} from '@earendil-works/pi-ai';
 import { isContextOverflow, } from '@earendil-works/pi-ai';
 import { clampMaxTokensToContext, } from '@earendil-works/pi-ai/api/simple-options';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
@@ -21,13 +26,14 @@ import {
   paddingBelowWindow,
   paddingNearWindow,
 } from './member-limits-fixture.ts';
+import { SIZE_REFUSAL, } from './size-refusal-fixture.ts';
 import {
   assistant,
   collect,
   fixture,
   immediate,
+  type MemberCall,
   poolModel,
-  SIZE_REFUSAL,
 } from './stand-in-pi-fixture.ts';
 
 //region The members these cases ask
@@ -64,14 +70,25 @@ const LAST_LIMITS = memberLimitsOf(LAST,);
 const HEAD_REFUSAL_TOKENS: number = HEAD_LIMITS.maxTokens;
 
 /**
- Every member with the window and output limit the fixture records for it.
+ One member with the window and output limit the fixture records for it.
+
+ @param target - catalog record naming the member
+
+ @returns that record carrying the member's own reported limits
  */
-const MEMBER_MODELS: readonly Model<never>[] = WRITER_TARGETS.map(function each(target,) {
+function withOwnLimits(target: Model<Api>,): Model<Api> {
   return {
     ...target,
     ...memberLimitsOf(target,),
   };
-},) as readonly Model<never>[];
+}
+
+/**
+ Every member with the window and output limit the fixture records for it.
+ */
+const MEMBER_MODELS: readonly Model<Api>[] = WRITER_TARGETS.map(function each(target,) {
+  return withOwnLimits(target,);
+},);
 
 /**
  System message every case's transcript opens with.
@@ -148,7 +165,7 @@ const UNHOLDABLE_REQUEST: TranscriptContext = requestCarrying(paddingAboveWindow
  ```
  */
 function refusingAbove({ refusesAtHead, }: { readonly refusesAtHead: boolean },) {
-  return function play({ model, context, }: { readonly model: Model<never>; readonly context: TranscriptContext; },) {
+  return function play({ model, context, }: MemberCall,) {
     /**
      Input tokens this request is estimated to carry, by the shipped estimator.
      */
@@ -171,7 +188,7 @@ function refusingAbove({ refusesAtHead, }: { readonly refusesAtHead: boolean },)
 
  @returns the member's own stream
  */
-function refusingEverywhere({ model, context, }: { readonly model: Model<never>; readonly context: TranscriptContext; },) {
+function refusingEverywhere({ model, context, }: MemberCall,) {
   /**
    Input tokens this request is estimated to carry, by the shipped estimator.
    */

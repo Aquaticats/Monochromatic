@@ -19,6 +19,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
 import { verifyHeldModelArm, } from './verify-held-model.ts';
+import { verifySizeRefusalArms, } from './verify-size-refusal-arms.ts';
 import {
   labelOfMember,
   REAL_LIMITS,
@@ -325,11 +326,18 @@ assert.equal(
     calls.length > callsBeforeTranscript,
     'the pool answered none of the long transcript turns',
   );
+  // The size arms run before the held-model arm, which re-registers the same members with limits of
+  // its own: each arm reads its own labels, and the extension's per-session capacity map starts empty
+  // in each session this check opens.
+  await verifySizeRefusalArms({
+    modelRuntime,
+    fetchAttempts,
+  },);
   await verifyHeldModelArm({
     cwd,
     modelRuntime,
     fetchAttempts,
   },);
   process.stdout
-    .write('PASS Pi session: built catalog, registry-authenticated 429 handoff, physical member in assistant record, pool still selected, no threshold compaction on a long transcript, held model took the bound window\n',);
+    .write('PASS Pi session: built catalog, registry-authenticated 429 handoff, physical member in assistant record, pool still selected, no threshold compaction on a long transcript, a member’s size refusal handed on and learned, a request no member holds compacted and asked again, held model took the bound window\n',);
 }
