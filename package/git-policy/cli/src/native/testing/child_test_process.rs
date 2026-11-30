@@ -154,8 +154,10 @@ use super::test_process_owner::own_group;
 ///  from what that body does (issue 6546).
 pub(crate) const CHILD_TEST_DEADLINE: Duration = Duration::from_secs(120);
 
-/// How often a wait in this file looks at its child again.
-const LOOK_EVERY: Duration = Duration::from_millis(20);
+/// How often a wait in this file looks at its child again,
+/// for a control of this crate's own that waits for a child the same way
+/// (`a_child_that_reports_itself.rs`).
+pub(crate) const LOOK_EVERY: Duration = Duration::from_millis(20);
 
 /// What:
 ///  The line libtest prints for a run of one test that passed:
@@ -453,6 +455,28 @@ pub(crate) fn passed(request: ChildTest<'_>) -> Output {
             deadline.as_secs_f64()
         );
     };
+    the_one_test_it_ran_passed(name, &output);
+    return output;
+}
+
+/// What:
+///  Fail the control unless the child ran exactly one test and passed it,
+///  naming the child by `name`.
+/// Why:
+///  `passed` waits for a child that ends on its own,
+///  and a control whose child must stay alive while the control judges something waits for it itself
+///  (`a_child_that_reports_itself.rs`);
+///  both then ask this one thing of the ending, so the rule that a name matching no test proves nothing
+///  is written here once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theOneTestItRanPassed(name: string, output: Output): void; // throws unless output.status.ok and output.stdout includes ONE_TEST_PASSED
+/// ```
+pub(crate) fn the_one_test_it_ran_passed(
+    name: &str,
+    output: &Output,
+) {
     let said: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     let heard: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
@@ -464,7 +488,6 @@ pub(crate) fn passed(request: ChildTest<'_>) -> Output {
         said.contains(ONE_TEST_PASSED),
         "the child test {name} ran no single passing test (a name that matches no test ends successfully and runs nothing):\n{said}\n{heard}"
     );
-    return output;
 }
 
 /// What:
@@ -561,7 +584,7 @@ pub(crate) fn command_of(request: ChildTest<'_>) -> Command {
 /// ```ts
 /// function whatThePipeHolds(pipe?: Readable): Uint8Array { if (!pipe) return []; setNonBlocking(pipe); const held = []; for (;;) { const c = pipe.read(8192); if (c.length === 0 || wouldBlock) return held; held.push(...c); } }
 /// ```
-fn what_the_pipe_holds(pipe: Option<impl Read + AsRawFd>) -> Vec<u8> {
+pub(crate) fn what_the_pipe_holds(pipe: Option<impl Read + AsRawFd>) -> Vec<u8> {
     let Some(mut held) = pipe else {
         return Vec::new();
     };
