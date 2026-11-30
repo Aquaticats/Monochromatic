@@ -2,10 +2,14 @@
 extends = "build"
 
 [tasks."build:js"]
-description = "Write the listing core's generated Pi facts, then bundle this package"
-run = ["mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate", "mise run build:js:node"]
+extends = "build:js"
 
 [tasks."build:js:node"]
+# The bundle imports the listing core's `src/generated/pi-owned-model-facts.generated.ts`, which Git ignores, so the step that writes
+# it is declared as what runs before this task bundles: a checkout that has never built the package holds none, and a bundler called on
+# this package's sources alone fails on an import it cannot resolve (issue 6792).
+description = "Write the listing core's generated Pi facts, then bundle this package"
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"]
 extends = "build:js:node"
 
 [tasks."watch:build"]

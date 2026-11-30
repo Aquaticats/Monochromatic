@@ -203,8 +203,35 @@ because a merge can land while the worktree is made.
   and the two files that decide which workspace and which bundler produce it,
   because a newer bundler changes every bundle's bytes while no source moved.
 - What is built is every plugin package whose manifest names a built file,
-  with the same rolldown command the package's own `build:js:node` task runs.
-  A package whose `build` task adds a gate does not get that gate here.
+  by the same rolldown command the package's own `build:js:node` task runs,
+  after whatever the package declares must run before it bundles.
+  A package's `mise.toml` declares that as the `depends` of its `build` task and of its `build:js:node` task,
+  in the order mise runs them,
+  and the refresh reads both from `mise tasks --hidden --json`,
+  asked in the package's own folder,
+  rather than from a list of package names kept here
+  (`src/steps-a-plugin-declares-before-its-bundle.ts`).
+  Each step is run as `mise run --raw --quiet <the task the package named>`,
+  so mise still owns that task's own dependencies,
+  its shell and its environment,
+  and a task another package declares is run by the name this package declared.
+  A package whose bundle is the whole of its build declares nothing there and pays nothing.
+  Three packages do it today,
+  each writing a module its bundle imports and Git ignores:
+  `package/pi-plugin/neuralwatt`,
+  `package/pi-plugin/qwen-token-plan-individual`
+  and `package/pi-plugin/rate-limit-fallback`
+  (issue 6792).
+  The bundler is still called directly and not through the package's `build` task:
+  the three nested `mise run` tasks around it measured 10.4 s a package against 0.6 s of rolldown,
+  and reading the declarations is one `mise tasks` answer per package,
+  which measured 0.32 to 0.36 s for the eighteen packages of this repository asked at once
+  against 0.60 to 0.71 s for one `--all` listing of the same graph.
+  A gate a package hangs anywhere else,
+  in another task's `run` list for one,
+  does not run here:
+  this repeats the bundling task and what the package declares as its dependency,
+  and nothing else of its build.
   A build that answers 0 and leaves no file is a failure,
   because Pi loads a folder's entry only when the file exists and otherwise drops the plugin with no line of its own.
 - One refresh at a time is claimed through `.cache/pi-plugin-built-files.claim` of that checkout.
@@ -242,6 +269,15 @@ because a merge can land while the worktree is made.
     and the line says so;
   - a manifest no reader could read:
     the line names it and says a plugin it names was not rebuilt;
+  - a step the package declares before it bundles that did not end at 0:
+    the line names the step,
+    what it said and the package's own build command,
+    and nothing is bundled,
+    because a bundle made without the file the step writes either fails on the import or replaces the file Pi loads with bytes
+    the package's own build would not produce.
+    A step that reads a provider's live listing fails this way when the network does not reach it,
+    which is the state `package/pi-plugin/neuralwatt`'s bundle is in with no network:
+    the other plugins are still rebuilt and this start loads the file `neuralwatt` had before it;
   - a build that failed:
     the line names the plugin,
     what the build answered and the
@@ -263,13 +299,53 @@ because a merge can land while the worktree is made.
 - A start pays one walk of `package/` (40 to 58 ms),
   one `git rev-parse` (40 to 44 ms) and one hash of each built file (1 to 10 ms) when every file is current,
   measured interleaved in one scope on 2026-11-30;
-  the working-tree and install questions (98 to 231 ms for the first) are asked only when a build is due.
+  the working-tree and install questions (98 to 231 ms for the first) are asked only when a build is due,
+  and so is the task listing a package's steps are read from.
+
+### What the `could not rebuild` line means
+
+A start never refuses to run because a built file is older than `main`:
+it says one line and loads what is there.
+The line
+
+```text
+pi plugins: could not rebuild <package> in <checkout> for main at <commit> (<why>), so this start
+loads the file built before it at <file>; mend it by hand with mise run //<package>:build
+```
+
+says four things,
+in the order a person acts on them:
+
+- which plugin package is on an older file,
+  by its folder below the checkout;
+- which checkout and which commit its built file does not come from,
+  so a reader can tell a main checkout from a worktree;
+- why,
+  which is one of the states this section lists:
+  the bundler's own complaint,
+  the step a package declares before it bundles and what that step said,
+  a commit or a manifest no reader could read,
+  a working tree holding changes no commit covers,
+  or an install that was not made from the lock file;
+- the file this start loads instead,
+  and the command that mends it by hand:
+  the package's own `build` task,
+  which runs the declared steps and then the bundler,
+  exactly as the package declares them.
+
+The refresh records nothing when any rebuild failed,
+so the next start tries those packages again rather than reading a record that says this commit's files are in place.
+Once the mend succeeds,
+the next start says the files were rebuilt and records what they hold.
+The same line is written to `pi-plugins-refresh.txt` of the run folder,
+so a run that ended hours ago still says which code it loaded.
 
 `mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand,
 which is what a person whose own Pi session started on a file older than `main` runs,
 though `package/pi-plugin/refresh-before-load` does it at each Pi start once it is in the settings.
 It prints the same lines and exits non-zero when the built files are not the ones the checkout's commit would produce:
 a rebuild failed,
+a step a package declares before it bundles did not end at 0,
 the folder or a record could not be read,
 the commit could not be read,
 the working tree holds changes no commit covers,

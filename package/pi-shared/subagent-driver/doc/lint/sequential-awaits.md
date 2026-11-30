@@ -64,6 +64,16 @@ and the tests use one per wait inside a polling loop.
   and only an answer that never came asks again.
   A promise per question would ask the wrapper several times over while it is slow to answer once,
   and the count of asks a refusal reports is the number of answers this loop waited for.
+- The steps a package declares before it bundles
+  (`src/steps-a-plugin-declares-before-its-bundle.ts`):
+  one step,
+  then the next,
+  in the order the package declared them.
+  A later step may read what an earlier one wrote,
+  which is why the order is the package's to declare and mise's to keep,
+  and a promise per step would run them at once;
+  the loop stops at the first step that did not end at 0,
+  because a step after a failed one would write against what the failed step never wrote.
 - A test's wait for the child a shell starts
   (`src/work-the-run-left-running.unit.test.ts`):
   a look at the process folder,
