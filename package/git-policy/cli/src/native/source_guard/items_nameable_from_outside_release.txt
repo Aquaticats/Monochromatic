@@ -13249,28 +13249,28 @@ worktree_clone_forced_removal::blocker_end struct TheRequestThisCannotServe
 worktree_clone_forced_removal::blocker_end fn end_the_holders_the_request_names
 
 # New code of the forced act's round 5, published because the round's own code is, one reason per name:
-#   <the round-5 commit> feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
 #   publishes the locked namespace the act ends the tasks of, whose namespace its copy goes with
 worktree_clone_forced_removal::holder_preflight struct ALockedNamespaceTheActEnds
-#   <the round-5 commit> feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
 #   publishes the namespace a locked read names, which the refusal and the act's own line both print
 worktree_clone_forced_removal::holder_preflight field ALockedNamespaceTheActEnds::namespace
-#   <the round-5 commit> feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
 #   publishes the process or unit a locked read names, which the refusal prints
 worktree_clone_forced_removal::holder_preflight field ALockedNamespaceTheActEnds::holder
-#   <the round-5 commit> feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
 #   publishes the tasks of that namespace the endability read proved, which the signal stage ends
 worktree_clone_forced_removal::holder_preflight field ALockedNamespaceTheActEnds::tasks
-#   <the round-5 commit> feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
 #   publishes the locked reads a caller hands the decision, each with the namespace and its proved tasks
 worktree_clone_forced_removal::holder_preflight field PreflightReads::locked
-#   <the round-5 commit> feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
 #   publishes the locked namespaces whose tasks the plan ends, which the act's own line names
 worktree_clone_forced_removal::holder_preflight field ForcedPlan::locked_namespaces_the_act_ends
-#   <the round-5 commit> feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
 #   publishes the evidence the row for a locked namespace that is no unit of ours carries, which a control reads
 worktree_clone_forced_removal::holder_endings const LOCKED_NO_UNITS_TASKS_SHOWN_BY
-#   <the round-5 commit> feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
 #   publishes the arm that row still owes, which a control of that row reads
 worktree_clone_forced_removal::holder_endings const LOCKED_NO_UNITS_TASKS_OWED
 
