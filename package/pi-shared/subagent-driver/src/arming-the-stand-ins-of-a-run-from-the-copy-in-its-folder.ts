@@ -212,8 +212,20 @@ async function isRunnable(path: string,): Promise<boolean> {
  ```
  */
 function namesAGuardsFolder(aPath: string,): boolean {
+  /**
+   Every folder the path names, in order.
+   */
   const folders = aPath.split(sep,);
-  return folders.includes(STAND_IN_FOLDER_NAME,) || folders.includes(THE_GUARDS_SOURCE_FOLDER_NAME,);
+  /**
+   The two names a guard's folders carry: the one its links stand in, and the one its own source is copied into.
+   */
+  const guardFolderNames = [
+    STAND_IN_FOLDER_NAME,
+    THE_GUARDS_SOURCE_FOLDER_NAME,
+  ];
+  return guardFolderNames.some(function named(name,) {
+    return folders.includes(name,);
+  },);
 }
 
 /**
@@ -241,14 +253,35 @@ async function isAStandInOfAGuardsFolder(path: string,): Promise<boolean> {
   if (namesAGuardsFolder(path,)) {
     return true;
   }
-  let target = path;
+  return namesAGuardsFolder(await whereThePathLeads(path,),);
+}
+
+/**
+ Says where a path leads, or answers the path itself when nothing can be reached through it.
+
+ A link whose target is not there is still a link into a guard's folder, and the path as the run's `PATH` spells it already says so, so
+ an answer that cannot reach the target leaves the test to the path itself rather than failing the arming.
+
+ @param path - a path a shell would try, which may be a link
+
+ @returns its target as the file system holds it, or the path itself when that target cannot be reached
+
+ @example
+ ```ts
+ const target = await whereThePathLeads('/usr/bin/systemctl');
+ ```
+ */
+async function whereThePathLeads(path: string,): Promise<string> {
   try {
-    target = await realpath(path,);
+    return await realpath(path,);
   }
-  catch {
-    // A link whose target is not there is still a link into a guard's folder, and the path this test already read says so.
+  catch (error) {
+    // A target that is not there, or a folder on the way that this account may not read: the path as it stands still names its folders.
+    if (CODES_OF_A_PATH_THAT_CANNOT_BE_RUN.has(errorCodeOf(error,),)) {
+      return path;
+    }
+    throw error;
   }
-  return namesAGuardsFolder(target,);
 }
 
 /**
@@ -318,7 +351,7 @@ export async function realToolPathOf({
     const aStandIn = await isAStandInOfAGuardsFolder(candidate,);
     return {
       candidate,
-      running: runnable && !aStandIn,
+      running: aStandIn ? false : runnable,
     };
   },),);
   /**
