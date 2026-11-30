@@ -3466,3 +3466,169 @@ what a larger table,
 or one that never refuses an insert,
 takes to build and to install on the workstation.
 Installing such a build on the workstation was not asked and is not covered by this answer.
+
+## No second LFS upload on a GH009 refusal, a retry for a start refused as busy, and two rules on questions: answers of 2026-11-30 at about 14:20
+
+Unapproved and non-final.
+Written 2026-11-30T14:20:25-05:00 by the coordinating session.
+
+### What the owner typed first
+
+The session's report had ended on "The other questions I have prepared for you are held for the next sitting."
+The owner typed:
+
+> "next sitting"?
+
+Nothing scheduled such a sitting,
+and the owner's standing words are "Ask the questions now."
+The two questions a round had written out and checked against their sources
+(`doc/handover/briefs-written-by-rounds-2026-11-30/picks-from-lines-230-to-2028-of-the-questions-file-checked-against-their-records/picks.md`)
+were put to the owner in that turn.
+
+### Whether the commit service uploads LFS objects again on a GH009 refusal
+
+The first asking was worded wrongly by the session:
+it said the upload would "offer the repository's LFS objects to GitHub again".
+The owner wrote in their own words:
+
+> No,
+> our lfs goes to cf. Re-ask.
+
+The owner is right,
+and the source the question came from says so itself:
+`.lfsconfig` names the project's own LFS server,
+a Cloudflare Worker,
+and `doc/planning/cli-git-push-refused-by-the-server-with-gh009.md` says
+"What the upload reaches is the endpoint in `.lfsconfig`,
+which is this project's own server and not GitHub's LFS endpoint."
+The words "to GitHub" were the session's addition and stood in no source.
+
+Asked again with that right:
+on a `GH009` refusal,
+should the service also run `git lfs push --all`,
+which sends every LFS object any local branch or tag reaches to the Cloudflare Worker,
+before it tries the push again?
+The options were "No extra upload (Recommended)",
+"One upload to the Worker" and "Upload before every try".
+The owner chose:
+
+> No extra upload (Recommended)
+
+whose text read:
+"nothing is added.
+The service only tries the push again on the schedule you chose."
+With the owner's "Keep trying (Recommended)" of 2026-11-29,
+which `main` holds since `7499bb14d9`,
+this answers the last question the page on issue 6559 asked,
+and nothing is left to build for it.
+
+### Whether `mpm-shadow` repeats a start the kernel refuses as busy
+
+Asked:
+since `0.2.7-alpha.13` a start refused with "Text file busy" is explained and not tried again;
+the one measured window is a forked child holding a copied write handle for about 1 to 3 ms,
+seen in probes and tests and never in real use;
+`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md` ranks a retry higher and leaves the choice to the owner.
+The options were "Retry,
+then explain (Recommended)" and "Explain only,
+as today".
+The owner chose:
+
+> Retry,
+> then explain (Recommended)
+
+whose text read:
+"a start refused with "Text file busy" is tried again with short pauses inside a budget sized from the measured 1 to 3 ms.
+When the budget runs out,
+today's message is printed."
+What it was said to give up:
+when something really holds the file,
+the same message comes later by the length of the budget,
+and the budget is sized from probes and tests alone.
+
+### Two rules on questions to the owner
+
+Asked as one question with two rule changes,
+either of which could be chosen alone.
+The owner chose both:
+
+> Tighten QWP (held questions),
+> Add QNF (reworded questions)
+
+The texts chosen,
+now in `AGENTS.md`:
+
+- "QWP:
+  While the owner has set a priority,
+  owner questions off its path wait in `doc/handover/questions-for-the-owner.md` until its work is moving,
+  then go to the owner that turn;
+  say they wait."
+- "QNF:
+  A question reworded for the owner adds no fact its source lacks:
+  check every added who,
+  where and to-whom against the source before asking."
+
+## What `prune` leaves of a `rustup-components` row, and two picks the session made itself: 2026-11-30 at about 14:35
+
+Unapproved and non-final.
+Written 2026-11-30T14:29:09-05:00 by the coordinating session.
+
+### Whether `mpm-shadow prune --toolchain` removes the parts a `rustup-components` row added
+
+Asked:
+a row of that route adds components and targets to the toolchain its channel names and writes nothing of its own to disk,
+so when no lock names the row and the toolchain stays,
+the prune leaves them.
+No plan or lock in this repository uses the route.
+The options were "Remove what it added (Recommended)",
+"Leave them,
+and say so" and "Remove all the row named".
+The owner chose,
+against the session's recommendation:
+
+> Leave them,
+> and say so
+
+whose text read:
+"nothing is removed.
+The README says that the parts a `rustup-components` row added outlive the row until the toolchain itself goes."
+
+The same round's second point is no question and is fixed as a defect (issue 6789):
+`list` reads such a row from a directory no install creates,
+so the row reads absent and its step runs on every install.
+
+### Two picks the session made itself, each open to a veto
+
+The owner's standing words for this session:
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."
+
+- Whether `mise run toolchain:install` in one checkout also repairs the `search-shadow` links of the other checkouts.
+  A round asked it with three options and ranked the documented step first
+  (`package/search-shadow/cli/README.md`:
+  "Run `search-shadow link .cache/search-shadow-bin` in each of them after an upgrade.").
+  The pick is that step and nothing more,
+  because a link written since merge `2b8fa45c8a` survives an upgrade,
+  so the repair is needed once for each checkout and not at every install.
+  The session ran it at 2026-11-30T14:33-05:00 in the 12 worktrees that held a dangling link:
+  96 of 472 links dangled before,
+  0 of 464 after.
+  The installed release is `0.2.3-alpha.2`,
+  whose links name its own version folder,
+  so the same run is owed once more in every checkout after the next release is installed.
+- Whether the sweep `remove-finished-worktrees` also clears a scratch folder whose launcher was killed.
+  A round wrote the question out and ranked the sweep first,
+  "because the sweep keeps a killed run's `keep/` for a reader while the expiry keeps nothing of it".
+  That reason does not hold:
+  `/etc/tmpfiles.d/temp.conf` reads `d /home/user/temp - - - 24h -`,
+  and a file under it survives only if it changed in the last 24 hours
+  (`doc/decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md`),
+  so a `keep/` the sweep leaves is taken a day after its last change all the same.
+  What the sweep would buy is the folder's disk some hours earlier,
+  at the price of a second owner of one folder.
+  The pick is to build nothing:
+  the daily expiry,
+  which the owner set for this,
+  takes such a folder,
+  and each folder keeps one owner.
+  The other half of that entry is built:
+  since merge `ec99783291` the launcher makes each run's scratch folder and names it in the run's first prompt.

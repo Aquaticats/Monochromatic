@@ -518,7 +518,8 @@ Flagged choices (veto-open adoptions,
 QWP:
  While the owner has set a priority,
  owner questions off its path wait in `doc/handover/questions-for-the-owner.md`
- until its work is moving;
+ until its work is moving,
+ then go to the owner that turn;
  say they wait.
 
 GXD:
@@ -594,6 +595,11 @@ QRX:
  Asking for decisions:
  batch them in the question tool and re-explain each item's context in plain words;
  never rely on the user recalling earlier messages.
+
+QNF:
+ A question reworded for the owner adds no fact its source lacks:
+ check every added who,
+ where and to-whom against the source before asking.
 
 UQT:
  Anything the user must see or answer (handoffs,

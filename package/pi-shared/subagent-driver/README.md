@@ -1098,6 +1098,13 @@ or start a run it would refuse.
 
 ### `start-pi-run-in-a-worktree`
 
+This command makes the run's worktree and the run's own folder under `${HOME}/temp/agent`,
+lets the run read that folder's path in its first prompt,
+starts the driver as a capped unit,
+and clears the folder beside its `keep/` once the run has ended
+(the section "The scratch folder of a run").
+It takes these options:
+
 - `--name`,
   `--branch`,
   `--prompt`,
@@ -1403,8 +1410,9 @@ a wait that gave up while the unit was still `active` says so,
 because a line that read `unit the-unit-ended with status 1`
 was taken for the run's end while the run it had started was alive and working.
 
-Nothing is made before the pool check above and five more checks pass,
+Nothing is made before the pool check above and six more checks pass,
 the first of those being the `git` the session would run is this repository's policy wrapper,
+the next being that a scratch folder may be named for the run,
 the prompt file exists and can be read,
 the base names a commit,
 no unit of the run's name is there,
@@ -1433,6 +1441,11 @@ A start that fails one of them prints every reason it found and exits non-zero,
 with no worktree,
 no run folder and no unit,
 so no provider slot is spent on a run that could not have worked.
+A scratch folder is one of them:
+a home that is not an absolute path,
+a run name holding a path separator,
+and the empty run name each refuse the start there,
+because a run that cannot be told which folder it writes in is a run whose work lands where its launcher's clearing never looks.
 Before this,
 a launcher took a slot,
 made a worktree and ran an install of its own,
@@ -1475,17 +1488,61 @@ A worktree something of the run still works in is kept too:
 a removal would take the folder of a build or a reproduction the run left working,
 and a wake would have nothing to return to.
 
-### The scratch folder of a finished run
+### The scratch folder of a run
 
-Every brief names its run one scratch folder,
-`${HOME}/temp/agent/<the run's name>-scratch`,
+One run's scratch folder is `${HOME}/temp/agent/<the run's name>-scratch`,
 and everything the run writes outside its worktree goes there
-(`doc/rules-every-pi-brief-carries.md`).
-The owner's word for the end of a run is
-"At run end,
-all but keep/ ."
-(`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`),
-and the launcher does it in `clearScratchFolderOfARun` (`src/scratch-folder-of-a-run.ts`).
+(`doc/rules-every-pi-brief-carries.md`,
+rule `ATH`).
+The owner,
+on 2026-11-13:
+"So the launcher gives each run one scratch folder and deletes it when the run ends,
+except a `keep/` subfolder for its report,
+logs and measurements;"
+(`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`).
+`AGENTS.md` carries it as rule `1SF`,
+and the launcher does both halves:
+`makeScratchFolderOfARun`,
+in `src/making-the-scratch-folder-of-a-run.ts`,
+makes the folder before the unit starts,
+and `clearScratchFolderOfARun`,
+in `src/scratch-folder-of-a-run.ts`,
+names the folder too and clears it once the run has ended.
+
+The folder a run writes in is therefore the folder its launcher clears,
+because the launcher is the process that knows which folder that is.
+The launcher makes it after the start's checks pass and before the unit is started,
+and hands its path to the driver as `--scratch-folder=`,
+which puts one line naming it above the brief's own text in the run's first prompt:
+
+```text
+Your scratch folder for this run is <the folder>: write there everything that is not part of the
+worktree, and put your report, your logs and the measurements a reader of the report needs in its
+keep/ subfolder, which is what stays when the run ends.
+```
+
+Every word of the brief follows that line,
+whole and unchanged,
+and the feed's `scratch-folder` line names the same folder,
+so a reader of a run that left a build folder behind reads where it went.
+A folder that is already there is the run's own and is left as it is,
+which is what a resumed run and a run of a name whose earlier attempt left a `keep/` meet,
+and the launcher's line says which of the two it did:
+
+```text
+refused: scratch folder: /home/a/temp/agent/refused-scratch was made, and the run reads its path in its first prompt
+```
+
+The folder is made the way the run's own folder in the runs folder is,
+with `mkdir` under the umask and no mode of its own,
+so nothing private is kept there by the launcher,
+and a run that wants a folder only its account reads sets that mode itself.
+A home that is not an absolute path,
+a run name holding a path separator,
+or the empty run name refuses the start before a worktree,
+a run folder or a unit is made,
+with the sentence `scratchFolderOfARun` answers,
+so the folder a run writes in is never one no folder may be named for.
 
 The launcher clears it,
 and not `remove-finished-worktrees`:
@@ -1497,6 +1554,10 @@ and the daily expiry of `~/temp` took each folder's `keep/` with the rest.
 The readings that command makes about a run's own work are made here too,
 so a folder some process still works in is left whole by this step,
 exactly as the worktree of such a run is left by that command.
+That command clears no scratch folder itself,
+and this change leaves it that way:
+what is to become of a folder whose launcher was killed before its unit ended is a choice of its own,
+and it waits for the owner.
 
 What is removed,
 and what stays:
@@ -1558,9 +1619,10 @@ so that run's scratch folder stays whole until `~/temp` expires it,
 a day after its last write.
 A run started without this launcher,
 such as one started by hand with `drive-pi-subagent`,
-clears nothing either:
-the removal is the launcher's step,
-and no coordinator sweep reaches a folder the launcher never saw.
+neither makes nor clears one:
+both are the launcher's steps,
+and the driver it is started with is handed no `--scratch-folder`,
+so its first prompt is the brief's text exactly as it stood.
 
 ### `retry-pi-run-start-until-a-pool-has-room`
 
@@ -1941,9 +2003,9 @@ so the wake had nothing to return to.
 Nothing is ever removed by force,
 and every branch is kept.
 
-A run's scratch folder is not this command's to remove:
-the launcher clears it when the run ends,
-as the section "The scratch folder of a finished run" says.
+A run's scratch folder is not this command's to remove or to make:
+the launcher makes it before the run starts and clears it when the run ends,
+as the section "The scratch folder of a run" says.
 
 ## Reading what is going on
 
@@ -2123,6 +2185,17 @@ each written as `--name=value`:
   the folder Pi starts in.
 - `--prompt-file`:
   the first prompt.
+- `--scratch-folder`:
+  the folder this run's launcher made for the work it writes outside the worktree.
+  The driver puts one line naming it above the brief's own text,
+  and says the same folder on the feed as a `scratch-folder` line,
+  so the folder a run writes in is the folder its launcher clears.
+  A launcher always hands it,
+  and a driver started by hand is handed none:
+  then the first prompt is the brief's text as it stands,
+  and a brief names the folder as every brief did before.
+  A path that is not absolute is refused,
+  because the run writes there whatever folder it starts in.
 - `--provider` and `--model`:
   what Pi runs on.
   A pool that takes no new run accepts neither of them,
@@ -2220,6 +2293,9 @@ before it makes anything
 - `feed.jsonl`:
   one line per event worth watching,
   as it happens.
+  A `scratch-folder` line names the folder the run's launcher made,
+  which is where everything the run writes outside its worktree goes,
+  and it is there only for a run a launcher named one.
   A `tool_end` line keeps only a preview of what the tool answered,
   and an answer of the run's own `process` tool that names processes also gets a `processes` line holding it whole,
   because the driver reads those answers to tell whether work of the run's still runs,
