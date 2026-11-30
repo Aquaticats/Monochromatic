@@ -18,9 +18,16 @@
  code `ring` compiles and for the linker, Git and its manual page that the hook-event guard reads
  (`/usr/share/man/man5/githooks.5.gz`, which Ubuntu ships in `git-man` rather than in `git`), Git LFS so the upload
  controls run instead of reporting a build without it, `strace` for the controls that trace a command, `lsof` for the
- control that lists the holders of a file, and `man-db` for the `man --where` the same guard runs. Node and pnpm, which
- the container gate's image also carries, are left out: no library test of this crate starts either, and the gate's
- other steps are not run here.
+ control that lists the holders of a file, and `man-db` for the `man --where` the same guard runs. The development
+ packages beside them build the Git release below. Node and pnpm, which the container gate's image also carries, are
+ left out: no library test of this crate starts either, and the gate's other steps are not run here.
+
+ A **current Git** is built from its own release tarball, installed under `/opt/git`, and linked over `/usr/bin/git`,
+ because Ubuntu 24.04 ships Git 2.43 and this crate's fixtures ask for what came later: `git init --ref-format=reftable`
+ arrived in 2.45, and `git add` with `:(attr:...)` pathspec magic later again. The crate's fixtures start that absolute
+ path (`src/native/testing/test_support.rs`, `REAL_GIT`), so a search path is not enough; the container gate runs the
+ tests against pacman's current Git for the same reason, and a machine that kept the distribution's Git would fail
+ controls that have nothing to do with the work a round brought.
 
  Unapproved and non-final: the owner declares completion.
  */
@@ -32,7 +39,75 @@ import type { RentedMachinePins, } from './native-rented-machine-pins.ts';
  The whole path is written here once, so the action's script names it literally where the rule for a deletion
  (`AGENTS.md` rule `RLW`) asks for a literal path rather than a shell variable.
  */
-export const RENTED_MACHINE_ROOT = '/root/git-policy-cli-rented';
+export const RENTED_MACHINE_ROOT = '/home/ubuntu/git-policy-cli-rented';
+
+/**
+ The btrfs filesystem the crate's controls write their fixtures on, which a stock image's root is not.
+
+ The controls under `src/native/subvolume/`, `src/native/process/process_use*` and the worktree snapshot arms make real
+ subvolumes and snapshots, so they ask for a fixture root on btrfs and refuse to run on anything else. The container
+ gate's image has one; a stock Ubuntu 24.04 image keeps its root on ext4, so a rented machine makes its own: a sparse
+ file, formatted once, mounted here.
+
+ Measured on 2026-11-30 on a `c3-16-flex`: with this mounted and `CLI_GIT_TEST_ROOT` naming it, the subvolume controls
+ that had refused the image's own root passed, unchanged.
+ */
+export const RENTED_BTRFS_ROOT: string = `${RENTED_MACHINE_ROOT}/btrfs-fixture`;
+
+/**
+ The sparse file `RENTED_BTRFS_ROOT` is mounted from, which costs only what its fixtures write.
+
+ Sized at 16 GiB because a whole-library run's snapshots of this crate's fixtures fit in a few hundred MiB and a sparse
+ file costs nothing until written.
+ */
+export const RENTED_BTRFS_IMAGE: string = `${RENTED_BTRFS_ROOT}.image`;
+
+/**
+ The btrfs image's size, as `truncate` takes it.
+ */
+export const RENTED_BTRFS_IMAGE_SIZE = '16G';
+
+/**
+ The account an OVHcloud Ubuntu image logs in as, which owns the tree, the build folder and the toolchain a machine keeps.
+
+ The crate's controls are written for an account that is not root, as the container gate is: a control that proves a
+ folder cannot be written, or that a process of the account's own cannot be inspected, reads a different world when it
+ runs as root, and measured on 2026-11-30 a whole-library run as root failed tens of controls for that reason alone.
+ */
+export const RENTED_MACHINE_ACCOUNT = 'ubuntu';
+
+/**
+ That account's home directory, which holds the toolchain, the tree and the build folder.
+ */
+export const RENTED_ACCOUNT_HOME: string = `/home/${RENTED_MACHINE_ACCOUNT}`;
+
+/**
+ Where the Git this preparation builds is installed, which the action's script puts first on its search path.
+ */
+export const RENTED_GIT_PREFIX = '/opt/git';
+
+/**
+ The Git release a rented machine builds, which is the release the container gate's own image carries.
+
+ Pinned: the tarball's digest is checked against {@link RENTED_GIT_TARBALL_SHA256} before anything is built, so the
+ bytes a machine compiles are the bytes `www.kernel.org` published.
+ */
+export const RENTED_GIT_RELEASE = '2.56.1';
+
+/**
+ The address the release tarball is downloaded from.
+ */
+export const RENTED_GIT_TARBALL_URL: string =
+  `https://www.kernel.org/pub/software/scm/git/git-${RENTED_GIT_RELEASE}.tar.xz`;
+
+/**
+ sha256 of that tarball, as `www.kernel.org` publishes it in its signed `sha256sums.asc`.
+
+ Measured here on 2026-11-30: the file that address answered hashed to this digest
+ (`curl --fail --location --output git.tar.xz <url>` then `sha256sum git.tar.xz`), and the digest is the line
+ `sha256sums.asc` holds for it.
+ */
+export const RENTED_GIT_TARBALL_SHA256 = 'f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f';
 
 /**
  The release of the rustup install program the guest recipe downloads and checks, and where it comes from.
@@ -68,19 +143,25 @@ export const RUSTUP_INIT_SHA256 = 'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df81
 export const NEXTEST_DOWNLOAD_URL: string = 'https://get.nexte.st';
 
 /**
- The Debian packages this crate's build and its library controls need, in one list.
+ The Debian packages this crate's build, its library controls and the Git build below need, in one list.
 
  Each is named in this module's top doc beside what uses it, and `native-rented-machine.unit.test.ts` holds the list a
  slice rather than a count of words.
  */
 export const RENTED_MACHINE_PACKAGES: readonly string[] = [
+  'btrfs-progs',
   'build-essential',
   'git',
   'git-lfs',
   'git-man',
+  'libcurl4-openssl-dev',
+  'libexpat1-dev',
+  'libssl-dev',
   'lsof',
   'man-db',
   'strace',
+  'xz-utils',
+  'zlib1g-dev',
 ];
 
 /**
@@ -108,15 +189,32 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
    The packages, as one `for` list, so the same words ask the question and make the install.
    */
   const packageWords = RENTED_MACHINE_PACKAGES.join(' ',);
+  /**
+   The Git build's own words, which the build and its install share.
+   */
+  const gitMakeWords = [
+    'make',
+    '--jobs="$(nproc)"',
+    `prefix=${RENTED_GIT_PREFIX}`,
+    'NO_TCLTK=1',
+    'NO_GETTEXT=1',
+    'NO_PERL=1',
+    'NO_PYTHON=1',
+    // Git 2.56 builds a Rust core beside its C code unless this is defined, and that core needs `cargo`, which a fresh
+    // machine has not installed when it builds Git (measured on 2026-11-30: a first call failed the build with
+    // `cargo: command not found`). The crate's fixtures start the `git` program, so the C build is what they need.
+    'NO_RUST=1',
+  ].join(' ',);
   return [
     'set -eu',
     // apt reads this and skips every question, which a machine nobody watches can answer.
     'export DEBIAN_FRONTEND=noninteractive',
-    // sudo does not promise HOME, and the toolchain lives under root's own home on both backends.
-    'export HOME=/root',
-    'export CARGO_HOME=/root/.cargo',
-    'export RUSTUP_HOME=/root/.rustup',
-    'export PATH=/root/.cargo/bin:$PATH',
+    // sudo does not promise HOME. Everything below belongs to the account `mvm` reaches the machine as, so the
+    // toolchain is installed into that account's home and handed to it at the end.
+    `export HOME=${RENTED_ACCOUNT_HOME}`,
+    `export CARGO_HOME=${RENTED_ACCOUNT_HOME}/.cargo`,
+    `export RUSTUP_HOME=${RENTED_ACCOUNT_HOME}/.rustup`,
+    `export PATH=${RENTED_ACCOUNT_HOME}/.cargo/bin:$PATH`,
     "missing_packages=''",
     `for package in ${packageWords}; do`,
     `  if ! dpkg-query --list "$package" 2>/dev/null | grep --quiet '${INSTALLED_PACKAGE_LINE}'; then`,
@@ -135,27 +233,77 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     '  echo "RENTED-MACHINE: the packages this crate needs are installed"',
     'fi',
     `mkdir --parents ${RENTED_MACHINE_ROOT}`,
-    'if test ! -x /root/.cargo/bin/rustup; then',
+    `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_MACHINE_ROOT}`,
+    // The crate's fixture root: a btrfs filesystem of the machine's own, because the subvolume controls make real
+    // subvolumes and snapshots and refuse a root that is not btrfs.
+    `if ! mountpoint --quiet ${RENTED_BTRFS_ROOT}; then`,
+    `  mkdir --parents ${RENTED_BTRFS_ROOT}`,
+    `  if test ! -f ${RENTED_BTRFS_IMAGE}; then`,
+    `    truncate --size=${RENTED_BTRFS_IMAGE_SIZE} ${RENTED_BTRFS_IMAGE}`,
+    `    mkfs.btrfs --quiet ${RENTED_BTRFS_IMAGE}`,
+    '  fi',
+    // `user_subvol_rm_allowed` is the option the crate's own message names: without it a control's subvolume destroy
+    // answers EPERM, and measured on 2026-11-30 ten controls failed on that alone.
+    `  mount --options=loop,user_subvol_rm_allowed ${RENTED_BTRFS_IMAGE} ${RENTED_BTRFS_ROOT}`,
+    'fi',
+    `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_BTRFS_ROOT}`,
+    // `sh` is bash on the distribution the container gate runs, and four of this crate's controls start a holder
+    // through `sh -c 'exec 3<>/dev/tcp/...'`, which is bash's own redirection: Ubuntu's `sh` is dash, which has no
+    // such path, so the holder exits before it connects and the control never sees it. Measured on 2026-11-30.
+    `if test "$(readlink --canonicalize /bin/sh)" != /bin/bash; then`,
+    '  ln --force --symbolic /bin/bash /bin/sh',
+    'fi',
+    // A control that makes a user namespace of its own is refused by Ubuntu 24.04's AppArmor restriction until this
+    // is answered, and measured on 2026-11-30 fifty-three of them refused for that reason alone.
+    'if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then',
+    '  sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0',
+    'fi',
+    `if test ! -x ${RENTED_GIT_PREFIX}/bin/git; then`,
+    `  echo "RENTED-MACHINE: building Git ${RENTED_GIT_RELEASE}"`,
+    `  curl --fail --location --retry 2 --max-time 300 --output /root/git.tar.xz ${RENTED_GIT_TARBALL_URL}`,
+    `  printf '%s  %s\\n' ${RENTED_GIT_TARBALL_SHA256} /root/git.tar.xz | sha256sum --check --strict -`,
+    '  tar --extract --xz --file /root/git.tar.xz --directory /root',
+    `  cd /root/git-${RENTED_GIT_RELEASE}`,
+    `  ${gitMakeWords} all`,
+    `  ${gitMakeWords} install`,
+    '  cd /',
+    '  rm --force /root/git.tar.xz',
+    `  rm --recursive --force /root/git-${RENTED_GIT_RELEASE}`,
+    'fi',
+    // The crate's fixtures start `/usr/bin/git` by its absolute path (`src/native/testing/test_support.rs`,
+    // `REAL_GIT`), so the release built above is what that path must answer, and the distribution's own Git is
+    // replaced by a link to it on this throwaway machine.
+    `if test ! -L /usr/bin/git || test "$(readlink /usr/bin/git)" != "${RENTED_GIT_PREFIX}/bin/git"; then`,
+    `  ln --force --symbolic ${RENTED_GIT_PREFIX}/bin/git /usr/bin/git`,
+    'fi',
+    `export PATH=${RENTED_GIT_PREFIX}/bin:$PATH`,
+    'git --version',
+    '/usr/bin/git --version',
+    `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then`,
     `  echo "RENTED-MACHINE: installing the rustup install program ${RUSTUP_INIT_RELEASE}"`,
     `  curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init ${RUSTUP_INIT_URL}`,
     `  printf '%s  %s\\n' ${RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -`,
     '  chmod 0755 /root/rustup-init',
-    `  /root/rustup-init --yes --no-self-update --profile minimal --default-toolchain ${pins.rust}`,
+    // The installer takes no `--no-self-update`: that option belongs to `rustup toolchain install`, which this script
+    // runs below. The words are the ZFS guest recipe's own (`run-fixture.ts`, `installToolchain`).
+    `  /root/rustup-init --yes --profile minimal --default-toolchain ${pins.rust}`,
     '  rm --force /root/rustup-init',
     'fi',
     // A dated nightly never moves, so this asks for the release already here and adds the one component the linting
     // action needs where a machine was prepared before the component was part of the pin.
     `rustup toolchain install ${pins.rust} --profile minimal --component clippy --no-self-update`,
     `rustup default ${pins.rust}`,
-    'if test ! -x /root/.cargo/bin/cargo-nextest; then',
+    `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then`,
     `  echo "RENTED-MACHINE: installing cargo-nextest ${pins.nextest}"`,
     `  curl --fail --location --retry 2 --max-time 300 --output /root/cargo-nextest.tar.gz ${NEXTEST_DOWNLOAD_URL}/${pins.nextest}/linux`,
-    '  tar --extract --gzip --file /root/cargo-nextest.tar.gz --directory /root/.cargo/bin',
+    `  tar --extract --gzip --file /root/cargo-nextest.tar.gz --directory ${RENTED_ACCOUNT_HOME}/.cargo/bin`,
     '  rm --force /root/cargo-nextest.tar.gz',
     'fi',
+    // The toolchain was installed by root into the account's home, so the account is what must own it: `cargo fetch`
+    // writes its registry cache there.
+    `chown --recursive ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_ACCOUNT_HOME}/.cargo ${RENTED_ACCOUNT_HOME}/.rustup ${RENTED_MACHINE_ROOT}`,
     'cargo --version',
     'cargo nextest --version',
-    'git --version',
     'echo "RENTED-MACHINE: prepared"',
     '',
   ].join('\n',);

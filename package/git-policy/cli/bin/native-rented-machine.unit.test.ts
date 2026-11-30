@@ -25,6 +25,7 @@ import {
   RENTED_STEPS,
 } from './native-rented-machine.ts';
 import {
+  repositoryRootEntries,
   snapshotEntryNames,
   snapshotTarWordsOf,
 } from './native-rented-machine-worktree-snapshot.ts';
@@ -36,6 +37,14 @@ import { RentedMachineError, } from './native-rented-machine-error.ts';
 import {
   NEXTEST_DOWNLOAD_URL,
   prepareScriptOf,
+  RENTED_ACCOUNT_HOME,
+  RENTED_BTRFS_IMAGE,
+  RENTED_BTRFS_IMAGE_SIZE,
+  RENTED_BTRFS_ROOT,
+  RENTED_GIT_PREFIX,
+  RENTED_GIT_RELEASE,
+  RENTED_GIT_TARBALL_SHA256,
+  RENTED_GIT_TARBALL_URL,
   RENTED_MACHINE_PACKAGES,
   RUSTUP_INIT_RELEASE,
   RUSTUP_INIT_SHA256,
@@ -301,6 +310,38 @@ await describe({
     },),
 
     describe({
+      name: repositoryRootEntries.name,
+      children: [
+        it({
+          name: 'copies the settings file the crate\'s configuration controls read, and the root clippy.toml',
+          fn: async () => {
+            /**
+             The root the entries are named below, which is this worktree.
+             */
+            const root = join(
+              import.meta.dirname,
+              '..',
+              '..',
+              '..',
+              '..',
+            );
+            /**
+             The names the entries give, which the archive is written from.
+             */
+            const names = snapshotEntryNames({
+              root,
+              entries: await repositoryRootEntries({ root, },),
+            },);
+            expect(names,).toEqual([
+              'clippy.toml',
+              'monochromatic-git-policy-cli.config.jsonc',
+            ],);
+          },
+        },),
+      ],
+    },),
+
+    describe({
       name: snapshotTarWordsOf.name,
       children: [
         it({
@@ -368,6 +409,21 @@ await describe({
           },
         },),
         it({
+          name: 'builds the Git release the crate\'s fixtures need, checked against its published digest',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain(RENTED_GIT_TARBALL_URL,);
+            expect(RENTED_GIT_TARBALL_URL.endsWith(`${RENTED_GIT_RELEASE}.tar.xz`,),).toBe(true,);
+            expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_GIT_TARBALL_SHA256} /root/git.tar.xz | sha256sum --check --strict -`,);
+            expect(script,).toContain(`prefix=${RENTED_GIT_PREFIX}`,);
+            expect(script,).toContain('NO_GETTEXT=1',);
+            expect(script,).toContain(`export PATH=${RENTED_GIT_PREFIX}/bin:$PATH`,);
+          },
+        },),
+        it({
           name: 'writes every deletion and every folder it makes as a literal path',
           fn: async () => {
             /**
@@ -384,14 +440,31 @@ await describe({
           },
         },),
         it({
+          name: 'gives the crate a btrfs fixture root and the user namespace its controls ask for',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain(`if ! mountpoint --quiet ${RENTED_BTRFS_ROOT}; then`,);
+            expect(script,).toContain(`truncate --size=${RENTED_BTRFS_IMAGE_SIZE} ${RENTED_BTRFS_IMAGE}`,);
+            expect(script,).toContain(`mkfs.btrfs --quiet ${RENTED_BTRFS_IMAGE}`,);
+            expect(script,).toContain(`mount --options=loop,user_subvol_rm_allowed ${RENTED_BTRFS_IMAGE} ${RENTED_BTRFS_ROOT}`,);
+            expect(script,).toContain(RENTED_MACHINE_PACKAGES.includes('btrfs-progs',),);
+            expect(script,).toContain('sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0',);
+            expect(script,).toContain('ln --force --symbolic /bin/bash /bin/sh',);
+          },
+        },),
+        it({
           name: 'does the whole preparation only where it is missing',
           fn: async () => {
             /**
              The preparation's whole text.
              */
             const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
-            expect(script,).toContain('if test ! -x /root/.cargo/bin/rustup; then',);
-            expect(script,).toContain('if test ! -x /root/.cargo/bin/cargo-nextest; then',);
+            expect(script,).toContain(`if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then`,);
+            expect(script,).toContain(`if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then`,);
+            expect(script,).toContain(`--directory ${RENTED_ACCOUNT_HOME}/.cargo/bin`,);
             expect(script,).toContain('if test "$missing_packages" != \'\'; then',);
           },
         },),

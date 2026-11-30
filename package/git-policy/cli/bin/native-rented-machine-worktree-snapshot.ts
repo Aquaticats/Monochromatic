@@ -26,6 +26,7 @@ import { guestBackend, } from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { host as runHostCommand, } from './mvm-guest-host-command.ts';
 import { ensureTheGuestSharedFolder, } from './mvm-guest-shared-folder.ts';
+import { repositorySettingsFileName, } from './native-test-settings-file.ts';
 import {
   type SnapshotEntry,
   wrapperSnapshotEntries,
@@ -41,6 +42,43 @@ export const SNAPSHOT_ARCHIVE = 'subject.tar.gz';
  The file the worktree's snapshot entries are listed in on this host, which `tar` reads them from.
  */
 const SNAPSHOT_LIST = 'snapshot-files.txt';
+
+/**
+ The files the crate list does not hold, which its tests still read from the repository root.
+
+ `src/native/config/config_repository_tests.rs` reads the repository's own settings file, and the container gate's
+ snapshot copies it for that reason (`bin/native-test-snapshot.ts`); the root `clippy.toml` is copied beside it there.
+
+ @param root - the worktree's own folder
+
+ @returns the entries, each named by its own path below the worktree
+
+ @example
+ ```ts
+ await repositoryRootEntries({ root: '/work' });
+ ```
+ */
+export async function repositoryRootEntries({ root, }: { readonly root: string; },): Promise<readonly SnapshotEntry[]> {
+  /**
+   The repository's settings file name, which this repository may still keep under its earlier name.
+   */
+  const settingsFile = await repositorySettingsFileName({ root, },);
+  return [
+    'clippy.toml',
+    settingsFile,
+  ].map(function entryOf(name: string,): SnapshotEntry {
+    return {
+      from: resolve(
+        root,
+        name,
+      ),
+      to: resolve(
+        root,
+        name,
+      ),
+    };
+  },);
+}
 
 /**
  The worktree-relative name of every file and folder a rented machine is given, in the order the snapshot lists them.
@@ -152,11 +190,15 @@ export async function pushTheWorktreeSnapshot({
     SNAPSHOT_LIST,
   );
   /**
-   Every file and folder the snapshot copies, as the container gate lists them, named below the worktree.
+   Every file and folder the snapshot copies, as the container gate lists them and with the repository root's own
+   files beside them, named below the worktree.
    */
   const names = snapshotEntryNames({
     root,
-    entries: wrapperSnapshotEntries({ context: root, },),
+    entries: [
+      ...wrapperSnapshotEntries({ context: root, },),
+      ...await repositoryRootEntries({ root, },),
+    ],
   },);
   await writeFile(
     listPath,

@@ -16,7 +16,12 @@
  Unapproved and non-final: the owner declares completion.
  */
 import { shellQuote, } from './mvm-guest-command-line.ts';
-import { RENTED_MACHINE_ROOT, } from './native-rented-machine-prepare.ts';
+import {
+  RENTED_ACCOUNT_HOME,
+  RENTED_BTRFS_ROOT,
+  RENTED_GIT_PREFIX,
+  RENTED_MACHINE_ROOT,
+} from './native-rented-machine-prepare.ts';
 
 /**
  The actions a round runs on a rented machine.
@@ -99,10 +104,13 @@ const MEMORY_SAMPLE_SECONDS = '1';
 
 /**
  The `/proc/meminfo` reading the machine writes: everything the kernel reports as total, less what it reports as
- available, which is the memory in use at that moment.
+ available, which is the memory in use at that moment, in MiB.
+
+ `/proc/meminfo` reports kibibytes, so the difference is divided by 1024 before it is printed and every line of the
+ samples file is MiB in use (`{@link RENTED_MEMORY_SAMPLES_FILE}`).
  */
 const MEMORY_SAMPLE_AWK =
-  'awk \'/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print total-available}\' /proc/meminfo';
+  'awk \'/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}\' /proc/meminfo';
 
 /**
  The words one action hands `cargo`, the filter words included for a test run.
@@ -177,10 +185,20 @@ export function actionScriptOf({
 },): string {
   return [
     'set -eu',
-    'export HOME=/root',
-    'export CARGO_HOME=/root/.cargo',
-    'export RUSTUP_HOME=/root/.rustup',
-    'export PATH=/root/.cargo/bin:$PATH',
+    // The action runs as the account `mvm` reaches the machine as, whose home holds the tree, the build folder and the
+    // toolchain, which is the account the crate's controls are written for.
+    `export HOME=${RENTED_ACCOUNT_HOME}`,
+    `export CARGO_HOME=${RENTED_ACCOUNT_HOME}/.cargo`,
+    `export RUSTUP_HOME=${RENTED_ACCOUNT_HOME}/.rustup`,
+    // The Git this machine builds comes first: the crate's fixtures ask for releases Ubuntu's own Git is too old for.
+    `export PATH=${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:$PATH`,
+    // The preparation's own btrfs filesystem, which the subvolume controls ask for by this name.
+    `export CLI_GIT_TEST_ROOT=${RENTED_BTRFS_ROOT}`,
+    // A control that walks a path deeper than a chain may keep opens one descriptor per component, and a stock
+    // image's soft limit of 1024 is below what such a chain takes: measured on 2026-11-30 as EMFILE in
+    // `a_path_deeper_than_a_chain_may_keep_is_walked_one_descriptor_at_a_time`. The machine's own hard limit is
+    // what this action asks for, so no number is typed here.
+    'ulimit -n "$(ulimit -Hn)"',
     `export CARGO_TARGET_DIR=${RENTED_TARGET_DIR}`,
     `mkdir --parents ${RENTED_TARGET_DIR}`,
     // The tree is replaced whole, so a file the round deleted is gone from the machine too. The path is written out
@@ -202,20 +220,52 @@ export function actionScriptOf({
 }
 
 /**
- The command line one `mvm exec` reads to bring the next lines of an action's log onto this host.
+ The line a page's own end is marked with, which is printed after the page's text and never ends with a newline.
 
- `tail --lines=+<n>` answers from the line named to the end of the file, so a follower asks once for everything it has
- not printed yet and never for a byte count a decoder could disagree about.
+ `mvm exec` strips one trailing newline from everything its command printed (`nano-spawn`'s own default, which
+ `package/mvm/cli/src/backend/ovh/ssh.ts` keeps), so a page whose last line was a whole line would arrive without the
+ newline that ends it and a line reader could not tell a finished line from one still being written. This marker is
+ printed after the page instead: it takes the strip, it never ends with a newline of its own, and a follower's line
+ reader holds it back as part of the page's unfinished last line, so it reaches no caller.
+ */
+export const PAGE_END_MARKER = 'RENTED-MACHINE-PAGE-END';
 
- @param logPath - the log's path inside the machine's shared folder
+/**
+ The command one `mvm exec` reads the memory samples with, which the account that wrote them may read.
 
- @param fromLine - the first line the caller has not printed, counted from one
+ The samples live under the machine's build folder in that account's own home, so the read needs no other right and
+ `mvm exec` finds them as the account it reaches the machine as.
 
  @returns the words after `--` on the `mvm exec` command line
 
  @example
  ```ts
- tailWordsOf({ logPath: '/mnt/shared/rented-action.log', fromLine: 6 }); // ['tail', '--lines=+6', "'/mnt/shared/rented-action.log'"]
+ samplesReadWordsOf(); // ['cat', "'/home/ubuntu/git-policy-cli-rented/meminfo-used-mib'"]
+ ```
+ */
+export function samplesReadWordsOf(): readonly string[] {
+  return [
+    'cat',
+    shellQuote(RENTED_MEMORY_SAMPLES_FILE,),
+  ];
+}
+
+/**
+ The command line one `mvm exec` reads to bring the next lines of an action's log onto this host.
+
+ `tail --lines=+<n>` answers from the line named to the end of the file, so a follower asks once for everything it has
+ not printed yet and never for a byte count a decoder could disagree about. {@link PAGE_END_MARKER} follows the text, so
+ the answer's own end is never a newline `mvm` would strip.
+
+ @param logPath - the log's path inside the machine's shared folder
+
+ @param fromLine - the first line the caller has not printed, counted from one
+
+ @returns the words after `--` on the `mvm exec` command line, which the machine's shell reads as two commands
+
+ @example
+ ```ts
+ tailWordsOf({ logPath: '/mnt/shared/rented-action.log', fromLine: 6 });
  ```
  */
 export function tailWordsOf({
@@ -229,6 +279,10 @@ export function tailWordsOf({
     'tail',
     `--lines=+${String(fromLine,)}`,
     shellQuote(logPath,),
+    ';',
+    'printf',
+    "'%s'",
+    shellQuote(PAGE_END_MARKER,),
   ];
 }
 

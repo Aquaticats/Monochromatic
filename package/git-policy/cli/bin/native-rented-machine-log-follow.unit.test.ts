@@ -13,6 +13,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { PAGE_END_MARKER, } from './native-rented-machine-command.ts';
 import {
   followGuestLog,
   logPageOf,
@@ -127,6 +128,39 @@ await describe({
               text: 'one\n',
               lines: 1,
               ended: { found: false, },
+            },);
+          },
+        },),
+        it({
+          name: 'prints nothing of the marker a page ends with',
+          fn: async () => {
+            expect(logPageOf({ chunk: `one\n${PAGE_END_MARKER}`, },),).toEqual({
+              text: 'one\n',
+              lines: 1,
+              ended: { found: false, },
+            },);
+          },
+        },),
+        it({
+          name: 'holds a page of marker alone back entirely',
+          fn: async () => {
+            expect(logPageOf({ chunk: PAGE_END_MARKER, },),).toEqual({
+              text: '',
+              lines: 0,
+              ended: { found: false, },
+            },);
+          },
+        },),
+        it({
+          name: 'ends the wait on a status line the marker follows',
+          fn: async () => {
+            expect(logPageOf({ chunk: `one\nDONE=0\n${PAGE_END_MARKER}`, },),).toEqual({
+              text: 'one\n',
+              lines: 2,
+              ended: {
+                found: true,
+                status: '0',
+              },
             },);
           },
         },),

@@ -38,14 +38,21 @@ import {
   actionScriptOf,
   actionWordsLineOf,
   cargoWordsOf,
+  PAGE_END_MARKER,
   peakMemoryOfSamples,
   RENTED_ACTION_WORDS,
   RENTED_CRATE_DIR,
   RENTED_MEMORY_SAMPLES_FILE,
   RENTED_REPOSITORY_DIR,
   RENTED_TARGET_DIR,
+  samplesReadWordsOf,
   tailWordsOf,
 } from './native-rented-machine-command.ts';
+import {
+  RENTED_ACCOUNT_HOME,
+  RENTED_BTRFS_ROOT,
+  RENTED_GIT_PREFIX,
+} from './native-rented-machine-prepare.ts';
 import type { RentedStep, } from './native-rented-machine.ts';
 
 //region Fixtures
@@ -590,6 +597,9 @@ await describe({
             expect(script,).toContain(`tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory ${RENTED_REPOSITORY_DIR}`,);
             expect(script,).toContain(`cd ${RENTED_CRATE_DIR}`,);
             expect(script,).toContain(`export CARGO_TARGET_DIR=${RENTED_TARGET_DIR}`,);
+            expect(script,).toContain(`export PATH=${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:$PATH`,);
+            expect(script,).toContain(`export CLI_GIT_TEST_ROOT=${RENTED_BTRFS_ROOT}`,);
+            expect(script,).toContain('ulimit -n "$(ulimit -Hn)"',);
             expect(script,).toContain(`: > ${RENTED_MEMORY_SAMPLES_FILE}`,);
           },
         },),
@@ -645,6 +655,8 @@ await describe({
             },);
             expect(script,).toContain('MemAvailable',);
             expect(script,).toContain('/proc/meminfo',);
+            // procfs reports kibibytes and the file the reading lands in is MiB, so the reading is divided once.
+            expect(script,).toContain('/1024',);
             expect(script,).toContain('trap \'kill "$sampler_process" 2>/dev/null || true\' EXIT',);
           },
         },),
@@ -652,6 +664,25 @@ await describe({
     },),
 
     //endregion The script around the words
+
+    //region Reading the memory the machine reported
+
+    describe({
+      name: samplesReadWordsOf.name,
+      children: [
+        it({
+          name: 'reads the samples with no other right than the account that wrote them has',
+          fn: async () => {
+            expect(samplesReadWordsOf(),).toEqual([
+              'cat',
+              `'${RENTED_MEMORY_SAMPLES_FILE}'`,
+            ],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion Reading the memory the machine reported
 
     //region Asking for the next page of a log
 
@@ -668,6 +699,10 @@ await describe({
               'tail',
               '--lines=+6',
               "'/mnt/shared/rented-action.log'",
+              ';',
+              'printf',
+              "'%s'",
+              `'${PAGE_END_MARKER}'`,
             ],);
           },
         },),

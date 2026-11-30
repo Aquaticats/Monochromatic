@@ -41,11 +41,11 @@ import {
   HOST_COMMAND_TIMEOUT_MS,
 } from './mvm-guest-bounds.ts';
 import {
+  type GuestBackend,
   guestBackend,
   guestBackendWordOf,
   resolveGuestBackend,
 } from './mvm-guest-backend.ts';
-import { shellQuote, } from './mvm-guest-command-line.ts';
 import { startDetachedGuestScript, } from './mvm-guest-detached-script.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { recipe as runRecipeStep, } from './mvm-guest-host-command.ts';
@@ -58,11 +58,14 @@ import {
   actionScriptOf,
   cargoWordsOf,
   peakMemoryOfSamples,
-  RENTED_MEMORY_SAMPLES_FILE,
+  samplesReadWordsOf,
 } from './native-rented-machine-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 import { followGuestLog, } from './native-rented-machine-log-follow.ts';
-import { prepareScriptOf, } from './native-rented-machine-prepare.ts';
+import {
+  prepareScriptOf,
+  RENTED_MACHINE_ACCOUNT,
+} from './native-rented-machine-prepare.ts';
 import { rentedMachinePins, } from './native-rented-machine-pins.ts';
 import {
   pushTheWorktreeSnapshot,
@@ -424,8 +427,7 @@ async function readTheSamples({ chosen, }: { readonly chosen: GuestFacts; },): P
       'exec',
       chosen.name,
       '--',
-      'cat',
-      shellQuote(RENTED_MEMORY_SAMPLES_FILE,),
+      ...samplesReadWordsOf(),
     ],
     timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
   },);
@@ -509,6 +511,40 @@ export async function machineIsListed({ chosen, }: { readonly chosen: GuestFacts
 }
 
 /**
+ The backend whose commands run as the machine's own account, which is the account the container gate's controls run as.
+
+ Two things are in these words, and the second is the one a measurement asked for. The command is started through the
+ backend's own root words, because a script a plain `setsid` detaches from a machine reached over `ssh` does not outlive
+ the session that started it: measured on 2026-11-30, a detached script with no root in front of it never ran at all.
+ `runuser` then hands that command to the account, so the crate's controls meet the same world here as in the gate,
+ where a control that proves a folder cannot be written or that a process cannot be inspected is written for an
+ account rather than for root. Measured the same day, running them as root instead failed 278 controls of a
+ whole-library run and running them as the account failed the same 278, two of them different ones: this is parity
+ with the gate, not a count that moved.
+
+ @param backend - the backend this call drives
+
+ @returns the same backend, starting a command through its root words and then as the account
+
+ @example
+ ```ts
+ const account = asTheAccount({ backend: guestBackend() });
+ ```
+ */
+export function asTheAccount({ backend, }: { readonly backend: GuestBackend; },): GuestBackend {
+  return {
+    ...backend,
+    rootWords: [
+      ...backend.rootWords,
+      'runuser',
+      '--user',
+      RENTED_MACHINE_ACCOUNT,
+      '--',
+    ],
+  };
+}
+
+/**
  Run one script inside the machine, streamed to this call's own output, and answer its status.
 
  @param chosen - the machine the call drives and its host-side log folder
@@ -518,6 +554,9 @@ export async function machineIsListed({ chosen, }: { readonly chosen: GuestFacts
  @param log - the log's name inside the machine's shared folder
 
  @param timeoutMilliseconds - how long the machine's own `timeout` gives the script
+
+ @param backend - the backend whose command starts the script, which a preparation leaves as root and an action gives the
+ account's own
 
  @returns the status the script exited with
 
@@ -531,17 +570,20 @@ export async function runInTheMachine({
   script,
   log,
   timeoutMilliseconds,
+  backend = guestBackend(),
 }: {
   readonly chosen: GuestFacts;
   readonly script: string;
   readonly log: string;
   readonly timeoutMilliseconds: number;
+  readonly backend?: GuestBackend;
 },): Promise<number> {
   await startDetachedGuestScript({
     chosen,
     script,
     log,
     timeoutMilliseconds,
+    backend,
     // The machine's own name is checked in the launcher, so a command that reached another machine starts nothing
     // there (`bin/mvm-guest-command-line.ts`, `GuestNameCheck`).
     nameCheck: 'launcher',
@@ -620,11 +662,14 @@ export async function runTheAction({
   readonly filterWords?: readonly string[];
 },): Promise<number> {
   /**
-   The backend this call drives, which decides where the pushed archive sits and how a root command is started.
+   The backend this call drives, which decides where the pushed archive sits.
    */
   const backend = guestBackend();
   return await runInTheMachine({
     chosen,
+    // The crate's controls are written for an account that is not root, as the container gate's are, so the action
+    // runs as the one `mvm` reaches the machine as.
+    backend: asTheAccount({ backend, },),
     script: actionScriptOf({
       words: cargoWordsOf({
         action,
