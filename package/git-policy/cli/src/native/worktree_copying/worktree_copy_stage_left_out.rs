@@ -28,6 +28,7 @@ use crate::path_bytes_in_records::{
     list_fragment,
     read_path_list,
 };
+use crate::plain_file::read_plain_file;
 use crate::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
@@ -50,7 +51,21 @@ use std::path::{
 /// ```ts
 /// const STAGE_LEFT_OUT_NAME = 'left-out';
 /// ```
-pub const STAGE_LEFT_OUT_NAME: &str = "left-out";
+pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
+
+/// What:
+///  How many bytes of one stage's left-out record are read.
+/// Why:
+///  The record holds four lists of repository paths,
+///  and the lists it stands for are the ones a notice names three of and counts the rest of;
+///  a bound keeps a planted file from being read into this process whole,
+///  and one mebibyte holds far more paths than any checkout ignores.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEFT_OUT_RECORD_LIMIT = 1024 * 1024;
+/// ```
+const LEFT_OUT_RECORD_LIMIT: u64 = 1024 * 1024;
 
 /// What:
 ///  The four sets of repository paths one staged copy did not install.
@@ -63,18 +78,18 @@ pub const STAGE_LEFT_OUT_NAME: &str = "left-out";
 /// type StagedLeftOut = { unreadable: Uint8Array[]; uncopiable: Uint8Array[]; unsettled: Uint8Array[]; otherFileSystem: Uint8Array[] };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct StagedLeftOut {
+pub(crate) struct StagedLeftOut {
     /// Repository paths the person could not read,
     /// left out of the stage.
-    pub unreadable: Vec<Vec<u8>>,
+    pub(crate) unreadable: Vec<Vec<u8>>,
     /// Repository paths no worktree can hold:
     /// sockets,
     /// named pipes and device nodes.
-    pub uncopiable: Vec<Vec<u8>>,
+    pub(crate) uncopiable: Vec<Vec<u8>>,
     /// Repository paths that kept changing under the copy and were left in their source.
-    pub unsettled: Vec<Vec<u8>>,
+    pub(crate) unsettled: Vec<Vec<u8>>,
     /// Repository paths that stand on a file system other than the source's own.
-    pub other_file_system: Vec<Vec<u8>>,
+    pub(crate) other_file_system: Vec<Vec<u8>>,
 }
 
 impl StagedLeftOut {
@@ -88,7 +103,7 @@ impl StagedLeftOut {
     /// ```ts
     /// const nothingLeftOut = (left: StagedLeftOut): boolean => [left.unreadable, left.uncopiable, left.unsettled, left.otherFileSystem].every((list) => list.length === 0);
     /// ```
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         return self.unreadable.is_empty()
             && self.uncopiable.is_empty()
             && self.unsettled.is_empty()
@@ -132,7 +147,7 @@ impl StagedLeftOut {
 /// ```ts
 /// await writeAtomicUnsynced(join(container, STAGE_LEFT_OUT_NAME), leftOutOf(snapshot).encode(), 'stage left-out record');
 /// ```
-pub fn record_stage_left_out(
+pub(crate) fn record_stage_left_out(
     container: &Path,
     snapshot: &StagedSnapshot,
 ) -> Result<(), WorktreeCopyError> {
@@ -171,10 +186,12 @@ pub fn record_stage_left_out(
 /// ```ts
 /// const left = await leftOutOf(container); // every list empty for a missing or unreadable record
 /// ```
-pub fn left_out_of(container: &Path) -> Result<StagedLeftOut, WorktreeCopyError> {
+pub(crate) fn left_out_of(container: &Path) -> Result<StagedLeftOut, WorktreeCopyError> {
     let path: PathBuf = container.join(STAGE_LEFT_OUT_NAME);
-    // `match` on the read: a stage an earlier release filled has no such file, and any other failure names it.
-    let bytes: Vec<u8> = match std::fs::read(path.as_path()) {
+    // What: the record's bytes, read through the crate's reader that cannot block on a named pipe.
+    // Why: nothing here opens a path whose type it has not checked, and a record a crash left holds no more weight than
+    // its four notice lines.
+    let bytes: Vec<u8> = match read_plain_file(path.as_path(), LEFT_OUT_RECORD_LIMIT) {
         Ok(read) => read,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Ok(StagedLeftOut::default());

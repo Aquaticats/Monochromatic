@@ -24,11 +24,34 @@
 //! for (const call of OWED_COPY_KILL_CALLS) for (const position of positions(count(call))) { const killed = runUnderStrace({ inject: `${call}:signal=SIGKILL:when=${position}` }); expect(nextCommandInTheWorktree(killed).namesIt).toBe(true); }
 //! ```
 
-use super::*;
 use super::super::support::{
     git,
     repository,
 };
+use super::*;
+/// What:
+///  The switch this flow arms, and the step it names,
+///  spelled again here from the release's own values so the control fails if either moves.
+/// Why:
+///  A control that read them through a private path could not be written at all,
+///  and one that read them through a published one would publish a switch's names to every caller of the library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BOUND_HAS_PASSED_VARIABLE = 'CLI_GIT_TEST_ONLY_COPY_CEILING_AT'; const BEFORE_THE_INSTALLATION = 'before-the-installation';
+/// ```
+const BOUND_HAS_PASSED_VARIABLE: &str = "CLI_GIT_TEST_ONLY_COPY_CEILING_AT";
+
+/// What:
+///  The step the switch names, spelled again for the reason above.
+/// Why:
+///  The copy asks for exactly this word, and a control that armed another would reach the wrong stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BEFORE_THE_INSTALLATION = 'before-the-installation';
+/// ```
+const BEFORE_THE_INSTALLATION: &str = "before-the-installation";
 
 /// The calls the stop's window is killed at:
 /// the record's own write and rename,
@@ -106,10 +129,7 @@ fn owed_copy_flow() -> Flow {
         killed_at: OWED_COPY_KILL_CALLS,
         decided_by_the_file_system: &[],
         recovered: owed_copy_recovered,
-        environment: &[(
-            git_policy_cli::worktree_copying::worktree_copy_ceiling_control_switch::BOUND_HAS_PASSED_VARIABLE,
-            git_policy_cli::worktree_copying::worktree_copy_ceiling_control_switch::BEFORE_THE_INSTALLATION,
-        )],
+        environment: &[(BOUND_HAS_PASSED_VARIABLE, BEFORE_THE_INSTALLATION)],
     };
 }
 

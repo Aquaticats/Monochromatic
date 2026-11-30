@@ -13483,3 +13483,9 @@ worktree_clone_forced_removal::the_never_end_set enum SparedBy
 #   publishes the reason a printed sentence gives for a holder of one half of the never-end set, which the two
 #   sentences about a holder take
 worktree_clone_forced_removal::the_refusal_sentences fn why_no_count_ends_it
+
+# New code of the read of the alpha.58 copy round, published because the copy's own control is, one reason per name:
+#   8b1b32e3b8 fix(git-policy-cli): the ceiling's stop names the worktree before its journal and stage go, and only the ceiling ends a copy for good
+#   publishes the answer a copy's last check before its installation gives, which the stop's kill controls read beside the
+#   clock's own answer
+worktree_copying::worktree_copy_ceiling_control_switch fn the_bound_has_passed_before_the_installation

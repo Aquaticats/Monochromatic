@@ -368,7 +368,10 @@ fn install_recorded(
                     state.pending.journal.source_root.as_path(),
                     state.pending.owner_token().as_deref(),
                     failure.0.as_str(),
-                    crate::worktree_copy_unfilled_record::another_attempt_of(ceiling),
+                    // What: the answer an installation that failed records.
+                    // Why: the stage was whole before this step ran, so a second attempt would pay for the whole stage
+                    // again and stop at the same reason; only a failure while staging is one a later command may retry.
+                    crate::worktree_copy_unfilled_record::AnotherAttempt::Never,
                 )?;
             }
         }

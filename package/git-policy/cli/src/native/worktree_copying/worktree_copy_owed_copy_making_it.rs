@@ -309,26 +309,51 @@ pub(super) fn finish_one_owed_copy(
             add.owed.source.as_path(),
             copied,
         ))),
-        // What: the record of the failure, with the answer the ceiling decides.
-        // Why: a copy the bound stopped is not tried again by any command, and one that failed for anything else is.
-        Err(failure) => settle_unfilled(add, failure.0.as_str(), ending_of(ceiling)),
+        // What: the record of the failure, with the answer the copy's own failure already wrote.
+        // Why: this pass must not promise a second attempt the copy refused, nor refuse one it left open.
+        Err(failure) => settle_unfilled(
+            add,
+            failure.0.as_str(),
+            the_answer_the_copy_left(common_dir, add.destination.as_path())?,
+        ),
     };
 }
 
 /// What:
-///  What a copy this pass made says about a second attempt:
-///  never, when the bound it ran under stopped it, and by the next command otherwise.
+///  What a copy this pass made says about a second attempt,
+///  read from the record the copy's own failure wrote.
 /// Why:
-///   The two causes differ in cost:
-///  a copy stopped at its bound would pay the same bound again on every command of that worktree,
-///  and every other cause may be the person's to mend.
+///   The copy writes its answer where it fails:
+///  a staging step that stopped for the world's cause leaves one the next command tries again,
+///  and a step that failed after the stage was whole,
+///  or one the ceiling stopped,
+///  leaves one nothing tries again,
+///  because a second attempt would pay for the whole stage and stop at the same reason.
+///  The record this pass settles the claim with must give the same answer,
+///  or the person reads one line from two records that disagree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ending = ceiling.reached() ? AnotherAttempt.Never : AnotherAttempt.ByTheNextCommand;
+/// const ending = (await secondAttemptOf(commonDir, destination))?.answer ?? 'never';
 /// ```
-fn ending_of(ceiling: &CopyCeiling) -> crate::worktree_copy_unfilled_record::AnotherAttempt {
-    return crate::worktree_copy_unfilled_record::another_attempt_of(ceiling);
+fn the_answer_the_copy_left(
+    common_dir: &Path,
+    destination: &Path,
+) -> Result<crate::worktree_copy_unfilled_record::AnotherAttempt, WorktreeCopyError> {
+    use crate::worktree_copy_unfilled_record::{
+        AnotherAttempt,
+        second_attempt_of,
+    };
+    let written: Option<crate::worktree_copy_unfilled_record::SecondAttempt> =
+        second_attempt_of(common_dir, destination)?.map(|(answer, _record)| return answer);
+    // `match` on the answer: only "the next command stages it" is a second attempt, and a worktree no record names gets
+    // the conservative one.
+    return match written {
+        Some(crate::worktree_copy_unfilled_record::SecondAttempt::StageIt) => {
+            Ok(AnotherAttempt::ByTheNextCommand)
+        }
+        Some(_) | None => Ok(AnotherAttempt::Never),
+    };
 }
 
 /// What:

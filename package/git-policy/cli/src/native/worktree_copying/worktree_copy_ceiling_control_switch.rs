@@ -28,7 +28,7 @@
 /// ```ts
 /// const BOUND_HAS_PASSED_VARIABLE = 'CLI_GIT_TEST_ONLY_COPY_CEILING_AT';
 /// ```
-pub const BOUND_HAS_PASSED_VARIABLE: &str = "CLI_GIT_TEST_ONLY_COPY_CEILING_AT";
+pub(crate) const BOUND_HAS_PASSED_VARIABLE: &str = "CLI_GIT_TEST_ONLY_COPY_CEILING_AT";
 
 /// What:
 ///  The step the switch names:
@@ -43,7 +43,7 @@ pub const BOUND_HAS_PASSED_VARIABLE: &str = "CLI_GIT_TEST_ONLY_COPY_CEILING_AT";
 /// ```ts
 /// const BEFORE_THE_INSTALLATION = 'before-the-installation';
 /// ```
-pub const BEFORE_THE_INSTALLATION: &str = "before-the-installation";
+pub(crate) const BEFORE_THE_INSTALLATION: &str = "before-the-installation";
 
 /// What:
 ///  Whether a control has said that the copy's bound has passed at the check before the installation.

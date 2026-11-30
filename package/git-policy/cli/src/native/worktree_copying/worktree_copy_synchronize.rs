@@ -83,22 +83,6 @@ fn claim_for_the_copy(
 }
 
 /// What:
-///  What a copy that failed says about a second attempt:
-///  never, when the ceiling it ran under stopped it, and by the next command otherwise.
-/// Why:
-///   The two causes differ in cost, not in wording:
-///  a copy stopped at its bound would pay the same bound again on every command of that worktree,
-///  and a copy that failed for anything else may fail for a cause the person has since removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ending = ceiling.reached() ? AnotherAttempt.Never : AnotherAttempt.ByTheNextCommand;
-/// ```
-fn ending_of(ceiling: &CopyCeiling) -> crate::worktree_copy_unfilled_record::AnotherAttempt {
-    return crate::worktree_copy_unfilled_record::another_attempt_of(ceiling);
-}
-
-/// What:
 ///  Stages,
 /// journals and installs the ignored state of one newly created worktree.
 /// Why:
@@ -199,7 +183,7 @@ pub fn synchronize_created_worktree_noting(
                 destination_root,
                 source_root,
                 error.0.as_str(),
-                ending_of(ceiling),
+                crate::worktree_copy_unfilled_record::another_attempt_of(ceiling),
             )?;
             return Err(error);
         }
@@ -281,6 +265,11 @@ pub fn synchronize_created_worktree_noting(
     );
     return match outcome {
         Outcome::Installed(copied) => {
+            // What: the record an earlier attempt at this same copy left under the claim's own name.
+            // Why: the installation keeps its record under the journal's name and forgets that one when it completes,
+            // so a record a failed attempt wrote under the claim's name would outlive a copy that succeeded and keep
+            // promising files that are there.
+            crate::worktree_copy_unfilled_record::forget_unfilled(claim_name.as_path())?;
             // What: the lines naming every set of entries this copy left out.
             // Why: the person learns what the new worktree does not hold and why, and a closed standard error leaves
             // nowhere to print, while the log line of the stage still names the entries.

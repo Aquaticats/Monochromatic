@@ -123,7 +123,9 @@ pub fn remember_unfilled_with(
     owner: Option<&str>,
     reason: &str,
 ) -> Result<(), WorktreeCopyError> {
-    // A caller that writes a reason holds a copy this release ended for a cause it may not see again.
+    // What: the conservative answer, for a caller that does not say which cause ended the copy.
+    // Why: a record that says nothing tries the copy again costs a person nothing, and one that promised an attempt
+    // nothing makes repeats a promise this release keeps nowhere; every caller that knows the cause says it.
     return remember_unfilled_with_answer(
         journal,
         destination,
@@ -131,7 +133,7 @@ pub fn remember_unfilled_with(
         source,
         owner,
         reason,
-        AnotherAttempt::ByTheNextCommand,
+        AnotherAttempt::Never,
     );
 }
 
@@ -265,7 +267,7 @@ pub(crate) fn remember_a_copy_that_ended(
 }
 
 /// What:
-///  What the records one worktree holds say about a second attempt at its copy.
+///  What the records one worktree holds say about a second attempt at its copy,
 /// Why:
 ///   The pass that finishes a copy an interrupted add owes asks one question of the records:
 ///  may it stage this source for this worktree again;

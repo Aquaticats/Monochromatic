@@ -33,6 +33,7 @@ use crate::worktree_copy_recovery::{
 use crate::worktree_copy_stage_claim::stage_claims_exist;
 use crate::worktree_copy_stage_claim_reaping::read_claim;
 use crate::worktree_copy_unfilled_record::unfilled_records_exist;
+use std::os::unix::fs::PermissionsExt;
 
 /// What:
 ///  A repository whose `cache/` is ignored,
@@ -171,6 +172,9 @@ fn the_next_command_makes_the_copy_an_interrupted_add_owed() {
 /// the copy never replaces it,
 /// the person's bytes stay,
 /// and every later command names the entry that differs.
+/// The stage was whole when this copy failed,
+/// so a second attempt would pay for the whole stage again and stop at the same entry:
+/// the record says nothing tries it again, and the line names the way that loses nothing.
 #[test]
 fn a_copy_that_would_replace_what_the_worktree_gained_is_named_with_the_entry_instead() {
     let (root, repo, destination) = interrupted_add("owed-copy-differs");
@@ -185,8 +189,9 @@ fn a_copy_that_would_replace_what_the_worktree_gained_is_named_with_the_entry_in
     assert!(
         said.contains("holds less than")
             && said.contains("differing destination entry")
-            && said.contains("git worktree remove --force"),
-        "the line names the worktree, the entry that differs and what settles it: {said}"
+            && said.contains("git worktree remove --force")
+            && said.contains("minus `-b`"),
+        "the line names the worktree, the entry that differs and the way that loses nothing: {said}"
     );
     assert!(
         unfilled_records_exist(repo.join(".git").as_path()).expect("records"),
@@ -200,7 +205,63 @@ fn a_copy_that_would_replace_what_the_worktree_gained_is_named_with_the_entry_in
     );
     assert!(
         !stage_claims_exist(repo.join(".git").as_path()).expect("claims"),
-        "the claim is settled, so nothing runs the copy again"
+        "the claim is settled, so nothing pays for that stage again"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A copy whose staging failed for a cause the person removed is made by the next command,
+///  which is what an earlier release did for every failure and what a record that says so promises.
+/// Why:
+///  The release that made every failure final also made the failures a person fixes in a minute final:
+///  a directory the copy could not make its stage in,
+///  a full disk,
+///  a file the person then removed.
+///  The ceiling is the one cause no second attempt escapes,
+///  and a failure after the stage was whole is the other,
+///  because a second attempt would pay for that whole stage again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmod(root, 0o500); expect(toldIn(common, destination)).toContain('tries that copy again'); chmod(root, 0o700); toldIn(common, destination); expect(read(destination, 'cache/data')).toEqual('payload');
+/// ```
+#[test]
+fn a_copy_whose_staging_failed_for_a_mended_cause_is_made_by_the_next_command() {
+    let (root, repo, destination) = interrupted_add("owed-copy-mended-cause");
+    let common: PathBuf = repo.join(".git");
+    // What: the folder the stage is made in, closed to writes for the first command.
+    // Why: it is a cause of a staging failure that one command removes, and a cause the person can remove the same way.
+    std::fs::set_permissions(root.as_path(), std::fs::Permissions::from_mode(0o500))
+        .expect("the fixture root closed to writes");
+    let said: String = told_in(common.as_path(), destination.as_path());
+    assert!(
+        said.contains("holds less than"),
+        "the copy that could not be staged is named: {said}"
+    );
+    assert!(
+        said.contains("tries that copy again"),
+        "and the record promises the attempt that mends it: {said}"
+    );
+    assert!(
+        !destination.join("cache/data").exists(),
+        "nothing was installed while the cause stood"
+    );
+    assert!(
+        stage_claims_exist(common.as_path()).expect("claims"),
+        "the claim stays, because it is what makes the second attempt: {said}"
+    );
+    std::fs::set_permissions(root.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the fixture root writable again");
+    let again: String = told_in(common.as_path(), destination.as_path());
+    assert_eq!(
+        std::fs::read(destination.join("cache/data")).expect("the ignored file arrived"),
+        b"payload",
+        "the next command makes the copy once the cause is gone: {again}"
+    );
+    assert!(
+        !unfilled_records_exist(common.as_path()).expect("records"),
+        "and nothing promises a missing file any more: {again}"
     );
     remove(root.as_path());
 }
