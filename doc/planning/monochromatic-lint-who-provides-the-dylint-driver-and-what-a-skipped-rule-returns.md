@@ -3276,8 +3276,8 @@ in the order this file would weigh them:
 
 ## Measured 2026-11-29T20:07:33-05:00: `cargo-dylint` built from upstream's merged fix
 
-It runs `rust/avoidable-closure` on the nightly `toolchain.lock.json` names, once the library takes
-`dylint_linting` from the same checkout.
+It runs `rust/avoidable-closure` on the nightly `toolchain.lock.json` names,
+once the library takes `dylint_linting` from the same checkout.
 
 The last of the ways named under "What this round found about Decision 1's own premise" now has a run behind it.
 Nothing about which way to take is decided here;
@@ -3303,7 +3303,7 @@ each with the driver cache and the cargo home its log names:
 
 - released 6.4.0 with the library's file naming `nightly-2026-11-16`:
   warm status `0`,
-  six `rust/avoidable-closure` records at offsets 7146, 1649, 1962, 2526, 4978 and 2292,
+  six `rust/avoidable-closure` records at the six offsets the record folder lists,
   linter status `0`.
 - released 6.4.0 on the lock's nightly:
   warm status `1` at `error[E0603]` in `dylint_linting-6.4.0/src/lib.rs:794`,
@@ -3328,7 +3328,8 @@ and it needs the library patch as well as the driver fix.
 
 The two costs this file read for the route:
 
-- "Its driver spec pins `dylint_driver` at its own version, which crates.io need not hold."
+- "Its driver spec pins `dylint_driver` at its own version",
+  which crates.io need not hold.
   The pin is there,
   at `dylint/src/driver_builder/mod.rs:215`,
   and it is `=6.4.0` for both commits,
@@ -3353,7 +3354,8 @@ The two costs this file read for the route:
 
 One more sentence in this file is contradicted by the run:
 the paragraph after "in the measured state" says the driver is built "from
-`dylint_driver = "=<its own version>"` on crates.io, which the library cannot patch",
+`dylint_driver = "=<its own version>"` on crates.io",
+and that the library cannot patch it,
 and marks that as inference.
 A `cargo-dylint` built from a source checkout resolves that pin from its own `driver` directory,
 and the library can take `dylint_linting` from a path,
