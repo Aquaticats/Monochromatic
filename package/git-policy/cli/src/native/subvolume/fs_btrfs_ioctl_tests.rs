@@ -393,6 +393,11 @@ fn answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fai
 /// and 0 for the top-level subvolume
 /// and for every subvolume on v7.2 and later,
 /// whose reader resets the value at line 2051 before it copies the structure out.
+/// The answer of 1 was made on kernel 6.8.0-147 in the 12 GiB btrfs guest of 2026-11-22
+/// and on kernel 7.0.0-28 in the guest of 2026-11-30,
+/// where the control printed no zero line in any of its four runs
+/// (`package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`);
+/// what v7.2 and later answer is read from the source, and no guest of that kernel ran.
 /// Why:
 ///   A reader that takes any nonzero answer as an error cannot read the record of a subvolume whose answer is 1,
 /// so this control requires the wrapper to answer with the record the kernel wrote,
@@ -461,7 +466,11 @@ const BTRFS_FS_TREE_OBJECTID: u64 = 5;
 ///   The other btrfs controls read subvolumes they created,
 /// whose answer is 1 on a kernel up to v7.1 where the search ends inside a leaf,
 /// so the top-level subvolume's 0 reaches this crate's controls only here;
-///  a fixture root inside another subvolume says so in one line instead of passing quietly.
+///  a fixture root inside another subvolume prints one line and returns,
+///  so that run is green and holds nothing of the wrapper's reading of 0.
+///  The fixture root was in the top-level subvolume in the guests of 2026-11-22 and 2026-11-30,
+///  and the control printed no not-reached line and passed in each
+///  (`package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

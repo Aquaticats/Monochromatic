@@ -4876,25 +4876,33 @@ because the filesystem writes both facts into every subvolume itself
 the subvolume a snapshot was taken from,
 and the transaction that created it.
 The source's UUID is read for every btrfs subvolume,
-a nested one as much as the filesystem's top-level one.
+a nested one as much as the filesystem's top-level one,
+and the same request is the one that reads the journal directory's generation
+and the stage's own record,
+so all three reads rest on that answer.
 Before `c5615e51eb`
 (`doc/troubleshooting/btrfs-get-subvol-info-returns-one-on-success.md`),
 the request's answer of 1 was read as a failure,
 which is the answer a source subvolume gives where its backref search ends inside a leaf,
-so the record named no source,
+so the record named no source and no transaction,
 and the stage a kill left beside its destination was kept and reported;
-the record now names that source,
+the record now names that source and that transaction,
 and the proof removes the stage a kill left.
 The controls that hold this are the ioctl's own
 (`a_positive_ioctl_answer_is_not_a_failure` on the reader,
 `answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fails` on every host,
-`btrfs_a_positive_answer_to_the_subvolume_record_is_a_success` and
-`btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record` on a btrfs fixture root),
+and `btrfs_a_positive_answer_to_the_subvolume_record_is_a_success` and
+`btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record`,
+which need a btrfs fixture root and print one line and pass where a run has none),
 the `worktree_copy_stage_snapshot_origin` controls that read an origin,
 and the `worktree_copy_stage_claim` controls
 `btrfs_the_snapshot_created_before_its_record_is_removed`,
 `a_snapshot_holding_a_newer_entry_is_kept` and
 `a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left`.
+All four ioctl controls ran on a real top-level btrfs root in the guests of 2026-11-22 and 2026-11-30,
+the second on kernel 7.0.0-28 with `user_subvol_rm_allowed` on the mount,
+where the top-level control's wrapper assertion was also shown red by a reader that takes a zero answer for a failure
+(`package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`).
 A later command removes that folder only when it is a btrfs subvolume root,
 taken from the recorded source,
 and created in a transaction later than the recorded one,
