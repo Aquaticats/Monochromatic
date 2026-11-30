@@ -568,11 +568,11 @@ Compile a local package and all of its dependencies using zig as the linker
 /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15 test
 == the two artifacts this round starts
 1 -rwxr-xr-x 2 0 0 32770344 Nov 30 05:52 /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
-fe1a6fd2f4076c18bd676cf29c8067d12b3e129e30632eaf58436ea5020bfd6d  /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+<file digest, 64 hexadecimal digits>  /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
 ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
 GLIBC_2.39
 1 -rwxr-xr-x 1 0 0 18367424 Nov 30 05:53 /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
-66556196ad45099f486f876eb7146949263ea53a6df9b1de65707c7450f4836e  /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
+<file digest, 64 hexadecimal digits>  /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
 ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
 GLIBC_2.39
 artifacts tar bytes: 20577336

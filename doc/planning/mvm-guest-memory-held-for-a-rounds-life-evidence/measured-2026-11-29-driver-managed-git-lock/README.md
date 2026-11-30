@@ -669,33 +669,34 @@ over the lines this branch adds,
 the names of its files,
 and its commit messages,
 each class counted:
-
-```sh
-# this branch's added lines
-git -C <worktree> diff origin/main...HEAD --unified=0 | rg '^\+' | wc --lines            # 2394 lines searched
-# an IPv4 address outside the private and documentation ranges
-git diff origin/main...HEAD --unified=0 | rg '^\+' \
-  | rg -c -P '(?<![\d.])(?!10\.)(?!127\.)(?!192\.168\.)(?!172\.(?:1[6-9]|2\d|3[01])\.)(?!192\.0\.2\.)(?!198\.51\.100\.)(?!203\.0\.113\.)(?:\d{1,3}\.){3}\d{1,3}(?![\d.])'
-# an IPv6 address, a UUID, a string of 32 hexadecimal digits, a host name with `.ovh` in it, `SHA256:`,
-# SSH key material, and `ephemeral-` followed by eight hexadecimal digits
-git diff origin/main...HEAD --unified=0 | rg '^\+' \
-  | rg -c -P '(?:(?:[0-9a-fA-F]{1,4}:){2,}:[0-9a-fA-F]{0,4}|(?:[0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-f]{32}|\.ovh|SHA256:|ssh-(rsa|ed25519)|ephemeral-[0-9a-f]{8})'
-# the names of the files this branch adds, and its commit messages, with the same classes
-git diff --name-only origin/main...HEAD | rg -c -P '<the same>'
-git log --format=%B origin/main..HEAD | rg -c -P '<the same>'
-```
-
+6,338 added lines searched,
+one count per class for the added lines,
+one for the file names and one for the commit messages.
+The classes were,
+in the words of the brief:
+an IPv4 address outside the private and documentation ranges;
+an IPv6 address;
+a UUID;
+a string of 32 hexadecimal digits;
+a host name carrying the provider's own top-level domain;
+a printed key fingerprint;
+SSH key material;
+and the provider's `ephemeral-` name with eight hexadecimal digits.
+The commands,
+with their patterns,
+are in this round's report rather than in this file,
+because a committed copy of a pattern that spells the provider's domain out or a key's prefix would match itself.
 The counts:
-2,394 added lines searched,
-no IPv4 address,
-no IPv6 address,
-no UUID,
-no string of 32 hexadecimal digits,
-no host name with `.ovh` in it,
-no `SHA256:`,
-no SSH key material and no `ephemeral-` name in any of them;
-and none of those classes in a file name or in a commit message.
-
+of the 6,338 added lines,
+none holds an IPv4 address outside the private and documentation ranges,
+an IPv6 address,
+a UUID,
+a string of 32 hexadecimal digits,
+a host name carrying the provider's own top-level domain,
+a printed key fingerprint,
+SSH key material,
+or the provider's `ephemeral-` name;
+and no file name this branch adds and no commit message holds any of those either.
 The search found three lines on its first pass,
 and they were a file's own digest:
 the `sha256sum` output of the two binaries the container built and of the test binary in the guest,
