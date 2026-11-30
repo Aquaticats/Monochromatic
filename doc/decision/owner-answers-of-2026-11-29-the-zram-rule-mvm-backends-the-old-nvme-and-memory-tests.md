@@ -993,3 +993,124 @@ The code `NHW` was checked unused in `AGENTS.md`,
 the skills,
 the package documents and both forbidden-strings appendixes.
 `CLAUDE.md` was regenerated with `file-enforcer write` and committed as written.
+
+## Four parked questions put to the owner on 2026-11-29 at about 19:20: guest builds, the cleanup's day, copied trees, and a slow worktree add
+
+Recorded 2026-11-29T19:25:38-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+The questions were made ready by a fork of the coordinating session
+(`~/temp/agent/owner-questions-made-ready-2026-11-29/keep/questions.md`,
+scratch that expires)
+and asked through the question tool with each option's mechanism,
+what it stores and what it gives up.
+
+### Where a guest round's test binaries are built: not answered, and corrected
+
+The question offered four ways:
+one driver at a time moved to a container build on this machine (recommended),
+every driver now with its own build,
+every driver through one wide build,
+and building inside the rented machine as today.
+
+The owner's answer,
+typed in place of a pick:
+"What gives?
+You didn't even try allocating bigger machines on OVH,
+and "fewest total minutes ... features" implied penalizing non-concurrency."
+
+What that says,
+restated:
+the options left out a bigger rented machine,
+which the owner's rule already allows
+("Budget on OVH Cloud is no constraint.");
+and the recommended way moves drivers one after another,
+which the owner's rule
+("Wherever results in fewest total minutes overall to build and release features.")
+counts against.
+So nothing was chosen.
+What follows from it,
+taken by the session and open to the owner's veto:
+bigger machines are measured,
+every driver is measured at once and not in turn,
+and the ways are ranked again on those measurements with a wait counted as a cost.
+The standing size for a guest round
+("Cheapest that fits (Recommended)",
+`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`)
+is not changed by this:
+a measurement round names the bigger sizes it measures,
+and no GPU size is ever named.
+
+### Which time the cleanup's "day" reads: access time, with `relatime` on the build folder's dataset
+
+The question offered cargo's `mtime-on-use` experiment (recommended) and the time of the last compile.
+
+The owner's answer,
+typed in place of a pick:
+"Turn on relatime for the dataset."
+
+What it is,
+measured the same hour:
+cargo's shared build folder is a dataset of its own,
+`zpcachyos/nosnap/cargo-build`,
+mounted at `~/.cargo/build` with `noatime`
+(`findmnt --target ~/.cargo/build`).
+With access times on,
+the file system itself records that a file was read,
+whoever read it,
+so a build that only reuses a unit leaves a mark without any cargo setting,
+and builds that go around the shadow and container builds leave it too.
+
+What `relatime` gives up,
+which the option the owner replaced did not have to say:
+by the installed manual (`zfsprops(7)`),
+an access time is then updated only when it is earlier than the file's modify or change time,
+or when it "hasn't been updated within the past 24 hours".
+So a read is recorded at most once a day,
+and a unit whose access time is between one and two days old may have been read an hour ago.
+Only an access time older than two days proves that nothing read the unit within the last day.
+The session takes that as the rule's bar,
+open to the owner's veto:
+"not used for a day" is read as an access time more than two days old,
+which never removes a unit used within the last day and keeps some units up to a day longer.
+
+### Whether a copied tree's units count as fresh: the newer of the two times
+
+The owner's answer:
+"Newer of the two (Recommended)".
+The option's text:
+"How:
+for each unit the reader takes whichever is later,
+the time the previous question chose or the file's status-change time.
+Changes for good:
+a copied tree's units count as fresh for a day after the copy,
+and the same floor applies to the cleanup's two existing rules.
+Gives up:
+the plain reading that old is old:
+any change to a file's metadata,
+such as a `chmod`,
+makes its unit read fresh,
+and how often that happens here was not measured.
+It does not see a ZFS snapshot or clone,
+which keeps the original's status-change time."
+With the answer before it,
+"the time the previous question chose" is the access time.
+
+### How a slow `git worktree add` is judged: a bound on silence
+
+The owner's answer:
+"Bound on silence (Recommended)".
+The option's text:
+"How:
+the launcher ends an add only after it has shown no sign of work for a window,
+reading the progress lines the wrapper already prints.
+It is the rule the wrapper applies to every Git process it starts:
+60 seconds of silence for a quick step,
+300 for a bulk one.
+Changes for good:
+the add's bound is progress and no longer a clock.
+Gives up:
+on a busy machine a start takes longer instead of failing (an add took about 800 seconds in that crowd),
+a stuck add is noticed only after the silence window,
+and the crowd itself is not thinned."
