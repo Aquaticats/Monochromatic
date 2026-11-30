@@ -108,7 +108,24 @@ pub fn make_postinstall_links(
         let Some(Postinstall::Link(link)) = &tool.declaration.options.postinstall else {
             continue;
         };
-        let answer: Option<PathBuf> = ctx.the_toolchains_bin_dir(tool);
+        // What:
+        // the toolchain `rustup` says this row's channel is,
+        // and the link not made when that question was ended at its deadline.
+        // Why:
+        // A link written from an answer nobody gave would point at whatever the search found instead,
+        // so the pass stops with the question's own failure, which the caller reports.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let answer: string | undefined; try { answer = theToolchainsBinDir(ctx, tool); } catch (error) { outcome.error = error; return outcome; }
+        // ```
+        let answer: Option<PathBuf> = match ctx.the_toolchains_bin_dir(tool) {
+            Ok(answer) => answer,
+            Err(error) => {
+                outcome.error = Some(error);
+                return outcome;
+            }
+        };
         let Some(found) =
             ctx.find_bin_of_in(tool, &link.source_bin, &extra_dirs(ctx), answer.as_deref())
         else {
@@ -248,7 +265,24 @@ pub fn run_postinstall_commands(
         let Some(Postinstall::Run(step)) = &tool.declaration.options.postinstall else {
             continue;
         };
-        let answer: Option<PathBuf> = ctx.the_toolchains_bin_dir(tool);
+        // What:
+        // the toolchain `rustup` says this row's channel is,
+        // and the tool's postinstall command not run when that question was ended at its deadline.
+        // Why:
+        // A command run from an answer nobody gave could run another program of the same name,
+        // so the run stops here and the report says the tool's postinstall step did not happen and why.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let answer: string | undefined; try { answer = theToolchainsBinDir(ctx, tool); } catch (error) { report.failed.push([tool.id, error.message]); continue; }
+        // ```
+        let answer: Option<PathBuf> = match ctx.the_toolchains_bin_dir(tool) {
+            Ok(answer) => answer,
+            Err(error) => {
+                report.failed.push((tool.declaration.id.clone(), error.message));
+                continue;
+            }
+        };
         let Some(target) =
             ctx.find_bin_of_in(tool, &step.source_bin, &extra_dirs(ctx), answer.as_deref())
         else {
@@ -259,6 +293,9 @@ pub fn run_postinstall_commands(
             args: step.args.clone(),
             env: Some(env.clone()),
             cwd: Some(ctx.scope.root.clone()),
+            // A postinstall command is waited for however long it needs; only the two read-only
+            // `rustup` questions carry a deadline.
+            deadline: None,
         };
         let outcome: RunOutcome = ctx.run(&request);
         if outcome.succeeded() {

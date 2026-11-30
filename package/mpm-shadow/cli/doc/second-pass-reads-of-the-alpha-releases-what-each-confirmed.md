@@ -441,10 +441,14 @@ it failed with both texts above.
 
 ### L-7: an install waited on `rustup` with no word, and the README named the wait for `list` only
 
-No deadline ends a wait for a program's answer,
-and that is on purpose:
+No deadline ended a wait for a program's answer when this section was written,
+and that was on purpose:
 a cut-off would tell a person a toolchain's parts could not be read when
 `rustup` was merely slow.
+Since 2026-11-30 the two read-only `rustup` questions do end at a deadline,
+by the owner's answer of that day,
+and every other program's wait is unchanged;
+the measurement and the bound are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
 What was missing was any word while it waited,
 so a run that was stuck and a run that was working looked alike,
 and the README named the wait for `list` alone
@@ -480,10 +484,21 @@ measured on 2026-11-28 with three arms interleaved in each of 40 rounds:
   median,
   26.28 ms at its slowest.
 
-So 2 s is 75 times the slowest ordinary question and 157 times the median of the
-two questions,
-and it is above the whole `list` command the README's own earlier measurement
-took (20 to 116 ms).
+So 2 s is 44 times the slowest answer a real `rustup` gave in that round,
+which is the control's 45.61 ms,
+30 times the slowest sample of the two stand-in arms,
+157 times the mean of their two medians,
+and above the whole `list` command the README's own earlier measurement took
+(20 to 116 ms).
+Those last two stand-in factors were written here as
+"75 times the slowest ordinary question and 157 times the median of the two questions",
+which they are not:
+this round timed no real `rustup` at either question,
+so the slowest ordinary question it had a figure for was the control's 45.61 ms,
+and the median of the two questions had no real figure at all.
+Corrected on 2026-11-30 by the round that gave the two questions their deadline,
+which measured both of them on this machine:
+`doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
 The stand-in stands for `rustup`'s answer and says so;
 no claim about a real `rustup` rests on it.
 
@@ -506,10 +521,9 @@ printed the line once and then the answer.
 
 Whether a deadline should end such a wait,
 and at what bound,
-is not decided here:
-the owner decides,
-and what each answer costs is in the report of the round that wrote this
-section.
+was not decided here:
+the owner decided it on 2026-11-30 for the two read-only `rustup` questions alone,
+and the round that built that decision measured both questions and wrote the bound down beside its derivation.
 
 ### L-4: a declared bin of 186 bytes or more failed every install
 
@@ -828,8 +842,7 @@ not 126 or 127,
 which the alpha.21 read corrected
 (its L5,
 and the entry for it in the section below);
-the other four shadow lines end 127,
-126,
+the other four shadow lines end 127,126,
 126 and 126,
 and the ten launcher lines end 126 or 127.
 In those states a stream that refuses the line turns a documented failure into
