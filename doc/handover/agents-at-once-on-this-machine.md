@@ -228,6 +228,20 @@ So no session starts fewer runs,
 or runs heavy things one at a time,
 on account of memory.
 
+A note added 2026-11-30T13:35:35-05:00:
+for demanding work that sentence was replaced on 2026-11-30.
+The owner wrote "the RAM has been at 100% for long" and "We have OVH to use and we don't have to do all the demanding stuff locally.",
+and answered "Bisect up."
+to what runs on the workstation meanwhile
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Demanding work goes to rented machines,
+the firewall is opened beforehand,
+and paused rounds resume by search").
+Builds of the wrapper crate go to rented machines,
+and the rounds that build it here are resumed by the search this page describes,
+a level held an hour,
+failing on memory full for long.
+
 What changed instead,
 on the owner's "Apply both now",
 at 2026-11-22T21:07:36-05:00 and at runtime only

@@ -1231,6 +1231,56 @@ cited below.
 [run-c-parse]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/run/run.c#L282
 [run-c-scope]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/run/run.c#L2519
 [run-c-merge-env]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/run/run.c#L2697
+### Carried from the questions file on 2026-11-30: the round that recorded the expansion
+
+The heading `The systemd-run dollar expansion, recorded` left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because `AGENTS.md` rule `RNX` records the rule it proposed,
+and because this record holds the measurement that rule rests on.
+
+Round:
+`systemd-run-expands-dollar-brace-in-the-command-it-is-given-before-the-shell-sees-it`,
+branch `docs/troubleshooting-systemd-run-expands-dollar-brace-in-the-command-it-is-given-before-the-shell-sees-it`,
+merge into `main` `af6127f1bc`.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- It removed `doc/troubleshooting/systemd-run-expands-dollar-signs-in-its-command-line.md`,
+  whose one paragraph is now in this record with the measurement that separates the two forms of `$?`.
+  Way not taken:
+  keep it as a pointer,
+  which costs two files for one bug,
+  and leaves a record whose `$$?` advice reads as a rule for every `$?`.
+- It made this record checkable by machine:
+  every source citation is a permalink reference,
+  and each excerpt's line range is verified by a script.
+  Way not taken:
+  cite `path:line` in prose only,
+  as several records do,
+  which costs a reader the ability to check the quote without cloning.
+- It proposed a new `AGENTS.md` code instead of editing `RXS`.
+  Way not taken:
+  extend `RXS` with the same clause,
+  which mixes cgroup sizing with command text,
+  hides the obligation inside a rule about limits,
+  and brings `RXS` close to the 200-character cap.
+- It rounded the case labels to letters,
+  `A1` to `H1`,
+  and defined them where they are used,
+  rather than repeating the commands for every reference.
+  Way not taken:
+  name each case in words at every mention,
+  which costs length and spares a reader one lookup.
+
+What it left unchecked:
+`.github/CONTRIBUTING.md` of `systemd/systemd` was not read,
+so the fourth constraint of the rule is recorded as unchecked rather than passed.
+Nothing was filed,
+so the gap changes no outcome,
+and a future session that files must read it.
+
 [run-c-expand]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/run/run.c#L2707-L2725
 [run-c-exec]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/run/run.c#L2727
 [run-c-use-ex-prop]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/run/run.c#L1263

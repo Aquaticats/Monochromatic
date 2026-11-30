@@ -15,6 +15,10 @@ and the two halves stop agreeing about a call's words.
 The evidence below is from the window the two halves disagreed,
 and this round's own guard went back to working when the revert landed.
 
+The round that mended the same window recorded the counts and the fix,
+in `doc/troubleshooting/a-merge-changed-the-guard-of-the-rounds-it-was-starting.md`,
+which holds the lines that decided the fault and the copy a run is now armed with.
+
 ## Symptom
 
 Between 2026-11-30T07:15:33-05:00 and 07:27:53-05:00,

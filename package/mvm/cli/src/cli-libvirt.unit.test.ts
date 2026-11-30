@@ -63,6 +63,16 @@ const TWO_ROUNDS = [
 const TROUBLESHOOTING_DOC =
   'doc/troubleshooting/libvirt-session-daemon-runs-in-the-capped-scope-of-whichever-command-starts-it.md';
 
+/**
+ What the stand-in answers when libvirt will not undefine a machine it still
+ defines. These are the stand-in's own words, not a capture: this host runs no
+ `virsh` outside `mvm`.
+ */
+const UNDEFINE_REFUSED = [
+  'error: Failed to undefine domain \'mvm-dev\'',
+  'error: Requested operation is not valid: cannot undefine a domain that is running',
+].join('\n',);
+
 await describe({
   name: 'mvm with configured or detected libvirt tools',
   children: [
@@ -340,5 +350,60 @@ await describe({
     },),
 
     //endregion One round's own listing
+
+    //region What a destroy that stops part-way says
+
+    it({
+      name: 'puts its own sentence first and the command\'s answer under it, not the other way round',
+      fn: async () => {
+        // The failure this case was filed on printed libvirt's refusal as the whole
+        // message, so a person read a command line and libvirt's words and could not
+        // tell what still stood.
+        await using sandbox = await createSandbox({
+          domains: [
+            {
+              name: 'mvm-dev',
+              state: 'running',
+            },
+          ],
+          undefineFailure: UNDEFINE_REFUSED,
+        },);
+        const result = await runCli({
+          args: [
+            'destroy',
+            'dev',
+          ],
+          env: fakeVirshEnv(sandbox,),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(1,);
+        /**
+         The line a person reads first.
+         */
+        const first = result.stderr
+          .split('\n',)
+          .at(0,)
+          ?? '';
+        expect(first,).toContain('mvm: removing VM dev did not finish',);
+        expect(first,).not.toContain('Command exited with status',);
+        expect(first,).not.toContain('error: Failed to undefine',);
+        /**
+         Position of the label that introduces what the command answered.
+         */
+        const label = result.stderr
+          .indexOf('the command\'s answer (',);
+        expect(label,).toBeGreaterThan(-1,);
+        // The label names the call mvm ran, so a reader knows what was asked.
+        expect(result.stderr,).toContain('qemu:///session',);
+        expect(result.stderr,).toContain('--remove-all-storage',);
+        // Libvirt's own words are kept, after the sentence that says what is left.
+        expect(result.stderr,).toContain('error: Failed to undefine domain',);
+        expect(result.stderr,).toContain('cannot undefine a domain that is running',);
+        expect(result.stderr
+          .indexOf('error: Failed to undefine domain',),).toBeGreaterThan(label,);
+      },
+    },),
+
+    //endregion What a destroy that stops part-way says
   ],
 },);
