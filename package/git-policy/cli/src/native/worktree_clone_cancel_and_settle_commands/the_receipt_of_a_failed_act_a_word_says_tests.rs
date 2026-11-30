@@ -32,7 +32,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
@@ -71,17 +70,18 @@ const THE_BLIND_STEP: &str = "holder-blind";
 /// ```
 struct ASlotWithAStandingPlan {
     fixture: RemovalFixture,
-    receipts: ReceiptsFolder,
+    receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces,
 }
 
 impl ASlotWithAStandingPlan {
     fn over(name: &str) -> ASlotWithAStandingPlan {
         let fixture: RemovalFixture = RemovalFixture::healthy(name);
         fixture.plant_a_plan(HeadWord::Present, Vec::new());
-        let folder: PathBuf = fixture.common().join("receipts");
-        std::fs::create_dir(folder.as_path()).expect("the fixture's receipts folder");
-        let receipts: ReceiptsFolder = ReceiptsFolder::at(folder, the_account(fixture.common()));
-        receipts.prepare().expect("the fixture's folder is proved");
+        let receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
+            crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+                fixture.common(),
+            );
+        std::fs::create_dir_all(receipts.directory()).expect("the fixture's record home");
         return ASlotWithAStandingPlan {
             fixture,
             receipts,
@@ -103,7 +103,6 @@ impl ASlotWithAStandingPlan {
         return TheSlotsReceiptLine {
             common_dir: self.fixture.common(),
             slot,
-            receipts: &self.receipts,
         };
     }
 
@@ -118,22 +117,6 @@ impl ASlotWithAStandingPlan {
 /// The slot the fixture's own binding record names.
 fn slot_name(fixture: &RemovalFixture) -> String {
     return fixture.recorded().slot;
-}
-
-/// The account that owns one fixture's folder.
-fn the_account(root: &std::path::Path) -> u32 {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        return std::fs::metadata(root)
-            .map(|facts| return facts.uid())
-            .expect("the fixture folder the control just made");
-    }
-    #[cfg(not(unix))]
-    {
-        drop(root);
-        return 0;
-    }
 }
 
 /// One receipt the act's child would file for this fixture's clone.
@@ -179,19 +162,37 @@ fn the_plans_nonce(fixture: &RemovalFixture) -> String {
     return String::from(plan.facts.unmount_nonce.as_str());
 }
 
+/// What:
+///  The answer a control files at the place the release reads it.
+/// Why:
+///  The act files its answer in the account's own record home and in no folder of the handler's,
+///  so a control writes the answer's own text where the release looks for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(traces.receiptPath(guid), receipt.text());
+/// ```
+fn file_the_answer(
+    slot: &ASlotWithAStandingPlan,
+    outcome: ReceiptOutcome,
+    nonce: &str,
+) {
+    let receipt: CloneMountReceipt = a_receipt(&slot.fixture, outcome, nonce);
+    std::fs::write(
+        slot.receipts
+            .receipt_path(slot.fixture.recorded().clone_guid),
+        receipt.text(),
+    )
+    .expect("the answer lands where the release reads it");
+}
+
 /// A failed receipt beside a standing plan is the line the word prints,
 /// twice in a row.
 #[test]
 fn a_failed_receipt_beside_a_standing_plan_is_the_line_a_word_prints_twice() {
     let slot: ASlotWithAStandingPlan = ASlotWithAStandingPlan::over("word-failed-act-line");
     let nonce: String = the_plans_nonce(&slot.fixture);
-    slot.receipts
-        .publish(&a_receipt(
-            &slot.fixture,
-            ReceiptOutcome::Failed,
-            nonce.as_str(),
-        ))
-        .expect("the control's receipt is one the reader accepts");
+    file_the_answer(&slot, ReceiptOutcome::Failed, nonce.as_str());
     let first: Option<String> =
         the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str()));
     let second: Option<String> =
@@ -214,13 +215,7 @@ fn a_failed_receipt_beside_a_standing_plan_is_the_line_a_word_prints_twice() {
 fn a_settled_plan_prints_nothing() {
     let slot: ASlotWithAStandingPlan = ASlotWithAStandingPlan::over("word-settled-plan-line");
     let nonce: String = the_plans_nonce(&slot.fixture);
-    slot.receipts
-        .publish(&a_receipt(
-            &slot.fixture,
-            ReceiptOutcome::Failed,
-            nonce.as_str(),
-        ))
-        .expect("the control's receipt is one the reader accepts");
+    file_the_answer(&slot, ReceiptOutcome::Failed, nonce.as_str());
     std::fs::remove_file(slot.plan_path().as_path()).expect("the settled plan's file goes");
     assert_eq!(
         the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str())),
@@ -234,13 +229,7 @@ fn a_settled_plan_prints_nothing() {
 fn a_receipt_of_an_act_that_succeeded_prints_nothing() {
     let slot: ASlotWithAStandingPlan = ASlotWithAStandingPlan::over("word-done-act-line");
     let nonce: String = the_plans_nonce(&slot.fixture);
-    slot.receipts
-        .publish(&a_receipt(
-            &slot.fixture,
-            ReceiptOutcome::Done,
-            nonce.as_str(),
-        ))
-        .expect("the control's receipt is one the reader accepts");
+    file_the_answer(&slot, ReceiptOutcome::Done, nonce.as_str());
     assert_eq!(
         the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str())),
         None,
@@ -255,13 +244,10 @@ fn a_file_that_is_not_a_receipt_is_said_to_be_so() {
     let slot: ASlotWithAStandingPlan = ASlotWithAStandingPlan::over("word-not-a-receipt-line");
     let entry: PathBuf = slot
         .receipts
-        .directory()
-        .join(slot.fixture.recorded().clone_guid.file_name());
+        .receipt_path(slot.fixture.recorded().clone_guid);
+    std::fs::create_dir_all(slot.receipts.directory()).expect("the fixture's record home");
     std::fs::write(entry.as_path(), "not a receipt at all\n")
         .expect("the control writes the file the read must refuse");
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(entry.as_path(), std::fs::Permissions::from_mode(0o644))
-        .expect("the receipt's designed mode");
     let line: String = the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str()))
         .expect("a file no reader can read as a receipt is said to be so");
     assert!(
@@ -274,13 +260,7 @@ fn a_file_that_is_not_a_receipt_is_said_to_be_so() {
 #[test]
 fn a_receipt_of_another_request_is_not_printed() {
     let slot: ASlotWithAStandingPlan = ASlotWithAStandingPlan::over("word-another-request-line");
-    slot.receipts
-        .publish(&a_receipt(
-            &slot.fixture,
-            ReceiptOutcome::Failed,
-            A_RECEIPT_OF_ANOTHER_REQUEST,
-        ))
-        .expect("the control's receipt is one the reader accepts");
+    file_the_answer(&slot, ReceiptOutcome::Failed, A_RECEIPT_OF_ANOTHER_REQUEST);
     assert_eq!(
         the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str())),
         None,
@@ -294,13 +274,7 @@ fn a_receipt_of_another_request_is_not_printed() {
 fn the_read_stores_nothing() {
     let slot: ASlotWithAStandingPlan = ASlotWithAStandingPlan::over("word-line-stores-nothing");
     let nonce: String = the_plans_nonce(&slot.fixture);
-    slot.receipts
-        .publish(&a_receipt(
-            &slot.fixture,
-            ReceiptOutcome::Refused,
-            nonce.as_str(),
-        ))
-        .expect("the control's receipt is one the reader accepts");
+    file_the_answer(&slot, ReceiptOutcome::Refused, nonce.as_str());
     let before: Vec<String> = every_entry_and_byte(&slot);
     let _first: Option<String> =
         the_failed_acts_line_of_a_slot(&slot.ask(slot_name(&slot.fixture).as_str()));
