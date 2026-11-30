@@ -228,14 +228,46 @@ await describe({
       },
     },),
     it({
-      name: 'deleteServer issues a DELETE and tolerates a 204 body',
+      name: 'deleteServer issues a DELETE and hands back the action the answer carries',
       fn: async () => {
         using _t = withToken();
-        using mock = installFetch(() => new Response(null, { status: 204, },));
-        await deleteServer({ id: 7, },);
+        using mock = installFetch(() =>
+          jsonResponse({
+            action: {
+              command: 'delete_server',
+              id: 42,
+              status: 'running',
+            },
+          },)
+        );
+        const action = await deleteServer({ id: 7, },);
         const call = firstCall(mock,);
         expect(call.method,).toBe('DELETE',);
         expect(call.url,).toContain('/servers/7',);
+        // The action's id is what the wait reads, so it is what the caller needs.
+        expect(action.id,).toBe(42,);
+        expect(action.status,).toBe('running',);
+      },
+    },),
+    it({
+      name: 'deleteServer refuses an answer that carries no action, naming the server and the command that answers it',
+      fn: async () => {
+        using _t = withToken();
+        using _mock = installFetch(() => new Response(null, { status: 204, },));
+        let caught: unknown;
+        try {
+          await deleteServer({ id: 7, },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        /**
+         The sentence the refusal carries.
+         */
+        const message = String(caught,);
+        expect(message,).toContain('server 7',);
+        expect(message,).toContain('no action',);
+        expect(message,).toContain('mvm --backend hetzner list',);
       },
     },),
   ],

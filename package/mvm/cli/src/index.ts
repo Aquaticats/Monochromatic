@@ -14,14 +14,27 @@
 
 export * from './agent-command.ts';
 /**
- Hetzner API paging and action waits, exposed for built-artifact verification.
+ Hetzner API paging and action reads, exposed for built-artifact verification.
 
  @internal
  */
 export {
   fetchAllPages,
+  POLL_INTERVAL_MS,
+  readAction,
   waitForAction,
 } from './backend/hetzner/api.ts';
+/**
+ The wait that ends an accepted delete, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  deleteActionsTimeoutMessage,
+  waitForDeleteActions,
+  type DeletedServer,
+  type UnfinishedDelete,
+} from './backend/hetzner/delete-wait.ts';
 /**
  Hetzner resource calls, exposed for built-artifact verification.
 
@@ -129,6 +142,7 @@ export { hetznerSizes, } from './backend/hetzner/sizes.ts';
  @internal
  */
 export { getPricing, } from './backend/hetzner/api-resources.ts';
+export type { HetznerAction, } from './backend/hetzner/types.ts';
 export type { HetznerPricing, } from './backend/hetzner/types.ts';
 export type { HetznerServerType, } from './backend/hetzner/types.ts';
 /**
