@@ -21,7 +21,7 @@
 import { wallSecondsOn, } from './launcher-arguments.ts';
 import { placeARunOnAVirtualSelection, } from './place-a-run-on-a-virtual-selection.ts';
 import {
-  poolsWithTheCallersLimits,
+  poolsForTheCountsOfAStart,
   runsGoingForTheCount,
 } from './pool-counts-before-a-launch.ts';
 import {
@@ -82,6 +82,8 @@ export class NoPoolTakesTheRunError extends Error {
 
  @param environment - the environment the command runs with, whose limits decide which pools are open
 
+ @param checkoutFolder - the checkout whose store a flex lane's key may be read from
+
  @param processFolder - the folder holding one entry per process
 
  @param run - how a command is run
@@ -96,7 +98,7 @@ export class NoPoolTakesTheRunError extends Error {
 
  @example
  ```ts
- const placed = await placeARunNamingNoProvider({ requested, resumes: false, runName: 'copy-route', wallSeconds: 600, provider: 'neuralwatt', model: 'deepseek-v4.1-flash', environment: process.env, processFolder: '/proc', run: runCommandWithChildProcess, },);
+ const placed = await placeARunNamingNoProvider({ requested, resumes: false, runName: 'copy-route', wallSeconds: 600, provider: 'neuralwatt', model: 'deepseek-v4.1-flash', environment: process.env, checkoutFolder: '/repo', processFolder: '/proc', run: runCommandWithChildProcess, },);
  ```
  */
 async function placeARunNamingNoProvider({
@@ -107,6 +109,7 @@ async function placeARunNamingNoProvider({
   provider,
   model,
   environment,
+  checkoutFolder,
   processFolder,
   run,
 }: {
@@ -117,13 +120,19 @@ async function placeARunNamingNoProvider({
   readonly provider: string;
   readonly model: string;
   readonly environment: Readonly<NodeJS.ProcessEnv>;
+  readonly checkoutFolder: string;
   readonly processFolder: string;
   readonly run: RunCommand;
 },): Promise<WorktreeLaunchPlacement> {
   /**
-   The pools at the limits the caller set.
+   The pools at the limits the caller set, each flex lane the run may take at the account's own floor, read now.
    */
-  const pools = poolsWithTheCallersLimits({ environment, },);
+  const pools = await poolsForTheCountsOfAStart({
+    environment,
+    requested,
+    home: environment.HOME ?? '',
+    checkoutFolder,
+  },);
   /**
    How many runs each pool holds now, without this run's own name, which is what the owner's order is read against.
    */
@@ -201,6 +210,8 @@ async function placeARunNamingNoProvider({
 
  @param environment - the environment the command runs with, whose `PI_RUNS_POOL_LIMITS` sets the pools' limits
 
+ @param checkoutFolder - the checkout whose store a flex lane's key may be read from
+
  @param processFolder - the folder holding one entry per process
 
  @param run - how a command is run
@@ -211,7 +222,7 @@ async function placeARunNamingNoProvider({
 
  @example
  ```ts
- const decided = await poolPlacementOfAWorktreeLaunch({ provider: 'neuralwatt', model: 'deepseek-v4.1-flash', namedByTheCommandLine: { provider: false, model: false, }, resumes: false, runName: 'copy-route', wallSeconds: 600, environment: process.env, processFolder: '/proc', run: runCommandWithChildProcess, },);
+ const decided = await poolPlacementOfAWorktreeLaunch({ provider: 'neuralwatt', model: 'deepseek-v4.1-flash', namedByTheCommandLine: { provider: false, model: false, }, resumes: false, runName: 'copy-route', wallSeconds: 600, environment: process.env, checkoutFolder: '/repo', processFolder: '/proc', run: runCommandWithChildProcess, },);
  ```
  */
 export async function poolPlacementOfAWorktreeLaunch({
@@ -222,6 +233,7 @@ export async function poolPlacementOfAWorktreeLaunch({
   runName,
   wallSeconds,
   environment,
+  checkoutFolder,
   processFolder,
   run,
 }: {
@@ -235,6 +247,7 @@ export async function poolPlacementOfAWorktreeLaunch({
   readonly runName: string;
   readonly wallSeconds: number;
   readonly environment: Readonly<NodeJS.ProcessEnv>;
+  readonly checkoutFolder: string;
   readonly processFolder: string;
   readonly run: RunCommand;
 },): Promise<WorktreeLaunchPlacement> {
@@ -262,6 +275,7 @@ export async function poolPlacementOfAWorktreeLaunch({
         provider,
         model,
         environment,
+        checkoutFolder,
         processFolder,
         run,
       },);
@@ -332,6 +346,7 @@ export async function poolPlacementOfAWorktreeLaunch({
       provider,
       model,
       environment,
+      checkoutFolder,
       processFolder,
       run,
     },);

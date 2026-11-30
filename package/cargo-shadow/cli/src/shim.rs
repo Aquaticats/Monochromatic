@@ -213,7 +213,11 @@ pub fn run_program(
         arguments,
         &env::current_dir().unwrap_or_default(),
     );
-    crate::shadow_identity::mark_start(&mut command, crate::shadow_identity::StartMode::Spawn);
+    crate::shadow_identity::mark_start(
+        &mut command,
+        crate::shadow_identity::StartMode::Spawn,
+        SHADOWED_NAME,
+    );
     let status: ExitStatus = command.status()?;
     return Ok(exit_code_of(status));
 }
@@ -254,11 +258,14 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
         return crate::arrival::ARRIVAL_EXIT_CODE;
     }
     // The marker every shadow leaves for the program it starts (`shadow_identity.rs`): another shadow (any crate, any version) started this
-    // one as its real tool. One line, a non-zero status, nothing done. The guard above is cargo-shadow's own and keeps its long message.
-    if let Some(arrival) = crate::shadow_identity::arrival_at_this_process() {
+    // one as its real tool. It stops when it runs under the name that start looked up, and runs when a script of the family
+    // handed it another name. One line, a non-zero status, nothing done. The guard above is cargo-shadow's own and keeps its long message.
+    if let Some(arrival) = crate::shadow_identity::arrival_at_this_process()
+        && let Some(stop) = crate::shadow_identity::arrival_stop(&arrival, SHADOWED_NAME)
+    {
         eprintln!(
             "{}",
-            crate::shadow_identity::arrival_line(SHADOWED_NAME, &arrival)
+            crate::shadow_identity::arrival_line(SHADOWED_NAME, &arrival, stop)
         );
         return crate::shadow_identity::ARRIVAL_EXIT_CODE;
     }
@@ -391,7 +398,11 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             &arguments,
             &env::current_dir().unwrap_or_default(),
         );
-        crate::shadow_identity::mark_start(&mut command, crate::shadow_identity::StartMode::Exec);
+        crate::shadow_identity::mark_start(
+            &mut command,
+            crate::shadow_identity::StartMode::Exec,
+            SHADOWED_NAME,
+        );
         let error: std::io::Error = command.exec();
         eprintln!(
             "cargo-shadow: could not start {}: {error}",

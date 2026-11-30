@@ -3509,10 +3509,13 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
   (`src/shadow_identity.rs` and its parts under `src/shadow_identity/`,
   byte-identical copies in each crate,
-  and `tests/shadow_identity_copies.rs` is one of the copies,
-  so a change to the copy in `cargo-shadow`,
-  `mpm-shadow` or `pnpm-shadow` fails all four suites,
-  and a change to `search-shadow`'s copy alone fails `search-shadow`'s suite and no other).
+  and `tests/shadow_identity_copies.rs` is one of the copies;
+  each crate's copy of that test reads its own `src/shadow_identity/`
+  and the same folder in each other crate,
+  so a part added to one crate alone,
+  a part renamed there,
+  and a part whose bytes differ each fail,
+  and a change to any crate's copy fails all four suites).
   The lookup skips a candidate that carries it,
   or a launcher whose record leads to one,
   without starting it,

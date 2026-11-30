@@ -65,13 +65,16 @@ use crate::policy::{
 /// Imports the kind of standard input a tool would read.
 use crate::stdin_kind::StdinKind;
 
-/// Imports the arrival stop:
+/// Imports the arrival rules:
 /// the marker a shadow leaves for the program it starts,
+/// whether that arrival stops this run and why,
 /// the line printed on arrival and the exit code.
 use crate::shadow_identity::{
     ARRIVAL_EXIT_CODE,
+    Arrival,
     arrival_at_this_process,
     arrival_line,
+    arrival_stop,
 };
 
 /// Imports the function that lowers the disk priority.
@@ -161,10 +164,32 @@ pub fn run_shim(
     name: &str,
     arguments: Vec<OsString>,
 ) -> i32 {
-    // The arrival stop comes before anything else: a shadow that a shadow started as its real tool does nothing and says so in one line
-    // (`shadow_identity.rs`), whatever the policies or the arguments would have said.
-    if let Some(arrival) = arrival_at_this_process() {
-        eprintln!("{}", arrival_line(name, &arrival));
+    // The arrival rule comes before anything else, whatever the policies or the arguments would have said: a shadow
+    // that a shadow started is inside one chain of starts (`shadow_identity.rs`), and it either stops in one line or
+    // runs.
+    // What:     `arrival_at_this_process()` answers the marker left for this very process (after a replacement) or for
+    // its parent (after a child start), or nothing when no shadow started it.
+    // Why:      Both the stop below and the announcement gate further down read the same answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arrival = arrivalAtThisProcess();
+    // const inAChain = arrival !== undefined;
+    // ```
+    let arrival: Option<Arrival> = arrival_at_this_process();
+    // What:     `arrival.is_some()` asks the `Option` whether it holds a value (its sibling question is `is_none()`).
+    // Why:      A shadow that a script handed to us under another name still sits in a chain, and the announcement
+    // below belongs to the shadow the user started.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inAChain = arrival !== undefined;
+    // ```
+    let in_a_chain: bool = arrival.is_some();
+    if let Some(found) = &arrival
+        && let Some(stop) = arrival_stop(found, name)
+    {
+        eprintln!("{}", arrival_line(name, found, stop));
         return ARRIVAL_EXIT_CODE;
     }
 
@@ -249,23 +274,27 @@ pub fn run_shim(
     // ```
     lower_disk_priority();
 
-    // What:     `announcement_for(name, &arguments)` answers with `Some(kind)` only when the whole argument list is one
-    // version or help flag of this tool.
+    // What:     `announcement_for(name, &arguments)` answers with `Some(kind)` only when the whole argument list is
+    // one version or help flag of this tool, and `!in_a_chain` keeps a shadow that a script of the family reached from
+    // adding a second line beside the one the shadow the user started prints.
     // Why:      Such a run starts the real tool as a child and then adds the shadow's own line or section (see
     // `announce.rs`); every other run falls through to the process replacement below.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const kind = announcementFor(name, args);
+    // const kind = inAChain ? undefined : announcementFor(name, args);
     // if (kind !== undefined) return runAnnounced(name, real, args, kind);
     // ```
-    if let Some(announcement) = announcement_for(name, &arguments) {
+    if !in_a_chain
+        && let Some(announcement) = announcement_for(name, &arguments)
+    {
         return run_announced(name, &real, &arguments, announcement);
     }
 
     // A returned value here means the launch failed; success replaced the process. `&real` and `&arguments` lend the
-    // path and the argument list without giving them away.
-    let error = replace_process(&real, &arguments);
+    // path and the argument list without giving them away, and `name` is the tool the arrival marker of that start
+    // names.
+    let error = replace_process(&real, &arguments, name);
     eprintln!("{}", describe_refused_start(&real, &error.to_string()));
     return EXEC_FAILED_EXIT_CODE;
 }

@@ -82,6 +82,7 @@ const fixtureModel: Model<Api> = {
 /** Advisor context fixture. */
 const advisorContext: AdvisorContext = {
   text: 'serialized evidence',
+  serializedText: 'serialized evidence',
   maxContextChars: CONTEXT_WINDOW,
   originalChars: 19,
   finalChars: 19,

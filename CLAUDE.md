@@ -608,6 +608,13 @@ UQT:
  put it in the question tool;
  transcript prose may go unread.
 
+QBP:
+ The owner picks against your recommendation,
+ you judge the pick bad,
+ and no reason given convinces you:
+ put them on the spot that turn;
+ say why and ask their reason before building it.
+
 YKZ:
  Before ranking options:
  widen to plausible alternatives
