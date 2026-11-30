@@ -2083,10 +2083,27 @@ machines run at once.
 saying the machine is being deleted;
 `destroy` matches it,
 so repeating the command the timeout error prints finishes the delete.
-`create` and `clone` refuse a name the project is still deleting,
-because OVHcloud does not make instance names unique,
-and a second machine of that name would make every later lookup on it
-ambiguous.
+`create` and `clone` refuse a name a listed machine holds,
+whatever status that machine is in,
+because OVHcloud does not make instance names unique and a second machine of
+that name would make every later lookup on it ambiguous.
+The refusal is one sentence naming the machine,
+the status the listing gave it,
+and the command that ends it,
+`mvm --backend ovh destroy <name>`.
+Only an instance the listing calls `DELETED` holds nothing,
+because it runs nowhere,
+so a create or a clone takes a name only such an instance has.
+
+A name more than one machine already holds,
+which a build older than this one made,
+is a state no command here reaches by name:
+every command that finds a machine by name refuses such a name,
+and `mvm --backend ovh destroy --all` ends them,
+by ending every machine of the project.
+No command of this build takes one machine's OVHcloud identifier,
+and the designs for one are with the owner,
+ranked in `doc/planning/mvm-ovh-one-of-two-machines-of-a-name-cannot-be-reached.md`.
 
 ### A read that fails while a create or a clone waits
 
