@@ -203,10 +203,10 @@ and destroying it is a separate decision the owner has not made.
 
 ### The virt-manager Flatpak grant
 
-When virt-manager is installed as a Flatpak,
-and the grant it needs is by absolute path,
-which `flatpak-override(1)` lists among the values `--filesystem` takes.
-`flatpak-metadata(5)` calls `/path` "An arbitrary absolute path",
+Virt-manager reads the built image through a Flatpak grant,
+which the run makes by absolute path when the Flatpak is installed,
+and `flatpak-override(1)` lists "an absolute path" among the values `--filesystem` takes,
+and `flatpak-metadata(5)` calls `/path` "An arbitrary absolute path",
 so the grant names the folder at the path the builder wrote,
 which is the path `flatpak override --user --show` then lists.
 The `xdg-cache` keyword is not used here,
@@ -298,13 +298,9 @@ and a `output/` folder a checkout still holds is left as it was.
 ## Owner answers of 2026-11-10
 
 - Asked whether the root `vm-builder` run may replace the existing VM,
-  the owner answered at
-  2026-11-10T08:19:14-05:00:
-  "Run without a copy".
-  So the full run may overwrite
-  `/var/lib/libvirt/images/monochromatic-dev.qcow2` and force-stop and remove any VM of that name.
+  and the owner answered "Run without a copy" at 2026-11-10T08:19:14-05:00,
+  so the full run may overwrite `/var/lib/libvirt/images/monochromatic-dev.qcow2`,
+  and may force-stop and remove any VM of that name.
 - Asked whether the README or the code was right where they disagree,
-  the owner answered at
-  2026-11-10T08:08:51-05:00:
-  "The code is right (Recommended)".
-  So the README is corrected to the code.
+  and the owner answered "The code is right (Recommended)" at 2026-11-10T08:08:51-05:00,
+  so the README is corrected to the code.
