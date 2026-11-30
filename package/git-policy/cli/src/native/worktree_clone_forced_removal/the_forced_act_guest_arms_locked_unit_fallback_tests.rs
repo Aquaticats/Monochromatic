@@ -263,6 +263,9 @@ struct AUnitTheFallbackMet {
     /// What the manager said about the unit after the last signal,
     /// or that the stage was never run.
     after: String,
+    /// What the manager or the wait said when the stop did not end the unit,
+    /// which is the sentence that names what the wait found.
+    said: String,
 }
 
 /// What:
@@ -489,6 +492,7 @@ fn stop_and_fall_back(
             ended: the_tasks_ended(&fallback.stage),
             tasks: tasks.len(),
             after: format!("{}:{}", fallback.after.word(), fallback.after.said()),
+            said: fallback.said,
         };
     };
     // What: the stop the manager answered, which needs no fallback.
@@ -505,6 +509,7 @@ fn stop_and_fall_back(
         ended: String::from("none"),
         tasks: 0,
         after: String::from("none"),
+        said: String::from("none"),
     };
 }
 
@@ -845,6 +850,7 @@ pub(crate) fn the_stops_fallback_phase(fixture: &Fixture) -> String {
         fields.push((format!("{}-ended", met.what), met.ended.clone()));
         fields.push((format!("{}-tasks", met.what), met.tasks.to_string()));
         fields.push((format!("{}-after", met.what), met.after.clone()));
+        fields.push((format!("{}-said", met.what), met.said.clone()));
     }
     fields.push((
         String::from("hosts-copy"),

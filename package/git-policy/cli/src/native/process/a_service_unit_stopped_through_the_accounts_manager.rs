@@ -412,9 +412,27 @@ pub fn stop_the_unit(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let notYet: UnitNotStopped;
+    // let found: UnitNotStopped | undefined;
     // ```
+    let mut found: Option<UnitNotStopped> = None;
     let not_yet: UnitNotStopped = loop {
+        // What: the wait's own end, checked before a read that cannot finish starts.
+        // Why:  a read begun after the deadline can only answer that the bus did not answer,
+        //       which hides what the wait found: the guest's phase reported that sentence where the unit had been
+        //       running again for eleven seconds, and the verdict it had in hand was thrown away.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (Date.now() >= deadline) return found;
+        // ```
+        if Instant::now() >= deadline {
+            break found.unwrap_or_else(|| {
+                return UnitNotStopped::TheUnitStayed {
+                    unit: String::from(the.unit),
+                    said: String::from("the wait ended before the manager was read once"),
+                };
+            });
+        }
         // What: the manager's own state for the unit, which answers nothing for one it unloaded.
         // Why:  the design waits for the manager to report the unit inactive.
         //
@@ -468,20 +486,31 @@ pub fn stop_the_unit(
                     namespace: String::from(the.identity),
                 });
             }
-            Err(not_yet) => {
-                // What: the wait's end, which hands the last answer to the caller.
-                // Why:  a stop that has not finished inside the wait is the design's own refusal.
+            Err(came_back) => {
+                // What: a unit the manager reports running again, which no further look can change.
+                // Why:  the design's third state is the unit being active again,
+                //       so waiting out the rest of the window only delays the answer the wait already has:
+                //       a unit a timer brings back is up one second after its stop, and a twelve-second window
+                //       spent on it ends with the same verdict.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (Date.now() >= deadline) break notYet;
+                // if (came_back.kind === 'the-unit-came-back') return came_back;
                 // ```
-                if Instant::now() >= deadline {
-                    break not_yet;
+                if matches!(came_back, UnitNotStopped::TheUnitCameBack { .. }) {
+                    return Err(came_back);
                 }
+                found = Some(came_back);
             }
         }
-        std::thread::sleep(pause);
+        // What: the pause before the next look, cut to what the wait has left.
+        // Why:  a pause that runs past the deadline makes the next read unable to answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // sleep(Math.min(pause, deadline - Date.now()));
+        // ```
+        std::thread::sleep(pause.min(deadline.saturating_duration_since(Instant::now())));
     };
     return Err(not_yet);
 }
