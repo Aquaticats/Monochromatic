@@ -261,8 +261,12 @@ await describe({
     it({
       name: 'prints the network option in both commands\' own help',
       fn: async () => {
-        for (const command of ['create', 'run',]) {
-          const result = await runMvm({ args: [command, '--help',], },);
+        const helps = await Promise.all(
+          ['create', 'run',].map(function helpOf(command,) {
+            return runMvm({ args: [command, '--help',], },);
+          },),
+        );
+        for (const result of helps) {
           expect(result.exitCode,).toBe(0,);
           // The line names the mode word, the default, and what `none` takes away.
           expect(result.stdout,).toContain('--network MODE',);

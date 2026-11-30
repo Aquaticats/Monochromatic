@@ -273,7 +273,7 @@ export async function hetznerCreate(
   // honoured makes nothing that would bill for it.
   refuseNetworkNoneOnRentedMachine({
     backend: 'hetzner',
-    network,
+    ...(network === undefined ? {} : { network, }),
   },);
   validateHetznerName(name,);
   /**
@@ -548,7 +548,7 @@ export async function hetznerClone(
   // or the network choice never snapshots anything that would bill for it.
   refuseNetworkNoneOnRentedMachine({
     backend: 'hetzner',
-    network,
+    ...(network === undefined ? {} : { network, }),
   },);
   refuseNamedSizeOnClone({
     serverType,

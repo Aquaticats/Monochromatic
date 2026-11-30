@@ -13,15 +13,17 @@ import {
   createCmd,
   destroyCmd,
   execCmd,
-  leftoversCmd,
   listCmd,
   lsCmd,
   rmCmd,
   runCmd,
   shellCmd,
   sizesCmd,
-  updateCmd,
 } from './index-parsers-cmds.ts';
+import {
+  leftoversCmd,
+  updateCmd,
+} from './index-parsers-maintenance.ts';
 import {
   pullCmd,
   pushCmd,
@@ -95,6 +97,20 @@ export type MvmArgs =
     };
 
 //endregion Result types
+
+//region The type every subcommand is declared with
+
+/* oxlint-disable typescript/no-explicit-any -- Parser is invariant in TState; opaque nested state types can't use unknown */
+/**
+ TODO: deprecate Optique
+ Subcommand parser producing {@link MvmArgs}.
+ A parser's state type is optique's own and no caller reads it, and `any` is what
+ the parser combinators in this package were written with.
+ */
+export type SubcommandParser = Parser<'sync', MvmArgs, any>;
+/* oxlint-enable typescript/no-explicit-any */
+
+//endregion The type every subcommand is declared with
 
 /* oxlint-disable typescript-eslint/no-explicit-any -- Parser is invariant in TState; opaque nested state types can't use unknown */
 /**

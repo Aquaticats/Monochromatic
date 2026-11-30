@@ -220,7 +220,7 @@ export function hetznerRun(
   // starts nothing that would bill for it.
   refuseNetworkNoneOnRentedMachine({
     backend: 'hetzner',
-    network,
+    ...(network === undefined ? {} : { network, }),
   },);
   return ephemeralRun({
     command,

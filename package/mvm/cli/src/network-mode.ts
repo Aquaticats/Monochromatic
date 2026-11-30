@@ -47,7 +47,10 @@ export type NetworkMode = 'none' | 'user';
  NETWORK_MODES.includes('none'); // true
  ```
  */
-export const NETWORK_MODES: readonly NetworkMode[] = ['user', 'none',];
+export const NETWORK_MODES: readonly NetworkMode[] = [
+  'user',
+  'none',
+];
 
 /**
  The mode a create that names none gets, which is what every guest got before the
@@ -78,7 +81,9 @@ export const DEFAULT_NETWORK_MODE: NetworkMode = 'user';
  ```
  */
 export function isNetworkMode(value: unknown,): value is NetworkMode {
-  return NETWORK_MODES.includes(value as NetworkMode,);
+  return NETWORK_MODES.some(function isThisWord(word,) {
+    return word === value;
+  },);
 }
 
 //endregion The modes
@@ -111,7 +116,7 @@ export function refuseNetworkNoneOnRentedMachine({
   network,
 }: {
   readonly backend: string;
-  readonly network: NetworkMode | undefined;
+  readonly network?: NetworkMode;
 },): void {
   if (network !== 'none') {
     return;
@@ -169,7 +174,7 @@ export function refuseNetworkNoneOnAClone({
   network,
   source,
 }: {
-  readonly network: NetworkMode | undefined;
+  readonly network?: NetworkMode;
   readonly source: string;
 },): void {
   if (network !== 'none') {

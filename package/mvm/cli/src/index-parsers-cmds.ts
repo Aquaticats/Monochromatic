@@ -21,8 +21,6 @@ import {
   optional,
 } from '@optique/core/modifiers';
 // TODO: deprecate Optique
-import type { Parser, } from '@optique/core/parser';
-// TODO: deprecate Optique
 import {
   argument,
   command,
@@ -31,26 +29,20 @@ import {
 } from '@optique/core/primitives';
 // TODO: deprecate Optique
 import {
+  choice,
   integer,
   string,
 } from '@optique/core/valueparser';
-import { choice, } from '@optique/core/valueparser';
 
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
 } from './backend/size-request.ts';
-import type { MvmArgs, } from './index-parsers.ts';
+import type {
+  MvmArgs,
+  SubcommandParser,
+} from './index-parsers.ts';
 import { NETWORK_MODES, } from './network-mode.ts';
-
-/**
- TODO: deprecate Optique
- Subcommand parser producing {@link MvmArgs}.
- Uses `any` for TState because Parser is invariant in TState
- and the deeply-nested state types are opaque implementation details.
- */
-// oxlint-disable-next-line typescript/no-explicit-any -- Parser is invariant in TState; opaque nested state types can't use unknown
-type SubcommandParser = Parser<'sync', MvmArgs, any>;
 
 //region Shared value parsers: reusable metavar-labeled string parsers
 
@@ -186,7 +178,10 @@ const prefixOption = optional(
 const networkOption = optional(
   option(
     '--network',
-    choice(NETWORK_MODES, { metavar: 'MODE', },),
+    choice(
+      NETWORK_MODES,
+      { metavar: 'MODE', },
+    ),
     {
       description:
         message`Whether the guest gets a network device: user (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and none gives it no network device at all, so nothing inside it can reach a network while the guest agent, the serial console and the virtiofs share keep working; libvirt only, because a rented machine always has an interface the provider starts it with`,
@@ -432,40 +427,6 @@ export const runCmd: SubcommandParser = command(
     },
   ),
   { brief: message`Create an ephemeral VM, run a command, then destroy it`, },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `leftovers` -- names the folders under the vms directory that no
- machine of the chosen backend is behind, removing nothing
- */
-export const leftoversCmd: SubcommandParser = command(
-  'leftovers',
-  map(
-    object({},),
-    function toLeftoversArgs(): MvmArgs {
-      return { cmd: 'leftovers', };
-    },
-  ),
-  {
-    brief:
-      message`Name the folders under the account's vms directory that no machine of this backend is behind, and remove nothing; \`mvm destroy <name>\` ends one name's remains`,
-  },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `update` -- re-downloads and rebuilds all template images
- */
-export const updateCmd: SubcommandParser = command(
-  'update',
-  map(
-    object({},),
-    function toUpdateArgs(): MvmArgs {
-      return { cmd: 'update', };
-    },
-  ),
-  { brief: message`Re-download and rebuild all template images`, },
 );
 
 //endregion Subcommand parsers

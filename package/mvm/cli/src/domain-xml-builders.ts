@@ -228,14 +228,19 @@ export function memoryBalloon(): string {
  
  @example
  ```ts
- commonDevices('linux');   // => [network, channel, serial, console, memballoon]
- commonDevices('linux', 'none'); // => [channel, serial, console, memballoon]
- commonDevices('windows'); // => [network, channel, serial, console, memballoon, video, tablet]
+ commonDevices({ osFamily: 'linux', }); // => [network, channel, serial, console, memballoon]
+ commonDevices({ network: 'none', osFamily: 'linux', }); // => [channel, serial, console, memballoon]
+ commonDevices({ osFamily: 'windows', }); // => [network, channel, serial, console, memballoon, video, tablet]
  ```
  */
 export function commonDevices(
-  osFamily: OsFamily,
-  network: NetworkMode = DEFAULT_NETWORK_MODE,
+  {
+    network = DEFAULT_NETWORK_MODE,
+    osFamily,
+  }: {
+    readonly network?: NetworkMode;
+    readonly osFamily: OsFamily;
+  },
 ): readonly string[] {
   /**
    Mutable buffer because the network device is conditional and Windows appends VGA

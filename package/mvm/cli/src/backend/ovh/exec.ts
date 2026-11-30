@@ -228,7 +228,7 @@ export function ovhRun({
   // starts nothing that would bill for it.
   refuseNetworkNoneOnRentedMachine({
     backend: 'ovh',
-    network,
+    ...(network === undefined ? {} : { network, }),
   },);
   return ephemeralRun({
     command,

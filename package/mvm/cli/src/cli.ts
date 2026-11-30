@@ -205,7 +205,7 @@ async function dispatch(): Promise<void> {
       // takes the network device every guest got before the switch existed, so the
       // switch is refused beside --from rather than dropped.
       refuseNetworkNoneOnAClone({
-        network: args.network,
+        ...(args.network === undefined ? {} : { network: args.network, }),
         source: args.from,
       },);
       // A size named outright is passed on rather than dropped: a cloud backend

@@ -155,7 +155,7 @@ export async function ovhCreate({
   // honoured makes nothing that would bill for it.
   refuseNetworkNoneOnRentedMachine({
     backend: 'ovh',
-    network,
+    ...(network === undefined ? {} : { network, }),
   },);
   validateOvhName(name,);
   /**
@@ -429,7 +429,7 @@ export async function ovhClone({
   // or the network choice never snapshots anything that would bill for it.
   refuseNetworkNoneOnRentedMachine({
     backend: 'ovh',
-    network,
+    ...(network === undefined ? {} : { network, }),
   },);
   // Refused before the source is read, so a clone that cannot honour a size never
   // snapshots anything that would bill for it.

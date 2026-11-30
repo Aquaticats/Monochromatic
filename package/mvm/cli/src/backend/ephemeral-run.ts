@@ -183,7 +183,7 @@ export async function ephemeralRun(
   // switch is refused beside `from` rather than dropped, as the floors are.
   if (from !== undefined) {
     refuseNetworkNoneOnAClone({
-      network,
+      ...(network === undefined ? {} : { network, }),
       source: from,
     },);
   }
