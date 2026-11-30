@@ -1300,7 +1300,7 @@ pub const REPORT_SCAN_CEILING: Duration = Duration::from_secs(5);
 ///  which the shutdown's last line says
 ///  (`SPEC.md`,
 ///  "Removing the lock and what is made durable").
-pub const SWEEP_CEILING: Duration = Duration::from_millis(1250);
+pub(crate) const SWEEP_CEILING: Duration = Duration::from_millis(1250);
 
 /// The ceilings are derived and checked as controls in the test module.
 #[cfg(test)]

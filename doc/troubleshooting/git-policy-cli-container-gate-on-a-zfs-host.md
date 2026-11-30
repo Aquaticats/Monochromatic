@@ -4309,3 +4309,224 @@ No gate container was left.
 The last whole pass,
 Clippy included,
 remains the gate on `1a2583c6d1`.
+
+## Cause P: a stop that said it ended now had two steps after its line that could wait (issue 6382)
+
+Investigated on 2026-11-30T11:03:15-05:00 in `.claude/worktrees/pi-git-policy-cli-a-service-that-says-it-ends-now-ends-by-the-signal-that-stopped-it` (branch `fix/git-policy-cli-a-service-that-says-it-ends-now-ends-by-the-signal-that-stopped-it`,
+from `main` `1b5bc6b672`),
+against release `0.6.1-alpha.58` built from that branch on this host.
+
+### The symptom the gate's reader saw
+
+The full container gate on release `0.6.1-alpha.44` (commit `0f07c4f0ee`,
+2026-11-15) failed two controls of `package/git-policy/cli/src/native/binary/binary_service_stop_ends_its_gits_tests.rs`:
+
+- `a_stop_during_a_hung_branch_write_ends_the_service_within_the_bound_and_keeps_the_commit_on_its_side_ref`
+- `the_commit_of_a_branch_write_that_outlived_the_stop_is_kept_on_a_kept_ref_by_the_next_commit`
+
+Each read `signal: 14` (`SIGALRM`) where it expects `15` (`SIGTERM`),
+and the service's log held the line saying that it ended now:
+
+```text
+stopped: 2 pieces of work were still unfinished after 24 seconds, so the service ends now and leaves them
+```
+
+The gate on alpha.43 failed three of 9,148 tests and the one on alpha.44 six of 9,173;
+a full run of the suite outside the container passed these two.
+The comment the issue carries of 2026-11-24 adds that they do not fail on `main` by themselves:
+they need memory pressure (about three in a hundred with the container's cap lowered,
+none of eight at the gate's own two GiB),
+and that the stack of a stuck service was never taken.
+
+### The cause: two steps between the line and the raise
+
+`shut_down_after_a_stop` (`service/service_server_shutdown_after_a_stop.rs`) waited for the work in flight within `SETTLE_CEILING`,
+wrote its line when that bound was reached,
+and then ran two more steps before `end_by_the_signal(signal)`:
+
+1.  `crate::service_index_prestage::remove_the_file_made_ahead()`,
+which takes `CREATING_AND_RECORDING` (`landing/service_index_prestage_the_markers_made_ahead.rs`),
+a lock a prestage making holds in `make_and_record` (`landing/service_index_prestage.rs`) from its read of whether the marker is still wanted through `stage_marker`'s `create_new(true).open` and `write_all` and `record_the_file`'s `metadata()` and its second lock,
+and then makes up to `MARKERS_MADE_AHEAD` removals,
+each a `symlink_metadata` and a `remove_file`;
+2.  the write of that line itself.
+`send_without_waiting` (`service/journald_native_the_stream_writer.rs`) never waits for *room*:
+a socket is sent to with `MSG_DONTWAIT`,
+and a pipe is written only after a poll shows room.
+A regular file is neither:
+`poll` reports a file as always writable,
+and the `write` that follows waits inside the filesystem,
+which on this ZFS host under memory pressure took seconds.
+The gate captures each test's output in a file,
+so a service started by those controls has standard error as a file,
+which is why the failure showed in the gate and not in a terminal.
+
+`LAST_RESORT` is `SETTLE_CEILING` + `STOP_GRACE` = 29 s (`process/stop_of_the_service_noticed_by_its_children.rs`),
+and its alarm is armed by the handler at the stop,
+so either step outliving the 5 s of grace ended the process by signal 14.
+
+### The plant, and what it measured on `main`
+
+The hold of the first step is a control point of the service's own,
+`CLI_GIT_TEST_ONLY_PRESTAGE_MAKING_PARK` (`landing/service_index_prestage_making_control_window.rs`):
+the making leaves `<path>.held` and makes no file until `<path>.release` is there or 60 s pass,
+and it holds the very lock the removal takes,
+so the removal waits exactly as it waits for a disk that does not answer.
+The control `a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service` (`binary/binary_commit_timing_tests.rs`) arms it,
+lands one commit,
+waits for the service's own `.held` file,
+and sends `SIGTERM`.
+
+On `main`'s shutdown,
+which waits for that removal with no bound,
+the control and its fixture were run on 2026-11-30 in a tree of `origin/main` made by `git archive` that differs from it only by that control point and the control:
+
+```text
+thread 'commit_timing::a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service' (1116519) panicked at src/native/binary/binary_commit_timing_tests.rs:2338:5:
+assertion `left == right` failed: the service's own shutdown ended it, not the last-resort alarm of signal 14: ExitStatus(unix_wait_status(14, "signal: 14 (SIGALRM)")) after 29.007700242s
+  left: Some(14)
+ right: Some(15)
+```
+
+`29.0077 s` is `LAST_RESORT` (29 s),
+so the kernel's alarm ended the service `0.0077 s` after the stop armed it,
+and the shutdown's own raise never ran.
+That is the gate's failure,
+forced in one run instead of three in a hundred.
+
+### The second measurement: the removal bounded, its line's write not
+
+With the removal asked for within `1250 ms` and the line still written by the unbounded send,
+the same hold was run at the gate's own two GiB (`MemoryMax=2G` on the scope,
+`service_stop_ends_its_gits`'s control run through `mise run //package/git-policy/cli:native:test:binary:host -- service_stop_ends_its_gits`),
+and the service ended by the alarm although both lines were out:
+
+```text
+monochromatic-git-policy-cli-service: stopped: 2 pieces of work were still unfinished after 24 seconds, so the service ends now and leaves them; any commit this stop cut was not made, so run it again, and the next commit in this worktree keeps it on a kept reference
+monochromatic-git-policy-cli-service: stopped: the removal of the markers made ahead was still unfinished after 1250 ms, so the service ends now and leaves them; the next command that takes this index removes them
+...
+assertion `left == right` failed: the service's own shutdown ended it, not the last-resort alarm: ExitStatus(unix_wait_status(14, "signal: 14 (SIGALRM)")) after 29.549901218s
+```
+
+The removal's own line says the wait for it was `1250 ms`,
+so that step was bounded and the remaining delay was the write of that line,
+the only step between the last line the file holds and the raise.
+
+### The order the shutdown keeps now, and the bound of each step
+
+1.  the handler records the signal,
+    writes its own line and wakes the shutdown
+    (`service/service_signal.rs`);
+2.  `tell_the_stop` tells every waiter
+    (`process/stop_of_the_service_noticed_by_its_children.rs`);
+3.  the thread that will make the removal is started here,
+    a settle bound before it is asked,
+    so its own start is not a step after the line
+    (`service/service_sweep_of_the_markers_at_the_stop.rs`);
+4.  `wait_for_the_work(SETTLE_CEILING)` waits for the Gits and the landing in flight,
+    bounded at 24 s;
+5.  the stop line is written on a thread of its own
+    and waited for at most `WARNING_WRITE_CEILING`,
+    250 ms
+    (`say_the_line` in the shutdown's own file);
+6.  the removal is asked for as a future of the runtime over a channel
+    and waited for at most `SWEEP_CEILING`,
+    1250 ms,
+    a quarter of `STOP_GRACE`,
+    and is given up past it;
+7.  if it was given up,
+    a second line says so,
+    again within `WARNING_WRITE_CEILING`;
+8.  the signal is read from an atomic and raised,
+    which cannot wait.
+
+The steps after the line add up to at most `250 + 1250 + 250 = 1750 ms` inside the 5000 ms of grace `LAST_RESORT` leaves after `SETTLE_CEILING`,
+so the alarm stays the last resort and still covers a machine that does not run the task at all.
+`service/wait_ceilings_tests.rs` holds that sum (`the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leaves`) and reads the shutdown's file for each of the three calls.
+
+What the product gives up is a line that cannot be written in 250 ms,
+and the removal of a marker the sweep did not reach inside its own ceiling:
+the markers are named `index.lock.cli-git-marker-…`,
+never `index.lock`,
+so no Git command reads one and no commit is refused,
+and the next acquisition of that index removes it (`SPEC.md`,
+"Removing the lock and what is made durable"),
+which both lines say.
+
+### What a person sees
+
+A service that met its bound wrote,
+before this change,
+and writes now (a real capture from the two-GiB run,
+`SERVICE LOG (a stop that reached its bound)`):
+
+```text
+monochromatic-git-policy-cli-service: stopped: 2 pieces of work were still unfinished after 24 seconds, so the service ends now and leaves them; any commit this stop cut was not made, so run it again, and the next commit in this worktree keeps it on a kept reference at_ms=1796062003026
+monochromatic-git-policy-cli-service: stopped: the removal of the markers made ahead was still unfinished after 1259 ms, so the service ends now and leaves them; the next command that takes this index removes them at_ms=1796062004503
+```
+
+The first line names what was left unfinished,
+that the service ends now,
+and what a person does about a commit the stop cut:
+run it again,
+and the next commit of that worktree keeps the stopped commit on a kept reference (`refs/cli-git/kept/<batch>`,
+`SPEC.md`,
+"A commit a reference lock holds in a linked worktree").
+The second names the one removal the shutdown gave up and who removes what it left.
+Both now end with `at_ms`,
+as every other line of the service does,
+so a later reader can date them against the journal's own stamp.
+A line that cannot be written in its bound is lost,
+as the handler's line is lost when its stream is full,
+and the service still ends by the signal.
+
+### The controls
+
+- `commit_timing::a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service`
+(`binary/binary_commit_timing_tests.rs`):
+red on `main`'s shutdown at `LAST_RESORT` and `SIGALRM`,
+green here at 1250 ms and `SIGTERM` in 9.74 s,
+and it needs no memory cap,
+because the hold is a control point and not pressure.
+- `service_stop_ends_its_gits::a_stop_that_reaches_its_bound_says_what_it_left_and_ends_by_the_signal_inside_the_grace`
+(`binary/binary_service_stop_ends_its_gits_tests.rs`):
+the stop line,
+the given-up removal and `SIGTERM` read from one service's own log,
+red at the gate's own two GiB with the unbounded write (`SIGALRM` after 29.5499 s) and green there with it bounded (71.33 s,
+both lines,
+`signal-15`).
+- `service::service_sweep_of_the_markers_at_the_stop`,
+the three answers of the hand-over:
+done,
+no answer at the ceiling,
+and no thread;
+and `service::wait_ceilings::tests::the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leaves` for the sum.
+
+### What this does not change, and what the next occurrence needs
+
+The two controls the gate failed do not fail on this host by themselves,
+as the issue's comment of 2026-11-24 says:
+they need a step to hold while the stop's line is written,
+which a machine under the gate's two-GiB cap reaches a few times in a hundred runs.
+Run at that cap on this branch,
+both pass (`24.96 s` and `25.08 s`,
+`2 tests run: 2 passed`).
+A run of them here is evidence only when a hold is planted,
+so both are run at the gate's own cap through `mise run //package/git-policy/cli:native:test:binary:host -- service_stop_ends_its_gits`.
+
+A machine that does not schedule the shutdown's task at all is what `LAST_RESORT` still covers,
+and two-GiB measurements show that this happens:
+`a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service` failed at that cap before its stop,
+because the service's own heartbeat was more than 5 s late during a landing (`binary_commit_timing_tests.rs` line 2314:
+`The commit service has said nothing for 5 seconds`).
+That is the wrapper's heartbeat bound,
+not this shutdown's,
+and it is unchanged here.
+
+If a service is ever again ended by `SIGALRM` where a stop expected `SIGTERM`,
+the log now separates the two waits:
+a `stopped:` line naming the work in flight,
+with the time it was written,
+and a second naming the removal.
+No line at all means the shutdown task never ran,
+which `RUNTIME_BUILD_PATIENCE` and the worker's own line cover (`service_runtime_build_report.rs`).

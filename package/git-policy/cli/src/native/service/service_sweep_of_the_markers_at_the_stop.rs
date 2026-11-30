@@ -15,6 +15,8 @@
 //!  a thread started where the sweep is asked for would put its own start
 //!  (a stack to map, which can wait in the kernel while a container reclaims its memory)
 //!  inside the grace the alarm leaves, and that is a step after the line that no ceiling of this module bounds.
+//!  The answer is awaited as a future of the runtime, not waited for on a worker,
+//!  so a sweep that does not answer holds no task that would end its wait.
 //!  A sweep that gives no answer within the bound is left behind:
 //!  it ends with the process,
 //!  and what it did not reach is the next acquisition's to remove,
@@ -24,7 +26,7 @@
 //! ```ts
 //! const sweep = startTheSweepAtTheStop(); // the thread waits for one ask
 //! // … the work in flight settles …
-//! if (sweep.ask(SWEEP_CEILING) !== 'completely') sayWhichRemovalWasLeft();
+//! if (await sweep.ask(SWEEP_CEILING) !== 'completely') sayWhichRemovalWasLeft();
 //! ```
 //!
 //! Limits:
@@ -38,6 +40,7 @@ use std::sync::mpsc::{
     channel,
 };
 use std::time::Duration;
+use tokio::sync::oneshot;
 
 /// The thread name the sweep carries in a process listing,
 /// so a sweep a stop left behind is recognisable there.
@@ -65,13 +68,14 @@ pub(crate) enum Swept {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class TheSweepOfMarkersAtTheStop { ask(ceiling): 'completely' | 'at the bound' | 'no thread' }
+/// class TheSweepOfMarkersAtTheStop { async ask(ceiling): 'completely' | 'at the bound' | 'no thread' }
 /// ```
 pub(crate) struct TheSweepOfMarkersAtTheStop {
     /// The message that asks for the sweep.
     ask: Sender<()>,
-    /// The message that says the sweep is done.
-    done: Receiver<()>,
+    /// The message that says the sweep is done,
+    /// awaited as a future so no worker of the runtime waits on it.
+    done: Option<oneshot::Receiver<()>>,
     /// Whether a thread was started:
     /// a system that refused one has nothing to ask,
     /// and no marker is removed.
@@ -87,10 +91,12 @@ impl TheSweepOfMarkersAtTheStop {
     /// and a sweep the system refused must be told apart from one that did not answer in time:
     /// the first removed nothing at all and the second may have removed some of it,
     /// which is what the line the stop writes then says.
+    /// The wait is a timer of the runtime over a channel's future,
+    /// so the task that ends it is not the worker that would be held by a blocking receive.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// sweep.ask(SWEEP_CEILING)
+    /// await sweep.ask(SWEEP_CEILING)
     /// ```
     ///
     /// @param ceiling - the longest the stop waits for the answer
@@ -101,8 +107,8 @@ impl TheSweepOfMarkersAtTheStop {
     /// ```ts
     /// sweep.ask(SWEEP_CEILING);
     /// ```
-    pub(crate) fn ask(
-        &self,
+    pub(crate) async fn ask(
+        &mut self,
         ceiling: Duration,
     ) -> Swept {
         if !self.started {
@@ -112,9 +118,14 @@ impl TheSweepOfMarkersAtTheStop {
             // The thread is gone before it was asked, which is the same answer as a system that refused it.
             return Swept::NoThread;
         }
-        return match self.done.recv_timeout(ceiling) {
-            Ok(()) => Swept::Completely,
-            Err(_unanswered) => Swept::AtTheBound,
+        let Some(done): Option<oneshot::Receiver<()>> = self.done.take() else {
+            return Swept::NoThread;
+        };
+        return match tokio::time::timeout(ceiling, done).await {
+            Ok(Ok(())) => Swept::Completely,
+            // The thread ended without answering, which tells the stop nothing it can act on.
+            Ok(Err(_answered_nothing)) => Swept::AtTheBound,
+            Err(_elapsed) => Swept::AtTheBound,
         };
     }
 }
@@ -149,7 +160,7 @@ where
     Remove: FnOnce() + Send + 'static,
 {
     let (ask, asked): (Sender<()>, Receiver<()>) = channel();
-    let (answered, done): (Sender<()>, Receiver<()>) = channel();
+    let (answered, done): (oneshot::Sender<()>, oneshot::Receiver<()>) = oneshot::channel();
     let spawned = std::thread::Builder::new()
         .name(String::from(SWEEP_THREAD_NAME))
         .spawn(move || {
@@ -160,11 +171,11 @@ where
             }
             remove();
             // A caller that stopped waiting is gone with its receiver, and the answer goes with the send.
-            let _answered = answered.send(());
+            let _answered: Result<(), ()> = answered.send(());
         });
     return TheSweepOfMarkersAtTheStop {
         ask,
-        done,
+        done: Some(done),
         started: spawned.is_ok(),
     };
 }
@@ -174,10 +185,10 @@ where
 #[cfg(test)]
 fn a_sweep_that_was_never_started() -> TheSweepOfMarkersAtTheStop {
     let (ask, _asked): (Sender<()>, Receiver<()>) = channel();
-    let (_answered, done): (Sender<()>, Receiver<()>) = channel();
+    let (_answered, done): (oneshot::Sender<()>, oneshot::Receiver<()>) = oneshot::channel();
     return TheSweepOfMarkersAtTheStop {
         ask,
-        done,
+        done: Some(done),
         started: false,
     };
 }

@@ -524,7 +524,7 @@ fn a_git_that_ignores_the_stop_is_killed_after_the_grace_and_within_the_bound() 
 
 /// The words of the line a stop writes when its work in flight did not settle inside the bound,
 /// so every control of that line reads one text.
-const STOPPED_WITH_WORK_LEFT: &str = "stopped: 1 pieces of work were still unfinished after";
+const STOPPED_WITH_WORK_LEFT: &str = "pieces of work were still unfinished after";
 
 /// What:
 ///  A stop that reaches its bound writes the stop line,

@@ -52,6 +52,7 @@ binary/binary_service_replay_tests.rs | the binary folder is not moved yet; a la
 binary/binary_service_replay_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_service_stop_ends_its_gits_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_service_stop_ends_its_gits_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
+binary/binary_service_stop_ends_its_gits_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_service_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_service_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_service_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder

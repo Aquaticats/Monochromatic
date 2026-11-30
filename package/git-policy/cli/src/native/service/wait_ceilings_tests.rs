@@ -225,19 +225,23 @@ fn the_standing_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise()
 ///  fits inside the grace the last-resort alarm leaves it,
 ///  so the alarm stays the last resort and the service's own signal is what ends it.
 /// Why:
-///   `LAST_RESORT` is the settle bound and one more grace, and the work after the line is the removal of the markers
-///  the service made ahead:
-///  a removal that does not answer held the end of the service there and the alarm ended it
+///   `LAST_RESORT` is the settle bound and one more grace,
+///  and the work after the line is three steps:
+///  the line's own write,
+///  the removal of the markers the service made ahead,
+///  and the line that says which removal was given up.
+///  Each of them can wait, and a wait that outlived the grace left the end of the service to the alarm
 ///  (the release gate of 2026-11-15,
 ///  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 ///  "Cause P").
 ///  The sweep's ceiling is a quarter of the grace,
-///  so the raise of the signal keeps three quarters of it whatever the sweep does,
-///  and the step is the sweep's own call in the shutdown's file.
+///  and the two writes are the ceiling every line of this service already has,
+///  so the raise of the signal keeps three quarters of the grace whatever those steps do.
+///  The shutdown's file is read for the three calls, so a step that is added there without a bound is a finding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(SWEEP_CEILING * 4).toBe(STOP_GRACE); expect(SETTLE_CEILING + SWEEP_CEILING).toBeLessThan(LAST_RESORT)
+/// expect(WARNING_WRITE_CEILING + SWEEP_CEILING + WARNING_WRITE_CEILING).toBeLessThanOrEqual(STOP_GRACE)
 /// ```
 #[test]
 fn the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leaves() {
@@ -246,25 +250,28 @@ fn the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leave
         STOP_GRACE,
         "a quarter of the grace the last-resort alarm leaves after the settle bound"
     );
-    let after_the_line: Duration = SWEEP_CEILING;
+    let after_the_line: Duration = WARNING_WRITE_CEILING + SWEEP_CEILING + WARNING_WRITE_CEILING;
+    assert!(
+        after_the_line <= STOP_GRACE,
+        "every bounded step after the line fits in the grace: {after_the_line:?} of {STOP_GRACE:?}"
+    );
     assert!(
         SETTLE_CEILING + after_the_line < LAST_RESORT,
         "the work after the line ends before the last resort does: {after_the_line:?} of {:?}",
         LAST_RESORT - SETTLE_CEILING
     );
-    assert_eq!(
-        LAST_RESORT - (SETTLE_CEILING + after_the_line),
-        STOP_GRACE - SWEEP_CEILING,
-        "the raise keeps the rest of that grace"
-    );
     let shutdown: &str = include_str!("service_server_shutdown_after_a_stop.rs");
     assert!(
-        shutdown.contains("sweep.ask(SWEEP_CEILING)"),
-        "the shutdown asks for the sweep within this bound"
+        shutdown.contains("sweep.ask(SWEEP_CEILING).await"),
+        "the shutdown asks for the sweep within this bound, as a future of the runtime"
     );
     assert!(
         shutdown.contains("start_the_sweep_at_the_stop()"),
         "and the thread it asks is started at the stop, before the settle bound"
+    );
+    assert!(
+        shutdown.contains("work_within(WARNING_WRITE_CEILING"),
+        "and every line it writes is waited for no longer than the warnings' own bound"
     );
 }
 
