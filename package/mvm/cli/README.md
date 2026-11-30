@@ -1298,6 +1298,8 @@ its domain XML,
 its `meta.json`,
 and the `shared/` directory its files travel through where the guest has a share.
 A destroy removes the folder with the machine.
+A destroy that stopped before that point says which step failed and what it left;
+see [When a destroy stops part-way](#when-a-destroy-stops-part-way).
 A create or a clone that stopped before the domain was defined removes what it made.
 So a folder that is still there names one of these:
 
@@ -1357,6 +1359,74 @@ on the backend whose machine it was:
 - `destroy --all` removes the folder of every machine it destroys,
   and on a cloud backend the folders no instance or server carries any more.
   It never removes a folder that holds another backend's machine.
+
+## When a destroy stops part-way
+
+A destroy on the libvirt backend asks libvirt to switch the machine off,
+asks it to remove the definition and the storage the definition names,
+and then removes the folder this host kept for it.
+When one of those steps fails,
+the command names the machine as you typed it,
+the step that stopped,
+what is certainly still there and what is not known,
+and the command to run next,
+and it exits with status 1.
+What libvirt or the operating system answered comes after those lines,
+indented under a label naming the call.
+Those words name the volume or the permission a person still has to deal with,
+and a first line holding only a command line would say nothing about what is left.
+
+### The force-stop
+
+The force-stop switches the machine off.
+A failure leaves the guest up,
+with its libvirt definition and its disk,
+whenever libvirt reports the domain in any state but `shut off` or `crashed`,
+and the folder `~/.local/share/mvm/vms/<name>/` is untouched.
+The sentence names the state libvirt reported and the disk's path.
+A domain libvirt reports as already stopped is not a failure:
+the destroy carries on to the undefine.
+
+### The undefine
+
+The undefine removes libvirt's definition and the storage it names.
+While libvirt still defines the machine,
+the sentence names the definition,
+the disk at `~/.local/share/mvm/vms/<name>/disk.qcow2`,
+and the folder,
+and says nothing of the machine was removed.
+
+Libvirt can also drop the definition,
+then fail to delete a volume it names,
+as it does when a volume is in use.
+Nothing points at the folder any more,
+so mvm still removes it,
+and the destroy exits with status 1,
+naming the volume that may be left and the path libvirt's own line gives,
+because the machine's storage was not all removed.
+
+### The listing after a failed undefine
+
+When the undefine fails,
+mvm asks libvirt which machines it still defines,
+and that listing decides whether the folder may go.
+When the listing fails too,
+nothing on this host says what is left,
+so the sentence says so,
+names both calls,
+and `mvm --backend libvirt list` is the next command.
+
+### The folder removal
+
+The folder removal is the last step.
+A failure leaves the folder and everything in it,
+including files a guest wrote into its shared folder,
+after libvirt holds nothing of the machine.
+
+A destroy that found nothing to do is not one of these failures:
+a name whose folder libvirt never defined has the folder removed and exits 0,
+and a name neither libvirt nor the disk has is refused,
+naming the folder.
 
 ## Scanning a branch before it is pushed
 
