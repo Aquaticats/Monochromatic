@@ -95,6 +95,8 @@ use crate::transaction_git::{
 };
 /// The repository shape.
 use crate::worktree_identity::WorktreeIdentity;
+/// Owned operating-system text (sibling `&OsStr` borrows it), which a Git start's arguments are.
+use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 /// What:
@@ -290,11 +292,22 @@ pub(crate) fn attempt_round(
     if opens_editor && !staged_work && !carrying {
         return Err(Bail::Forward(None));
     }
+    // What: the repository the command line named, as the location Git answered names it.
+    // Why:  the merge tree and the word pass over its conflicts start Git at the top of the worktree, where the
+    //       invocation's own `--git-dir` does not reach, so the pair Git answered is carried there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const repository = ofIdentity(input.identity);
+    // const [tree, files] = await mergeTree({ ..., repository, stagedWork, carrying });
+    // ```
+    let repository: Vec<OsString> = crate::repository_selection::of_identity(input.identity);
     let (tree, second_pass_files): (String, Vec<Merged>) = merge_tree(
         &session,
         &shape,
         (head, target, reference.as_str()),
         (common_dir, root, input.environment),
+        repository.as_slice(),
         staged_work,
         carrying,
     )?;

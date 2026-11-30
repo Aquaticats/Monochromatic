@@ -5427,6 +5427,18 @@ With a clean index the merge is native Git's,
 which writes the markers for the person to resolve in the worktree;
  the second pass then runs on the stopped merge.
 
+Both sites find the repository the way your command line names it:
+`git -c rerere.enabled=false merge topic`,
+`git --git-dir=../cfg.git --work-tree=. merge topic`,
+`GIT_DIR=../cfg.git GIT_WORK_TREE=. git merge topic`,
+and a merge in a linked worktree all get the pass,
+and the worktree your merge runs in needs no `.git` of its own.
+One way of naming the repository leaves the pass off,
+and the wrapper says so on standard error rather than leaving you to wonder:
+`GIT_INDEX_FILE` gives the command an index of its own,
+so the conflicts it writes are not the ones the pass reads.
+Unset it for the merge if you want the pass.
+
 #### What can still end a merge with a nonzero status
 
 Each with its cause:

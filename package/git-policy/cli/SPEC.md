@@ -23604,6 +23604,21 @@ because the ending commit then goes through the wrapper's commit path and its po
 `the_ending_commit_is_judged_by_the_repositorys_policies` pins that for the stopped path;
  whether a merge completed from objects is
 judged by the same policies was not measured).
+The repository is the one the command line names,
+whichever way it names it:
+the two steps that read the conflicts and re-merge them start Git at the top of the work tree,
+where the invocation's own `-C` and `--git-dir` do not reach,
+so the repository is named from the identity the invocation located
+(`repository_selection::of_identity`,
+and `repo_read_layout::layout_from_identity` for the layout)
+and not re-derived from the command line's tokens,
+which would apply a relative `--git-dir` or a `-C` a second time.
+A command line that gives the command an index of its own (`GIT_INDEX_FILE`)
+leaves the pass off,
+because the conflicts the command writes are then not the ones the pass reads;
+the wrapper says so on standard error,
+naming the variable to unset
+(`doc/the-word-pass-in-a-layout-the-command-line-names-2026-11-30.md`).
 The index is read in process before Git starts,
 and again when Git exits with a status other than 0.
 Only the paths that were not unmerged before the command and are unmerged after it are candidates,

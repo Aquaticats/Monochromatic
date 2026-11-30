@@ -64,6 +64,7 @@ use crate::repo_read_layout_disk_and_directory_facts::{
     has_git_directory_entries_split,
     owned_by_current_user,
     small_file,
+    start_directory_after_every_option,
 };
 pub use crate::repo_read_layout_environment_rules::{
     WRAPPER_ENVIRONMENT_PREFIX,
@@ -83,6 +84,8 @@ use crate::repo_read_layout_repository_format::{
 };
 pub use crate::repo_read_object_format::ObjectFormat;
 use crate::the_switch_that_turns_the_answers_off::enabled;
+/// The repository shape Git answered for this invocation.
+use crate::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -114,6 +117,32 @@ pub struct RepoLayout {
     pub prefix: Vec<u8>,
     /// The object hash of the repository.
     pub object_format: ObjectFormat,
+}
+
+/// What:
+///  The start directory below the worktree top,
+///  with a trailing `/`,
+/// or nothing when the start directory is not below it.
+/// Why:
+///   Git prints the prefix of the directory its command starts in,
+/// and two callers build it here: the walk-up reader that found the worktree,
+///  and the reader that is handed the directory names Git answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prefixBelow(start: string, worktree: string): Uint8Array | undefined;
+/// ```
+fn prefix_below(
+    start: &Path,
+    worktree: &Path,
+) -> Option<Vec<u8>> {
+    let relative: &Path = start.strip_prefix(worktree).ok()?;
+    let mut prefix: Vec<u8> = Vec::new();
+    for component in relative.components() {
+        prefix.extend_from_slice(component.as_os_str().as_encoded_bytes());
+        prefix.push(b'/');
+    }
+    return Some(prefix);
 }
 
 /// What:
@@ -217,12 +246,7 @@ fn finish(
     if !head_is_valid(head.as_str(), object_format) {
         return None;
     }
-    let relative: &Path = start.strip_prefix(worktree).ok()?;
-    let mut prefix: Vec<u8> = Vec::new();
-    for component in relative.components() {
-        prefix.extend_from_slice(component.as_os_str().as_encoded_bytes());
-        prefix.push(b'/');
-    }
+    let prefix: Vec<u8> = prefix_below(start, worktree)?;
     return Some(RepoLayout {
         git_dir,
         common_dir,
@@ -403,6 +427,73 @@ pub fn read_layout_after_success_for(
     }
     let start: PathBuf = start_directory(global_prefix)?;
     return walk_up(start.as_path(), &scope_of(variables.as_slice()), false);
+}
+
+/// What:
+///  The layout of the repository an invocation already located,
+///  built from the two directory names and the worktree top Git answered,
+///  for a command line the walk-up reader declines.
+/// Why:
+///   A command line that names its repository with `--git-dir`,
+/// `--work-tree`,
+/// `-c` or a `GIT_` variable leaves `start_directory` no directory to walk from,
+///  and a `-c` can move the worktree (`core.worktree`) in a way no walk over the command line can follow.
+///  The location Git answered already holds both directories and the worktree top,
+///  resolved once for this very command line,
+///  so the object format is the only fact left,
+/// and it is read from the common directory's own configuration file,
+///  the file Git reads it from (`read_repository_format` in `setup.c`).
+///  Nothing here checks the structure the walk-up reader checks:
+/// a repository Git located needs no second opinion on its owner,
+///  its `HEAD`, or its extensions,
+/// and an object format this reader cannot read leaves the caller to Git's own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layout = layoutFromIdentity(identity, globalPrefix, overlay); // undefined: not a worktree, or a configuration this reader cannot read
+/// ```
+pub(crate) fn layout_from_identity(
+    identity: &WorktreeIdentity,
+    global_prefix: &[OsString],
+    overlay: &[(OsString, OsString)],
+) -> Option<RepoLayout> {
+    if !enabled(overlay) {
+        return None;
+    }
+    let (git_dir, common_dir, worktree_root): (&PathBuf, &PathBuf, &PathBuf) = match identity {
+        WorktreeIdentity::MainWorktree {
+            git_dir,
+            common_dir,
+            worktree_root,
+        }
+        | WorktreeIdentity::LinkedWorktree {
+            git_dir,
+            common_dir,
+            worktree_root,
+        } => (git_dir, common_dir, worktree_root),
+        // A bare repository and a directory inside a Git directory have no worktree for a pass to write.
+        _ => return None,
+    };
+    let config_bytes: Vec<u8> = read_regular_file(
+        common_dir.join("config").as_path(),
+        CONFIG_TEXT_LIMIT as u64,
+    )
+    .ok()?;
+    let entries: Vec<ConfigEntry> = parse_config_text(config_bytes.as_slice())?;
+    let (object_format, _worktree_config): (ObjectFormat, bool) = format_of(entries.as_slice())?;
+    let start: PathBuf = start_directory_after_every_option(global_prefix)?;
+    // A command that runs outside the worktree it names has no prefix: Git printed an empty `--show-prefix` for one run
+    //  from a folder beside the worktree, with the worktree named by `--work-tree` and by `GIT_WORK_TREE` alike
+    //  (`doc/the-word-pass-in-a-layout-the-command-line-names-2026-11-30.md`).
+    let prefix: Vec<u8> =
+        prefix_below(start.as_path(), worktree_root.as_path()).unwrap_or_default();
+    return Some(RepoLayout {
+        git_dir: git_dir.clone(),
+        common_dir: common_dir.clone(),
+        worktree_root: worktree_root.clone(),
+        prefix,
+        object_format,
+    });
 }
 
 /// What:
