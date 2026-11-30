@@ -953,17 +953,28 @@ fn a_link_written_in_a_version_folder_resolves_after_an_upgrade_removes_it() {
 #[test]
 fn a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrade() {
     let fixture = installed_with(OLDER_VERSION);
-    let first = link_from_current(
-        &fixture.tool_directory,
-        &fixture.real_directory,
-        &fixture.link_directory,
-    );
-    assert!(
-        first.status.success(),
-        "{}",
-        String::from_utf8_lossy(&first.stderr)
-    );
+    // What:     The link an older release wrote: the resolved path of the program, inside the folder its version
+    //           unpacks into.
+    // Why:      That release named `env::current_exe()` itself, and every install removes the folders that came before
+    //           it, so 0.2.3-alpha.2's links in the worktrees of this machine dangle over a removed 0.2.3-alpha.1
+    //           folder (issue 6772, measured 2026-11-30: 128 of 416 links, in 52 worktrees).
+    //           The fixture writes that shape by hand because it starts only this build's program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(join(toolDirectory, OLDER_VERSION, 'unpacked', PROGRAM_NAME), join(linkDirectory, 'rg'));
+    // ```
     let link: PathBuf = fixture.link_directory.join("rg");
+    fs::create_dir_all(&fixture.link_directory).expect("make the link directory");
+    std::os::unix::fs::symlink(
+        fixture
+            .tool_directory
+            .join(OLDER_VERSION)
+            .join(UNPACKED_FOLDER_NAME)
+            .join(PROGRAM_NAME),
+        &link,
+    )
+    .expect("write the link an older release wrote");
 
     // The upgrade an older release's worktrees met: the newer version is installed and the older folder goes.
     install_one_version(&fixture.tool_directory, NEWER_VERSION);
@@ -990,6 +1001,11 @@ fn a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrad
     assert!(
         repair_stdout.contains("repaired"),
         "the run must say it repaired a link whose program is gone: {repair_stdout}"
+    );
+    assert_eq!(
+        fs::read_link(&link).expect("read the repaired link"),
+        fixture.tool_directory.join(CURRENT_LINK_NAME).join(PROGRAM_NAME),
+        "the repaired link must name the path that survives the next upgrade"
     );
     assert!(
         fs::canonicalize(&link).is_ok(),

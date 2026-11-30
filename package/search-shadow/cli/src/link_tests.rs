@@ -11,8 +11,13 @@
 //! describe('linkShadows', () => { ... });
 //! ```
 
-/// Imports the function under test.
-use crate::link::link_shadows;
+/// Imports the function under test,
+/// and the one that answers which path of the program a link should name.
+use crate::link::{
+    RepairedLink,
+    link_shadows,
+    surviving_target,
+};
 
 /// Imports the file-system module (read links / write files).
 use std::fs;
@@ -224,11 +229,9 @@ fn takes_over_a_dangling_link_that_points_at_a_search_shadow_program() {
     let links_directory = world.path().join("bin");
     fs::create_dir(&links_directory).expect("make the links directory");
     // The version directory the older link named is gone, as a prune leaves it.
-    std::os::unix::fs::symlink(
-        world.path().join("gone/search-shadow"),
-        links_directory.join("rg"),
-    )
-    .expect("write the dangling link");
+    let gone = world.path().join("gone/search-shadow");
+    std::os::unix::fs::symlink(&gone, links_directory.join("rg"))
+        .expect("write the dangling link");
     let path_variable = format!("{}:{}", links_directory.display(), tools.display());
 
     let report =
@@ -238,6 +241,142 @@ fn takes_over_a_dangling_link_that_points_at_a_search_shadow_program() {
         fs::read_link(links_directory.join("rg")).expect("read the link"),
         executable
     );
-    assert_eq!(report.linked, vec![links_directory.join("rg")]);
+    // A rewritten link whose target was gone is a repair, and the record names the path it used to name.
+    assert_eq!(
+        report.repaired,
+        vec![RepairedLink {
+            path: links_directory.join("rg"),
+            target_it_named: gone,
+        }]
+    );
+    assert!(report.linked.is_empty());
     assert!(report.left_alone.is_empty());
+}
+
+/// A link to another program whose own file is gone is somebody else's dangling link,
+/// so it stays where it is and the run names it.
+#[test]
+fn leaves_a_dangling_link_to_another_program_alone() {
+    let world = crate::test_scratch::scratch();
+    let tools = world.path().join("tools");
+    fs::create_dir(&tools).expect("make the tools directory");
+    write_tool(&tools, "find");
+    let executable = world.path().join("search-shadow");
+    write_tool(world.path(), "search-shadow");
+    let links_directory = world.path().join("bin");
+    fs::create_dir(&links_directory).expect("make the links directory");
+    let elsewhere = world.path().join("gone/my-own-find");
+    std::os::unix::fs::symlink(&elsewhere, links_directory.join("find"))
+        .expect("write the foreign dangling link");
+    let path_variable = format!("{}:{}", links_directory.display(), tools.display());
+
+    let report =
+        link_shadows(&links_directory, &executable, &path_variable).expect("create the links");
+
+    assert_eq!(
+        fs::read_link(links_directory.join("find")).expect("read the link"),
+        elsewhere
+    );
+    assert_eq!(report.left_alone, vec![links_directory.join("find")]);
+    assert!(report.linked.is_empty());
+    assert!(report.repaired.is_empty());
+}
+
+/// What:
+/// `fn write_one_version(...) -> PathBuf` declares a helper that builds one install of this crate's release archive:
+/// the program in the folder the archive unpacks into,
+/// the version folder's version-independent link to it,
+/// and the `current` link beside the version folders naming it.
+/// Why:
+/// The path a link should name is decided by where the program sits,
+/// so the test must build the layout the toolchain's install leaves
+/// (`package/mpm-shadow/cli/src/toolchain/install_archive.rs`,
+/// `link_stable_programs`),
+/// and it hands back the program's own path, the one `env::current_exe()` would answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeOneVersion(toolDirectory: string, version: string): string
+/// ```
+fn write_one_version(
+    tool_directory: &Path,
+    version: &str,
+) -> std::path::PathBuf {
+    let version_directory = tool_directory.join(version);
+    fs::create_dir_all(version_directory.join("unpacked")).expect("make the version directory");
+    write_tool(&version_directory.join("unpacked"), "search-shadow");
+    std::os::unix::fs::symlink(
+        Path::new("unpacked").join("search-shadow"),
+        version_directory.join("search-shadow"),
+    )
+    .expect("write the version folder's version-independent link");
+    let current = tool_directory.join("current");
+    // A run of this fixture points `current` at one version and never replaces it, so the link is written once.
+    std::os::unix::fs::symlink(version, &current).expect("point current at the version");
+    return version_directory.join("unpacked").join("search-shadow");
+}
+
+/// A program installed by the toolchain is named through the `current` link beside its version folder,
+/// because that is the one path of it that survives the next install.
+#[test]
+fn a_links_target_is_the_current_path_of_the_program_when_one_leads_to_it() {
+    let world = crate::test_scratch::scratch();
+    let tool_directory = world
+        .path()
+        .join("toolchain")
+        .join("cargo-monochromatic-search-shadow");
+    let program = write_one_version(&tool_directory, "0.2.3-alpha.2");
+
+    let target = surviving_target(&program);
+
+    assert_eq!(target, tool_directory.join("current").join("search-shadow"));
+    // The stable path resolves to the very file the program is, so a search through it runs this program.
+    assert_eq!(
+        fs::canonicalize(&target).expect("resolve the stable path"),
+        fs::canonicalize(&program).expect("resolve the program")
+    );
+}
+
+/// A program no toolchain installed has no `current` link above it,
+/// so its own path is the only path a link can name.
+#[test]
+fn a_programs_own_path_is_named_when_no_current_link_leads_to_it() {
+    let world = crate::test_scratch::scratch();
+    let tools = world.path().join("tools");
+    fs::create_dir(&tools).expect("make the tools directory");
+    write_tool(&tools, "rg");
+    let executable = world.path().join("search-shadow");
+    write_tool(world.path(), "search-shadow");
+    let links_directory = world.path().join("bin");
+    let path_variable = tools.to_string_lossy().to_string();
+
+    let target = surviving_target(&executable);
+    let report = link_shadows(&links_directory, &target, &path_variable).expect("create the links");
+
+    assert_eq!(target, executable);
+    assert_eq!(report.linked, vec![links_directory.join("rg")]);
+    assert_eq!(
+        fs::read_link(links_directory.join("rg")).expect("read the link"),
+        executable
+    );
+}
+
+/// A `current` link that leads to another program is not this program's stable name,
+/// so its own path is named instead.
+#[test]
+fn a_current_link_that_leads_to_another_program_is_not_named() {
+    let world = crate::test_scratch::scratch();
+    let elsewhere = world.path().join("elsewhere");
+    fs::create_dir(&elsewhere).expect("make the other version directory");
+    write_tool(&elsewhere, "search-shadow");
+    std::os::unix::fs::symlink("elsewhere", world.path().join("current"))
+        .expect("point current at the other program");
+    let unpacked = world.path().join("unpacked");
+    fs::create_dir(&unpacked).expect("make the unpacked directory");
+    write_tool(&unpacked, "search-shadow");
+    let program = unpacked.join("search-shadow");
+
+    let target = surviving_target(&program);
+
+    assert_eq!(target, program);
 }
