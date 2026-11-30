@@ -95,6 +95,12 @@ const SINGLE_PROMPT_ARMS: readonly SinglePromptArm[] = [
     answersProvider: SECOND_PROVIDER,
   },
   {
+    name: 'moves on from a member’s 500 and still answers',
+    behaviour: 'refuse-500',
+    answers: SECOND_MEMBER,
+    answersProvider: SECOND_PROVIDER,
+  },
+  {
     name: 'moves on from a member’s 503 and still answers',
     behaviour: 'refuse-503',
     answers: SECOND_MEMBER,
