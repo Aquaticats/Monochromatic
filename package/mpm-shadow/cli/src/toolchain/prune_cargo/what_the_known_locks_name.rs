@@ -1,5 +1,5 @@
 //! What:
-//! The cargo versions and release-archive tools the known locks name:
+//! The cargo versions, release-archive tools and version directories the known locks name:
 //! what one lock's JSON text names,
 //! and what the locks found for the repository name together with the ones a caller named.
 //! Why:
@@ -12,7 +12,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function namedVersions(lockText: string, origin: string): Map<string, Set<string>>;
-//! function namedByAll(discovered: string[], explicit: string[]): [Map<string, Set<string>>, Map<string, NamedArchive>];
+//! function namedCopies(lockText: string, origin: string): Map<string, NamedCopies>;
+//! function namedByAll(discovered: string[], explicit: string[]): NamedByTheLocks;
 //! ```
 
 /// Imports the sorted collections a lock's rows are gathered into.
@@ -32,6 +33,10 @@ use serde_json::Value;
 
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
+/// Imports the name a tool id becomes as a directory under the toolchain root.
+use super::super::layout::install_dir_name;
+/// Imports the routes a plan entry can name.
+use super::super::model::Route;
 /// Imports what tells a lock that is not there from one that is there and cannot be read through,
 /// and the shape of a lock the run could not read.
 use super::super::worktrees::{
@@ -116,6 +121,175 @@ pub fn named_versions(
 }
 
 /// What:
+/// One tool's copies under the toolchain root,
+/// as the known locks describe them:
+/// the ids those locks write for it,
+/// every version any of them pins,
+/// and the programs it declares.
+/// Why:
+/// The cleanup keeps every version one of those locks names and removes the rest,
+/// keeps a copy whose install did not finish,
+/// and leaves a directory whose ids do not all spell the name it stands at,
+/// because then the directory could be either tool's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NamedCopies = { ids: Set<string>; versions: Set<string>; bins: string[] };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub(crate) struct NamedCopies {
+    /// The tool ids some known lock writes for this copy's directory,
+    /// spelled as the lock writes them.
+    pub(crate) ids: BTreeSet<String>,
+    /// The versions some known lock pins for the tool.
+    pub(crate) versions: BTreeSet<String>,
+    /// The programs the tool declares,
+    /// the first one first,
+    /// which is the one an archive install must hold.
+    pub(crate) bins: Vec<String>,
+}
+
+/// What:
+/// Everything the known locks name,
+/// in the four shapes the cleanup of the toolchain root reads them in.
+/// Why:
+/// The cleanup of `cargo-binstall` copies,
+/// of release archives of this repository,
+/// of the hidden names an install left,
+/// and of the version directories every other route makes
+/// all judge by the same read of the same files,
+/// so one call answers all four and they cannot come to read different locks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NamedByTheLocks = {
+///   crates: Map<string, Set<string>>;
+///   repositoryArchives: Map<string, NamedArchive>;
+///   everyArchive: Map<string, NamedArchive>;
+///   copies: Map<string, NamedCopies>;
+/// };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub(crate) struct NamedByTheLocks {
+    /// The `cargo-binstall` crate versions some known lock pins.
+    pub(crate) crates: BTreeMap<String, BTreeSet<String>>,
+    /// The release archives of this repository some known lock names.
+    pub(crate) repository_archives: BTreeMap<String, NamedArchive>,
+    /// Every archive-route tool some known lock names,
+    /// whichever repository publishes it.
+    pub(crate) every_archive: BTreeMap<String, NamedArchive>,
+    /// The copies some known lock names,
+    /// by the directory name the tool id becomes under the toolchain root.
+    pub(crate) copies: BTreeMap<String, NamedCopies>,
+}
+
+/// What:
+/// The routes that install one copy per version into `<toolchain root>/<tool id>/<version>`,
+/// and so leave a version directory behind when a row leaves.
+/// A row of any other route installs into a manager's own home (a pnpm package,
+/// a uv tool,
+/// a rustup toolchain,
+/// a `bin` program)
+/// or installs nothing of its own (`rustup-components`),
+/// so it makes no directory this walk could meet.
+/// Why:
+/// `cargo-binstall` installs under `<toolchain root>/cargo`,
+/// and every other route that makes a version directory of its own makes it at the same place as a release archive does,
+/// so one walk over the toolchain root judges `archive`,
+/// `cargo-git`,
+/// `go-install` and `android-sdk` rows together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ROUTES_THAT_MAKE_A_VERSION_DIRECTORY: Route[] = [Route.Archive, Route.CargoGit, Route.GoInstall, Route.AndroidSdk];
+/// ```
+const ROUTES_THAT_MAKE_A_VERSION_DIRECTORY: [Route; 4] = [
+    Route::Archive,
+    Route::CargoGit,
+    Route::GoInstall,
+    Route::AndroidSdk,
+];
+
+/// What:
+/// The copies one lock's text names,
+/// by the directory name the tool id becomes,
+/// for the routes that make a version directory of their own.
+/// Why:
+/// The cleanup of those directories has to keep every version a known lock names,
+/// and a row it could not read as naming a version would let the cleanup delete that version;
+/// so a row on one of those routes without a `version` text refuses the read instead.
+/// The row's declared programs come with it,
+/// because what makes a Go or Android copy finished is the programs it holds.
+/// A `route` this build does not know names no directory of its own,
+/// so it is skipped rather than read as one the cleanup judges.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namedCopies(lockText: string, origin: string): Map<string, NamedCopies>  // throws
+/// ```
+fn named_copies(
+    lock_text: &str,
+    origin: &str,
+) -> Result<BTreeMap<String, NamedCopies>, ToolchainError> {
+    let mut named: BTreeMap<String, NamedCopies> = BTreeMap::new();
+    // What: the lock's text as JSON, or no rows at all: `named_versions` above refuses a lock that is not JSON
+    //  before this read is reached, with the words a person acts on.
+    // Why: one lock read twice must refuse or answer once, and the first read is the one that says why.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock = tryParse(lockText) ?? { tools: {} };
+    // ```
+    let Ok(lock) = serde_json::from_str::<Value>(lock_text) else {
+        return Ok(named);
+    };
+    let Some(tools) = lock.get("tools").and_then(Value::as_object) else {
+        return Ok(named);
+    };
+    for (id, entry) in tools {
+        // What: the route the row names, or `None` for a spelling this build does not know.
+        // Why: a route nothing here judges installs no version directory at this place, so the row names no copy.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const route = Route.parse(entry.route);
+        // if (!route || !JUDGED.includes(route)) continue;
+        // ```
+        let route: Option<Route> = entry
+            .get("route")
+            .and_then(Value::as_str)
+            .and_then(Route::parse);
+        let Some(route) = route else {
+            continue;
+        };
+        if !ROUTES_THAT_MAKE_A_VERSION_DIRECTORY.contains(&route) {
+            continue;
+        }
+        let Some(version) = entry.get("version").and_then(Value::as_str) else {
+            // A row this command cannot read would protect nothing, and this is a deletion command: refusing keeps
+            // the copy it installs instead of reading the lock as if the row were not there.
+            return Err(ToolchainError::failure(format!(
+                "{origin} names a {} tool without a version, so nothing was deleted; tools.{id} has no `version` text",
+                route.as_str()
+            )));
+        };
+        let mut bins: Vec<String> = Vec::new();
+        if let Some(declared) = entry.get("bins").and_then(Value::as_array) {
+            for name in declared {
+                if let Some(text) = name.as_str() {
+                    bins.push(text.to_string());
+                }
+            }
+        }
+        let slot: &mut NamedCopies = named.entry(install_dir_name(id)).or_default();
+        slot.ids.insert(id.clone());
+        slot.versions.insert(version.to_string());
+        slot.bins.extend(bins);
+    }
+    return Ok(named);
+}
+
+/// What:
 /// The cargo versions and the release-archive tools every lock the two lists give names.
 /// Why:
 /// The two lists differ in what an absent file means.
@@ -129,17 +303,11 @@ pub fn named_versions(
 pub(crate) fn named_by_all(
     discovered: &[PathBuf],
     explicit: &[PathBuf],
-) -> Result<
-    (
-        BTreeMap<String, BTreeSet<String>>,
-        BTreeMap<String, NamedArchive>,
-        BTreeMap<String, NamedArchive>,
-    ),
-    ToolchainError,
-> {
+) -> Result<NamedByTheLocks, ToolchainError> {
     let mut named: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut archives: BTreeMap<String, NamedArchive> = BTreeMap::new();
     let mut every_archive: BTreeMap<String, NamedArchive> = BTreeMap::new();
+    let mut copies: BTreeMap<String, NamedCopies> = BTreeMap::new();
     let mut locks_to_read: Vec<(&PathBuf, bool)> =
         discovered.iter().map(|file| return (file, false)).collect();
     locks_to_read.extend(explicit.iter().map(|file| return (file, true)));
@@ -205,6 +373,20 @@ pub(crate) fn named_by_all(
             slot.versions.extend(archive.versions);
             slot.first_bin = archive.first_bin;
         }
+        for (directory_name, found) in named_copies(&text, &file.display().to_string())? {
+            let slot: &mut NamedCopies = copies.entry(directory_name).or_default();
+            slot.versions.extend(found.versions);
+            for bin in found.bins {
+                if !slot.bins.contains(&bin) {
+                    slot.bins.push(bin);
+                }
+            }
+        }
     }
-    return Ok((named, archives, every_archive));
+    return Ok(NamedByTheLocks {
+        crates: named,
+        repository_archives: archives,
+        every_archive,
+        copies,
+    });
 }

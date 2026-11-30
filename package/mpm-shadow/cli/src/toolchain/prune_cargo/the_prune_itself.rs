@@ -85,25 +85,33 @@ use super::the_rule_that_decides_what_goes::{
 };
 /// Imports every version directory the scan found.
 use super::the_versions_on_disk::present_versions;
+/// Imports the removal of the version directories the other routes install into.
+use super::the_version_directories_under_the_toolchain_root::prune_version_directories;
 /// Imports the words a failed run leaves behind.
 use super::what_a_failed_run_says_it_removed::{
     after_removing,
     partly_removed,
 };
-/// Imports what the known locks name.
-use super::what_the_known_locks_name::named_by_all;
+/// Imports what the known locks name,
+/// in the four shapes the passes below read them in.
+use super::what_the_known_locks_name::{
+    NamedByTheLocks,
+    named_by_all,
+};
 /// What:
 /// Every tool directory under the toolchain root,
 /// with the tool id its name is.
 /// Why:
 /// A hidden install sits inside the directory of the tool it installs,
 /// and a tool no lock names any more still leaves those names behind.
+/// The removal of the version directories the other routes install into walks the same list,
+/// so both passes judge the same directories.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function toolDirectories(root: string): [string, string][]
 /// ```
-fn tool_directories(root: &Path) -> Result<Vec<(String, PathBuf)>, ToolchainError> {
+pub(super) fn tool_directories(root: &Path) -> Result<Vec<(String, PathBuf)>, ToolchainError> {
     let entries = match fs::read_dir(root) {
         Ok(entries) => entries,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
@@ -213,12 +221,10 @@ pub fn prune_toolchain(
     if let Some(first) = locks.unreadable.first() {
         return Err(ToolchainError::failure(first.refusal()));
     }
-    let (named, named_archive_tools, every_archive) =
-        named_by_all(&locks.discovered, &locks.explicit)?;
-    // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
+    let names: NamedByTheLocks = named_by_all(&locks.discovered, &locks.explicit)?;    // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
     // Why: the link decision below has to know which versions really stay, and that forward is one way one stays.
     let mut planned: Vec<(String, String, PathBuf)> = Vec::new();
-    for (crate_name, version) in plan_prune(&present, &named) {
+    for (crate_name, version) in plan_prune(&present, &names.crates) {
         let directory: PathBuf = scope
             .toolchain_root
             .join(CARGO_NAMESPACE)
@@ -326,8 +332,15 @@ pub fn prune_toolchain(
             }
         }
     }
-    prune_archives(scope, &named_archive_tools, dry_run, &mut removed)?;
-    prune_hidden_siblings(scope, &every_archive, dry_run, &mut removed)?;
+    prune_archives(scope, &names.repository_archives, dry_run, &mut removed)?;
+    prune_version_directories(
+        scope,
+        &names.copies,
+        &names.repository_archives,
+        dry_run,
+        &mut removed,
+    )?;
+    prune_hidden_siblings(scope, &names.every_archive, dry_run, &mut removed)?;
     return Ok(removed);
 }
 
