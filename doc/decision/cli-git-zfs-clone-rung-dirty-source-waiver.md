@@ -160,3 +160,42 @@ moved verbatim on 2026-11-23:
   design and measure it" for cloning the unchanged files of a dirty source.
   GOING:
   the integration pass
+
+## Carried from the questions file on 2026-11-30: why the clone path checks the source
+
+The heading `Why the clone path checks the source` left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because the answer recorded here is what it set out at length,
+and step 3 has merged.
+
+The entry's own statement of the cause,
+which this record's "Why the cost exists" says in shorter form:
+
+Git's `worktree add` writes each file from the commit,
+while the clone path clones the files sitting in the source checkout,
+an `FICLONE` of every tracked file,
+and installs the source's own index with the clones' stat data,
+because a reflink needs a file on disk with the same bytes,
+and the commit's bytes live compressed in Git's object store.
+So the clone path gives the right worktree only when the source's files are exactly the commit's,
+and before it clones it proves that,
+(`package/git-policy/cli/SPEC.md`),
+with no merge,
+rebase or other operation in progress,
+the index equal to `HEAD`'s tree,
+every tracked file matching its index entry,
+and no untracked file.
+Without the proof an uncommitted edit would be cloned into the new worktree,
+and the copied index would make its `git status` call the file clean.
+
+Two things the entry named that this record does not:
+
+- The refusal kinds live in `src/native/worktree/worktree_clean_stat_verdicts.rs`,
+  which the entry named by path,
+  and the index installation is `install_index_in` in `worktree_clone.rs`,
+  named there as well.
+- On `main` the wrapper does not know ZFS can clone,
+  so on this host it goes straight to Git's checkout and never runs the proof;
+  step 3 teaches it ZFS,
+  so the proof now runs.
