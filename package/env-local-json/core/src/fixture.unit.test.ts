@@ -50,6 +50,7 @@ import {
   FixtureCommandError,
   MAX_FIXTURE_COMMAND_STDERR_BYTES,
   runCommand,
+  showsWorkOfState,
   type SignalProcessGroup,
 } from './fixture.ts';
 
@@ -161,34 +162,70 @@ const SLOW_CALL_SECONDS = (THE_FIGURE_THAT_FAILED_MS + SLOW_CALL_MARGIN_MS)
 const HOLD_SECONDS = (4 * TEST_DEADLINE_MS) / MILLISECONDS_PER_SECOND;
 
 /**
- How much longer than the wait a test allows itself, as a net under a loaded host:
- a control that measures a 500 ms bound still needs the harness not to give up at
- the bound plus a scheduling delay. It is the harness's ceiling, not a bound the
- control asserts.
+ How long a timing control allows itself before the harness gives up on it.
+
+ A control that measures a 500 ms bound still needs the harness not to give up
+ while a look is waiting on a starved process: on 2026-11-30, at load average 289,
+ a look armed for 250 ms ran more than fourteen seconds late, so the bound it
+ reports arrives well after the figure it names. This is the harness's net, never a
+ bound a control asserts.
+ */
+const CONTROL_TIMEOUT_MS = 2 * FIXTURE_COMMAND_QUIET_MS;
+
+/**
+ How much longer than the figure a test allows itself where it compares two
+ figures rather than waiting on one.
  */
 const LOADED_HOST_TIMEOUT_FACTOR = 4;
 
 /**
- Window and ceiling for the two controls whose stand-in must outlive its window
- while it keeps printing: wide enough that a chunk delayed by a loaded host still
- arrives well inside it.
+ Window of the control whose stand-in must outlive it while it keeps printing.
+
+ It is wide on purpose: a chunk of a shell loop under host load can arrive many
+ seconds later than its own pause. On 2026-11-30 a window of 1,000 ms ended the
+ stand-in that prints every 100 ms instead of its ceiling at load average near 100,
+ one of 4,000 ms did the same at load average 329, and one of 8,000 ms at load
+ average 289, so this figure stands far above anything this host has shown.
  */
-const TEST_WINDOW_MS = 2 * TEST_DEADLINE_MS;
-const TEST_WINDOW_CEILING_MS = 4 * TEST_WINDOW_MS;
+const PIECES_WINDOW_MS = 40 * TEST_DEADLINE_MS;
 
 /**
- Seconds one chunk of a printing stand-in waits before the next, which is a tenth of
- {@link TEST_WINDOW_MS}, so a chunk the host delays by several times its own pause
- still pushes the window back.
+ Longest the pieces control's call may run: far above the window it must outlive,
+ and only a net under a call the test never stops.
  */
-const CHUNK_PAUSE_SECONDS = TEST_WINDOW_MS / (10 * MILLISECONDS_PER_SECOND);
+const PIECES_CEILING_MS = 3 * PIECES_WINDOW_MS;
 
 /**
- Chunks the stand-in whose output comes in pieces prints, which with
- {@link CHUNK_PAUSE_SECONDS} outlasts {@link TEST_WINDOW_MS} while every pause in it
- is shorter than that window.
+ Ceiling the control of a tool that never stops printing gives it, which is short so
+ the control costs seconds rather than the window it keeps alive: the window that
+ control gives the tool is the wide one, so no chunk gap can end the call instead.
  */
-const PIECE_COUNT = 12;
+const CEILING_CONTROL_MS = 4 * TEST_DEADLINE_MS;
+
+/**
+ Seconds one chunk of a printing stand-in waits before the next.
+ */
+const CHUNK_PAUSE_SECONDS = TEST_DEADLINE_MS / (10 * MILLISECONDS_PER_SECOND);
+
+/**
+ Steps the stand-in that works without printing counts to, which is seconds of one
+ shell: 200,000 of them took 466 ms and 1,000,000 took 2,551 ms inside
+ `CPUQuota=100%` on 2026-11-30, measured by the same loop.
+ */
+const STEPS = 1_000_000;
+
+/**
+ The states `proc(5)` reports, and whether each one means the tool is working while
+ it prints nothing.
+ */
+const STATES_AND_WHETHER_THEY_WORK: readonly (readonly [string, boolean,])[] = [
+  ['D', true,],
+  ['R', true,],
+  ['S', false,],
+  ['T', false,],
+  ['Z', false,],
+  ['', false,],
+];
 
 /**
  Seconds the tool and its helper wait before each writes a survival marker,
@@ -686,7 +723,7 @@ await describe({
         expect(existsSync(helperMarker,),).toBe(false,);
       },
       name: 'stops the tool and the helper it left when the quiet window passes',
-      timeout: LOADED_HOST_TIMEOUT_FACTOR * (TEST_DEADLINE_MS + SURVIVAL_CHECK_DELAY_MS),
+      timeout: CONTROL_TIMEOUT_MS,
     },),
     it({
       fn: async () => {
@@ -791,67 +828,90 @@ await describe({
         expect(green.elapsed,).toBeGreaterThan(THE_FIGURE_THAT_FAILED_MS,);
       },
       name: 'waits out a working call longer than the figure that failed, where that figure cut it',
-      timeout: LOADED_HOST_TIMEOUT_FACTOR * THE_FIGURE_THAT_FAILED_MS,
+      timeout: CONTROL_TIMEOUT_MS,
     },),
     it({
       fn: async () => {
-        await using temp = await createTempRoot();
-        // The pieces below outlast the window they are given while every pause
-        // inside them is shorter than it, which is what makes the call prove the
-        // window rather than a short call.
-        expect(PIECE_COUNT * CHUNK_PAUSE_SECONDS * MILLISECONDS_PER_SECOND,)
-          .toBeGreaterThan(TEST_WINDOW_MS,);
+        await using pieces = await createTempRoot();
+        await using cut = await createTempRoot();
+        /**
+         File whose appearance ends a stand-in's pieces, which this test creates once
+         it has measured the window pass.
+         */
+        const piecesStop = join(pieces.root, 'stop-the-pieces',);
+        const cutStop = join(cut.root, 'stop-the-cut',);
         /**
          A stand-in whose output arrives in pieces, each after a pause shorter than
-         the window it is given, so the whole call outlives that window.
+         the window it is given, and which keeps printing until the test stops it.
+         Its total is then measured by this test, so a loaded host stretches the
+         call rather than making it short.
          */
-        const command = await writeStandInTool({
-          root: temp.root,
-          lines: [
-            `printf '%s' '${STAND_IN_VALUE_HEAD}'`,
-            ...Array.from({ length: PIECE_COUNT, },)
-              .map(function piece(): string {
-                return `sleep ${String(CHUNK_PAUSE_SECONDS,)}; printf '%s' '${STAND_IN_VALUE_TAIL}'`;
-              },),
-            `printf '%s' '${STDOUT_MARKER}'`,
-          ],
+        async function printingPieces({ root, stop, }: { readonly root: string; readonly stop: string; },): Promise<string> {
+          return writeStandInTool({
+            root,
+            lines: [
+              `printf '%s' '${STAND_IN_VALUE_HEAD}'`,
+              `while [ ! -e '${stop}' ]; do printf '%s' '${STAND_IN_VALUE_TAIL}'; sleep ${String(CHUNK_PAUSE_SECONDS,)}; done`,
+              `printf '%s' '${STDOUT_MARKER}'`,
+            ],
+          },);
+        }
+
+        const piecesCommand = await printingPieces({ root: pieces.root, stop: piecesStop, },);
+        const cutCommand = await printingPieces({ root: cut.root, stop: cutStop, },);
+        /**
+         When the two calls started, so this test can say the green one outlived its
+         window rather than assume it.
+         */
+        const startedAt = performance.now();
+        const greenCall = armResult({
+          args: [],
+          command: piecesCommand,
+          ceilingMilliseconds: PIECES_CEILING_MS,
+          quietMilliseconds: PIECES_WINDOW_MS,
         },);
-        const [green, red,] = await Promise.all([
-          armResult({
-            args: [],
-            command,
-            ceilingMilliseconds: TEST_WINDOW_CEILING_MS,
-            quietMilliseconds: TEST_WINDOW_MS,
-          },),
-          // The same stand-in under one wall clock of the same figure: a single
-          // deadline is what the fixture had, and it cuts this call.
-          armResult({
-            args: [],
-            command,
-            ceilingMilliseconds: TEST_WINDOW_MS,
-            quietMilliseconds: TEST_WINDOW_MS,
-          },),
-        ],);
-        // Green: every pause was shorter than the window, so the pieces are whole
-        // and the call outlived the window it was given.
-        expect(green.stdout,)
-          .toBe(`${STAND_IN_VALUE_HEAD}${STAND_IN_VALUE_TAIL.repeat(PIECE_COUNT,)}${STDOUT_MARKER}`,);
-        expect(green.elapsed,).toBeGreaterThan(TEST_WINDOW_MS,);
+        // The same stand-in under one wall clock of the same figure: a single
+        // deadline is what the fixture had, and it cuts this call.
+        const redCall = armResult({
+          args: [],
+          command: cutCommand,
+          ceilingMilliseconds: PIECES_WINDOW_MS,
+          quietMilliseconds: PIECES_WINDOW_MS,
+        },);
+        /* oxlint-disable eslint/no-await-in-loop -- one look at the clock until the window has passed. */
+        while ((performance.now() - startedAt) <= PIECES_WINDOW_MS)
+          await delay(CHUNK_PAUSE_SECONDS * MILLISECONDS_PER_SECOND,);
+        /* oxlint-enable eslint/no-await-in-loop */
+        // Written only now, so the green call has provably outlived its window while
+        // every pause inside it stayed under it.
+        await writeFile(piecesStop, '',);
+        const green = await greenCall;
+        // The red arm is left printing until its own ceiling ends it, which is what
+        // that arm is for; its stop file is written whatever happened, so no stand-in
+        // outlives this test.
+        const red = await redCall;
+        await writeFile(cutStop, '',);
+        // Green: every pause was shorter than the window, so the pieces and the end
+        // of the call are whole, and the call outlived the window it was given.
+        expect(green.stdout?.startsWith(STAND_IN_VALUE_HEAD,),).toBe(true,);
+        expect(green.stdout?.endsWith(`${STAND_IN_VALUE_TAIL}${STDOUT_MARKER}`,),).toBe(true,);
+        expect(green.stdout?.split(STAND_IN_VALUE_TAIL,).length ?? 0,).toBeGreaterThan(2,);
+        expect(green.elapsed,).toBeGreaterThan(PIECES_WINDOW_MS,);
         // Red: one wall clock of that same figure does not wait for the call, which
         // is the failure this wait replaces.
-        expect(red.message,).toContain(`did not complete within ${String(TEST_WINDOW_MS,)} ms`,);
+        expect(red.message,).toContain(`did not complete within ${String(PIECES_WINDOW_MS,)} ms`,);
         expect(red.stdout,).toBeUndefined();
       },
       name: 'waits out a call whose output comes in pieces, where one wall clock of the window cuts it',
-      timeout: LOADED_HOST_TIMEOUT_FACTOR * (TEST_WINDOW_CEILING_MS + TEST_WINDOW_MS),
+      timeout: CONTROL_TIMEOUT_MS,
     },),
     it({
       fn: async () => {
         await using temp = await createTempRoot();
         /**
-         A stand-in that prints a chunk, waits, and prints another for as long as it
-         is left running: every chunk pushes the window back, so only the ceiling
-         can end it.
+         A stand-in that prints a chunk every twenty-fifth of the window it is given,
+         which is a tenth of a second here, without end: every chunk pushes the window
+         back, so only the ceiling can end it.
          */
         const command = await writeStandInTool({
           root: temp.root,
@@ -862,16 +922,69 @@ await describe({
         const result = await armResult({
           args: [],
           command,
-          ceilingMilliseconds: TEST_WINDOW_CEILING_MS,
-          quietMilliseconds: TEST_WINDOW_MS,
+          ceilingMilliseconds: CEILING_CONTROL_MS,
+          quietMilliseconds: PIECES_WINDOW_MS,
         },);
         // No test waits forever behind a tool that never stops printing.
-        expect(result.message,).toContain(`did not complete within ${String(TEST_WINDOW_CEILING_MS,)} ms`,);
+        expect(result.message,).toContain(`did not complete within ${String(CEILING_CONTROL_MS,)} ms`,);
         expect(result.message,).toContain('ceiling',);
-        expect(result.elapsed,).toBeLessThan(TEST_WINDOW_CEILING_MS + TEST_WINDOW_MS,);
+        expect(result.elapsed,).toBeLessThan(CEILING_CONTROL_MS * LOADED_HOST_TIMEOUT_FACTOR,);
       },
       name: 'ends a tool that keeps printing at the ceiling, so no test waits behind it forever',
-      timeout: LOADED_HOST_TIMEOUT_FACTOR * (TEST_WINDOW_CEILING_MS + TEST_WINDOW_MS),
+      timeout: CONTROL_TIMEOUT_MS,
+    },),
+    ...STATES_AND_WHETHER_THEY_WORK.map(function stateCase([state, works,],) {
+      return it({
+        fn: async () => {
+          // The letter is the whole input, so a state the set does not name reads as
+          // a process that is not working.
+          expect(showsWorkOfState(state,),).toBe(works,);
+        },
+        name: `reads the state ${state === '' ? 'of no record' : state} as ${works ? 'a working tool' : 'no sign of work'}`,
+      },);
+    },),
+    it({
+      fn: async () => {
+        await using temp = await createTempRoot();
+        /**
+         A stand-in that works without printing a byte, as `sops` does: it counts to
+         {@link STEPS} and prints only when it is done.
+         */
+        const command = await writeStandInTool({
+          root: temp.root,
+          lines: [
+            `i=0; while [ "$i" -lt ${String(STEPS,)} ]; do i=$((i + 1)); done`,
+            `printf '%s' '${STDOUT_MARKER}'`,
+          ],
+        },);
+        const [green, red,] = await Promise.all([
+          armResult({
+            args: [],
+            command,
+            ceilingMilliseconds: FIXTURE_COMMAND_CEILING_MS,
+            quietMilliseconds: TEST_DEADLINE_MS,
+          },),
+          // One wall clock of the window's own size, which is what the fixture had
+          // before this change: it cuts a tool that prints nothing, however hard it
+          // works.
+          armResult({
+            args: [],
+            command,
+            ceilingMilliseconds: TEST_DEADLINE_MS,
+            quietMilliseconds: TEST_DEADLINE_MS,
+          },),
+        ],);
+        // Green: a look found the tool asking for a processor, which kept its window
+        // alive past that window, so the call outlived it and kept its output.
+        expect(green.stdout,).toBe(STDOUT_MARKER,);
+        expect(green.elapsed,).toBeGreaterThan(TEST_DEADLINE_MS,);
+        // Red: the same stand-in under a bound that reads only the wall clock loses
+        // the call before it prints.
+        expect(red.message,).toContain(`did not complete within ${String(TEST_DEADLINE_MS,)} ms`,);
+        expect(red.stdout,).toBeUndefined();
+      },
+      name: 'waits out a tool that works without printing, where one wall clock of the window cuts it',
+      timeout: CONTROL_TIMEOUT_MS,
     },),
     it({
       fn: async () => {

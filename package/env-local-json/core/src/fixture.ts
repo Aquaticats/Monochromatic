@@ -113,9 +113,9 @@ const PUBLIC_KEY_COMMENT_START = '#';
 
  `sops` and `age-keygen` print nothing while they work, so for the fixture's own
  tools this window is what bounds a call. A tool that prints part of its result,
- or that a look finds asking for a processor, keeps the window alive;
- {@link FIXTURE_COMMAND_CEILING_MS} is what still ends one that keeps printing
- after it stopped making progress.
+ or that a look finds waiting for a processor or for the disk (states `R` and `D`
+ of `proc(5)`), keeps the window alive; {@link FIXTURE_COMMAND_CEILING_MS} is
+ what still ends one that keeps printing after it stopped making progress.
  */
 export const FIXTURE_COMMAND_QUIET_MS = 60_000;
 
@@ -167,11 +167,33 @@ const MAX_TIMER_DELAY_MS = (2 ** 31) - 1;
 const QUIET_LOOK_MILLISECONDS = 250;
 
 /**
- The state letter a process reports while it is waiting for a processor, from
- `proc(5)`: `R` is running or ready to run, `D` is waiting for the disk, and every
- other letter is a process that is not going to move on its own.
+ The state letters a running tool reports while it is working although it prints
+ nothing, from `proc(5)`: `R` is running or ready to run, and `D` is waiting for
+ the disk. Every other letter is a process that is not going to move on its own,
+ and a process that ended has no letter at all.
  */
-const WANTING_A_PROCESSOR = 'R';
+const STATES_OF_WORK: ReadonlySet<string> = new Set<string>([
+  'D',
+  'R',
+],);
+
+/**
+ Reads whether a state letter means the tool is working, which keeps its quiet
+ window alive although it has printed nothing.
+
+ @param state - the letter `proc(5)` reports for one process
+
+ @returns whether the tool is working
+
+ @example
+ ```ts
+ showsWorkOfState('R'); // true
+ showsWorkOfState('S'); // false
+ ```
+ */
+export function showsWorkOfState(state: string,): boolean {
+  return STATES_OF_WORK.has(state,);
+}
 
 /**
  What a look reads of the tool's process: its state letter, or this sentinel when
@@ -293,7 +315,8 @@ export type RunCommandOptions = {
 
   /**
    Longest the tool may show no sign of work, in milliseconds, counting a byte of
-   its output as a sign and a look that finds it asking for a processor.
+   its output as a sign and a look that finds it waiting for a processor or the
+   disk.
    */
   readonly quietMilliseconds?: number;
 
@@ -848,7 +871,23 @@ export async function runCommand({
      Time the whole call has run.
      */
     const runningFor = now - clock.startedAt;
-    if (runningFor >= ceilingMilliseconds) {
+    /**
+     What the tool itself is doing, or the sentinel when it has ended and a helper
+     holds a pipe.
+     */
+    const state = await stateOfTool();
+    if (clock.finished)
+      return;
+    /**
+     How far past each bound the call is, so a look the host delayed reports the
+     bound that passed first rather than whichever is checked first.
+     */
+    const quietOvershoot = quietFor - quietMilliseconds;
+    /**
+     How far past its ceiling the whole call is.
+     */
+    const runningOvershoot = runningFor - ceilingMilliseconds;
+    if ((runningOvershoot >= 0) && (runningOvershoot >= quietOvershoot)) {
       reportBoundPassed({
         boundMilliseconds: ceilingMilliseconds,
         explanation: `The tool kept the call open for ${String(Math.round(runningFor,),)} ms, which is this call's ceiling. `
@@ -857,18 +896,15 @@ export async function runCommand({
       return;
     }
     /**
-     What the tool itself is doing, or the sentinel when it has ended and a helper
-     holds a pipe.
+     Whether the tool is working although it printed nothing.
      */
-    const state = await stateOfTool();
-    if (clock.finished)
-      return;
-    if (state === WANTING_A_PROCESSOR) {
+    const working = ((typeof state) === 'string') && showsWorkOfState(state,);
+    if (working) {
       sawWork();
       lookAgain();
       return;
     }
-    if (quietFor >= quietMilliseconds) {
+    if (quietOvershoot >= 0) {
       /**
        The direct child can have exited while a helper still owns either pipe.
        */
@@ -877,7 +913,7 @@ export async function runCommand({
         : 'The tool exited, but its output did not close. Check whether a helper still holds its output open.';
       /**
        What the looks could not read of the tool itself, which is when a tool
-       asking for a processor goes unnoticed here.
+       waiting for a processor goes unnoticed here.
        */
       const unreadable = clock.lastStateReadFailure === ''
         ? ''
@@ -885,7 +921,7 @@ export async function runCommand({
       reportBoundPassed({
         boundMilliseconds: quietMilliseconds,
         explanation: `${detail}${unreadable} `
-          + 'This is the quiet window: a working tool keeps it alive by printing or by using a processor. '
+          + 'This is the quiet window: a working tool keeps it alive by printing or by asking for a processor or the disk. '
           + 'If the delay is expected, raise quietMilliseconds for this test and retry.',
       },);
       return;
