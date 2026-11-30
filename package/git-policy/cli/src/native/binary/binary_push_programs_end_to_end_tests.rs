@@ -1156,11 +1156,29 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
         return !names_in(pending.as_path()).contains(&marker_id);
     });
     let still_waiting: bool = names_in(pending.as_path()).contains(&record);
+    // What: What the person's own next command says about the push while the merge still waits.
+    // Why:  The record is the only place the state exists, so the line a command prints is the product's own account of it, and
+    //  the arm that fails must quote that account beside the queue it was read from.
+    // Run to its end without waiting for the after-commit work: the record this command is about is one no round may run yet.
+    let shown: std::process::Output = shell(&world, &["status"], true, true)
+        .output()
+        .expect("the command after the held merge runs");
+    let words: String = String::from_utf8_lossy(shown.stderr.as_slice()).into_owned();
+    let about_the_push: Vec<String> = words
+        .lines()
+        .filter(|line| {
+            return line.contains("was not made")
+                || line.contains("waits for the programs")
+                || line.contains("is queued for its push")
+                || line.trim_start().starts_with("Run this in ");
+        })
+        .map(String::from)
+        .collect();
     assert!(
         still_waiting,
         "the service ran the merge's push before the command that asked for it could hand its programs over: the record {record} is not \
-         queued, {} holds {:?}, {} holds {:?}, the service's lines about that record are {:?}, and the programs of the command that \
-         asked reached no push: {:?}",
+         queued, {} holds {:?}, {} holds {:?}, the person's next command said {about_the_push:?}, the service's lines about that \
+         record are {:?}, and the programs of the command that asked reached no push: {:?}",
         pending.display(),
         names_in(pending.as_path()),
         state_directory(work.as_path(), "claimed").display(),
@@ -1189,8 +1207,14 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
         "the push searched the list the merge's own command gave, and spoke through its transport: {ran:?}"
     );
     assert!(
-        !said.contains("was not made"),
-        "the merge told the person no push had been stopped: {said}"
+        !said.contains("was not made") && !words.contains("was not made"),
+        "the merge and the command after it told the person no push had been stopped: {said} / {words}"
+    );
+    assert!(
+        about_the_push
+            .iter()
+            .any(|line| return line.contains("waits for the programs")),
+        "the command after the held merge named the push as waiting for its command's programs: {about_the_push:?}"
     );
     // What the service said about the record while it waited, printed as evidence of a run that passes.
     let evidence: Vec<String> = service_lines_naming(&world, record.as_str());
@@ -1200,6 +1224,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
         crate::support_fixture_service_log::service_log(world.fixture.root.as_path())
     );
     println!("a merge's push record waited for its programs: {evidence:?}");
+    println!("the person's next command said about that push: {about_the_push:?}");
     stop_the_service(&world.fixture);
     remove_settled(&world.fixture);
     std::fs::remove_dir_all(world.shell_folder.parent().expect("the stand-in's parent"))
