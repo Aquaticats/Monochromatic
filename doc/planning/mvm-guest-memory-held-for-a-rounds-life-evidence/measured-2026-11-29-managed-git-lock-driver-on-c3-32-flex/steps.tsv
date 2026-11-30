@@ -1,0 +1,13 @@
+arm	run	size	jobs	step	start	end	seconds	read-from
+control-inside-standing	1	b3-8-flex	1	create	2026-11-29T23:08:22.420-05:00	2026-11-29T23:10:25.243-05:00	122.823	host-clock
+control-inside-standing	1	b3-8-flex	1	guest-facts	2026-11-29T23:10:25.250-05:00	2026-11-29T23:10:33.807-05:00	8.557	host-clock
+control-inside-standing	1	b3-8-flex	1	prepare	2026-11-29T23:10:33.813-05:00	2026-11-29T23:21:27.958-05:00	654.145	host-clock
+control-inside-standing	1	b3-8-flex	1	guest-openzfs	2026-11-29T23:21:27.961-05:00	2026-11-29T23:21:33.232-05:00	5.271	host-clock
+control-inside-standing	1	b3-8-flex	1	source-push	2026-11-29T23:21:33.242-05:00	2026-11-29T23:21:46.330-05:00	13.088	host-clock
+control-inside-standing	1	b3-8-flex	1	build	2026-11-29T23:21:46.330-05:00	2026-11-29T23:37:12.717-05:00	926.387	host-clock
+control-inside-standing	1	b3-8-flex	1	build	2026-11-29T23:22:15.000-05:00	2026-11-29T23:36:54.000-05:00	879.000	guest-log
+control-inside-standing	1	b3-8-flex	1	pool	2026-11-29T23:37:12.723-05:00	2026-11-29T23:37:21.702-05:00	8.979	host-clock
+control-inside-standing	1	b3-8-flex	1	arms	2026-11-29T23:37:21.702-05:00	2026-11-29T23:37:27.964-05:00	6.262	host-clock
+control-inside-standing	1	b3-8-flex	1	arms	2026-11-29T23:37:26.000-05:00	2026-11-29T23:37:27.000-05:00	1.000	guest-log
+control-inside-standing	1	b3-8-flex	1	pull	2026-11-29T23:37:27.965-05:00	2026-11-29T23:37:35.322-05:00	7.357	host-clock
+control-inside-standing	1	b3-8-flex	1	destroy	2026-11-29T23:37:46.452-05:00	2026-11-29T23:38:13.256-05:00	26.804	host-clock
