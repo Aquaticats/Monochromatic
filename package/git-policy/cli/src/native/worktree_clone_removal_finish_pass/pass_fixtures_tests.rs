@@ -30,10 +30,17 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     ListedChild,
     ReadFailure,
 };
+use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
+    CloneMountReceipt,
+    ReceiptOutcome,
+};
+use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::FolderLook;
+use crate::worktree_clone_removal_finish_pass::the_plans_folder::TheLivePlansFolder;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::ThePlansFolder;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::{
@@ -516,6 +523,23 @@ impl RegistrationSettle for ASettle {
 }
 
 /// What:
+///  The receipts folder a control's fixture has not filed one receipt in,
+///  which is the healthy state of a machine that ran no forced act.
+/// Why:
+///  A control of the pass that is not about the act's line reads an absent folder
+///  and prints nothing,
+///  so this folder is a path under the fixture,
+///  which no control makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const receipts = ReceiptsFolder.at(join(common, 'receipts-no-act-filed-in'), 0);
+/// ```
+pub(crate) fn the_folder_no_act_filed_in(common_dir: &Path) -> ReceiptsFolder {
+    return ReceiptsFolder::at(common_dir.join("receipts-no-act-filed-in"), 0);
+}
+
+/// What:
 ///  The pass run over one repository with the seams a control names,
 ///  which is one call and no file left out.
 /// Why:
@@ -540,5 +564,133 @@ pub fn the_pass(
         probe,
         settle,
     };
-    return crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans(&pass);
+    let mut lines: Vec<String> =
+        crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans(
+            &pass,
+        );
+    // What: the one line about an act that did not finish, for every plan the pass left standing, read from a folder of
+    //       the control's own.
+    // Why:  the pass runs before every forwarded command, so the read is part of the pass's own lines and a control's
+    //       fixture folder is the only one it may write under.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lines.push(...theFailedActsLinesBesideThePlans({ commonDir: fixture.common(), folder, receipts }));
+    // ```
+    let receipts: ReceiptsFolder = the_folder_no_act_filed_in(fixture.common());
+    lines.extend(
+        crate::worktree_clone_removal_finish_pass::pass_over_the_plans::the_failed_acts_lines_beside_the_plans(
+            &crate::worktree_clone_removal_finish_pass::pass_over_the_plans::TheStandingPlansACommandReads {
+                common_dir: fixture.common(),
+                folder,
+                receipts: &receipts,
+            },
+        ),
+    );
+    return lines;
+}
+
+/// What:
+///  That a failed receipt beside a standing plan is one line on the pass,
+///  which every forwarded command runs,
+///  and the same line on the next command.
+/// Why:
+///  The pass runs before every forwarded command,
+///  so a person's own `git worktree remove`,
+///  a `git worktree add`,
+///  and every other `git` command in the repository read the slot through it,
+///  and the pick names exactly this:
+///  one line of the receipt,
+///  on each command,
+///  until the plan is settled
+///  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+///  "Whether a failure in the detached child is printed by the next command",
+///  way B).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(passLines().length).toBe(1); expect(passLines()).toEqual(passLines());
+/// ```
+#[test]
+fn a_failed_receipt_beside_a_standing_plan_is_printed_by_the_pass_twice() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("the_pass_prints_the_failed_acts_line");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Present);
+    let _path: PathBuf = write_the_plan(&fixture, &plan);
+    let receipts: ReceiptsFolder = the_folder_a_control_files_in(&fixture);
+    receipts
+        .publish(&CloneMountReceipt {
+            dataset: plan.facts.clone_guid,
+            operation: MountOperation::Unmount,
+            nonce: plan.facts.unmount_nonce.clone(),
+            outcome: ReceiptOutcome::Failed,
+            mount: None,
+            failed_step: Some(String::from("holder-blind")),
+            errno: None,
+            boot: String::from("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"),
+            time: String::from("2026-11-29T19:07:09-05:00"),
+        })
+        .expect("a receipt this build's own reader accepts");
+    let mine = || {
+        return crate::worktree_clone_removal_finish_pass::pass_over_the_plans::the_failed_acts_lines_beside_the_plans(
+            &crate::worktree_clone_removal_finish_pass::pass_over_the_plans::TheStandingPlansACommandReads {
+                common_dir: fixture.common(),
+                folder: &TheLivePlansFolder,
+                receipts: &receipts,
+            },
+        );
+    };
+    let first: Vec<String> = mine();
+    let second: Vec<String> = mine();
+    assert_eq!(
+        first.len(),
+        1,
+        "one plan stands, so one line is printed: {first:?}"
+    );
+    assert_eq!(first, second, "the second command says what the first said");
+    assert!(
+        first[0].contains(SLOT),
+        "the line names the slot a person types: {}",
+        first[0]
+    );
+    assert!(
+        first[0].contains("holder-blind"),
+        "the line names the step the act stopped at: {}",
+        first[0]
+    );
+}
+
+/// What:
+///  The receipts folder a control files one receipt in,
+///  which a removed plan's own line is read from.
+/// Why:
+///  The release's folder belongs to root,
+///  so a control hands the same read a folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const receipts = ReceiptsFolder.at(join(common, 'receipts'), uidOf(common)); receipts.prepare();
+/// ```
+fn the_folder_a_control_files_in(fixture: &RemovalFixture) -> ReceiptsFolder {
+    let folder: PathBuf = fixture.common().join("receipts");
+    std::fs::create_dir(folder.as_path()).expect("the fixture's receipts folder");
+    let receipts: ReceiptsFolder = ReceiptsFolder::at(folder, the_account_of(fixture.common()));
+    receipts.prepare().expect("the fixture's folder is proved");
+    return receipts;
+}
+
+/// The account that owns one fixture's folder,
+/// which is the account running the control.
+fn the_account_of(root: &Path) -> u32 {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        return std::fs::metadata(root)
+            .map(|facts| return facts.uid())
+            .expect("the fixture folder the control just made");
+    }
+    #[cfg(not(unix))]
+    {
+        drop(root);
+        return 0;
+    }
 }

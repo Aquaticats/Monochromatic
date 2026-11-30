@@ -145,6 +145,14 @@
 //!   what a removal that a holder stops asks of the answer that puts the clone
 //!   back,
 //!   and which stop points this build reaches.
+//! - `the_failed_acts_receipt_sentence.rs`:
+//!   the sentence a person reads about a forced act that stopped short,
+//!   and the one about a file that is no receipt.
+//! - `the_failed_acts_receipt_line.rs`:
+//!   the one line a command prints about that act:
+//!   the receipt the act's child filed,
+//!   read under the plan's own two identities,
+//!   and nothing stored.
 //! - `removal_completion_inputs.rs`:
 //!   everything one whole removal drives,
 //!   as named seams a control answers without a pool.
@@ -255,6 +263,8 @@ pub mod removal_stop;
 pub mod removal_stop_sentences;
 pub mod started_moment;
 pub mod the_clones_own_objects;
+pub mod the_failed_acts_receipt_line;
+pub mod the_failed_acts_receipt_sentence;
 pub mod the_lock_a_removal_refuses;
 pub mod the_self_cancelling_seam;
 pub mod unmount_request;

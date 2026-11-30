@@ -1,0 +1,471 @@
+//! What:
+//!  The controls of the line a command prints about a forced act that stopped short:
+//!  a failed receipt beside a standing plan,
+//!  a settled plan,
+//!  a receipt of an act that finished,
+//!  a file that cannot be read and one that is no receipt,
+//!  a receipt of another request,
+//!  and the proof that no read writes anything.
+//! Why:
+//!  Each arm is a state the folder can answer with,
+//!  and the answer a person reads is the only trace of the act once the shell
+//!  that asked is gone
+//!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+//!  "Whether a failure in the detached child is printed by the next command",
+//!  way B).
+//!  The last control is the pick's own promise:
+//!  "it stores nothing",
+//!  so the listing of the receipts folder and of the plan folder and the bytes
+//!  of every file in both are read before and after.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! expect(theFailedActsLine(plan, folder)).toBeDefined();
+//! ```
+
+use crate::test_support::fixture;
+use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
+    CloneMountReceipt,
+    RECEIPT_KIND,
+    ReceiptOutcome,
+};
+use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::worktree_clone_removal_proof_and_plan::plan_record::{
+    DestructionPlan,
+    PlanFacts,
+};
+use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
+use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::{
+    the_failed_acts_line,
+    the_failed_acts_line_beside_a_plan_file,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The GUID a control's plan and its receipt are filed under.
+///
+/// Why:
+///  A receipt's file name is the clone's GUID and nothing else,
+///  so the two records meet at this one value.
+const THE_CLONES_GUID: &str = "4815162342109876543";
+
+/// The nonce the control's plan records as its unmount request's,
+/// which the act runs under.
+const THE_UNMOUNT_NONCE: &str = "0a1b2c3d4e5f60718293a4b5c6d7e8f9";
+
+/// Another request's nonce,
+/// which is no answer to this plan.
+const ANOTHER_REQUESTS_NONCE: &str = "6f1c9d2a7b4e40a1b8c1d3e5f7091a2b";
+
+/// The word the act's child files for a plan it could not reread.
+///
+/// Why:
+///  It is the crate's own word and not a control's invention:
+///  `worktree_clone_forced_removal/forced_removal_words.rs` declares it and
+///  `the_detached_child.rs` files it where the plan does not reread.
+///  A control of the reader needs a step word the act really writes,
+///  so this is that word as the receipt carries it.
+const THE_WORD_A_CHILD_FILES_FOR_A_BLIND_PLAN: &str = "holder-blind";
+
+/// The two moments a receipt of a control's act carries.
+const THE_ACTS_TIME: &str = "2026-11-29T19:07:09-05:00";
+/// The boot the control's act ran in.
+const THE_ACTS_BOOT: &str = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d";
+
+/// The slot this control's plan is about,
+/// which the sentence a person reads names.
+const THE_SLOT: &str = "topic";
+
+/// What:
+///  One fixture's plan,
+///  its receipts folder and the slot it is about.
+/// Why:
+///  The three travel together,
+///  because every control reads the line for one plan,
+///  and changes only the file in the folder beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type APlanAndItsFolder = { folder: string; plan: DestructionPlan; receipts: ReceiptsFolder };
+/// ```
+struct APlanAndItsFolder {
+    /// The fixture's own directory,
+    /// which holds both folders.
+    root: PathBuf,
+    /// The plan this slot's removal left standing.
+    plan: DestructionPlan,
+    /// The folder the act files its receipt in,
+    /// which a control owns.
+    receipts: ReceiptsFolder,
+}
+
+impl APlanAndItsFolder {
+    /// One plan over a fresh fixture,
+    /// with a receipts folder beside it that the account running the control owns.
+    ///
+    /// Why:
+    ///  The release's folder is root's and no control may write under it,
+    ///  so the folder is a value the same read is handed.
+    fn in_a_fixture(name: &str) -> APlanAndItsFolder {
+        let root: PathBuf = fixture(name);
+        let receipts_at: PathBuf = root.join("receipts");
+        std::fs::create_dir(receipts_at.as_path()).expect("the fixture's receipts folder");
+        // What: the account the fixture's folder belongs to, which is the account running the control.
+        // Why:  the folder's own proof refuses a folder another account owns, and no control runs as root.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const account = uidOf(root);
+        // ```
+        let account: u32 = an_account(root.as_path());
+        let receipts: ReceiptsFolder = ReceiptsFolder::at(receipts_at, account);
+        receipts.prepare().expect("the fixture's folder is proved");
+        let plan_path: PathBuf = plant_the_plan(root.as_path());
+        let plan: DestructionPlan =
+            crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan_at(
+                plan_path.as_path(),
+                plan_path.file_name().and_then(|name| return name.to_str()),
+            )
+            .expect("the planted plan reads back");
+        return APlanAndItsFolder {
+            root,
+            plan,
+            receipts,
+        };
+    }
+
+    /// The plan's own file,
+    /// which is the path a command's slot reading holds.
+    fn plan_path(&self) -> PathBuf {
+        return crate::worktree_clone_binding_record::registration_home::plans_folder(
+            self.root.as_path(),
+        )
+        .join(self.plan.facts.clone_guid.file_name());
+    }
+
+    /// File one receipt in the fixture's folder.
+    ///
+    /// Why:
+    ///  The writer is the folder's own publish,
+    ///  so the file a control's line reads is one this build's reader accepts.
+    fn file(
+        &self,
+        receipt: &CloneMountReceipt,
+    ) {
+        self.receipts
+            .publish(receipt)
+            .expect("the receipt the control files is one this build's reader reads back");
+    }
+
+    /// Every entry of the two folders,
+    /// with every byte of every file,
+    /// for a control to compare before and after a read.
+    ///
+    /// Why:
+    ///  "It stores nothing" is a claim about two folders and the files in them,
+    ///  and a listing alone would miss a rewrite that kept the name.
+    fn every_entry_and_byte(&self) -> Vec<String> {
+        let mut kept: Vec<String> = Vec::new();
+        for folder in [
+            self.root.join("receipts"),
+            crate::worktree_clone_binding_record::registration_home::plans_folder(
+                self.root.as_path(),
+            ),
+        ] {
+            let mut names: Vec<PathBuf> = Vec::new();
+            for entry in std::fs::read_dir(folder.as_path())
+                .expect("the folder the line reads is one the control made")
+            {
+                let entry = entry.expect("the entry the folder lists");
+                names.push(entry.path());
+            }
+            names.sort();
+            for path in names {
+                kept.push(format!(
+                    "{} {}",
+                    path.display(),
+                    std::fs::read_to_string(path.as_path())
+                        .expect("the file the line read is one the control wrote")
+                ));
+            }
+        }
+        return kept;
+    }
+}
+
+/// The account that owns one fixture's folder,
+/// which is the account running the control.
+///
+/// Why:
+///  The receipts folder's own proof refuses a folder another account owns,
+///  and reading the owner of the folder the control just made is the answer without a call this crate bans.
+fn an_account(root: &Path) -> u32 {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        return std::fs::metadata(root)
+            .map(|facts| return facts.uid())
+            .expect("the fixture folder the control just made");
+    }
+    #[cfg(not(unix))]
+    {
+        drop(root);
+        return 0;
+    }
+}
+
+/// Plant one plan whose head still stands,
+/// and answer the file it landed in.
+///
+/// Why:
+///  The plan is the state the pick names:
+///  a line is printed while the plan stands,
+///  and no longer once it is ended,
+///  so a control's subject is which file is in the plan folder.
+fn plant_the_plan(root: &Path) -> PathBuf {
+    let folder: crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder =
+        crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder::open_or_create(
+            root,
+        )
+        .expect("the fixture's plan folder opens");
+    return folder
+        .publish(&DestructionPlan {
+            facts: PlanFacts {
+                run: RequestNonce::parse(ANOTHER_REQUESTS_NONCE).expect("the run nonce reads"),
+                owner: String::from("48213:linux:9481733"),
+                started: String::from(THE_ACTS_TIME),
+                clone_dataset: String::from("tank/clones/topic"),
+                clone_guid: the_guid(),
+                clone_createtxg: 17,
+                origin_dataset: String::from("tank/checkouts/checkout"),
+                origin_dataset_guid: the_guid(),
+                origin_snapshot: String::from("tank/checkouts/checkout@origin"),
+                origin_snapshot_guid: the_guid(),
+                origin_snapshot_createtxg: 15,
+                registration_id: Vec::from(THE_SLOT.as_bytes()),
+                admin: String::from("2049:131081:1763750412:987654321"),
+                target: root.join(".claude").join("worktrees").join(THE_SLOT),
+                unmount_nonce: RequestNonce::parse(THE_UNMOUNT_NONCE)
+                    .expect("the unmount nonce reads"),
+                unmount_mount_id: None,
+            },
+            head: HeadWord::Present,
+            attempts: Vec::new(),
+        })
+        .expect("the planted plan is one this build's reader accepts");
+}
+
+/// The clone's GUID as a value the receipt's file name is built from.
+fn the_guid() -> DatasetGuid {
+    return DatasetGuid::parse(THE_CLONES_GUID).expect("the fixture's GUID is canonical");
+}
+
+/// The nonce one receipt carries.
+fn a_nonce(text: &str) -> RequestNonce {
+    return RequestNonce::parse(text).expect("the fixture's nonce is canonical");
+}
+
+/// One receipt of the act this plan names.
+///
+/// Why:
+///  Every field is the one a child of this plan's act would file:
+///  the clone's GUID on the file,
+///  the plan's unmount nonce,
+///  an unmount operation,
+///  and the step and errno a refusal names.
+fn a_receipt(
+    outcome: ReceiptOutcome,
+    failed_step: Option<&str>,
+    nonce: &str,
+) -> CloneMountReceipt {
+    return CloneMountReceipt {
+        dataset: the_guid(),
+        operation: MountOperation::Unmount,
+        nonce: a_nonce(nonce),
+        outcome,
+        mount: None,
+        failed_step: failed_step.map(|word| return String::from(word)),
+        // What: the errno the grammar allows on this outcome, which is none on an act that finished.
+        // Why:  a `done` receipt that carried an errno is one this build's own reader refuses, so the file would say nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // errno: outcome === 'done' ? undefined : String(EACCES),
+        // ```
+        errno: match outcome {
+            ReceiptOutcome::Done => None,
+            _stopped_short => Some(libc::EACCES).map(|number| return number.to_string()),
+        },
+        boot: String::from(THE_ACTS_BOOT),
+        time: String::from(THE_ACTS_TIME),
+    };
+}
+
+/// A failed receipt beside a standing plan is one line,
+/// and it names the slot,
+/// the step the act stopped at and the command that answers it.
+#[test]
+fn a_failed_receipt_beside_a_standing_plan_is_one_line_naming_the_slot_the_step_and_the_command() {
+    let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("failed-act-line");
+    fixture.file(&a_receipt(
+        ReceiptOutcome::Failed,
+        Some(THE_WORD_A_CHILD_FILES_FOR_A_BLIND_PLAN),
+        THE_UNMOUNT_NONCE,
+    ));
+    let line: String = the_failed_acts_line(&fixture.plan, &fixture.receipts)
+        .expect("a failed receipt beside a standing plan is a line");
+    assert!(
+        line.contains(THE_SLOT),
+        "the line names the slot a person types: {line}"
+    );
+    assert!(
+        line.contains(THE_WORD_A_CHILD_FILES_FOR_A_BLIND_PLAN),
+        "the line names the step the act stopped at: {line}"
+    );
+    assert!(
+        line.contains(&format!("git worktree remove {THE_SLOT}")),
+        "the line names the command that resumes the plan: {line}"
+    );
+    assert!(
+        !line.contains('\n'),
+        "the line is one line, because two lines would be a line this program never wrote: {line}"
+    );
+}
+
+/// The same line is printed on every command until the plan is settled,
+/// which needs no state to know.
+#[test]
+fn the_same_line_comes_back_on_every_read_while_the_plan_stands() {
+    let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("failed-act-line-twice");
+    fixture.file(&a_receipt(
+        ReceiptOutcome::Refused,
+        Some(THE_WORD_A_CHILD_FILES_FOR_A_BLIND_PLAN),
+        THE_UNMOUNT_NONCE,
+    ));
+    let first: Option<String> = the_failed_acts_line(&fixture.plan, &fixture.receipts);
+    let second: Option<String> = the_failed_acts_line(&fixture.plan, &fixture.receipts);
+    assert_eq!(
+        first, second,
+        "two commands that read the same slot read the same receipt, so the second says what the first said"
+    );
+    assert!(first.is_some(), "both commands say the line");
+}
+
+/// A settled plan prints nothing,
+/// because the receipt is read from the plan that stands and no plan stands.
+#[test]
+fn a_settled_plan_prints_nothing() {
+    let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("settled-plan-line");
+    fixture.file(&a_receipt(
+        ReceiptOutcome::Failed,
+        Some(THE_WORD_A_CHILD_FILES_FOR_A_BLIND_PLAN),
+        THE_UNMOUNT_NONCE,
+    ));
+    let plan_path: PathBuf = fixture.plan_path();
+    std::fs::remove_file(plan_path.as_path()).expect("the settled plan's file goes");
+    assert_eq!(
+        the_failed_acts_line_beside_a_plan_file(plan_path.as_path(), &fixture.receipts),
+        None,
+        "a plan a removal ended is no state, so the receipt beside it is read by nothing"
+    );
+}
+
+/// A receipt of an act that succeeded prints nothing.
+#[test]
+fn a_receipt_of_an_act_that_succeeded_prints_nothing() {
+    let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("done-act-line");
+    fixture.file(&a_receipt(ReceiptOutcome::Done, None, THE_UNMOUNT_NONCE));
+    assert_eq!(
+        the_failed_acts_line(&fixture.plan, &fixture.receipts),
+        None,
+        "an act that finished is no news for the next command"
+    );
+}
+
+/// A file that is no receipt is said to be so,
+/// and a command it meets is stopped by nothing.
+#[test]
+fn a_file_that_is_not_a_receipt_is_said_to_be_so() {
+    let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("not-a-receipt-line");
+    let entry: PathBuf = fixture
+        .receipts
+        .directory()
+        .join(fixture.plan.facts.clone_guid.file_name());
+    std::fs::write(entry.as_path(), "v1\nkind something-else\n")
+        .expect("the control writes the file the line must refuse");
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(entry.as_path(), std::fs::Permissions::from_mode(0o644))
+        .expect("the receipt's designed mode");
+    let line: String = the_failed_acts_line(&fixture.plan, &fixture.receipts)
+        .expect("a file no reader can read as a receipt is said to be so");
+    assert!(
+        line.contains("cannot be read as one"),
+        "the line says the file is no receipt: {line}"
+    );
+    assert!(
+        line.contains(RECEIPT_KIND) || line.contains(&fixture.plan.facts.clone_guid.file_name()),
+        "the line names the file the read refused: {line}"
+    );
+}
+
+/// A receipt of another request is no answer to this plan.
+#[test]
+fn a_receipt_of_another_request_is_not_printed() {
+    let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("another-request-line");
+    fixture.file(&a_receipt(
+        ReceiptOutcome::Failed,
+        Some(THE_WORD_A_CHILD_FILES_FOR_A_BLIND_PLAN),
+        ANOTHER_REQUESTS_NONCE,
+    ));
+    assert_eq!(
+        the_failed_acts_line(&fixture.plan, &fixture.receipts),
+        None,
+        "a receipt that answers another request is another run's, so this plan says nothing about it"
+    );
+}
+
+/// A receipt of another slot is not printed,
+/// because a receipt is filed under its own clone's GUID and no other name.
+#[test]
+fn a_receipt_of_another_slot_is_not_printed() {
+    let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("another-slot-line");
+    let mut other: CloneMountReceipt = a_receipt(
+        ReceiptOutcome::Failed,
+        Some(THE_WORD_A_CHILD_FILES_FOR_A_BLIND_PLAN),
+        THE_UNMOUNT_NONCE,
+    );
+    other.dataset = DatasetGuid::parse("11050373805378911967").expect("a canonical GUID");
+    fixture.file(&other);
+    assert_eq!(
+        the_failed_acts_line(&fixture.plan, &fixture.receipts),
+        None,
+        "another slot's receipt is filed under another GUID, so this slot's plan reads none of it"
+    );
+}
+
+/// Reading the line writes nothing:
+/// the two folders' listings and every file's bytes are what they were.
+#[test]
+fn the_read_stores_nothing() {
+    let fixture: APlanAndItsFolder =
+        APlanAndItsFolder::in_a_fixture("failed-act-line-stores-nothing");
+    fixture.file(&a_receipt(
+        ReceiptOutcome::Failed,
+        Some(THE_WORD_A_CHILD_FILES_FOR_A_BLIND_PLAN),
+        THE_UNMOUNT_NONCE,
+    ));
+    let before: Vec<String> = fixture.every_entry_and_byte();
+    let _first: Option<String> = the_failed_acts_line(&fixture.plan, &fixture.receipts);
+    let _second: Option<String> =
+        the_failed_acts_line_beside_a_plan_file(fixture.plan_path().as_path(), &fixture.receipts);
+    let after: Vec<String> = fixture.every_entry_and_byte();
+    assert_eq!(
+        before, after,
+        "no marker records that the line was printed, and no file is moved or rewritten"
+    );
+}

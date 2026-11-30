@@ -21,7 +21,12 @@
 
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
-use crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans;
+use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
+use crate::worktree_clone_removal_finish_pass::pass_over_the_plans::{
+    TheStandingPlansACommandReads,
+    finish_the_removal_plans,
+    the_failed_acts_lines_beside_the_plans,
+};
 use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     FolderLook,
@@ -50,7 +55,11 @@ use std::path::{
 /// const lines = finishTheRemovalPlansLive(commonDir);
 /// ```
 pub fn finish_the_removal_plans_live(common_dir: &Path) -> Vec<String> {
-    return finish_the_removal_plans_over(common_dir, &TheLiveDatasetReader);
+    return finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
+        common_dir,
+        receipts: &ReceiptsFolder::live(),
+        reader: &TheLiveDatasetReader,
+    });
 }
 
 /// What:
@@ -93,19 +102,16 @@ impl TheDatasetReaderOpener for TheLiveDatasetReader {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lines = finishTheRemovalPlansOver(commonDir, opener);
+/// const lines = finishTheRemovalPlansOver({ commonDir, receipts, reader });
 /// ```
-fn finish_the_removal_plans_over(
-    common_dir: &Path,
-    reader: &dyn TheDatasetReaderOpener,
-) -> Vec<String> {
+fn finish_the_removal_plans_over(ask: &TheLivePassOneCommandRuns<'_>) -> Vec<String> {
     let folder: TheLivePlansFolder = TheLivePlansFolder;
-    let at: PathBuf = plans_folder(common_dir);
+    let at: PathBuf = plans_folder(ask.common_dir);
     if let FolderLook::NoFolder = folder.look(at.as_path()) {
         return Vec::new();
     }
     let gate: LiveGate = LiveGate;
-    let probe: ZfsDatasetReader = match reader.open() {
+    let probe: ZfsDatasetReader = match ask.reader.open() {
         Ok(probe) => probe,
         Err(error) => {
             return vec![format!(
@@ -113,13 +119,55 @@ fn finish_the_removal_plans_over(
             )];
         }
     };
-    return finish_the_removal_plans(&FinishPass {
-        common_dir,
+    let pass: FinishPass<'_> = FinishPass {
+        common_dir: ask.common_dir,
         folder: &folder,
         gate: &gate,
         probe: &probe,
         settle: &TheLiveSettle,
-    });
+    };
+    let mut lines: Vec<String> = finish_the_removal_plans(&pass);
+    // What: one line about the act of every plan this pass left standing, read after it took them as far as their state
+    //       allows.
+    // Why:  a plan the pass ended says nothing, and every plan it left is one a person's next command still resumes, so
+    //       this is the read that prints the receipt of an act whose child did not finish
+    //       (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+    //       "Whether a failure in the detached child is printed by the next command", way B).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lines.push(...theFailedActsLinesBesideThePlans({ commonDir, folder, receipts: ask.receipts }));
+    // ```
+    lines.extend(the_failed_acts_lines_beside_the_plans(
+        &TheStandingPlansACommandReads {
+            common_dir: ask.common_dir,
+            folder: &folder,
+            receipts: ask.receipts,
+        },
+    ));
+    return lines;
+}
+
+/// What:
+///  The repository,
+///  the receipts folder and the reader one command's pass runs over.
+/// Why:
+///  The release names this machine's own reader and folder,
+///  and a control names a fixture folder and an opener that opens no device,
+///  so the three travel as one value,
+///  and no caller can pair a fixture's plans with this machine's receipts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheLivePassOneCommandRuns = { commonDir: string; receipts: ReceiptsFolder; reader: TheDatasetReaderOpener };
+/// ```
+struct TheLivePassOneCommandRuns<'a> {
+    /// The repository's common Git directory.
+    common_dir: &'a Path,
+    /// The folder the act's child files its receipt in.
+    receipts: &'a ReceiptsFolder,
+    /// The opener that proves a clone's absence through the pool.
+    reader: &'a dyn TheDatasetReaderOpener,
 }
 
 /// Controls stay out of the release executable.
