@@ -833,7 +833,7 @@ Why it looks like that:
   and the page's pick is the ids above,
   with the veto open (see "Questions for the owner").
   Every id it refuses was read from the installed policy files and checked against all 469 action ids
-  of the guest's `/usr/share/polkit-1/actions`,
+  of this machine's `/usr/share/polkit-1/actions`,
   where it refuses exactly 26 and leaves no power verb or `set-reboot-*` id uncovered.
   The page's earlier list refused 16 and left all ten sibling forms alone.
 - The three rules of matching are exact ids,
