@@ -20,6 +20,9 @@
 //!  with the plan the order wrote and the holders one fresh scan saw,
 //!  after the entry unmounted the clone and wrote the plan,
 //!  and before this removal's first destroy.
+//!  The refusals it makes from reads alone are made again before the unmount
+//!  (`the_refusals_before_the_clone_leaves_its_slot.rs`),
+//!  because a holder can appear in between and a refusal made here leaves the clone out of its slot.
 //!  It ends nothing the table does not end,
 //!  it refuses whole rather than ending part of a request,
 //!  and a holder the command's own protected set names is ended only by the detached child,
@@ -52,6 +55,10 @@ use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
     end_here,
     weigh_the_holders,
 };
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
+};
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     the_manager_started_this_command,
@@ -74,6 +81,7 @@ use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 ///  here or in a child of the command's own session.
 ///  It runs after the entry's unmount and plan,
 ///  so a refusal here has already changed the slot,
+///  and every sentence it prints says so,
 ///  and a holder that holds the clone through its working directory in the command's own namespace is
 ///  named by no read of this file:
 ///  an unmount such a holder refuses stops the removal before this act is asked.
@@ -121,8 +129,12 @@ where
     let nonce: RequestNonce = RequestNonce::parse(request.trace.nonce).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "the plan's own request could not be named for the act, so nothing was ended: {}",
-                refusal.message()
+                "the plan's own request could not be named for the act, so nothing was ended: {}\n{}",
+                refusal.message(),
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     })?;
@@ -132,7 +144,11 @@ where
         .map_err(|refusal| {
             return AHolderItCannotEnd {
                 said: format!(
-                    "the process that asked for this forced removal could not be recorded, so nothing was ended: {refusal}"
+                    "the process that asked for this forced removal could not be recorded, so nothing was ended: {refusal}\n{}",
+                    what_the_removal_has_changed(
+                        request.slot,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                    )
                 ),
             };
         })?;
@@ -140,11 +156,16 @@ where
         request.slot,
         read_the_requesters_unit(),
         the_manager_started_this_command(request.records_root, mine),
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
     )?;
     let chain: CallerChain = walk_the_caller_chain(&read, &requester).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "the holders a forced removal may never end could not be proved, so nothing was ended: {refusal:?}"
+                "the holders a forced removal may never end could not be proved, so nothing was ended: {refusal:?}\n{}",
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     })?;

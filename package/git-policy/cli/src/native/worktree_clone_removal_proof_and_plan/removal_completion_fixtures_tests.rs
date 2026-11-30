@@ -29,8 +29,10 @@ use crate::clone_holder_scan::holder_scan::{
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHolderItCannotEnd,
     TheActToMake,
     TheBoundsOnTheDestroysReAsk,
+    TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
     WhereTheActWasMade,
 };
@@ -790,6 +792,27 @@ pub struct TheHoldersAForceAsksAboutOwned {
 }
 
 /// What:
+///  One ask the removal made before the unmount,
+///  owned so the control can read it after the removal returned.
+/// Why:
+///  The early refuse carries no plan and so no nonce or receipt,
+///  and a control reads which holders the removal weighed before it changed anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheHoldersAskedBeforeTheUnmount = { slot: string; dataset: string; holders: AHoldersAnswer[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TheHoldersAskedBeforeTheUnmount {
+    /// The slot the removal was about.
+    pub slot: String,
+    /// The clone's dataset name.
+    pub dataset: String,
+    /// The holders the scan named.
+    pub holders: Vec<AHoldersAnswer>,
+}
+
+/// What:
 ///  The arm a control answers,
 ///  keeping every holder the removal handed it.
 /// Why:
@@ -829,9 +852,16 @@ pub struct ScriptedForcedArm {
     /// Every request the removal handed it,
     /// in order.
     pub requests: std::cell::RefCell<Vec<TheHoldersAForceAsksAboutOwned>>,
+    /// Every ask the removal made before the unmount,
+    /// in order.
+    pub early_asks: std::cell::RefCell<Vec<TheHoldersAskedBeforeTheUnmount>>,
     /// The refusal every call answers,
     /// when a control plants one.
     pub refuses: Option<String>,
+    /// The refusal the read before the unmount answers,
+    /// when a control plants one,
+    /// which is a sentence the forced folder builds and this arm only carries.
+    pub refuses_before_the_unmount: Option<String>,
     /// The wait the removal's destroy may be asked again under,
     /// and the pause between two asks,
     /// which a control that plants a refusal sizes to its own subject.
@@ -851,7 +881,9 @@ impl ScriptedForcedArm {
     pub fn ending_nothing() -> ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
+            early_asks: std::cell::RefCell::new(Vec::new()),
             refuses: None,
+            refuses_before_the_unmount: None,
             bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
             detaches: false,
@@ -862,7 +894,9 @@ impl ScriptedForcedArm {
     pub fn refusing(said: String) -> ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
+            early_asks: std::cell::RefCell::new(Vec::new()),
             refuses: Some(said),
+            refuses_before_the_unmount: None,
             bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
             detaches: false,
@@ -874,7 +908,9 @@ impl ScriptedForcedArm {
     pub fn detaching() -> ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
+            early_asks: std::cell::RefCell::new(Vec::new()),
             refuses: None,
+            refuses_before_the_unmount: None,
             bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
             detaches: true,
@@ -884,9 +920,49 @@ impl ScriptedForcedArm {
     pub fn times_asked(&self) -> usize {
         return self.requests.borrow().len();
     }
+
+    /// An arm that refuses before the unmount with one sentence,
+    /// and answers the act after the plan with no ending,
+    /// which is the shape a control of the order's first refusals states.
+    pub fn refusing_before_the_unmount(said: String) -> ScriptedForcedArm {
+        let mut arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+        arm.refuses_before_the_unmount = Some(said);
+        return arm;
+    }
+
+    /// How many times the removal asked before the unmount.
+    pub fn times_asked_before_the_unmount(&self) -> usize {
+        return self.early_asks.borrow().len();
+    }
 }
 
 impl TheHoldersAForceEnds for ScriptedForcedArm {
+    fn before_the_clone_leaves_its_slot(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd> {
+        let mut kept: Vec<AHoldersAnswer> = Vec::with_capacity(over.holders.len());
+        for holder in over.holders {
+            kept.push(AHoldersAnswer {
+                at: holder.at.clone(),
+                task: holder.task.clone(),
+            });
+        }
+        self.early_asks
+            .borrow_mut()
+            .push(TheHoldersAskedBeforeTheUnmount {
+                slot: String::from(over.slot),
+                dataset: String::from(over.dataset),
+                holders: kept,
+            });
+        return match &self.refuses_before_the_unmount {
+            Some(said) => Err(AHolderItCannotEnd {
+                said: said.clone(),
+            }),
+            None => Ok(()),
+        };
+    }
+
     fn before_the_removal_acts(
         &self,
         over: &TheActToMake<'_>,

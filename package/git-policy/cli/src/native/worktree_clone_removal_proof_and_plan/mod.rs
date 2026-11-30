@@ -142,6 +142,10 @@
 //!   the entry's own vocabulary:
 //!   its prepared inputs and proof,
 //!   and what it does with a plan that stands.
+//! - `the_holder_refusals_before_the_unmount.rs`:
+//!   the refusals a two-force removal makes from its own reads
+//!   before it asks the root handler to unmount the clone,
+//!   and the rows its scan hands the forced arm.
 //! - `removal_entry_unmount_and_plan.rs`:
 //!   the steps after a removal's proof that change something outside this process:
 //!   the staging folder the handler binds,
@@ -210,7 +214,7 @@
 //!   the steps a removal takes when its plan's head word is already `gone`.
 //! - `removal_act_the_order_asks_for.rs`:
 //!   the act's own caller,
-//!   asked once by the order after the entry and before its first act.
+//!   asked once by the order after the plan it hands the child and before the first destroy.
 //! - `removal_completion.rs`:
 //!   the whole order from the plan to the report.
 //! - `removal_command_path.rs`:
@@ -285,6 +289,7 @@ pub mod started_moment;
 pub mod the_clones_own_objects;
 pub mod the_failed_acts_receipt_line;
 pub mod the_failed_acts_receipt_sentence;
+pub(crate) mod the_holder_refusals_before_the_unmount;
 pub mod the_lock_a_removal_refuses;
 pub mod the_self_cancelling_seam;
 pub mod unmount_request;

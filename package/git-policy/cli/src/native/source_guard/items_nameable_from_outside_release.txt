@@ -13360,6 +13360,7 @@ worktree_clone_forced_removal::the_requesters_unit struct TheRequestersUnit
 #   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
 #   publishes the sentence a line that names no unit prints, which moved here with the other sentences a person reads
 worktree_clone_forced_removal::the_refusal_sentences fn the_refusal_text
+worktree_clone_forced_removal::the_refusal_sentences enum WhatTheRemovalHasChanged
 
 # New code of the forced act's round 4, published because the round's own code is, one reason per name:
 #   c81d5a8cb7 feat(git-policy-cli): the forced act's request ends a task of another account and a task of a unit by one pinned signal

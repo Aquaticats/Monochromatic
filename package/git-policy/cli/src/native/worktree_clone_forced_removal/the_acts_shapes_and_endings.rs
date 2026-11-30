@@ -45,6 +45,10 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ProcessRecord,
     ReadOutcome,
 };
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
+};
 use std::path::Path;
 
 /// What:
@@ -134,8 +138,12 @@ pub(super) fn end_here(
         if holder.protected {
             return Err(AHolderItCannotEnd {
                 said: format!(
-                    "two forces were given, and the holder at {} is the command's own session leader or one of its ancestors, so this command may not end it: nothing was ended",
-                    holder.at
+                    "two forces were given, and the holder at {} is the command's own session leader or one of its ancestors, so this command may not end it: nothing was ended.\n{}",
+                    holder.at,
+                    what_the_removal_has_changed(
+                        request.slot,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                    )
                 ),
             });
         }
@@ -162,7 +170,7 @@ pub(super) fn end_here(
         window,
         std::thread::sleep,
     )
-    .map_err(|refusal| return the_request_it_could_not_serve(refusal))?;
+    .map_err(|refusal| return the_request_it_could_not_serve(request.slot, refusal))?;
     // What: every ending the stage answered, collected before any of them is judged.
     // Why:  an act that ended one holder and stopped at another still owes the person the line of what it
     //       ended, and a return at the first ending that is no end drops that line with the local list
@@ -302,27 +310,58 @@ pub(super) fn the_act_that_could_not_end_every_holder(
 }
 
 /// What:
-///  One holder per namespace the scan named,
-///  with the pair the request names it by and whether the protected set spares it.
+///  One holder the account's own reads named,
+///  with the record those reads took and the pair the request names it by.
 /// Why:
-///  A holder whose task has gone holds nothing and owes no ending;
-///  one whose record cannot be read is a blind read and refuses the whole act;
-///  and one the table does not end by ending its blockers refuses before anything is sent.
+///  The record is read once and answers two questions:
+///  the pair the request names the task by,
+///  and whether the command's own protected set spares it;
+///  the read before the unmount takes the first,
+///  and the act takes both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const weighed = theHoldersTheScanNamed(request).map((holder) => ({ ...holder, protected: chain.spares(record) }));
+/// type AHolderTheReadCouldEnd = { at; record; proved };
 /// ```
-pub(super) fn weigh_the_holders<'a, Read>(
-    request: &'a TheActTheArmMakes<'_>,
+#[derive(Debug)]
+pub(crate) struct AHolderTheReadCouldEnd<'a> {
+    /// The scan's own line about the holder.
+    pub(crate) at: &'a str,
+    /// The record the read took of its task.
+    pub(crate) record: ProcessRecord,
+    /// The pair and kind the request names the task by.
+    pub(crate) proved: AHolderProvedEndable,
+}
+
+/// What:
+///  Read every holder the scan named and refuse the ones no read can prove endable:
+///  a task whose number cannot be read from its folder,
+///  a record the kernel will not answer,
+///  and a kind the table does not end by ending its blockers.
+/// Why:
+///  This is the half of the weighing that needs no plan,
+///  so the removal makes these refusals before it asks for the unmount,
+///  while the worktree still stands at its slot,
+///  and the act makes them again after the plan for a holder that appeared in between.
+///  A holder whose task has gone holds nothing and owes no ending,
+///  so it is left out of the answer rather than refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const endable = theHoldersAReadCanEnd(holders, '/proc', readRecord, changed);   // throws AHolderItCannotEnd
+/// ```
+pub(crate) fn the_holders_a_read_can_end<'a, Read>(
+    slot: &str,
+    holders: &'a [AHolderTheScanNamed],
+    records_root: &Path,
     read: &Read,
-    chain: &CallerChain,
-) -> Result<Vec<AHolderTheActWeighed<'a>>, AHolderItCannotEnd>
+    changed: WhatTheRemovalHasChanged,
+) -> Result<Vec<AHolderTheReadCouldEnd<'a>>, AHolderItCannotEnd>
 where
     Read: Fn(i32) -> ReadOutcome,
 {
-    let mut weighed: Vec<AHolderTheActWeighed<'a>> = Vec::with_capacity(request.holders.len());
-    for holder in request.holders {
+    let mut endable: Vec<AHolderTheReadCouldEnd<'a>> = Vec::with_capacity(holders.len());
+    for holder in holders {
         let Some(number) = holder
             .task
             .file_name()
@@ -331,8 +370,9 @@ where
         else {
             return Err(AHolderItCannotEnd {
                 said: format!(
-                    "the scan named a holder whose task this removal cannot read a number from ({}), so nothing was ended",
-                    holder.task.display()
+                    "the scan named a holder whose task this removal cannot read a number from ({}), so nothing was ended.\n{}",
+                    holder.task.display(),
+                    what_the_removal_has_changed(slot, changed)
                 ),
             });
         };
@@ -346,40 +386,82 @@ where
             } => {
                 return Err(AHolderItCannotEnd {
                     said: format!(
-                        "the record of the holder's task {number} could not be read ({}: errno {errno}), so nothing was ended",
-                        word.word()
+                        "the record of the holder's task {number} could not be read ({}: errno {errno}), so nothing was ended.\n{}",
+                        word.word(),
+                        what_the_removal_has_changed(slot, changed)
                     ),
                 });
             }
         };
-        let row = ending_of(if same_account(request.records_root, &holder.task) {
+        let row = ending_of(if same_account(records_root, &holder.task) {
             HolderKind::SessionTask
         } else {
             HolderKind::OtherAccountTask
         })
         .map_err(|missing| {
             return AHolderItCannotEnd {
-                said: missing.to_string(),
+                said: format!("{missing}\n{}", what_the_removal_has_changed(slot, changed)),
             };
         })?;
         if !ends_blockers(row.ending) {
             return Err(AHolderItCannotEnd {
                 said: format!(
-                    "two forces were given, and the holder at {} is of kind {}, whose ending this build gives as {}: no signal was sent to any holder",
+                    "two forces were given, and the holder at {} is of kind {}, whose ending this build gives as {}: no signal was sent to any holder.\n{}",
                     holder.at,
                     row.kind.word(),
-                    row.ending.word()
+                    row.ending.word(),
+                    what_the_removal_has_changed(slot, changed)
                 ),
             });
         }
-        weighed.push(AHolderTheActWeighed {
+        endable.push(AHolderTheReadCouldEnd {
             at: holder.at.as_str(),
             proved: AHolderProvedEndable {
                 kind: row.kind,
                 pid: record.pid,
                 started: record.started,
             },
-            protected: the_command_may_not_end(chain, &record),
+            record,
+        });
+    }
+    return Ok(endable);
+}
+
+/// What:
+///  One holder per namespace the scan named,
+///  with the pair the request names it by and whether the protected set spares it.
+/// Why:
+///  A holder whose task has gone holds nothing and owes no ending;
+///  one whose record cannot be read is a blind read and refuses the whole act;
+///  and one the table does not end by ending its blockers refuses before anything is sent.
+///  The refusals are the ones the removal made before the unmount,
+///  printed for the state the act meets, which is a clone already out of its slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const weighed = theHoldersTheScanNamed(request).map((holder) => ({ ...holder, protected: chain.spares(record) }));
+/// ```
+pub(super) fn weigh_the_holders<'a, Read>(
+    request: &'a TheActTheArmMakes<'_>,
+    read: &Read,
+    chain: &CallerChain,
+) -> Result<Vec<AHolderTheActWeighed<'a>>, AHolderItCannotEnd>
+where
+    Read: Fn(i32) -> ReadOutcome,
+{
+    let endable: Vec<AHolderTheReadCouldEnd<'a>> = the_holders_a_read_can_end(
+        request.slot,
+        request.holders,
+        request.records_root,
+        read,
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
+    )?;
+    let mut weighed: Vec<AHolderTheActWeighed<'a>> = Vec::with_capacity(endable.len());
+    for holder in endable {
+        weighed.push(AHolderTheActWeighed {
+            at: holder.at,
+            proved: holder.proved,
+            protected: the_command_may_not_end(chain, &holder.record),
         });
     }
     return Ok(weighed);
@@ -417,18 +499,30 @@ pub(super) fn the_command_may_not_end(
 }
 
 /// What:
-///  Whether one holder's task runs as this account.
+///  One refusal of the signal stage as the act's own refusal,
+///  with the state the removal is in when the stage answers.
 /// Why:
-///  The account is the one fact a scan of this account may read about a task it did not start,
-///  and it is what tells the table's same-account kind from another account's.
+///  The stage speaks in its own type and the act answers in one sentence a person reads,
+///  so the stage's words travel whole and the clause about the clone's slot is added here,
+///  where the act's own state is known.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ours = uidOf('/proc/self') === uidOf(holder.task);
+/// const refusal = theRequestItCouldNotServe(slot, stageRefusal);
 /// ```
-fn the_request_it_could_not_serve(refusal: TheRequestThisCannotServe) -> AHolderItCannotEnd {
+fn the_request_it_could_not_serve(
+    slot: &str,
+    refusal: TheRequestThisCannotServe,
+) -> AHolderItCannotEnd {
     return AHolderItCannotEnd {
-        said: refusal.said,
+        said: format!(
+            "{said}\n{changed}",
+            said = refusal.said,
+            changed = what_the_removal_has_changed(
+                slot,
+                WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+            )
+        ),
     };
 }
 

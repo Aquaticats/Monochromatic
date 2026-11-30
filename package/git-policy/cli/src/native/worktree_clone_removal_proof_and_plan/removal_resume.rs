@@ -77,6 +77,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
 };
+use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::{
+    TheHoldersABriefReadSees,
+    refuse_the_holders_a_read_sees_before_the_unmount,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     ExpectedUnmount,
     RemovalIntent,
@@ -122,6 +126,8 @@ pub fn start_the_removal(
         probe,
         staging,
         force: RemovalForce::none(),
+        holders: None,
+        forced_arm: None,
     });
 }
 
@@ -175,6 +181,8 @@ pub fn start_the_removal_with_force(
                 staging: request.staging,
                 force: request.force,
                 forced_before: ForcedActs::nothing(),
+                holders: request.holders,
+                forced_arm: request.forced_arm,
             })?,
         });
     };
@@ -296,6 +304,21 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
         });
     };
     refuse_the_live_intent(request.probe, plan.facts.clone_dataset.as_str())?;
+    // What: the refusals the account's own reads can make, before this second unmount request changes anything.
+    // Why:  a plan that resumed still asks the handler to unmount the clone, so a holder this removal cannot finish with
+    //  refuses before that request rather than after it, with the worktree standing at its slot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone: prepared.recorded, holders, forcedArm, force });
+    // ```
+    refuse_the_holders_a_read_sees_before_the_unmount(&TheHoldersABriefReadSees {
+        slot: entry.slot,
+        clone: &prepared.recorded,
+        holders: request.holders,
+        forced_arm: request.forced_arm,
+        force: request.force,
+    })?;
     // What: the clone the handler will name, which the pool answered for the name the add's record holds.
     // Why: the handler opens the staging folder and files its receipt from the dataset it verified in the pool, so a
     //  removal that named the record's GUID makes a folder nothing opens over a reused name and waits for an answer

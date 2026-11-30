@@ -29,7 +29,10 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
     read_process_record,
 };
-use crate::worktree_clone_forced_removal::the_refusal_sentences::the_refusal_text;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    the_refusal_text,
+};
 use crate::worktree_clone_forced_removal::the_requesters_unit::{
     NoUnitNamesThisCommand,
     TheRequestersUnit,
@@ -88,15 +91,20 @@ pub(crate) fn the_manager_started_this_command(
 ///  the set cannot be named, and the manager's own child is refused by the sentence
 ///  round 3 wrote, which names what the read found and the command that gives a
 ///  removal a unit of its own.
+///  The sentence says what the removal had changed when it refused,
+///  which its caller states:
+///  nothing at all before the unmount,
+///  and a clone out of its slot with a plan standing after it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unit = theUnitsATwoForceRemovalKeeps(slot, read, managerStarted);   // undefined when no unit is named
+/// const unit = theUnitsATwoForceRemovalKeeps(slot, read, managerStarted, changed);   // undefined when no unit is named
 /// ```
 pub(crate) fn the_units_a_two_force_removal_keeps(
     slot: &str,
     read: Result<TheRequestersUnit, NoUnitNamesThisCommand>,
     the_manager_started_it: bool,
+    changed: WhatTheRemovalHasChanged,
 ) -> Result<Option<TheRequestersUnit>, AHolderItCannotEnd> {
     let refusal: NoUnitNamesThisCommand = match read {
         Ok(unit) => return Ok(Some(unit)),
@@ -104,7 +112,7 @@ pub(crate) fn the_units_a_two_force_removal_keeps(
     };
     if the_manager_started_it {
         return Err(AHolderItCannotEnd {
-            said: the_refusal_text(slot, &refusal),
+            said: the_refusal_text(slot, &refusal, changed),
         });
     }
     return Ok(None);

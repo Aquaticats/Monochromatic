@@ -7028,23 +7028,41 @@ which a task of this account's own is and a task of another account's is not.
 
 The act has its caller in this release,
 and it makes endings.
-A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the act once,
-through `TheHoldersAForceEnds::before_the_removal_acts`,
-after the entry unmounted the clone and wrote the destruction plan,
-and before this removal's first destroy
+A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the forced arm twice,
+and both calls travel by `TheHoldersAForceEnds`
 (`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`).
-The unmount comes first:
+`before_the_clone_leaves_its_slot` is asked first,
+with the holders the removal's own fresh scan named,
+by the removal's read-only steps and before the entry asks the root handler for the unmount
+(`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`):
+it makes the refusals a read can make
+(a command the service manager started whose control-group line names no unit,
+a holder's record the kernel will not answer,
+and a holder of a kind the table does not end by ending its blockers)
+and ends nothing.
+A refusal there leaves the worktree mounted at its slot,
+with no destruction plan written and no process ended,
+which is the project's answer of 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The order of a two-force removal (issue 6793)").
+`before_the_removal_acts` is asked after the entry unmounted the clone and wrote the plan,
+and it ends the holders the table ends.
+The unmount comes after the refusals and before the plan:
 the entry's `unmount_and_write_the_plan` requests it,
 verifies the answer,
 proves the registration again
 and publishes the plan last,
-so a holder that refuses that unmount stops the removal before the act is asked,
+so a holder that refuses that unmount stops the removal before the plan is written,
 and every holder the act meets is a holder that did not refuse the unmount.
+The act weighs the holders again, because one can appear between the read and the act,
+and a refusal it makes says the clone has already left its slot and that a plan stands.
 The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 
 - It reads the command's own unit,
   and refuses the removal by the sentence above when the account's
   service manager started the command and its line names no unit.
+  That refusal is made before the unmount as well,
+  and the sentence says which of the two states the removal is in.
   The unit's tasks are not spared by this build:
   `end_here` weighs every holder by the account its task runs as,
   and `TheNeverEndSet` answers no caller
@@ -7084,7 +7102,7 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   which the owner's answer names.
 - The fresh scan before each destroy still refuses a holder it sees after the act ran,
   with its own sentence,
-  because the act is asked once,
+  because the act that ends is asked once, after the plan,
   and a holder that takes the clone afterwards is nobody's ending in this build.
 
 The receipt's seven refusal words name what stopped the act.
@@ -7112,12 +7130,17 @@ The executable therefore builds the arm itself and threads it down every frame o
 and the seam it travels by lives in `foundation`
 (`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The count reaches the act in one place:
-the removal's order asks `before_the_removal_acts` once,
+The count reaches the arm in two places,
+and only two forces reach it at all:
+`before_the_clone_leaves_its_slot` before the unmount,
+and `before_the_removal_acts` once,
 after the entry unmounted the clone and wrote the plan,
-and before the first holder scan or destroy,
-with the holders one fresh scan saw,
-and at one force or none the removal stops at those holders as it always did.
+and before this removal's first destroy,
+each with the holders one fresh scan saw.
+At one force or none the removal stops at those holders as it always did,
+after the plan,
+with the sentence that says the clone stays unmounted and names
+`cancel-worktree-removal`.
 A holder the scan saw is ended through the request in `blocker_end.rs`,
 and a holder that is the command's own session leader or one of its ancestors is ended by a child
 of the command's own session,

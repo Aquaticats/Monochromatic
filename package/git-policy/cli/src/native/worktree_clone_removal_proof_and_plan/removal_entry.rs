@@ -7,6 +7,7 @@
 //!  read what stands on the registration's lock,
 //!  prove the lineage,
 //!  apply the bookmark rule,
+//!  make the refusals the account's own reads can make,
 //!  record the `unmount` intent,
 //!  verify the answer,
 //!  and write the destruction plan before printing the names to be lost.
@@ -28,6 +29,14 @@
 //!  because adopting a kept plan,
 //!  re-proving it and carrying its loss forward is
 //!  `removal_resume::adopt_the_removal`'s own path.
+//!  The refusals a read can make come last of the steps that change nothing,
+//!  and before the unmount:
+//!  a two-force removal weighs the holders its own scan names and refuses one it cannot finish with
+//!  while the worktree still stands at its slot, with no plan written
+//!  (`the_holder_refusals_before_the_unmount.rs`, and the project's answer of 2026-11-30 in
+//!  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  "The order of a two-force removal (issue 6793)").
+//!  The endings stay after the plan, in the act's own caller.
 //!  A lock on the registration whose words are not this add's refuses here too,
 //!  before the unmount and the plan this entry writes:
 //!  the Git settle reads `locked` after the unmount,
@@ -60,12 +69,14 @@
 //! console.log(entered.lost.text());
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::subvolume::fs_beneath::ObjectId;
 use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::bookmark_rule::{
     explanations_of,
     refuse_the_unexplained_bookmarks,
 };
+use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::FreshHolderScan;
 use crate::worktree_clone_removal_proof_and_plan::lineage_proof::{
     ProvenRemoval,
     prove_the_lineage,
@@ -101,6 +112,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::Remova
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
+};
+use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::{
+    TheHoldersABriefReadSees,
+    refuse_the_holders_a_read_sees_before_the_unmount,
 };
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::RemovalUnmount;
 use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
@@ -161,6 +176,13 @@ pub struct EnteringTheRemoval<'a> {
     /// What the resume did because of a force before this entry ran,
     /// which is the plan file a forced run went past.
     pub forced_before: ForcedActs,
+    /// The removal's own fresh all-namespace scan,
+    /// and nothing for a way in of one force or none,
+    /// whose holders are met after the plan instead.
+    pub(crate) holders: Option<&'a dyn FreshHolderScan>,
+    /// The arm a two-force removal makes the refusals from its reads through,
+    /// and nothing for a way in of one force or none.
+    pub(crate) forced_arm: Option<&'a dyn TheHoldersAForceEnds>,
 }
 
 /// What:
@@ -236,6 +258,8 @@ pub fn enter_the_removal(
         staging,
         force: RemovalForce::none(),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     });
 }
 
@@ -320,6 +344,21 @@ fn enter_the_removal_over(
         what_the_plan_does,
     )
     .map(|(prepared, _standing)| return prepared)?;
+    // What: the refusals the account's own reads can make, before anything outside this process changes.
+    // Why:  a holder this removal can prove it cannot finish with refuses here, with the worktree still mounted at its
+    //  slot, no destruction plan written and no process ended; the endings are the act's and come after the plan.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone: prepared.recorded, holders, forcedArm, force });
+    // ```
+    refuse_the_holders_a_read_sees_before_the_unmount(&TheHoldersABriefReadSees {
+        slot: request.entry.slot,
+        clone: &prepared.recorded,
+        holders: request.holders,
+        forced_arm: request.forced_arm,
+        force: request.force,
+    })?;
     // What: the plan this removal writes and the file it was published at, which the steps after the proof make.
     // Why: the unmount and the plan's write change things outside this process and every step above decides without
     //  writing, so one file holds each half of the order and this body names both.

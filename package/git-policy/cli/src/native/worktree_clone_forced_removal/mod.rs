@@ -23,6 +23,11 @@
 //!  and that arm's `before_the_removal_acts` weighs the holders a fresh scan named
 //!  and ends the ones the table ends by ending their blockers,
 //!  here or in a child of the command's own session.
+//!  The refusals a read can make come first,
+//!  through the same arm's `before_the_clone_leaves_its_slot`:
+//!  a holder a read proves the removal cannot finish with refuses it while the worktree
+//!  still stands mounted at its slot, with no plan written and no process ended
+//!  (`the_refusals_before_the_clone_leaves_its_slot.rs`).
 //!  A person's command reaches that caller,
 //!  because the crate root builds the arm and threads it down every frame of the removal's own command path,
 //!  and the seam's shapes live in `foundation`
@@ -209,6 +214,11 @@
 //! - `the_unit_a_two_force_removal_reads.rs`:
 //!   the unit a two-force removal spares,
 //!   and the refusal a command the service manager started answers when its own line names none.
+//! - `the_refusals_before_the_clone_leaves_its_slot.rs`:
+//!   the refusals the account's own reads make before the removal asks for the unmount:
+//!   the unit guard,
+//!   a holder's record the kernel will not answer,
+//!   and a holder of a kind the table does not end.
 //! - `the_act_the_removal_asks_for.rs`:
 //!   the act's own caller:
 //!   the unit read,
@@ -351,6 +361,10 @@ pub mod the_childs_act;
 /// The unit a two-force removal spares,
 /// and the refusal a manager's child answers.
 pub mod the_unit_a_two_force_removal_reads;
+
+/// The refusals a two-force removal makes from its own reads
+/// before the clone leaves its slot.
+pub(crate) mod the_refusals_before_the_clone_leaves_its_slot;
 
 /// The act's own caller:
 /// the unit read,
@@ -621,6 +635,7 @@ pub use the_progress_file_writes::ProgressWriting;
 /// The sentences a forced removal prints.
 pub use the_refusal_sentences::{
     TheHolder,
+    WhatTheRemovalHasChanged,
     WhyNotStopped,
     a_holder_that_would_not_end,
     a_locked_holder,

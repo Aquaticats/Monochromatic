@@ -4,6 +4,7 @@
 //!  the fresh scan that sees the holders,
 //!  the plan the order wrote,
 //!  and the answer the act gives.
+//!  It holds the row builder the read before the unmount also hands the arm.
 //! Why:
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the requester's unit,
@@ -12,6 +13,9 @@
 //!  once,
 //!  after the entry unmounted the clone and wrote the plan,
 //!  and before this removal's first destroy.
+//!  The refusals a read can make are made before the unmount instead
+//!  (`the_holder_refusals_before_the_unmount.rs`),
+//!  and this call reads the holders again because one can appear in between.
 //!  The order may not name the forced folder,
 //!  so the ask and its answer travel by the seam in `foundation`
 //!  (`foundation/the_holders_a_forced_removal_hands_over.rs`).
@@ -22,7 +26,6 @@
 //! ```
 
 use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
     TheActToMake,
@@ -40,6 +43,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::Rem
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::RemovalClaim;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::the_holders_the_scan_named;
 use std::path::Path;
 
 /// What:
@@ -55,6 +59,9 @@ use std::path::Path;
 ///  which is what makes the clone the act meets one already unmounted from its slot:
 ///  a holder that refuses that unmount stops the removal before this call,
 ///  and the holder the act meets is one that did not refuse it.
+///  The refusals this act makes from reads alone were made once already,
+///  before the unmount (`the_holder_refusals_before_the_unmount.rs`),
+///  and they are made again here because a holder can appear in between.
 ///  A scan that saw no holder asks nothing and the removal goes on as it does without one,
 ///  and a smaller count never reaches the act.
 ///
@@ -83,6 +90,7 @@ pub(crate) fn the_act_the_removal_asks_for(
     }
     if !input.force.is_twice() {
         return Err(RemovalStop::HoldersSeeTheClone {
+            slot: String::from(input.entry.slot),
             holders: lines,
             incomplete: scan.incomplete_reads(),
         });
@@ -98,13 +106,7 @@ pub(crate) fn the_act_the_removal_asks_for(
     // const trace = ForcedActTraces.home(input.entry.commonDir);
     // ```
     let trace: ForcedActTraces = ForcedActTraces::home(input.entry.common_dir);
-    let mut rows: Vec<AHolderTheScanNamed> = Vec::with_capacity(scan.holders.len());
-    for holder in &scan.holders {
-        rows.push(AHolderTheScanNamed {
-            at: the_scan_line(holder),
-            task: holder.task.clone(),
-        });
-    }
+    let rows: Vec<AHolderTheScanNamed> = the_holders_the_scan_named(&scan);
     // What: the plan's own reader, which only this folder knows, is what the detached child rereads through.
     // Why:  the child must prove the plan it acts for is the one this order wrote, and the grammar is here.
     //
@@ -162,28 +164,4 @@ pub(crate) fn the_act_the_removal_asks_for(
             said,
         }),
     };
-}
-
-/// What:
-///  One holder namespace as the scan wrote it,
-///  in the one line a sentence lists it by.
-/// Why:
-///  A holder is a namespace and the mounts of this clone it keeps,
-///  and a person reads where the copy is rather than a namespace's number alone,
-///  so the line names both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const line = `namespace ${holder.namespace} holds it at ${holder.mounts.map((m) => m.mountPoint).join(', ')}`;
-/// ```
-fn the_scan_line(holder: &NamespaceHolder) -> String {
-    let mut points: Vec<String> = Vec::with_capacity(holder.mounts.len());
-    for mount in &holder.mounts {
-        points.push(mount.mount_point.display().to_string());
-    }
-    return format!(
-        "namespace {} holds it at {}",
-        holder.namespace,
-        points.join(", ")
-    );
 }

@@ -26,23 +26,20 @@
 //!  path may name this folder and may not name the cancellation's,
 //!  and the layout allow list may only shrink
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
-//!  Where a two-force removal's fork belongs is here and no call takes it yet:
-//!  the project's fifth answer of 2026-11-28 makes the act run in a child of its own session
-//!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-//!  "The removal detaches itself before it ends its own session"),
-//!  the plan that child rereads is written by the order's entry
+//!  The fork a two-force removal makes is the forced arm's own,
+//!  made where the arm's act weighs a holder the command may not end
+//!  (`worktree_clone_forced_removal::the_childs_act`, over `the_detached_child`),
+//!  and the plan that child rereads is the one the order's entry wrote
 //!  (`removal_entry.rs`,
-//!  `enter_the_removal_with_force`),
-//!  and the child's own pieces are built and held by
-//!  `worktree_clone_forced_removal::the_detached_child`.
-//!  So the call belongs between the entry's return and the first act the order makes,
-//!  which is the unmount request or the holder scan,
-//!  and no round of the design's list writes it there.
+//!  `enter_the_removal_with_force`).
+//!  The arm is asked by the order itself, twice,
+//!  and both calls are in `removal_completion.rs`:
+//!  before the entry asks the handler for the unmount, which is where the refusals a read can make
+//!  are made, and again after the plan and before the first destroy.
 //!  This file may not name the forced folder either:
 //!  that folder already uses this one for its plan's shapes,
 //!  and the crate's folder-uses rule holds the two in one loop it tolerates,
 //!  and lets a round remove a use and never add one.
-//!  Nothing of this release forks a child and nothing of it detaches.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

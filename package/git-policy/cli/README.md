@@ -2914,16 +2914,26 @@ a destroy that has still met a holder when the bound passes stops the removal wi
 With `--force`,
 a removal ends the holders other than the caller and its session,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
-the removal's order asks it once,
-after the entry unmounted the clone and wrote the plan,
+the removal's order asks the forced arm twice.
+Before it asks the root handler for the unmount it makes the refusals a read can make
+(`before_the_clone_leaves_its_slot`,
+over the holders its own fresh scan named):
+a command the service manager started whose control-group line names no unit,
+a holder's record the kernel will not answer,
+and a holder of a kind the table does not end by ending its blockers.
+A refusal there leaves the worktree mounted at its slot,
+with no plan written and no process ended
+(`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`).
+After the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
-and it reads every holder the fresh scan named,
-refuses the whole act when a record cannot be read or a kind's ending is not the blockers' end,
-and otherwise sends `SIGTERM` through each holder's own pin,
+it asks `before_the_removal_acts` again,
+which reads every holder a second fresh scan named,
+ends the ones the table ends by sending `SIGTERM` through each holder's own pin,
 waits `T_wait`,
-and sends `SIGKILL` to a survivor.
-The unmount comes first:
-a holder that refuses it stops the removal before the act is asked,
+and sends `SIGKILL` to a survivor,
+and refuses whole when a record cannot be read or a kind's ending is not the blockers' end.
+The unmount comes after the refusals and before the plan:
+a holder that refuses it stops the removal before the plan is written,
 and every holder the act meets is one that did not refuse the unmount.
 The requester's own pin is the authority read before every signal,
 so a request whose command has gone ends nothing.
