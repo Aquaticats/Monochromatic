@@ -304,6 +304,15 @@ const TEST_TEARDOWN_ALLOWANCE_SECONDS = 120;
  */
 const WALL_CLOCK_ROOM_SHARE = 0.5;
 /**
+ How much longer the wall clock of a run that waits for the work it left running is than the moment its clock was sized from.
+
+ That moment is the wait, which the run has to reach before its clock ends, and it is measured from another run of the same driver
+ and stand-in that this host may serve faster or slower: two runs of that shape here differed by up to 1.7 times on 2026-11-29
+ (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`, "A wall clock sized from another run's moment"), so half
+ again was not room enough and this clock leaves three times what the run that sized it took.
+ */
+const WALL_CLOCK_ROOM_SHARE_OF_THE_WORK_WAIT = 2;
+/**
  How many times longer than the run's own wall clock the work a run leaves behind lives: the clock has to end the run while that
  work still runs, whatever the clock was sized to on this host.
  */
@@ -1048,17 +1057,21 @@ async function runDriver(
 
  @param kind - the feed line the run under test has to reach before its clock ends
 
- @returns the milliseconds to give that run as its wall clock
+ @param roomShare - how much longer than that moment the clock is, which a control whose subject is the reach itself sets
+
+ @returns the moment that sized the clock, and the milliseconds to give the run under test as its wall clock
 
  @throws Error when the run that was to size the clock never showed the line, which is a start that failed
  */
 async function wallClockMillisecondsToReach({
   scenario,
   kind,
+  roomShare = WALL_CLOCK_ROOM_SHARE,
 }: {
   readonly scenario: string;
   readonly kind: string;
-},): Promise<number> {
+  readonly roomShare?: number;
+},): Promise<{ readonly measuredMilliseconds: number; readonly clockMilliseconds: number }> {
   const measured = await runDriver({ scenario, idleSeconds: 0, },);
   /**
    The feed's own record of that line.
@@ -1073,7 +1086,10 @@ async function wallClockMillisecondsToReach({
       `the run that was to size a wall clock showed no ${kind}: it ended ${measured.summary.endReason} with ${String(measured.feed.length,)} lines on its feed`,
     );
   }
-  return at * (1 + WALL_CLOCK_ROOM_SHARE);
+  return {
+    measuredMilliseconds: at,
+    clockMilliseconds: at * (1 + roomShare),
+  };
 }
 
 await describe({
@@ -1373,15 +1389,23 @@ await describe({
       name: 'ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for',
       fn: async () => {
         /**
-         Milliseconds of wall clock for this run, sized from a run that reached the wait for its own work on this host.
+         The moment a run here reaches the wait for its own work, and milliseconds of wall clock for this run, sized from it with
+         the room two runs of this shape differ by.
          */
-        const clockMilliseconds = await wallClockMillisecondsToReach({
+        const {
+          clockMilliseconds,
+          measuredMilliseconds,
+        } = await wallClockMillisecondsToReach({
           scenario: 'leaves-work-running',
           kind: 'waiting',
+          roomShare: WALL_CLOCK_ROOM_SHARE_OF_THE_WORK_WAIT,
         },);
         const run = await runDriver({
           scenario: 'leaves-work-running-past-its-wall-clock',
           wallSeconds: clockMilliseconds / MILLISECONDS_PER_SECOND,
+          // The idle window the run that sized the clock waited out is the one this run waits out, so the two moments are the same
+          // moment: the file's own window would add a wait to this run that the run it was sized from never spent.
+          idleSeconds: 0,
           // The work this run leaves behind outlasts the clock it was given, so only that clock can end the run.
           environment: { STAND_IN_PI_WORK_MILLISECONDS: String(WORK_OUTLASTS_THE_CLOCK_TIMES * clockMilliseconds,), },
         },);
@@ -1393,7 +1417,23 @@ await describe({
          The feed's own record of the wait, and of why the run ended while it waited.
          */
         const waiting = run.feed.find((entry,) => entry.kind === 'waiting',);
-        expect(String(waiting?.problem,),).toContain('native-build',);
+        if (waiting === undefined) {
+          // A clock that ended the run before this line is a clock too short for what this host gave the run, and never a driver
+          // that kept nothing: the failure names both moments and the feed's own record of the run, with the times it wrote.
+          throw new Error(
+            `the run ended ${String(run.summary.endReason,)} on the wall clock of ${
+              String(Math.round(clockMilliseconds,),)
+            } ms before its feed showed the wait for the work it left, which the run that sized that clock reached at ${
+              String(Math.round(measuredMilliseconds,),)
+            } ms: the clock left ${
+              String(Math.round(clockMilliseconds - measuredMilliseconds,),)
+            } ms of room, and the feed was:\n${
+              run.feed.map((entry,) => JSON.stringify(entry,),)
+                .join('\n',)
+            }`,
+          );
+        }
+        expect(String(waiting.problem,),).toContain('native-build',);
         expect(run.feed.some((entry,) => String(entry.problem,).includes('waited for the work it left running',)),)
           .toBe(true,);
         await endTheWorkLeftRunning(run.markers,);
@@ -1413,8 +1453,10 @@ await describe({
       fn: async () => {
         const run = await runDriver({
           scenario: 'compaction-never-ends',
-          wallSeconds: await wallClockMillisecondsToReach({ scenario: 'compaction-then-answer', kind: 'compaction_start', },)
-            / MILLISECONDS_PER_SECOND,
+          wallSeconds: (await wallClockMillisecondsToReach({
+            scenario: 'compaction-then-answer',
+            kind: 'compaction_start',
+          },)).clockMilliseconds / MILLISECONDS_PER_SECOND,
         },);
         expect(run.status,).toBe(FAILED_STATUS,);
         expect(run.summary.endReason,).toBe('wall-clock',);
