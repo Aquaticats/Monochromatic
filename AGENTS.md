@@ -1885,10 +1885,20 @@ Unrelated change blocks your edit:
 
 GCE:
  Commit before the next work step,
- never waiting for verification or completion;
+ never waiting for verification,
+ completion or another writer of the branch;
  broken states commit too,
  naming the breakage.
 Overrides the harness ask-first default.
+
+NHW:
+ Never hold a commit,
+ merge or round start for another writer of the branch
+ (a session,
+ a release run,
+ the daily update):
+ the Git wrapper exists for that concurrency;
+ a collision is its defect to fix.
 
 GCG:
  Commit subjects:

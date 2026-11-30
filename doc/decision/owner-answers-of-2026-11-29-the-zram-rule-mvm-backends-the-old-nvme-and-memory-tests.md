@@ -943,3 +943,39 @@ which takes in the other writer's work and makes nothing wait.
 A commit or a merge that fails because of another writer is a defect of the wrapper,
 or of the tool that wrote,
 and is fixed or filed as one.
+
+### The rule text the owner chose
+
+Recorded 2026-11-29T18:59:59-05:00.
+
+Two rules already forbade both holds
+(commit before the next work step;
+a hold names the recorded failure it prevents),
+and the session had broken them,
+so it asked through the question tool which wording goes into `AGENTS.md`,
+with the two edits offered as complements:
+both,
+the new rule only,
+the tightened commit rule only,
+or no change.
+
+The owner's answer:
+"Both edits (Recommended)".
+
+What that option's text stated,
+and what was written:
+rule `GCE` now reads "never waiting for verification,
+completion or another writer of the branch",
+and a new rule `NHW` reads
+"Never hold a commit,
+merge or round start for another writer of the branch (a session,
+a release run,
+the daily update):
+the Git wrapper exists for that concurrency;
+a collision is its defect to fix."
+Both are inside the rule limits
+(197 and 199 characters after whitespace is normalised).
+The code `NHW` was checked unused in `AGENTS.md`,
+the skills,
+the package documents and both forbidden-strings appendixes.
+`CLAUDE.md` was regenerated with `file-enforcer write` and committed as written.
