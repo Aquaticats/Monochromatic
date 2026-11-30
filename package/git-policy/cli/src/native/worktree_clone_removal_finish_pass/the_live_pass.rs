@@ -21,7 +21,6 @@
 
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans;
 use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
@@ -53,7 +52,6 @@ use std::path::{
 pub fn finish_the_removal_plans_live(common_dir: &Path) -> Vec<String> {
     return finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
         common_dir,
-        receipts: &ReceiptsFolder::live(),
         reader: &TheLiveDatasetReader,
     });
 }
@@ -122,12 +120,23 @@ fn finish_the_removal_plans_over(ask: &TheLivePassOneCommandRuns<'_>) -> Vec<Str
         probe: &probe,
         settle: &TheLiveSettle,
     };
-    return finish_the_removal_plans(&pass, ask.receipts);
+    // What: the folder this repository's forced acts file their answers in.
+    // Why:  the answer lives in the account's own record home,
+    //  so the pass reads the place the act wrote rather than a folder of the handler's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const traces = ForcedActTraces.home(ask.commonDir);
+    // ```
+    let traces: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
+        crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+            ask.common_dir,
+        );
+    return finish_the_removal_plans(&pass, &traces);
 }
 
 /// What:
-///  The repository,
-///  the receipts folder and the reader one command's pass runs over.
+///  The repository and the reader one command's pass runs over.
 /// Why:
 ///  The release names this machine's own reader and folder,
 ///  and a control names a fixture folder and an opener that opens no device,
@@ -142,7 +151,6 @@ struct TheLivePassOneCommandRuns<'a> {
     /// The repository's common Git directory.
     common_dir: &'a Path,
     /// The folder the act's child files its receipt in.
-    receipts: &'a ReceiptsFolder,
     /// The opener that proves a clone's absence through the pool.
     reader: &'a dyn TheDatasetReaderOpener,
 }
