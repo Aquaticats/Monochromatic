@@ -1253,3 +1253,133 @@ It left out a rented machine,
 which is the same omission the owner corrected in the guest-builds question,
 so it was held back by the session and is not answered.
 It is asked once the gate has been measured on rented machines of several sizes.
+
+## The network stack, the library fix, owed troubleshooting records and Pi: the owner's words of 2026-11-29 from about 19:35 to 20:08
+
+Recorded 2026-11-29T20:11:12-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+### "Would switching to iwd be better?" and "Should we eliminate NetworkManager?"
+
+The session asked which fix closes the IPv6 wait at boot
+(`doc/troubleshooting/networkmanager-router-solicitation-refused-by-apparmor-for-libndps-unset-address-family.md`),
+and every option it offered kept NetworkManager as the sender.
+The owner answered with a question,
+"Would switching to iwd be better?",
+and then typed
+"Should we eliminate NetworkManager?".
+The session's question was wrongly narrow:
+it held the sender fixed in every option.
+
+What the session then read and ran is in that record,
+under "Three sends under each network daemon's profile" and
+"Another program configures the addresses:
+read from source and imitated,
+never run".
+Its answer to both questions was no for this defect,
+and it put the direction to the owner,
+ranked:
+keep NetworkManager,
+systemd-networkd in its place,
+iwd configuring behind NetworkManager,
+iwd alone.
+
+The owner's answer:
+"iwd alone".
+The option's text:
+"How:
+iwd handles Wi-Fi and addresses;
+no NetworkManager and no systemd-networkd.
+Control is iwctl in a terminal;
+no graphical front end for it is installed.
+Gives up:
+everything the systemd-networkd option gives up,
+the address as in the option before this one,
+and nothing then stands behind the target four services wait on for the network."
+The question said what a yes covers:
+"A yes to a replacement picks the direction only:
+nothing has run one,
+so its rehearsal and its switch are designed and put to you before anything on the machine changes."
+So the direction is decided,
+and nothing on the machine has changed for it.
+A round writes the design:
+the rehearsal,
+the switch,
+what puts NetworkManager back if the link does not come up,
+how the Wi-Fi secret moves,
+and what each loss the option names comes to.
+A second model reads it,
+and it is put to the owner before any change.
+
+### The IPv6 wait until then: the library fix
+
+The owner's answer:
+"Install the library fix (Recommended)".
+The option's text:
+"How:
+a round prepares the distribution's own libndp recipe with the one line (`sin6.sin6_family = AF_INET6;`) and builds it in a container;
+I install it with pacman over libndp 1.9-1.1 and keep the old package file for rollback.
+It takes effect when NetworkManager next starts,
+at the next boot:
+NetworkManager is not restarted now,
+since a restart drops the link every running round uses.
+Stores for good:
+one locally built system library.
+Gives up:
+the distribution's next libndp replaces it,
+with or without the line,
+and nothing says which until the wait is seen again."
+
+### "IVPN is OSS. Also I beleive you are oweing many many /troubleshooting-doc ."
+
+Typed by the owner while the session was reading what depends on NetworkManager.
+
+On IVPN:
+an earlier record says "the owner handles IVPN's side",
+which the session had read as leaving IVPN's code alone.
+The owner's sentence says its source is there to read and change.
+A round was already tracing the IPv6 half of the defect in IVPN's source,
+with a prototype of the fix,
+for `doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md`.
+Filing anything upstream stays the owner's decision.
+
+On the records:
+the session had put findings about tools this repository does not own into decision records,
+the handover and planning pages.
+An audit on Claude Sonnet builds the ledger of what is owed,
+and rounds write the records.
+The rule text the owner chose,
+"Tighten DL3 (Recommended)":
+"Bug reports,
+and an external tool's diagnosed defects,
+quirks and workarounds,
+go into the most relevant `doc/troubleshooting/<topic>.md` that turn,
+never their own family or another record alone."
+
+### "Can we parallelize better?", asked again, and "Use /pi-as-subagent more."
+
+Both typed by the owner while the session was writing a record by hand and starting Claude forks.
+What changed:
+one fork reads and merges every round as it ends,
+so merges no longer queue behind the session's other work;
+and investigation,
+record-writing,
+brief-writing and routing go to Pi rounds,
+with a Claude fork kept for what needs the session's own context:
+merges with their scans,
+releases,
+the owner's words.
+
+The session offered a tightening of rule `XVW` and a new rule.
+The owner's answer:
+"No rule change",
+with the note
+"Update the skill's description instead."
+The description of `.agents/skills/pi-as-subagent/SKILL.md` now reads:
+"Use before starting any subagent or fork:
+writing,
+investigation,
+routing and brief-writing go to Pi over RPC;
+a Claude subagent stays for a Sonnet gate or work only this session's context can do."

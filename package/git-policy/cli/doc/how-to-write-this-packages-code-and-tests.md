@@ -640,6 +640,44 @@ and a control whose subject is that registration runs the housekeeping itself,
 proving it keeps the registration Git made while removing one made by hand
 (`worktree_clone_add_route/add_index_tests.rs`).
 
+## The kernel lists a step command before the driver has recorded it
+
+A driver's step command runs in a process group of its own,
+so a signal that ends the driver does not reach it,
+and `bin/mvm-guest-live-steps.ts` keeps a watch that stops every step the driver still has running,
+says which command in which group it stopped,
+and ends the driver the way the signal ends a program
+(`bin/mvm-guest-step-command.unit.test.ts` guards it).
+The kernel lists a command from the moment it is forked,
+while `spawn` answers its caller only once the command has been exec'd:
+in two arms measured 2026-11-29 that took 2.2 ms and 7.8 ms after the module's last line before it,
+and one arm recorded the step 0.38 ms after `spawn` answered.
+So this process runs no line of its own while the command is already in the process table,
+and a watch installed after that record is installed 2.6 to 8.2 ms into the command's life.
+Node ends a process at once,
+without running a handler,
+when `SIGINT` or `SIGTERM` arrives while no listener is installed,
+so a signal in that stretch ended the driver silently and left its step working.
+`keepTheWatchWhileAStepStarts` therefore keeps the watch from before the fork until the wait answers,
+and every step starter keeps it before its `spawn`:
+`runStepCommand`,
+`runQuietStepCommand` and `runVisibleStepCommand`.
+A driver that starts or waits for no command still keeps the default action of every signal,
+which is what the case of a step that has already ended asserts.
+
+A control that reads `/proc/<pid>/task/<pid>/children` reads that same stretch:
+it can see the command before the driver has run the line that records it,
+and a signal sent then is a signal the driver has not armed itself for.
+Measured 2026-11-29 with a 200 ms delay planted between the fork and the record,
+which is what a descheduled host does inside that stretch:
+before the fix the driver said nothing and its step was still running at the case's 30 s bound,
+and with the watch kept from before the fork it named the command it stopped 191 ms and 206 ms after the signal,
+with the step's group gone with the driver.
+So a control of a driver's step reads the kernel's list to find the command,
+and never as proof that the driver has recorded it:
+the state a control asserts is the product's own statement,
+and a window between the two belongs to the product.
+
 ## A fixture's repository is copied one way, and a file that goes is left out
 
 That child's own words are `git maintenance run --auto --quiet --detach`
