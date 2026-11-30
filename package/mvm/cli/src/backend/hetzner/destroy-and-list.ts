@@ -2,11 +2,14 @@
  Destroying and listing, on the Hetzner Cloud backend: what a destroy ends at the
  provider and on this host, and what the labelling says.
 
- A destroy removes the folder this host kept under the machine's name, because a
- machine that is gone at the provider is what such a folder names. A sweep
- deletes every mvm-labelled server, sweeps the labelled snapshot images an
- interrupted clone could have left, and removes the folders under names no server
- carries any more.
+ A destroy returns only once the action the provider answered the delete with has
+ reported the server gone, and it then removes the folder this host kept under the
+ machine's name, because a machine that is gone at the provider is what such a
+ folder names. The folder goes after the wait, never before: a wait that gives up
+ or fails must leave what this host kept for the machine where a person can find
+ it. A sweep sends every delete before it waits on any of the actions they
+ answered, sweeps the labelled snapshot images an interrupted clone could have
+ left, and removes the folders under names no server carries any more.
 
  @module
  */
@@ -32,6 +35,10 @@ import {
   MVM_LABEL_SELECTOR,
   validateHetznerName,
 } from './config.ts';
+import {
+  type DeletedServer,
+  waitForDeleteActions,
+} from './delete-wait.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -46,11 +53,16 @@ const l = tagged({ tag: 'mvm', },);
 //region Destroy and list
 
 /**
- Destroys a single mvm-managed server by name.
+ Destroys a single mvm-managed server by name, and returns only once the action
+ Hetzner answered the delete with has reported the server gone.
  
  @param name - VM name without the mvm- prefix
  
  @throws Error when no single mvm-managed server matches
+ 
+ @throws Error when the delete's action reports `error`, does not finish within
+ {@link waitForDeleteActions}'s own bound (`DELETE_TIMEOUT_MS` in
+ `./delete-wait.ts`), or cannot be read
  
  @example
  ```ts
@@ -76,8 +88,24 @@ export async function hetznerDestroy({ name, }: { readonly name: string; },): Pr
   }
   else {
     rl.info(`destroying ${name} (id ${String(server.id,)})`,);
-    await deleteServer({ id: server.id, },);
-    rl.info(`VM ${name} destroyed`,);
+    /**
+     Action Hetzner answered this delete with, which is what reports the server
+     gone.
+     */
+    const action = await deleteServer({ id: server.id, },);
+    rl.info(
+      `Hetzner accepted the delete of ${name}; waiting for its action ${String(action.id,)} to report the server gone`,
+    );
+    await waitForDeleteActions({
+      deletes: [
+        {
+          actionId: action.id,
+          name,
+        },
+      ],
+      rl,
+    },);
+    rl.info(`VM ${name} destroyed: Hetzner's action ${String(action.id,)} reported success`,);
   }
   /**
    Whether a folder stood under the machine's name on this host and went.
@@ -100,8 +128,14 @@ export async function hetznerDestroy({ name, }: { readonly name: string; },): Pr
  Destroys every mvm-managed server, then sweeps mvm-managed snapshot images as
  a backstop against leaked clone snapshots. Both are scoped by the ownership
  label selector, never by name prefix.
+
+ Every delete is sent before any of the actions it answered is read, so the
+ servers delete in parallel and the wait spends one bound on all of them rather
+ than one bound on each.
  
- @throws Error when a delete fails
+ @throws Error when a delete fails, when an action reports `error`, or when an
+ action is not finished after {@link waitForDeleteActions}'s own bound
+ (`DELETE_TIMEOUT_MS` in `./delete-wait.ts`)
  
  @example
  ```ts
@@ -120,15 +154,40 @@ export async function hetznerDestroyAll(): Promise<void> {
    Every mvm-labelled server, the only deletion scope.
    */
   const servers = await listMvmServers();
+  /**
+   One entry per server whose delete Hetzner accepted, in the order the deletes
+   were sent, which is what the wait that follows reads.
+   */
+  const deleted: DeletedServer[] = [];
   if (servers.length === 0) {
     rl.info('no VMs to destroy',);
   }
   else {
     rl.info(`destroying all ${String(servers.length,)} VMs`,);
     for (const server of servers) {
+      /**
+       Action this delete answered with, which reports the server gone.
+       */
       // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
-      await deleteServer({ id: server.id, },);
+      const action = await deleteServer({ id: server.id, },);
+      /**
+       VM name without the mvm- prefix, which is what the log lines name.
+       */
+      const serverName = server.name
+        .startsWith(VM_PREFIX,)
+        ? server.name
+          .slice(VM_PREFIX.length,)
+        : server.name;
+      deleted.push({
+        actionId: action.id,
+        name: serverName,
+      },);
     }
+    rl.info('Hetzner accepted every delete; waiting for every action to report its server gone',);
+    await waitForDeleteActions({
+      deletes: deleted,
+      rl,
+    },);
   }
 
   /**
@@ -147,12 +206,8 @@ export async function hetznerDestroyAll(): Promise<void> {
    The listing this sweep read, which decides which folders it may remove: the
    servers it deleted, and the names no server carried before the deletes.
    */
-  const machines = servers.map(function unprefixed(server,) {
-    return server.name
-      .startsWith(VM_PREFIX,)
-      ? server.name
-        .slice(VM_PREFIX.length,)
-      : server.name;
+  const machines = deleted.map(function named(entry,) {
+    return entry.name;
   },);
   /**
    Folders this host kept under names no server carries.
