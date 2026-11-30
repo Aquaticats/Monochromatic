@@ -57,6 +57,10 @@ export type AskAdvisorWithShrinkingEvidenceOptions = ForeignHostCapability<{
    */
   readonly estimateRequestTokens: (evidenceText: string,) => number;
   /**
+   Host estimator's count for the evidence alone, which sizes a shortened cut.
+   */
+  readonly estimateEvidenceTokens: (evidenceText: string,) => number;
+  /**
    Provider boundary taking one request's evidence.
    */
   readonly ask: (advisorContext: AdvisorContext,) => Promise<AssistantMessage>;
@@ -79,7 +83,7 @@ export type AskAdvisorWithShrinkingEvidenceOptions = ForeignHostCapability<{
 
  @example
  ```typescript
- const response = await askAdvisorWithShrinkingEvidence({ modelSlug, advisorContext, estimateRequestTokens, ask });
+ const response = await askAdvisorWithShrinkingEvidence({ modelSlug, advisorContext, estimateRequestTokens, estimateEvidenceTokens, ask });
  ```
  */
 export async function askAdvisorWithShrinkingEvidence(
@@ -111,6 +115,7 @@ export async function askAdvisorWithShrinkingEvidence(
       serializedText: current.serializedText,
       maxChars: current.maxContextChars,
       estimateRequestTokens: options.estimateRequestTokens,
+      estimateEvidenceTokens: options.estimateEvidenceTokens,
       numbers: sizeRefusalNumbers(response.errorMessage ?? '',),
     },);
     if (shrunk === EVIDENCE_CANNOT_BE_SHORTER) {

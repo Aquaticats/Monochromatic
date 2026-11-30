@@ -143,6 +143,18 @@ const SIZE_REFUSAL_SHAPES: readonly SizeRefusalShape[] = [
     limitGroup: 1,
     sentGroup: 2,
   },
+  // OpenAI-compatible proxies (LiteLLM): "Requested token count exceeds the
+  // model's maximum context length of 131072 tokens", a limit with no size sent.
+  {
+    pattern: /maximum context length of ([\d,]+) tokens?/i,
+    limitGroup: 1,
+  },
+  // The same list's parenthesised form: "exceeds model's maximum context length
+  // (262144)", a limit with no size sent.
+  {
+    pattern: /maximum context length \(([\d,]+)\)/i,
+    limitGroup: 1,
+  },
   // DashScope and the Qwen Token Plan: "Range of input length should be [1, X]",
   // a limit with no size sent.
   {

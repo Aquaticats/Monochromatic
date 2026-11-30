@@ -470,6 +470,13 @@ export async function requestAdvisor(
           contextText: requestTextFor(evidenceText,),
         },);
     },
+    estimateEvidenceTokens(evidenceText): number {
+      return transcript
+        .estimateInputTokens({
+          systemPrompt: '',
+          contextText: evidenceText,
+        },);
+    },
     ...(options.readsSizeRefusal === undefined ? {} : { readsSizeRefusal: options.readsSizeRefusal, }),
     ask: askOnce,
   },);

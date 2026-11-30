@@ -253,6 +253,11 @@ export function maxContextCharsForAdvisorModel(
   /**
    Host estimator's count of the request's framing, which is the request with no evidence.
    */
+  if ((typeof options.transcript.estimateInputTokens) !== 'function') {
+    throw new AdvisorOutputCapacityError(
+      `${modelSlug}: the host transcript seam hands in no token estimate, so this request cannot be sized`,
+    );
+  }
   const framingTokens = options
     .transcript
     .estimateInputTokens({

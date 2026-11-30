@@ -11,6 +11,7 @@
  */
 
 import { maximumTextCharactersForTokens, } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
+import { CONTEXT_TRUNCATION_MARKER, } from './constants.ts';
 import { truncateContext, } from './context.ts';
 import type { AdvisorSizeRefusalNumbers, } from './size-refusal-numbers.ts';
 
@@ -32,6 +33,14 @@ export type ShrinkAdvisorEvidenceOptions = {
    Host estimator's count for the whole request carrying this evidence.
    */
   readonly estimateRequestTokens: (evidenceText: string,) => number;
+  /**
+   Host estimator's count for the evidence alone, which the budget search reads.
+
+   The search asks this about a probe of a known length, so it must follow the
+   evidence's own length and carry no constant framing: the request's framing is
+   subtracted from the allowance before the search, not folded into every probe.
+   */
+  readonly estimateEvidenceTokens: (evidenceText: string,) => number;
   /**
    Sizes the refusal stated, empty when it stated none.
    */
@@ -113,20 +122,32 @@ export function shrinkAdvisorEvidence(
     maxChars: refusedChars,
   },).text;
   /**
-   Token allowance the refusal's own numbers leave, absent when they leave none.
+   Token allowance the refusal's own numbers leave for the whole request.
    */
-  const allowance = tokenAllowance({
+  const requestAllowance = tokenAllowance({
     numbers: options.numbers,
     requestTokens: options.estimateRequestTokens(refusedText,),
   },);
+  /**
+   Token allowance left for the evidence itself, which is what the search measures.
+   */
+  const allowance = requestAllowance === undefined
+    ? undefined
+    : requestAllowance - options.estimateRequestTokens('',);
   if (allowance !== undefined) {
     /**
      Largest budget whose request the estimator fits in the refusal's allowance.
+
+     Below the marker's own length a cut sends the marker alone, so those
+     probes are asked about the evidence itself: that keeps the estimator's
+     counts rising with the probe, which is what the search reads, and any
+     budget under the marker's length is refused below rather than sent as a
+     request larger than the budget it claims.
      */
     const budget = maximumTextCharactersForTokens({
-      estimateTokens: function estimatedTruncatedRequest(probe: string,): number {
-        return options.estimateRequestTokens(
-          truncateContext({
+      estimateTokens: function estimatedTruncatedEvidence(probe: string,): number {
+        return options.estimateEvidenceTokens(
+          probe.length < CONTEXT_TRUNCATION_MARKER.length ? probe : truncateContext({
             text: options.serializedText,
             maxChars: probe.length,
           },).text,
@@ -134,7 +155,7 @@ export function shrinkAdvisorEvidence(
       },
       tokens: allowance,
     },);
-    if ((budget > 0) && (budget < refusedChars)) {
+    if ((budget >= CONTEXT_TRUNCATION_MARKER.length) && (budget < refusedChars)) {
       return {
         text: truncateContext({
           text: options.serializedText,

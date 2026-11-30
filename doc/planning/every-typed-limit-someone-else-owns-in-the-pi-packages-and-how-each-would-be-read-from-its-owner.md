@@ -1136,8 +1136,10 @@ They are in the list because they are numbers about somebody else's window,
 and they decide whether the request is truncated before it is sent.
 What stands now is in "The answer that replaced three of them".
 
-`package/agent-harness-shared/advisor/src/constants.ts` keeps both defaults.
-`DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` is now the request budget alone.
+`package/agent-harness-shared/advisor/src/constants.ts` keeps one of the two:
+`DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` is now the request budget alone,
+and `DEFAULT_CONTEXT_OVERHEAD_TOKENS` went when the owner answered the question
+that the answer below left open.
 The owner answered Question 4 on 2026-11-30,
 so `src/context.ts` subtracts the selected model record's own `maxTokens` as the reserve.
 It reads the character budget from the host transcript estimator,
@@ -1149,10 +1151,11 @@ and that is unchanged by this answer.
 The context budget was subtracting a configured value the request never asked for,
 which is the defect this page named.
 Reading the record's own cap in the budget removes it.
-`DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256` stays typed,
-because no owner was named for it.
+`DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256` went on 2026-11-30,
+when the owner answered the question that answer left open,
+so this package counts its framing with the estimator in hand and keeps no margin.
 A candidate record that publishes no usable cap is passed over with a line in the selection reason,
-and so is one whose cap leaves no room beside the framing allowance.
+and so is one whose cap leaves no room beside its counted framing.
 An explicit request for it is refused.
 
 #### Where each of these numbers came from
@@ -1200,8 +1203,11 @@ What shipped:
   which lives in `package/agent-harness-shared/model-selection/src/token-estimate.ts`.
   The pi plugins use pi's own estimator,
   and DSH keeps the shared four-character one;
-- both 256-token framing allowances stay typed,
-  because the answer named no owner for them.
+- the advisor's 256-token framing allowance went on 2026-11-30,
+  when the owner answered the question this answer left open,
+  and with it the advisor gained the shorten-and-ask-again path that answer's sibling describes;
+  the goal reviewer's 256 stays typed until its own round,
+  because the goal package has no refusal-retry path yet.
 
 The answer accepted a loss of evidence room "by an amount nobody has measured".
 It is measured now,
@@ -1226,9 +1232,9 @@ The owner's answer of 2026-11-30 settled the working reading the other way:
 the output reserve comes from the candidate's own published cap,
 and the token figure from the estimator in hand,
 so `OLR` reaches both.
-The two 256-token framing allowances stay typed,
-with no owner named for either,
-until the owner answers that question.
+The two 256-token framing allowances were the part that answer left open;
+the owner answered it on 2026-11-30,
+and the advisor's went in its own round while the goal reviewer's is still typed.
 The project's working reading of the owner's sentence is wider than the sentence,
 and it names reserves:
 "no fix types a window,
@@ -2572,7 +2578,8 @@ at the time of that gate read,
 (`package/pi-plugin/goal/src/constants.ts` lines 55,
 60 and 65),
 and `DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` and `DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256`
-(`package/agent-harness-shared/advisor/src/constants.ts` lines 51 and 56).
+(`package/agent-harness-shared/advisor/src/constants.ts` lines 51 and 56;
+`DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS` is the only one of the five still typed in its package).
 Each docstring says what the number is for and nothing about why that value,
 which is what `LQM` asks of a shipped limit.
 The page's own sentence called a reserve "exactly what the owner's sentence rules out typing",
@@ -5033,21 +5040,69 @@ by the package that carries each value:
   `REVIEW_FRAMING_TOKENS` stays.
 - `package/agent-harness-shared/advisor`:
   the reserve is the selected record's `maxTokens`,
-  the character budget comes from the host transcript estimator;
-  both constants stay,
-  and the configured 32,000 now only sizes the request.
+  the character budget comes from the host transcript estimator,
+  the configured 32,000 only sizes the request,
+  and the framing is counted by that estimator;
+  `DEFAULT_CONTEXT_OVERHEAD_TOKENS` went in the round the next answer started,
+  and with it the core gained the shorten-and-ask-again path.
 - `package/pi-plugin/advisor`:
   binds pi's own estimator to the transcript port,
-  so the core reads 3.5 characters per token rather than four.
+  so the core reads 3.5 characters per token rather than four,
+  and hands the core the pool package's reading of a provider's refusal for size.
 - `package/dsh-plugin/advisor`:
   keeps the shared four-character estimator and its own catalog substitution,
-  so its character budget is unchanged and its reserve is whatever record its catalog serves.
-- Both 256-token framing allowances stay typed until an owner for one is named.
+  so its character budget is unchanged and its reserve is whatever record its catalog serves;
+  it supplies no refusal reading, so it keeps pi-ai's overflow detector alone.
+- The goal reviewer's 256-token framing allowance stays typed until its own round,
+  which has to bring the same shorten-and-ask-again path.
 
 The evidence room the answer costs,
 for every candidate this account's plugins can choose,
 is measured in
 [`evidence-room-before-and-after-2026-11-30.md`](every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/evidence-room-before-and-after-2026-11-30.md).
+
+#### The answer that followed it: "No margin, learn from refusal", and what each package does now
+
+The owner answered the question this answer left open at about 08:05 on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The 256-token allowance of the goal reviewer and the advisor").
+The option reads:
+"each plugin counts its own framing text with Pi's estimator and reserves nothing for the provider's share;
+when a provider refuses a request for size,
+the plugin shortens the evidence (by the refusal's own numbers where it gives them) and asks again."
+Its text named what it gives up,
+"an occasional refused request and its retry".
+
+What the advisor does now,
+which is the branch `fix/agent-harness-shared-advisor-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`:
+
+- `DEFAULT_CONTEXT_OVERHEAD_TOKENS` is gone.
+  `maxContextCharsForAdvisorModel` subtracts the model record's `maxTokens`
+  and the host estimator's count of the request with no evidence,
+  so the framing is counted and nothing is reserved for the provider's share.
+  A host that hands in no estimate is refused in words rather than sized by a typed figure.
+- `src/evidence-size-retry.ts` asks the same model again after a refusal for size.
+  `src/size-refusal-numbers.ts` reads a limit,
+  a size counted,
+  or a distance over a limit from the shapes providers document,
+  and `src/evidence-shrink.ts` turns that into a smaller evidence budget,
+  or removes one whole part of the serialized conversation when an answer states no size.
+  The system prompt,
+  the focused question and the project instructions are never shortened,
+  and what was dropped reaches the model through `CONTEXT_TRUNCATION_MARKER`.
+- The path ends when the request is accepted,
+  when the answer is a failure of any other kind,
+  or when no shorter evidence is left;
+  the last raises `AdvisorOutputCapacityError` naming the model and the provider's own answer.
+- Which answers count is the host's to say,
+  through `AdvisorRunContext.readsSizeRefusal`.
+  The pi adapter hands in `isSizeRefusal` from
+  `@monochromatic-dev/pi-plugin-rate-limit-fallback`,
+  so the wording that package already owns is read once,
+  and DSH keeps pi-ai's overflow detector alone.
+
+The goal reviewer keeps `REVIEW_FRAMING_TOKENS = 256` and has no shorten-and-ask-again path yet,
+so the half of that answer its package needs is open work for a round on `package/pi-plugin/goal`.
 
 ### Question 5: does the rule reach this account's own Pi configuration?
 

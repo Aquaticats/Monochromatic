@@ -191,6 +191,12 @@ shared keeps the
 the pi package keeps the `renderAdvisorResult`
 delegation case.
 
+Two modules were written here rather than moved,
+with their unit tests:
+`size-refusal-numbers`, which reads the sizes a refusal states,
+and `evidence-shrink`, which turns a refusal into a smaller evidence budget,
+beside `evidence-size-retry`, which asks the same model again.
+
 ## Review reserve and token estimate
 
 The core reads its output reserve from the selected model record's own published cap,
@@ -211,9 +217,19 @@ and the answer that placed them there is
   That helper asks the estimator how many characters fit the token room,
   so the core holds no characters-per-token figure.
 - Framing:
-  `DEFAULT_CONTEXT_OVERHEAD_TOKENS` (256) stays typed.
-  The owner's answer of 2026-11-30 named no owner for a framing allowance,
-  so that value waits on its own question.
+  the core counts the text it puts around the conversation with the same estimator,
+  by asking it about the request whose evidence is empty:
+  the system prompt,
+  the focused question,
+  and the user-message headings.
+  No figure is typed for the framing,
+  and nothing is reserved for the provider's own share of the window.
+
+So a candidate's evidence room is its `contextWindow` less its `maxTokens`
+less the estimator's count of that framing,
+and a host that hands in no estimate is refused in words,
+naming the model and the sealed seam,
+rather than sized by a typed figure in its place.
 
 The request's output limit does not move with the reserve.
 It stays `config.maxAdvisorOutputTokens`,
@@ -221,10 +237,54 @@ clamped to the model record's own cap at dispatch,
 as `requestMaxTokens` in `src/advisor-client.ts` does.
 
 A candidate record that publishes no positive finite cap raises `AdvisorOutputCapacityError`,
-and so does one whose cap leaves no room beside the framing allowance.
+and so does one whose cap leaves no room beside the counted framing.
 A default call passes such a candidate over,
 and names it in the selection reason.
 An explicit request for it is refused before dispatch.
+
+## A refusal for size shortens the evidence and asks again
+
+A provider's own accounting can be stricter than its published window,
+and the core reserves nothing for that difference.
+So a terminal answer that refuses the request for its size is answered by
+shortening the evidence and asking the same model again,
+in `src/evidence-size-retry.ts`.
+
+- What may be shortened is the evidence alone:
+  never the system prompt,
+  the focused question,
+  or the project instructions.
+  What was dropped is said to the model with `CONTEXT_TRUNCATION_MARKER`,
+  the marker a cut transcript already carries.
+- By the refusal's own numbers where it states them.
+  `src/size-refusal-numbers.ts` reads a limit,
+  a size the provider counted,
+  or a distance over the limit,
+  from the shapes providers document for themselves.
+  A stated limit is scaled onto the host estimator's own count when the answer
+  also states the size it counted,
+  so a provider that counts tokens differently still guides the cut.
+- By one whole part of the serialized conversation where it states none.
+  `src/evidence-shrink.ts` removes the largest middle part the cut may drop,
+  and falls back to the head and the tail once no middle part is left.
+  Parts are the serializer's own: a serialized conversation is its messages
+  joined by a blank line.
+  Each refusal removes one part, so the path ends in the evidence rather than
+  in a typed count of retries.
+- It ends when the request is accepted,
+  when the answer is a failure of any other kind (which is returned unchanged),
+  or when no shorter evidence can be sent.
+  The last raises `AdvisorOutputCapacityError`,
+  naming the model and the provider's own answer,
+  so the operation reports the refusal instead of retrying it.
+
+Which answers count as a refusal for size is the host's to say,
+through `AdvisorRunContext.readsSizeRefusal`.
+A host that supplies no reading keeps pi-ai's overflow detector,
+which is the list pi itself recovers from.
+The pi adapter supplies the reading the pool package owns,
+because this account's routes answer with one wording pi's detector does not read
+(`package/pi-plugin/advisor/README.md`, "A refusal for size asks the same model again").
 
 The evidence room each candidate on this account had before this change,
 and has after it,
