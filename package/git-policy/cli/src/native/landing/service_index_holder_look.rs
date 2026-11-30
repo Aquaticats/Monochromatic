@@ -153,7 +153,7 @@ pub(crate) fn look_at_holder(
     ceiling: Duration,
 ) -> Looked {
     let gathered = match walked {
-        Some(walked) => gather_after_the_holders_walked(index, host_pid_process, scan, walked),
+        Some(made) => gather_after_the_holders_walked(index, host_pid_process, scan, made),
         None => gather_with(index, host_pid_process, scan),
     };
     let evidence = match gathered {

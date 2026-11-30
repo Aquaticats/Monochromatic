@@ -595,8 +595,8 @@ fn gather_when(
     // const holders = walked?.device === lock.device && walked.inode === lock.inode ? walked.evidence : scan(lockPath, lock.device, lock.inode);
     // ```
     let holders: HolderEvidence = match walked {
-        Some(walked) if walked.device == lock.device && walked.inode == lock.inode => {
-            walked.evidence.clone()
+        Some(made) if made.device == lock.device && made.inode == lock.inode => {
+            made.evidence.clone()
         }
         _ => scan(lock_path.as_path(), lock.device, lock.inode),
     };

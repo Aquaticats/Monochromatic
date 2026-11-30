@@ -26,13 +26,13 @@
 /// The poll pace a wait keeps where no watch can be set,
 ///  re-exported so this file names it here.
 use crate::service_index_watch::POLL_PAUSE;
+/// The cell that holds this thread's chosen spans,
+///  which only a build for the controls has.
+#[cfg(test)]
+use std::cell::RefCell;
 /// A span of time,
-///  and the cell that holds this thread's chosen spans,
-///  which the recording takes through a shared reference.
-use std::{
-    cell::RefCell,
-    time::Duration,
-};
+///  which is all this file hands back.
+use std::time::Duration;
 
 // What:
 //  The waits `until_next_wake` chose on this thread,
