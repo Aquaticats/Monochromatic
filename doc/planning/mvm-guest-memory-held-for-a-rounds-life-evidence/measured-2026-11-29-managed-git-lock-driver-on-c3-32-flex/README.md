@@ -333,54 +333,189 @@ The machine's own memory peaked at `AnonPages` 4,991,836 kB (4.76 GiB) inside th
 with `MemAvailable` never below 25,806,044 kB (24.61 GiB),
 and its 6 GiB swap file was never written to.
 
-## `outside-c3-32-flex`, run 1: a machine that ran no arm
+## `outside-c3-32-flex`: three attempts that ran no arm, and run 1
 
-`yu-out-1` was made for the outside arm and stopped inside its preparation,
-so its line in `summary.tsv` carries `arms-passed` `no` and its billed window holds no arm.
+Four attempts were needed before one ran the arm.
+The three that ran no arm stand in `steps.tsv` under the run labels `stopped-1`,
+`stopped-2` and `stopped-3`,
+and the measured run is `1`.
+Each attempt waited for a container-build slot,
+and that wait is the outside route's own cost here:
+860.6 s,
+2,741.8 s,
+0.076 s and 0.074 s,
+in that order,
+while twenty-two rounds asked this machine for builds in the same hours.
 
-What ran before the stop:
+`stopped-1`,
+machine `yu-out-1`:
 
-- the slot wait:
-  860.6 s,
-  the two slot files both held by other rounds' builds;
-- the image:
-  the tag `localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29` already stood,
-  so this round used it and built nothing,
-  and its `image-build` line is 0.036 s;
-- the container build at four jobs:
-  224.2 s by this host's clock,
-  of which the container's own two clock lines read 221 s;
-- its container's `memory.peak`:
-  4,722,368,512 bytes,
+- the container build 224.2 s,
+  of which the container's own lines read 221 s;
+- its `memory.peak` 4,722,368,512 bytes,
   or 4.40 GiB,
-  with `memory.events` reading `max 0`,
-  `oom 0` and `oom_kill 0`;
-- its two artifacts:
-  the test binary 18,369,456 bytes and the wrapper 32,560,528 bytes,
+  with `memory.events` all zero;
+- its two artifacts 18,369,456 and 32,560,528 bytes,
   each `GLIBC_2.39`;
-- this host while the build ran:
-  a one-minute load average of 9.1 to 13.6,
-  and `MemAvailable` 13.0 to 20.3 GiB;
-- create:
-  84.5 s;
-  the machine's facts:
-  8.1 s;
-- then the recipe's preparation stopped:
-  `mvm exec exited 1`,
-  and the log holds `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`;
-- the destroy:
-  `mvm` accepted the delete at `2026-11-30T05:30:27Z`,
-  and the listing let the machine go at `2026-11-30T05:30:50Z`,
-  and the recipe's own destroy step then reported failure,
-  because its listing read met a second `500`.
+- create 84.5 s,
+  the machine's facts 8.1 s;
+- then the recipe's preparation stopped with `mvm exec exited 1`,
+  and the log holds `OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`;
+- destroy 34.1 s,
+  and a billed window of 177.3 s.
 
-Its billed window,
-from the create's issue to `mvm`'s own line that the machine was gone,
-is 177.3 s.
-The stop is the provider's answer and not the size:
-the same size prepared in 251.6 s in `inside-c3-32-flex` run 1.
-The two instants of its `destroy` line are read from the arm's own `destroy starting` line and from `mvm`'s last line,
-because the step threw before the script could time it.
+`stopped-2`,
+machine `yu-out-1b`:
+
+- the container build 245.2 s,
+  of which the container's own lines read 241 s,
+  at a one-minute load average of 13.6 to 34.5 and `MemAvailable` down to 14.4 GiB;
+- its `memory.peak` 4,331,339,776 bytes,
+  or 4.03 GiB;
+- create 76.1 s,
+  the machine's facts 5.0 s,
+  the preparation 253.8 s,
+  its OpenZFS 5.1 s;
+- the source push 11.2 s,
+  the artifacts push 8.5 s,
+  the unpack 5.0 s;
+- then this round's own script stopped it:
+  `cargo zigbuild` writes this crate's test target under
+  `target/x86_64-unknown-linux-gnu/release/build/<package>/<hash>/out/native_binary-<hash>`,
+  and the script looked for the binary under `release/deps/`;
+  the fix is one line of the script and no package's source;
+- destroy 27.9 s,
+  and a billed window of 392.6 s.
+  This stop is this round's defect and not the route's.
+
+`stopped-3`,
+machine `yu-out-2`:
+
+- the container build 226.3 s,
+  of which the container's own lines read 223 s,
+  and its `memory.peak` is not kept because the next attempt's build wrote over that log;
+- create 69.2 s;
+- then the recipe's shared-folder step met the same `500` from OVHcloud,
+  and the recipe's own removal of what a failed create left met it too,
+  so the machine stood and this round destroyed it by its name at `2026-11-30T08:41:33Z`,
+  eleven minutes after it was ready;
+- a billed window of 737.4 s.
+  It is the one machine of this round that a provider answer left standing,
+  and the listing this round read after it showed no machine of this round's prefix.
+
+`run 1`,
+machine `yu-out-3`,
+the whole arm:
+
+- the slot wait 0.074 s,
+  the first slot free at the first try;
+- the container build 211.6 s,
+  of which the container's own lines read 208 s;
+- its `memory.peak` 4,279,365,632 bytes,
+  or 3.99 GiB,
+  with `memory.events` all zero;
+- its two artifacts 18,369,456 and 32,560,528 bytes,
+  each `GLIBC_2.39`;
+- this host while that build ran:
+  a one-minute load average of 12.0 to 16.2,
+  and `MemAvailable` down to 10.8 GiB;
+- create 81.0 s,
+  the machine's facts 5.7 s,
+  the preparation 261.6 s,
+  its OpenZFS 4.0 s;
+- the source push 9.8 s,
+  the artifacts push 7.5 s,
+  the unpack 5.9 s,
+  the pool 7.6 s;
+- the arm 7.0 s by this host's clock and 1.0 s by the harness's own line,
+  which reads `1 passed; 0 failed; 1397 filtered out; finished in 0.53s`;
+- the arm log pulled 8.4 s,
+  destroy 32.3 s;
+- the billed window 440.8 s,
+  or 7.3 minutes,
+  which is 0.254 of the control run 2 beside it.
+
+The arm passed with its fifteen `LOCK` lines and no `SKIP` line.
+The machine's own memory is in `yu-out-3-guest-memory.log.txt`,
+and its four facts are the same as the other `c3-32-flex` machines':
+`Ubuntu 24.04.4 LTS`,
+kernel `6.8.0-136-generic`,
+`MemTotal` 32,089,144 kB,
+`nproc` 16,
+with OpenZFS `zfs-2.4.4-1` after the preparation.
+
+## The control, run 2, and what the two runs of the control say between them
+
+`yu-ctl-2`,
+the second `b3-8-flex` machine,
+the same arm as run 1.
+
+- create 65.0 s,
+  the machine's facts 7.2 s,
+  the preparation 658.2 s,
+  its OpenZFS 11.3 s,
+  the source push 17.3 s;
+- the build 910.4 s by this host's clock,
+  of which the compiler's own lines read 855 s,
+  and cargo's `Finished` line reads `14m 15s`;
+- the pool 6.8 s,
+  the arm 5.9 s,
+  the arm log pulled 10.2 s,
+  destroy 35.5 s;
+- the billed window 1,737.8 s,
+  or 29.0 minutes;
+- `AnonPages` 2,706,848 kB (2.58 GiB) at the build's peak,
+  `MemAvailable` never below 4,731,404 kB (4.51 GiB),
+  the swap file never written to;
+- the fifteen `LOCK` lines and no `SKIP`,
+  with the harness reading `1 passed; 0 failed; 1397 filtered out; finished in 0.56s`.
+
+The two control runs are 1,790.8 s and 1,737.8 s,
+a spread of 53.0 s,
+or 3.0 percent,
+and their builds are 926.4 s and 910.4 s beside peaks of 2,665,272 and 2,706,848 kB.
+So a difference between two arms below 3.0 percent of a control's window is inside this round's own spread,
+and the page's yardstick for this route is wider still,
+3.0 minutes over three committed windows.
+
+## What the quota holds of this size at once, and what that means for eighteen drivers
+
+Computed from the provider's own numbers,
+read by this round:
+
+- the quota read at `2026-11-30T04:02:16Z` by `mise run //package/mvm/cli:run -- --backend ovh update`,
+  which reports each region's used of its maximum:
+  the first region in the order a create tries holds 2 of 8 instances,
+  4 of 34 cores and 16000 of 44000 MB,
+  and each of the other eight regions holds 3 instances,
+  6 cores and 25000 MB in all;
+- the size asks 1 instance,
+  16 cores and 32000 MB.
+
+By instances alone the first region holds 8 machines and each other region 3.
+By cores the first region holds two,
+`floor(34 / 16)`,
+and each other region none,
+`floor(6 / 16) == 0`.
+By memory the first region holds one,
+`floor(44000 / 32000)`,
+and each other region none.
+So the whole project holds one `c3-32-flex` machine at a time,
+and the bound that decides it is memory in the first region,
+and cores everywhere else.
+
+What that means for eighteen equal drivers:
+one of them runs and the other seventeen wait,
+and with this round's measured inside window of 609.3 s the eighteen take eighteen waves,
+about 183 minutes,
+or three hours,
+end to end.
+A `b3-8-flex` machine of 8000 MB packs three times a region of 25000 MB and five times the first region's 44000 MB,
+so the same eighteen drivers fit twenty-nine places and all start at once:
+that size's committed windows are 13.0 to 32.3 minutes and every one of the eighteen runs inside a window of its own.
+This is arithmetic on figures read and windows measured,
+marked as computed,
+and the owner's to weigh.
 
 ## What this round did not measure, and why
 
