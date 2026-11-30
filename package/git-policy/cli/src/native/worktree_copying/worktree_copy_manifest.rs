@@ -19,6 +19,9 @@ use crate::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copy_error::raw_failure_of;
 use crate::worktree_copy_other_file_systems::{
+    FileSystemReads,
+    ThisMachinesFileSystems,
+    Verdict,
     device_of,
     device_of_entry,
     leaves_out_another_file_system,
@@ -128,7 +131,7 @@ struct WalkItem {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LeftOut = { unreadable: Uint8Array[]; uncopiable: Uint8Array[]; otherFileSystem: Uint8Array[] };
+/// type LeftOut = { unreadable: Uint8Array[]; uncopiable: Uint8Array[]; otherFileSystem: Uint8Array[]; mountTableUnreadable: Uint8Array[] };
 /// ```
 #[derive(Debug, Default)]
 pub struct LeftOut {
@@ -141,6 +144,9 @@ pub struct LeftOut {
     /// The entries that stand on a file system other than the walked root's own,
     /// such as the mount point of another dataset inside a checkout.
     pub(crate) other_file_system: Vec<Vec<u8>>,
+    /// The entries the walk left out because this machine's mount table could not be read,
+    /// so it could not tell whether they stand on another file system than the walked root's own.
+    pub(crate) mount_table_unreadable: Vec<Vec<u8>>,
 }
 
 /// What:
@@ -310,6 +316,9 @@ pub fn collect_pruned_manifest(
     // The walked root's own file system is read once: every entry of the walk is compared with it, so a mount point inside
     //  the tree is left out whole and a checkout of another file system costs the copy nothing of that file system's.
     let own_device: Option<u64> = device_of(root);
+    // The mount table is read on the first entry that answers another device number, and never for a checkout whose
+    //  ignored files are all its own.
+    let mut reads: ThisMachinesFileSystems = ThisMachinesFileSystems::default();
     return collect_manifest_on(
         root,
         selected_roots,
@@ -318,6 +327,7 @@ pub fn collect_pruned_manifest(
         left_out,
         ceiling,
         own_device,
+        &mut reads,
     );
 }
 
@@ -332,7 +342,7 @@ pub fn collect_pruned_manifest(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// collectManifestOn({ root, selectedRoots, excludedRoots, prune, leftOut, ceiling, ownDevice })
+/// collectManifestOn({ root, selectedRoots, excludedRoots, prune, leftOut, ceiling, ownDevice, reads })
 /// ```
 pub(crate) fn collect_manifest_on(
     root: &Path,
@@ -342,6 +352,7 @@ pub(crate) fn collect_manifest_on(
     left_out: &mut LeftOut,
     ceiling: &CopyCeiling,
     own_device: Option<u64>,
+    reads: &mut dyn FileSystemReads,
 ) -> Result<Vec<WorktreeCopyEntry>, WorktreeCopyError> {
     // The stack is filled in reverse so the lexically first root is popped first.
     let mut pending: Vec<WalkItem> = Vec::new();
@@ -370,8 +381,22 @@ pub(crate) fn collect_manifest_on(
         };
         // An entry on another file system than the walk's root is left out whole, with no entry of its own: a mount point
         //  inside a checkout holds what that other file system holds, and no worktree builds anything from it.
-        if leaves_out_another_file_system(own_device, device_of_entry(&metadata)) {
+        //  An entry the walk could not place is left out too, and named as one it could not tell about.
+        let verdict: Verdict = leaves_out_another_file_system(
+            root,
+            own_device,
+            item.filesystem_path.as_path(),
+            device_of_entry(&metadata),
+            reads,
+        );
+        if verdict == Verdict::AnotherFileSystem {
             left_out.other_file_system.push(item.relative_path.clone());
+            continue;
+        }
+        if verdict == Verdict::MountTableUnreadable {
+            left_out
+                .mount_table_unreadable
+                .push(item.relative_path.clone());
             continue;
         }
         let Some(kind) = entry_kind(metadata.file_type()) else {
