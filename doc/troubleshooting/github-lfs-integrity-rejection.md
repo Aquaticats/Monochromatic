@@ -242,6 +242,88 @@ This sighting has the `remote:` line in the journal,
 where the three of 2026-11-26 had none.
 It adds no cause.
 
+## What the commit service does with this refusal since 2026-11-29T20:58:46-05:00
+
+Recorded 2026-11-29T20:58:46-05:00.
+Unapproved and non-final as a record;
+the owner declares the work complete.
+
+The owner answered the question of [issue 6559](https://github.com/Aquaticats/Monochromatic/issues/6559)
+on 2026-11-29,
+"Keep trying",
+and the answer is recorded in
+[the owner's answers of that day](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md),
+"A push GitHub refuses with GH009:
+keep trying".
+It amends,
+for this one refusal,
+the decision of 2026-11-03 that a hook's decline is final.
+
+The commit service now reads a push whose output carries
+`GH009: Git LFS object integrity could not be checked`
+as a refusal it retries instead of one it stops on:
+that push takes the schedule every unclassified refusal already gets,
+with pauses of 10,
+20,
+40 and 80 seconds and on up to ten minutes,
+until the push lands or something moves the branch,
+and it is given no count of tries.
+Every other hook decline stays final.
+The code is matched with its own words and not alone,
+as GitHub's protected-branch code is,
+because the reason beside it (`pre-receive hook declined`) is where that server writes any of its own rules.
+The `GH009` line arrives on a `remote:` line of its own and names no reference,
+so the reading covers the push and not one of its references.
+
+The record the person reads after such a try is new in that it says the server refused the push,
+where the record of any other retried failure says the push did not finish and the remote may or may not have taken the commit.
+Here is what a control of the package printed for a plan's third try,
+from
+`landing/service_push_retry_tests.rs`
+(`a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan`).
+Every line is that run's own,
+save the commit name,
+which the fixtures' own commits make different on every run and which is written here as the refused commit of this record,
+and the two places its fixture's own remote path stands as `<the fixture's remote>`:
+
+```text
+The backup push of branch main for commit 3be63266569e2c76aaef3cfd4e89e36a11f61093 was refused by the server, so that commit exists only on this computer for now. It is saved in this repository and nothing was lost, and the commit service keeps trying this push by itself.
+monochromatic-git-policy-cli and the server said:
+    monochromatic-git-policy-cli: the commit service tries this push again by itself in 1 seconds (try 3), and keeps trying with longer pauses until the push lands or something moves this branch. The server refused this push because it could not check the integrity of the Git LFS objects the push references: that check runs on the server, so nothing the commit service sends can make it pass, and trying the push again is all the service can do.
+    remote: error: GH009: Git LFS object integrity could not be checked. Please contact GitHub support.
+    remote: pre-receive hook declined
+    To <the fixture's remote>
+     ! [remote rejected] 3be63266569e2c76aaef3cfd4e89e36a11f61093 -> main (pre-receive hook declined)
+    error: failed to push some refs to '<the fixture's remote>'
+That account is what monochromatic-git-policy-cli found and what the server said when it refused the push; if it does not show the commit on the remote, run `git push`.
+```
+
+The pause in those words is the plan's own value,
+which that control set to one second;
+a shipped service reads `CLI_GIT_PUSH_RETRY_SECONDS` and defaults to ten.
+
+What ends such a plan is what ends every other one:
+the push landing,
+which clears the branch's records,
+and the branch moving,
+because the retry pushes the branch's tip whatever commit its record names and the next commit's push takes the plan of the branch.
+No count,
+no last try and no stop record was added.
+
+The refusal of `2026-11-27T17:43:56-05:00` recorded above would have been tried again 10,
+30,
+70 and 150 seconds after it,
+at 17:44:06,
+17:44:26,
+17:45:06 and 17:46:26,
+and the commit landed by hand 204 seconds after the refusal,
+at 17:47:20:
+a service left alone would still have been trying when that push landed.
+The bare `(failed)` shape is unchanged by this answer,
+and so is the hand push it teaches:
+those three of 2026-11-26 were already retried on this uncounted schedule,
+and a person who pushes by hand meets no change either.
+
 ## Separate protected-branch rejection on 2026-10-15
 
 A later automatic push of `6973251c8342005567353fad9e1c7b3cb4ebdb51`

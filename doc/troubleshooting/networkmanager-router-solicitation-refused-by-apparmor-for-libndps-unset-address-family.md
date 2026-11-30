@@ -1728,6 +1728,85 @@ Since Linux 7.3 the refusing code is in mainline ([`map_addr()` in `security/app
 `SubmittingPatches` asks for patches by mail to the list; I have not checked whether this one was sent there. This comment was prepared with AI assistance.
 ~~~
 
+## Installed on this machine, 2026-11-29T22:08:09-05:00
+
+Unapproved and non-final.
+Written 2026-11-29T22:08:50-05:00 by the coordinating session,
+which installed the package the section
+"The distribution's package with the line,
+built and ready to install"
+describes,
+on the owner's answer of 2026-11-29,
+"Install the library fix (Recommended)".
+
+### What was checked before the install
+
+The session read the recipe,
+the patch,
+the build script and the round's report whole,
+and then checked for itself:
+
+- the distribution's recipe,
+  fetched again from Arch Linux's packaging repository at commit `1626a3c7e6ab724e403b313332ea6aa9eda76e38`,
+  with the round's recipe difference applied,
+  is byte for byte the recipe the package was built from;
+- the build log shows the source and the patch pass their checksums and the patch applied to `libndp/libndp.c`;
+- the package holds the same files,
+  modes and owners as the distribution's `1.9-1.1`,
+  and no install script;
+- the copy kept for rolling back is byte for byte the file in pacman's cache;
+- each package's `ndptool`,
+  unpacked into a folder of its own and run under `strace` in a throwaway user and network namespace on a `veth` pair,
+  the distribution's first as the control:
+
+```text
+--- old
+sendto(3, "\205\0\0\0\0\0\0\0", 8, 0, {sa_family=AF_UNSPEC, sa_data="\0\0\0\0\0\0\377\2\0\0\0\0\0\0\0\0\0\0\0\0\0\2\3\0\0\0"}, 28) = 8
++++ exited with 0 +++
+--- new
+sendto(3, "\205\0\0\0\0\0\0\0", 8, 0, {sa_family=AF_INET6, sin6_port=htons(0), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "ff02::2", &sin6_addr), sin6_scope_id=if_nametoindex("v0")}, 28) = 8
++++ exited with 0 +++
+```
+
+### The install
+
+```text
+sudo pacman --upgrade --noconfirm ~/aur/libndp-with-the-address-family-set/libndp-1.9-1.2-x86_64_v4.pkg.tar.zst
+
+[2026-11-29T22:07:49-0500] [PACMAN] Running 'pacman --upgrade --noconfirm ~/aur/libndp-with-the-address-family-set/libndp-1.9-1.2-x
+[2026-11-29T22:08:09-0500] [ALPM] upgraded libndp (1.9-1.1 -> 1.9-1.2)
+
+libndp 1.9-1.2
+libndp: 15 total files, 0 missing files
+installed library's sha256 equals the package's: yes
+NetworkManager: active, same process: yes, started Sun Nov 29 10:19:17 2026
+the library it has mapped: libndp.so.0.3.0 (deleted);
+network still up: 200
+```
+
+NetworkManager was not restarted:
+it keeps the old library mapped until it next starts,
+which the owner's answer puts at the next boot.
+
+### Where the files are kept
+
+`~/aur/libndp-with-the-address-family-set/` holds the recipe,
+the patch,
+both packages,
+the round's `install-and-roll-back.md` and its checksums.
+To go back:
+`sudo pacman --upgrade ~/aur/libndp-with-the-address-family-set/libndp-1.9-1.1-x86_64_v4.pkg.tar.zst`,
+which also takes effect when NetworkManager next starts.
+
+### Open
+
+- Read at the next boot whether NetworkManager's journal still holds "failure sending router solicitation"
+  (the boot of 2026-11-29 had 113 by 18:53:30)
+  and when the IPv6 default route arrives.
+- The distribution's next `libndp` replaces this package,
+  with or without the line;
+  the same reading after that upgrade says which.
+
 [nm-send-rs]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/ndisc/nm-lndp-ndisc.c#L91-L122
 [nm-maybe-warn]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/ndisc/nm-ndisc.c#L914-L926
 [nm-solicit-timer]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/ndisc/nm-ndisc.c#L947-L972
