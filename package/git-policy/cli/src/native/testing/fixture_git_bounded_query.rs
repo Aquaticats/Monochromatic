@@ -53,9 +53,6 @@ use std::ffi::OsString;
 /// `Write` fills the standard input of a query,
 /// on a thread of its own.
 use std::io::Write;
-/// `process_group` gives the query a process group of its own,
-/// which the bound ends as a whole.
-use std::os::unix::process::CommandExt as _;
 /// `signal` reads which signal ended the query,
 /// which is how the ending is known.
 use std::os::unix::process::ExitStatusExt as _;
@@ -128,9 +125,10 @@ pub(crate) fn real_git_within(
         Stdio::null()
     });
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
-    // The query leads a process group of its own, so the bound takes what it started in that group with it.
-    command.process_group(0);
-    let mut child: std::process::Child = command.spawn().expect("the query starts");
+    // `spawn_owned` gives the query a process group of its own, so the bound ends what the query started with it,
+    // and hands that group to the test thread's fixtures, so a query left behind by a panic is ended too.
+    let mut child: std::process::Child =
+        crate::test_support::spawn_owned(&mut command).expect("the query starts");
     let group: libc::pid_t = libc::pid_t::try_from(child.id()).expect("a pid fits the pid type");
     let (standard_output, output_reached_its_end, output_s_end) =
         draining(child.stdout.take().expect("piped standard output"));

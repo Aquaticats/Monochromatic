@@ -68,7 +68,8 @@ fn holder_of(lock: &Path) -> std::process::Child {
     let file: std::fs::File = std::fs::File::open(lock).expect("the lock");
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120").stdin(std::process::Stdio::from(file));
-    let child: std::process::Child = command.spawn().expect("a holder");
+    let child: std::process::Child =
+        crate::test_support::spawn_owned(&mut command).expect("a holder");
     // The command held the parent's copy of the descriptor until here.
     drop(command);
     return child;
@@ -82,8 +83,7 @@ fn release(mut child: std::process::Child) {
 
 /// The number of a process that has exited and been reaped.
 fn dead_pid() -> i64 {
-    let mut child = std::process::Command::new("true")
-        .spawn()
+    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
         .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");
@@ -149,7 +149,9 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         editor.as_path(),
         b"#!/bin/sh\necho message > \"$1\"\ntouch \"$0.started\"\nlooks=0\nwhile [ ! -e \"$0.release\" ] && [ $looks -lt 1200 ]; do sleep 0.05; looks=$((looks + 1)); done\n",
     );
-    let mut commit: std::process::Child = std::process::Command::new(crate::test_support::REAL_GIT)
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::test_support::REAL_GIT);
+    command
         .current_dir(&repo)
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
@@ -160,9 +162,9 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         .env("GIT_COMMITTER_NAME", "Fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
         .env("GIT_EDITOR", &editor)
-        .args(["commit", "--all", "--quiet"])
-        .spawn()
-        .expect("a real commit");
+        .args(["commit", "--all", "--quiet"]);
+    let mut commit: std::process::Child =
+        crate::test_support::spawn_owned(&mut command).expect("a real commit");
     let started: PathBuf = root.join("editor.started");
     let give_up: Instant = Instant::now() + Duration::from_secs(60);
     while !started.exists() && Instant::now() < give_up {
