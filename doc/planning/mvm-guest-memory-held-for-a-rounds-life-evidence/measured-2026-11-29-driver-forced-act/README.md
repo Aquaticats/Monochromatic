@@ -572,11 +572,16 @@ What it gives up:
 - the probe of the driver's own arm word,
   for the reason stated beside the arm's own target directory:
   the arm failed before the step ran.
-- A second run of `outside-standing` and a second run of `inside-b3-16-flex`,
-  where the hours left did not hold them,
-  so each of those arms is one run and its figure is one figure;
-  the second run of the bigger size is the one this round made last,
-  and its line says which.
+- A second run of `outside-standing`:
+  the slot queue did not hold another launch in the hours this round had,
+  so that arm is one run and its figure is one figure.
+- A second run of `inside-b3-16-flex`:
+  one launch asked the provider once and an earlier reading of this round's own retry code ended it wrong,
+  and the launch after it asked every two minutes for 12.8 minutes and got no machine,
+  because every region this round named was full of other rounds' machines;
+  the round records that wait as `wait-for-room` rather than as an arm.
+  Each of the eight regions this round kept to holds three `b3-8-flex` machines or one `b3-16-flex`,
+  and a request for 16,000 MB is the one that loses when another round's 8,000 MB machine already stands.
 - Which drivers besides this one can be started from pushed binaries:
   this round measured one.
 - The nextest archive route,
@@ -585,23 +590,90 @@ What it gives up:
 
 ## The checks
 
+Each was run once from the worktree's root,
+and each result line is here.
+
 - the round's own table check,
   `check-tables.ts`,
-  run over this folder:
-  every result line is in the report.
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over this `README.md`,
-  from the worktree's root:
+  over this folder:
+  13 result lines,
+  every one `PASS`.
+  They say that both files hold every column of the brief's header,
+  that every line of the steps file has every column,
+  that every `seconds` is its `end` less its `start`,
+  that every step name is one the brief allows or this file explains,
+  that every `read-from` is `host-clock` or `guest-log`,
+  that every `guest-log` line stands beside a `host-clock` line of the same step,
+  that every summary line has every column,
+  that every `arms-passed` is `yes` or `no`,
+  that every control ratio is a number,
+  and that the summary names all three arms.
+- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over this `README.md`:
   no finding.
-- `pandoc --from=gfm --to=html5` over this `README.md`,
-  read as rendered.
-- `git status --short` and `git diff --name-only origin/main...HEAD`:
+- `pandoc --from=gfm --to=html5` over this `README.md`:
+  exit 0,
+  every heading and every fenced block rendered,
+  and no literal backtick,
+  star or link outside a code element.
+- `git status --short`:
   nothing outside this folder.
+- `git diff --name-only origin/main...HEAD`:
+  77 files,
+  every one of them under this folder.
 - the search of this branch described below.
 
 ## The search of this branch
 
-Filled in below,
-at the end of the round.
+The added lines of `git diff origin/main...HEAD`,
+the names of the files that diff adds,
+and the messages of `git log origin/main..HEAD`,
+each searched for the patterns the brief names:
+
+```sh
+# the worktree: the search this round ran, and what each pattern found
+git diff origin/main...HEAD > <scratch>/branch-diff.txt
+git log --format='%B' origin/main..HEAD > <scratch>/branch-messages.txt
+grep -oE '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' <file> | grep -vE '^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)' | wc -l
+grep -oE '\b([0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b' <file> | grep -vE '^[0-9]{2}:[0-9]{2}:[0-9]{2}$' | wc -l
+grep -oEi '\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b' <file> | wc -l
+grep -oEi '\b[0-9a-f]{32,}\b' <file> | wc -l
+grep -oEi '[a-z0-9.-]+\.ovh\b' <file> | wc -l
+grep -c 'SHA256:' <file>
+grep -oE '(ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp256) [A-Za-z0-9+/=]{20,}' <file> | wc -l
+grep -oE 'ephemeral-[0-9a-f]{8}' <file> | wc -l
+```
+
+What each found,
+over the added lines and over the commit messages:
+
+- an IPv4 address outside the private and documentation ranges:
+  0 and 0;
+- an IPv6 address:
+  0 and 0,
+  once the clock times of the same shape are taken out,
+  were 5 in the diff and 0 in the messages;
+- a UUID:
+  0 and 0;
+- a string of 32 hexadecimal digits or more:
+  0 and 0;
+- a host name holding `.ovh`:
+  0 and 0;
+- `SHA256:`:
+  0 and 0;
+- SSH key material:
+  0 and 0;
+- `ephemeral-` and eight hexadecimal digits:
+  0 and 0;
+- in the names of the 77 files this branch adds:
+  0 matches of any of those patterns.
+
+The masks in `readings/` are what makes that hold:
+an address,
+a provider identifier,
+a region's name,
+the worktree's and the scratch folder's paths,
+and every digest of 32 hexadecimal digits or more were replaced by a word that names what stood there,
+before the file was committed.
 
 ## Files
 
