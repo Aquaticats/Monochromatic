@@ -1,0 +1,6 @@
+SNAPDIR-INHERITANCE checkout=disabled local
+SNAPDIR-INHERITANCE container=disabled local
+SNAPDIR-INHERITANCE clone=disabled inherited-from=inherited from zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets
+SNAPDIR-INHERITANCE clone-hides-the-directory=true
+SNAPDIR-INHERITANCE donecannot open 'zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets/snapdir-arm': dataset does not exist
+could not find any snapshots to destroy; check snapshot names.
