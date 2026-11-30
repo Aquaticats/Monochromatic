@@ -993,3 +993,705 @@ The code `NHW` was checked unused in `AGENTS.md`,
 the skills,
 the package documents and both forbidden-strings appendixes.
 `CLAUDE.md` was regenerated with `file-enforcer write` and committed as written.
+
+## Four parked questions put to the owner on 2026-11-29 at about 19:20: guest builds, the cleanup's day, copied trees, and a slow worktree add
+
+Recorded 2026-11-29T19:25:38-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+The questions were made ready by a fork of the coordinating session
+(`~/temp/agent/owner-questions-made-ready-2026-11-29/keep/questions.md`,
+scratch that expires)
+and asked through the question tool with each option's mechanism,
+what it stores and what it gives up.
+
+### Where a guest round's test binaries are built: not answered, and corrected
+
+The question offered four ways:
+one driver at a time moved to a container build on this machine (recommended),
+every driver now with its own build,
+every driver through one wide build,
+and building inside the rented machine as today.
+
+The owner's answer,
+typed in place of a pick:
+"What gives?
+You didn't even try allocating bigger machines on OVH,
+and "fewest total minutes ... features" implied penalizing non-concurrency."
+
+What that says,
+restated:
+the options left out a bigger rented machine,
+which the owner's rule already allows
+("Budget on OVH Cloud is no constraint.");
+and the recommended way moves drivers one after another,
+which the owner's rule
+("Wherever results in fewest total minutes overall to build and release features.")
+counts against.
+So nothing was chosen.
+What follows from it,
+taken by the session and open to the owner's veto:
+bigger machines are measured,
+every driver is measured at once and not in turn,
+and the ways are ranked again on those measurements with a wait counted as a cost.
+The standing size for a guest round
+("Cheapest that fits (Recommended)",
+`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`)
+is not changed by this:
+a measurement round names the bigger sizes it measures,
+and no GPU size is ever named.
+
+### Which time the cleanup's "day" reads: access time, with `relatime` on the build folder's dataset
+
+The question offered cargo's `mtime-on-use` experiment (recommended) and the time of the last compile.
+
+The owner's answer,
+typed in place of a pick:
+"Turn on relatime for the dataset."
+
+What it is,
+measured the same hour:
+cargo's shared build folder is a dataset of its own,
+`zpcachyos/nosnap/cargo-build`,
+mounted at `~/.cargo/build` with `noatime`
+(`findmnt --target ~/.cargo/build`).
+With access times on,
+the file system itself records that a file was read,
+whoever read it,
+so a build that only reuses a unit leaves a mark without any cargo setting,
+and builds that go around the shadow and container builds leave it too.
+
+What `relatime` gives up,
+which the option the owner replaced did not have to say:
+by the installed manual (`zfsprops(7)`),
+an access time is then updated only when it is earlier than the file's modify or change time,
+or when it "hasn't been updated within the past 24 hours".
+So a read is recorded at most once a day,
+and a unit whose access time is between one and two days old may have been read an hour ago.
+Only an access time older than two days proves that nothing read the unit within the last day.
+The session takes that as the rule's bar,
+open to the owner's veto:
+"not used for a day" is read as an access time more than two days old,
+which never removes a unit used within the last day and keeps some units up to a day longer.
+
+### Whether a copied tree's units count as fresh: the newer of the two times
+
+The owner's answer:
+"Newer of the two (Recommended)".
+The option's text:
+"How:
+for each unit the reader takes whichever is later,
+the time the previous question chose or the file's status-change time.
+Changes for good:
+a copied tree's units count as fresh for a day after the copy,
+and the same floor applies to the cleanup's two existing rules.
+Gives up:
+the plain reading that old is old:
+any change to a file's metadata,
+such as a `chmod`,
+makes its unit read fresh,
+and how often that happens here was not measured.
+It does not see a ZFS snapshot or clone,
+which keeps the original's status-change time."
+With the answer before it,
+"the time the previous question chose" is the access time.
+
+### How a slow `git worktree add` is judged: a bound on silence
+
+The owner's answer:
+"Bound on silence (Recommended)".
+The option's text:
+"How:
+the launcher ends an add only after it has shown no sign of work for a window,
+reading the progress lines the wrapper already prints.
+It is the rule the wrapper applies to every Git process it starts:
+60 seconds of silence for a quick step,
+300 for a bulk one.
+Changes for good:
+the add's bound is progress and no longer a clock.
+Gives up:
+on a busy machine a start takes longer instead of failing (an add took about 800 seconds in that crowd),
+a stuck add is noticed only after the silence window,
+and the crowd itself is not thinned."
+
+### Access times are on for the build folder's dataset since 2026-11-29T19:31:16-05:00
+
+Done by the session on the owner's words "Turn on relatime for the dataset.",
+with `sudo zfs set atime=on relatime=on zpcachyos/nosnap/cargo-build`.
+`relatime` only has a meaning while `atime` is on
+(`zfsprops(7)`:
+"Controls the manner in which the access time is updated when atime=on is set"),
+so both were set,
+on that one dataset.
+
+Read before:
+`atime off` and `relatime off`,
+each inherited from the pool,
+and the mount's options `rw,noatime,xattr,posixacl,casesensitive`.
+Read after:
+`atime on local`,
+`relatime on local`,
+and `rw,relatime,xattr,posixacl,casesensitive`;
+the home dataset's mount still reads `noatime`.
+One read shown recorded:
+a file of the build folder whose access time read 2026-11-18T21:47:56 was read once at 19:31:25,
+and its access time then read 2026-11-29T19:31:25.
+
+What it costs,
+which the owner's sentence did not have to say:
+a read of a file in that folder now writes its access time once a day at most,
+where it wrote nothing before.
+Undo:
+`sudo zfs inherit atime zpcachyos/nosnap/cargo-build` and the same for `relatime`.
+
+Every file's access time until this moment is from before the change,
+so the first day after it tells nothing about use:
+removal by age is not switched on by this,
+and the round that builds it says from which moment an access time can be believed.
+
+## Four more parked questions, put to the owner on 2026-11-29 at about 19:30
+
+Recorded 2026-11-29T19:31:58-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+### A push GitHub refuses with GH009: keep trying
+
+The owner's answer:
+"Keep trying (Recommended)".
+The option's text:
+"How:
+a refusal that carries GitHub's GH009 words stops being read as a decline and takes the schedule every unclassified refusal already gets:
+pauses of 10,
+20,
+40,
+80 seconds and on,
+up to ten minutes,
+until the push lands or the branch moves.
+After each failed try,
+your next Git command in that worktree prints the try's number,
+GitHub's lines,
+and that the service is still trying.
+Changes for good:
+this one refusal is retried;
+every other hook decline stays final.
+Gives up:
+a sentence that says "stopped,
+needs you",
+which never comes,
+and one push every ten minutes for as long as the branch stays refused (under one percent of the time at the median push)."
+It amends,
+for this one refusal,
+the decision of 2026-11-03 that a hook's decline is final.
+The follow-up about a last try was for a counted answer and is not asked.
+
+### What a skipped closure rule returns: an exit status by cause, and none of the other three
+
+The question was a multiple choice among four additions that each stand alone.
+The owner chose one:
+"Exit status by cause (Recommended)".
+The option's text:
+"How:
+a run that left the rule out because the Dylint driver is missing ends with a status of its own;
+a package skipped for its own missing prerequisite keeps status 0.
+Changes for good:
+one more public exit status that every caller of the linter must know.
+Gives up:
+"Fetch then warn."
+for this one cause:
+a missing driver stops being only a warning."
+Not chosen,
+so not built:
+the per-cause severity,
+the marker field,
+and the closing count line.
+
+### The cleanup's rule for a whole tree: kept as it ships
+
+The owner's answer:
+"Keep it as it ships (Recommended)".
+The option's text:
+"How:
+a tree goes when its workspace is gone (after seven idle days),
+when its dated nightly is pinned by no checkout (after seven idle days,
+asked first),
+or when nothing identifies it (after twenty-one),
+each under the tree's own locks,
+a fresh read of its last write and a scan for running builds.
+Nothing new is stored.
+Gives up:
+the cached build of a workspace that still exists,
+under a nightly its checkout has left;
+a build that names that old nightly by hand then finds that rustup no longer has it."
+The condition for switching the cleanup service on is not changed by this answer
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+
+### The rule text after the guest-builds correction: `YKZ` tightened, and no new rule
+
+The session offered two complementary edits to `AGENTS.md`:
+rule `YKZ` naming a resource the owner called unconstrained,
+and a new rule ranking a serial plan below its concurrent form.
+The owner's answer:
+"Tighten YKZ only".
+What was written:
+"Before ranking options:
+widen to plausible alternatives (their libraries,
+repo incumbents,
+more of a resource the owner called unconstrained);
+design each until disqualifying problems surface."
+The new rule was not chosen and is not written.
+
+### Not asked: where the wrapper's gate runs
+
+The prepared question offered both at once with the local gate deciding,
+local only,
+hosted first,
+and hosted only.
+It left out a rented machine,
+which is the same omission the owner corrected in the guest-builds question,
+so it was held back by the session and is not answered.
+It is asked once the gate has been measured on rented machines of several sizes.
+
+## The network stack, the library fix, owed troubleshooting records and Pi: the owner's words of 2026-11-29 from about 19:35 to 20:08
+
+Recorded 2026-11-29T20:11:12-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+### "Would switching to iwd be better?" and "Should we eliminate NetworkManager?"
+
+The session asked which fix closes the IPv6 wait at boot
+(`doc/troubleshooting/networkmanager-router-solicitation-refused-by-apparmor-for-libndps-unset-address-family.md`),
+and every option it offered kept NetworkManager as the sender.
+The owner answered with a question,
+"Would switching to iwd be better?",
+and then typed
+"Should we eliminate NetworkManager?".
+The session's question was wrongly narrow:
+it held the sender fixed in every option.
+
+What the session then read and ran is in that record,
+under "Three sends under each network daemon's profile" and
+"Another program configures the addresses:
+read from source and imitated,
+never run".
+Its answer to both questions was no for this defect,
+and it put the direction to the owner,
+ranked:
+keep NetworkManager,
+systemd-networkd in its place,
+iwd configuring behind NetworkManager,
+iwd alone.
+
+The owner's answer:
+"iwd alone".
+The option's text:
+"How:
+iwd handles Wi-Fi and addresses;
+no NetworkManager and no systemd-networkd.
+Control is iwctl in a terminal;
+no graphical front end for it is installed.
+Gives up:
+everything the systemd-networkd option gives up,
+the address as in the option before this one,
+and nothing then stands behind the target four services wait on for the network."
+The question said what a yes covers:
+"A yes to a replacement picks the direction only:
+nothing has run one,
+so its rehearsal and its switch are designed and put to you before anything on the machine changes."
+So the direction is decided,
+and nothing on the machine has changed for it.
+A round writes the design:
+the rehearsal,
+the switch,
+what puts NetworkManager back if the link does not come up,
+how the Wi-Fi secret moves,
+and what each loss the option names comes to.
+A second model reads it,
+and it is put to the owner before any change.
+
+### The IPv6 wait until then: the library fix
+
+The owner's answer:
+"Install the library fix (Recommended)".
+The option's text:
+"How:
+a round prepares the distribution's own libndp recipe with the one line (`sin6.sin6_family = AF_INET6;`) and builds it in a container;
+I install it with pacman over libndp 1.9-1.1 and keep the old package file for rollback.
+It takes effect when NetworkManager next starts,
+at the next boot:
+NetworkManager is not restarted now,
+since a restart drops the link every running round uses.
+Stores for good:
+one locally built system library.
+Gives up:
+the distribution's next libndp replaces it,
+with or without the line,
+and nothing says which until the wait is seen again."
+
+### "IVPN is OSS. Also I beleive you are oweing many many /troubleshooting-doc ."
+
+Typed by the owner while the session was reading what depends on NetworkManager.
+
+On IVPN:
+an earlier record says "the owner handles IVPN's side",
+which the session had read as leaving IVPN's code alone.
+The owner's sentence says its source is there to read and change.
+A round was already tracing the IPv6 half of the defect in IVPN's source,
+with a prototype of the fix,
+for `doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md`.
+Filing anything upstream stays the owner's decision.
+
+On the records:
+the session had put findings about tools this repository does not own into decision records,
+the handover and planning pages.
+An audit on Claude Sonnet builds the ledger of what is owed,
+and rounds write the records.
+The rule text the owner chose,
+"Tighten DL3 (Recommended)":
+"Bug reports,
+and an external tool's diagnosed defects,
+quirks and workarounds,
+go into the most relevant `doc/troubleshooting/<topic>.md` that turn,
+never their own family or another record alone."
+
+### "Can we parallelize better?", asked again, and "Use /pi-as-subagent more."
+
+Both typed by the owner while the session was writing a record by hand and starting Claude forks.
+What changed:
+one fork reads and merges every round as it ends,
+so merges no longer queue behind the session's other work;
+and investigation,
+record-writing,
+brief-writing and routing go to Pi rounds,
+with a Claude fork kept for what needs the session's own context:
+merges with their scans,
+releases,
+the owner's words.
+
+The session offered a tightening of rule `XVW` and a new rule.
+The owner's answer:
+"No rule change",
+with the note
+"Update the skill's description instead."
+The description of `.agents/skills/pi-as-subagent/SKILL.md` now reads:
+"Use before starting any subagent or fork:
+writing,
+investigation,
+routing and brief-writing go to Pi over RPC;
+a Claude subagent stays for a Sonnet gate or work only this session's context can do."
+
+## Spectacle slow to open: `sync=disabled` on the datasets that hold only caches
+
+Recorded 2026-11-29T21:00:00-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The owner,
+at about 20:30 on 2026-11-29:
+"Spectacle has extremely low perf.
+I am suspecting it's because we're using the old garbage nvme as zram writeback."
+Asked through the question tool which part was slow,
+the owner chose "Opening it".
+
+What was found is in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`:
+Qt saves a file as an unnamed temporary file and names it with `linkat`,
+OpenZFS makes that call wait for a whole transaction-group sync unless the dataset has `sync=disabled`,
+and the pool's syncs were taking up to 26 seconds.
+The old NVMe behind zram was measured and is not on that path.
+
+The session offered `sync=disabled` on the cache dataset and the home dataset,
+on the cache dataset alone,
+or on neither.
+The owner's answer:
+"Cache only,
+but we probably have more than just ~/.cache for datasets that only store cache."
+
+What the session did with those words,
+its own reading and open to correction:
+it set `sync=disabled` at 2026-11-29T20:57:22-05:00 on the five datasets whose mount points are caches by their nature,
+`zpcachyos/nosnap/user-cache` (`~/.cache`),
+`zpcachyos/nosnap/cargo-build` (`~/.cargo/build`),
+`zpcachyos/nosnap/cargo-registry` (`~/.cargo/registry`),
+`zpcachyos/nosnap/npm` (`~/.npm`)
+and `zpcachyos/ROOT/cos/varcache` (`/var/cache`).
+It left `zpcachyos/nosnap/vm-builder-output` and `zpcachyos/nosnap/libvirt-images` as they were,
+because a builder's output and guest images are not caches,
+and it left the home and root datasets as they were,
+by the owner's choice.
+`sudo zfs inherit sync <dataset>` undoes each.
+
+Two things the session did under words the owner gave earlier,
+and what became of each:
+
+- Under "If you think ZFS ARC is the problem,
+  feel free to change ARC config."
+  (2026-11-25),
+  it raised the ZFS cache's floor to 8 GiB at 20:50:30 as a trial.
+  Free memory fell to 0.3 GiB and swap traffic rose to 142,574 pages a second,
+  so it put the floor back at 20:54:12.
+  The floor in use is the default again.
+- To time a probe it set `vm.page-cluster` to 3 for about ten seconds at 20:46 and put it back to 0.
+
+Two statements to the owner in that hour were wrong and were corrected to them:
+that Spectacle's swapped-out memory explained the stall
+(the stall came while its memory was still resident),
+and that the ZFS cache was held between 2 and 4 GiB
+(it swings between its 1.9 GiB floor and about 18 GiB).
+
+## Where mvm's images and the VM builder's output live: the account's cache folder
+
+Recorded 2026-11-29T21:17:21-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+After the session left two datasets at `sync=standard` because their names did not say cache,
+the owner asked:
+"Should mvm put vm-builder output and libvirt in .cache or a designated cache dir?"
+
+What the session read before asking:
+the two datasets are the VM builder's,
+`package/vm-builder/cli`,
+and not mvm's.
+`zpcachyos/nosnap/vm-builder-output` is mounted at `package/vm-builder/cli/output` inside the main checkout
+and holds one disk image dated 2026-03-31;
+`zpcachyos/nosnap/libvirt-images` is mounted at `/var/lib/libvirt/images`,
+the system libvirt's own folder,
+and is empty.
+mvm keeps everything under `~/.local/share/mvm`,
+a path fixed in `package/mvm/cli/src/config.ts`,
+on the home dataset.
+
+### mvm's images
+
+The owner's answer:
+"Standard cache folder (Recommended)".
+The option's text:
+"How:
+mvm resolves its images under `$XDG_CACHE_HOME/mvm/images`,
+which is `~/.cache/mvm/images` when the variable is unset,
+the way ten packages in this repository already place their caches.
+It finds images still in the old place and moves them once.
+`vms/` and the key in `ovh/` stay where they are:
+a running guest's disk and a private key are not caches.
+A Pi round builds it with tests and the README's new paths.
+Stores:
+nothing new on the machine.
+Gives up:
+anything that empties `~/.cache` also removes the templates,
+and the Windows one takes 15 to 30 minutes to bake again (mvm's own figure) after a 5.7 GiB download."
+The options not taken were "A dataset of their own" and "Leave them".
+
+Two things in the question were wrong,
+found after the answer:
+
+- The question called all of the folder's files ones that can be fetched again.
+  About 8.6 GiB of it,
+  as the file system stores it,
+  is what mvm downloads or bakes:
+  the registry's images,
+  the installer ISOs,
+  the WinFsp installer and the `template-*.qcow2` files.
+  About 2.9 GiB as stored is hand-built
+  (its largest file is 3.9 GiB before the file system compresses it):
+  `cachyos-7.3.5-1-zfs-2.4.4.qcow2`,
+  its folder of pinned packages with their signatures,
+  and `rawhide.qcow2`.
+  mvm cannot make those again,
+  the README's section "Custom templates" tells people to place such files in that folder,
+  and the wrapper's guest arms name the first by `--image`.
+- "Ten packages" came from a listing cut at ten lines,
+  so the count is at least ten.
+
+What the session does with the answer,
+its own narrowing and open to the owner's veto:
+what mvm downloads and what it bakes move to the cache folder,
+and a hand-built template stays in the data folder's `images/`,
+where mvm keeps looking for a custom name.
+A cache wipe then costs downloads and bakes,
+never a file only a person can make again.
+
+### The VM builder's output
+
+The owner's answer:
+"Output to the cache folder (Recommended)".
+The option's text:
+"How:
+the builder writes its output under `$XDG_CACHE_HOME`,
+in a folder named for the package,
+from any checkout or worktree;
+its copy for libvirt keeps going to libvirt's own folder.
+A Pi round builds it with tests.
+When it has merged,
+the dataset mounted inside the checkout has no use left,
+and I ask you before destroying it or the empty libvirt one.
+Stores:
+nothing new.
+Gives up:
+a cache wipe removes the built image,
+which the builder can make again."
+The options not taken were "Treat both as caches now" and "Leave as is",
+so both datasets keep `sync=standard`.
+
+Destroying either dataset is not decided.
+It would also change the wrapper's list of datasets left out of snapshots,
+`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` lines 133 and 134 with its tests,
+and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+
+## Spectacle removed: LumineCapture for screenshots, OBS for recordings
+
+Recorded 2026-11-29T21:20:24-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The owner had installed `lumine-capture-bin` 0.5.0
+(LumineCapture,
+a Wayland screenshot tool,
+at `/usr/bin/lumine-capture`) at 2026-11-29T20:38:27-05:00,
+after reporting Spectacle slow to open
+(section "Spectacle slow to open:
+`sync=disabled` on the datasets that hold only caches" of this record).
+Then,
+in messages between about 21:00 and 21:14:
+
+"Replace spectacle with lumine-capture."
+
+"Delete spectacle and shadow it with a stub that says use lumine-capture or obs."
+
+"hall-monitor is paused,
+so we shouldn't do any actual work on it."
+
+### The screenshot keys
+
+What Spectacle held,
+read from `org.kde.kglobalaccel` at about 21:05:
+
+- Print launched Spectacle.
+- Meta+Shift+S and Meta+Shift+Print captured a rectangular region.
+- Meta+Ctrl+Print captured the window under the cursor.
+- Shift+Print and Meta+Print captured the entire desktop.
+- Alt+Print captured the active window.
+- Meta+Shift+R,
+  Meta+Ctrl+R and Meta+Alt+R started and stopped region,
+  screen and window recordings.
+
+Where each went,
+the session's own mapping and open to the owner's correction:
+
+- Print,
+  Meta+Shift+S,
+  Meta+Shift+Print and Meta+Ctrl+Print run `lumine-capture`,
+  which opens its editor over the whole workspace;
+  a drag there picks an area and a click picks a window.
+- Shift+Print and Meta+Print run `lumine-capture --full`,
+  which captures the whole workspace with no editor.
+- Alt+Print runs `lumine-capture --window`.
+- The recording keys are free.
+  LumineCapture records nothing,
+  and no OBS hotkey was set.
+
+What a finished capture does follows LumineCapture's own setting,
+`to = "cs"` in `~/.config/LumineCapture/config.toml`:
+the shot is saved and copied to the clipboard.
+LumineCapture's README gives its save folder as `~/Pictures/screenshots/<year-month>/`;
+Spectacle saved to `~/Pictures/Screenshots/`.
+Neither setting was changed.
+
+How the keys were moved:
+command shortcuts
+`net.local.lumine-capture-editor.desktop`,
+`net.local.lumine-capture-full-workspace.desktop`
+and `net.local.lumine-capture-active-window.desktop`
+in `~/.local/share/applications/`,
+written with the keys the Shortcuts settings page writes for a command
+(`KCMKeys::addCommand` in `kcms/keys/kcm_keys.cpp` of plasma-desktop v6.8.3),
+then registered and bound with the `org.kde.kglobalaccel` calls that page makes
+(`doRegister`,
+`unregister` and `setForeignShortcutKeys`,
+in `kcms/keys/globalaccelmodel.cpp`),
+after Spectacle's keys were set to none.
+Each file also carries `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`,
+copied from `/usr/share/applications/lumine-capture.desktop`,
+in case KWin matches the `lumine-capture` executable to one of these files when it decides who may take screenshots;
+how KWin matches was not read in its source.
+After the files were in place,
+`lumine-capture --full --nonotify --to o` still returned the whole workspace,
+`lumine-capture --window --nonotify --to o` returned the active window,
+and each command reported itself active to `org.kde.kglobalaccel` (`isActive`).
+Each key read back from `org.kde.kglobalaccel` as bound to its new command,
+and `~/.config/kglobalshortcutsrc` holds them.
+They show in System Settings under Shortcuts,
+where they can be changed or removed.
+
+Not tested:
+a real key press.
+Firing a binding would have opened the editor over the owner's screens or replaced the clipboard,
+so the first press of Print is the owner's.
+
+### Spectacle removed and shadowed
+
+`pacman --remove spectacle` ran at 2026-11-29T21:17:33-05:00 (`/var/log/pacman.log`).
+It was `1:6.8.3-1.1` from `cachyos-extra-znver4`,
+a member of the `plasma` group,
+and nothing required it.
+Spectacle was not running.
+
+The stub is `~/.local/bin/spectacle`,
+a Node program that writes these lines to standard error and exits with status 1:
+
+```text
+spectacle has been removed from this machine.
+For screenshots use lumine-capture (run "lumine-capture --help" for its modes).
+For screen recordings use obs.
+```
+
+`~/.local/bin` comes before `/usr/bin` in the `PATH` of fish as a login shell,
+of the agent shell,
+and of the user manager (`systemctl --user show-environment`),
+so a command that finds `spectacle` through `PATH` reaches the stub,
+even after a later `pacman -S plasma` would bring Spectacle back.
+Such a reinstall would still start Spectacle from its menu entry,
+its D-Bus activation and its user unit,
+because the cached package's `org.kde.spectacle.desktop`,
+both D-Bus service files and `app-org.kde.spectacle.service` name `/usr/bin/spectacle` by its full path.
+Run from an agent shell and from a `systemd-run --user` unit,
+it printed those lines and exited with status 1.
+OBS Studio `33.0.3-1.1` is installed as `/usr/bin/obs`.
+
+Left as they were:
+`~/.config/spectaclerc`,
+Spectacle's group in `~/.config/kglobalshortcutsrc` (every key `none`),
+and the read rule for Spectacle's drag folder in `/etc/apparmor.d/local/helium`,
+which now matches nothing
+(`doc/troubleshooting/spectacle-screenshot-drag-helium-tempfile.md`).
+
+### LumineCapture saves without the ZFS wait
+
+Traced with `strace` at about 21:19,
+`lumine-capture --full --nonotify --to s --output <folder>` created its PNG with one `openat` using `O_CREAT|O_EXCL`,
+appended to `~/.local/state/LumineCapture/lumine.log`,
+and made no `O_TMPFILE` open,
+no `linkat` and no rename.
+So its saves do not take the path that waits for a transaction-group sync in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`.
+The trace covered a save with no editor;
+the editor's own path was not traced.
+
+### hall-monitor: not changed
+
+The package is paused,
+and the owner said no work on it.
+`package/hall-monitor/daemon/src/infra/capture.ts` still runs `spectacle -f -b -n -o <file>`,
+which now reaches the stub,
+writes no file,
+and fails its screenshot step.
+A probe at about 21:03 showed that `lumine-capture --full --nonotify --to o` writes the whole workspace as one PNG on standard output,
+with no file saved and the clipboard untouched:
+one route for that step when the package resumes.

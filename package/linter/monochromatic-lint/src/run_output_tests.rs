@@ -130,6 +130,71 @@ fn clean_stdin_and_silent_warning_limits_preserve_status() {
     );
 }
 
+/// A finding of a rule the run left out because its driver is missing ends the run with the status of its own,
+///  whatever output control hides the record.
+#[test]
+fn a_driver_gap_ends_the_run_with_its_own_status() {
+    let mut gap: Diagnostic = finding(Severity::Warn);
+    gap.closure_driver_gap = true;
+    let plain: RunOutput = run_output(&[gap.clone()], None, OutputOptions::default()).expect("gap");
+    assert_eq!(plain.exit_code, 3);
+    assert!(plain.stdout.starts_with("{"), "the record is printed whole");
+    for options in [
+        OutputOptions {
+            quiet: true,
+            ..OutputOptions::default()
+        },
+        OutputOptions {
+            silent: true,
+            ..OutputOptions::default()
+        },
+        OutputOptions {
+            quiet: true,
+            silent: true,
+            max_warnings: Some(0),
+        },
+    ] {
+        let hidden: RunOutput = run_output(&[gap.clone()], None, options).expect("hidden gap");
+        assert_eq!((hidden.stdout.as_str(), hidden.exit_code), ("", 3));
+    }
+    // A skip of a package's own prerequisite is not a driver gap, and keeps the status it had.
+    let own: RunOutput =
+        run_output(&[finding(Severity::Warn)], None, OutputOptions::default()).expect("own skip");
+    assert_eq!(own.exit_code, 0);
+}
+
+/// The statuses a run that meets both a driver gap and another cause ends with:
+///  a processing failure outranks the gap,
+///  which outranks findings,
+///  which is the ladder the processing failure already had over findings.
+#[test]
+fn a_driver_gap_outranks_findings_and_yields_to_a_processing_failure() {
+    let mut gap: Diagnostic = finding(Severity::Warn);
+    gap.closure_driver_gap = true;
+    let error: RunOutput = run_output(
+        &[gap.clone(), finding(Severity::Error)],
+        None,
+        OutputOptions::default(),
+    )
+    .expect("gap and error");
+    assert_eq!(error.exit_code, 3);
+    let over_limit: RunOutput = run_output(
+        &[gap.clone()],
+        None,
+        OutputOptions {
+            max_warnings: Some(0),
+            ..OutputOptions::default()
+        },
+    )
+    .expect("gap over the warning limit");
+    assert_eq!(over_limit.exit_code, 3);
+    let mut incomplete: Diagnostic = finding(Severity::Error);
+    incomplete.processing_failure = true;
+    let refused: RunOutput = run_output(&[gap, incomplete], None, OutputOptions::default())
+        .expect("gap and processing failure");
+    assert_eq!(refused.exit_code, 2);
+}
+
 /// Unavailable semantic coverage is a processing failure even when output is silent.
 #[test]
 fn incomplete_processing_has_precedence_over_policy_failure() {

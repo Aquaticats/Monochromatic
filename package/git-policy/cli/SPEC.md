@@ -969,6 +969,11 @@ one entry that no command reaches yet:
 each read takes a path the gather names or one seam a control scripts,
 a read the machine refuses answers the checks it feeds unknown with that read's own words,
 and each managed clone's removal facts are a later round's.
+The library target publishes that entry,
+so another crate can call it and,
+on a machine with `/dev/zfs`,
+have it open the device and answer this machine's own facts.
+
 Four of these answer from facts that exist today:
 the boot setup's line reads the gate,
 the files beside it and the datasets measured under the checkout,
@@ -3703,6 +3708,15 @@ with the same force:
   An empty operand names no worktree (Git:
   "'' is not a working tree"),
   so it is Git's too.
+  A separator written after the last name,
+  which a shell's tab completion writes,
+  resolves the same directory only while that folder stands:
+  Git's own component reader walks the separator as one more component,
+  so `git worktree remove ../wt/` removes a worktree whose folder stands and answers
+  "is not a working tree" once the folder is moved aside,
+  and the wrapper's reading of a path whose folder is gone answers nothing for that spelling,
+  which leaves the command to Git
+  (`worktree/path_git_resolves_an_operand_to.rs`).
 - An operand that reaches the worktree through a symbolic link names the real directory,
   as Git resolves it:
   Git removes
@@ -6005,7 +6019,16 @@ so a person waiting at a terminal can tell a removal that runs from one that
 hung,
 and a kill leaves a line saying a removal was running.
 The line is the wrapper's own notice,
-so a terminal that refuses it does not keep the removal from running.
+so a terminal that refuses it does not keep the removal from running,
+and neither does a terminal that stopped reading it:
+the release hands the call the crate's own stream of standard error,
+which writes each line on a thread of its own,
+waits for it no longer than that queue's notice ceiling of 250 ms,
+and answers an error when the reader took none of it,
+so a reader that takes none of it costs the person that line and never the removal.
+That stream writes this process's standard error descriptor and never `std::io::stderr`,
+whose one lock a write left behind at that ceiling would hold for every later line,
+and both a refused line and one a stopped reader took nothing of are dropped.
 
 Two commands on one slot meet that claim rather than each other's writes:
 a second removal of the slot is refused while the first holds it,

@@ -24,7 +24,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // git-config.ts
-//! export type ConfigEntry = { name: string; value?: string };  // name: 'section.subsection.key', value undefined for a bare key
+//! export type ConfigEntry = { name: string; value?: string; origin?: string };  // name: 'section.subsection.key', value undefined for a bare key, origin the file it came from
 //! export type ParsedConfig = { entries: ConfigEntry[]; hasInclude: boolean };
 //! export function parseConfig(text: string): ParsedConfig  // throws on text it cannot read exactly
 //! export function parseBool(value: string | undefined): boolean  // throws on a spelling it does not know
@@ -37,6 +37,9 @@
 // ```ts
 // import { Name } from './module.ts';
 // ```
+/// Imports `Path` for the file a parsed text was read from.
+use std::path::Path;
+
 /// The character lexer of Git configuration text:
 /// the section header,
 /// the value and the key readers (split out of this module).
@@ -67,6 +70,21 @@ pub struct ConfigEntry {
     /// (Git calls that a missing value;
     /// it reads as true only where a boolean is asked for).
     pub value: Option<String>,
+    /// What:
+    /// `origin` is the configuration file this variable was read from,
+    /// or `None` when the text was parsed on its own without a file behind it.
+    /// Why:
+    /// A refusal has to name the file that holds the setting,
+    /// which is the first question anyone asks of a run of this tool,
+    /// and the file is lost once several files are merged into one list of variables.
+    /// The sibling a reader might expect is a separate map from variable to file,
+    /// which then has to be kept in step with this list by hand.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type ConfigEntry = { name: string; value?: string; origin?: string };
+    /// ```
+    pub origin: Option<std::path::PathBuf>,
 }
 
 /// The variables of one or more configuration files,
@@ -222,6 +240,28 @@ impl ParsedConfig {
             .last()
             .copied()
             .flatten();
+    }
+
+    /// What:
+    /// `pub fn recorded_from(&mut self, file: &Path)` records `file` as the origin of every variable read from it.
+    /// Why:
+    /// The parser reads text and not a file,
+    /// so the caller that read the file stamps it on the variables before they are merged,
+    /// which is what lets a refusal name the file that holds the setting.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordedFrom(file: string): void { for (const entry of this.entries) entry.origin = file; }
+    /// ```
+    pub fn recorded_from(
+        &mut self,
+        file: &Path,
+    ) {
+        for entry in &mut self.entries {
+            // What: `Some(file.to_path_buf())` is the present variant of `Option`, holding an owned copy of the path.
+            // Why: the entry outlives the borrowed path this call was given.
+            entry.origin = Some(file.to_path_buf());
+        }
     }
 
     /// What:
