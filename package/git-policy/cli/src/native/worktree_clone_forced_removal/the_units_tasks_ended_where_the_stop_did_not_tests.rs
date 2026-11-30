@@ -511,35 +511,37 @@ fn a_task_list_past_one_acts_bound_is_refused_whole() {
     );
 }
 
-/// The fallback serves the ending the table gives a locked holder and no other row's ending,
+/// The fallback serves the ending the table gives a locked holder that is this account's own unit,
+/// and no other row's ending,
 /// which is the gate this round changed.
 #[test]
-fn the_fallback_serves_the_locked_rows_ending_and_no_other() {
-    let locked: Ending = ending_of(HolderKind::LockedHolder)
-        .expect("the locked row")
+fn the_fallback_serves_the_locked_units_rows_ending_and_no_other() {
+    let locked_unit: Ending = ending_of(HolderKind::LockedUnitHolder)
+        .expect("the locked unit's row")
         .ending;
-    assert_eq!(locked, THE_FALLBACKS_ENDING);
+    assert_eq!(locked_unit, THE_FALLBACKS_ENDING);
     for row in THE_KINDS {
-        if row.kind == HolderKind::LockedHolder {
+        if row.kind == HolderKind::LockedUnitHolder {
             continue;
         }
         assert_ne!(
             row.ending,
             THE_FALLBACKS_ENDING,
-            "kind `{}` has the same ending as the locked row",
+            "kind `{}` has the same ending as the locked unit's row",
             row.kind.word()
         );
     }
 }
 
-/// The signal stage's request entry point still refuses a locked holder's task,
+/// The signal stage's request entry point still refuses a task of a locked holder that is
+/// this account's own unit,
 /// so a request that names no stop cannot end one,
 /// and the fallback above is the only way to that stage for this row.
 #[test]
-fn a_request_still_refuses_a_locked_holders_task() {
+fn a_request_still_refuses_a_locked_units_holders_task() {
     let (blocker, mut child) = start_a_child("exec sleep 30");
     let holders: [AHolderProvedEndable; 1] = [AHolderProvedEndable {
-        kind: HolderKind::LockedHolder,
+        kind: HolderKind::LockedUnitHolder,
         pid: blocker.pid,
         started: blocker.started,
     }];
@@ -553,7 +555,7 @@ fn a_request_still_refuses_a_locked_holders_task() {
     let refused = end_the_holders_the_request_names(&request, a_short_window(), std::thread::sleep)
         .expect_err("an ending that ends no blockers refuses the whole request");
     assert!(
-        refused.said.contains(HolderKind::LockedHolder.word()),
+        refused.said.contains(HolderKind::LockedUnitHolder.word()),
         "the refusal names the kind: {}",
         refused.said
     );

@@ -5,6 +5,8 @@
 //!  a number no task has is gone,
 //!  the endability read tells a task in an uninterruptible sleep from one it may end,
 //!  the request serves a task of another account and a task of a unit by the one mechanism,
+//!  it serves the tasks of a mount namespace the kernel locked the same way,
+//!  which a child of this account holds in a user namespace of its own,
 //!  and the pin names the process rather than its number,
 //!  which a child test holds in a PID namespace of its own,
 //!  where another task is created holding a pinned child's ended number.
@@ -20,6 +22,10 @@ use crate::worktree_clone_forced_removal::blocker_end::*;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
+use crate::worktree_clone_forced_removal::namespace_owner::{
+    NamespaceOwner,
+    read_the_owner,
+};
 use std::ffi::CString;
 use std::process::Child;
 use std::time::Duration;
@@ -338,21 +344,25 @@ fn a_request_kills_a_task_of_a_unit_that_ignores_the_ask() {
 ///  A request naming a kind the table ends some other way is refused whole,
 ///  and nothing is sent to any holder it names.
 /// Why:
-///  A locked holder's task is what the round for a locked namespace ends,
+///  A locked namespace whose tasks are a service unit of this account's own manager takes that manager's stop,
 ///  and a taskless namespace has no task to signal,
 ///  so a stage that signalled one would end a holder the table does not give it.
 #[test]
 fn a_request_of_a_kind_the_stage_does_not_end_is_refused_whole() {
     let (holder, mut child) = start_child("exec sleep 30");
-    let holders: [AHolderProvedEndable; 1] = [a_holder_of(HolderKind::LockedHolder, holder)];
+    let holders: [AHolderProvedEndable; 1] = [a_holder_of(HolderKind::LockedUnitHolder, holder)];
     let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
         requester: the_one_that_asks(),
         holders: &holders,
     };
     let refused: TheRequestThisCannotServe =
         end_the_holders_the_request_names(&request, a_short_window(), std::thread::sleep)
-            .expect_err("a locked holder's ending is not this stage's");
-    assert!(refused.said.contains("locked-holder"), "{}", refused.said);
+            .expect_err("a locked unit's stop is not this stage's");
+    assert!(
+        refused.said.contains("locked-unit-holder"),
+        "{}",
+        refused.said
+    );
     assert!(
         refused
             .said
@@ -365,6 +375,220 @@ fn a_request_of_a_kind_the_stage_does_not_end_is_refused_whole() {
         "nothing signalled the holder"
     );
     let _killed: std::io::Result<()> = child.kill();
+    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+}
+
+/// What:
+///  The program the holder of a locked namespace runs once it is started,
+///  which holds still until the control or the stage ends it.
+/// Why:
+///  The holder must be a task with no work of its own,
+///  so the only thing that ends it is the signal this control sends,
+///  and it holds no stream of this run because it is started on the null device.
+const PROGRAM_A_LOCKED_HOLDERS_TASK_RUNS: &str = "/bin/sleep";
+
+/// How long that program waits before it would end by itself.
+/// Why:
+///  A holder the control fails to end must not outlive the test,
+///  so its hold is longer than anything the control does and shorter than a gate's own deadline.
+const THE_HOLD_A_LOCKED_HOLDERS_TASK_KEEPS: &str = "30";
+
+/// How many tries a control waits for the kernel to answer a namespace's owner.
+/// Why:
+///  `unshare` makes the two namespaces between the start and the `exec`,
+///  so a read made at once may find the parent's namespace,
+///  and the control states the wait rather than sleeping for a guess.
+const TRIES_FOR_THE_HOLDERS_OWN_NAMESPACE: u32 = 400;
+
+/// How long each of those tries waits.
+const PAUSE_BEFORE_READING_THE_OWNER_AGAIN: Duration = Duration::from_millis(5);
+
+/// What:
+///  Start one child in a user namespace and a mount namespace of its own,
+///  which `unshare` makes before it hands the process to the program,
+///  and answer the blocker that names it and the child itself.
+/// Why:
+///  A mount namespace made together with a new user namespace is owned by it,
+///  and the kernel locks every mount such a namespace receives
+///  (`mount_namespaces(7)`,
+///  "Restrictions on mount namespaces",
+///  point [1] and point [3],
+///  whose worked example shows `unshare --user --map-root-user --mount` answering `EINVAL` to `umount2`),
+///  so this is the shape a sandbox or a rootless container has,
+///  and it is what the two controls below are about.
+///  The child is this account's own and is started through `spawn_owned_quiet`,
+///  so its group dies with the test thread and it holds none of this run's output.
+fn start_a_child_in_a_user_namespace_of_its_own() -> (Blocker, Child) {
+    // What: the command that gives the child the two namespaces: one user namespace it is root of, and one mount
+    //  namespace owned by that user namespace.
+    // Why:  `unshare` makes both between its own start and the `exec`, and it never asks for a procfs, because a
+    //  control of this round mounts nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('unshare');
+    // command.args = ['--user', '--map-root-user', '--mount', '--propagation', 'private', '--', '/bin/sleep', '30'];
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("unshare");
+    command
+        .arg("--user")
+        .arg("--map-root-user")
+        .arg("--mount")
+        .arg("--propagation")
+        .arg("private")
+        .arg("--")
+        .arg(PROGRAM_A_LOCKED_HOLDERS_TASK_RUNS)
+        .arg(THE_HOLD_A_LOCKED_HOLDERS_TASK_KEEPS);
+    let child: Child =
+        crate::test_support::spawn_owned_quiet(&mut command).expect("a child starts");
+    let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
+    // What: the number and the start time of the task that holds the numbers, read from the one record that has both.
+    // Why: the stage names a task by the pair, and a number alone is one another process can take.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const blocker = Blocker.read(pid);
+    // ```
+    let blocker: Blocker = Blocker::read(pid).expect("the new child has a record");
+    return (blocker, child);
+}
+
+/// What:
+///  Wait,
+///  bounded,
+///  until the holder's mount namespace is owned by a user namespace other than this process's own,
+///  and answer what the read said.
+/// Why:
+///  That is the one fact the preflight reads to call a holder locked
+///  (`namespace_owner.rs`,
+///  `NamespaceOwner::locked`),
+///  and a read made before `unshare` ran would name this process's own namespace.
+///  A holder that never gets there fails the control with the answer it last read,
+///  which is what a host or a container that refuses the two namespaces gives.
+fn wait_for_the_holders_own_user_namespace(pid: i32) -> NamespaceOwner {
+    let path: String = format!("/proc/{pid}/ns/mnt");
+    for _attempt in 0..TRIES_FOR_THE_HOLDERS_OWN_NAMESPACE {
+        if let Ok(owner) = read_the_owner(std::path::Path::new(path.as_str()))
+            && owner.locked()
+        {
+            return owner;
+        }
+        std::thread::sleep(PAUSE_BEFORE_READING_THE_OWNER_AGAIN);
+    }
+    panic!(
+        "the holder {pid} never held a mount namespace owned by a user namespace of its own: unshare answered {} for its own start",
+        read_the_owner(std::path::Path::new(path.as_str()))
+            .err()
+            .map(|refused| return refused.to_string())
+            .unwrap_or_else(|| return String::from("a namespace this process owns"))
+    );
+}
+
+/// What:
+///  A request naming the task of a locked namespace ends it after the ask,
+///  through the pin,
+///  and records no kill.
+/// Why:
+///  This is the ending the two-forces design's third decision gives a locked
+///  namespace that is no service unit of the account's own user manager:
+///  no unmount reaches the copy the kernel locked,
+///  so its tasks are what frees it.
+///  The holder is a child of this account in a user namespace and a mount namespace of its own,
+///  which the kernel locked.
+///  That is the shape a sandbox has.
+///  It is a stand-in for one,
+///  because no control may signal a process it did not start.
+///  What this control does not show is the copy going with the namespace.
+///  That needs a real pool,
+///  and it is the guest arm's `locked-holder-refused` phase's to show.
+#[test]
+fn a_request_ends_a_locked_namespaces_tasks() {
+    let (holder, mut child) = start_a_child_in_a_user_namespace_of_its_own();
+    let owner: NamespaceOwner = wait_for_the_holders_own_user_namespace(holder.pid);
+    assert!(
+        owner.locked(),
+        "the holder's mount namespace is owned by a user namespace of its own"
+    );
+    // What: the read the kind is named by: the holder's unified control-group line and this account's own number.
+    // Why: a locked holder is this kind only when no service unit of this account's own user manager holds it, which is
+    //  what the answer's `Err` says, and the other kind's row is the manager's stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = readFileSync(`/proc/${holder.pid}/cgroup`, 'utf8');
+    // assert(theUnitOfTheAccountsManager(line, getuid()) instanceof Error);
+    // ```
+    let line: String = std::fs::read_to_string(format!("/proc/{}/cgroup", holder.pid))
+        .expect("the holder's control-group line is read");
+    let ours: u32 = unsafe { libc::getuid() };
+    assert!(
+        crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager(
+            line.as_str(),
+            ours
+        )
+        .is_err(),
+        "no service unit of this account's own user manager holds the holder: {line}"
+    );
+    let holders: [AHolderProvedEndable; 1] = [a_holder_of(HolderKind::LockedHolder, holder)];
+    let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
+        requester: the_one_that_asks(),
+        holders: &holders,
+    };
+    let stage: SignalStage =
+        end_the_holders_the_request_names(&request, a_short_window(), std::thread::sleep)
+            .expect("the request names one holder of a kind the stage ends");
+    assert_eq!(stage.endings, vec![(holder, EndResult::ExitedAfterTheAsk)]);
+    assert_eq!(stage.killed(), 0);
+    assert!(!stage.caller_gone);
+    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+}
+
+/// What:
+///  The same request over a locked namespace's task that ignores the ask ends it with the `SIGKILL` the wait ends at.
+/// Why:
+///  A sandbox's task gets no more of a disposition than a unit's does,
+///  and the stage's own two ends are what a person reads afterwards,
+///  so the other end is held here as the two kinds' own controls hold it.
+///  The holder ignores `SIGTERM` by its own disposition,
+///  which a task in a user namespace may set for itself.
+#[test]
+fn a_request_kills_a_locked_namespaces_task_that_ignores_the_ask() {
+    // What: the same two namespaces, with a shell inside them that ignores the ask and waits.
+    // Why:  `trap` sets the disposition before the wait, and `exec` would replace the shell's own disposition, so the
+    //  shell runs the sleep as its child and holds the pin.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('unshare');
+    // command.args = ['--user', '--map-root-user', '--mount', '--propagation', 'private', '--', 'sh', '-c', "trap '' TERM; /bin/sleep 30"];
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("unshare");
+    command
+        .arg("--user")
+        .arg("--map-root-user")
+        .arg("--mount")
+        .arg("--propagation")
+        .arg("private")
+        .arg("--")
+        .arg("sh")
+        .arg("-c")
+        .arg("trap '' TERM; /bin/sleep 30; :");
+    let mut child: Child =
+        crate::test_support::spawn_owned_quiet(&mut command).expect("a child starts");
+    let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
+    wait_for_the_holders_own_user_namespace(pid);
+    let holder: Blocker = Blocker::read(pid).expect("the holder's record is read");
+    wait_until_ready(pid, true);
+    let holders: [AHolderProvedEndable; 1] = [a_holder_of(HolderKind::LockedHolder, holder)];
+    let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
+        requester: the_one_that_asks(),
+        holders: &holders,
+    };
+    let stage: SignalStage =
+        end_the_holders_the_request_names(&request, a_short_window(), std::thread::sleep)
+            .expect("the request names one holder of a kind the stage ends");
+    assert_eq!(stage.endings, vec![(holder, EndResult::Killed)]);
+    assert_eq!(stage.killed(), 1);
     let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
 }
 

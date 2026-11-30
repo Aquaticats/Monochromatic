@@ -56,6 +56,7 @@ use super::the_forced_act_guest_fixture::{
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     EndResult,
+    SignalStage,
     TheRequestThatEndsHolders,
     end_the_blockers,
     end_the_holders_the_request_names,
@@ -655,6 +656,10 @@ fn the_forced_act_guest_arm_tests() {
     assert!(
         locked.contains("holders-copy=stays"),
         "nothing was unmounted: {locked}"
+    );
+    assert!(
+        locked.contains("end=exited-after-the-ask"),
+        "the act's own stage ends the locked namespace's task after the ask: {locked}"
     );
     assert!(
         locked.contains("hosts-copy=stays"),
@@ -1878,7 +1883,18 @@ fn phase_way_7(
 /// What:
 ///  The locked holder's phase:
 ///  the owner read names a user namespace of its own,
-///  and both ways are refused before any signal.
+///  and both ways are refused before any signal,
+///  and the act's own stage ends the holder's task,
+///  which is what frees the copy.
+/// Why:
+///  The two-forces design's third decision gives a locked namespace that is no
+///  service unit of the account's own manager to the signal stage,
+///  and the phase is the one place that can watch the copy go with the namespace,
+///  and the act's own unmount and destroy follow.
+///  Round 10 is what runs it.
+///  The act's own unmount needs a real pool,
+///  and issue 6673 capped that.
+///  The issue is closed and merged since.
 fn phase_locked(fixture: &Fixture) -> String {
     let mut fields: Vec<(&str, &str)> = Vec::new();
     let caller_job: AHolder = a_job_of_the_callers_session();
@@ -1937,9 +1953,39 @@ fn phase_locked(fixture: &Fixture) -> String {
             "gone"
         },
     ));
+    // What: the holder's task as the endability read proves it, with the kind that names a locked namespace nothing of
+    //  this account's manager owns.
+    // Why: the stage's request names a task by its number, its start time and its kind, and the kind is what decides
+    //  whether the table gives that task an ending at this stage.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const task = Blocker.read(holder.pid);
+    // const holders = [{ kind: 'locked-holder', pid: task.pid, started: task.started }];
+    // ```
+    let task: Blocker = Blocker::read(holder.pid).expect("the holder's own record is read");
+    let holders: [AHolderProvedEndable; 1] = [AHolderProvedEndable {
+        kind: HolderKind::LockedHolder,
+        pid: task.pid,
+        started: task.started,
+    }];
+    let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
+        requester: the_phases_own_process(),
+        holders: &holders,
+    };
+    // What: the act's own stage, spending the harness's short wait rather than the shipped one.
+    // Why: the phase is not measuring the wait, and a control or a phase must not spend the shipped window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stage = endTheHoldersTheRequestNames({ requester, holders }, aHarnessWindow(), pause);
+    // ```
+    let stage: SignalStage = end_the_holders_the_request_names(&request, a_harness_window(), pause)
+        .expect("the request names one holder of a kind the stage ends");
+    fields.push(("end", the_request_end(&stage)));
     // No destroy is tried while the copy stands: `zfs destroy` unmounts the dataset from the caller's own namespace on
     // its way, so it is no non-destructive control. The act's own descriptor is a reference to the holder's namespace,
-    // so it is dropped before the holder ends, or the namespace and its copy would outlive the process.
+    // so it is dropped before the holder's task is waited for, or the namespace and its copy would outlive the process.
     drop(held);
     holder.end();
     pause(Duration::from_millis(200));

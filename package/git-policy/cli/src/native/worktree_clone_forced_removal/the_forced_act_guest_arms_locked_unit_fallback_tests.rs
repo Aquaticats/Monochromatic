@@ -469,8 +469,8 @@ fn stop_and_fall_back(
         let fallback: TheStopsFallback = end_the_units_tasks(TheFallbacksWork {
             the: &the,
             answer: &refusal,
-            ending: ending_of(HolderKind::LockedHolder)
-                .expect("the locked row")
+            ending: ending_of(HolderKind::LockedUnitHolder)
+                .expect("the locked unit's row")
                 .ending,
             tasks: tasks.as_slice(),
             window: TimeoutWindow::at(A_HARNESSES_SIGNAL_WAIT, A_HARNESSES_HEARTBEAT),

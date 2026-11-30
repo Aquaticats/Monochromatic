@@ -1808,3 +1808,313 @@ is in the rule's reach,
 and so is every typed quota,
 rate and output cap.
 The planning round's list is widened to all of them.
+
+## The cleanup service stays off until a fixed release passes: "Stay off until fixed (Recommended)"
+
+Recorded 2026-11-30T02:02:52-05:00.
+Unapproved and non-final;
+the session wrote it.
+
+The condition is in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"What ends the wait":
+the service goes on when the next release of `cargo-shadow` is installed,
+its dry run lists neither of the two named trees,
+and neither that dry run nor that release's second-pass read names another removal that should not happen;
+"and the owner is asked again when the third does not".
+For `0.1.5-alpha.25` the third did not hold,
+so the owner was asked through the question tool.
+The question was put after 23:00:03 on 2026-11-29,
+and the session read the answer at 01:55:43 on 2026-11-30;
+when between the two the owner answered is not on record.
+
+### What the question said
+
+- The dry run on the real build folder had judged all 17,504 trees and listed neither named tree.
+  It would remove 214 trees (25.66 GiB by disk blocks) and 10 podman images,
+  retire no toolchain and remove no run record.
+  It had started at 18:49:52 and its process was still running.
+- The second-pass read
+  (a same-vendor second pass on Claude Sonnet)
+  names removals that should not happen:
+  an unregistered copy of this repository whose only pin is the lock file at its root loses its trees and its nightly,
+  a state this account does not hold today;
+  four kinds of workspace member are not read for their pins;
+  a source on a file system that is not mounted reads as gone;
+  a shard folder that cannot be listed hides a pin.
+  The release before did the same in each.
+- Three fix rounds answer the read;
+  two had merged and the third was running.
+- "The pool has 1.30 TiB free,
+  62% used."
+
+The ranking as asked:
+stay off,
+then one pass by hand,
+then on now.
+Stay off over one pass,
+because 25.66 GiB buys nothing worth a pass the read says can remove what it should not;
+one pass over on now,
+because a single pass carries the read's gaps once where the timer carries them on every pass.
+
+### The three options, as the owner saw them
+
+"Stay off until fixed (Recommended)":
+
+> How:
+> nothing changes on the machine now.
+> When the third fix round has merged I release the next cargo-shadow alpha (alphas go out unasked),
+> run its dry run on the real build folder and its second-pass read,
+> and turn the timer on only if the dry run lists neither named tree and neither names a removal that should not happen;
+> if one does,
+> you are asked again.
+> Stores:
+> nothing.
+> Gives up:
+> the 214 trees and 10 images stay until then,
+> and the build folder keeps growing against 1.18 TiB of room on its dataset.
+
+"One pass by hand now":
+
+> How:
+> I run `cargo-shadow lean run` once with 0.1.5-alpha.25,
+> outside any timer.
+> It judges again as it runs,
+> so it removes about what the dry run listed (214 trees,
+> 25.66 GiB,
+> 10 images),
+> changed by whatever was built or read since.
+> The service stays off afterwards.
+> Stores:
+> nothing.
+> Gives up:
+> the gaps the read names apply to that one pass;
+> everything it removes is build output that a build makes again,
+> at the cost of that build's time.
+
+"On now":
+
+> How:
+> I enable the timer with 0.1.5-alpha.25 as installed,
+> and it runs passes on its schedule from then on.
+> Stores:
+> the enabled timer.
+> Gives up:
+> every pass until the fixed release carries the read's gaps,
+> so a source disk that happens to be unmounted during a pass,
+> or a workspace member of one of the four unread kinds,
+> can lose its trees;
+> they are rebuilt by the next build.
+
+The owner chose the first.
+
+### What the dry run printed after the question was put
+
+It ended at 23:49:53 with exit status 0,
+after its own deadline:
+"the run's deadline passed:
+what was not reached waits for the next run;
+a dry run records no position,
+so the next run starts where this one did".
+The count of trees it would remove stayed 214.
+Its sweep of units built by older compilers read 7,305 of 9,719 profile directories before the deadline
+and would remove 28,085 units and 2 incremental directories (14.89 GiB);
+its size caps would remove nothing.
+The log is `~/temp/agent/cargo-shadow-alpha-25-lean-dry-run-2026-11-29.log`
+(scratch).
+
+### A sentence of the question that said more than was measured
+
+Corrected 2026-11-30T02:11:43-05:00;
+what the first text of this section got wrong is at its end.
+
+The ranking's ground,
+"nothing presses for space",
+rested on one reading of the pool.
+The dry run's own closing lines give two readings of available space five hours apart:
+1,524.10 GiB at its start (18:49:52) and 1,236.87 GiB at its end (23:49:53),
+287.23 GiB less,
+about 57 GiB an hour.
+It prints that pair once for home and once for the build folder with the same numbers,
+because both read the pool's one figure.
+At 01:59:29 on 2026-11-30 the figure read 1,259 GiB,
+and the pool was 61% full with 1,379.6 GiB free of 3,568.0 GiB.
+
+What is not known:
+which dataset's real use grew in those five hours,
+and what wrote it.
+
+Figures that exist,
+and what they do not show.
+Each hourly snapshot of home records `written`,
+what the dataset counts as written since the snapshot before:
+
+- 19:00 to 20:00 on 2026-11-29:
+  282.0 GiB
+- 20:00 to 21:00:
+  151.2 GiB
+- 21:00 to 22:00:
+  76.6 GiB
+- 22:00 to 23:00:
+  136.3 GiB
+- 23:00 to 00:00:
+  14.7 GiB
+- 00:00 to 01:00 on 2026-11-30:
+  8.5 GiB
+
+These are a dataset's own accounting and not disk space.
+The pool shares blocks between files by block cloning:
+at 01:59:29 the datasets' `used` summed to 5,405 GiB on a pool with 2,188.4 GiB allocated,
+and the pool reported `bclonesaved` 3,206.6 GiB.
+A worktree made as a reflink copy of the checkout counts at its full size in `written`
+and in what the snapshots are said to hold (778.8 GiB),
+and costs almost nothing.
+Twenty-five rounds had their worktrees made between 19:24 and 20:26.
+
+Two settings bear on it whatever the cause turns out to be:
+`sanoid` keeps 25 hourly snapshots of home (`template_home` in `/etc/sanoid/sanoid.conf`),
+and `zfs-space-guard` deletes the oldest of them while the pool is above 85% full,
+keeping the newest.
+
+What this changes:
+the three options are ranked as before,
+because the service at its fullest would free 40.55 GiB of the build folder.
+The sentence was still wrong to rest on one reading.
+At the rate measured over those five hours,
+the 844 GiB between the pool's state at 01:59 and the guard's 85% would last about fifteen hours;
+the figure has risen since 23:49,
+so that rate did not hold.
+A command of the session waits on the pool reaching 75%,
+and a round measures which dataset grew and what wrote it.
+The owner was told in the session's next message.
+
+The first text of this section,
+committed as `eefa327b7c`,
+said three things nobody had measured.
+It gave the snapshots' hours one hour late.
+It took the dataset's figures for disk space,
+and from them worked out "about three hours" to the guard's limit.
+And it said the loss was in the home dataset and not in the build folder.
+A second-pass reviewer of the session's work caught all three at about 02:10,
+and the round started on that reading was sent the correction.
+
+### Where the three fix rounds stand
+
+Two are on `main`
+(`dae531254a`,
+`de1ee89c23`).
+The third,
+on a path whose file system is not mounted,
+had a script of its own making looping at full use of one processor thread from 22:06:51 on 2026-11-29 to 01:57:14 on 2026-11-30,
+when the session ended that one process and left the round a note.
+When it merges,
+the next alpha is released,
+its dry run and its second-pass read are made,
+and the service goes on only if all three parts of the condition hold;
+the owner is asked again if one does not.
+
+## Every outdated Pi plugin is rebuilt in the main checkout: "Please rebuild everything outdated."
+
+Recorded 2026-11-30T02:25:04-05:00.
+Unapproved and non-final;
+the session wrote it.
+
+### What was found
+
+Pi loads each plugin of this repository from the file its `package.json` names under `pi.extensions`,
+`./dist/final/node/index.mjs`,
+a built file that Git ignores,
+and the account's Pi settings name the plugin folders of the main checkout.
+A merge changes a plugin's `src/` and nothing rebuilds the built file.
+
+The fix that hands a member's refusal for size to the next member merged at 02:10:41 on 2026-11-30 (`d4d72a0c5a`).
+Two rounds whose sessions had ended on that refusal were resumed at 01:59 before the merge and at 02:14 after it,
+and both ended at their first request each time on the same `400 "Context limit exceeded"`.
+The plugin's built file was dated 2026-11-27 17:28:33 and did not hold the fix's function name.
+The session rebuilt that one plugin at 02:16:39.
+Resumed again at 02:18,
+the two rounds went past their first request:
+at 02:20:27 they stood at 11 and 8 turns with no error.
+
+The session told the owner that other plugins' built files were older than their source,
+and that it had not rebuilt them because that changes what the owner's own Pi sessions load.
+
+### The owner's words
+
+At about 02:21 on 2026-11-30:
+
+> Okay.
+> Please rebuild everything outdated.
+> In the future we'll have a more automatic solution.
+
+### What was done
+
+Every package under `package/pi-plugin/` that names a built file was rebuilt in the main checkout
+by its own `build` task,
+seventeen in all,
+between 02:22:10 and 02:23:39,
+in one capped unit.
+All seventeen were built,
+and not only those whose own source was newer,
+because a plugin bundles other packages' source and its built file does not name what it bundles;
+comparing the built file before and after is what shows which were outdated.
+
+- Thirteen built files changed:
+  `advisor`,
+  `agent-settled-notification`,
+  `ask-user-question`,
+  `cost-dismissal`,
+  `goal`,
+  `model-retirement`,
+  `neuralwatt`,
+  `openai-fast`,
+  `qwen-token-plan-individual`,
+  `spawn`,
+  `statusline`,
+  `terminal-title`,
+  `thinking-default`.
+- Four came out byte for byte as they were:
+  `bash-poke`,
+  `current-time-context`,
+  `guardrail`,
+  and `rate-limit-fallback`,
+  rebuilt seven minutes before.
+
+Every build ended with status 0,
+and every new built file loaded with a function as its default export.
+Pi was then started once with the account's settings (`pi --mode rpc`,
+its session kept in scratch):
+it ended with status 0,
+printed no line about an extension that failed to load,
+and listed 16 commands from extensions and 38 from skills.
+
+Each plugin's built folder as it stood before is kept under
+`~/temp/agent/pi-plugins-rebuilt-in-the-main-checkout-2026-11-30/keep/<plugin>/dist-before`
+(scratch,
+which expires a day after its last change),
+with the table of times and hashes in `results.tsv` beside them.
+To go back on one plugin,
+copy that folder over the plugin's `dist`.
+
+### What is open
+
+- "In the future we'll have a more automatic solution":
+  the round `pi-plugin-a-merged-change-to-a-pi-plugin-is-what-the-next-pi-run-loads`,
+  started at 02:18,
+  designs and builds it.
+  Until it lands,
+  a merge that touches a plugin's `src/` is followed by that plugin's build in the main checkout,
+  by the session.
+- Pi processes that were running before 02:23:39 keep the code they loaded,
+  the owner's own open sessions among them,
+  until each is started again.
+- A changed built file shows that its bytes differ,
+  not that every difference is a change of behaviour:
+  a newer bundler alone changes bytes.
+  Which of the thirteen behave differently was not read.
+- Both starts of Pi that night,
+  at 02:14:52 and 02:24:14,
+  printed that the live listings of the Qwen plan and of NeuralWatt could not be fetched
+  ("failed at the transport step"),
+  so the recorded catalogs stood.
+  That was so before the rebuild and is not routed yet.
