@@ -1,4 +1,8 @@
-import { resolve, } from 'node:path';
+import {
+  basename,
+  extname,
+  resolve,
+} from 'node:path';
 
 import {
   defineConfig,
@@ -369,6 +373,42 @@ const _default_1: RolldownOptions = nodeConfig();
 export default _default_1;
 
 /**
+ Name of the folder one per-entry config stages its files in inside the shared staging
+ directory.
+
+ The entry's file name without its extension is the name of the chunk that entry emits, so two
+ configs fold to one folder exactly when they emit one output file and were already replacing
+ each other's bundle. Naming the folder this way keeps rolldown's own watch message readable,
+ which reads `√ Rebuilt dist/final/.node.building/index/index.mjs in ...`.
+
+ @param entry - Source input path one config builds
+
+ @returns Directory name of this config's staged files
+
+ @example
+ ```ts
+ stagingFolderFor({ entry: './src/index.ts' });
+ // 'index'
+ ```
+ */
+function stagingFolderFor({ entry, }: {
+  readonly entry: string;
+},): string {
+  /**
+   Entry's file name, which the emitted chunk is named after.
+   */
+  const fileName = basename(entry,);
+  /**
+   Suffix the chunk name drops.
+   */
+  const extension = extname(fileName,);
+  return extension === '' ? fileName : fileName.slice(
+    0,
+    -extension.length,
+  );
+}
+
+/**
  Build each input as its own single-input bundle.
  
  A single build with multiple inputs hoists code shared between those
@@ -381,16 +421,26 @@ export default _default_1;
  
  `cleanDir` stays off for every per-entry config because raw rolldown's
  clean is per-config and not watch-safe: any config cleaning the shared
- `dist/final/node` would delete sibling outputs. The owning mise task
- pre-cleans the directory once instead.
+ `dist/final/node` would delete sibling outputs.
+ 
+ What a config writes goes into a staging folder of its own inside the output directory's
+ sibling staging directory, and each emitted file is renamed into place
+ ({@link atomicOutputDirectoryPlugin}), so every path under the output directory resolves to
+ one whole file at every instant of a build: the previous build's, or this one's. A folder per
+ config is what keeps that rename safe when configs share the directory: a config that staged
+ into a sibling's folder would clear and rename that sibling's files.
+ 
+ Nothing here removes a file an earlier build emitted and no config emits any more, so a stale
+ bundle stays in the output directory until something deletes it. No mise task of this
+ repository cleans that directory today.
  
  @param entries - Source input paths, one self-contained bundle emitted per path.
- 
+
  @param outputDir - Shared output directory; committed Claude Code plugin
    bundles override this to `bundle/node`.
- 
+
  @returns One single-input rolldown config per entry.
- 
+
  @example
  ```ts
  // rolldown.node.config.ts
@@ -407,17 +457,39 @@ export function perEntryNodeConfig(
     readonly outputDir?: string;
   },
 ): RolldownOptions[] {
+  /**
+   Directory every config's files must be reachable at when it settles.
+
+   Absolute, because the staging directory is judged against it and a rename reaches only
+   paths of one filesystem.
+   */
+  const finalDirectory = resolve(outputDir,);
   return defineConfig(entries.map(function toSingleEntryConfig(entry: string,): RolldownOptions {
+    /**
+     Folder this config stages its files in, inside the staging directory it shares with every
+     other config writing `finalDirectory`.
+     */
+    const stagingFolder = stagingFolderFor({ entry, },);
     return {
       ...baseOptions,
       input: [entry,],
       plugins: [
         ...basePlugins,
         binShebangPlugin({ outputDir, },),
+        atomicOutputDirectoryPlugin({
+          finalDirectory,
+          stagingFolder,
+          // Every config of this list writes the same output directory, so a removal of what
+          // this build did not emit would delete the files its sibling configs emitted.
+          removeStaleFiles: false,
+        },),
       ],
       output: {
         ...baseOutput,
-        dir: outputDir,
+        dir: stagingDirectoryFor({
+          finalDirectory,
+          stagingFolder,
+        },),
         cleanDir: false,
       },
     };
