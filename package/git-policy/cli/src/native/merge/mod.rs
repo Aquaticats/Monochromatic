@@ -356,6 +356,9 @@
 //! - `merge_second_pass_tree.rs`:
 //!   the word-level second pass for merges computed from objects,
 //!   and the attribute tree those merges read.
+//! - `merge_second_pass_message.rs`:
+//!   the pass's per-part lines as they enter the message of the commit that carries the merge,
+//!   and the message a merge waiting in the checkout leaves for the commit that concludes it.
 //! - `merge_isolation_merge_tree.rs`:
 //!   the merge tree of an isolated merge,
 //!   computed from objects,
@@ -479,6 +482,10 @@ pub mod merge_second_pass_tree_attributes;
 /// The word-level second pass for merges computed from objects,
 /// and the attribute tree those merges read.
 pub mod merge_second_pass_tree;
+
+/// The pass's per-part lines as they enter the message of the commit that carries the merge,
+/// and the message a merge waiting in the checkout leaves for the commit that concludes it.
+pub mod merge_second_pass_message;
 
 /// The word-level second pass after a forwarded merge,
 /// rebase,

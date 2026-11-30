@@ -132,6 +132,28 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 }
 
 /// What:
+/// The refusal a command prints for a scope whose lock is not there at all,
+/// naming the file and the two commands that write one.
+/// Why:
+/// `install`,
+/// `list` and `prune --managers` read their own lock before they decide anything,
+/// so a checkout with no lock is refused rather than read as a lock that names nothing;
+/// `prune --toolchain` deletes version directories and has to refuse the same state with the same words,
+/// because a checkout whose lock is missing says nothing about the versions it wants
+/// (F5 of the second-pass read of `0.2.7-alpha.29`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theMissingLockRefusal = (lock: string): Error => new DriftError(`${lock} does not exist; run \`mpm-shadow update\` to resolve the plan's tools and write it`)
+/// ```
+pub fn the_missing_lock_refusal(lock: &std::path::Path) -> ToolchainError {
+    return ToolchainError::drift(format!(
+        "{} does not exist; run `mpm-shadow update` to resolve the plan's tools and write it",
+        lock.display()
+    ));
+}
+
+/// What:
 /// The plan and the lock for a command that acts on installed tools (`install`,
 /// `list`):
 /// both must exist,
@@ -150,10 +172,7 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 pub fn load_agreeing(scope: &Scope) -> Result<(Plan, Lock), ToolchainError> {
     let loaded: Loaded = load(scope)?;
     let Some(parsed) = loaded.lock else {
-        return Err(ToolchainError::drift(format!(
-            "{} does not exist; run `mpm-shadow update` to resolve the plan's tools and write it",
-            scope.lock_file.display()
-        )));
+        return Err(the_missing_lock_refusal(&scope.lock_file));
     };
     let verdict = compare(&loaded.plan, &parsed);
     if !verdict.is_empty() {

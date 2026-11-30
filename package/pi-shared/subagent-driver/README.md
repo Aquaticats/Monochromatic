@@ -414,7 +414,7 @@ the program name in front of them is what reached the system manager,
 and a guard that reads typed commands could not see a program the run wrote.
 
 So the guard is a program.
-`src/arming-the-stand-ins-of-a-run.ts` makes `<run folder>/stand-ins-for-the-system-manager/`,
+`src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts` makes `<run folder>/stand-ins-for-the-system-manager/`,
 puts a link in it for each of `systemctl`,
 `systemd-run`,
 `reboot`,
@@ -426,8 +426,11 @@ Both routes end at the same links:
 a typed command,
 and a program of the run's that starts the tool by name.
 
-The links point at `src/system-manager-guard-stand-in.ts`,
-which reads its words the way the tool's own parser reads them
+The links point at `src/the-call-a-stand-in-passes-on.ts`,
+a shell written into that folder on every start,
+and that shell asks the copy of the guard described below in "The guard a run executes is its own",
+which is `src/system-manager-guard-of-a-run.ts`.
+Either entry reads its words the way the tool's own parser reads them
 (`src/reading-the-words-of-a-call-to-the-system-manager.ts`,
 from the option table in `src/options-the-system-manager-tools-accept.data.ts`,
 read out of systemd 262's own tables for `systemctl` and `systemd-run`):
@@ -450,11 +453,19 @@ because an option nobody here knows may be one that picks a manager,
 and the table is systemd 262's.
 
 A call that says `--user` runs untouched:
-the stand-in becomes the real tool with `process.execve`,
-so the call keeps its process number,
+the shell becomes the real tool with `exec`,
+so the call keeps its words,
+its process number,
 its exit status,
 its output and its signals,
 which is what most commands of a run are.
+A Node program cannot be the one that becomes the tool:
+it cannot keep a word that is not UTF-8,
+and reaching any of its three streams puts the caller's descriptors into non-blocking mode
+(`doc/troubleshooting/node-cannot-pass-on-a-calls-bytes-or-descriptors.md`).
+So the entry answers the shell on a descriptor of its own,
+with the real tool's path and then the one word to put in front of the call's own,
+and the shell reads that answer and `exec`s the tool.
 The one exception is a `systemd-run` whose command word is a name this folder stands in front of,
 which is refused even with `--user`
 ("The names that end the machine" says why).
@@ -594,11 +605,114 @@ and what each denial costs,
 is in `doc/planning/a-run-cannot-power-the-machine-off-or-reboot-it.md`
 with the policy and source lines that decided it.
 
+#### The guard a run executes is its own
+
+A link is a path,
+not a copy:
+until 2026-11-30 every run's links pointed at `src/system-manager-guard-stand-in.ts` in the main checkout,
+so the guard of every running round was whatever that file held at the moment of a call.
+A merge changed it under the twenty-four rounds then running,
+which refused 1,918 calls in thirteen minutes,
+and the merge was reverted
+(`doc/troubleshooting/a-merge-changed-the-guard-of-the-rounds-it-was-starting.md`).
+
+So a run is armed with a copy:
+`armingOfTheStandIns` writes the guard's own files into
+`<run folder>/stand-ins-for-the-system-manager/the-guards-source/`,
+the shell the links point at names that copy's entry,
+and nothing a call reads after arming lies outside the run's folder.
+The copy is
+
+- the entry,
+  `src/system-manager-guard-of-a-run.ts`,
+  and every file it imports
+  (`src/the-call-a-stand-in-runs.ts`,
+  `src/refusal-of-a-call-to-the-system-manager.ts`,
+  `src/reading-the-words-of-a-call-to-the-system-manager.ts`,
+  `src/options-the-system-manager-tools-accept.data.ts`,
+  `src/names-of-the-stand-ins.ts`,
+  `src/error-code-of.ts`),
+  byte for byte,
+  with the mode that lets the kernel run the entry;
+- a `package.json` saying `{"type": "module"}`,
+  because Node reads a `.ts` file as an ES module only where the nearest manifest says so;
+- the one package those files import,
+  `@monochromatic-dev/caught-value-core`,
+  copied whole under `the-packages-the-guard-imports/` with a `node_modules` link that leads out of `node_modules`,
+  because Node refuses to strip the types of a file under `node_modules`
+  (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`);
+- `armed-from.json`,
+  which names the commit the copy was made from,
+  the folder it was copied from,
+  a digest of every file,
+  and one digest of the whole copy.
+  A folder no commit can be named for says so in that file instead of naming a commit it does not know.
+
+`src/copying-a-runs-own-guard.ts` is the copying,
+`src/names-of-a-runs-own-guard.ts` is the list of files and packages it holds,
+and `src/the-folder-a-runs-guard-is-read-from.ts` finds the folder a driver reads them from:
+the folder its own code is in when it runs from a checkout,
+and `../../../src` beside a build when it runs from the package's build,
+which is where the package ships its sources.
+
+One thing the copy must not pick up is another run's guard.
+A start happens inside the environment of the run that made it,
+so the `PATH` a new run is handed has the arming run's guard first,
+and the search for a real tool leaves out every path that names a guard's folder,
+as it stands or as its link resolves.
+Without that it took the arming run's `systemctl` link for the real tool,
+and the two guards passed each call between them until the caller's deadline ended it,
+each reading the other's link from the real-tool variable:
+the two `cargo-shadow` tests of 2026-11-30 saw `systemctl did not answer within 10s` from a host that answers in 69 ms.
+
+A run that resumes another's session is armed afresh:
+a resumed run gets a run folder of its own (`nextRunNumber` in `src/start-pi-run-in-a-worktree.ts`)
+and arming reads the code as it is at that moment,
+so the resumed run executes what `main` holds then and the earlier run keeps what it was armed with.
+
+#### The files kept for runs armed before this copy, and how a later change may delete them
+
+The runs armed before 2026-11-30 hold links to `src/system-manager-guard-stand-in.ts` in the main checkout,
+so that file and every file it imports stay exactly as they are on `main`:
+`src/the-call-a-stand-in-runs.ts`,
+`src/refusal-of-a-call-to-the-system-manager.ts`,
+`src/reading-the-words-of-a-call-to-the-system-manager.ts`,
+`src/options-the-system-manager-tools-accept.data.ts`,
+`src/names-of-the-stand-ins.ts` and `src/error-code-of.ts`.
+Nothing new calls them:
+they are kept only for those runs.
+
+`src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` is the control that keeps them honest.
+It starts the entry the way an old link starts it,
+through a link of the name `systemctl`,
+`systemd-run` or `reboot`,
+and fails when any of eight answers moves:
+five calls a guard lets through,
+the incident's `systemctl --user show app.slice --property=ControlGroup --property=Job` among them,
+each beside the words the real tool is handed,
+and three it refuses with the status `77`.
+
+A later change may delete those seven files when no run folder holds a link to any of them,
+which is a question about the runs folder and not about this repository:
+
+```sh
+# every link a run's guard folder holds, and what each points at
+for f in ~/temp/agent/pi-runs/*/stand-ins-for-the-system-manager/systemctl; do
+  [ -L "$f" ] && readlink "$f"
+done | sort | uniq -c
+```
+
+The answer names `system-manager-guard-stand-in.ts` for every run armed before this change and
+`passes-the-call-on-unchanged.sh` for every run armed after it,
+and once no line names the former,
+`src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` and the seven files it pins may go in one commit.
+
 #### What it costs
 
-The stand-in is a Node program,
-so a call that it lets through pays Node's startup before the tool runs.
+A call that the guard lets through pays Node's startup before the tool runs,
+because the guard's decision is a Node program's.
 Measured on this machine on 2026-11-29,
+when the entry became the tool itself and no shell stood between the two,
 three arms interleaved over 15 rounds
 (`~/temp/agent/pi-shared-subagent-driver-a-runs-request-to-the-system-service-manager-is-refused-before-it-opens-a-password-dialog-scratch/keep/the-guards-added-time.jsonl`):
 `systemctl --user is-active` took 4.96 ms bare and 37.34 ms through the guard,
@@ -614,6 +728,39 @@ and is not built:
 it would be a Rust package beside this one,
 built before a run starts,
 where the Git wrapper is Rust for the same reason.
+
+What arming a run with its own copy costs is one write of the guard's files and one question to git.
+Measured on this machine on 2026-11-30,
+two arms interleaved over 15 rounds inside one process,
+against a run folder of the same shape:
+`armingOfTheStandIns` took a median 69.90 ms (60.92 to 81.65),
+where the same arming without the copy took a median 0.72 ms (0.44 to 1.97),
+and one call of `git rev-parse HEAD` through this repository's Git wrapper,
+which is the question the record needs,
+took a median 78.21 ms (60.73 to 249.59) over 15 rounds on the same loaded machine.
+So the copy,
+72,460 bytes in nine files,
+is invisible beside that one question,
+and a start of a round spends seconds on its worktree add and on Pi's own start before this matters.
+A start that runs from a build finds the sources the package ships,
+and one whose checkout holds no commit still arms,
+recording why no commit could be named.
+
+A call pays no more than it did:
+`systemctl --user is-active an-ordinary-unit.service` through this run's own copy took a median 108.70 ms (94.18 to 146.25),
+and through a link to `src/system-manager-guard-stand-in.ts` in a checkout,
+which is what a run armed before this change holds,
+a median 108.04 ms (90.45 to 134.33),
+a ratio of 1.05 (0.82 to 1.30 over the 15 pairs),
+where the control arm,
+the tool alone measured twice,
+gave 0.97 (0.72 to 2.22).
+Both are Node starts,
+and both strip types from TypeScript sources,
+which is what the 108 ms is against the tool's own 5.55 ms.
+A run started from this package's build now pays that stripping too,
+where its links used to point at a built `.mjs` entry,
+and what it buys is a guard no merge can change under it.
 
 The four names this folder gained on 2026-11-30 cost a start four more links and nothing else:
 no real tool is looked for behind them,
@@ -960,6 +1107,9 @@ or start a run it would refuse.
   and so does the driver when it is given that folder,
   because whatever is there is another attempt's record,
   whether that attempt finished its summary or was killed before it,
+  with one entry neither of them counts:
+  `pi-plugins-refresh.txt`,
+  the note the launcher itself writes there before it starts the driver,
   and no run writes over one.
   The refusal names the folder and what it found there,
   and offers three ways out:
@@ -1579,8 +1729,20 @@ and `Containerfile`,
 without their tests and test stand-ins,
 without a lockfile or another file a tool writes and nobody reads whole,
 and without a file the reviewed commit does not hold.
-A change that leaves none of those under the source folder,
-which is a change of notes and tests alone,
+
+A change that leaves no such file under the source folder,
+which is a change of tests alone,
+is reviewed as a change of tests:
+its brief names each changed test that the commit still holds,
+and asks the reviewer to copy the checkout under its scratch folder,
+plant one break under each changed test there,
+run that test by name,
+and say whether it fails,
+because a test that still passes with a break under it has stopped proving anything.
+The line counts those tests as the files to read,
+and the command exits `0`.
+A change that touches neither code nor a test,
+which is a change of notes or of the stand-in programs the tests use,
 writes nothing,
 prints `nothing to review under <source> in <ranges>`,
 and exits `1`:
@@ -2055,6 +2217,12 @@ before it makes anything
   (the section "The built files Pi loads"),
   because a batch entry that succeeded keeps nothing of what it printed;
   absent when the refresh owed none.
+  The launcher writes it before the driver starts,
+  so the driver's check for an earlier attempt's records leaves it out
+  (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).
+  From the merge `8a5b19f582` on 2026-11-30 until `ff81032163` the check counted it,
+  and every start whose refresh owed a line was refused before Pi started
+  (issue 6746).
 - `summary.json`:
   appears whole and last,
   so its presence means the driver has finished.

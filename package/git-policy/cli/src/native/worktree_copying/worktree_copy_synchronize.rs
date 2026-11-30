@@ -32,6 +32,7 @@ use crate::worktree_copy_journal::create_journal;
 use crate::worktree_copy_journal_encoding_and_validation::PendingJournal;
 use crate::worktree_copy_notices::{
     another_file_system_notice,
+    mount_table_unreadable_notice,
     registration_changed,
     uncopiable_notice,
     unreadable_notice,
@@ -270,6 +271,17 @@ pub fn synchronize_created_worktree_noting(
                 let _written = notice.write_all(
                     another_file_system_notice(source_root, snapshot.other_file_system.as_slice())
                         .as_bytes(),
+                );
+            }
+            if !snapshot.mount_table_unreadable.is_empty() {
+                // The same writer and the same silence: an entry the walk could not place is named once, and named as one
+                //  the wrapper could not tell about rather than as one it proved foreign.
+                let _written = notice.write_all(
+                    mount_table_unreadable_notice(
+                        source_root,
+                        snapshot.mount_table_unreadable.as_slice(),
+                    )
+                    .as_bytes(),
                 );
             }
             if !snapshot.unsettled.is_empty() {

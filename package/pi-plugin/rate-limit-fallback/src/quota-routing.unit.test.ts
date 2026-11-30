@@ -67,6 +67,14 @@ if (NEURALWATT_FLEX === undefined)
 const RECORDED_DELAY_MS = 1_000;
 
 /**
+ Retry policy that leaves the pool no wait to take.
+
+ The cases that read what a hold records are not about the wait: with no wait a request whose only
+ member is held is answered by the pool's own failure, and the case finishes without holding the turn.
+ */
+const NO_WAIT_SETTINGS = { retry: { maxAgentDelayMs: 0, }, } as const;
+
+/**
  Seconds a well-formed compound reset names, `1m30s` in the duration case.
  */
 const COMPOUND_SECONDS = 90;
@@ -402,6 +410,7 @@ await describe({
         const { provider, calls, options, } = await fixture({
           extension,
           models: [NEURALWATT_FLEX,],
+          settings: NO_WAIT_SETTINGS,
           play({ model, }) {
             return calls.length === FIRST_ATTEMPT
               ? immediate({ model, errorMessage: OVERAGE_REFUSAL, },)
@@ -429,6 +438,7 @@ await describe({
         const { provider, calls, options, } = await fixture({
           extension,
           models: [NEURALWATT_FLEX,],
+          settings: NO_WAIT_SETTINGS,
           play({ model, }) {
             return calls.length === FIRST_ATTEMPT
               ? immediate({ model, errorMessage: hourBody, },)

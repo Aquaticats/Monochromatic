@@ -12,9 +12,12 @@
 //! once for the toolchain the row's channel is,
 //! and once for the components that toolchain holds,
 //! whose `rust-std-<triple>` lines are the targets as well.
-//! It waits for each answer with no bound of its own,
-//! so a `rustup` that never answers makes it wait (L-7 of the read of issue 6634,
-//! measured 2026-11-27).
+//! Both questions end at `THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS`,
+//! and a question this command ended stops `list` with a failure saying the toolchain's parts could not be read
+//! rather than a report that reads the toolchain as absent
+//! (L-7 of the read of issue 6634,
+//! measured 2026-11-27;
+//! the owner's answer of 2026-11-30 gave the two questions their deadline).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -103,7 +106,18 @@ pub fn run_status(
         host,
         tools: &lock.tools,
     };
-    let mut observations = observe_all(&context, &lock.tools);
+    // What:
+    // every tool's installed version, or the failure of a `rustup` question this command ended.
+    // Why:
+    // `list` reports what is installed;
+    // a tool whose toolchain could not be read would otherwise be reported `absent`, which is a state nobody saw,
+    // so the command fails with the question's own sentence and prints no report.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observations = observeAll(context, lock.tools);  // throws the deadline failure
+    // ```
+    let mut observations = observe_all(&context, &lock.tools)?;
     // What:
     // the same observations, with each `rustup-toolchain` row that is otherwise at its version asked
     // which declared components and targets its toolchain lacks, from the one component listing.
@@ -264,6 +278,17 @@ fn with_the_leftovers(
     };
     let mut rebuilt: String = String::new();
     rebuilt.push_str(body);
+    // What: the notices about what this run could not read, before the leftovers it would remove.
+    // Why: the same lines `install` prints before its removals, so a person reading `list` sees the reason for what a
+    //  run keeps before the removals it would otherwise make (F2 of the second-pass read of `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of preview.notices) rebuilt += `toolchain list: ${line}\n`;
+    // ```
+    for line in &preview.notices {
+        rebuilt.push_str(&format!("toolchain list: {line}\n"));
+    }
     for line in &preview.removals {
         rebuilt.push_str(&format!("leftover  {line}\n"));
     }
