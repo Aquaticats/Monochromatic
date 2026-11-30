@@ -327,6 +327,25 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
             "{why:?} is a state no removal rests on"
         );
     }
+    // What: the empty folder is the one fact whose remedy is the folder itself: removing it is what lifts the keep, and what the line keeps is
+    // not what a person removes.
+    // Why: the sentence told a person to "delete what this line keeps", which on this account named every dated nightly while the empty folder
+    // that froze them kept its place (Medium 5 of the second-pass read of `0.1.5-alpha.27`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sentence = { kind: 'maybe-not-mounted', folder, why: 'the-folder-holds-nothing' }.whyNotConfirmed(); assert(sentence.includes('remove that empty folder') && sentence.includes('reads the file it held as absent'));
+    // ```
+    let empty: String = Absence::MaybeNotMounted {
+        folder,
+        why: WhyNotConfirmed::TheFolderHoldsNothing,
+    }
+    .why_not_confirmed()
+    .expect("a sentence for the empty folder");
+    assert!(
+        empty.contains("remove that empty folder") && empty.contains("reads the file it held as absent"),
+        "the remedy names the folder a person removes and what the next pass then reads: {empty}"
+    );
 }
 
 //region The mount point is the fact, wherever it stands above the missing path
