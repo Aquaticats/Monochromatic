@@ -66,9 +66,11 @@ pub const REMOTE_REJECTED: &str = "[remote rejected]";
 /// ends the same way.
 /// The reason alone says nothing about which rule of the server refused the push,
 /// and GitHub writes that same
-///  reason for a protected-branch refusal it answers with `PROTECTED_BRANCH_REFUSAL`,
-/// which is retried;
-/// a decline without those words stays final.
+///  reason for a protected-branch refusal it answers with `PROTECTED_BRANCH_REFUSAL`
+/// and for its Git LFS integrity refusal,
+/// which is `LFS_INTEGRITY_REFUSAL`;
+/// both are retried;
+/// a decline that carries neither of those codes stays final.
 pub const HOOK_DECLINED: &str = "hook declined";
 
 /// What:
@@ -126,6 +128,33 @@ pub const PROTECTED_BRANCH_REFUSAL: &str = "GH006: Protected branch update faile
 /// so a configured `RETRY_VARIABLE` moves the span and never the count.
 pub const PROTECTED_BRANCH_TRIES: u32 = 5;
 
+/// What:
+///  The words GitHub's own server puts in the message of a push it refused because it could not check the integrity
+///  of the Git LFS objects the push references:
+/// its code and its sentence for that cause.
+/// Why:
+///   These are the only part of that refusal which says which check answered:
+/// the reason beside them is `pre-receive hook declined`,
+/// which the server writes for any of its own rules,
+/// and the code alone is not matched,
+/// for the reason `PROTECTED_BRANCH_REFUSAL` gives of its own.
+/// It is looked for anywhere in the push's output,
+/// because GitHub's message reaches the client as a `remote:` line of its own,
+/// apart from the rejection line Git prints,
+/// and a `remote:` line names no reference,
+/// so the reading covers the push and not one of its references.
+/// Citation:
+///  the line every recorded refusal of this cause printed,
+/// `remote: error: GH009: Git LFS object integrity could not be checked. Please contact GitHub support.`
+/// (`doc/troubleshooting/github-lfs-integrity-rejection.md`,
+/// the sightings of 2026-10-15,
+/// of `2026-11-27T01:26:26-05:00` and of `2026-11-27T17:43:56-05:00`),
+/// and the owner's answer of 2026-11-29,
+/// "A push GitHub refuses with GH009:
+/// keep trying".
+pub(crate) const LFS_INTEGRITY_REFUSAL: &str =
+    "GH009: Git LFS object integrity could not be checked";
+
 /// The words with which Git and the programs it runs say that the remote wanted a login the push did not have,
 /// each from a
 /// fixture run of `git push` from Git 2.56.0 on 2026-11-03:
@@ -168,6 +197,18 @@ pub fn protected_branch_refusal(output: &str) -> Option<&str> {
     return None;
 }
 
+/// The line in which the server refused the push because it could not check the integrity of the Git LFS objects
+/// the push references,
+/// or nothing.
+pub(crate) fn lfs_integrity_refusal(output: &str) -> Option<&str> {
+    for line in output.lines() {
+        if line.contains(LFS_INTEGRITY_REFUSAL) {
+            return Some(line.trim());
+        }
+    }
+    return None;
+}
+
 /// What:
 ///  The failure of a push that no retry can mend,
 /// from Git's own words;
@@ -175,16 +216,26 @@ pub fn protected_branch_refusal(output: &str) -> Option<&str> {
 /// the
 ///  network,
 /// a held lock,
-/// the server's protected-branch refusal) and for a rejection whose reason this release does not know.
+/// the server's protected-branch refusal,
+/// its Git LFS integrity refusal) and for a rejection whose reason this release does not know.
 /// Why:
-///   A hook decline with no protected-branch code is the server's rule as this release has always read it,
+///   A hook decline with no code of GitHub's is the server's rule as this release has always read it,
 /// and the
 ///  owner's decision of 2026-11-03 keeps it out of the retry plan;
 /// GitHub's protected-branch refusal says which rule answered,
 /// and it is
 ///  retried within `PROTECTED_BRANCH_TRIES`,
 /// so it is not read as final here.
-///  A host key this machine does not know is not final either:
+///   GitHub's Git LFS integrity refusal is read as a retry for the same shape of reason:
+///  it is one cause of GitHub's own,
+/// it describes that moment and not the commit,
+/// and every refusal of it this repository recorded cleared unchanged,
+/// so the owner's answer of 2026-11-29 is that it takes the retry every unclassified refusal already gets
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+///   The order of the readings is this function's old order,
+/// so a conflict is still a conflict and a login the service does not have is still a login when one of those arrives
+///  beside the Git LFS words.
+///   A host key this machine does not know is not final either:
 /// the service keeps its usual retry schedule,
 /// so a person who adds the key later gets the push with no new commit
 /// (the project's answer of 2026-11-20),
@@ -193,9 +244,10 @@ pub fn final_failure(output: &str) -> Option<FinalFailure> {
     if output.contains(CONFLICT_PHRASE) {
         return Some(FinalFailure::Conflict);
     }
-    let protected: bool = protected_branch_refusal(output).is_some();
+    let known_refusal: bool =
+        protected_branch_refusal(output).is_some() || lfs_integrity_refusal(output).is_some();
     for line in rejection_lines(output) {
-        if !protected && line.contains(HOOK_DECLINED) {
+        if !known_refusal && line.contains(HOOK_DECLINED) {
             return Some(FinalFailure::Declined);
         }
     }
@@ -360,7 +412,10 @@ pub fn out_of_tries(
 /// and the journal names the line so that the reason can be learned.
 pub fn unrecognised_rejection(output: &str) -> Option<String> {
     // A refusal the release knows is named as what it is, whether or not it is final.
-    if final_failure(output).is_some() || protected_branch_refusal(output).is_some() {
+    if final_failure(output).is_some()
+        || protected_branch_refusal(output).is_some()
+        || lfs_integrity_refusal(output).is_some()
+    {
         return None;
     }
     let rejected: Vec<&str> = rejection_lines(output);
