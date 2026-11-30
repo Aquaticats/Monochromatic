@@ -35,15 +35,53 @@ import {
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
   type AProgramTheGuardStandsInFor,
   PROGRAMS_THAT_END_THE_MACHINE,
+  writeThePassesTheCallOnScript,
 } from '../dist/final/node/index.mjs';
 
 /**
- The built entry of the stand-in, which is the program the links of a run point at.
+ The built entry of the stand-in, which the shell the links point at runs to ask what a call comes to.
 
- A link is what a run reaches, and the entry reads the program's name out of the link's own path, so this test makes its own links
- rather than reaching the entry by a name of this package's.
+ A link is what a run reaches, and the shell reads the program's name out of the link's own path, so this test makes its own links
+ rather than reaching either file by a name of this package's.
  */
 const STAND_IN_ENTRY = join(import.meta.dirname, '..', 'dist', 'final', 'node', 'system-manager-guard-stand-in.mjs',);
+
+/**
+ Hands one call's words to a program, taken from standard input as bytes: the words are read NUL-separated, so a word that is not
+ UTF-8 reaches the program as the bytes it is, which Node's own `spawn` could not have given it.
+ */
+const HANDS_THE_BYTES_ON = `#!/bin/sh
+# What: runs the program named first with the words read from standard input, NUL-separated, so the words are the bytes of that file
+# and nothing between them can re-encode them.
+exec xargs --null --no-run-if-empty "$1"
+`;
+
+/**
+ Records the words it was handed as bytes, NUL-separated, so a test can tell a word that arrived unchanged from one that was
+ re-encoded on the way.
+ */
+const RECORDS_ITS_WORDS_AS_BYTES = `#!/bin/sh
+# What: writes every word it was handed, each as the bytes it is, NUL-separated, to the file its caller named.
+for word in "$@"; do printf '%s\\0' "$word"; done > "$MONOCHROMATIC_TEST_WORDS_AS_BYTES"
+exit 0
+`;
+
+/**
+ Reports the file-status flags of its own three standard descriptors, so a test can tell what a caller set from what the program in
+ front of it left behind. `O_NONBLOCK` is `04000` in these flags.
+ */
+const REPORTS_ITS_DESCRIPTORS = `#!/bin/sh
+# What: writes the octal file-status flags of descriptors 0, 1 and 2, as procfs reports them, to the file its caller named.
+for descriptor in 0 1 2; do
+  printf '%s:%s ' "$descriptor" "$(grep --only-matching 'flags:[[:space:]]*[0-7]*' /proc/self/fdinfo/$descriptor | tr --delete '[:space:]')"
+done > "$MONOCHROMATIC_TEST_DESCRIPTORS"
+`;
+
+/**
+ The bit `O_NONBLOCK` sets in the flags procfs reports for one descriptor (`flags:` in `/proc/self/fdinfo/<n>`, octal), which is what
+ a runtime leaves behind on a descriptor it hands to a stream of its own.
+ */
+const NON_BLOCKING_FLAG = '04000';
 
 /**
  A folder of one test's own, holding a `home`, the links a run reaches, and one recorded call per stand-in tool.
@@ -122,6 +160,14 @@ async function makeTestArms(name: string,): Promise<TestArms> {
   await mkdir(home, { recursive: true, },);
   await mkdir(runFolder, { recursive: true, },);
   await mkdir(recordings, { recursive: true, },);
+  /**
+   The shell every link points at, armed the way the driver arms a run's own folder: the process that becomes the real tool is the
+   shell, so that a call keeps the words and the descriptors its caller gave it.
+   */
+  const passOnScript = await writeThePassesTheCallOnScript({
+    folder: links,
+    entry: STAND_IN_ENTRY,
+  },);
   await Promise.all([
     ...STAND_IN_PROGRAMS,
     ...PROGRAMS_THAT_END_THE_MACHINE,
@@ -133,7 +179,7 @@ async function makeTestArms(name: string,): Promise<TestArms> {
     const real = join(realTools, program,);
     await writeFile(real, `#!/bin/sh\nprintf '%s\\n' "$*" >> '${recordings}/${program}.txt'\nexit 3\n`,);
     await chmod(real, 0o700,);
-    await symlink(STAND_IN_ENTRY, join(links, program,),);
+    await symlink(passOnScript, join(links, program,),);
   },),);
   return {
     home,
@@ -144,6 +190,35 @@ async function makeTestArms(name: string,): Promise<TestArms> {
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(folder, { recursive: true, force: true, },);
     },
+  };
+}
+
+/**
+ The environment one call of a run's is given: this test's `HOME` and `PATH`, the variables the driver writes, and whatever the call
+ itself is to read.
+
+ @param arms - the folders of this test
+
+ @param extra - the variables a fixture of this test reads, which a run's own calls never carry
+
+ @returns the environment for one call
+
+ @example
+ ```ts
+ const environment = environmentOfTheCall({ arms, extra: { MONOCHROMATIC_TEST_DESCRIPTORS: report } });
+ ```
+ */
+function environmentOfTheCall({ arms, extra, }: {
+  readonly arms: TestArms;
+  readonly extra?: Readonly<Record<string, string>>;
+},): Readonly<Record<string, string>> {
+  return {
+    HOME: arms.home,
+    PATH: `${arms.links}:/usr/bin:/bin`,
+    [REAL_SYSTEMCTL_VARIABLE]: join(arms.realTools, 'systemctl',),
+    [REAL_SYSTEMD_RUN_VARIABLE]: join(arms.realTools, 'systemd-run',),
+    [CALLS_REFUSED_VARIABLE]: join(arms.runFolder, CALLS_REFUSED_FILE_NAME,),
+    ...extra,
   };
 }
 
@@ -176,13 +251,7 @@ function runThroughTheLink({ arms, program, words, }: {
     words,
     {
       encoding: 'utf8',
-      env: {
-        HOME: arms.home,
-        PATH: `${arms.links}:/usr/bin:/bin`,
-        [REAL_SYSTEMCTL_VARIABLE]: join(arms.realTools, 'systemctl',),
-        [REAL_SYSTEMD_RUN_VARIABLE]: join(arms.realTools, 'systemd-run',),
-        [CALLS_REFUSED_VARIABLE]: join(arms.runFolder, CALLS_REFUSED_FILE_NAME,),
-      },
+      env: environmentOfTheCall({ arms, }),
     },
   );
   return {
@@ -498,6 +567,97 @@ await describe({
           },
         },),
         //endregion A call that runs
+
+        //region What a call keeps when it is passed on
+
+        it({
+          name: 'passes on a word that is not UTF-8 as the bytes it was given',
+          fn: async () => {
+            await using arms = await makeTestArms('passes-on-the-bytes',);
+            /**
+             The file the real tool records its own words to, as bytes.
+             */
+            const recorded = join(arms.recordings, 'the-words-as-bytes',);
+            /**
+             The same record, taken without the guard in front of the tool, so a difference is the guard's and not the record's.
+             */
+            const straight = join(arms.recordings, 'the-words-as-bytes-without-the-guard',);
+            /**
+             The program that hands a call's words on to the program its first argument names.
+             */
+            const handsOn = join(arms.recordings, 'hands-the-bytes-on',);
+            await writeFile(join(arms.realTools, 'systemd-run',), RECORDS_ITS_WORDS_AS_BYTES,);
+            await chmod(join(arms.realTools, 'systemd-run',), 0o700,);
+            await writeFile(handsOn, HANDS_THE_BYTES_ON,);
+            await chmod(handsOn, 0o700,);
+            /**
+             The words of one call, as a program of the run's would write them: one holds bytes no UTF-8 text can carry and one is
+             empty, which `xargs --null` keeps apart and hands on as they are.
+             */
+            const words = ['--user', '--scope', '--', 'printf', '%s\\0', '\xff\xfe not utf-8', '',];
+            /**
+             Those words NUL-separated, as one string whose characters are the bytes.
+             */
+            const asText = `${words.join('\0',)}\0`;
+            spawnSync(
+              handsOn,
+              [join(arms.links, 'systemd-run',),],
+              {
+                input: Buffer.from(asText, 'latin1',),
+                env: environmentOfTheCall({ arms, extra: { MONOCHROMATIC_TEST_WORDS_AS_BYTES: recorded, }, }),
+              },
+            );
+            spawnSync(
+              handsOn,
+              [join(arms.realTools, 'systemd-run',),],
+              {
+                input: Buffer.from(asText, 'latin1',),
+                env: environmentOfTheCall({ arms, extra: { MONOCHROMATIC_TEST_WORDS_AS_BYTES: straight, }, }),
+              },
+            );
+            expect(await readFile(straight, 'latin1',),).toBe(asText,);
+            expect(await readFile(recorded, 'latin1',),).toBe(asText,);
+          },
+        },),
+        it({
+          name: 'leaves the three standard descriptors as its caller set them',
+          fn: async () => {
+            await using arms = await makeTestArms('keeps-the-descriptors',);
+            /**
+             What the tool reports of its own descriptors through the link.
+             */
+            const throughTheGuard = join(arms.recordings, 'descriptors-through-the-guard',);
+            /**
+             The same report, taken without the guard in front of the tool, which is the control this test is measured against.
+             */
+            const straight = join(arms.recordings, 'descriptors-without-the-guard',);
+            await writeFile(join(arms.realTools, 'systemd-run',), REPORTS_ITS_DESCRIPTORS,);
+            await chmod(join(arms.realTools, 'systemd-run',), 0o700,);
+            spawnSync(
+              join(arms.links, 'systemd-run',),
+              ['--user', '--version',],
+              { env: environmentOfTheCall({ arms, extra: { MONOCHROMATIC_TEST_DESCRIPTORS: throughTheGuard, }, }), },
+            );
+            spawnSync(
+              join(arms.realTools, 'systemd-run',),
+              [],
+              { env: environmentOfTheCall({ arms, extra: { MONOCHROMATIC_TEST_DESCRIPTORS: straight, }, }), },
+            );
+            /**
+             What the tool saw through the guard, and what it sees with nothing standing in front of it.
+             */
+            const seen = await readFile(throughTheGuard, 'utf8',);
+            const unchanged = await readFile(straight, 'utf8',);
+            // A standard descriptor a runtime of its own has handed to a stream comes back non-blocking, and that is what a program
+            // this guard becomes may not see: a read of it answers `EAGAIN` instead of waiting for its caller.
+            expect(unchanged,).not.toContain(NON_BLOCKING_FLAG,);
+            expect(seen,).not.toContain(NON_BLOCKING_FLAG,);
+            expect(unchanged,).toMatch(/^0:flags:[0-7]+ 1:flags:[0-7]+ 2:flags:[0-7]+ $/,);
+            expect(seen,).toBe(unchanged,);
+          },
+        },),
+
+        //endregion What a call keeps when it is passed on
       ],
     },),
   ],
