@@ -62,12 +62,11 @@ export const FLEX_FLOOR_ENDPOINT_VARIABLE = 'PI_RUNS_FLEX_FLOOR_URL';
 /**
  The owner's margin below the floor the account publishes, typed because it is the owner's own number and no provider's.
 
- The owner, 2026-11-11T17:0x-05:00: "Change flex concurrency to 22-2=20 per model and normal concurrency to 20-2=18 per model.
- Neuralwatt said to keep 1 to 2 below the limit because \"a slot frees up a moment after your client sees the response finish, so a
- request sent straight away can land as the 23rd\"."
- (`doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md`,
- `neuralwatt-flex`). The decision of 2026-11-30 reads the floor at a start and keeps this 2 beside it: "the 2 stays typed"
- because it is the owner's margin.
+ The owner set this 2 on 2026-11-11T17:0x-05:00, and `pool-limits.ts` holds those words with the row they set
+ (`NEURALWATT_DEEPSEEK_FLEX`), so they are quoted in one place. The decision of 2026-11-30 reads the floor at a start and keeps
+ this 2 typed because it is the owner's margin
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "The two Neuralwatt flex
+ limits").
  */
 export const FLEX_LANE_MARGIN: number = 2;
 
