@@ -115,26 +115,20 @@ async function writeStandInGit({ folder, }: { readonly folder: string },): Promi
     { recursive: true, },
   );
   /**
-   The stand-in program itself: `worktree add` plays the scenario the control named, and every other question is answered as a
-   repository with no branch of that name and nothing to clear would answer it.
+   The stand-in program itself: `worktree add` hands the scenario to this package's stand-in program, and every other question is
+   answered as a repository with no branch of that name and nothing to clear would answer it.
    */
-  const program = `#!/usr/bin/env node
-// A stand-in for git, written by a control: it says nothing about what a real git does. \`worktree add\` hands the scenario to this
-// package's stand-in program, and every other question is one a repository with no run branch answers as this does.
-import { spawnSync } from 'node:child_process';
-
-const words = process.argv.slice(2);
-if ((words[0] === 'worktree') && (words[1] === 'add')) {
-  const played = spawnSync(process.execPath, [
-    process.env.${STAND_IN_PROGRAM_VARIABLE},
-    process.env.${STAND_IN_SCENARIO_VARIABLE},
-    process.env.${STAND_IN_FOLDER_VARIABLE},
-  ], { stdio: 'inherit' });
-  process.exitCode = played.status ?? 1;
-}
-else {
-  process.exitCode = (words[0] === 'rev-parse') ? 1 : 0;
-}
+  const program = `#!/bin/sh
+# A stand-in for git, written by a control: it says nothing about what a real git does. \`worktree add\` hands the scenario to this
+# package's stand-in program with \`exec\`, so the program that prints the add's lines is the very process the launcher starts and
+# ends, and no process of a control's outlives the add it plays.
+if [ "$1" = "worktree" ] && [ "$2" = "add" ]; then
+  exec node "$PI_RUNS_ADD_STAND_IN_PROGRAM" "$PI_RUNS_ADD_STAND_IN_SCENARIO" "$PI_RUNS_ADD_STAND_IN_FOLDER"
+fi
+if [ "$1" = "rev-parse" ]; then
+  exit 1
+fi
+exit 0
 `;
   /**
    The stand-in's own path, which is what a `PATH` search for `git` finds first.
