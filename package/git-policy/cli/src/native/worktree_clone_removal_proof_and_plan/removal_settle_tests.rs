@@ -36,6 +36,7 @@ use crate::worktree_clone_binding_record::registration_home::{
     binding_name,
     home_folder,
 };
+use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
 use crate::worktree_clone_managed_lock::clone_destruction_proof::{
     CloneDestructionProof,
     TheLiveCloneAnswer,
@@ -209,6 +210,7 @@ fn a_request<'a>(
         admin,
         slot_identity: Some(fixture.slot_identity),
         proof,
+        the_submodules_folder: TheSubmodulesFolder::Kept,
     };
 }
 
@@ -274,6 +276,7 @@ fn a_registration_of_another_identity_refuses_and_removes_nothing() {
         admin: "9:9:-:-",
         slot_identity: Some(fixture.slot_identity),
         proof: &proof,
+        the_submodules_folder: TheSubmodulesFolder::Kept,
     };
     let stop: RemovalStop = TheLiveSettle
         .settle_the_registration(&request)

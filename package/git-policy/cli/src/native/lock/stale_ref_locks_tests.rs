@@ -24,6 +24,11 @@ use crate::wrapper_names_old_and_new::PROGRAM;
 /// The bytes of a command name that `/proc/<pid>/comm` keeps.
 const KERNEL_COMMAND_NAME_BYTES: usize = 15;
 use super::*;
+use crate::a_writer_a_nested_namespace_gives_its_number::{
+    AWriterInANamespaceOfItsOwn,
+    THE_NUMBER_THE_WRITER_IS_GIVEN,
+};
+use crate::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;
 use crate::stale_ref_lock_killed_git as killed;
 use crate::stale_ref_lock_killed_git::{
     GONE_REF,
@@ -1362,22 +1367,52 @@ fn a_pid_number_that_a_nested_namespace_gave_its_writer_is_not_judged_gone() {
 
 /// The same,
 /// with a real nested namespace:
-/// a process whose number in its namespace was set high enough to be free on this host.
+/// a writer this process's own table answers for only inside its own namespace,
+/// never under the number its pid file names.
+/// Why:
+///  A pid file records a number and no namespace,
+///  so a number nothing here answers for may be a live writer's,
+///  and nothing about the number itself proves the writer gone.
+///  The writer is real:
+///  a task of a namespace of this run's own,
+///  given the number by `clone3(2)`'s `set_tid` at its own creation,
+///  because the gate's container shows no writable `/proc/sys` and refuses a full procfs mount there
+///  (`doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writer = AWriterInANamespaceOfItsOwn.start(3_000_000, THE_CONTROL); if (!writer) return;
+/// expect(existsSync(`/proc/${writer.number}`)).toBe(false); plantLock(stage, ref, writer.number);
+/// expect(clearStaleRefLocks(roots, judge()).cleared).toEqual([]); writer.end();
+/// ```
 #[test]
 #[cfg(target_os = "linux")]
 fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
     let stage: Stage = killed::stage("stale-refs-real-namespace", true);
-    let Some(inside) = NestedProcess::start(FREE_LOCAL_NUMBER) else {
-        eprintln!("skipped: this host does not let an unprivileged process make a PID namespace");
+    let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
+    let Some(writer): Option<AWriterInANamespaceOfItsOwn> =
+        AWriterInANamespaceOfItsOwn::start(number, THE_CONTROL)
+    else {
+        // This host lets no unprivileged user namespace, and the run said so: the ask printed one line naming this
+        // control and the kernel's refusal, and nothing here proves anything about a lock.
         stage.finish();
         return;
     };
+    let named: i64 = i64::from(writer.number);
+    // What: the entry of the process table the judgement reads, joined with the number the pid file names.
+    // Why: the writer's number is one this table holds no process for, which is the whole hazard.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inThisTable = join(PROC_MOUNT_POINT, String(number));
+    // ```
+    let in_this_table: PathBuf = Path::new(PROC_MOUNT_POINT).join(named.to_string());
     assert!(
-        !Path::new("/proc").join(inside.local.to_string()).exists(),
-        "the number {} is free on this host",
-        inside.local
+        !in_this_table.exists(),
+        "the number {named} is free in this process's own table, though a writer holds it in its own namespace"
     );
-    plant_lock(&stage, PLANTED_REF, Some(inside.local));
+    println!("this process's own table answers for no process of number={named}");
+    plant_lock(&stage, PLANTED_REF, Some(named));
     let outcome: Outcome = clear_stale_ref_locks(stage.roots().as_slice(), &judge());
     assert!(!outcome.cleared_any(), "{outcome:?}");
     assert!(stage.lock_of(PLANTED_REF).exists());
@@ -1388,72 +1423,27 @@ fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
         ),
         "{outcome:?}"
     );
-    drop(inside);
+    assert!(
+        !in_this_table.exists(),
+        "the number {named} was still one this table holds no process for when the lock was judged"
+    );
+    println!("the lock a pid file names that number for=left, and its judgement is Unproven");
+    writer.end();
     stage.finish();
 }
 
-/// The number the next process of the nested namespace gets,
-/// set high so that this host has no process with it.
-const FREE_LOCAL_NUMBER: i64 = 3_000_000;
-
-/// A process in a PID namespace of its own,
-/// and the number that namespace gave it.
-#[cfg(target_os = "linux")]
-struct NestedProcess {
-    /// The `unshare` process;
-    /// its standard input is what keeps the namespace's init waiting.
-    child: Child,
-    /// The number the namespace gave the sleeping process.
-    local: i64,
-}
-
-#[cfg(target_os = "linux")]
-impl NestedProcess {
-    /// Start `sleep` as process number `first + 1` of a new PID namespace;
-    /// nothing when the host refuses the namespace.
-    fn start(first: i64) -> Option<Self> {
-        use std::io::BufRead as _;
-        let script: String = format!(
-            "echo {first} > /proc/sys/kernel/ns_last_pid; sleep 120 & echo $!; read _; kill $!"
-        );
-        let mut command: Command = Command::new("unshare");
-        command
-            .args([
-                "--user",
-                "--map-root-user",
-                "--pid",
-                "--fork",
-                "--mount-proc",
-                "sh",
-                "-c",
-                script.as_str(),
-            ])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null());
-        // Owned, so the namespace's init goes with the test thread; its output is read, so it stays piped.
-        let mut child: Child = crate::test_support::spawn_owned(&mut command).ok()?;
-        let output = child.stdout.take()?;
-        let mut line: String = String::new();
-        std::io::BufReader::new(output).read_line(&mut line).ok()?;
-        let local: i64 = line.trim().parse::<i64>().ok()?;
-        return Some(Self {
-            child,
-            local,
-        });
-    }
-}
-
-/// Whatever the control did,
-/// closing the input ends the namespace's init,
-/// which ends the sleeper with it.
-#[cfg(target_os = "linux")]
-impl Drop for NestedProcess {
-    fn drop(&mut self) {
-        drop(self.child.stdin.take());
-        let _waited = self.child.wait();
-    }
-}
+/// The control this file's writer is started for,
+/// named as the run's own log names it.
+/// Why:
+///  A host that lets no unprivileged user namespace prints one line naming the control that did not run,
+///  and it is this control's own path that is named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CONTROL = 'lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone';
+/// ```
+const THE_CONTROL: &str =
+    "lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone";
 
 //endregion
 

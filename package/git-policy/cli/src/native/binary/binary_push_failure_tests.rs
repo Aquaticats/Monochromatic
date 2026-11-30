@@ -32,8 +32,13 @@ use super::support::{
     repository,
     run_direct,
     run_wrapped,
+    spawn_owned,
     start_fixture_service,
+    wrapped,
 };
+/// The bounded wait for a command whose standard error goes nowhere,
+/// which the shared reading cannot make because it captures both streams.
+use super::support_a_full_standard_error::wait_bounded;
 use git_policy_cli::claim_time::ClaimTime;
 use git_policy_cli::iso_time::now_iso;
 use git_policy_cli::push_failure_notice::{
@@ -65,8 +70,10 @@ use std::path::{
     PathBuf,
 };
 use std::process::{
+    Child,
     Command,
     Output,
+    Stdio,
 };
 use std::time::{
     Duration,
@@ -609,6 +616,80 @@ fn machine_read_output_is_untouched_and_keeps_the_failure_for_a_person() {
     ));
     assert!(human.contains(REFUSAL), "{human}");
     remove_settled(&setup.fixture);
+}
+
+/// A command whose standard error is the null device shows no notice and takes none,
+///  as a prompt's own status call is,
+/// and the record is still there for the next command whose standard error a person reads.
+/// Why:
+///   A record goes only once its words are out,
+///  and a write to the null device is answered as delivered while every byte is discarded,
+///  so a command that meant nothing by its standard error would take the person's only statement
+///  that the commit is on this computer alone (`standard_error_a_reader_can_read.rs`).
+///  The read of `0.6.1-alpha.57` found exactly that in a `status --short --branch 2>/dev/null`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('nowhere', () => { commitThroughService(); expect(waitingRecords()).toBe(1); expect(statusWithStderrOnDevNull()).toBe(0); expect(waitingRecords()).toBe(1); expect(stderrOf(status())).toContain(REFUSAL); expect(waitingRecords()).toBe(0) })
+/// ```
+#[test]
+fn a_command_whose_standard_error_goes_nowhere_leaves_the_notice_for_the_next_one() {
+    let setup: Setup = setup("push-failure-stderr-nowhere");
+    refuse_pushes(setup.remote.as_path());
+    let commit: String = commit_through_service(&setup, "second\n");
+    wait_until_settled(&setup, commit.as_str());
+    assert_eq!(
+        waiting_records(&setup),
+        1,
+        "the service left one notice for the person"
+    );
+    let status: Option<i32> = status_whose_standard_error_goes_nowhere(&setup);
+    assert_eq!(status, Some(0), "the status call itself ran");
+    assert_eq!(
+        waiting_records(&setup),
+        1,
+        "the record whose words the null device threw away is still there"
+    );
+    let shown: String = stderr_text(&run_wrapped(
+        &setup.fixture,
+        &setup.repo,
+        &["status", "--short"],
+    ));
+    assert!(
+        shown.contains(REFUSAL),
+        "the next command whose standard error is read shows it: {shown}"
+    );
+    assert_eq!(
+        waiting_records(&setup),
+        0,
+        "and the command that showed it took it"
+    );
+    remove_settled(&setup.fixture);
+}
+
+/// What:
+///  A `status --short --branch` whose standard error is the null device,
+/// run as a prompt or an editor runs it.
+/// Why:
+///  The shared reading captures both streams,
+///  so a control that needs a standard error going nowhere hands its command the null device instead,
+///  and waits for it as the stalled-standard-error controls do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const statusWithStderrOnDevNull = (setup) => waitBounded(spawnOwned(wrapped.cwd(repo).args(['status','--short','--branch']).stderr('ignore')))
+/// ```
+fn status_whose_standard_error_goes_nowhere(setup: &Setup) -> Option<i32> {
+    let mut command: Command = wrapped(&setup.fixture);
+    command
+        .current_dir(&setup.repo)
+        .args(["status", "--short", "--branch"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let child: Child = spawn_owned(&mut command).expect("the status call starts");
+    let status: std::process::ExitStatus = wait_bounded(child, PATIENCE, "the status call");
+    return status.code();
 }
 
 /// The commit name in the notice has the length Git gives it,

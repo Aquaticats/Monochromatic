@@ -18,10 +18,9 @@
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    AHolderItCannotEnd,
-    TheEndingsItMade,
-    TheHoldersAForceAsksAbout,
+    TheActToMake,
     TheHoldersAForceEnds,
+    WhereTheActWasMade,
 };
 
 /// What:
@@ -37,17 +36,19 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 pub struct TheArmThatEndsNothing;
 
 impl TheHoldersAForceEnds for TheArmThatEndsNothing {
-    fn end_the_holders(
+    fn before_the_removal_acts(
         &self,
-        _request: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+        _over: &TheActToMake<'_>,
+    ) -> WhereTheActWasMade {
         // What: nothing was ended, so the report gains no line and the removal goes on.
         // Why:  a control of another subject must not be stopped by the arm it is not about.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { lines: [] };
+        // return { kind: 'in-this-command', lines: [] };
         // ```
-        return Ok(TheEndingsItMade::nothing());
+        return WhereTheActWasMade::InThisCommand {
+            lines: Vec::new(),
+        };
     }
 }

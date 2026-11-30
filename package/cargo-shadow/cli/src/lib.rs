@@ -532,6 +532,10 @@ pub mod failpoints;
 /// the clock and the deadline of the lean-folder tools.
 pub mod lean_identity;
 
+/// Which absences may be a file system that is not mounted,
+/// and the two files that say what is mounted and what a register declares.
+pub mod lean_mounts;
+
 /// The non-blocking take of a Cargo profile directory's build locks.
 pub mod lean_lock_probe;
 
@@ -553,8 +557,23 @@ pub mod lean_unit_reader;
 /// The removal of units under the shared protocol.
 pub mod lean_unit_removal;
 
+/// The decision a planner hands that protocol.
+pub mod lean_removal_decision;
+
+/// The claiming of a decision's paths into the trash,
+/// under the locks.
+pub mod lean_removal_claiming;
+
 /// The decision of the sweep of older compilers.
 pub mod lean_sweep_plan;
+
+/// The age rule:
+/// a unit goes once nothing read it for the bar.
+pub mod lean_age_plan;
+
+/// Whether the build folder's file system records a read of a file,
+/// and since when this tool has seen it do so.
+pub mod lean_age_record;
 
 /// Fixtures of the lean-folder tests.
 #[cfg(test)]

@@ -39,10 +39,15 @@ import {
   type WatchRequest,
   watchUntilEnded,
   MASKING_NOTHING,
+  promptThatSendsTheSessionOn,
 } from '../dist/final/node/index.mjs';
 import {
   ALREADY_PROCESSING_TEXT,
   CORE_ALREADY_PROCESSING_TEXT,
+  compactionStart,
+  failedCompaction,
+  finishedCompaction,
+  REFUSAL_FOR_SIZE_TEXT,
 } from './stand-in-pi-records-fixture.ts';
 
 /**
@@ -395,6 +400,22 @@ function observeSuccessfulReply(record: RecordOfPiRun,): void {
     event: { type: 'agent_settled', },
     declineDialog: refuseDialog,
   },);
+}
+
+/**
+ Observes the events Pi writes around one compaction, in the order it writes them.
+
+ @param record - the run's record
+
+ @param records - the `compaction_start` and `compaction_end` records
+ */
+function observeCompaction(record: RecordOfPiRun, records: readonly PiRecord[],): void {
+  for (const event of records) {
+    record.observe({
+      event,
+      declineDialog: refuseDialog,
+    },);
+  }
 }
 
 /**
@@ -836,6 +857,87 @@ function connectionWhoseRetryMeetsAnOwnTurnThatFailsAgain({
 }
 
 /**
+ A connection whose Pi takes the driver's ask, and whose turn ends with a reply that carries the task on: the session the ask was
+ made for.
+
+ @param sent - where the messages the watch sends are recorded
+
+ @param record - the run's record, where the turn's reply and settle are observed
+
+ @returns the connection a watch reads
+ */
+function connectionWhoseAskIsCarriedOn({
+  sent,
+  record,
+}: {
+  readonly sent: string[];
+  readonly record: RecordOfPiRun
+},): ConnectionToPi {
+  return {
+    hasExited: () => false,
+    exitDetails: () => ({}),
+    write: function write() {
+      throw new Error('the watch was not expected to write without waiting for an answer',);
+    },
+    send: async function send({ command, }: CommandRequest,) {
+      const { message } = command;
+      sent.push((typeof message) === 'string' ? message : '',);
+      record.observe({
+        event: { type: 'agent_start', },
+        declineDialog: refuseDialog,
+      },);
+      void (async function replyWhenTheTurnEnds() {
+        await wait(OWN_TURN_REPLY_MILLISECONDS,);
+        observeSuccessfulReply(record,);
+      })();
+      return {
+        ending: 'answered',
+        record: { success: true, },
+      };
+    },
+    shutDown: async () => ({ stopped: true, }),
+  };
+}
+
+/**
+ A connection whose Pi takes every prompt, and whose turn after the driver's ask ends on the same refusal for size and compacts the
+ session again: a session that keeps meeting the refusal, however small Pi makes the transcript.
+
+ @param sent - where the messages the watch sends are recorded
+
+ @param record - the run's record, where the turn's failure, compaction and settle are observed
+
+ @returns the connection a watch reads
+ */
+function connectionWhoseSessionRefusesAgainAndCompacts({
+  sent,
+  record,
+}: {
+  readonly sent: string[];
+  readonly record: RecordOfPiRun
+},): ConnectionToPi {
+  return {
+    hasExited: () => false,
+    exitDetails: () => ({}),
+    write: function write() {
+      throw new Error('the watch was not expected to write without waiting for an answer',);
+    },
+    send: async function send({ command, }: CommandRequest,) {
+      const { message } = command;
+      sent.push((typeof message) === 'string' ? message : '',);
+      // The turn the ask started ends on the same refusal, and Pi compacts the session after it as it did after the first one.
+      observeFailedAttempt(record, REFUSAL_FOR_SIZE_TEXT,);
+      observeCompaction(record, [compactionStart(), finishedCompaction(),],);
+      return {
+        ending: 'answered',
+        record: { success: true, },
+      };
+    },
+    shutDown: async () => ({ stopped: true, }),
+  };
+}
+
+/**
  One feed line as a record, so a test reads the feed the way the driver wrote it and nothing else.
 
  @param line - text of one feed line
@@ -946,6 +1048,164 @@ await describe({
           deadline: Date.now() + bound,
         },);
         expect(endReason,).toBe('idle',);
+      },
+    },),
+    it({
+      name: 'asks the session to go on after a refusal for size Pi compacted the transcript after',
+      fn: async () => {
+        await using run = await startRunThatFailed({
+          atWork: false,
+          text: REFUSAL_FOR_SIZE_TEXT,
+        },);
+        observeCompaction(run.record, [compactionStart(), finishedCompaction(),],);
+        /**
+         The messages the watch sent, which is the run's ask to go on.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 4, },);
+        const deadline = Date.now() + bound;
+        const endReason = await watchUntilEnded({
+          connection: connectionWhoseAskIsCarriedOn({
+            sent,
+            record: run.record,
+          },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+            retryCap: 3,
+            retryBaseSeconds: NO_WAIT_SECONDS,
+          },),
+          inbox: run.inbox,
+          deadline,
+        },);
+        // The transcript Pi compacted is what the ask answers with, and the reply carries the task on, so the run ends as one that
+        // came back rather than on the refusal.
+        expect(endReason,).toBe('idle',);
+        expect(sent,).toHaveLength(1,);
+        expect(sent[0],).toBe(promptThatSendsTheSessionOn({ problem: REFUSAL_FOR_SIZE_TEXT, },),);
+        expect(run.record.asksToGoOnTaken(),).toBe(1,);
+        /**
+         What a reader of the summary finds: the refusal and the ask it earned, where a run that finished keeps them.
+         */
+        const summary = run.record.summarize({
+          endReason: 'idle',
+          piExit: {},
+          piHasExited: true,
+          sessionStats: null,
+        },);
+        expect(summary.modelError,).toBeUndefined();
+        expect(summary.asksToGoOn,).toEqual([{
+          problem: REFUSAL_FOR_SIZE_TEXT,
+          compactionReason: 'threshold',
+        },],);
+        expect(summary.askToGoOnProblem,).toBeUndefined();
+        expect(summary.retries,).toBe(1,);
+        /**
+         What the feed holds of the attempt: the refusal's own kind, no wait, and the compaction it answers with.
+         */
+        const attempts = (await wholeFeedOf(run,)).filter((entry,) => entry.kind === 'retry',);
+        expect(attempts,).toHaveLength(1,);
+        expect(attempts[0]?.errorKind,).toBe('refused-for-size',);
+        expect(attempts[0]?.delayMilliseconds,).toBe(0,);
+        expect(attempts[0]?.compactionAfterTheRefusal,).toBe('threshold',);
+      },
+    },),
+    it({
+      name: 'ends a run whose session compacts again and refuses the same size again, rather than asking a second time',
+      fn: async () => {
+        await using run = await startRunThatFailed({
+          atWork: false,
+          text: REFUSAL_FOR_SIZE_TEXT,
+        },);
+        observeCompaction(run.record, [compactionStart(), finishedCompaction(),],);
+        /**
+         The messages the watch sent, which must stay at the one ask.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 4, },);
+        const deadline = Date.now() + bound;
+        const endReason = await watchUntilEnded({
+          connection: connectionWhoseSessionRefusesAgainAndCompacts({
+            sent,
+            record: run.record,
+          },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+            retryCap: 3,
+            retryBaseSeconds: NO_WAIT_SECONDS,
+          },),
+          inbox: run.inbox,
+          deadline,
+        },);
+        // A second compaction leaves a small transcript and the same answer, so the run ends rather than spending another ask on
+        // it: the bound is the transcript, not the number of compactions Pi makes.
+        expect(endReason,).toBe('model-error',);
+        expect(sent,).toHaveLength(1,);
+        expect(run.record.asksToGoOnTaken(),).toBe(1,);
+        expect(run.record.retriesTaken(),).toBe(1,);
+        /**
+         What the run tells a reader of its summary: both attempts, and why no further ask was made.
+         */
+        const summary = run.record.summarize({
+          endReason: 'model-error',
+          piExit: {},
+          piHasExited: true,
+          sessionStats: null,
+        },);
+        expect(summary.modelErrorAttempts,).toBe(2,);
+        expect(summary.asksToGoOn,).toEqual([{
+          problem: REFUSAL_FOR_SIZE_TEXT,
+          compactionReason: 'threshold',
+        },],);
+        expect(String(summary.askToGoOnProblem,),).toContain(REFUSAL_FOR_SIZE_TEXT,);
+        expect(String(summary.askToGoOnProblem,),).toContain('threshold',);
+        /**
+         The note the feed holds of the ask that was not made.
+         */
+        expect((await wholeFeedOf(run,)).filter((entry,) => entry.kind === 'problem')
+          .map((entry,) => String(entry.problem,),)
+          .some((problem,) => problem.includes('no further ask was made')),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'ends on a refusal for size that no compaction finished after, without asking anything',
+      fn: async () => {
+        await using run = await startRunThatFailed({
+          atWork: false,
+          text: REFUSAL_FOR_SIZE_TEXT,
+        },);
+        observeCompaction(run.record, [
+          compactionStart(),
+          failedCompaction({ errorMessage: 'Auto-compaction failed: no reply', },),
+        ],);
+        /**
+         The messages the watch sent, which must be none: the request a new attempt builds is the one that was refused.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 2, },);
+        const deadline = Date.now() + bound;
+        const endReason = await watchUntilEnded({
+          connection: answeringConnection({ sent, },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+            retryCap: 3,
+            retryBaseSeconds: NO_WAIT_SECONDS,
+          },),
+          inbox: run.inbox,
+          deadline,
+        },);
+        expect(endReason,).toBe('model-error',);
+        expect(sent,).toEqual([],);
+        expect(run.record.asksToGoOnTaken(),).toBe(0,);
+        /**
+         What the feed holds: no attempt, which is the ending a refusal for size had before any of this existed.
+         */
+        expect((await wholeFeedOf(run,)).some((entry,) => entry.kind === 'retry'),).toBe(false,);
       },
     },),
     it({

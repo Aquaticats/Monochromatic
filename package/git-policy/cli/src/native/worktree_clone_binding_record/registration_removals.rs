@@ -61,6 +61,36 @@ pub struct ToClear<'a> {
 }
 
 /// What:
+///  Whether one run of the recipe may delete a registration's `modules` folder.
+/// Why:
+///  That folder is where `git submodule update` keeps each submodule's own
+///  repository,
+///  and Git refuses a worktree holding one before it reads any gitlink
+///  (`validate_no_submodules` in `check_clean_worktree`,
+///  Git's `builtin/worktree.c`).
+///  A removal that carried the force Git asks for passes that refusal,
+///  and its settle deletes the folder as Git's own forced removal does;
+///  a run that carried no force keeps it and refuses,
+///  because a commit in one of those repositories may exist nowhere else.
+///  The add's own rollback is told `Kept` as well:
+///  `git worktree add` puts no such folder in a registration,
+///  so one standing there is not the add's to delete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheSubmodulesFolder = 'kept' | 'goes';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum TheSubmodulesFolder {
+    /// Nothing this run carried is the force Git asks for,
+    /// so the folder and the repositories in it stay.
+    Kept,
+    /// The command carried a force,
+    /// which is Git's own way past that folder.
+    Goes,
+}
+
+/// What:
 ///  Why a recipe run stopped without finishing.
 /// Why:
 ///  Every stop names the name it refused and the way forward,
@@ -84,6 +114,16 @@ pub enum RecipeRefusal {
         /// The name that stands.
         name: String,
     },
+    /// The registration holds a `modules` folder,
+    /// where a submodule's own repository stands,
+    /// and this run carried no force to delete it.
+    SubmoduleRepositoryStands {
+        /// The folder that stands,
+        /// which is the one a person copies a repository out of.
+        folder: String,
+        /// The slot whose removal asked for the run.
+        slot: String,
+    },
     /// The system refused a call.
     Io(std::io::Error),
 }
@@ -101,6 +141,12 @@ impl RecipeRefusal {
                 name,
             } => format!(
                 "the registration still holds `{name}` after the recipe removed the names it knew, so it was not removed. Nothing else was changed. Ways forward: inspect the entry, remove what it is once you know, and run the command again."
+            ),
+            RecipeRefusal::SubmoduleRepositoryStands {
+                folder,
+                slot,
+            } => format!(
+                "the registration holds the `modules` folder `{folder}`, where `git submodule update` puts each submodule's own repository, and this removal carried no force to delete it, so nothing else was removed. Ways forward: copy each submodule's repository out of that folder first, because a commit there may exist nowhere else, then run `git worktree remove --force {slot}`, whose one force takes that folder with the registration."
             ),
             RecipeRefusal::Io(error) => format!(
                 "a removal was refused ({error}), so the recipe stopped at that name and changed nothing else. Ways forward: fix the refusal and run the command again."
@@ -212,12 +258,90 @@ pub(super) fn remove_the_ref_store(registration: &std::fs::File) -> std::io::Res
     return empty_and_remove(registration, OsStr::new("refs"), None);
 }
 
+/// What:
+///  Whether `name` below `folder` is a directory,
+///  read without following a symbolic link.
+/// Why:
+///  The check below refuses a run that would delete a folder where a submodule's own
+///  repository stands;
+///  a link of that name is unlinked as a link,
+///  which deletes no file of whatever it names,
+///  so the repository a link reaches is never gone with the registration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kind = await isADirectoryBelow(folder, 'modules');
+/// ```
+fn is_a_directory_below(
+    folder: &std::fs::File,
+    name: &OsStr,
+) -> std::io::Result<bool> {
+    return match entry_metadata_at(folder, name) {
+        Ok(metadata) => Ok(metadata.is_dir()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    };
+}
+
+/// What:
+///  The refusal of a run that may not delete a registration's `modules` folder while
+///  one stands,
+///  asked before the first name is removed.
+/// Why:
+///  That folder is a submodule's own repository,
+///  and a recipe that found it after the first steps had gone would leave a
+///  half-cleared registration behind,
+///  which is one only a person can finish.
+///  So the question is asked first,
+///  and a run that may not delete the folder changes nothing at all.
+///
+/// # Errors
+/// The folder that stands,
+/// named with the slot the removal was asked for,
+/// or the system's answer for a registration that cannot be opened.
+pub(super) fn refuse_while_a_submodule_repository_stands(
+    to: &ToClear,
+    the_submodules_folder: TheSubmodulesFolder,
+) -> Result<(), RecipeRefusal> {
+    if matches!(the_submodules_folder, TheSubmodulesFolder::Goes) {
+        return Ok(());
+    }
+    let registration: std::fs::File =
+        match open_directory_at(to.worktrees_parent, to.registration_name) {
+            Ok(opened) => opened,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(RecipeRefusal::Io(error)),
+        };
+    return match is_a_directory_below(&registration, OsStr::new("modules")) {
+        Ok(false) => Ok(()),
+        Ok(true) => Err(RecipeRefusal::SubmoduleRepositoryStands {
+            folder: to.registration.join("modules").display().to_string(),
+            slot: to.slot.display().to_string(),
+        }),
+        Err(error) => Err(RecipeRefusal::Io(error)),
+    };
+}
+
 /// Remove every other entry the listing shows,
 /// keeping `locked` for its own last step.
-pub(super) fn remove_the_other_entries(registration: &std::fs::File) -> std::io::Result<()> {
+pub(super) fn remove_the_other_entries(
+    registration: &std::fs::File,
+    the_submodules_folder: TheSubmodulesFolder,
+) -> std::io::Result<()> {
     for child in entry_names(registration)? {
         if child == OsStr::new("locked") {
             continue;
+        }
+        if child == OsStr::new("modules")
+            && matches!(the_submodules_folder, TheSubmodulesFolder::Kept)
+            && is_a_directory_below(registration, child.as_os_str())?
+        {
+            // The question was asked before the first name went and this folder arrived since: a removal that carried no
+            // force stops here rather than delete a submodule's own repository, and the registration keeps the names the
+            // steps above removed.
+            return Err(std::io::Error::other(
+                "a `modules` folder stands here, and this run may not delete a submodule's own repository",
+            ));
         }
         remove_one_below(registration, child.as_os_str())?;
     }
