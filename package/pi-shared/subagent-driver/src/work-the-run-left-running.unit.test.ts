@@ -309,6 +309,16 @@ const CONTROL_WAIT_MILLISECONDS = 250;
 const CONTROL_PID = 486_667;
 
 /**
+ The letters `/proc/<pid>/stat` writes for a process that has ended: `Z` for one that ended and has not been reaped, and `X` for one
+ the kernel reports dead. A killed process keeps its entry in the process folder until whoever holds its parent reaps it, so the
+ entry's absence says nothing about a process the kernel still holds, and this letter is what says the process itself is over.
+ */
+const STATE_LETTERS_OF_A_PROCESS_THAT_ENDED: ReadonlySet<string> = new Set<string>([
+  'Z',
+  'X',
+]);
+
+/**
  How long a login shell may take to reach the work it was given, which is the one wait of these that runs this machine's profile
  scripts inside the login shell: a script of theirs may run a child of its own, and the shell runs the work only afterwards.
 
@@ -427,7 +437,7 @@ type LeftTheRun = {
   readonly folder: string;
 
   /**
-   Ends it by that number, which the test's shell got for the job it started, and waits for it to be gone.
+   Ends it by that number, which the test's shell got for the job it started, and waits for the process's own state to say it ended.
    */
   readonly stop: () => Promise<void>;
 
@@ -497,24 +507,30 @@ async function cgroupShownByMachine({ pid, }: { readonly pid: number },): Promis
 }
 
 /**
- Waits, bounded, until a process a test ended is over.
+ Waits, bounded, until the kernel's own record of a process says the process has ended.
 
- The work this waits for is a process no chain of parents reaches, so the kernel reports no event of its end to this test: what the
- wait has is the process folder. A look at that folder answers for a process that ended and was not yet reaped exactly as it answers
- for one that runs, so the evidence read here is the control group, which is the evidence the driver's own looks give; the bound is
- not the subject of any test, and it is what turns a process that never ends into a failed test rather than a held suite.
+ The number a test holds is not the process. A look at the process folder answers for a process that ended and was not yet reaped
+ exactly as it answers for one that runs, so a wait built out of the driver's looks waits on whoever reaps that process, which for the
+ work this helper leaves behind is the user manager and no party to the test. The work is no child of the test either, so the kernel
+ reports no event of its end here. What this reads instead is the state the kernel writes for the process itself, after the program's
+ name in `/proc/<pid>/stat`: `Z` is a process that ended and was not yet reaped, `X` one the kernel reports dead, and a folder that no
+ longer holds the entry (`ENOENT`, or `ESRCH` for a record whose task the kernel released) is a process that ended too.
+
+ The bound is not the subject of any test here: it is what turns a process that never ends into a failed test rather than a held
+ suite. A killed process is `Z` at the look after its signal, and its entry left the folder 0 to 27 ms later over six rounds at
+ `CPUQuota=100%` (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`, "What was measured: who ends the child, and
+ when"), so the figure costs a state that lingers nothing.
 
  @param pid - the process's number
-
- @param processFolder - the folder holding one entry per process, which a test hands over its own of
 
  @param reads - how one record of a process is read, which a test hands over its own of
 
  @param within - the bound this wait is given, which a test shortens
 
- @returns nothing, once the process is over
+ @returns the state letter that said the process had ended, or nothing when the folder no longer held its entry
 
- @throws Error when the bound is spent and the process is over by neither evidence
+ @throws Error when the bound is spent with the process's own state still naming one that runs, naming the number, the state it read
+ and the bound
 
  @example
  ```ts
@@ -523,12 +539,10 @@ async function cgroupShownByMachine({ pid, }: { readonly pid: number },): Promis
  */
 async function waitForTheProcessToEnd({
   pid,
-  processFolder = REAL_PROCESS_FOLDER,
   reads = READS_OF_A_PROCESS_FOLDER,
   within = HANDOVER_WAIT_MILLISECONDS,
 }: {
   readonly pid: number;
-  readonly processFolder?: string;
   readonly reads?: ReadsOfAProcessFolder;
   readonly within?: number;
 },): Promise<string | undefined> {
@@ -537,16 +551,19 @@ async function waitForTheProcessToEnd({
    */
   const deadline = Date.now() + within;
   for (;;) {
+    /**
+     What the process's own record says of it, or nothing when the folder no longer holds it.
+     */
     // oxlint-disable-next-line eslint/no-await-in-loop -- a look, then a pause, then the next look; see doc/lint/sequential-awaits.md
-    if ((await cgroupOf({
-      processFolder,
-      entry: String(pid,),
-      reads,
-    },)) === '') {
-      return undefined;
+    const state = await statShownByMachine({ pid, reads, },);
+    if ((state === undefined) || STATE_LETTERS_OF_A_PROCESS_THAT_ENDED.has(state,)) {
+      return state;
     }
     if (Date.now() >= deadline) {
-      throw new Error(`${String(pid,)} is still there after the test ended it`,);
+      throw new Error(
+        `${String(pid,)} had not ended when the ${String(within,)} ms this test gives a process it ended was spent: `
+        + `its state read ${state}, and only Z or X are a process that ended`,
+      );
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait, one look at a time; see doc/lint/sequential-awaits.md
     await wait(LOOK_MILLISECONDS,);
@@ -730,7 +747,12 @@ async function endWithinTheHandoverWait<Ending>({
 /**
  Reads the state a process is in, as `/proc/<pid>/stat` writes it, or nothing when the process folder no longer holds it.
 
+ The state is the field after the program's name, which the kernel wraps in parentheses and which may hold a space and a parenthesis of
+ its own, so the fields are counted from the last `)` rather than from the line's start.
+
  @param pid - the process's number
+
+ @param reads - how one record of a process is read, which a test hands over its own of
 
  @returns the state's letter, such as `R` or `Z`, or nothing when the entry has gone
 
@@ -739,13 +761,25 @@ async function endWithinTheHandoverWait<Ending>({
  const state = await statShownByMachine({ pid: 486667, },);
  ```
  */
-async function statShownByMachine({ pid, }: { readonly pid: number },): Promise<string | undefined> {
+async function statShownByMachine({
+  pid,
+  reads = READS_OF_A_PROCESS_FOLDER,
+}: {
+  readonly pid: number;
+  readonly reads?: ReadsOfAProcessFolder;
+},): Promise<string | undefined> {
   try {
-    const text = await readFile(join(
+    /**
+     The record's text, as the folder holds it.
+     */
+    const text = await reads.text(join(
       REAL_PROCESS_FOLDER,
       String(pid,),
       'stat',
-    ), 'utf8',);
+    ),);
+    /**
+     The fields that follow the program's name, of which the first is the state.
+     */
     const fields = text.slice(text.lastIndexOf(')',),)
       .trim()
       .split(' ',);
@@ -1631,13 +1665,21 @@ await describe({
           name: 'keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent',
           fn: async () => {
             /**
+             The reads of the process folder this control stands in for: a process that runs, whose control group record the folder
+             answers no more.
+             */
+            const reads = readsOfAProcessState({ pid: CONTROL_PID, state: 'R', },);
+            // The evidence the wait read before this: the control group, which the folder answers as empty for a process that runs as
+            // it does for one that ended, so that look calls this process ended.
+            expect(await cgroupOf({ processFolder: REAL_PROCESS_FOLDER, entry: String(CONTROL_PID,), reads, },),).toBe('',);
+            /**
              What the wait threw, when it threw.
              */
             let thrown: unknown;
             try {
               await waitForTheProcessToEnd({
                 pid: CONTROL_PID,
-                reads: readsOfAProcessState({ pid: CONTROL_PID, state: 'R', },),
+                reads,
                 within: CONTROL_WAIT_MILLISECONDS,
               },);
             }
@@ -1646,22 +1688,30 @@ await describe({
             }
             expect(thrown,).toBeInstanceOf(Error,);
             expect((thrown as Error).message,).toContain(`${String(CONTROL_PID,)} had not ended`,);
-            expect((thrown as Error).message,).toContain(`its state read R`,);
+            expect((thrown as Error).message,).toContain('its state read R',);
             expect((thrown as Error).message,).toContain(`${String(CONTROL_WAIT_MILLISECONDS,)} ms`,);
           },
         },),
         it({
           name: 'reads a state of Z as a process that ended, though its control group record still answers',
           fn: async () => {
-            await waitForTheProcessToEnd({
+            /**
+             The reads of the process folder this control stands in for: a process that ended and was not yet reaped, so its own
+             record says `Z` while its control group record still answers.
+             */
+            const reads = readsOfAProcessState({
               pid: CONTROL_PID,
-              reads: readsOfAProcessState({
-                pid: CONTROL_PID,
-                state: 'Z',
-                cgroup: aScopeOfItsOwn(),
-              },),
-              within: CONTROL_WAIT_MILLISECONDS,
+              state: 'Z',
+              cgroup: aScopeOfItsOwn(),
             },);
+            // The evidence the wait read before this: the control group, which still answers for a process the kernel holds and has not
+            // let go of, so that look calls this process still there until whoever reaps it does.
+            expect(await cgroupOf({ processFolder: REAL_PROCESS_FOLDER, entry: String(CONTROL_PID,), reads, },),).toBe(aScopeOfItsOwn(),);
+            expect(await waitForTheProcessToEnd({
+              pid: CONTROL_PID,
+              reads,
+              within: CONTROL_WAIT_MILLISECONDS,
+            },),).toBe('Z',);
           },
         },),
         it({
