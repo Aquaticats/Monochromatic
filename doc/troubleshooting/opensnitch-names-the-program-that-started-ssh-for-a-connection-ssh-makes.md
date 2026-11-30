@@ -2,25 +2,42 @@
 
 ## Status
 
-Incomplete and unapproved,
-written 2026-11-30T13:02:23-05:00 by the coordinating Claude session.
-Done and checked:
-the count of deny answers from the daemon's log,
-the trace of which process connects,
-two allow rules installed and proved with real connections.
-Added 2026-11-30T13:58:21-05:00 by the same session:
-the daemon's source read at the installed build's commit,
-the fill of its kernel table measured,
-and the pushes the commit service had refused that day counted and compared with a reject verdict.
-Added after the owner's three answers of that day at about 14:02:
-a precedence allow for `/usr/bin/git` to port 443,
-proved,
-and a restart of the daemon when its table refuses inserts.
-Open:
-the daemon was not seen storing the earlier image,
-since it logs no verdict at its log level,
-and two probes at 13:45 did not reproduce it;
-the upstream filing decision is not walked to its end.
+Incomplete and unapproved;
+non-final.
+The owner declares work complete.
+Written 2026-11-30T13:02:23-05:00 by the coordinating Claude session.
+Rewritten 2026-11-30T15:02:11-05:00 by one Pi round on a rented OVHcloud machine,
+which is the round the owner asked for
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The reject rule on Git,
+a round on OpenSnitch,
+and restarts of its daemon").
+
+The first session measured the prompts,
+traced which process connects,
+installed two allow rules and proved them with real connections,
+read the daemon's source at the installed build's commit,
+measured the fill of its table of programs,
+and compared the refused pushes with a reject verdict.
+This round built the same commit on a machine of its own,
+showed a forked child judged as the program that forked it,
+found which programs leave an entry behind and why,
+tried three candidate changes and one patch,
+and wrote the steps an install on the workstation would take.
+
+Nothing was installed on the workstation,
+no file under `/etc/opensnitchd` or `/usr/lib/opensnitchd` was changed there,
+and nothing was filed upstream.
+Filing is the owner's decision.
+
+Files beside this record:
+
+- [the masked log lines](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes-masked-log-lines.txt),
+  the daemon's own debug lines quoted here,
+  with every address replaced by `<address>`.
+- [the patch](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.patch),
+  two changes to `ebpf_prog/opensnitch-procs.c`,
+  applied and measured on the rented machine.
 
 ## Symptom
 
@@ -61,6 +78,16 @@ for the answers that fell on agent work:
   16,
   from 16:35 to 16:45 on 2026-11-27.
 
+Read again on 2026-11-30 at about 14:40 by this round:
+the current log holds 60 `Added new rule` lines,
+which is the count the first session also measured,
+and the daemon's configuration file on the workstation reads `FlushConnsOnStart` false,
+`Firewall` `nftables`,
+`ProcMonitorMethod` `ebpf`,
+`LogLevel` 2,
+`EventsWorkers` 8 and `QueueEventsSize` 0,
+the last four of which match the shipped `daemon/data/default-config.json`.
+
 The log does not say whether an answer was a click or a timeout.
 The GUI's settings on this machine (`~/.config/opensnitch/settings.conf`) read
 `default_action=0` (deny) and `default_timeout=30`,
@@ -70,37 +97,22 @@ which applies only while no GUI is connected.
 
 The owner saved an allow rule for `/usr/bin/scp` by hand at 12:20 on 2026-11-30,
 and wrote:
-"A lot of things were blocked on opensnitch [...] You should have pre-allowlisted things in opensnitch,
+"A lot of things were blocked on opensnitch [...] You should have pre-allowed things in opensnitch,
 even if your limits ran out midway."
 
-## Root cause, as far as it is traced
+## Root cause
 
-`scp` opens no connection.
-It starts `ssh` in a child process,
-and that child connects.
-Traced with `strace` on this machine (OpenSSH 10.6p2),
-against a closed loopback port so nothing left the machine:
+Three things have to be true at once for a connection to be judged as a program
+that is not the one making it.
+This round saw all three,
+and saw the first one carry a program's entry past its own end.
 
-```text
-execve("/usr/bin/scp", ["scp", "-o", "BatchMode=yes", ...
-[pid <child>] execve("/usr/bin/ssh", ["/usr/bin/ssh", "-x", "-oPermitLocalCommand=no", ...
-[pid <child>] connect(3, {sa_family=AF_INET, sin_port=htons(9), ...
-```
+### The table the kernel program keeps, and the four places it is read
 
-`/usr/bin/ssh` holds an allow rule (`allow-ssh`),
-and `/usr/bin/scp` held none.
-The daemon still asked about `/usr/bin/scp`.
-The process that connects was `scp` until its `execve`,
-so the daemon named that process by the program it had been a moment before.
-
-### What the daemon's source shows
-
-Read at the installed build's commit,
-`a1353848ba1b660320e90cefea782c3fba272c00`,
-which was also the head of the upstream's main branch on 2026-11-30.
-One path stores the image a process had before its `execve`.
-
-The kernel program keeps a table of running programs with 1024 places ([the table][src-table]):
+The kernel program keeps a table of running programs
+([the table][src-table],
+read at `a1353848ba1b660320e90cefea782c3fba272c00`,
+which the installed package was built from):
 
 ```c
 // ebpf_prog/opensnitch-procs.c, lines 16 to 21
@@ -112,9 +124,26 @@ struct {
 } execMap SEC(".maps");
 ```
 
-At the start of an `execve` it puts the caller into that table.
+The table's own numbers,
+read on the rented machine from the running daemon with `bpftool map show name execMap`:
+
+```text
+hash  name execMap  flags 0x0
+	key 8B  value 9264B  max_entries 1024  memlock 9579616B
+```
+
+A `struct data_t` carries the whole path and twenty arguments
+(`ebpf_prog/common.h`,
+lines 70 to 83:
+`char filename[MAX_PATH_LEN]` with `MAX_PATH_LEN` 4096,
+`char args[MAX_ARGS][MAX_ARG_SIZE]` with 20 by 256,
+and `char comm[TASK_COMM_LEN]`),
+so one place costs 9264 bytes and the table 9.1 MiB before it holds anything.
+
+At the start of an `execve` the program puts the caller into the table.
 When the table refuses the insert it sends the event to the daemon at once,
-before the new program's image is in place ([the insert][src-insert]):
+before the new program's image is in place
+([the insert][src-insert]):
 
 ```c
 // ebpf_prog/opensnitch-procs.c, lines 136 to 138 and 159 to 160
@@ -125,9 +154,10 @@ before the new program's image is in place ([the insert][src-insert]):
     }
 ```
 
-For a caller that is in the table the event leaves when the `execve` ends.
-For one that is not,
-nothing more is sent ([the end of the call][src-exit]):
+For a caller that is in the table the event leaves when the `execve` ends,
+and the entry is deleted only at the process's end
+([the end of the call][src-exit],
+[the delete][src-delete]):
 
 ```c
 // ebpf_prog/opensnitch-procs.c, lines 46 to 49
@@ -137,8 +167,24 @@ nothing more is sent ([the end of the call][src-exit]):
     if (proc == NULL) { return; }
 ```
 
-The daemon turns an event into a process by reading `/proc/<pid>/exe` first.
-It uses the file name the event carries only when that read fails ([the path][src-path]):
+```c
+// ebpf_prog/opensnitch-procs.c, lines 78 to 85
+    u64 pid_tgid = bpf_get_current_pid_tgid();
+    struct data_t *proc = (struct data_t *)bpf_map_lookup_elem(&execMap, &pid_tgid);
+    ...
+    bpf_map_delete_elem(&execMap, &pid_tgid);
+```
+
+The key is one `u64`,
+and `bpf_get_current_pid_tgid()` fills it with the
+thread group's id in the high half and the running thread's id in the low half.
+For a program whose thread is its leader the two halves are equal.
+
+### What the daemon does with an event
+
+The daemon turns an event into a process by reading `/proc/<pid>/exe` first,
+and uses the file name the event carries only when that read fails
+([the path][src-path]):
 
 ```go
 // daemon/procmon/ebpf/events.go, lines 299 to 308
@@ -154,197 +200,471 @@ It uses the file name the event carries only when that read fails ([the path][sr
 			proc.SetPath(path)
 ```
 
-Until an `execve` passes its point of no return,
+Until an `execve` passes the point where the calling task's memory map is replaced,
 `/proc/<pid>/exe` of a forked child is the image of the program that forked it.
-So when an event leaves at the start of the `execve`
-and the daemon reads it before the `execve` ends,
-the child is stored under the forking program's path:
-`/usr/bin/scp` for the child that becomes `ssh`.
-A connection is then matched by process id against that store ([the lookup][src-lookup]),
-and the rules are asked about the stored path.
+The kernel sets the new image on the *new* memory map before that map becomes the calling task's,
+in `begin_new_exec` just before `exec_mmap`
+(`fs/exec.c` at `torvalds/linux` `v6.16`,
+whose comment reads "Must be called _before_ exec_mmap() as bprm->mm is not visible until then";
+the running kernel's own headers do not carry `fs/exec.c`,
+so that file was not read at `7.0.0-28`),
+and what makes the claim here is the measurement below rather than that reading:
+from the exec event to `exec_mmap` the child reads as its parent.
 
-So this record's title holds under two conditions,
-both read from the source and not yet seen together on this machine:
-the table refuses the insert,
-and the daemon reads the event before the `execve` ends.
-
-### What was measured of the table on 2026-11-30
-
-- At 13:44 the table held 1021 to 1025 entries in three reads,
-  against its size of 1024,
-  and 366 of them belonged to a process that was alive.
-  Why the others stay is not traced.
-- At 13:48,
-  with 22 GiB of memory available and 21 rounds running,
-  it held 1019 entries,
-  and each of 40 programs started one after another got a place:
-  no insert was refused then.
-  The lookup that read "present" for those 40 read "absent" for a process id that cannot exist.
-- The daemon logs no verdict at its log level (`LogLevel` 2),
-  so it was not seen storing the earlier image.
-  Its debug level prints every destination and command line,
-  and was not switched on.
-
-### The reject rule on `/usr/bin/git`
-
-This machine has a reject rule on a program that only starts a connector:
-`reject-git` on `/usr/bin/git`,
-kept at the owner's choice.
-`git` forks,
-and the child becomes `git-remote-https`,
-which holds an allow rule (`allow-git-https-transport`).
-
-A reject and a deny differ in the daemon ([the verdict][src-verdict]):
+The events are handed to eight workers through a channel of size `QueueEventsSize`,
+which is 0 in the shipped configuration
+([the queue][src-queue],
+[the default][src-default-config]):
 
 ```go
-// daemon/main.go, lines 548 to 552
-	} else {
-		if r.Action == rule.Reject {
-			netlink.KillSocket(con.Protocol, con.SrcIP, con.SrcPort, con.DstIP, con.DstPort)
-		}
-		packet.SetVerdict(netfilter.NF_DROP)
+// daemon/procmon/ebpf/events.go, lines 157 and 193 to 199
+	perfChan := make(chan []byte, ebpfCfg.QueueEventsSize)
+	...
+				select {
+				case perfChan <- record.RawSample:
+				default:
+					log.Debug("[eBPF] events queue full (%d/%d), ringbuf record lost. ...", len(perfChan), cap(perfChan))
+					drainPerfChan()
+				}
 ```
 
-A reject ends the socket at once.
-A deny only drops the packet,
-so the connect waits,
-and a prompt holds it for up to thirty seconds.
+So an event is delivered only when a worker is already waiting for one,
+events can be dropped,
+and two events of one process are not handled in the order the kernel emitted them.
 
-What the reject looks like here,
-measured with a call that real `git` makes itself:
+A connection is matched to a process by process id against that store,
+and the rules are asked about the stored path ([the lookup][src-lookup]).
 
-```sh
-# doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
-git ls-remote git://git.kernel.org/pub/scm/git/git.git HEAD
+### The fault, seen on the rented machine
+
+The probe is three small programs and two rules.
+`parent` forks one child;
+the child execs `child`,
+which connects once to a listening port on the loopback address and prints what happened;
+and two rules stand in the daemon's rules path:
+`10-reject-parent` rejects every connection judged as `/root/osprobe/bin/parent`,
+`20-allow-child` allows every connection judged as `/root/osprobe/bin/child`.
+The daemon runs with `-debug` and no UI,
+so its `DefaultAction` `allow` applies to anything the rules do not match.
+
+With the table holding 1024 entries,
+20 of the arm's 20 tries were judged as the program that forked the child,
+and the reject rule ended the connection at once:
+a reject ends the socket where a deny only drops the packet ([the verdict][src-verdict]),
+which is why the child read `ECONNABORTED` rather than waiting on a prompt.
+
+```text
+# the exec event of the child's execve, from the masked extract of this record
+[2026-11-30 19:48:58]  DBG  [eBPF exec event] type: 1, ppid: 110822, pid: 110823, uid: 0, /root/osprobe/bin/parent -> [/root/osprobe/bin/child 18080]
+# the verdict for its connection
+[2026-11-30 19:48:58]  DBG  ✘ /root/osprobe/bin/parent -> 57266:<address> => <address>:18080, mark: 0 (10-reject-parent)
 ```
 
-It ended with status 128 after 39 ms and after 14 ms,
-with `errno=Software caused connection abort` for each address.
+The daemon's own verdict and the child's own words agree on every try of every arm:
+a connection judged as the parent ends with `connect failed: errno 103 (Software caused connection abort)`,
+and one judged as the child with `connect ok`.
 
-What the commit service's journal holds for 2026-11-30:
+With the same table empty,
+the same probe was judged rightly every time:
 
-- 27 pushes ended on
-  `fatal: unable to access 'https://github.com/...': Failed to connect to github.com:443 after N ms: Could not connect to server`,
-  from 09:22:28 to 13:15:09,
-  with N from 5 to 61 and a median of 9.
-  That is too fast for a prompt or a deny,
-  so each was a reject verdict or an error the network returned at once.
-- For 11 of the 27,
-  another repository's push ended `outcome=done` within ten seconds either side,
-  so the network carried pushes in those seconds.
-  For the other 16 no other push fell in that window.
-- Pushes that ended done against pushes refused,
-  by hour from 09:00:
-  75 against 8,
-  86 against 9,
-  43 against 5,
-  74 against 4,
-  97 against 1.
-  After the last refusal 83 pushes ended done by 13:54 and none was refused.
-  The journal also holds 26 lines of a push that landed on a later try.
-- Six reject rules are enabled.
-  `reject-git` is the only one that names a program `git` runs.
-- NetworkManager logged one event in those hours,
-  a renewed lease,
-  and no link change.
-  The tunnel has its own daemon,
-  whose log was not read.
-- The refusals did not come at the moments of highest memory stall:
-  for the 19 refusals with a pressure sample within 45 seconds,
-  the kernel's ten-second figure for all tasks stalled on memory had a median of 1.1,
-  against 1.5 across all 427 samples.
-  The count of rounds running had a median of 62 at those refusals against 56.
+```text
+# the exec event of the child's execve, from the masked extract of this record
+[2026-11-30 19:48:43]  DBG  [eBPF exec event] type: 1, ppid: 109634, pid: 109635, uid: 0, /root/osprobe/bin/child -> [/root/osprobe/bin/child 18080]
+# the verdict for its connection
+[2026-11-30 19:48:43]  DBG  ✔ /root/osprobe/bin/child -> 38876:<address> => <address>:18080, mark: 0 (20-allow-child)
+```
 
-So the 27 refusals fit `reject-git` answering for a connection `git-remote-https` made,
-and for 11 of them an outage is ruled out.
-The daemon's own account of those verdicts does not exist.
+One condition of the earlier reading is corrected by this.
+The table refusing the insert is not enough:
+the daemon must also read the event before the `execve` ends,
+and on a machine with little else running it does not,
+because the child is back on its processor before the daemon's worker gets to the read.
+With an `execve` the kernel spends microseconds on,
+the fault did not appear in 20 of 20 tries,
+with the table full and with four spinning programs sharing the two processors.
+Widening the `execve` is what made it appear,
+and the counts are in "Verification".
+
+### Why the table fills: an entry outlives the program that made it when the `execve` came from a thread
+
+The exit tracepoint looks the entry up by `bpf_get_current_pid_tgid()`,
+which for the *leader* of a process is `(group, group)`.
+An `execve` called from a thread that is not the leader stores `(group, thread)`,
+and nothing ever looks that key up again:
+the leader's own exit uses `(group, group)`,
+and the thread that exec'd became the leader with the group's id.
+So each such program leaves exactly one entry in the table for the rest of the daemon's life.
+
+Measured on the rented machine,
+one class of program at a time,
+each program waited for,
+nothing else running,
+with the counts printed by a dump of the table
+(`table entries=... thread_level_keys=... keys_of_no_live_process=...`):
+
+- 100 runs of `/bin/true` (fork,
+  exec,
+  exit):
+  `entries=3` before and `entries=3` after.
+- 100 runs of `threadexec`,
+  which calls `execve` from a `pthread`:
+  `entries=3` before,
+  `entries=103` after,
+  `thread_level_keys` 0 before and 100 after,
+  `keys_of_no_live_process` 1 before and 101 after.
+- 100 runs of `spawnexec`,
+  which starts `/bin/true` through `posix_spawn`:
+  `entries=103` before and after.
+- 20 runs of `python3 -c 'import subprocess; subprocess.run(["/bin/true"])'`:
+  `entries=103` before and after.
+- 100 runs of `env PATH=/nope1:/nope2:/nope3:/usr/bin /bin/sh -c '/bin/true'`,
+  which makes two failing `execve` calls per run:
+  `entries=103` before and after.
+
+The five entries five `threadexec` runs left,
+in the dump's own words
+(from the masked extract of this record):
+
+```text
+tgid=150451  tid=150452  thread gone  ret=0    comm=threadexec       /bin/true
+tgid=150449  tid=150450  thread gone  ret=0    comm=threadexec       /bin/true
+tgid=150445  tid=150446  thread gone  ret=0    comm=threadexec       /bin/true
+tgid=150453  tid=150454  thread gone  ret=0    comm=threadexec       /bin/true
+tgid=150447  tid=150448  thread gone  ret=0    comm=threadexec       /bin/true
+```
+
+Read with the source:
+the low half differs from the high half by one,
+which is the thread the process created;
+`thread gone` is the dump's check of `/proc/<group>`;
+and the command name and the file name are the program the thread became.
+
+What that means for the workstation's own table is stated as far as it was measured:
+the class above is the only one found that leaves an entry behind,
+the daemon never removed an entry for a program that ended in any other class,
+and which programs on the workstation exec from a thread was not read,
+because reading that table needs root and this round may not ask for it.
+
+The daemon's own store of processes is not what fills the table.
+It keeps a process for 20 seconds after it was last seen
+(`daemon/procmon/cache_events.go`,
+`pidTTL = 20`),
+removes a dead one 2 seconds after an exit event
+(`exitDelay` 2s),
+and removes one whose exit event never came once it is both older than the
+`pidTTL` and no longer alive (`DeleteOldItems`):
+so a missed exit event costs it about 30 seconds,
+not a place in the table.
+
+### A second path to the same wrong answer, which needs no full table
+
+An `execve` that fails is still sent to the daemon.
+`__handle_exit_execve` holds the comment `//return;` where the return used to be
+(`ebpf_prog/opensnitch-procs.c`,
+line 52),
+and the daemon does not look at the event's `ret_code` before it stores a process.
+The event of a failure carries the *old* image of the calling process,
+because no `exec_mmap` happened,
+so a shell's search through `PATH` for a program stores the shell under the
+child's process id once per directory tried,
+and then the successful `execve` stores the program it became.
+Which of those the daemon keeps is decided by the order the workers happen to handle them in,
+and the successful one can be dropped.
+
+That was seen without a full table:
+
+- `room-failed200-spin0`,
+  20 tries,
+  each child making 200 failing `execve` calls
+  before the real one:
+  of the 252 events those children's `execve` calls produced,
+  56 were stored as `/root/osprobe/bin/parent`,
+  and 1 of the 21 connections was judged as the parent and rejected.
+- `room-failed1000-spin4`,
+  1000 failing calls per try,
+  four spinning programs:
+  1 of the 21 connections was judged as the parent.
+- `room-failed1000-spin0`,
+  1000 failing calls per try,
+  nothing else running:
+  0 of the 21.
+- `full-failed200-spin0`,
+  the same 200 failing calls with the table full:
+  51 of 264 events stored as the parent,
+  and 0 of the 21 connections judged wrongly.
+
+Ordinary programs show the same shape:
+on the rented machine the daemon logged three exec events for the process id that became `bpftool`,
+two of them stored as `/usr/bin/python3.14`,
+the image that process had before its `execve`.
+
+The maintainer has stated this behaviour as a choice,
+on [opensnitch#1315][issue-1315],
+in answer to a debug log that showed one event per `PATH` directory:
+
+> In your case what you're seeing is normal.
+> execve() is trying to discover the executable path following the paths defined in the $PATH variable.
+> Not long ago ,
+> I decided to not send failed execve() events ,
+> to avoid these extra load and messages.
+> ... Unfortunately it turns out that bash scripts may exit with error (but scripted commands work ok),
+> so we were losing track of which was the script that opened a connection,
+> which is really useful when investigating problems.
+
+So the events are wanted,
+and what is not wanted is that a stored event overwrite a newer one for the same process,
+or that the newer one be dropped.
+
+### What the earlier reading got right, and what it got wrong
+
+Right,
+and confirmed here:
+
+- The table has 1024 places and one place costs about 9 KiB.
+- A refused insert sends the event at the start of the `execve`.
+- The daemon reads `/proc/<pid>/exe` and falls back to the event's file name.
+- A stored path outlives the process that made it,
+  and the session could not say why.
+- Rules are walked in name order,
+  and a reject ends the walk.
+- `Internal.FlushConnsOnStart` is false on the workstation,
+  so a restart of the daemon does not end connections that are already open.
+
+Wrong,
+or not readable as written:
+
+- "the table held 1021 to 1025 entries in three reads,
+  against its size of 1024".
+  A table of 1024 places cannot hold 1025 entries:
+  this round's dumps read 1024 at the full table and never more,
+  and a count above the size says the earlier count was made from something other
+  than the entries.
+  The part of that reading that stands is the shape,
+  most entries belonging to programs that had ended,
+  and that shape is now explained.
+- "Why the others stay is not traced" is traced:
+  they are the entries of programs that called `execve` from a thread.
+- The title's two conditions are not enough.
+  The source holds a third path to the same wrong answer that needs no full table:
+  the events of failed `execve` calls,
+  counted in "A second path to the same wrong answer,
+  which needs no full table".
+  The race also needs the child to be off its processor,
+  which on an idle machine it is not.
+
+Not testable here,
+and left as the earlier session measured it:
+
+- The 27 refused pushes of 2026-11-30 and the rule that answered them.
+  This round could not make a push be refused on demand.
+- The table's fill and the alive count on the workstation,
+  which need root there.
 
 [src-table]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L16-L21
 [src-insert]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L136-L160
 [src-exit]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L44-L60
+[src-delete]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L78-L85
 [src-path]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L299-L314
+[src-queue]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L157-L199
+[src-default-config]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/data/default-config.json#L35-L38
 [src-lookup]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/find.go#L190-L205
 [src-verdict]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/main.go#L548-L552
+[issue-1315]: https://github.com/evilsocket/opensnitch/issues/1315
 
 ## Verification
 
-Read on 2026-11-30 at about 12:40 local time.
+### The machine, its kernel and the build
 
-How many deny answers the daemon recorded,
-by program
-(the log colours its lines,
-so the escape codes come off first):
+- One OVHcloud machine,
+  named for this round and deleted by it,
+  of the size `b3-8-flex`:
+  2 virtual CPUs,
+  7746 MiB of memory,
+  50 GB of disk.
+- Its image is Ubuntu 26.04 and its kernel `7.0.0-28-generic`
+  (`uname -a`:
+  `#28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026 x86_64`).
+- `clang` and `llc` 21.1.8,
+  whose `llc` reports `Optimized build.`,
+  so the data-layout assert that stops LLVM 23 is compiled out and the upstream two-step build (host-target IR,
+  then `llc -march=bpf`) works unpatched.
+  What differed from the workstation:
+  the workstation runs kernel 7.3 and LLVM 23.1.5,
+  and needed LLVM 22 plus `-DCC_USING_FENTRY` for the same source
+  ([the module record](opensnitch-ebpf-module-clang-23-needs-llvm-22.md)).
+  On this image the Makefile's own kernel-6.19 branch supplied `-Wno-microsoft-anon-tag -fms-extensions`,
+  and `-DCC_USING_FENTRY` was not needed.
+- `golang-go` 1.26,
+  `protoc` 3.21.12 with `protoc-gen-go` v1.26.0 and `protoc-gen-go-grpc` v1.1.0,
+  `libnetfilter-queue-dev` and `pkg-config` for the daemon's `netfilter` package,
+  and `bpftool` 7.7.0 with libbpf 1.7.
+- The daemon and the three kernel programs were built from `a1353848ba1b660320e90cefea782c3fba272c00`,
+  the commit the installed AUR package was built from,
+  and `opensnitchd -version` prints `1.9.0`.
+- One thing that went wrong and is worth knowing:
+  `ebpf_prog/Makefile` takes `KERNEL_VER` from `find /lib/modules/* | sort | tail -1`,
+  and an unattended upgrade on this image had installed kernel `7.0.0-44`
+  while `7.0.0-28` was running.
+  The first objects were therefore built against `7.0.0-44` headers,
+  whose `task_struct` and `sk_buff` are not the running kernel's.
+  Every arm this record counts as evidence was run again with `KERNEL_VER`,
+  `KERNEL_DIR` and `KERNEL_HEADERS` set from `uname -r`,
+  and the arms are the `p-` ones named in "The arms and their counts".
+- The daemon's own configuration for these runs is the stock file with one change,
+  `Internal.FlushConnsOnStart` false,
+  so that starting a daemon for an arm did not flush the connection of my own SSH session.
+  That this matters was measured:
+  the first attempt without it ended that session.
 
-```sh
-# doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
-sudo --non-interactive sed --regexp-extended 's#\x1b\[[0-9;]*m##g' /var/log/opensnitchd.log \
-  | grep --only-matching --extended-regexp "Added new rule: (deny|reject) if process.path is '[^']*'" \
-  | sort | uniq --count
-```
+### The probe
 
-Which process connects when `scp` runs:
+- `parent <child-path> <env-bytes> <failed-tries> <port>` forks one child.
+  The child makes `<failed-tries>` `execve` calls of a path that does not exist,
+  then execs `<child-path>` with an environment of about `<env-bytes>` bytes.
+  For the wide arms it is given 5800000 bytes through `RLIMIT_STACK` unlimited
+  and strings of 120000 bytes,
+  which is under the kernel's `MAX_ARG_STRLEN` of 131072 and under the 6 MiB a quarter of an unlimited stack allows.
+- The same program makes the child's own file cold before the `execve`
+  with `posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED)`,
+  so the kernel's read of its header comes from the disk.
+- `child <port>` connects once to `127.0.0.1:<port>` and prints `connect ok` or `connect failed: errno N (text)`,
+  and exits 0 or 1.
+- `threadexec <program>` calls `execve` from a `pthread`,
+  which is the shape that leaves an entry behind.
+- `spawnexec <program>` starts a program through `posix_spawn`.
+- `spin` burns one processor and makes no system call;
+  four of them on two processors is the contention this round names,
+  and every arm that needs contention starts the same four.
+- A listener in Python accepts and closes each connection,
+  so an allowed connect does not wait on a peer.
+- The daemon runs with `-debug`,
+  `-config-file` at the probe's own copy,
+  `-rules-path` at the probe's two rule files and `-log-file` at the arm's log.
+  Its workers and queue are the shipped ones (8 and 0).
+- Every arm keeps a positive control:
+  one try before anything is filled,
+  so an arm's "judged as the parent" count means something only if that control was allowed.
+  Every arm's control was allowed.
+- Each arm starts its own daemon,
+  so each starts with an empty table.
 
-```sh
-# doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
-strace --follow-forks --trace=execve,connect --signal=none scp -o BatchMode=yes -o ConnectTimeout=3 \
-  -P 9 <a file> nobody@127.0.0.1:/tmp/never
-```
+### The arms and their counts
 
-Programs an agent round uses,
-each checked against the enabled rules the way `daemon/rule/loader.go` walks them
-(names in bytewise order;
-a matching deny,
-reject or precedence rule ends the walk;
-otherwise the last match wins),
-before the new rules:
+Each arm runs 20 tries,
+and the control try makes 21 connections.
+"Wrong" counts the connections the daemon judged with `10-reject-parent` and ended with a reset.
+The paths are the probe's own;
+`stock` is the kernel program as upstream wrote it.
 
-- With a rule that allows:
-  `ssh`,
-  `scp` (the owner's rule of 12:20),
-  `curl`,
-  `gh`,
-  `git-lfs`,
-  `git-remote-http`,
-  `node`,
-  `cargo`,
-  `rustc`,
-  `rustup`,
-  `uv`,
-  `mise`,
-  `podman`,
-  `passt`,
-  `sops`,
-  and every tool below the toolchain's install roots.
-- With no rule,
-  so a prompt:
-  `rsync`,
-  `sftp`,
-  `ssh-keyscan`,
-  `virtqemud`,
-  `wget`,
-  `cargo` inside a container image,
-  and programs that start others without connecting (`env`,
-  `tar`,
-  `jq`).
-- Rejected by the owner's rule:
-  `/usr/bin/git`.
+- `p-stock-wide-room-spin0`:
+  table held 2 entries;
+  0 of 21 wrong.
+- `p-stock-wide-full-spin0`:
+  table held 1024 entries;
+  20 of 21 wrong,
+  the one allowed being the control.
+- `p-stock-stale-full-spin0`:
+  the table filled by 1100 programs that exec from a thread and end;
+  held 1024 entries;
+  20 of 21 wrong.
+- `p-stock-wide-room-spin4`:
+  0 of 21 wrong,
+  under the four-way contention.
+- `stock-wide-full-spin4`:
+  19 of 21 wrong,
+  under the same contention.
+- `room-env0-spin0` and `full-env0-spin0`:
+  a bare `execve` (no environment to copy,
+  warm page cache);
+  0 of 21 wrong with the table empty and 0 of 21 with it full.
+- `full-env0-spin4`:
+  0 of 21 wrong,
+  the table full and four spinning programs.
+- `room-env2m-spin0` and `room-env2m-spin4`:
+  a 2 MB environment,
+  table empty;
+  0 of 21 wrong.
+- `full-env2m-spin0`:
+  12 of 21 wrong.
+- `full-env2m-spin4`:
+  9 of 21 wrong.
+- `p-lru-wide-full-spin0`:
+  `BPF_MAP_TYPE_LRU_HASH`,
+  table filled with 1100 sleeping programs;
+  held 846 entries when the tries began;
+  0 of 21 wrong.
+- `lru-wide-full-spin4`:
+  the same change under contention;
+  846 entries;
+  0 of 21 wrong.
+- `p-tgid-wide-full-spin0`:
+  the key is the process id alone,
+  table filled with 1100 sleeping programs;
+  held 1024 entries;
+  20 of 21 wrong.
+- `p-tgid-stale-full-spin0`:
+  the same key,
+  the table filled by 1100 programs that exec from a thread and end;
+  held 2 entries;
+  0 of 21 wrong.
+- `p-big-stale-full-spin0`:
+  16384 places,
+  the table filled by 16800 programs that exec from a thread and end;
+  held 16384 entries;
+  20 of 21 wrong.
+- `c-combined-room-spin0`:
+  the patch this record keeps,
+  table empty;
+  0 of 21 wrong.
+- `c-combined-full-spin0`:
+  the patch,
+  table filled with 1100 sleeping programs;
+  held 846 entries;
+  0 of 21 wrong.
+- `c-combined-stale-spin0`:
+  the patch,
+  the table filled by 1100 programs that exec from a thread;
+  held 2 entries;
+  0 of 21 wrong.
+- `room-failed200-spin0`,
+  `room-failed1000-spin0`,
+  `room-failed1000-spin4` and `full-failed200-spin0`:
+  the failed-`execve` path,
+  counted in "A second path to the same wrong answer".
 
-After the new rules,
-`rsync`,
-`sftp` and `scp` each ran against a public SSH host with no key offered,
-and each got the far end's answer in under a second:
+Each arm's per-try reading of the daemon's log agrees with the child's own errno on every connection:
+the mask over the whole set is that a connection judged as the parent ended with errno 103,
+and one judged as the child with `connect ok`,
+and there is not one counterexample in the arms above.
 
-```text
-rsync through ssh to a public host: exit 255 in 0.7 s; answer: Permission denied (publickey)
-sftp to a public host: exit 255 in 0.6 s; answer: Permission denied (publickey)
-scp to a public host: exit 255 in 0.6 s; answer: Permission denied (publickey)
-```
+### The table's own limits, measured
 
-The count of deny answers in the log was 60 before those three and 60 thirty-five seconds after them.
-The rule for `cargo` inside a container was checked only against its pattern;
-no container was run.
+`bpftool map show name execMap`,
+with a daemon holding each object:
+
+- the stock object and the key change:
+  `hash`,
+  `key 8B`,
+  `value 9264B`,
+  `max_entries 1024`,
+  `memlock 9579616B`.
+- `BPF_MAP_TYPE_LRU_HASH`:
+  `lru_hash`,
+  the same key and value,
+  `max_entries 1024`,
+  `memlock 9560960B`.
+- 16384 places:
+  `hash`,
+  `memlock 152980576B`,
+  which is 146 MiB.
 
 ## Verified workarounds
+
+Three ways to keep this machine's rounds working were chosen or measured by the session before this round.
+They stay as they were;
+this round installed none of them and changed nothing on the workstation.
+
+### Two allow rules for the file-transfer programs
 
 Two allow rules,
 written into `/etc/opensnitchd/rules` at 2026-11-30T12:58:09-05:00,
@@ -367,9 +687,7 @@ What they give up:
 each allows every destination for its programs,
 and neither checks who built the program.
 Neither is a precedence rule,
-so a deny or reject the owner writes for one of these paths still wins;
-an allow without precedence never beats a matching reject
-([the record of the toolchain allowances](opensnitch-1-8-auto-reject-blocks-toolchain-updates.md)).
+so a deny or reject the owner writes for one of these paths still wins.
 To take one back,
 delete its file from `/etc/opensnitchd/rules`;
 the daemon unloads a rule when its file is removed.
@@ -401,7 +719,8 @@ git ls-remote git://git.kernel.org/pub/scm/git/git.git HEAD
 
 - Before the rule,
   at 14:02:57,
-  the first ended with status 128 after 12 ms and after 13 ms,
+  the first ended with status 128 after 12 ms and
+  after 13 ms,
   `errno=Software caused connection abort`.
 - After it,
   at 14:03:22,
@@ -411,7 +730,8 @@ git ls-remote git://git.kernel.org/pub/scm/git/git.git HEAD
 - After it,
   the second,
   to the `git://` port,
-  was still refused after 36 ms and after 20 ms with the connection abort.
+  was still refused after 36 ms and
+  after 20 ms with the connection abort.
 - `git ls-remote https://github.com/git/git.git HEAD` answered 10 of 10 times after it.
 
 What it gives up:
@@ -420,7 +740,6 @@ which it does only for a `git://host:443/` address someone types.
 What it does not show:
 a push that would have been refused going through,
 since the refusals could not be made on demand.
-The count of refused pushes in the commit service's journal after 14:03 is the measure.
 To take it back,
 delete its file from `/etc/opensnitchd/rules`.
 
@@ -430,7 +749,8 @@ The owner's answer of 2026-11-30 to whether the daemon is restarted when the tab
 "Restart when full,
 and look into expanding the table or something."
 A restart empties the table.
-The watch unit `watch-opensnitch-program-table-fill-2026-11-30` starts five programs every five minutes and looks each up in the table;
+The watch unit `watch-opensnitch-program-table-fill-2026-11-30` starts five programs every five minutes,
+and looks each up in the table;
 when three or more got no place on two reads in a row it runs
 `sudo --non-interactive systemctl --no-ask-password restart opensnitchd.service`,
 at most once in thirty minutes,
@@ -441,9 +761,227 @@ so that a table that fills at once cannot keep the firewall cycling.
 What it gives up:
 the firewall is down for the seconds of each restart,
 and nothing lasting is mended.
+A restart does not end connections that are already open on this host,
+because `Internal.FlushConnsOnStart` is false there and the firewall is nftables;
+the flush has one caller,
+in `daemon/ui/config_utils.go`,
+and the shipped default is true,
+so this is a property of the workstation's file and not of upstream's.
 The unit ends a day after its start;
 a session that wants the restarts kept starts it again from its script in that folder.
 No restart had been made when this was written.
+
+### The candidate change, and what each of its three parts mends and leaves
+
+The decision names one change to try,
+a table type that never refuses an insert,
+and the owner's words name another,
+a larger table.
+The source leads to a third,
+the key.
+Each was applied to a clone of the upstream source made for this round,
+built,
+installed on the rented machine and run against the same probe.
+
+#### A table that never refuses an insert: `BPF_MAP_TYPE_LRU_HASH`
+
+The change is one word,
+`BPF_MAP_TYPE_HASH` becoming `BPF_MAP_TYPE_LRU_HASH` in the table's declaration.
+The daemon reads the type from the object it loads,
+so no Go code changes.
+
+Mends:
+the insert can no longer fail,
+so the event of an `execve` can no longer leave
+before the new image is in place.
+Measured:
+`p-lru-wide-full-spin0` 0 of 21 wrong with the table as full as it can be (846 entries),
+and `lru-wide-full-spin4` 0 of 21 under the four-way contention.
+That is the fault's first condition removed for every cause.
+
+Leaves:
+the entries still outlive their programs,
+so the table still churns;
+a live program's entry is evicted,
+and eviction is by least recent use,
+so it can be a program that has run for days.
+What that costs is small but real:
+the daemon's store of processes keeps a live process after its eviction,
+the evicted program's exit event never arrives,
+and the daemon then keeps that process id until it is both 20 seconds old and no longer alive,
+about 30 seconds after the program ends.
+A connection from a program whose entry was evicted is attributed by reading
+`/proc/<pid>/exe` at the connection's moment,
+which is the right path for a program that has not exec'd again.
+It does not touch the failed-`execve` path,
+which needs no full table.
+
+#### A larger table: 16384 places
+
+The change is one number,
+`max_entries` 1024 becoming 16384.
+
+Mends:
+the table stops refusing inserts until 16384 entries exist.
+Measured with the table filled by 16800 programs that exec from a thread and end (`p-big-stale-full-spin0`):
+the table held 16384 entries and 20 of 21 connections were judged as the parent,
+which is the same fault at the next ceiling.
+
+Leaves:
+the fault,
+once the table fills again,
+and the cause,
+which still fills it.
+Its cost is measured:
+`memlock 152980576B`,
+146 MiB of kernel memory the daemon reserves at start whether or not 16384 programs run.
+A table that has to hold 16384 live programs at once would need a value far smaller than 9264 bytes to be reasonable,
+and that is a redesign of `data_t`.
+
+#### The key is the process's id alone
+
+The change is a helper that returns `bpf_get_current_pid_tgid() >> 32`
+and its four uses,
+in the insert of `execve` and `execveat`,
+in the read of the `execve` result,
+and in the exit tracepoint.
+The daemon already treats the process id as the thread group's id
+(`data->pid = bpf_get_current_pid_tgid() >> 32`),
+so the table and the daemon agree afterwards.
+
+Mends:
+the cause.
+A program that execs from a thread no longer leaves an entry behind.
+Measured:
+with 1100 such programs run and ended,
+the table held 2 entries,
+and 0 of 21 connections were judged wrongly (`p-tgid-stale-full-spin0`);
+with the stock object the same 1100 programs fill the table
+(`p-stock-stale-full-spin0`:
+1024 entries,
+20 of 21 wrong).
+
+Leaves:
+a table that is full of live programs.
+Measured:
+`p-tgid-wide-full-spin0`,
+the table filled with 1100 sleeping programs,
+held 1024 entries and 20 of 21 connections were judged as the parent.
+So the change removes the leak and not the ceiling,
+and the fault needs both the leak and the ceiling to be gone,
+or the ceiling to stop refusing.
+It also does not touch the failed-`execve` path.
+
+#### The patch this record keeps
+
+The patch beside this record holds two of the three:
+the table type and the key.
+Two comments say why each is there.
+The diff is 69 lines and adds 20,
+comments included.
+Measured on the rented machine,
+object built against the running kernel's headers:
+
+- `c-combined-room-spin0`:
+  table empty,
+  0 of 21 wrong.
+- `c-combined-full-spin0`:
+  1100 sleeping programs,
+  846 entries,
+  0 of 21 wrong.
+- `c-combined-stale-spin0`:
+  1100 programs that exec from a thread,
+  2 entries,
+  0 of 21 wrong.
+
+What it gives up is what each part gives up,
+as listed:
+entries are evicted by least recent use,
+and a program that never execs again is attributed from `/proc` at its connection.
+The larger table is deliberately not in the patch:
+it costs 146 MiB,
+it mends nothing the other two do not,
+and the source's own value size makes it the wrong lever.
+
+## What installing it on the workstation would take
+
+Nothing of this was done on the workstation.
+The change is in the kernel programs and not in the daemon,
+so an install replaces no daemon binary and no rules file:
+`pacman --query --list opensnitch-git` shows the daemon at `/usr/bin/opensnitchd`,
+its unit at `/usr/lib/systemd/system/opensnitchd.service`,
+the configuration under `/etc/opensnitchd`,
+and `pacman --query --list opensnitch-ebpf-module-git` shows the three objects at `/usr/lib/opensnitchd/ebpf/`.
+Both packages are at `1.8.0.r224.a1353848-1`.
+
+The steps,
+in the order the module record's own build takes them:
+
+1. Put the patch into the recipe the machine builds.
+   The AUR recipe for `opensnitch-ebpf-module-git` builds upstream's `ebpf_prog`;
+   the patch applies to `ebpf_prog/opensnitch-procs.c` at `a1353848`,
+   so it goes beside the recipe's own `0001-Build-with-Archlinux.patch`,
+   listed in the recipe's `source` and `sha256sums` arrays,
+   or it is applied in the recipe's `prepare()`.
+   What it replaces:
+   the recipe's source of the kernel programs,
+   not the installed objects.
+2. Make sure the recipe's make dependencies are there:
+   `clang22`,
+   `llvm22`,
+   `libelf`,
+   `bc`,
+   `rsync`,
+   `linux-cachyos-headers`.
+   The module record measured that `makepkg` without them ends on a missing tool,
+   and that `bc` had been removed as an orphan after the first build.
+3. Build against the running kernel's headers with LLVM 22 first in `PATH`,
+   which is what the local recipe commit does today,
+   and with `--cleanbuild`,
+   because the recipe's folder holds the last build's objects otherwise:
+
+   ```sh
+   # in the AUR recipe's folder
+   PATH="/usr/lib/llvm22/bin:${PATH}" makepkg --cleanbuild --force --nocolor --noconfirm
+   ```
+
+   What it replaces:
+   the three objects in the built package
+   (`opensnitch.o`,
+   `opensnitch-procs.o`,
+   `opensnitch-dns.o`).
+4. Install the package and restart the daemon:
+
+   ```sh
+   # the package file's name is the recipe's own
+   sudo pacman --upgrade --noconfirm opensnitch-ebpf-module-git-1.8.0.r224.a1353848-1-x86_64.pkg.tar.zst
+   sudo systemctl restart opensnitchd.service
+   ```
+
+   What it replaces:
+   `/usr/lib/opensnitchd/ebpf/opensnitch-procs.o` and its two neighbours.
+   The restart ends no connection that is already open,
+   because `Internal.FlushConnsOnStart` is false in this machine's file.
+5. Check that the table the daemon made is the changed one:
+   `sudo bpftool map show name execMap` prints `lru_hash` and `max_entries 1024`
+   for the patch as it stands.
+
+How it is undone:
+the previous package file is kept,
+and `sudo pacman --upgrade` of it followed by `sudo systemctl restart opensnitchd.service` puts the stock object back.
+The module record keeps the same rollback for the previous rebuild
+(`~/aur/packages-kept-for-rollback/`).
+A kernel upgrade leaves the module stale until it is rebuilt,
+which the module record says no installed helper does.
+
+What an install does not mend:
+the failed-`execve` path,
+which this patch does not touch,
+and the prompts for programs that only start connectors (`make`,
+`sudo`,
+`xargs`,
+the service manager),
+which are the owner's rules to write.
 
 ## What does not work
 
@@ -457,93 +995,385 @@ No restart had been made when this was written.
 - Reproducing the earlier image on demand,
   on 2026-11-30 from 13:45 to 13:47 with 22 GiB of memory available.
   `git ls-remote https://github.com/git/git.git HEAD` answered 60 of 60 times,
-  then 30 of 30 with the usual environment in turn with 30 of 30 with 1.44 MB of padding in the environment,
-  which the kernel copies inside each `execve` before the new image is in place.
+  then 30 of 30 with 1.44 MB of padding in the environment.
   The table was not refusing inserts at that time,
-  so these probes could not show the effect and clear nothing.
+  so those probes could not show the effect and clear nothing.
+  With the table full but a bare `execve` this round measured the same nothing:
+  0 of 21 tries,
+  even with four processors spinning.
+  Widening the `execve` is what made the fault appear.
 - Answering from the session after the fact.
   A prompt lasts thirty seconds,
   and the session was out of its usage limits from about 10:25 to 12:35 that day.
+- Counting the table with a `jq` expression that adds the key's bytes.
+  `jq`'s `+` joins the hex strings bpftool prints,
+  so the count command wrote one endless line,
+  269 MB of it per count and 13.7 GB of key table once,
+  and filled the rented machine's disk to 21 percent.
+  The count is now taken in Python from the same JSON.
+- Reading the table's keys on the workstation.
+  That needs root,
+  which a round here does not take,
+  so which of the workstation's programs exec from a thread was not read.
+- Building the kernel programs with the Makefile's own `KERNEL_VER` on an image
+  whose newest installed kernel is not the running one.
+  It silently builds against another kernel's headers,
+  which is the same class of mistake the module record is about.
 
 ## What is open
 
-- See the daemon store the earlier image.
-  That needs its debug log,
-  which prints every destination and command line,
-  or a guest where the table can be filled and a table that never refuses an insert tried as the fix.
-  The owner answered "Start the round (Recommended)" on 2026-11-30:
-  one round on a rented machine,
-  with nothing changed on this workstation and nothing filed upstream.
+- Whether the workstation's own stale entries are the entries of programs that exec from a thread,
+  which needs one look at its table's keys as root.
+- A test in the repository for the key's two halves.
+  The probe's `table-count.py` is what this round counted with,
+  and it lives in the round's scratch folder,
+  which expires.
+  A home for it would be the tool issue 6787 asks for.
+- The failed-`execve` path.
+  This round measured it and did not change it.
+  The smallest change for it is one line in the daemon that ignores an event
+  whose `ret_code` is not 0,
+  and that is a change to a stated design
+  ([opensnitch#1315][issue-1315]),
+  so it is the owner's to put and upstream's to accept.
+- The daemon's event queue.
+  With `QueueEventsSize` 0 an event is dropped when no worker is waiting,
+  and a size of a few thousand would make the successful `execve`'s event much harder to drop.
+  Nothing was measured for it.
 - Whether pushes are still refused with the port 443 rule in place:
   count the commit service's `unable to access` lines after 2026-11-30T14:03:07-05:00.
-- "Look into expanding the table or something",
-  the owner's words:
-  the table's size is a number in the kernel program's source,
-  so a larger table means building that program again.
-  The round named in the next item looks into it,
-  and into a table that never refuses an insert.
-- Why about two thirds of the table's entries outlive their process.
-- Programs that only start connectors and hold no allow rule:
-  `make`,
-  `sudo`,
-  `xargs` and the service manager (`/usr/lib/systemd/systemd`).
-  When the daemon judges a connection under one of them the GUI prompts.
-  The check before a hand-out reports them and fails nothing,
-  and no rule was added for them:
-  which of them may reach the network is the owner's decision.
 - A watch writes the table's fill to disk every five minutes
-  (unit `watch-opensnitch-program-table-fill-2026-11-30`,
-  to `~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/opensnitch-program-table-fill.tsv`),
+  (unit `watch-opensnitch-program-table-fill-2026-11-30`),
   so the next refused push can be set beside the table's state at that minute.
 - Give the check a home in the repository.
   `package/wg/cli-quicker` owns the generated allow rules and already inspects the rules folder;
-  a subcommand that takes program paths and prints the daemon's answer for each would replace the script this session ran from scratch.
-  Issue 6787 asks for it.
+  issue 6787 asks for a subcommand that takes program paths and prints the daemon's answer for each.
 - Before any hand-out of rounds,
   run that check over the programs the rounds' briefs name,
   and add what is missing first.
 - A watch that outlives the session writes each new deny answer to disk
-  (unit `watch-opensnitch-deny-answers-2026-11-30`,
-  to `~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/opensnitch-deny-answers.txt`).
+  (unit `watch-opensnitch-deny-answers-2026-11-30`).
 
 ## Upstream filing decision
 
-Not walked to its end.
-Nothing is filed and nothing is drafted,
-and filing stays the owner's decision.
+Nothing was filed,
+commented or opened as a pull request.
+Filing is the owner's decision,
+and the round this record comes from was told to file nothing.
 
-Searched on 2026-11-30 at 13:45 in `evilsocket/opensnitch`,
-issues and pull requests,
+### `.out-of-scope/` and the duplicate search
+
+`.out-of-scope/` was read on 2026-11-30:
+eleven entries (`bun-install.md`,
+`cargo-workspace.md`,
+`claude-code-upstream-bugs.md`,
+`codex-harness.md`,
+`jsr.md`,
+`lightningcss.md`,
+`low-impact-typescript-formatting.md`,
+`module-es-monolith.md`,
+`pi-gpt55-long-context.md`,
+`terminal-title-fork-parity-tests.md`,
+`typescript-project-references.md`),
+and `grep -ril opensnitch` over them returns nothing.
+No exemption covers OpenSnitch,
+eBPF or nftables.
+
+Searched on 2026-11-30 between 14:41 and 14:55 (-05:00) against `evilsocket/opensnitch`,
+with `gh search issues` and `gh search prs`,
 open and closed,
-for:
-`execMap`,
-`execMap full`,
-`wrong process path fork exec`,
-`parent process path instead of child`,
-`max_entries 1024 execMap`,
-`sys_exit_execve event lost`,
-`scp ssh process path`,
-`git-remote-https /usr/bin/git`.
+`--limit 20` to 30:
 
-- Two issues name `execMap`.
-  Issue 1481 is about the kernel program failing to load on Debian trixie.
-  Issue 1315,
-  closed 2025-04-27 and read whole with its 21 comments,
-  is about a wrong user and a wrong process on 1.7.0-rc.2:
-  the maintainer traces the wrong user to the connection cache and names a fix for it.
-  A commenter's debug log shows one event per folder of `PATH` that an `execve` was tried in,
-  and a connection matched to the path of a try that failed;
-  the maintainer answers that those tries are expected.
-  The same commenter writes that they did not see a full table,
-  and nobody in the thread reports one.
-- No pull request names `execMap`.
-- The last commit to the kernel program is `41525b8303` of 2026-02-17,
-  older than the installed build,
+- issues,
+  open:
+  `execMap` 1 (#1481),
+  `execMap full` 0,
+  `max_entries 1024` 0,
+  `wrong process path fork exec` 0,
+  `parent process path instead of child` 0,
+  `sched_process_exit execMap` 0,
+  `scp ssh process path` 0,
+  `git-remote-https` 2,
+  neither about this.
+- issues,
+  closed:
+  `execMap` 1 (#1315),
+  `execve` 7,
+  of which #1315 and #736 are near-misses,
+  `process path` 20,
+  of which #1369 is the nearest,
+  `full table` 0 and `table full` 0.
+- pull requests,
+  open and closed:
+  `execMap`,
+  `opensnitch-procs`,
+  `ebpf_prog` and `map` each returned nothing that names the table.
+
+Read in full:
+
+- [opensnitch#1315][issue-1315] (closed 2025-04-27) is the same ground.
+  The reporter saw a wrong user and a wrong process on 1.7.0-rc.2.
+  A maintainer reproduced it,
+  traced the wrong user to the connection cache and shipped a fix.
+  A commenter's debug log shows one event per `PATH` directory tried;
+  the maintainer answered that those are expected and explained why they are wanted
+  (quoted in "A second path to the same wrong answer").
+  Nobody in the thread reports a full table,
+  and nobody names the table's key.
+- [opensnitch#1369](https://github.com/evilsocket/opensnitch/issues/1369)
+  (closed 2025-06-13) is about `/bin/xbrlapi` versus `/usr/bin/xbrlapi`,
+  which is a path-resolution complaint,
+  and was closed as a duplicate of #1315.
+- [opensnitch#1481](https://github.com/evilsocket/opensnitch/issues/1481) is the
+  kernel program failing to load on Debian trixie,
+  and names `execMap` only in a log line.
+
+What no thread holds:
+the table's key being the thread group's id and the thread's id together,
+the exit tracepoint looking up a key that was never stored,
+and a program's entry outliving it.
+
+### Work in progress, on the day
+
+- `gh pr list --state open --limit 100` with its files,
+  filtered for `ebpf_prog`:
+  0 pull requests.
+- The last commit touching `ebpf_prog/opensnitch-procs.c` is `41525b8303` of
+  2026-02-17 (`notify new execs on !x86_64 archs`),
+  which is older than the installed build's commit,
   so the installed build holds the current code.
-- No comment claiming work on this was found,
-  and no branch was searched.
+- Open pull requests whose titles name this ground:
+  #1707 (`procmon: build the exec-time process once`,
+  2026-11-07) changes `daemon/procmon/activepids.go` and its test to stop building a process twice on
+  every exec event in `proc` mode.
+  Read,
+  it is about the cost of the read and not about the table's key,
+  and it touches no `ebpf_prog` file.
+  #1714,
+  #1699 and #1513 are elsewhere.
+- No assignee and no claim of work on the table's key was found in any thread read.
 
-The six constraints wait for two things:
-the effect seen once,
-and a prototype,
-which needs a guest.
+### Trust and blocklist search
+
+On 2026-11-30,
+against `a1353848`:
+the root tree holds no `CONTRIBUTING`,
+`VOUCHED` or similar file;
+`.github` holds `FUNDING.yml`,
+`ISSUE_TEMPLATE` and `workflows`;
+`gh search code --repo evilsocket/opensnitch vouch` returned nothing;
+the issue templates are `bug_report.md`,
+`feature-request.md` and `config.yml`;
+no AI-assistance policy was found.
+Absence of a policy is not a welcome.
+Check the live repository again on the day of any posting.
+
+### The six constraints
+
+1.  Is it really upstream's fault?
+    Yes for the key.
+    The kernel program keys the table with two different ids for the same process,
+    and the exit tracepoint reads only one of them;
+    the result is an entry that no command removes.
+    The failed-`execve` events are a stated choice,
+    so for that path the fault is in how a stored event can overwrite a newer one,
+    not in the events existing.
+    The event queue's size is a shipped default,
+    not a bug in itself.
+2.  Can upstream fix it?
+    Yes:
+    a helper of five lines and its four uses.
+    The other two candidate changes are one word and one number.
+    None is architectural.
+3.  Are they supporting this use case?
+    Yes.
+    The kernel program exists to name a connection's program,
+    the daemon stores what it finds under the process id,
+    and the rules are asked about that path.
+    A table that fills with programs that have ended defeats the program's own purpose.
+4.  Would the repo welcome our contribution?
+    No rule against it was found,
+    and no policy for or against AI assistance.
+    There is no contributing file,
+    no pull-request template and no trust list.
+5.  Will they likely fix it?
+    Unknown,
+    which does not fail the constraint.
+    The maintainer's own comment shows they weighed these events for cost before,
+    and a table that fills is a cost of the same kind.
+    The last commit on the file is nine months before the installed build.
+6.  Is there a prototype?
+    Yes.
+    The patch beside this record was built at `a1353848` on a machine of its own,
+    installed as the daemon's kernel program,
+    and run against the same probe that showed the fault:
+    0 of 21 wrong in three shapes against 20 of 21 with the stock object,
+    and 2 entries left by 1100 threaded programs against 1024.
+
+### Readiness check
+
+1.  Latest release and other maintained lines:
+    only `a1353848` was built and run.
+    The release tag `v1.8.0` resolves to `b404c4c6316760fa7bc415509d3f8d747f7dc9cc`
+    (read on 2026-11-30);
+    that commit was not built,
+    and its `ebpf_prog/opensnitch-procs.c` was not compared with `a1353848`.
+    Not run.
+2.  Prior art:
+    #1315,
+    #1369,
+    #1481 read;
+    merged and closed pull requests searched by the terms above and not read in full.
+    Read in part.
+3.  Intake:
+    the issue templates were listed and `bug_report.md` was read by the earlier session;
+    the draft below would follow it.
+    Read.
+4.  Automation:
+    `.github/workflows` was not read,
+    so what a new issue triggers is not recorded here.
+    Not run.
+5.  Day-of re-check:
+    the searches above are 2026-11-30's,
+    which is the day this was written.
+    The flight-check on the day of posting is not made.
+6.  The draft's reproduction run exactly as written:
+    the probe was run as this record describes it,
+    but not from the draft's steps on a cleaned machine.
+    Not run as the draft writes them.
+7.  A reproduction repository with a CI workflow:
+    not made.
+8.  Verdict:
+    no recommendation to file.
+    Filing is the owner's,
+    and any post carries a person's name to strangers.
+
+### Risk to the poster
+
+Filing is the poster's decision.
+Some repositories run trust or blocklist systems that close or lock reports from unvouched accounts,
+and a denouncement can follow a person to other projects.
+An agent-written report that a maintainer judges low-effort is the case those systems exist for,
+and a reproduction does not remove that risk.
+No such system was found in this repository on 2026-11-30,
+and no recommendation to file is made.
+
+### Draft issue: do not file as-is
+
+Field values only the poster can answer:
+the distribution and kernel they observed it on,
+if they want to report their own incident rather than the source-level finding.
+This draft reports the finding,
+which the poster can state without them.
+It is marked do not file as-is:
+no reviewer outside this round has read it,
+and filing is the owner's decision.
+
+~~~md
+# The eBPF exec table keeps an entry for a program that exec'd from a thread, until it fills and execs are judged as the forking program
+
+Labels: bug
+
+## Describe the bug:
+
+`ebpf_prog/opensnitch-procs.c` keys its table of running programs (`execMap`) with
+`bpf_get_current_pid_tgid()`, which is the thread group's id in the high half and
+the running thread's id in the low half, and deletes the entry in
+`tracepoint__sched_sched_process_exit` with the same call.
+When a program calls `execve` from a thread that is not its leader, that thread
+becomes the leader with the group's id, so the entry was stored under
+`(group, old thread id)` and the exit tracepoint looks for `(group, group)` and
+finds nothing.
+Nothing else ever deletes the key, so every such program leaves one entry in the
+table for the rest of the daemon's life.
+
+With 1024 places and a value of 9264 bytes each (`struct data_t` holds a 4096-byte
+path and twenty 256-byte arguments), the table fills.
+A full table makes `bpf_map_update_elem` fail at `sys_enter_execve`, and the
+program then sends the event at once, before `exec_mmap` has replaced the calling
+task's image. `daemon/procmon/ebpf/events.go` turns the event into a process by
+reading `/proc/<pid>/exe` first, which at that moment is still the image of the
+program that forked the child, so the child is stored under its parent's path and
+the rules are asked about the parent.
+
+Measured on a machine of my own, OpenSnitch at `a1353848`, kernel programs built
+from the same commit:
+
+- 100 programs that call `execve` from a `pthread`, each waited for, left 100
+  entries in a table that held 3 before them; the entries' keys are
+  `(tgid, tid)` with the two differing by one, and every process is gone.
+- 100 plain `fork`+`exec`+`exit` runs, 100 `posix_spawn` runs, 20
+  `python3 subprocess` runs and 100 shell runs whose `execve` fails twice first
+  left no entry each.
+
+With the table full, a program that forks a child which execs a program with an
+allow rule and connects was judged as the forking program in 20 of 20 tries, and
+the reject rule on the forking program ended the connection with
+`ECONNABORTED`. With the same table empty the same pair was judged rightly in 20
+of 20.
+
+A second, smaller path to the same wrong answer exists without a full table: an
+`execve` that fails still sends its event (`//return;` in `__handle_exit_execve`
+line 52), the event carries the old image, and the daemon does not look at
+`ret_code`. With workers reading through a `QueueEventsSize` of 0, an event is
+dropped when no worker is waiting and two events of one process are not handled in
+order, so a failing `execve`'s event can be stored after the successful one. A
+child that tried 200 missing paths before the real one was judged as its parent in
+1 of 21 tries with the table empty.
+
+## To Reproduce:
+
+1. Build the daemon and the kernel programs from `a1353848`, and run
+   `opensnitchd -debug` with a rules directory holding a reject rule for
+   `/tmp/probe/parent` and an allow rule for `/tmp/probe/child`.
+2. Fill the table: start 1100 `/usr/bin/sleep 3600` processes.
+   `bpftool map dump name execMap | jq length` reads 1024.
+3. Run a program that forks and whose child execs `/tmp/probe/child` with a
+   5.8 MB environment, while the child's file is dropped from the page cache.
+   `/tmp/probe/child` connects to a loopback listener.
+4. The child's connection is reset with `ECONNABORTED`, and the daemon's log holds
+   `[eBPF exec event] ... /tmp/probe/parent -> [/tmp/probe/child <port>]` for the
+   child's pid, followed by a verdict naming the reject rule.
+5. Empty the table and run the same program again: the log holds the child's path
+   and the allow rule's verdict, and the connection is made.
+
+## Expected behavior
+
+A program's entry should be removed when the program ends, whatever thread called
+`execve`, so the table holds running programs and refuses an insert only when 1024
+programs really are running.
+
+## Suggested fix
+
+Key the table with the process id alone, so the insert and the exit tracepoint
+agree, and let the table evict rather than refuse a new program:
+
+```c
+struct {
+    __uint(type, BPF_MAP_TYPE_LRU_HASH);
+    ...
+} execMap SEC(".maps");
+
+static __always_inline u64 exec_key(void)
+{
+    return bpf_get_current_pid_tgid() >> 32;
+}
+```
+
+with `exec_key()` used in `__handle_exit_execve`, in
+`tracepoint__sched_sched_process_exit`, in `tracepoint__syscalls_sys_enter_execve`
+and in `tracepoint__syscalls_sys_enter_execveat`.
+
+A prototype is ready, and I can open a pull request with it.
+~~~
+
+## References
+
+The links into `evilsocket/opensnitch` are pinned to the commit the installed package was built from.
+They were read in a clone at that commit on 2026-11-30.
+The pages of `ebpf_prog/opensnitch-procs.c`,
+`daemon/procmon/ebpf/events.go`,
+`daemon/data/default-config.json` and issue 1315 were loaded in `agent-browser` on 2026-11-30,
+and the text this record quotes from each was found in the rendered page.
+The four line ranges on the two files are pinned to the lines read in the clone
+and were not each opened on its own.
