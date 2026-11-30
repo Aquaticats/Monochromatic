@@ -10,21 +10,26 @@ import { exit, } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { POLL_MILLISECONDS, } from '../dist/final/node/index.mjs';
 import { seen, } from './stand-in-pi-log-fixture.ts';
+import { COMPACTION_FAILURE_TEXT, } from './stand-in-pi-compaction-plays-fixture.ts';
 import {
   ALREADY_PROCESSING_TEXT,
   answer,
   assistantFailure,
   assistantReply,
+  compactionStart,
   emit,
   emitErrorWithoutSettling,
   emitInOneWrite,
+  failedCompaction,
   finishRun,
   finishRunInError,
+  finishedCompaction,
   LONG_WAIT_ERROR_TEXT,
   MODEL_ERROR_TEXT,
   modelErrorPlay,
   PERMANENT_ERROR_TEXT,
   RECOVERED_REPLY,
+  REFUSAL_FOR_SIZE_TEXT,
   TRANSIENT_ERROR_TEXT,
 } from './stand-in-pi-records-fixture.ts';
 
@@ -140,6 +145,56 @@ async function failOwnTurnLater(error: string,): Promise<void> {
 }
 
 /**
+ The scenario whose turn ended on a refusal for size, which Pi then compacted the session after: the case the driver asks the
+ session to go on after.
+ */
+export const REFUSAL_FOR_SIZE_THEN_COMPACTION_SCENARIO = 'refusal-for-size-then-compaction';
+
+/**
+ The scenario whose turn ended on a refusal for size that the same compaction could not get past, which keeps the ending a
+ refusal nothing compacted after has.
+ */
+export const REFUSAL_FOR_SIZE_THEN_A_FAILED_COMPACTION_SCENARIO = 'refusal-for-size-then-a-failed-compaction';
+
+/**
+ The scenario whose session met the same refusal again once the driver had asked it to go on.
+ */
+export const REFUSAL_FOR_SIZE_AGAIN_AFTER_ASKING_SCENARIO = 'refusal-for-size-again-after-asking';
+
+/**
+ Writes a run whose turn ended on a refusal for size, followed by the compaction Pi makes after one and then by its settle, in the
+ order the real feeds of 2026-11-29 hold them: `assistant` with `stop:error`, `compaction_start`, `compaction_end`, `settled`.
+
+ @param ended - how the compaction that followed the refusal ended
+
+ @example
+ ```ts
+ finishRefusedRun({ ended: 'finished', },);
+ ```
+ */
+function finishRefusedRun({
+  ended,
+}: {
+  readonly ended: 'finished' | 'failed'
+},): void {
+  emitErrorWithoutSettling(REFUSAL_FOR_SIZE_TEXT,);
+  emit(compactionStart(),);
+  emit((ended === 'finished') ? finishedCompaction() : failedCompaction({ errorMessage: COMPACTION_FAILURE_TEXT, },),);
+  emit({ type: 'agent_settled', },);
+}
+
+/**
+ The answer to a prompt the driver should never send, finished as a run that came back, so a test that expects an ending sees the
+ one an ask nobody should have made earns.
+
+ @param id - command's identifier
+ */
+function answerAnAskNobodyShouldMake(id: unknown,): void {
+  answer({ id, },);
+  finishRun(RECOVERED_REPLY,);
+}
+
+/**
  What each scenario about a failed attempt does with a prompt or a steer. A scenario missing from every map finishes a normal run.
  */
 export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<string, (id: unknown,) => void>([
@@ -177,6 +232,49 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
       error: LONG_WAIT_ERROR_TEXT,
       recovers: false,
     }),
+  ],
+  [
+    REFUSAL_FOR_SIZE_THEN_COMPACTION_SCENARIO,
+    function goOnOnceTheSessionIsSmall(id: unknown,): void {
+      if (seen.prompts === 1) {
+        answer({ id, },);
+        finishRefusedRun({ ended: 'finished', },);
+        return;
+      }
+      // The ask the driver makes once the transcript is compacted, which this session answers with work that carries on.
+      answer({ id, },);
+      finishRun(RECOVERED_REPLY,);
+    },
+  ],
+  [
+    REFUSAL_FOR_SIZE_THEN_A_FAILED_COMPACTION_SCENARIO,
+    function refuseWhereNoCompactionGotPastIt(id: unknown,): void {
+      if (seen.prompts === 1) {
+        answer({ id, },);
+        finishRefusedRun({ ended: 'failed', },);
+        return;
+      }
+      answerAnAskNobodyShouldMake(id,);
+    },
+  ],
+  [
+    REFUSAL_FOR_SIZE_AGAIN_AFTER_ASKING_SCENARIO,
+    function refuseTheSameSizeAgain(id: unknown,): void {
+      if (seen.prompts === 1) {
+        answer({ id, },);
+        finishRefusedRun({ ended: 'finished', },);
+        return;
+      }
+      if (seen.prompts === RETRY_AFTER_THE_FIRST_FAILED_ATTEMPT) {
+        // The ask went, and the transcript Pi compacted to is still more than the member takes: the same refusal again, and no
+        // compaction after this one.
+        answer({ id, },);
+        emitErrorWithoutSettling(REFUSAL_FOR_SIZE_TEXT,);
+        emit({ type: 'agent_settled', },);
+        return;
+      }
+      answerAnAskNobodyShouldMake(id,);
+    },
   ],
   [
     'handled-retry',

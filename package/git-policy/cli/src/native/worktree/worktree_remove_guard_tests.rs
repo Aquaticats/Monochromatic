@@ -625,6 +625,310 @@ fn a_worktree_with_a_populated_submodule_is_left_to_git() {
 }
 
 /// What:
+///  A worktree whose registration keeps a submodule's own repository is left to Git
+///  without a force,
+///  with its files and that repository untouched;
+///  Git's own removal refuses the same worktree;
+///  and one force removes the worktree and the folder with the registration.
+/// Why:
+///  Git refuses to move or remove such a worktree before it reads any file
+///  (`validate_no_submodules` in `check_clean_worktree`,
+///  `builtin/worktree.c` at Git `v2.56.1`),
+///  because the folder is where `git submodule update` puts each submodule's own
+///  repository,
+///  and a commit there can be the only copy that exists.
+///  This route answers before Git does,
+///  so a removal here would destroy the worktree and then empty the registration with
+///  that repository in it.
+///  One force is Git's own way past the refusal.
+///  The folder then goes with the registration,
+///  as Git's own forced removal leaves it.
+#[test]
+fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force() {
+    let root: PathBuf = fixture("remove-guard-submodule-repository");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let library: PathBuf = repository_with_file(root.as_path(), "library");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let admin: PathBuf = admin_of(repo.as_path(), "wt");
+    git(
+        worktree.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            library.to_str().expect("UTF-8"),
+            "sub",
+        ],
+    );
+    git(
+        worktree.as_path(),
+        &["commit", "--quiet", "--message=submodule"],
+    );
+    git(
+        worktree.as_path(),
+        &["reset", "--quiet", "--hard", "HEAD~1"],
+    );
+    if worktree.join("sub").exists() {
+        std::fs::remove_dir_all(worktree.join("sub").as_path()).expect("the leftover folder goes");
+    }
+    // This control's subject is the folder inside the registration and not the stat data of a fresh worktree, so every
+    // file is aged and the index refreshed as the file's other controls do: a racy entry would leave the removal to Git
+    // for a reason that is not this one.
+    for name in ["tracked.txt", "a.txt"] {
+        let file: PathBuf = worktree.join(name);
+        if file.is_file() {
+            age(file.as_path());
+        }
+    }
+    git(worktree.as_path(), &["update-index", "--refresh"]);
+    let submodule: PathBuf = admin.join("modules/sub");
+    assert!(
+        submodule.join("HEAD").is_file(),
+        "the submodule's own repository stands below the registration"
+    );
+    assert_eq!(
+        git_output(
+            worktree.as_path(),
+            &["status", "--porcelain", "--ignore-submodules=none"]
+        )
+        .stdout,
+        Vec::<u8>::new(),
+        "the worktree holds no change of its own"
+    );
+    // Git's own words for the state, which is what the route leaves the removal to.
+    let stock: std::process::Output = git_output(
+        repo.as_path(),
+        &["worktree", "remove", worktree.to_str().expect("UTF-8")],
+    );
+    assert_eq!(
+        stock.status.code(),
+        Some(128),
+        "stock Git refuses it: {}",
+        String::from_utf8_lossy(stock.stderr.as_slice())
+    );
+    assert!(
+        String::from_utf8_lossy(stock.stderr.as_slice()).contains("submodules"),
+        "Git names the submodules it refuses: {}",
+        String::from_utf8_lossy(stock.stderr.as_slice())
+    );
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    assert_eq!(
+        run(
+            &stand,
+            repo.as_path(),
+            &plan_named(worktree.as_path(), "../wt")
+        ),
+        RemoveOutcome::LeftToGit
+    );
+    assert!(
+        worktree.join("tracked.txt").is_file(),
+        "the worktree's files are untouched"
+    );
+    assert!(
+        submodule.join("HEAD").is_file(),
+        "the submodule's own repository is untouched"
+    );
+    assert!(
+        admin.join("HEAD").is_file(),
+        "the registration is untouched"
+    );
+    // One force is the way past it, and Git's own forced removal takes the folder with the registration.
+    let forced: RemoveOutcome = run(
+        &Stand::new(vec![worktree.clone()]),
+        repo.as_path(),
+        &forced_plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(
+        removed_here(&forced),
+        "the forced removal is served: {forced:?}"
+    );
+    assert!(
+        !admin.exists(),
+        "the registration and the submodule's own repository went with the worktree"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A pass that resumes a removal an earlier command cut short destroys nothing while
+///  the registration holds a submodule's own repository and the command carried no force.
+/// Why:
+///  A pass that resumes its own earlier work makes no cleanliness proof at all,
+///  because its first run read the worktree,
+///  so the folder's own question is what keeps the worktree from being destroyed for a
+///  state Git refuses to touch.
+///  The record a cut-short pass leaves and the entries missing from the tree are the
+///  state that pass is read from,
+///  and the file this control leaves standing is what
+///  proves nothing of the tree was deleted.
+#[test]
+fn a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands() {
+    let root: PathBuf = fixture("remove-guard-submodule-repository-resumed");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    std::fs::write(
+        repo.join("keep.txt"),
+        b"a file this control leaves standing\n",
+    )
+    .expect("the file writes");
+    git(repo.as_path(), &["add", "keep.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=keep"]);
+    let library: PathBuf = repository_with_file(root.as_path(), "library");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let admin: PathBuf = admin_of(repo.as_path(), "wt");
+    git(
+        worktree.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            library.to_str().expect("UTF-8"),
+            "sub",
+        ],
+    );
+    git(
+        worktree.as_path(),
+        &["commit", "--quiet", "--message=submodule"],
+    );
+    git(
+        worktree.as_path(),
+        &["reset", "--quiet", "--hard", "HEAD~1"],
+    );
+    if worktree.join("sub").exists() {
+        std::fs::remove_dir_all(worktree.join("sub").as_path()).expect("the leftover folder goes");
+    }
+    let submodule: PathBuf = admin.join("modules/sub");
+    assert!(
+        submodule.join("HEAD").is_file(),
+        "the submodule's own repository stands below the registration"
+    );
+    // The record a pass leaves before its first entry goes, and one entry missing from the tree, which is what the next
+    // command reads as this program's own work.
+    let admin_identity = crate::fs_beneath::identity_of(
+        &std::fs::File::open(admin.as_path()).expect("the registration opens"),
+    )
+    .expect("the registration's identity");
+    let worktree_identity = crate::fs_beneath::identity_of(
+        &std::fs::File::open(worktree.as_path()).expect("the worktree opens"),
+    )
+    .expect("the worktree's identity");
+    crate::worktree_removal_around_begun::record_around_begun(
+        common.as_path(),
+        crate::worktree_removal_around_begun::WhichRemoval {
+            id: std::ffi::OsStr::new("wt"),
+            admin: admin_identity,
+            worktree: worktree_identity,
+            target: worktree.as_path(),
+        },
+    )
+    .expect("the record of a pass that began");
+    std::fs::remove_file(worktree.join("tracked.txt").as_path())
+        .expect("the deletion a pass leaves");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let refused: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    match &refused {
+        RemoveOutcome::Refused(report) => assert!(
+            report.contains("modules") && report.contains("--force"),
+            "the refusal names the folder and the force that takes it: {report}"
+        ),
+        other => panic!("a resumed pass of this state is refused, and it answered {other:?}"),
+    }
+    assert!(
+        worktree.join("keep.txt").is_file(),
+        "the pass deleted no file of the worktree"
+    );
+    assert!(
+        submodule.join("HEAD").is_file(),
+        "the submodule's own repository is untouched"
+    );
+    assert!(
+        admin.join("HEAD").is_file(),
+        "the registration is untouched"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A removal whose files are already gone empties the registration only with the force
+///  that removal carried,
+///  and keeps a `modules` folder with the registration when it carried none.
+/// Why:
+///  A forced removal that was cut short runs on as an unforced command,
+///  and that command is the one that empties the registration,
+///  so a folder holding a submodule's own repository would go with it although the
+///  command a person ran carried no force.
+///  The report names the folder to copy out first and refuses `git worktree prune`,
+///  which would delete the same folder.
+#[test]
+fn a_finished_removal_keeps_a_submodules_repository_when_it_carried_no_force() {
+    let root: PathBuf = fixture("remove-finish-submodule-repository");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let admin: PathBuf = admin_of(repo.as_path(), "wt");
+    let submodule: PathBuf = admin.join("modules/lib");
+    std::fs::create_dir_all(submodule.as_path()).expect("the modules folder");
+    crate::test_support::git(
+        submodule.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(submodule.join("unpushed.txt"), b"the only copy\n").expect("the file");
+    crate::test_support::git(submodule.as_path(), &["add", "unpushed.txt"]);
+    crate::test_support::git(
+        submodule.as_path(),
+        &["commit", "--quiet", "--message=unpushed work"],
+    );
+    // The state a forced removal leaves when a command killed it between the destroy and the registration: the destroy
+    // recorded, the files gone, and the registration with the folder still standing.
+    let identity = crate::fs_beneath::identity_of(
+        &std::fs::File::open(admin.as_path()).expect("registration"),
+    )
+    .expect("identity");
+    record_destroy_with_owner(
+        common.as_path(),
+        std::ffi::OsStr::new("wt"),
+        &identity,
+        worktree.as_path(),
+        Some(ENDED_OWNER),
+    )
+    .expect("record");
+    record_destroyed(common.as_path(), std::ffi::OsStr::new("wt"));
+    remove(worktree.as_path());
+    let problems: Vec<String> = finish_interrupted_destroys(common.as_path());
+    assert_eq!(
+        problems.len(),
+        1,
+        "one thing a person still has to do: {problems:?}"
+    );
+    let report: &String = &problems[0];
+    assert!(
+        report.contains("modules"),
+        "the report names the folder a person copies out: {report}"
+    );
+    assert!(
+        report.contains("Do not run `git worktree prune`"),
+        "the report refuses the command that would delete the folder too: {report}"
+    );
+    assert!(
+        submodule.join("unpushed.txt").is_file(),
+        "the submodule's own repository stands"
+    );
+    assert!(
+        admin.join("HEAD").is_file(),
+        "the registration stands as the destroy left it"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  The snapshots the wrapper made ahead of an add are gone before the worktree's subvolume is destroyed.
 /// Why:
 ///   The destroy is the irreversible step,

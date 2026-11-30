@@ -10,5 +10,12 @@
     "bin/**/*.ts",
     "../../git-policy/cli/bin/native-nextest-snapshot.ts",
     "../../git-policy/cli/bin/native-verification-process.ts",
+    // The base image rule, and the module that holds it: every file of the program has to be listed, or `tsc --build`
+    // refuses the project with TS6307, as it would for the files that module imports.
+    "../../git-policy/cli/bin/native-fuzz-base-image.ts",
+    // The two files the process helper imports in turn: already in the program through it, and already refused with
+    // TS6307 before this package's scripts read the base image rule, so leaving them out keeps the check red.
+    "../../git-policy/cli/bin/command-deadline.ts",
+    "../../git-policy/cli/bin/process-group-stop.ts",
   ],
 }

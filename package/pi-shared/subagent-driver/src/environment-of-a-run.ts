@@ -1,6 +1,7 @@
 /**
  What one run's Pi is started with: the driver's own environment with every credential-named variable removed, the variables that
- name the run's temporary folder, and the folders its guard may not change, which is also where the guard's extension is read from.
+ name the run's temporary folder, the stand-ins for the two service-manager tools which come first on its `PATH`, and the folders its
+ guard may not change, which is also where the guard's extension is read from.
 
  Kept in a file of its own so the whole of a run's start reads one line of it, and so neither list outgrows the line budget a file
  is allowed.
@@ -9,6 +10,7 @@
  */
 
 import { armingOfTheMainCheckoutGuard, } from './arming-the-main-checkout-guard-of-a-run.ts';
+import { armingOfTheStandIns, } from './arming-the-stand-ins-of-a-run.ts';
 import type { PiRecord, } from './driver-types.ts';
 import {
   type EnvironmentWithoutCredentials,
@@ -53,7 +55,9 @@ export type EnvironmentOfARun = {
 
  @param workingFolder - the folder this run's Pi works in, which is its worktree
 
- @param folder - the folder the driver's own entry is in, which the guard's entry sits beside
+ @param runFolder - the folder this run writes, which holds the stand-ins' links and the file a refused call is noted in
+
+ @param folder - the folder the driver's own entry is in, which the guard's extension and the stand-ins' entry sit beside
 
  @param note - where the run's feed says what was taken away and which folders the guard holds
 
@@ -61,19 +65,21 @@ export type EnvironmentOfARun = {
 
  @example
  ```ts
- const started = await environmentOfARun({ environment: process.env, temporaryFolder: '/tmp/run', workingFolder: '/repo/pi-a', folder: import.meta.dirname, note });
+ const started = await environmentOfARun({ environment: process.env, temporaryFolder: '/tmp/run', workingFolder: '/repo/pi-a', runFolder: '/runs/copy-route-4', folder: import.meta.dirname, note });
  ```
  */
 export async function environmentOfARun({
   environment,
   temporaryFolder,
   workingFolder,
+  runFolder,
   folder,
   note,
 }: {
   readonly environment: NodeJS.ProcessEnv;
   readonly temporaryFolder: string;
   readonly workingFolder: string;
+  readonly runFolder: string;
   readonly folder: string;
   readonly note: (entry: PiRecord,) => void;
 },): Promise<EnvironmentOfARun> {
@@ -93,11 +99,25 @@ export async function environmentOfARun({
     kind: 'environment',
     removedNames: givenToPi.removedNames,
   },);
+  /**
+   The stand-ins for `systemctl` and `systemd-run`, which go first on this run's `PATH` so that a typed call and a call a program of
+   the run's makes both reach them: the two routes by which a request to the system service manager reached the owner's desktop on
+   2026-11-22 and 2026-11-29.
+   */
+  const standIns = await armingOfTheStandIns({
+    runFolder,
+    folder,
+    pathOfTheRun: givenToPi.environment
+      .PATH
+      ?? '',
+    note,
+  },);
   return {
     environment: {
       ...givenToPi.environment,
       ...variablesNamingTemporaryFolder({ folder: temporaryFolder, },),
       ...guardArming.environment,
+      ...standIns.environment,
     },
     piArguments: guardArming.piArguments,
   };

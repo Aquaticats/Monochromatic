@@ -22,9 +22,10 @@ import { estimateContextTokens, } from '@earendil-works/pi-ai/utils/estimate';
 
  No margin is added between that estimate and a member's window. An over-estimate would pass over a
  member that could have held the request, which is the capacity this change exists to keep, and an
- under-estimate ends in the member's own rejection: under a virtual selection Pi then compacts and
- retries the turn once (`README.md`, "What the route gives Pi", verified by
- `src/verify-stand-in-member-extension.ts`).
+ under-estimate ends in the member's own rejection for size: the pool hands that refusal to the next
+ member that can hold the request, and when none can it raises a failure Pi reads as a context
+ overflow and answers by compacting and retrying the turn (`README.md`, "A refusal for the size of
+ the request", verified by `src/size-refusal.unit.test.ts` and `src/verify-size-refusal-arms.ts`).
 
  The measurement a margin would have cited is in `README.md`, "What the router knows of a request's
  size": over 35,773 requests in 200 of the driver's runs, in sessions Pi never compacted or edited,

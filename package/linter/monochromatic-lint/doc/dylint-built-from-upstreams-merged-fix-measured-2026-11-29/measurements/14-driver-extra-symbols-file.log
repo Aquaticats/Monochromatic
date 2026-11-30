@@ -1,0 +1,11 @@
+recorded: 2026-11-29T19:48:09-05:00
+the file the driver build script wrote (the path the crate's .d file names)
+12107 bytes, modified 2026-11-29 19:47:29.346016539 -0500
+--- head ---
+const EXTRA_SYMBOLS: &[&str] = &[
+    "Any",
+    "Applicability",
+    "ArrayIntoIter",
+    "AsyncReadExt",
+--- lines ---
+618
