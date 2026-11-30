@@ -102,6 +102,9 @@ function overflowPrompts(chars: readonly number[],): string[] {
 
  @param model - model the session selects
 
+ @param behaviour - behaviour every stand-in member plays, which decides whether one member or every
+ member refuses the third turn
+
  @returns the last turn's run and each turn's assistant messages
 
  @example
@@ -113,10 +116,12 @@ export async function overflowSession({
   home,
   sessionId,
   model,
+  behaviour,
 }: {
   readonly home: string;
   readonly sessionId: string;
   readonly model: string;
+  readonly behaviour: string;
 },): Promise<{
   readonly run: PiRun;
   readonly turns: readonly (readonly PiMessage[])[];
@@ -138,7 +143,7 @@ export async function overflowSession({
     // oxlint-disable-next-line no-await-in-loop -- the transcript is built by one turn after another
     const run = await runPiSession({
       home,
-      behaviour: 'overflow',
+      behaviour,
       args: [
         '--mode',
         'json',

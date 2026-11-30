@@ -1,0 +1,10 @@
+[info] [2026-11-30T02:03:30.169Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T02:03:30.948Z] [mvm] [ovhCreate] region DE1 has no room for another instance: instances: 3 of 3 used; trying the next region
+[info] [2026-11-30T02:03:30.948Z] [mvm] [ovhCreate] region EU-SOUTH-MIL has no room for another instance: instances: 3 of 3 used; trying the next region
+[info] [2026-11-30T02:03:30.948Z] [mvm] [ovhCreate] region EU-WEST-PAR has no room for another instance: instances: 3 of 3 used; trying the next region
+[info] [2026-11-30T02:03:30.948Z] [mvm] [ovhCreate] region GRA11 has no room for another instance: instances: 3 of 3 used; trying the next region
+[info] [2026-11-30T02:03:31.349Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is RBX-A
+[info] [2026-11-30T02:03:31.349Z] [mvm] [ovhCreate] creating mvm-yt-control-1 (flavor b3-8-flex, image Ubuntu 24.04) in RBX-A
+[info] [2026-11-30T02:03:34.576Z] [mvm] [waitUntilRunning] instance yt-control-1 is BUILD
+[info] [2026-11-30T02:04:14.772Z] [mvm] [ovhCreate] instance yt-control-1 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T02:04:27.185Z] [mvm] [ovhCreate] VM yt-control-1 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yt-control-1

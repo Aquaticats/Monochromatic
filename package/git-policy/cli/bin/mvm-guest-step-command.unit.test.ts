@@ -86,6 +86,16 @@ const interruptSignals: readonly NodeJS.Signals[] = [
 ];
 
 /**
+ The signals the module watches for a driver that has a step command, which is one more than this file interrupts a driver
+ with: a terminal that went away sends `SIGHUP`, and a driver that is stopped then has to stop its step too.
+ */
+const watchedSignals: readonly NodeJS.Signals[] = [
+  'SIGHUP',
+  'SIGINT',
+  'SIGTERM',
+];
+
+/**
  The program run as the driver in the interrupt cases: it starts one step command, and waits for that command's answer.
 
  Everything it reads comes from its environment, so the case can hand it a log folder of its own and a command whose
@@ -111,6 +121,13 @@ await runStepCommand({
 const stepEndedRecordName = 'step-ended';
 
 /**
+ The name, inside the driver's log folder, of the record a driver writes of the signal listeners it held before it
+ started a command and once the kernel had started it: the two counts are what a signal that arrives while a command is
+ starting runs into.
+ */
+const watchKeptRecordName = 'watch-kept';
+
+/**
  The program run as the driver in the case where the step has already ended: it starts one short step command, writes
  that the step ended, and stays alive with nothing of its own running.
  */
@@ -128,6 +145,26 @@ writeFileSync(process.env.LOG_DIR + '/' + process.env.STEP_ENDED_RECORD, 'the st
 // A timer keeps this program alive with nothing of its own running: a top-level await is not unsettled work, and node
 // ends a program whose last top-level await never settles.
 setTimeout(() => {}, 600000);
+`;
+
+/**
+ The program run as the driver in the case where a step command is only being started: it keeps the watch, writes down the
+ signal listeners this process holds at that moment and once more with the kernel's record of the started command in hand,
+ and ends without sending anything a signal.
+
+ The command it starts is `true`, which ends by itself, so the case leaves no child behind whichever line it fails on.
+ */
+const driverWatchedBeforeItsStepStartsProgram = `
+const { spawn } = await import('node:child_process');
+const { writeFileSync } = await import('node:fs');
+const { keepTheWatchWhileAStepStarts, holdTheLiveStep } = await import(process.env.LIVE_STEPS_MODULE_URL);
+const counts = () => process.env.WATCHED_SIGNALS.split(' ').map((signal) => signal + '=' + process.listenerCount(signal)).join(',');
+using watching = keepTheWatchWhileAStepStarts();
+const beforeTheStart = counts();
+const child = spawn('true', [], { stdio: 'ignore', detached: true });
+const afterTheStart = counts();
+using held = holdTheLiveStep({ child, step: 'true' });
+writeFileSync(process.env.WATCH_RECORD, beforeTheStart + '\\n' + afterTheStart);
 `;
 
 /**
@@ -328,6 +365,44 @@ async function theStepGroupEnded({ stepPid, }: { readonly stepPid: number; },): 
 }
 
 /**
+ Read the two records of the signal listeners a driver held, waiting bounded for the driver to write them.
+
+ The driver writes both counts in one file at its end, after the command it started, so a look that finds the file finds
+ both.
+
+ @param recordPath - the file the driver writes its two counts to
+
+ @returns the counts as the driver wrote them, one text of `SIGNAL=count` entries separated by commas each
+
+ @throws Error when the driver never wrote the record inside this file's own bound
+ */
+async function readTheWatchTheDriverKept({ recordPath, }: { readonly recordPath: string; },): Promise<{
+  readonly beforeTheStart: string;
+  readonly afterTheStart: string;
+}> {
+  await waitUntil({
+    what: "the driver program's record of the signals it watched",
+    boundMilliseconds: stepStartWaitMilliseconds,
+    found: function theRecordIsWritten() {
+      return existsSync(recordPath,);
+    },
+  },);
+  /**
+   The two lines the driver wrote, in the order it wrote them.
+   */
+  const [beforeTheStart, afterTheStart,] = readFileSync(
+    recordPath,
+    'utf8',
+  ).split('\n',);
+  if ((beforeTheStart === undefined) || (afterTheStart === undefined))
+    throw new Error(`the driver's record of the signals it watched holds ${JSON.stringify(readFileSync(recordPath, 'utf8',),)}, not the two lines it owes`,);
+  return {
+    beforeTheStart,
+    afterTheStart,
+  };
+}
+
+/**
  How one driver program ended.
 
  @param child - the started driver
@@ -450,6 +525,9 @@ async function startDriver({
         STEP_WORDS: stepSleepSeconds,
         STEP_BOUND_MS: String(stepBoundMilliseconds,),
         STEP_ENDED_RECORD: stepEndedRecordName,
+        LIVE_STEPS_MODULE_URL: `file://${join(import.meta.dirname, 'mvm-guest-live-steps.ts',)}`,
+        WATCHED_SIGNALS: watchedSignals.join(' ',),
+        WATCH_RECORD: join(logDirectory, watchKeptRecordName,),
       },
     },
   );
@@ -561,6 +639,41 @@ await describe({
           },
         },);
       },),
+    },),
+    describe({
+      name: 'a step command the kernel has started and this driver has not recorded',
+      children: [
+        it({
+          name: 'watches its signals from before the command is started to the wait for it, so no signal in that stretch ends it unheard',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'mvm-guest-step-watch-', },);
+            await using driver = await startDriver({
+              program: driverWatchedBeforeItsStepStartsProgram,
+              scratch: scratch.path,
+            },);
+            /**
+             The two counts the driver wrote: the listeners it held before it started the command and once it had started
+             it.
+             */
+            const watching = await readTheWatchTheDriverKept({
+              recordPath: join(driver.logDirectory, watchKeptRecordName,),
+            },);
+            /**
+             The listeners every signal the module watches had, in each of the two records.
+             */
+            const beforeTheStart = watching.beforeTheStart.split(',',);
+            const afterTheStart = watching.afterTheStart.split(',',);
+            expect(beforeTheStart,).toHaveLength(watchedSignals.length,);
+            expect(afterTheStart,).toHaveLength(watchedSignals.length,);
+            for (const [position, signal] of watchedSignals.entries()) {
+              expect(beforeTheStart[position],).toBe(`${signal}=1`,);
+              // The kernel lists a command from the moment it is forked and `spawn` answers only once it has exec'd, so a
+              // watch installed after the start is installed after that stretch. This is that the watch is already there.
+              expect(afterTheStart[position],).toBe(`${signal}=1`,);
+            }
+          },
+        },),
+      ],
     },),
     describe({
       name: 'a step that has already ended',

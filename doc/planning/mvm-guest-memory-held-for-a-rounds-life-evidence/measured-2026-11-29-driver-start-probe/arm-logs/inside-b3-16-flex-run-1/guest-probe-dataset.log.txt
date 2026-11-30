@@ -1,0 +1,4 @@
+zpcachyos	none	on	off
+zpcachyos/nosnap	none	off	off
+zpcachyos/nosnap/git-worktree-probe	legacy	off	off
+zpcachyos/nosnap/git-worktree-probe-encrypted	legacy	off	aes-256-gcm

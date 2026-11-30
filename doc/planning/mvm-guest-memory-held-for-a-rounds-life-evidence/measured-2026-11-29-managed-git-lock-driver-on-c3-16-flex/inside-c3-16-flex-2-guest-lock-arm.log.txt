@@ -1,0 +1,62 @@
+arms-start 2026-11-30T06:40:55+00:00
+arms-end 2026-11-30T06:40:56+00:00
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_grammar_commands_guest::the_settling_word_settles_a_slot_whose_clone_is_gone
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_holder_scan_guest::the_holder_scan_finds_each_holder_the_guest_can_make
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_lost_event_triggers_guest::zfs_lost_event_zedlet_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_arms::zfs_removal_force_guest_a_clone_the_wrapper_cannot_prove_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_arms::zfs_removal_force_guest_a_reused_names_origin_another_clone_depends_on_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_arms::zfs_removal_force_guest_the_snapshot_batch_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_arms::zfs_removal_force_guest_the_staging_folder_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_lock_and_changes::zfs_removal_force_guest_a_modified_file_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_lock_and_changes::zfs_removal_force_guest_a_persons_lock_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_lock_and_changes::zfs_removal_force_guest_a_staged_change_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_lock_and_changes::zfs_removal_force_guest_an_untracked_file_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_plan::zfs_removal_force_guest_a_plan_that_cannot_be_read_with_no_force_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_plan::zfs_removal_force_guest_a_plan_that_cannot_be_read_with_one_force_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_plan::zfs_removal_force_guest_a_plan_that_cannot_be_read_with_two_forces_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_plan::zfs_removal_force_guest_a_plan_unreadable_and_the_clone_gone_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_sanoid_coverage_guest::zfs_sanoid_coverage_guest
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_slot_state_guest::the_slots_class_and_the_move_refusal_on_a_real_pool
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_step9_m_arms::m3_private_bind
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_step9_m_arms::m4_unbind_and_rmdir
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_step9_m_arms::m5_ordering
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_step9_m_arms::m6_interruption_and_cleanup
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_step9_m_arms::m7_two_removals
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_step9_m_arms::m8_root_made_target
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_step9_m_arms::m9_namespace_teardown
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_step_21_guest::the_step_21_guest_arms
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_step_22_measurement::the_step_22_guest_measurements
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_sweep_guest::a_clones_line_is_found_by_its_whole_name_and_never_by_a_longer_name_that_holds_it
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_sweep_guest::the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_unmount_guest::zfs_unmount_guest
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_unmount_guest::zfs_unmount_guest_handle_child
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_unmount_guest::zfs_unmount_guest_handle_round_trip
+        SKIP [         ] (───) monochromatic-git-policy-cli::native_binary zfs_unmount_guest::zfs_unmount_guest_kill_points
+       START [         ] (1/1) monochromatic-git-policy-cli::native_binary zfs_managed_lock_guest::the_managed_lock_outlives_the_pointer_and_goes_after_the_clone
+
+running 1 test
+LOCK mounted slot-identity-answers=no
+LOCK mounted classified managed=yes
+LOCK mounted clone-guid-answers=yes
+LOCK mounted cloned-again refused=yes
+LOCK mounted restored-clone managed=yes
+LOCK classified managed-nonce=1 pointer=absent
+LOCK prune-kept-the-locked-registration=true
+LOCK operator class=an-operators-lock
+LOCK operator git-removal-refused=yes single-force-refused=yes
+LOCK put-back wrote=yes line=yes
+LOCK installed-lock-kept-the-registration=true
+LOCK release refused-with-another-clones-proof=yes
+LOCK released=yes registration-still-stands=true
+LOCK unlock-control-lost-the-registration=true
+LOCK done
+test zfs_managed_lock_guest::the_managed_lock_outlives_the_pointer_and_goes_after_the_clone ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 0.56s
+
+        PASS [   0.571s] (1/1) monochromatic-git-policy-cli::native_binary zfs_managed_lock_guest::the_managed_lock_outlives_the_pointer_and_goes_after_the_clone
+────────────
+     Summary [   0.576s] 1 test run: 1 passed, 1397 skipped

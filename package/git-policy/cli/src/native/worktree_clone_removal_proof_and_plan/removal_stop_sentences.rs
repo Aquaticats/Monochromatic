@@ -11,6 +11,12 @@
 //!  or after one of the batch's requests,
 //!  whose own sentence says which of the two states it left.
 //!
+//! The line about a forced act that stopped short is not here:
+//! it is `the_failed_acts_receipt_sentence.rs`'s,
+//! which sits beside this file,
+//! so the two sets of words a person acts on stay one place,
+//! and this file's own sentences never mention an act's receipt.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! stop.message();
@@ -196,6 +202,17 @@ impl RemovalStop {
             RemovalStop::TheForcedArmMadeNoEnding {
                 said,
             } => String::from(said.as_str()),
+            RemovalStop::TheActWentToAChildOfItsOwnSession {
+                said,
+            } => String::from(said.as_str()),
+            RemovalStop::TheForcedActEndedTheHoldersFirst {
+                holders,
+                incomplete,
+            } => format!(
+                "a fresh all-namespace scan sees this clone held again, in {} namespace(s), after the forced act ended the holders the scan before it saw:\n{}\n{incomplete} further read(s) could not be completed. Nothing further was ended and nothing was destroyed, the plan keeps every line it had, and the clone stays unmounted. Ways forward: run the removal again, and release what took the clone after the act ended its holders.",
+                holders.len(),
+                holders.join("\n")
+            ),
             RemovalStop::TheSnapshotsRemain {
                 names,
             } => format!(
@@ -295,6 +312,19 @@ impl RemovalStop {
                 } else {
                     names.join("\n")
                 }
+            ),
+            RemovalStop::TheDestroyStillMetAHolder {
+                clone,
+                said,
+                asks,
+                waited_milliseconds,
+            } => format!(
+                "the destroy of the clone `{clone}` answered a holder each time this removal asked `holder-still-holds`: the pool said `{said}` to each of {asks} requests made within {waited_milliseconds} ms after the last holder left, and the clone still answers. The clone stands with what this run proved about it, and the plan records the request its head word names. Ways forward: run the wrapper's own holder scan to find what still holds the clone, release it, and run the removal again, which adopts the plan and destroys nothing twice; a mount's last reference can be released a moment after the task that held it goes, which is what the act's own bound is for."
+            ),
+            RemovalStop::TheReAskBoundHasNoValue {
+                said,
+            } => format!(
+                "the forced arm of this build answered no bound on how long its destroy may be asked again ({said}), so the removal stopped before it sent one. Nothing was destroyed by this run, the plan keeps every line it had, and the clone stands. Ways forward: this is a build whose `T_release` was left unset, which no release does; install a release that sets it and run the removal again."
             ),
             RemovalStop::TheRemovalCouldNotCancelItself {
                 stop,

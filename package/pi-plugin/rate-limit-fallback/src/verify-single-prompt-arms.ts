@@ -1,0 +1,207 @@
+/**
+ The single-prompt arms of the command-line check: one turn per member behaviour, each proving that
+ the pool consumed a refusal and the turn still ended in an answer.
+ @module
+ */
+
+import assert from 'node:assert/strict';
+import {
+  assistantMessages,
+  recordTypes,
+  runPiSession,
+} from './verify-pi-command-line-session.ts';
+import {
+  ENFORCED_CHARS,
+  SIZE_ARM_ENFORCED_CHARS,
+} from './verify-stand-in-member-extension.ts';
+import { paddingOf, } from './member-limits-fixture.ts';
+import { WRITER_TARGETS, } from './member-order-fixture.ts';
+
+/**
+ Model the session selects: the package's public writer virtual model.
+ */
+const WRITER_SELECTION = 'rate-limit-fallback/writer';
+
+/**
+ The writer members the pool asks first and second, as the fixture names them.
+ */
+const [HEAD_TARGET, SECOND_TARGET,] = WRITER_TARGETS;
+
+/**
+ Member id the writer pool asks first.
+ */
+const HEAD_MEMBER = HEAD_TARGET.id;
+
+/**
+ Member id the writer pool asks second, which answers whatever the head does.
+ */
+const SECOND_MEMBER = SECOND_TARGET.id;
+
+/**
+ The provider that answers a turn the head refused.
+ */
+const SECOND_PROVIDER = SECOND_TARGET.provider;
+
+/**
+ Selection line the stand-in extension writes on stderr, whose model half this harness checks.
+ */
+const SELECTION_MARKER = '[stand-in-selection]';
+
+/**
+ Provider Pi must report for the selection, whose name is the package's.
+ */
+const PACKAGE_PROVIDER = 'rate-limit-fallback';
+
+/**
+ Behaviour whose head member refuses the recorded size refusal and whose later members answer.
+ */
+const REFUSING_SIZE_AT_THE_HEAD = 'refuse-size-at-the-head';
+
+/**
+ Characters the single-prompt size arm sends, as a share of what that arm's head enforces.
+
+ Above the bound, so the member refuses, and still one spawned argument.
+ */
+const SIZE_PROMPT_SHARE_ABOVE_ENFORCED = 1.1;
+
+/**
+ One prompt against one member behaviour.
+ */
+type SinglePromptArm = Readonly<{
+  name: string;
+  behaviour: string;
+  answers: string;
+  answersProvider: string
+  /**
+   Prompt this arm sends, or absent for the short prompt every other arm sends.
+   */
+  prompt?: string
+}>;
+
+/**
+ Prompts whose member behaviour answers, refuses, or overflows.
+ */
+const SINGLE_PROMPT_ARMS: readonly SinglePromptArm[] = [
+  {
+    name: 'answers a turn through the writer pool',
+    behaviour: 'answer',
+    answers: HEAD_MEMBER,
+    answersProvider: HEAD_TARGET.provider,
+  },
+  {
+    name: 'moves on from a member’s 429 and still answers',
+    behaviour: 'refuse-429',
+    answers: SECOND_MEMBER,
+    answersProvider: SECOND_PROVIDER,
+  },
+  {
+    name: 'moves on from a member’s 503 and still answers',
+    behaviour: 'refuse-503',
+    answers: SECOND_MEMBER,
+    answersProvider: SECOND_PROVIDER,
+  },
+  {
+    name: 'moves on from Cloudflare 523 and still answers',
+    behaviour: 'refuse-523',
+    answers: SECOND_MEMBER,
+    answersProvider: SECOND_PROVIDER,
+  },
+  {
+    // The recorded failure at the real Pi boundary: a member refuses a request for its size, below the
+    // window it publishes, and the turn still ends in an answer from the member that can hold it.
+    name: 'moves on from a member’s refusal for the size of the request and still answers',
+    behaviour: REFUSING_SIZE_AT_THE_HEAD,
+    answers: SECOND_MEMBER,
+    answersProvider: SECOND_PROVIDER,
+    prompt: paddingOf(SIZE_ARM_ENFORCED_CHARS * SIZE_PROMPT_SHARE_ABOVE_ENFORCED,),
+  },
+];
+
+
+/**
+ Run every single-prompt arm against one disposable home.
+
+ Each arm is one `pi` process whose members play one behaviour; a turn that ends in an answer from the
+ member after the refusing one, with no `auto_retry` and no compaction record, is the pool consuming
+ the refusal rather than Pi.
+
+ @param home - disposable home the sessions run in
+
+ @param baseArguments - the arguments every arm shares up to its prompt
+
+ @throws AssertionError when an arm's turn ends anywhere but in the expected member's answer
+
+ @example
+ ```ts
+ await runSinglePromptArms({ home, baseArguments: baseArguments() });
+ ```
+ */
+export async function runSinglePromptArms({
+  home,
+  baseArguments,
+}: {
+  readonly home: string;
+  readonly baseArguments: readonly string[];
+},): Promise<void> {
+  for (const arm of SINGLE_PROMPT_ARMS) {
+    // One Pi process per arm, so the next arm starts only after this one's settings and logs settle.
+    /**
+     That arm's session.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- arms share one disposable home, one process at a time
+    const run = await runPiSession({
+      home,
+      behaviour: arm.behaviour,
+      args: [
+        ...baseArguments,
+        '--no-session',
+        arm.prompt ?? 'Reply with the single word ready.',
+      ],
+    },);
+    assert.equal(
+      run.exitCode,
+      0,
+      `${arm.name}: Pi exited ${run.exitCode}: ${run.stderr}`,
+    );
+    assert.ok(
+      run.stderr
+        .includes(`${SELECTION_MARKER} ${PACKAGE_PROVIDER}/writer`,),
+      `${arm.name}: the selection must stay the writer virtual model`,
+    );
+    /**
+     Final assistant messages the arm produced.
+     */
+    const answered = assistantMessages(run.records,);
+    assert.equal(
+      answered.length,
+      1,
+      `${arm.name}: one assistant record, found ${answered.length}`,
+    );
+    assert.equal(
+      answered[0]
+        ?.stopReason,
+      'stop',
+    );
+    assert.equal(
+      answered[0]
+        ?.provider,
+      arm.answersProvider,
+    );
+    assert.equal(
+      answered[0]
+        ?.model,
+      arm.answers,
+      `${arm.name}: the recorded member answers`,
+    );
+    assert.deepEqual(
+      recordTypes(run.records,)
+        .filter(function retriedOrCompacted(type,) {
+          return type.startsWith('auto_retry',) || type.startsWith('compaction',);
+        },),
+      [],
+      `${arm.name}: the pool must consume the refusal, so Pi never retries or compacts`,
+    );
+    process.stdout
+      .write(`PASS hybrid session: ${arm.name}\n`,);
+  }
+}

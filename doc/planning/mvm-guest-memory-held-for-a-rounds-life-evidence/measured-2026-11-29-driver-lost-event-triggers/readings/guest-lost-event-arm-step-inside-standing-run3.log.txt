@@ -1,0 +1,4 @@
+LOST-EVENT script=the-driver-cases-with-the-zfs-get-line-corrected
+LOST-EVENT fixture-pool=14600476934190545768
+sh: 21: cannot create /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets: Directory nonexistent
+DONE=2

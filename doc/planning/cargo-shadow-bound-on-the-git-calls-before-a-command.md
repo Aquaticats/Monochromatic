@@ -20,6 +20,12 @@ That read's working folder expires a day after its last change,
 so what it found that still bears on the decision is carried into this page,
 in the reader's own words where the words are the reader's,
 under "What the gate read of 2026-11-29 found".
+A third run,
+of 2026-11-29T19:06:58-05:00 in the same harness,
+marked the work items that were built and in which commit,
+under "What is work,
+not a question".
+It changed no question and no figure.
 
 Every claim here says what it rests on:
 a source line in this worktree at `1f09fcc519`,
@@ -1455,25 +1461,64 @@ then a cache with its own rule.
 
 ## What is work, not a question
 
+The four items below carry a line saying what was built and in which commit;
+the two after them are not built,
+and none of the four questions changes because of any of it.
+
 - **Log the reader's decline reason.**
   One line at `package/cargo-shadow/cli/src/git_base_resolution.rs:642` would have named
   `extensions.worktreeConfig` on the first run and saved this page's largest unknown.
+  **Built** at `a1161f869e`:
+  the reason now names the configuration file it read and the setting that made it decline,
+  which needed each variable to keep the file it came from
+  (`ConfigEntry.origin`),
+  and the choice prints it on the log the package already writes.
 - **Read `config.worktree`.**
   That is the fix the issue names,
   and it removes the base read from every command in this repository.
   What the reader does after it is unknown until the reason is logged,
   so the log line comes first and the rest of the list is read with the reason in hand.
+  **Built** at `c32b2b41d7`:
+  the working tree's own `config.worktree` is read after the repository's own `config`,
+  and only when that file turns `extensions.worktreeConfig` on,
+  at `$GIT_DIR/config.worktree` as `git-config(1)` and `git-worktree(1)` describe it,
+  which is the shared directory for the main working tree and `$GIT_COMMON_DIR/worktrees/<id>/` for another.
+  The same commit counts the Git starts in the issue's state through a stand-in that logs each one:
+  one where the reader declines,
+  none where it answers.
+  What the reader does after this file is still a list and not a measurement:
+  an extension in any other file,
+  a format other than 0 or 1,
+  an `include`,
+  and a `core.bare` or a `core.worktree` read from that file,
+  are still declined,
+  and each such decline now says which file and which setting it was.
 - **Tell an absent lockfile from an unreadable one.**
   `git show` ends with status 128 for both,
   and Question 3 cannot be built over that.
+  Not built.
 - **Give the silent stops a voice.**
   A stopped `git check-ignore` and any non-timeout failure of a lockfile read say nothing today;
   whatever Question 2 answers,
   these two should say what happened.
+  **Built** in part at `431d34825d`:
+  a `git check-ignore` that runs past its bound now says what was stopped,
+  the bound it was given,
+  the path it was asked about,
+  and that the crate is treated as not ignored.
+  The other half is a non-timeout failure of a lockfile read,
+  which is not built:
+  it cannot be told from a path absent at the base until the item above it is built.
 - **Carry the 2026-11-29 measurement beside the shipped limit.**
   The doc comment at `package/cargo-shadow/cli/src/git_refs_environment.rs:87` and the README at
   `package/cargo-shadow/cli/README.md:1336` cite a 2026-11-04 measurement whose scripts are gone,
   so a re-measurement with a control belongs beside it.
+  **Built** at `65a998b3ff`:
+  the readings of 2026-11-29 are beside the value with their load,
+  their ranges and their ratios to the control of the same round,
+  the note that these calls start the repository's wrapper,
+  and the sentence that what ends one of these calls is still this page's first question,
+  so the number is unchanged at 60 s.
 - **The acceptance evidence.**
   The issue asks that a run of cargo commands under the load of 2026-11-26 show no stop of either call.
   Synthetic load is banned,

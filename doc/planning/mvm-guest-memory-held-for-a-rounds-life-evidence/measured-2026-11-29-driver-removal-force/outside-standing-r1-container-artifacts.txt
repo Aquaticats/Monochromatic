@@ -1,0 +1,4 @@
+package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/d7fa3d13c4123a3d/out/native_binary-d7fa3d13c4123a3d	18367688	47335c7af2fa80145ec14551311b2131cefe3ee42d9717e8b99d19c941006381	GLIBC_2.39
+27
+package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli	32543176	a47011ff9ca95a40d71793b2f852f3605a42715fe9174e792eb17a432e2ee851	GLIBC_2.39
+99

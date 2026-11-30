@@ -1,0 +1,11 @@
+build-started-0 2026-11-30T07<ipv6>+00:00
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-start-probe/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 3m 59s
+build-ended-0 2026-11-30T07<ipv6>+00:00
+build-started-1 2026-11-30T07<ipv6>+00:00
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-start-probe/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 3m 57s
+build-ended-1 2026-11-30T07<ipv6>+00:00
+DONE=0

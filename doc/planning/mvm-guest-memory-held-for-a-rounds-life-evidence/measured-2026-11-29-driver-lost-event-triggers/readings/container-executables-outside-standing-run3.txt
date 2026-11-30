@@ -1,0 +1,5 @@
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0a37d3d2e115b06a/out/monochromatic_git_policy_cli-0a37d3d2e115b06a
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/48308bd07ffd25c0/out/native_candidates-48308bd07ffd25c0
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/fb8140667c1e58b2/out/native_binary-fb8140667c1e58b2
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/1a313b39454e39a7/out/git_policy_cli-1a313b39454e39a7

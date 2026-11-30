@@ -1,0 +1,7 @@
+arm	run	size	jobs	billed-seconds	wall-seconds	build-seconds	build-peak-kib	arms-passed	billed-ratio-to-control	wall-ratio-to-control
+control-inside-standing	1	b3-8-flex	1	2065.976	2065.976	1085.756	2638352	yes	1.000	1.000
+control-inside-standing	2	b3-8-flex	1	2041.200	2041.200	1110.803	2649560	yes	1.000	1.000
+inside-c3-16-flex	1	c3-16-flex	5	733.333	1035.932	266.997	3654736	yes	0.355	0.501
+inside-c3-16-flex	2	c3-16-flex	5	903.785	903.785	311.417	2917000	yes	0.443	0.443
+outside-c3-16-flex	1	c3-16-flex	4	468.702	1558.480	401.035	4051220	yes	0.230	0.764
+outside-c3-16-flex	2	c3-16-flex	4	523.587	1113.706	462.767	4169016	yes	0.257	0.546

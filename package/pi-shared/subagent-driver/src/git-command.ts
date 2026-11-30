@@ -9,6 +9,8 @@
 
 import type { RunCommand, } from './run-command.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
+import type { QuietWindows, } from './quiet-windows-of-the-git-wrapper.ts';
+import { runWatchedCommand, } from './an-add-watched-while-it-runs.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 
 /**
@@ -30,22 +32,54 @@ export const GIT_TIMEOUT_SECONDS = 120;
 /**
  Builds the git runner from the seam that runs a command.
 
+ A question with a bound of its own is a question this runner may end at that bound. A question that names the wrapper's quiet
+ windows instead is one about work that prints its own progress, which is a worktree add: it is run by the runner that reads the
+ add's lines and its process tree and ends it only after it has shown no sign of work, because a clock over that work is what
+ killed twenty-four adds of 2026-11-27 while they were still copying (issue 6563).
+
  @param run - how a command is run, which a test replaces
+
+ @param onLine - where the lines of a question judged by its progress go as they arrive
 
  @returns how one git question is asked
 
  @example
  ```ts
- const git = gitRunnerOf(runCommandWithChildProcess);
+ const git = gitRunnerOf({ run: runCommandWithChildProcess });
  ```
  */
-export function gitRunnerOf(run: RunCommand,): GitRunner {
-  return function gitIn({
+export function gitRunnerOf({
+  run,
+  onLine,
+}: {
+  readonly run: RunCommand;
+
+  /**
+   Where the lines of a question judged by its progress go as they arrive, or nothing when no caller shows them.
+   */
+  readonly onLine?: (line: string) => void;
+},): GitRunner {
+  return async function gitIn({
     words,
     folder,
     timeoutMilliseconds = GIT_TIMEOUT_SECONDS * MILLISECONDS_PER_SECOND,
+    silenceWindows,
   }) {
-    return run({
+    if (silenceWindows !== undefined) {
+      /**
+       What the watched runner answered.
+       */
+      const answered = await runWatchedCommand({
+        command: 'git',
+        words,
+        folder,
+        environment: GIT_ENVIRONMENT,
+        windows: silenceWindows,
+        ...(onLine === undefined ? {} : { onLine, }),
+      },);
+      return answered.output;
+    }
+    return await run({
       command: 'git',
       words,
       folder,

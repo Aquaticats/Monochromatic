@@ -1,0 +1,3 @@
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a0e5dfd4b67ffe20/out/native_binary-a0e5dfd4b67ffe20
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/2f7877daca4db344/out/git_policy_cli-2f7877daca4db344

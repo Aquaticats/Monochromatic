@@ -4,7 +4,9 @@
 //!  a task still in the control group refuses,
 //!  a namespace that is still there refuses,
 //!  every answer is the locked holder's word and carries what the manager or the
-//!  wait said.
+//!  wait said,
+//!  and one read of the unit after the act's last signal answers one of four
+//!  states.
 
 use crate::process::a_service_unit_stopped_through_the_accounts_manager::*;
 
@@ -139,4 +141,73 @@ fn every_answer_is_the_word_and_carries_what_was_said() {
         assert_eq!(answer.word(), HOLDER_LOCKED_WORD);
         assert!(!answer.said().is_empty(), "{answer:?}");
     }
+}
+
+/// One read of a unit answers one of four states,
+/// and the three a running unit can be in are the one a `Restart=` policy gives.
+#[test]
+fn one_read_of_a_unit_answers_four_states() {
+    for running in ["active", "activating", "reloading"] {
+        let after: TheUnitsStateAfterTheLastSignal = the_state_a_read_answered(Some(running));
+        assert_eq!(
+            after,
+            TheUnitsStateAfterTheLastSignal::TheUnitIsActiveAgain {
+                state: String::from(running),
+            }
+        );
+        assert_eq!(after.word(), "the-unit-is-active-again");
+        assert_eq!(after.said(), running);
+    }
+    for stopped in ["inactive", "failed", "deactivating"] {
+        let after: TheUnitsStateAfterTheLastSignal = the_state_a_read_answered(Some(stopped));
+        assert_eq!(
+            after,
+            TheUnitsStateAfterTheLastSignal::TheUnitIsNotActiveAgain {
+                state: String::from(stopped),
+            }
+        );
+        assert_eq!(after.word(), "the-unit-is-not-active-again");
+        assert_eq!(after.said(), stopped);
+    }
+    // A manager that unloaded the unit answered for no unit of that name, which is not a state.
+    let gone: TheUnitsStateAfterTheLastSignal = the_state_a_read_answered(None);
+    assert_eq!(gone, TheUnitsStateAfterTheLastSignal::TheManagerHoldsNoUnit);
+    assert_eq!(gone.word(), "the-manager-holds-no-unit");
+    assert!(!gone.said().is_empty(), "{gone:?}");
+    let unread: TheUnitsStateAfterTheLastSignal =
+        the_state_a_failed_read_answered("the bus did not answer in the time it was given");
+    assert_eq!(
+        unread,
+        TheUnitsStateAfterTheLastSignal::TheManagerDidNotAnswer {
+            said: String::from("the bus did not answer in the time it was given"),
+        }
+    );
+    assert_eq!(unread.word(), "the-manager-did-not-answer");
+    assert_eq!(
+        unread.said(),
+        "the bus did not answer in the time it was given"
+    );
+}
+
+/// A bus socket nothing listens on answers the manager did not answer,
+/// and the words say what the bus said,
+/// which is the one read's own failure and not a unit's state.
+#[test]
+fn a_bus_nothing_listens_on_answers_the_manager_did_not_answer() {
+    let folder: std::path::PathBuf = crate::test_support::fixture("a_service_unit_stopped_no_bus");
+    let socket: std::path::PathBuf = folder.join("bus");
+    let after: TheUnitsStateAfterTheLastSignal = the_units_state_after_the_last_signal(
+        socket.as_path(),
+        UNIT,
+        std::time::Duration::from_millis(500),
+    );
+    assert!(
+        matches!(
+            after,
+            TheUnitsStateAfterTheLastSignal::TheManagerDidNotAnswer { .. }
+        ),
+        "a socket no manager listens on is no answer: {after:?}"
+    );
+    assert_eq!(after.word(), "the-manager-did-not-answer");
+    assert!(!after.said().is_empty(), "{after:?}");
 }

@@ -1,0 +1,5 @@
+/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/c8a1d0d7c34027e9/out/native_candidates-c8a1d0d7c34027e9
+/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6128a4d45dacb840/out/monochromatic_git_policy_cli-6128a4d45dacb840
+/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/83b236b2a85c03d1/out/native_binary-83b236b2a85c03d1
+/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2

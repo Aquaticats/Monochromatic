@@ -1,0 +1,8 @@
+mvm-yz-c2
+image Ubuntu 24.04.4 LTS
+kernel 6.8.0-136-generic
+vcpus 2
+/proc/meminfo:MemTotal:        7937936 kB
+/proc/cpuinfo:processor	: 0
+memory 7937936 kB
+openzfs none

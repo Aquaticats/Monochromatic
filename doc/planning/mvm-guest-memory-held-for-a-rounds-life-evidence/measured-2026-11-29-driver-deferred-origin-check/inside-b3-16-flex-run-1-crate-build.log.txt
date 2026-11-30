@@ -1,0 +1,6 @@
+build-started 1796009958
+build-ended 1796010665
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/deferred-origin-check/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 11m 47s
+  Executable unittests src/native/lib.rs (target/release/build/monochromatic-git-policy-cli/656892cd77412d86/out/git_policy_cli-656892cd77412d86)
+DONE=0
