@@ -350,6 +350,22 @@ That does not tell which dataset Spectacle's own files are on:
 a save on the home dataset cost 12 to 26 ms at 20:57,
 and a watcher that samples once a second cannot see a wait that short.
 
+The fall in sync times did not hold.
+At 21:19:27,
+with more rounds adding worktrees on the home dataset,
+the pool's last seven syncs took 0.22 to 3.41 seconds
+and the machine's I/O pressure (`some avg10`) read 34.
+The harness in that minute:
+
+```text
+~/.cache, unnamed then linked: link 1 ms, 0 ms, 0 ms
+the home dataset, unnamed then linked: link 3396 ms, 1533 ms, 304 ms
+```
+
+So the setting removes the wait on the five datasets whatever the pool is doing,
+and it does not keep the pool's syncs short:
+a Qt program saving under the home dataset waits seconds again under this load.
+
 Undo:
 `sudo zfs inherit sync <dataset>` for each.
 
