@@ -938,6 +938,9 @@ fn a_build_base_a_pass_saw_mounted_retires_no_nightly_while_it_holds_a_recreated
         keeping.contains("retirement frozen by"),
         "the line that counts the nightlies says the retirement is frozen rather than that there was nothing to retire: {keeping}"
     );
+    // What: the tree in the recreated folder is judged by its own evidence, which is what the read of `0.1.5-alpha.26` recorded as sound.
+    // Why: removing what a build wrote into a bare mount point removes the copy the outage made, and not anything of the file system that is
+    // away; only the nightly the ledger pins is what this arm is about.
     assert!(tree.exists(), "the tree is still there after the dry run");
 }
 
