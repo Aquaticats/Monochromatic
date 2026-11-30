@@ -4485,6 +4485,64 @@ the reviews are in scratch that expires,
   gate `main`,
   and release `0.6.1-alpha.59` before the daily update of about 01:50 on 2026-12-01 installs the newest release.
 
+#### What happened between about 07:30 and 08:20 on 2026-11-30, written 2026-11-30T08:11:27-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- **Fourteen more answers of the owner**,
+  each recorded with its options in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
+  (the sections of about 07:25,
+  07:40,
+  07:50 and 08:00,
+  and the one on this workstation's identifiers).
+  With them every question of the typed-limits planning page is answered,
+  and `pnpm-shadow` and `search-shadow` join the packages rounds work.
+- **Rounds started for them**:
+  seven at 07:34
+  (batch `seven-rounds-the-three-answers-of-0725-the-removals-cache-place-and-the-landings-cost`)
+  and nine at 08:07
+  (batch `nine-rounds-the-typed-limits-answers-the-link-notice-and-the-two-shadow-crates-findings`).
+  One of the seven rents a machine (prefix `zd`).
+  Not started:
+  the round that removes the 256-token allowance and adds shorten-and-retry after a refusal for size,
+  which waits for the round on the reserves to merge,
+  since both change the same files.
+- **Two picks the session took,
+  each open to a veto**:
+  a flex lane whose `flex_floor` cannot be read at a start takes no new run at that start,
+  and a run that names no lane goes to the next pool
+  (the owner's answer left the fallback unnamed);
+  and the page on holders an account cannot see keeps only one question.
+- **This workstation's identifiers were on `main`**
+  (host name,
+  machine id,
+  boot id;
+  nine files).
+  The session had first counted them over a branch's whole tree and wrongly refused the polkit round's branch for it;
+  the merge owner showed that the branch adds none and that `main` holds them.
+  The refusal is withdrawn and the branch is to be merged;
+  the nine files are redacted (`e4acf1739f`);
+  the owner chose "Leave everything" for the history.
+  A count across every remote ref was still running when this was written
+  (`~/temp/agent/briefs-script-of-2026-11-29/` holds no script for it;
+  it was one command).
+- **A fourth round ended on the provider's server error** at 08:04
+  (the round that removes answered headings from the questions file)
+  and was resumed at 08:08 by
+  `~/temp/agent/briefs-script-of-2026-11-29/resume-every-round-whose-newest-run-ended-on-a-members-server-error.py`,
+  which finds every such round,
+  writes its note and its batch,
+  and resumes a round at most three times.
+- **Rented machines**:
+  none stood at 08:05:58.
+  A watch runs that ends when a machine stands whose round is not running.
+- **The second fault's guard is wider than meant**:
+  the merge owner's refusal of any branch that changes lint configuration also stops a branch that adds a crate,
+  whose `Cargo.toml` carries a `[lints.clippy]` table;
+  such a branch is read by the session.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `059db1f982` ended green at 2026-11-30T04:43:17-05:00:
