@@ -30,10 +30,15 @@ The fallback plugin is described as it stands at merge `d4d72a0c5a`
 (2026-11-30T02:10:41-05:00),
 an ancestor of `main` at `b0dcc80a57`,
 because that merge is what shipped the handoff of a size refusal and the size it teaches.
-The driver is described as it stands at `main` on 2026-11-30T04:21:27-05:00 (`059db1f982`),
+The driver is described as it stands at `c3bab4715d`,
+`main` at 2026-11-30T04:59:26-05:00,
+merged into this branch,
+whose driver changes since `059db1f982`,
 the commit the second read read,
-whose driver changes since the first merge touch neither `pool-limits.ts`,
-`driver-constants.ts` nor `retries-of-a-model-error.ts`.
+touch the plugin refresh and the system-manager guard and neither `pool-limits.ts`,
+`driver-constants.ts` nor `retries-of-a-model-error.ts`;
+its README's retry section moved to lines 2795 to 2804,
+which is the citation here.
 Of the other source packages this page cites,
 none changed after this page was written:
 `git log --since='2026-11-30 03:42' --format='%h %cI %s' origin/main -- <each cited package path>`
@@ -45,7 +50,7 @@ the goal plugin,
 the advisor package,
 the terminal-title package,
 the truncate package or the statusline plugin,
-and for the driver it printed the guard's own files alone.
+and for the driver it printed the guard's and the plugin-refresh files alone.
 
 What it holds,
 in the order a reader needs it:
@@ -80,7 +85,7 @@ in the order a reader needs it:
 - the questions for the owner,
   ranked,
   the questions withdrawn because a record or a measurement answers them,
-  and the one reading that waits;
+  and the readings that wait;
 - what this page did not determine.
 
 The record under all of this is
