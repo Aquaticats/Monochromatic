@@ -356,7 +356,8 @@ fn the_sentence_names_the_push_the_process_and_what_happens_when_it_ends() {
 ///  The journal line names the records a look left and says when it looks again.
 /// Why:
 ///   The look's own answer is the only place a reader of the journal learns why a push nobody ran is not a push nobody
-///   saw, and a control of the order reads it there.
+///   saw,
+///   and a control of the order reads it there.
 #[test]
 fn the_journal_line_names_the_record_and_the_next_look() {
     let reading: Reading = Reading {

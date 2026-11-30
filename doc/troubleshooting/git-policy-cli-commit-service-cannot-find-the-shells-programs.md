@@ -188,10 +188,11 @@ and the repository's path.
   the control failed in 5.9 s at its assertion:
   the merge's push record was gone from `pending` and nothing was in `claimed`,
   the person's next command printed
-  "The backup push of branch main for commit 9d547e1 was not made, so that commit exists only on this computer for
-  now",
+  "The backup push of branch main for commit 9d547e1 was not made,
+  so that commit exists only on this computer for now",
   then the stop with its reason and
-  "Run this in ...: git push origin refs/heads/main:refs/heads/main",
+  "Run this in ...:
+  git push origin refs/heads/main:refs/heads/main",
   and the stand-in `git-lfs` of the shell's list never ran.
   The service's own line about the push says
   `outcome=skipped push_ms=0` and the same stop.
@@ -205,13 +206,15 @@ and the repository's path.
   ... (process ...);
   the look is made again in 5 seconds".
   After the release the push landed,
-  the stand-in recorded `request-mark=set`, `path-has-the-shell-folder=yes` and `ssh-command=the-fake`,
+  the stand-in recorded `request-mark=set`,
+  `path-has-the-shell-folder=yes` and `ssh-command=the-fake`,
   and the person's next command printed
   "the push of ... of refs/heads/main waits for the programs of the command that asked for it
-  (process ...), which still runs and has not handed them over yet;
+  (process ...),
+  which still runs and has not handed them over yet;
   no round of the commit service runs that push with its own list while that command lives,
-  and a push whose command chose GIT_SSH, GIT_SSH_COMMAND or GIT_PROXY_COMMAND stops rather than speaking another
-  transport once that command is gone".
+  and a push whose command chose GIT_SSH,
+  GIT_SSH_COMMAND or GIT_PROXY_COMMAND stops rather than speaking another transport once that command is gone".
 - What was not measured:
   a production cold start through socket activation.
   The fixture starts the service itself and has no user manager,
@@ -242,7 +245,8 @@ and the repository's path.
   so it is claimed as it always was and either searches the service's own list or stops with the words above;
   a record whose command lives and whose wake never reached any service waits for that command to end:
   the hand-over's own greeting bound ends the wake
-  (`HAND_OVER_GREETING_WAIT`, two seconds),
+  (`HAND_OVER_GREETING_WAIT`,
+  two seconds),
   and the next look of a running service takes the record,
   so the push waits one look of `LOOK_AGAIN_AFTER` at most;
   and a service that restarted after that command ended holds nothing for the record,
