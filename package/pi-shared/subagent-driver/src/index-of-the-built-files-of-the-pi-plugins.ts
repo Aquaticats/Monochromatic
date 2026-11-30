@@ -17,6 +17,7 @@ export {
   lineOfAClaimThatCouldNotBeMade,
   lineOfAFailedRebuild,
   lineOfARefreshAnotherStartIsDoing,
+  lineOfARefreshThatStopped,
   lineOfAnUnreadableManifest,
   lineOfAnUnreadableRecord,
   linesOfTheFilesRebuilt,
