@@ -1261,6 +1261,247 @@ What the two share is only the general fact that a killed process takes as long 
 which is a bound on the kernel's own work.
 This section changes nothing of 6651's subject.
 
+## The wait for the work a run left behind, decided on a control group, 2026-11-30
+
+Recorded 2026-11-30T10:04:27-05:00,
+the commit time of `7e08bb5d62`,
+which is the change this section is about.
+It is unapproved and non-final:
+the owner declares completion.
+
+`startAProcessThatLeavesTheRun` in `package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts` starts the shape an agent leaves behind with a background job:
+a `sleep` a shell of the test's puts in the background and then leaves,
+so whatever took that shell's place is the work's parent and no chain of parents reaches the test.
+The helper returns a `stop()` that ends that work,
+and its `await using` calls the same function at the end of the test.
+This section says what that wait read,
+what it reads now,
+the controls that show the difference between them,
+and what was not measured.
+
+### What the wait read, and the message it gave
+
+Quoted from that file as it stood at `main` when this round started:
+
+```ts
+// package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts:542-544
+    if ((await cgroupShownByMachine({ pid, },)) !== '') {
+      process.kill(pid, 'SIGKILL',);
+    }
+```
+
+```ts
+// the same file, line 555
+        throw new Error(`${String(pid,)} is still there after the test ended it`,);
+```
+
+Between those two statements the wait looked at the same control group record,
+`/proc/<pid>/cgroup` through `cgroupShownByMachine`,
+every `LOOK_MILLISECONDS` until the record read empty or `HANDOVER_WAIT_MILLISECONDS` was spent.
+So both the decision and the message were about the number in the process folder and never about the process:
+
+- a record that still answers says the kernel holds a task for the number,
+  which stays true after the process ended and until whoever holds it reaps it;
+- a record that answers nothing says the number was reaped,
+  not that the process ended;
+- the message named the number and said it "is still there after the test ended it",
+  which reads as a process that did not die.
+
+The wait was therefore a wait on the user manager's reaping,
+and the work is not the test's child,
+so the test had no event of its own to wait for either.
+
+### What the wait reads now
+
+`stop()` still sends the one signal it sent before,
+and the wait is now one named function,
+`waitForTheProcessToEnd`,
+which `stop()` calls and a control drives directly.
+The guard the signal keeps,
+a control group record that answers,
+is the same one:
+it decides whether that number may be signalled at all,
+which is a different question from whether the process ended.
+It reads the state letter after the program's name in `/proc/<pid>/stat`,
+through `statShownByMachine`,
+which the file already had for its wait for a login shell's child:
+
+- `Z` is a process that ended and whose entry the folder keeps until it is reaped;
+- `X` is a process the kernel reports dead;
+- an entry the folder no longer holds,
+  `ENOENT` or `ESRCH`,
+  is a process that ended too.
+
+The message for each case:
+
+- a state letter of `Z` or `X`,
+  or an entry that has gone:
+  no message,
+  because the work ended;
+- the bound spent with any other letter:
+  `<pid> had not ended when the 20000 ms this test gives a process it ended was spent: its state read R, and only Z or X are a process that ended`,
+  where the letter is whatever the last look read,
+  such as `R`,
+  `S` or `D`.
+
+A reader can tell the two failures apart from that text:
+a letter that is neither `Z` nor `X` is a process that had not ended,
+and the wait never reports one that ended and waits to be reaped,
+because that case is the `Z` the same read sees.
+
+Nothing else of the fixture moved:
+the shell still puts the work in the background and leaves,
+the helper still reports the work's number and the folder the kernel says it works in,
+the `stop()` an `await using` calls is the same function,
+and every test that uses the helper keeps its name.
+
+### The bound, and the reason it keeps its figure
+
+`HANDOVER_WAIT_MILLISECONDS` stays at 20,000 ms,
+and the reason recorded beside it stays the one the file already gave:
+it is not the subject of any test,
+it is what turns work that never ends into a failed test rather than a held suite.
+
+No measurement changed the figure,
+and none was needed to:
+the wait no longer depends on a third party's reaping,
+which is what the former bound had to cover.
+The measurement in this record,
+6 rounds at `CPUQuota=100%` in which a killed child was `Z` at the look after its signal and its entry left the folder 0 to 27 ms later ("What was measured:
+who ends the child,
+and when"),
+is what says the state letter is there at the next look rather than at the bound.
+
+The controls pass a shorter bound,
+`CONTROL_WAIT_MILLISECONDS` of 250 ms,
+because a control writes the records itself and a state that never changes would otherwise hold the suite for the helper's own bound.
+A control's message therefore names 250 ms where the helper's would name 20,000 ms,
+which is the figure the wait was given,
+not a second limit of the suite.
+
+### Whether the two waits can be one function
+
+They can be joined,
+and this record did not join them:
+
+- `endWithinTheHandoverWait` waits on an event the kernel delivers for a child of the test's,
+  a promise of the process's own exit,
+  and races it against a timer;
+- `waitForTheProcessToEnd` waits on a record it reads,
+  and has to make its own looks,
+  because the work is nobody's child here and no event will come.
+
+One function would take both as evidence of the same ending,
+so the polling wait would have to hand the event wait a promise that settles only when the record says the process ended.
+That costs two things:
+
+- the event arm would carry a look at a process folder in the path it is documented never to take,
+  which is the property that fixed issue 6319;
+- a race the bound wins would leave the polling loop's pending pause running after the failure,
+  which is a timer the file does not keep today.
+
+The two waits share `HANDOVER_WAIT_MILLISECONDS` and the sentence about what a bound is for,
+and each one's comment names the other's subject,
+so a reader meets both.
+What they do not share is one body.
+
+### The controls, red and then green
+
+The controls stand in for the process folder through the package's own seam,
+`READS_OF_A_PROCESS_FOLDER` from `src/reads-of-a-process-folder.ts`,
+so a case says what a record answers and no real process has to end between two of the wait's looks.
+
+Three of them drive `waitForTheProcessToEnd`:
+
+- a number whose control group record answers nothing while its own state reads `R`,
+  which the control-group evidence calls ended and the state evidence calls still running;
+- a number whose state reads `Z` while its control group record still answers,
+  which the state the suite met calls ended and the control-group evidence calls still there;
+- a number whose entry the folder no longer holds,
+  `ENOENT` and `ESRCH` each,
+  which both call ended.
+
+The fourth is not a stand-in:
+the file's own case `never names a real process the run left behind that has left its own process tree, though it works in the run folder` starts the real detached `sleep` through this helper,
+calls its `stop()`,
+and asserts the number's record is empty afterwards.
+That case passed under both evidences,
+which is the honest result:
+a real process's control group record stops answering within tens to hundreds of milliseconds of the signal,
+so the case never reaches the bound either way.
+
+Red,
+against the control-group evidence,
+the wait as commit `95195a664c` had it:
+
+```text
+[error] [2026-11-30T14:10:06.519Z] [waitForTheProcessToEnd] [keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent] [FAIL] (9.5ms) AssertionError: expected undefined to be an instance of Error  @work-the-run-left-running.unit.test.ts:1647 expect(thrown,).toBeInstanceOf(Error,); at fn (file://package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts:1647:29) at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[error] [2026-11-30T14:10:06.520Z] [waitForTheProcessToEnd] [reads a state of Z as a process that ended, though its control group record still answers] [FAIL] (266ms) Error: 486667 is still there after the test ended it  @work-the-run-left-running.unit.test.ts:549 throw new Error(`${String(pid,)} is still there after the test ended it`,); at waitForTheProcessToEnd (file://package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts:549:13) at runNextTicks (node:internal/process/task_queues:65:5) at process.processTimers (node:internal/timers:615:9) at async fn (file://package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts:1656:13)
+[info] [2026-11-30T14:10:06.520Z] [waitForTheProcessToEnd] [PASS] reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH
+[error] [2026-11-30T14:10:06.520Z] [waitForTheProcessToEnd] [FAIL] (301ms) AggregateError: 2 children failed in suite "waitForTheProcessToEnd"
+```
+
+The file's whole run of that arm ended `Finished in 64.96s` with `Error: test files failed: .../work-the-run-left-running.unit.test.ts`.
+
+Green,
+against the state evidence,
+two runs of the same file after the change:
+
+```text
+[info] [2026-11-30T15:17:23.110Z] [waitForTheProcessToEnd] [PASS] keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent, reads a state of Z as a process that ended, though its control group record still answers, reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH (348ms)
+Finished in 144.20s
+```
+
+```text
+[info] [2026-11-30T15:20:52.809Z] [waitForTheProcessToEnd] [PASS] keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent, reads a state of Z as a process that ended, though its control group record still answers, reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH (321ms)
+Finished in 198.63s
+```
+
+Every other suite of the file passed in both green runs,
+the real `sleep`'s case included,
+and each of those seven suites' rollup line named exactly the children the red arm's line for it named.
+`waitForTheProcessToEnd` is the only suite whose result changed,
+from two failed children to none.
+
+### What was not verified
+
+- That the old wait fails on a real host,
+  rather than in a control.
+  It was not made to fail here:
+  a real process's control group record stops answering quickly,
+  and the reaping that the failure needs is the user manager's to time.
+  The control is a stand-in for that state,
+  and no claim about a real host rests on it alone.
+- That the message changes what any test does.
+  No test asserts the message a real run prints;
+  the message is for the person reading a failed suite,
+  and the case that reads it checks its own stood-in state.
+- Whether the two waits should be one function.
+  This record gives the cost of joining them and the reason this round did not;
+  the owner decides.
+- That the package's whole suite passes.
+  Only this file ran,
+  twice,
+  at `CPUQuota=200%` and `MemoryMax=8G`;
+  the whole suite is the owner's to run against a merged `main`,
+  where this file is one of 82.
+- That the package's `lint:oxlint` is clean.
+  That task is red on `main` for findings in other files (issue 6726),
+  and its log names five findings in this round's file:
+  one warning and four errors at constructs this round did not write,
+  which are the unfinished `.catch` in `waitForAChildRunning`,
+  its `let lastFound`,
+  the bare `catch` in `startAShellWhoseChildWorks`,
+  and `statShownByMachine`'s return type.
+  A copy of the file at `main`,
+  linted alone through the repository's own oxlint wrapper,
+  shows one warning and four errors at those same constructs.
+  The round's own first draft showed two more,
+  on the returned state letter and on one line's indent,
+  and both were mended.
+  One run of the task after the change crashed inside its own output augmentation,
+  so this rests on a second run that finished.
+
 ## A wall clock sized from another run's moment, seen in the suite on 2026-11-16 and measured on 2026-11-29
 
 Unapproved and non-final:

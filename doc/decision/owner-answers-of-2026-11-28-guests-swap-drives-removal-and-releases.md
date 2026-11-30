@@ -45,6 +45,69 @@ builds outside the guest,
 and where more memory comes from".
 Nine was never set against the limit of the unit the guests run in.
 
+### Carried from the questions file on 2026-11-30: what bounds the guests and the builds at once
+
+The heading `A question that waits: what bounds the guests and the builds that run at once?`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this section's answers are what it waited on:
+"Let it ride (Recommended)" for the rounds running then,
+and "Bound guests alive (Recommended)" alone for later batches.
+
+What the entry measured,
+which nothing else in the repository holds:
+
+- The machine ran out of memory three times on the night of 2026-11-27,
+  the second and third for about twenty minutes each.
+- Fourteen rounds on the ZFS route had been started within five minutes of each other,
+  on the direction to parallelize better,
+  with no start waiting on memory.
+- The reading of 2026-11-27T23:20:27-05:00 corrects an earlier text of the entry,
+  which named the builds as the load:
+  the unit that holds the guests held 29.9 GB of memory and 50.7 GB of swap with ten guests alive,
+  each at the 8,192 MiB the owner kept until the crate split,
+  and all the rounds' builds together held 15.8 GB and 1.4 GB.
+  That reading counts what was left,
+  taken seconds after twelve builds had been killed,
+  with three compilers alive.
+- Over its life the builds' slice peaked at 55,702,958,080 bytes of memory and 56,149,524,480 of swap,
+  and the guests' unit,
+  since it started at 20:03:51,
+  at 33,109,938,176 and 52,823,150,592,
+  by `MemoryPeak` and `MemorySwapPeak` read at 23:25:24.
+  So neither is shown to be the larger at the moment the memory ran out.
+- Both readings show that the guests' unit holds about 50 GB of the 64.7 GB of swap the whole time,
+  whether a guest is in use or not,
+  while a build holds its peak for minutes.
+  The builds are what the machine kills when the swap is full.
+- What it cost:
+  23 build scopes ended `oom-kill` between 22:34 and 23:20,
+  the wrapper gate lost its build after 41 minutes and ran no test,
+  one round's start was refused,
+  and for a third to a half of the worst fourteen minutes no task ran.
+  No round and no guest was lost.
+  By the owner's criteria of 2026-11-13 the stall fails no level of agents at once,
+  and those criteria say nothing of a killed build.
+
+The five options the entry put,
+and its ranking:
+a bound on guests alive at once,
+found the way the disk's ceiling is found in `doc/handover/agents-at-once-on-this-machine.md`,
+with ten as a level that failed;
+smaller guests for rounds that build nothing in the guest,
+which would have reopened the guest memory proposal the owner shelved on 2026-11-26;
+a bound on rounds that compile the wrapper at once;
+no bound,
+with a killed build made cheap;
+and the crate split,
+which goes with any of the others.
+The entry ranked the bound on guests over smaller guests,
+because it needs no shelved decision reopened;
+smaller guests over the bound on builds,
+because a guest holds its memory for its round's whole life and a build for minutes;
+the bound on builds over no bound,
+because it removes work that the other only repeats;
+and the split beside whichever is taken.
+
 ## The guests' memory: the unit's cap, builds outside the guest, and where more memory comes from
 
 Asked through the question tool after 2026-11-28T05:41:48-05:00
@@ -330,6 +393,89 @@ the refusal names the spelling that passes it,
 and both shipped records state it once).
 Until then this paragraph read that the tree did not do it yet.
 
+### Carried from the questions file on 2026-11-30: the round that made one force refuse at a bookmark
+
+The heading `One force refuses at a bookmark nothing explains, and two pass it` left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because the answer recorded here is what it built.
+
+Round:
+`git-policy-cli-one-force-refuses-at-a-bookmark-nothing-explains-and-two-forces-say-it-went`,
+branch `fix/git-policy-cli-git-policy-cli-one-force-refuses-at-a-bookmark-nothing-explains-and-two-forces-say-it-went`,
+merge into `main` `7de9ae6c12`.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The count's home:
+  the number 2 lives in one constant,
+  `THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE`,
+  which `is_twice()` reads,
+  and the bookmark rule asks `is_twice()` through its own named question.
+  Ways not taken:
+  a constant of the rule's own beside a literal 2 in `is_twice()`,
+  which writes the number twice and lets the two drift;
+  and leaving `is_twice()` as it was with a second comparison in the rule,
+  which is the same double write in one more place.
+  Cost of what was taken:
+  `is_twice()`'s name now carries a shared meaning,
+  which is what another person put there,
+  and a reader must take it from its doc.
+- Where the sentence lives:
+  the refusal's sentence moved to `removal_force_refusal_sentences.rs`,
+  beside the other four a force count decides.
+  Way not taken:
+  keep it in `removal_stop_sentences.rs` and add the count there,
+  which puts a force-decided sentence in a file whose doc says it holds only the stops no force changes,
+  and leaves two files to look in for one answer.
+  Cost:
+  the moved sentence is a bigger diff,
+  and a reader of `removal_stop_sentences.rs` now finds no bookmark arm at all and must follow
+  `forced_refusal_sentence` first.
+- What a two-force pass prints:
+  the pass reuses the loss the entry already prints and the report's own line,
+  and adds no sentence of its own.
+  Way not taken:
+  a new "the bookmark went" line said only when a force passed the rule,
+  which is a second sentence about the same bookmarks and a second place it could drift from the report.
+  Cost:
+  a person who forces twice reads the bookmarks in the loss list before the removal,
+  not in a sentence that says the rule was passed for them.
+- Where the records state the count:
+  one place each,
+  in the force passage,
+  and `SPEC.md`'s step 4 names the rule and points there.
+  Way not taken:
+  state it in step 4 as well,
+  because a reader of the order meets the rule first.
+  Cost:
+  a reader of step 4 has to follow one pointer to learn the number.
+- What the guest arm asks:
+  it enters the removal at one force and at two,
+  rather than asking `passes_a_bookmark_nothing_explains` twice.
+  Ways not taken:
+  keep calling the rule's function,
+  which is a guest that asks no count;
+  or ask the method alone,
+  which is a guest that proves nothing about the entry.
+  Cost:
+  the arm writes a plan in its fixture at two forces,
+  which its later arm re-clones past,
+  and nothing reads that plan.
+
+What the round measured,
+and where each stale statement stands now:
+
+- `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:652`
+  read "`removal_entry.rs` waives the bookmark rule when the count is at least one",
+  which the round named as stale.
+  Read on 2026-11-30:
+  that line now says the rule passes at two forces and refuses at none and at one.
+- The same stale statement stood in the questions file itself,
+  which the round did not edit.
+  It left with this heading.
+
 ### A destruction plan that cannot be read
 
 Without force.
@@ -367,6 +513,88 @@ the words of a diagnostic line in a file of their own below the queue,
 no signature changed.
 The owner chose "Keep it as built (Recommended)".
 The veto is closed.
+
+### Carried from the questions file on 2026-11-30: the crate split's step 4 and the foundation folder's last loop
+
+Two headings left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this record's answers settle them:
+"does the crate split's step 4 run now?",
+and the third way for `foundation/`'s last file loop.
+
+What the questions file held on the first,
+recorded there on 2026-11-27:
+
+- The plan's rounds 1 to 3 were done or nearly done,
+  per `doc/planning/cli-git-source-layout-target-tree.md` under "Next":
+  the single-item moves merged on 2026-11-26,
+  the splits and the loop breaks on 2026-11-27,
+  and the allow list `layout-allow-list/file-rule.txt` went from 544 lines to 52.
+  What was left of round 3 was one loop of twelve files in `worktree/`,
+  with a round running,
+  and three lines in `foundation/`,
+  which this record's answer then closed.
+- Round 4 is the plan's five call changes,
+  each a changed signature in release code:
+  finished results (`subvolume_command` and `doctor` stop building `Action` themselves),
+  system settings path (`repo_read_config_scan` stops calling `git_system_config::system_config_for`),
+  after-stop action (the watcher's callers stop passing a `LockLedger`),
+  current step record (`transaction_git` stops entering its step through `service_busy_step_record_on_this_thread`),
+  and run this next (`stacked_merge_push` stops planning a whole invocation in process).
+  On `main` on 2026-11-27 each call site the plan names was still there:
+  `plan_invocation` in `push/stacked_merge_push.rs`,
+  `LockLedger` in six files of `push/`,
+  `service_busy_step_record_on_this_thread` in `transaction/`,
+  `service/` and `push/`,
+  and `system_config_for` in two files of `repo_read/`.
+- The coordinator did not start it,
+  because the plan called itself a draft for the owner's review,
+  the only recorded answer about the split was when to cut the crate ("Window after live rounds (Recommended)",
+  `doc/planning/cli-git-source-layout.md`),
+  and the loop-break rounds were told to leave any loop that needed a changed signature,
+  which is what round 4 is made of.
+- Its three options,
+  and the ranking read first > run now > leave:
+  run round 4 now,
+  one round per call change,
+  where three of the five meet work in flight
+  (the push split cuts `child_watch_one_shot_run.rs`,
+  issue 6573 changes the control that reads `repo_read/git_system_config.rs`,
+  and the choice of issue 6529 edits `merge_second_pass_finish.rs`),
+  so those three would start after that work merges;
+  read the five signatures first,
+  the plan's "The call changes,
+  as signatures",
+  and accept or change each;
+  or leave round 4 and go to what needs no changed signature.
+
+What the questions file held on the second:
+
+- `diagnostic_lines_off_the_calling_thread.rs`,
+  `diagnostic_log.rs` and `lines_written_by_a_thread.rs`
+  used each other in a loop the allow list tolerated in three lines.
+  The plan's move was applied and the linter run:
+  a loop of two replaced the loop of three,
+  because the log's door writes through those lines,
+  so any file under it that says a log line closes a loop with it.
+  The line in question is the notice that the queue's reader stopped.
+- The three ways,
+  and their ranking 3 > 1 > 2:
+  the door says the line,
+  with three functions answering whether that call stopped waiting,
+  which changes three signatures and lets two callers that hand a line in without the door say the notice late or never;
+  the queue records that a reader just stopped and the door takes that record after each write,
+  which changes no signature and carries the same lateness and a state flag;
+  and the words move below the queue into a file of their own,
+  with `diagnostic_log.rs` keeping only the door over them,
+  which changes no signature and has no lateness,
+  at the cost of cutting `diagnostic_log.rs`'s public shape in two.
+  3 beats 1 because it alone keeps the notice said when it is said today without changing a signature;
+  1 beats 2 because a returned answer is more local than a flag another file has to take.
+- A control written before the change holds the notice's words,
+  its moment and that it is said once,
+  and was shown red by a plant.
+  The folder's three file-loop lines left the allow list,
+  and `lines_written_by_a_thread.rs` is split in three.
 
 ## The crate split's fourth round
 
@@ -712,6 +940,76 @@ by the proposal's measurements:
 and a first library test build at 1.24 of today's time in an empty build folder.
 Unapproved and non-final until the owner says otherwise.
 
+### Carried from the questions file on 2026-11-30: the round that revised the development-profile proposal
+
+The heading `The development-profile proposal, revised against its third gate read` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because the answers recorded above are what its five decisions came to.
+
+Round:
+`development-profile-proposal-third-revision-what-the-build-folder-holds-and-what-the-owner-already-decided`,
+merge into `main` `e72dea4ac8`.
+The proposal it revised is `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`,
+whose five numbered decisions stay in the proposal.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- A disclosure instead of a measurement in the proposal's first point.
+  Way not taken:
+  an in-scratch clone of a filled build directory at a second absolute path with the harness's own copy,
+  which costs an hour of build wall and about ten gigabytes of scratch,
+  and yields an analogy,
+  because the copy would be of a tree that round built rather than of a clone the prewarm published.
+- Form Z's letter:
+  the brief asked for the default to be offered,
+  and it was named Z so the other five forms keep the letters the earlier revisions gave them.
+  Way not taken:
+  renaming the forms by their mechanism,
+  which would have broken every cross-reference in the measurement page and the earlier reports.
+- The erratum went into the measurement page rather than rewriting its sentences in place.
+  Way not taken:
+  silent correction,
+  which would have left a record that no longer says what its round found.
+  The cost of what was chosen is one more section in a long record.
+- The journal-scope sentence:
+  the read assumed the journal could say why the unit is off,
+  while this machine's journal holds one boot,
+  so the proposal says that instead of claiming the absence means anything.
+- One reading taken where two exist:
+  the ranking's "D over B" keeps both readings of the wide cell and says which it stands on.
+- A hand-written output block for decision 7's refusal,
+  marked as written by hand and as no command that exists.
+  Way not taken:
+  leaving the option without a visible result,
+  as the read found it.
+  Cost:
+  one more hand-written string in a file whose convention already allows them,
+  with no capture to check it against.
+- Two new entries in "The prices,
+  whole",
+  `r2-30` and `r2-60`,
+  because decision 6's 16 GiB and 32 GiB figures need them.
+  They are the page's rows plus the IPv4 line,
+  by the file's own rule.
+- The proposal's status now counts three same-vendor gate reads with each read's severity counts,
+  the third named with the commit it read.
+- The sources note said "the three quotations from OVHcloud's blog" where four stand.
+  It now says what the blog is quoted for,
+  including the euro flex rows.
+
+What it asked the owner beyond the proposal's own list,
+which no record answers:
+nothing on this machine's records says why `cargo-shadow-lean.service` is off,
+which is a gap in the machine's records,
+and only a person's memory or an older journal can close it.
+
+What it left for a later round:
+the build folder's contents and the first-build population are disclosed and not measured,
+and the reading that would settle the second is one `-vv` pair of a round's commands in a worktree beside the same pair under form A;
+and the six path crates' units are carried into every clone and unreadable there,
+which is a design question inside the prewarm and not a profile setting.
+
 ### The cleanup service is switched on as installed
 
 The owner wrote on 2026-11-11 "Make the cleanups a systemd service that runs continuously."
@@ -840,6 +1138,83 @@ the holder scans);
 and a command whose control group names no unit when the service manager started it.
 The question also listed eight states the act cannot read or cannot finish,
 which stay refusals because force has nothing to pass there.
+
+### Carried from the questions file on 2026-11-30: the round that put the owner's answers into the two-forces design
+
+The heading "The two-forces design takes the owner's answers and names what they left open" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this record holds the answers it carried,
+and holds the reading its question about the eight further refusals asked for.
+
+Round:
+`zfs-two-forces-design-takes-the-owners-answers-and-names-what-they-left-open`,
+branch `docs/planning-zfs-two-forces-design-takes-the-owners-answers-and-names-what-they-left-open`,
+merge into `main` `6261c506ed`.
+
+The design is `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`.
+Its own two-forces decisions,
+its questions with what a yes leaves undecided,
+and the five picks under "What the answers did not decide" stay in that file,
+which is where the round left them.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The section heading stayed "The questions for the owner",
+  and each decision kept its "Question N" name.
+  Way not taken:
+  rename the section and its decisions to "decisions".
+  Cost of what was taken:
+  a heading that reads stale while the answers are in,
+  which the section's first paragraph answers.
+- Every option and ranking stays,
+  marked rather than cut,
+  and the taken one says so in its label.
+  Way not taken:
+  delete the options not taken.
+  Cost of what was taken:
+  more text under an answered question.
+- The question texts say "what a yes leaves undecided" where the yes is now in;
+  the section says so and points at the open-states section.
+  Way not taken:
+  rewrite the twenty occurrences,
+  which would change text quoted in the record's history.
+  Cost:
+  the stale phrase stands once.
+- Ten build rounds,
+  not four,
+  and decision 6's control-group read is a round of its own.
+  Way not taken:
+  one round per group of decisions.
+  Cost of what was taken:
+  more rounds to schedule.
+- The build order sits before "Revisions",
+  not at the very end of the file.
+  Way not taken:
+  after "Revisions".
+  Cost:
+  the doc's changelog is no longer its last section.
+- `T_release` got its own round rather than joining round 1.
+  Way not taken:
+  four constants in one round.
+  Cost:
+  one more round.
+- The five picks in "What the answers did not decide" are proposals,
+  each with the way not taken and its cost.
+  They decide nothing,
+  and the section says so.
+- The Status block records one same-vendor second pass over that revision,
+  as a second pass and not an independent review.
+  Way not taken:
+  no review at all.
+  Cost:
+  one line in the status.
+
+The question the round left on question 7 is answered by this record,
+which reads the answer as covering the three guards and nothing more:
+"The question also listed eight states the act cannot read or cannot finish,
+which stay refusals because force has nothing to pass there."
 
 ### The three waits, which are the session's picks with the veto open
 
@@ -1199,6 +1574,59 @@ already released),
 and the first repair covers the whole tree in one round (decision 8).
 All of these are unapproved and non-final beyond what the question's text said.
 
+### Carried from the questions file on 2026-11-30: the round that revised the proposal against its fifth gate read
+
+The heading `The line-break proposal, revised against its fifth gate read` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because the proposal's own Status now records what its fourteen decisions came to:
+"The fourteen decisions now stand as answered by the owner,
+taken as stated in a question's text,
+or picked with the veto open"
+(`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md:9`).
+
+Round:
+`line-break-proposal-fifth-revision-its-first-screen-and-six-text-corrections`,
+branch `docs/planning-line-break-proposal-fifth-revision-its-first-screen-and-six-text-corrections`,
+merge into `main` `288f750187`.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The four mid-line headings,
+  and the wrong cross-reference ("the per-kind table in decision 4"),
+  were fixed.
+  Way not taken:
+  leave them.
+  Cost of leaving them:
+  four section headings that cannot render,
+  and a pointer to the wrong decision,
+  in a page whose reader is the owner.
+  Cost of fixing:
+  four newlines and one word,
+  in lines no figure and no claim rests on.
+- The added commits carry file counts taken from `git diff --shortstat` against the first parent,
+  and a kept record holds the command and its whole output.
+  Way not taken:
+  delete "they are the largest" and add no counts,
+  which leaves that claim resting on numbers written nowhere a reader can rerun,
+  the read's own probe folder expiring a day after it was last touched.
+- A new entry in the survey folder's `README.md`,
+  so the record is listed with the other figures.
+  Way not taken:
+  leave the README,
+  which leaves a folder whose own index no longer lists its files.
+- "What the numbers are" names the derived figures as derived,
+  one class of figure rather than a label on each.
+  Way not taken:
+  a mark on each,
+  which costs a label per figure in the prose.
+- Decision 1's order kept as it was,
+  with a corrected reason.
+  Way not taken:
+  rank the third above the first now that a command clears today's findings,
+  which the fixer's three unfixed defects do not support,
+  since a sweep's output would be checked file by file either way.
+
 ## Picks the session took without asking, with the veto open
 
 Recorded 2026-11-28T17:30:43-05:00.
@@ -1247,6 +1675,94 @@ each at the proposal's recommended option:
 
 What the proposal says each leaves undecided stays undecided,
 and the round that builds them says what it met.
+
+### Carried from the questions file on 2026-11-30: the round that revised the crate split's round 4 proposal
+
+The heading `The crate split's round 4 proposal, revised a third time with one mechanism per option`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this section's seven answers are what that revision put forward.
+
+Round:
+`crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`,
+branch `docs/planning-crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`,
+merge into `main` `2a3834a849`.
+The proposal it revised is `doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- Which drawing to compile:
+  option C of question 4.
+  Way not taken:
+  strike the claim and offer the placement undrawn,
+  which leaves the option now ranked first resting on a read alone,
+  with the two uses the other options add as the only measured difference.
+- Whether the newly drawn option may be ranked first:
+  C is recommended for question 4.
+  Way not taken:
+  keep A first and add C as a third option,
+  which recommends an option that must merge red or untangle when a placement that adds no finding exists.
+- Question 6's recommendation:
+  B,
+  by delivery,
+  though the read suggested A.
+  Way not taken:
+  A,
+  on the ground that the plan records no signature for it.
+  Cost:
+  the round is larger than the plan's five changes,
+  and that file becomes the change's only record,
+  which the option text and the ranking state.
+- The proposal's numbering:
+  seven questions,
+  sections 1 to 7,
+  and section 8 with no question,
+  so one numbering holds throughout.
+  Way not taken:
+  five questions with the exit code as a sub-item of question 1.
+  Cost:
+  every cross-reference in the file had to be rewritten,
+  and the third read's own wording no longer matches the numbers.
+- Option A's answer at the base context:
+  the base answers `nothing()`,
+  and each of the 19 inheriting sites on the landing path answers by hand.
+  Way not taken:
+  let the base answer "a landing" and bound the upkeep some other way.
+  Cost:
+  an unbounded `git maintenance run --auto` in work nobody waits for,
+  which is the owner's rule against waiting for good.
+- Where the step record's type lives:
+  `current_step_record` in `how_long_the_program_waits_for_git_steps`,
+  for both options.
+  Way not taken:
+  beside `GitContext` in `starting_git_and_describing_a_run`.
+  Cost:
+  a two-folder loop the linter refuses.
+- The committed copy of the new file carries doc comments the package's linter requires on every `use`,
+  `impl` and function.
+  Way not taken:
+  commit it exactly as it compiled.
+  Cost:
+  the copy is not byte-identical to the tree that compiled,
+  and the folder's README says so.
+- The proposal's own prose:
+  the repository linter's `--fix` applied the semantic line breaks it demands,
+  and three numbered summary lines were then rewritten by hand,
+  because `+1,` and `-1.` at a line's start would parse as list markers.
+  Way not taken:
+  hand-splitting fifty paragraphs.
+  Cost:
+  a few quoted phrases are split across lines,
+  which renders as one phrase.
+- Reverting the drawing:
+  `git restore --no-enforce-worktree` after saving the patch,
+  which is the wrapper's own documented hatch,
+  because `git checkout --` was refused while the tree held changes.
+  Way not taken:
+  leave the tree dirty and revert by hand.
+  Cost:
+  none beyond the patch copy,
+  which is committed.
 
 ### The two-forces design's five open states
 
@@ -1613,6 +2129,62 @@ The session takes each as the proposal's round proposed it:
 - One finding is printed for each break.
   The round that builds the class measures the size of a whole run's output first,
   and a cap or one finding for each file comes back as a question if that size is not usable.
+
+### Carried from the questions file on 2026-11-30: the round that revised the line-break proposal
+
+The heading `The line-break proposal takes the owner's answers and says what is built next`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because the answers this record and the two sections before it hold are the ones that round carried.
+
+Round:
+`monochromatic-lint-line-break-proposal-takes-the-owners-answers-and-says-what-is-built-next`,
+branch `docs/planning-monochromatic-lint-line-break-proposal-takes-the-owners-answers-and-says-what-is-built-next`,
+merge into `main` `72f6fb08b5`.
+The proposal it revised is
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+whose seven decisions those answers settled.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The record's option texts are quoted in fenced `text` blocks rather than blockquotes.
+  Way not taken:
+  a blockquote,
+  which reads better,
+  but the linter's own rule reports a break point followed by prose on the same line,
+  and the 31-word list and the dash bullet have several such lines,
+  so a blockquote would ship findings.
+  Cost:
+  the record's own `>` markers show in the code block,
+  and the page says they are the record's.
+- Every line it wrote breaks at a clause boundary,
+  as the page's existing text does,
+  because that is the only shape the existing rule leaves unreported.
+  Way not taken:
+  ordinary wrapping,
+  which would add findings to a page about findings.
+- Decision 5's taken text names "a fix that joins them" and no option by name.
+  It read that as the page's first option,
+  the removal fix,
+  because the route joins only a break a new wrap cut.
+  Way not taken:
+  leaving it as "a fix",
+  which a builder could not tell from "both".
+- The page's revision time is the clock's when the status block was written,
+  2026-11-28T18:17:12-05:00,
+  while the round's commits run from 18:15:02 to 18:22:00.
+  Way not taken:
+  rewrite the timestamp at each later edit,
+  which would need one more commit after every change and would still trail the last one.
+- It reused the kept quotation checker instead of writing or extending code.
+  Way not taken:
+  teaching it blockquotes,
+  a code change the brief forbids.
+  Cost:
+  a quotation must live in a fenced block to be checked.
+- The seven picks above are proposals in the page,
+  not decisions,
+  and the coordinating session adopts or asks.
 
 ### Three answers on what the restore left
 
@@ -2120,6 +2692,88 @@ neither decided by this answer:
   That is evidence for the open decision of the sizes proposal,
   what a create without the numbers gets.
 
+### Carried from the questions file on 2026-11-30: the guest recipe's backend word
+
+The heading "The guest recipe refuses to start when no backend is named" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this section answers it.
+
+Round:
+`guest-recipe-refuses-to-start-when-no-backend-is-named`,
+branch `fix/git-policy-cli-guest-recipe-refuses-to-start-when-no-backend-is-named`.
+Its tip `ab2ae85657` is an ancestor of the branch tip this record was read on,
+by `git merge-base --is-ancestor ab2ae85657 HEAD`,
+which answered 0 on 2026-11-30.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- How a driver names its backend:
+  `guestBackend()` reads the process's own `--backend` word as well as `MVM_BACKEND`,
+  so the refusal's "or `--backend`" is true for a driver,
+  and a run can name another machine without an exported variable.
+  Way not taken:
+  18 drivers each parsing the word and passing it to `guestBackend({ raw })`,
+  which makes the seam explicit per file and needs no argv read inside a resolver.
+  Cost of the choice:
+  18 edits and one more place per driver that can disagree with the others.
+- Which backend a task names,
+  and that it shadows an exported variable:
+  every guest task names `libvirt` in its own command (`env MVM_BACKEND=libvirt ...`),
+  because each one's description names the local guest;
+  a run on another machine names `--backend ovh` on the driver's own command line,
+  which wins.
+  Cost,
+  stated in both READMEs:
+  a `MVM_BACKEND` exported beside such a task no longer reaches the driver,
+  so the older documented form `MVM_BACKEND=ovh mise run ...` now drives a local guest.
+  Ways not taken:
+  a small task-level program that refuses a caller's exported variable instead of shadowing it,
+  which is one program plus its control and 14 task lines,
+  and removes the silent case at the price of a new file and of a person retyping the word;
+  and leaving the tasks naming nothing,
+  which fails the brief's own fourth item.
+- `DEFAULT_GUEST_BACKEND_KIND` was removed from both resolvers,
+  since the default it named is gone,
+  and the ZFS check now reads `mvm`'s own declaration instead of a copy of it.
+  Way not taken:
+  keeping it as a record of `mvm`'s fallback,
+  which leaves an exported constant nothing answers with.
+- Doc examples of task runs:
+  every step of the ZFS "Running it" fence and every hand-run driver command shows the word,
+  so a copied line names its machine even beside the task's own word.
+  Way not taken:
+  stating it once in the section and leaving the fence bare,
+  which is shorter but leaves 21 copyable lines that name nothing.
+
+What it asked the owner,
+and what closed each:
+
+- The shadowing is documented,
+  not prevented:
+  a round that exports `MVM_BACKEND=ovh` beside a guest task gets a local guest.
+  That stays as it is and is stated in both READMEs.
+- The MCP tools (`package/mcp/mvm`) then still resolved through `mvm`'s default,
+  which this answer did not reach.
+  The answer "`mvm` itself refuses a command that names no backend" of this record closed it:
+  every MCP tool call names a backend in its required `backend` argument.
+
+What it left for a later round,
+and what became of each:
+
+- `package/git-policy/cli/e2e/propagation-step-guest.ts` still spelled a literal at its own call site,
+  `'--backend', 'libvirt'`,
+  which a run on `ovh` would send to a machine that does not exist there.
+  Read on 2026-11-30:
+  no such literal stands in that file.
+- `package/mvm/cli/src/backend/registry.ts:43` kept this line,
+  `export const DEFAULT_BACKEND_KIND: BackendKind = 'libvirt';`,
+  `resolveBackendKind` fell back to it when `--backend` and `MVM_BACKEND` both named nothing,
+  and `package/mvm/cli/src/cli.ts` told a person "defaults to libvirt".
+  Read on 2026-11-30:
+  the constant and that sentence are gone,
+  and the merged refusal is why.
 ## Two forces destroy the origin snapshot of a clone the wrapper could not prove: "Destroy it too"
 
 Recorded 2026-11-28T21:13:29-05:00.
@@ -2176,6 +2830,109 @@ The owner chose the other option:
   The owner was asked and answered at 2026-11-28T21:46:55-05:00:
   section "Two forces destroy the origin snapshot wherever it stands" of this record.
 
+### Carried from the questions file on 2026-11-30: the round that destroys that snapshot
+
+The heading "The snapshot a destroyed unproved clone was made from" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this section answers it.
+
+Round:
+`zfs-two-forces-destroy-the-origin-snapshot-of-a-clone-the-wrapper-could-not-prove`,
+ended 2026-11-28T22:36:18-05:00,
+branch `feat/git-policy-cli-zfs-two-forces-destroy-the-origin-snapshot-of-a-clone-the-wrapper-could-not-prove`,
+merge into `main` `86dc0cb62d`.
+
+Between the two answers the coordinating session bounded this round to a snapshot of the checkout's own dataset,
+and lifted the bound the same evening,
+so **no bound is built**:
+the removal asks for that one snapshot on any dataset of the pool.
+
+The act is `removal_origin_of_an_unproved_clone::the_origin_of_a_clone_the_pool_did_not_prove`,
+called from `the_head_present_path` where the build used to print "no origin cleanup was attempted",
+right after the clone's head destroy:
+
+- one request naming one snapshot,
+  no `defer` key,
+  nothing recursive,
+  and no other snapshot of the checkout;
+- a snapshot another clone is still made from is not asked for,
+  and the report names it and the count that pins it;
+- a request the pool refuses leaves it standing,
+  and the report names the pool's refusal;
+- either way the removal ends as a removal of the slot,
+  with the registration,
+  the underlay and the records gone;
+- no origin cleanup record is written for it,
+  because that record is the add's own word about a snapshot it made.
+
+The picks the answer left open,
+each with the way not taken and its cost:
+
+- A snapshot another clone depends on:
+  the report names the snapshot and the count,
+  not the dependants.
+  Way not taken:
+  read each dependant's name from the `clones` property of every checkout snapshot.
+  Cost:
+  a pool-wide read per removal and other people's dataset names in a report,
+  while the kernel's own count is what decides.
+- A bookmark made from that snapshot stays:
+  the one request names the snapshot alone,
+  and a bookmark holds its own object set.
+  Way not taken:
+  refuse when a bookmark exists.
+  Cost:
+  a snapshot the owner said to destroy would stand,
+  because of an object the destroy does not touch.
+- The checkout's other snapshots are untouched:
+  one name,
+  one request.
+  Way not taken:
+  a recursive destroy.
+  Cost:
+  it would take snapshots the answer never named.
+- Nothing waits for a second attempt:
+  no origin cleanup record is written here,
+  so a kill between the head destroy and this act leaves the snapshot standing with no retry.
+  Way not taken:
+  publish a record keyed by the snapshot's own name,
+  so a later worktree command tries again.
+  Cost:
+  the record grammar is keyed by the add's own prefix,
+  and the record would promise a retry of a destroy nothing proved the wrapper made.
+- A marked origin never reaches this act:
+  the removal's own deferred-origin check refuses a marked origin before its first snapshot request,
+  so the mark is not read here.
+  Way not taken:
+  read the mark again in this act.
+  Cost:
+  a second read of one field the removal already refused on,
+  and a branch no whole-removal control can reach.
+- The act's line rides a stop:
+  a removal that destroys the snapshot and then stops at its settle or its records carries that line in its sentence
+  (`TheActsOfForceBeforeTheStop`).
+  Way not taken:
+  leave the line to the finished report alone.
+  Cost:
+  the shape issue 6672 fixed for the GUID line,
+  lost for the snapshot.
+
+What the round chose beyond its brief:
+
+- The report's own words for a refused request and for an unproved reply reuse the origin cleanup's
+  `BlockReason::clause()`,
+  and the destruction sentence is the origin cleanup's own `line_of_a_destruction`.
+  Way not taken:
+  a second vocabulary for this act.
+  Cost:
+  two sentences a person has to learn for one outcome.
+- `OriginCleanupDone::NoRecord` stays for the paths that still have no record,
+  which is the proved clone with no standing record,
+  so the corrected sentence is a new variant rather than a rewritten one.
+- The wider answer's cost is printed in `SPEC.md` and `README.md` in the owner's own words,
+  not in the running report:
+  a report line about who might have made a snapshot would be a guess about other people's work.
 ## The cleanup service stays off until the tool reads every dependency file: "Fix the cap first (Recommended)"
 
 Recorded 2026-11-28T21:26:58-05:00.
@@ -2275,9 +3032,63 @@ and chose the second:
 > at that price.
 
 The round was told at once that the bound is lifted.
-What stays as the first answer left it:
-a snapshot another clone depends on is not destroyed.
 
+### Carried from the questions file on 2026-11-30: the round that goes past an unreadable plan
+
+The heading "A forced ZFS removal past an unreadable plan and over a reused name" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this section and the one before it answer what it asked.
+
+Round:
+`zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`,
+branch `fix/git-policy-cli-zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`,
+merge into `main` `c5e631b502`.
+
+What it chose that its brief did not decide,
+each with the way not taken:
+
+- The plan's identity for a forced proof is the live one.
+  Way not taken:
+  keep the record's origin identity in the plan,
+  and let the deferred-origin check skip the clone's origin for a forced run.
+  Chosen because the check stays exactly as strict and the plan records one object consistently.
+- A forced run over a clone it could not prove attempts no origin cleanup,
+  and leaves the checkout's other snapshots standing.
+  Way not taken:
+  destroy the origin snapshot the plan names,
+  which for a reused name is the snapshot that clone was made from and not the add's,
+  and so would destroy a snapshot the owner's answers do not name.
+  This round destroys strictly less,
+  and says so in the report line `no origin cleanup record was attempted (...)`.
+  The answers on the origin snapshot recorded here are what the round after this one built.
+- The records' end removes the binding when the clone was destroyed without a proof.
+  Way not taken:
+  leave the binding and the slot's records standing for a person to settle,
+  which would leave a slot whose clone is gone,
+  and whose record names a GUID the pool has already reused again,
+  and every later command would stop on it.
+  The slot's own claim is what proves the binding is this run's.
+- The settle's proof names the binding's clone when the pool answered another GUID.
+  Way not taken:
+  skip the managed lock's release.
+  The lock belongs to the add,
+  the absence check proves nothing answers the name,
+  and a settle that skips it leaves a lock nobody can attribute.
+- A stop after an act of force names that act.
+  Way not taken:
+  print the line as soon as the destroy happens,
+  which would give the removal a second writer of its report,
+  not on the seam the command path owns.
+- `PlanUnreadable` states which use of a plan refused instead of gaining a second stop variant.
+  Way not taken:
+  two more `RemovalStop` variants.
+  The three cases are one sentence's worth of difference,
+  and one enum says it.
+
+What it measured and left to the semantic-line-breaks rounds:
+`markdown/semantic-line-breaks-at-no-boundary` warned on 21,779 lines of the package after the merges,
+and this round fixed only the lines it wrote.
 ## Where the wrapper's test binaries are built: the owner's rule, in the owner's own words
 
 Recorded 2026-11-28T21:46:55-05:00.
