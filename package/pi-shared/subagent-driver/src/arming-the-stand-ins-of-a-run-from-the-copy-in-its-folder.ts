@@ -1,6 +1,6 @@
 /**
- Arming the system-manager guard of one run: the folder of links it puts first on the run's `PATH`, the variables that hand each
- stand-in the real tool, and the file a refused call is noted in.
+ Arming the system-manager guard of one run: the folder of links it puts first on the run's `PATH`, the shell those links point at, the
+ entry that shell asks, the variables that hand each stand-in the real tool, and the file a refused call is noted in.
 
  A rule a run can break by a slip in its own script is not a guard. The rule every brief carries tells a run to say `--user`, and on
  2026-11-29 a round's own script did say it: the program name in front of those words is what reached the system manager. So the
@@ -12,6 +12,11 @@
  links to `systemctl` (`ls -l /usr/bin/reboot`), and each of them only ends the machine, so a link of that name refuses every word it
  is given and needs no real tool behind it.
 
+ On 2026-11-30 the links of twenty-four running rounds pointed at a file of the main checkout, and a merge changed that file under
+ them: they logged 1,918 refusals in thirteen minutes. So each link now points at a shell inside this run's own folder, which asks an
+ entry inside the same folder, and nothing a run's guard reads at a call was read from a checkout after this function returned
+ (`doc/troubleshooting/a-merge-changed-the-guard-of-the-rounds-it-was-starting.md`).
+
  Where the limit lies is the absolute path: `/usr/bin/systemctl` and `/usr/bin/reboot` name the real tools and skip this folder, and a
  program which hands its own child a `PATH` without this folder in front does the same. That is stated in `doc/planning/` with the
  polkit rule that would cover it, and in the package's README.
@@ -21,22 +26,23 @@
 
 import {
   access,
-  constants as fileConstants,
   chmod,
+  constants as fileConstants,
   mkdir,
+  realpath,
   rm,
   symlink,
 } from 'node:fs/promises';
 import {
   delimiter,
   join,
+  sep,
 } from 'node:path';
 import {
-  REAL_TOOL_VARIABLE_OF,
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
   LINK_NAMES_OF_THE_GUARD,
-  STAND_IN_ENTRY_NAME,
+  REAL_TOOL_VARIABLE_OF,
   STAND_IN_FOLDER_NAME,
   STAND_IN_PROGRAMS,
   type AProgramTheGuardStandsInFor,
@@ -44,7 +50,13 @@ import {
 import type { PiRecord, } from './driver-types.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import type { SystemManagerProgram } from './reading-the-words-of-a-call-to-the-system-manager.ts';
-import { siblingCommandEntry, } from './sibling-command-entry.ts';
+import {
+  type TheCommitAGuardsCopyWasMadeFrom,
+  copyOfTheGuardMadeIn,
+} from './copying-a-runs-own-guard.ts';
+import { THE_GUARDS_SOURCE_FOLDER_NAME, } from './names-of-a-runs-own-guard.ts';
+import { guardsSourceFolderOf, } from './the-folder-a-runs-guard-is-read-from.ts';
+import { writeThePassesTheCallOnScript, } from './the-call-a-stand-in-passes-on.ts';
 
 //region Constants
 
@@ -89,7 +101,7 @@ export type WhereARealToolIs =
  */
 type ACandidateReached = {
   readonly candidate: string;
-  readonly runnable: boolean;
+  readonly running: boolean;
 };
 
 /**
@@ -123,6 +135,31 @@ export type ArmingOfTheStandIns = {
    The variables added to Pi's environment: the `PATH` with the folder first, the real tools' paths, and the refusals file.
    */
   readonly environment: Readonly<Record<string, string>>;
+
+  /**
+   This run's own copy of the guard, which every call of a stand-in is answered by.
+   */
+  readonly copy: {
+    /**
+     The folder the copy is in, inside this run's folder.
+     */
+    readonly folder: string;
+
+    /**
+     The entry the shell asks, inside that folder.
+     */
+    readonly entry: string;
+
+    /**
+     The digest of the copy's own bytes, which says which code answered a call when no commit can.
+     */
+    readonly digest: string;
+  };
+
+  /**
+   The commit the copy was made from, or why the driver could not say.
+   */
+  readonly madeFrom: TheCommitAGuardsCopyWasMadeFrom;
 };
 
 //endregion Types
@@ -159,11 +196,100 @@ async function isRunnable(path: string,): Promise<boolean> {
 }
 
 /**
+ Says whether a path of a candidate is a guard's folder.
+
+ Every guard of this package keeps its links in a folder named `stand-ins-for-the-system-manager`,
+ beside the folder its entry is copied into,
+ so either name in a path's folders says the path is a guard's and not a tool.
+
+ @param aPath - a path a shell would try for the tool, as it stands or as its link resolves
+
+ @returns whether the path lies inside a guard's folder
+
+ @example
+ ```ts
+ const inside = namesAGuardsFolder('/runs/1/stand-ins-for-the-system-manager/systemctl');
+ ```
+ */
+function namesAGuardsFolder(aPath: string,): boolean {
+  /**
+   Every folder the path names, in order.
+   */
+  const folders = aPath.split(sep,);
+  /**
+   The two names a guard's folders carry: the one its links stand in, and the one its own source is copied into.
+   */
+  const guardFolderNames = [
+    STAND_IN_FOLDER_NAME,
+    THE_GUARDS_SOURCE_FOLDER_NAME,
+  ];
+  return guardFolderNames.some(function named(name,) {
+    return folders.includes(name,);
+  },);
+}
+
+/**
+ Says whether a path is a stand-in of some run's guard rather than a real tool.
+
+ A start that happens inside another run's environment, which is every start this driver makes of a run inside a run, has that run's
+ guard first on the `PATH` it hands on, so the first runnable candidate for `systemctl` is that guard's own link. Taking it would hand
+ the call to the other guard, whose entry reads this run's real-tool variable from the environment this run's guard passes down and
+ answers that same link, so the two guards would pass one call between them until the caller's own deadline ended it: the
+ two `cargo-shadow` tests of 2026-11-30 measured it as `systemctl did not answer within 10s`, and the readiness ask their suite makes
+ before every test that needs a delegated scope never got an answer at all. Every guard of this package keeps its links in a folder
+ named `stand-ins-for-the-system-manager`, beside the folder its entry is copied into, so a path that has either folder in it, as it
+ stands or as its target resolves, is another run's guard.
+
+ @param path - a candidate a shell would try for the tool
+
+ @returns whether it is a guard's stand-in rather than the tool
+
+ @example
+ ```ts
+ const theirs = await isAStandInOfAGuardsFolder('/runs/1/stand-ins-for-the-system-manager/systemctl');
+ ```
+ */
+async function isAStandInOfAGuardsFolder(path: string,): Promise<boolean> {
+  if (namesAGuardsFolder(path,)) {
+    return true;
+  }
+  return namesAGuardsFolder(await whereThePathLeads(path,),);
+}
+
+/**
+ Says where a path leads, or answers the path itself when nothing can be reached through it.
+
+ A link whose target is not there is still a link into a guard's folder, and the path as the run's `PATH` spells it already says so, so
+ an answer that cannot reach the target leaves the test to the path itself rather than failing the arming.
+
+ @param path - a path a shell would try, which may be a link
+
+ @returns its target as the file system holds it, or the path itself when that target cannot be reached
+
+ @example
+ ```ts
+ const target = await whereThePathLeads('/usr/bin/systemctl');
+ ```
+ */
+async function whereThePathLeads(path: string,): Promise<string> {
+  try {
+    return await realpath(path,);
+  }
+  catch (error) {
+    // A target that is not there, or a folder on the way that this account may not read: the path as it stands still names its folders.
+    if (CODES_OF_A_PATH_THAT_CANNOT_BE_RUN.has(errorCodeOf(error,),)) {
+      return path;
+    }
+    throw error;
+  }
+}
+
+/**
  Finds the real tool a stand-in hands its calls to.
 
  The stand-in's own folder is not searched: a search that reached a link of this guard would hand the call back to the guard. The
- folder of links is left out by name, and each other candidate is taken as the real tool because the run's own `PATH` holds no other
- link this package made.
+ folder of links is left out by name, so is every folder of another run's guard, and each other candidate is taken as the real tool
+ because the run's own `PATH` holds no other link this package made.
 
  @param program - the tool to find
 
@@ -215,16 +341,24 @@ export async function realToolPathOf({
    Each candidate and whether it can be run, in the order a shell would try them.
    */
   const tried = await Promise.all(candidates.map(async function readOne(candidate,): Promise<ACandidateReached> {
+    /**
+     Whether this candidate is a program this account may run.
+     */
+    const runnable = await isRunnable(candidate,);
+    /**
+     Whether it is another run's guard rather than the tool, which a path inside a guard's folder never is.
+     */
+    const aStandIn = await isAStandInOfAGuardsFolder(candidate,);
     return {
       candidate,
-      runnable: await isRunnable(candidate,),
+      running: aStandIn ? false : runnable,
     };
   },),);
   /**
    The first candidate that can be run.
    */
   const first = tried.find(function runnableOne(one,) {
-    return one.runnable;
+    return one.running;
   },);
   return (first === undefined) ? { nowhere: true, } : { path: first.candidate, };
 }
@@ -239,21 +373,24 @@ export async function realToolPathOf({
  Every link is removed before it is made, so a start that runs twice over one run folder leaves the links it needs rather than an
  error, and a run folder the driver refused to reuse is never reached at all.
 
- @param runFolder - the folder this run writes, which holds the links and the refusals file
+ @param runFolder - the folder this run writes, which holds the links, the copy of the guard and the refusals file
 
- @param folder - the folder the driver's own entry is in, which the stand-in's entry sits beside
+ @param folder - the folder the driver's own code is in, which the guard's source is found from when no other is named
 
  @param pathOfTheRun - the `PATH` this run would have without the guard, which the guard's folder goes in front of
 
  @param note - where the run's feed says which folder the links are in and which tools they hand calls to
 
+ @param guardSourceFolder - the folder the guard's files are read from, named by a test so that a fixture needs no checkout, and
+ otherwise found from `folder`
+
  @param foldersAShellLooksIn - the folders searched for a real tool after the run's own `PATH`, named by a test so that a fixture
  needs no host installation
 
- @returns the folder, its links, the refusals file and the variables Pi's environment gains
+ @returns the folder, its links, the refusals file, the variables Pi's environment gains, and what the copy was made from
 
- @throws Error when the stand-in's entry is not beside the driver's, or when either real tool cannot be found, because a run whose
- guard cannot hand a call to a tool would refuse every call it let through
+ @throws Error when the guard's source cannot be found, when a file of the copy cannot be read, or when either real tool cannot be
+ found, because a run whose guard cannot hand a call to a tool would refuse every call it let through
 
  @example
  ```ts
@@ -265,12 +402,14 @@ export async function armingOfTheStandIns({
   folder,
   pathOfTheRun,
   note,
+  guardSourceFolder,
   foldersAShellLooksIn = FOLDERS_THE_REAL_TOOLS_ARE_IN,
 }: {
   readonly runFolder: string;
   readonly folder: string;
   readonly pathOfTheRun: string;
   readonly note: (entry: PiRecord,) => void;
+  readonly guardSourceFolder?: string;
   readonly foldersAShellLooksIn?: readonly string[];
 },): Promise<ArmingOfTheStandIns> {
   /**
@@ -280,13 +419,6 @@ export async function armingOfTheStandIns({
     runFolder,
     STAND_IN_FOLDER_NAME,
   );
-  /**
-   The stand-in's entry, which every link points at.
-   */
-  const entry = await siblingCommandEntry({
-    folder,
-    command: STAND_IN_ENTRY_NAME,
-  },);
   await mkdir(
     guardFolder,
     {
@@ -298,6 +430,26 @@ export async function armingOfTheStandIns({
     guardFolder,
     FOLDER_MODE,
   );
+  /**
+   The folder this run's guard is read from, which is the copy until the copy is written below.
+   */
+  const sourceFolder = guardSourceFolder ?? await guardsSourceFolderOf({ folder, },);
+  /**
+   This run's own copy of the guard, and the entry of that copy: what a call is answered by once this run is armed, and what no change
+   of a checkout can reach. It is written before the shell, because the shell names it.
+   */
+  const copy = await copyOfTheGuardMadeIn({
+    folder: guardFolder,
+    sourceFolder,
+  },);
+  /**
+   The shell every link points at, which is the program that becomes the real tool: it is written before the links, so no link of this
+   folder is ever a name with nothing behind it.
+   */
+  const passOnScript = await writeThePassesTheCallOnScript({
+    folder: guardFolder,
+    entry: copy.entry,
+  },);
   /**
    The links, each named for the program it answers, and each manager tool's real path, which the stand-in reads instead of searching
    a `PATH` it is first on. A name that only ends the machine needs no real tool: its link refuses every word it is given.
@@ -315,7 +467,7 @@ export async function armingOfTheStandIns({
       { force: true, },
     );
     await symlink(
-      entry,
+      passOnScript,
       link,
     );
   },),);
@@ -376,6 +528,9 @@ export async function armingOfTheStandIns({
     links: LINK_NAMES_OF_THE_GUARD,
     refusalsFile,
     realTools,
+    guardsSource: copy.folder,
+    armedFrom: copy.madeFrom,
+    digest: copy.digest,
   },);
   return {
     folder: guardFolder,
@@ -386,6 +541,12 @@ export async function armingOfTheStandIns({
       [CALLS_REFUSED_VARIABLE]: refusalsFile,
       ...variablesOfRealTools,
     },
+    copy: {
+      folder: copy.folder,
+      entry: copy.entry,
+      digest: copy.digest,
+    },
+    madeFrom: copy.madeFrom,
   };
 }
 

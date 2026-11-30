@@ -4,11 +4,13 @@
 // Every write goes to a temporary name in the same folder and is renamed over the target, so a power cut
 // leaves either the old file or the new one and never half of either.
 
+import { randomUUID, } from 'node:crypto';
 import {
   appendFile,
   mkdir,
   readFile,
   rename,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { dirname, } from 'node:path';
@@ -46,21 +48,34 @@ export async function writeJsonAtomic({
 }>): Promise<void> {
   /**
    The file beside the target that is renamed over it, so a reader never sees half a write.
+   The name is this write's own.
+   The watcher's heartbeat loop and its counter loop both write the heartbeat,
+   and while every write shared one name the first rename took away the file the second was about to rename,
+   which ended the watcher on `ENOENT` five times on 2026-11-30.
    */
-  const temporary = `${path}.new`;
-  await writeFile(
-    temporary,
-    `${JSON.stringify(
-      value,
-      undefined,
-      2,
-    )}\n`,
-    'utf8',
-  );
-  await rename(
-    temporary,
-    path,
-  );
+  const temporary = `${path}.${randomUUID()}.new`;
+  try {
+    await writeFile(
+      temporary,
+      `${JSON.stringify(
+        value,
+        undefined,
+        2,
+      )}\n`,
+      'utf8',
+    );
+    await rename(
+      temporary,
+      path,
+    );
+  } catch (error) {
+    // A write that failed leaves no file of its own behind; one the process is ended inside still does.
+    await rm(
+      temporary,
+      { force: true, },
+    );
+    throw error;
+  }
 }
 
 /**

@@ -142,7 +142,7 @@ function catalogueRoutes() {
     [`GET ${cloudPath('/image',)}?region=${REGION}`]: [jsonAnswer([imageAnswer(),],),],
     'GET /v1/order/catalog/public/cloud?ovhSubsidiary=CA': [jsonAnswer(CATALOG,),],
     [`GET ${cloudPath('/instance',)}`]: [jsonAnswer([],),],
-    [`GET ${cloudPath('/region/${REGION}',)}`]: [jsonAnswer(regionAnswer(),),],
+    [`GET ${cloudPath(`/region/${REGION}`,)}`]: [jsonAnswer(regionAnswer(),),],
     [`GET ${cloudPath('/sshkey',)}`]: [jsonAnswer([],),],
     [`POST ${cloudPath('/sshkey',)}`]: [jsonAnswer(sshKeyAnswer(),),],
     [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({ status: 'BUILD', },),),],
@@ -193,7 +193,9 @@ await describe({
       name: 'prints the sizes that fit cheapest first, marks the one a create takes, and writes nothing',
       fn: async () => {
         await using _env = await installEnv();
-        using standIn = installStandIn(routed(catalogueRoutes(),),);
+        using standIn = installStandIn(
+          routed(catalogueRoutes(),),
+        );
         /**
          The listing a create with these arguments would take.
          */
@@ -208,7 +210,7 @@ await describe({
         // so d2-8, b3-16 and its twin), and the listing prints at most four rows.
         expect(answer.lines,).toHaveLength(1 + 2,);
         // d2-8's row is the cheapest, so the mark is on the first one.
-        expect(answer.lines[1],).toMatch(/^\* d2-8 /,);
+        expect(answer.lines[1]?.startsWith('* d2-8 ',),).toBe(true,);
         expect(answer.lines[1],).toContain(TAKEN_MARK,);
         // The twin is cheaper than its plain size, so it comes before it and is
         // the machine the listing describes.
@@ -225,7 +227,9 @@ await describe({
       name: 'names one size when only one fits',
       fn: async () => {
         await using _env = await installEnv();
-        using _standIn = installStandIn(routed(catalogueRoutes(),),);
+        using _standIn = installStandIn(
+          routed(catalogueRoutes(),),
+        );
         const answer = await ovhSizes({
           location: REGION,
           memoryGiB: 16,
@@ -233,14 +237,16 @@ await describe({
         },);
         expect(answer.lines[0],).toContain('1 size fits',);
         expect(answer.lines,).toHaveLength(2,);
-        expect(answer.lines[1],).toMatch(/^\* b3-16-flex /,);
+        expect(answer.lines[1]?.startsWith('* b3-16-flex ',),).toBe(true,);
       },
     },),
     it({
       name: 'prints the size the default floors select, and says the floors are the default\'s',
       fn: async () => {
         await using _env = await installEnv();
-        using _standIn = installStandIn(routed(catalogueRoutes(),),);
+        using _standIn = installStandIn(
+          routed(catalogueRoutes(),),
+        );
         const answer = await ovhSizes({ location: REGION, },);
         // A listing with no numbers is the listing a create with no numbers would
         // take, so its header names the floors the default set and where they came
@@ -264,7 +270,9 @@ await describe({
       name: 'says a size has no flexible twin and another is one',
       fn: async () => {
         await using _env = await installEnv();
-        using _standIn = installStandIn(routed(catalogueRoutes(),),);
+        using _standIn = installStandIn(
+          routed(catalogueRoutes(),),
+        );
         const answer = await ovhSizes({
           location: REGION,
           memoryGiB: 4,
@@ -307,14 +315,16 @@ await describe({
         expect(answer.lines.join('\n',),).toContain('no published hourly price could be read so the smallest numbers win',);
         expect(answer.lines.join('\n',),).not.toContain('CAD per hour',);
         // Without prices the smallest numbers win, which is d2-4 for this ask.
-        expect(answer.lines[1],).toMatch(/^\* d2-4 /,);
+        expect(answer.lines[1]?.startsWith('* d2-4 ',),).toBe(true,);
       },
     },),
     it({
       name: 'answers a region that can give nothing with the nearest sizes, their prices and the ways a size is named, rather than failing the whole listing',
       fn: async () => {
         await using _env = await installEnv();
-        using standIn = installStandIn(routed(catalogueRoutes(),),);
+        using standIn = installStandIn(
+          routed(catalogueRoutes(),),
+        );
         /**
          The listing of a region no size can meet.
          */
@@ -344,7 +354,9 @@ await describe({
       name: 'names the option the calling command parses among the ways a size is named, when a region can give nothing',
       fn: async () => {
         await using _env = await installEnv();
-        using standIn = installStandIn(routed(catalogueRoutes(),),);
+        using standIn = installStandIn(
+          routed(catalogueRoutes(),),
+        );
         /**
          The listing of a region no size can meet, for a caller that parses an
          option named the way the MCP tool names it.
@@ -383,10 +395,14 @@ await describe({
          every read it needs answered.
          */
         const answer = await (async function readListing() {
-          using listingStandIn = installStandIn(routed(catalogueRoutes(),),);
+          using listingStandIn = installStandIn(
+            routed(catalogueRoutes(),),
+          );
           return await ovhSizes(ask,);
         })();
-        using standIn = installStandIn(routed(catalogueRoutes(),),);
+        using standIn = installStandIn(
+          routed(catalogueRoutes(),),
+        );
         /**
          Everything the create prints while it chooses and makes the machine.
          */
@@ -416,7 +432,7 @@ await describe({
         expect(rowAt({
           index: 1,
           lines: answer.lines,
-        },),).toMatch(new RegExp(`^${made} \\(`,),);
+        },).startsWith(`${made} (`,),).toBe(true,);
         expect(answer.lines[1],).toContain(TAKEN_MARK,);
       },
     },),

@@ -180,20 +180,81 @@ export async function getMvmServerByName(
 }
 
 /**
- Deletes a server by id.
+ Deletes a server by id, and hands back the action that reports it gone.
+
+ Hetzner's `delete_server` operation answers a 200 body holding `action`
+ (`https://docs.hetzner.cloud/cloud.spec.json`), which is what says when the
+ server has left the account: `GET /actions/{id}` reports `success` once it has.
+ A delete that returned at the acceptance alone left the caller unable to tell a
+ machine that was still deleting from one that was gone.
  
  @param id - numeric server id
  
+ @returns the action the provider answered the delete with
+ 
+ @throws Error when the provider answered no action, which is a delete whose end
+ this backend then cannot read
+ 
  @example
  ```ts
- await deleteServer({ id: 576675 });
+ const action = await deleteServer({ id: 576675 });
+ await waitForDeleteActions({ deletes: [{ actionId: action.id, name: 'dev-01' }] });
  ```
  */
-export async function deleteServer({ id, }: { readonly id: number; },): Promise<void> {
-  await hcloud<unknown>({
+export async function deleteServer({ id, }: { readonly id: number; },): Promise<HetznerAction> {
+  /**
+   The answer as the provider sent it, which a 200 carries and a no-content answer
+   does not; read only through the guard below.
+   */
+  const answer: unknown = await hcloud<unknown>({
     method: 'DELETE',
     path: `/servers/${String(id,)}`,
   },);
+  if (!carriesAction(answer,)) {
+    throw new Error(
+      `Hetzner answered the delete of server ${String(id,)} with no action, so when that server is gone was never read; check what the project holds with mvm --backend hetzner list`,
+    );
+  }
+  return answer.action;
+}
+
+/**
+ Whether a delete's answer carries the action that reports its server gone.
+
+ Hetzner's `delete_server` operation answers a 200 body holding `action`
+ (`https://docs.hetzner.cloud/cloud.spec.json`, `paths./servers/{id}.delete`), and
+ that action holds `id`, `command`, `status`, `started`, `finished`, `progress`,
+ `resources` and `error`. This checks the three fields this backend reads
+ (`HetznerAction`), so a body of another shape is an answer it cannot read the end
+ of.
+ 
+ @param answer - the delete's answer, as the provider sent it
+ 
+ @returns whether it carries an action this backend can read
+ 
+ @example
+ ```ts
+ carriesAction({ action: { id: 42, status: 'running' } }); // true
+ ```
+ */
+function carriesAction(answer: unknown,): answer is { readonly action: HetznerAction } {
+  if ((typeof answer) !== 'object')
+    return false;
+  if (answer === null)
+    return false;
+  if (!('action' in answer))
+    return false;
+  /**
+   The action the answer holds, which is read through the same checks.
+   */
+  const { action, } = answer;
+  if ((typeof action) !== 'object')
+    return false;
+  if (action === null)
+    return false;
+  if (!('id' in action))
+    return false;
+  return 'status' in action;
 }
 
 /**

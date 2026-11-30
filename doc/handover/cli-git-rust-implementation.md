@@ -997,7 +997,9 @@ Unapproved and non-final.
 - Every live round that runs guest arms was told at 07:34 to stop using its local guest,
   and at 07:44 how to run its arms on OVHcloud:
   through its driver's own mise task with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16` in front,
-  a create only when the project lists fewer than six machines,
+  a create only when the project lists fewer than six machines
+  (that bound was replaced on 2026-11-29 by the provider's quota in each region,
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
   its own machine destroyed by name.
   The note as sent is in `~/temp/agent/all-guest-work-moves-to-ovhcloud-2026-11-28/keep/`,
   scratch that expires a day after its last change.
