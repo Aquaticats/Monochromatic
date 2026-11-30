@@ -71,6 +71,19 @@ Read against the files as they stand:
   which is the one place the page's line is not the file:
   only the library branch of `armCommandLine` adds it.
 
+The driver changed on `main` after this branch was made.
+The tree that ran has six arms and 33 marker lines,
+and `96e83fe5b5` added a seventh arm,
+`the_removal_resume_guest_arms`,
+which brings the table on `main` to seven arms and 39 marker lines.
+These runs read the arm table of `a0c3186926`,
+so the arm that was added afterwards is not one of the six this round measured,
+and no line of it is in any arm log here.
+Its build words did not change:
+`96e83fe5b5` adds a pool,
+its variables and one arm,
+and the `cargo build` line and the two nextest invocations are the ones this round ran.
+
 So this driver is one of the two the page names as building the library's test binary,
 and its in-guest build's peak is the 6.9 to 7.3 GiB its own runs measured here,
 not the lock driver's narrowed 3 GiB.
