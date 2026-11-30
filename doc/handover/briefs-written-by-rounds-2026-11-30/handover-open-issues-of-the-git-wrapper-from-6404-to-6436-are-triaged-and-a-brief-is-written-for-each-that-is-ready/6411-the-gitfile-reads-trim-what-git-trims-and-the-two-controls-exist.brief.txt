@@ -3,7 +3,7 @@ NAME: git-policy-cli-the-gitfile-reads-trim-what-git-trims-and-the-two-controls-
 KIND: fix
 ISSUES: 6411
 TITLE: Every reader of a linked worktree's .git file answers the path Git answers, and the two controls the review found missing are written and shown red
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/src/native/repo_read/git_directory_roots.rs :: The pointer is read as a plain file, so a name swapped for a pipe after the look above is refused at once rather than waited on (`git_directory_roots_tests`).
 QUOTE: package/git-policy/cli/src/native/landing/held_push_release_wakes_the_service.rs :: A record a command settles here is one the service learns nothing about from the queue, and the values it was given live in the service's memory alone (`service_push_programs_held_in_memory`). Best effort, as the wake is.
