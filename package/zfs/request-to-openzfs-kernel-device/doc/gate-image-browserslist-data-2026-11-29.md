@@ -68,12 +68,10 @@ drwxr-xr-x 3 1000 1000      3 Nov 29 23:25 ..
 -rw-r--r-- 1 1000 1000   6142 Nov 29 23:25 03412afaa543408f7b21b003ea0fc7ae222ebf6e7a7a5f4df04c05e3ec6a278f69c2b7516297424a62e4d2c3b82377e74ba869604e6fdb607bdc193e580ac4a1.tgz
 -rw-r--r-- 1 1000 1000 349328 Nov 29 23:25 81f583e8cc6a542a803b098e0df65fec37215af96b03e49174d5fb71e2df837c51a9ee6cb238e917b120b250bfd2d88b88d4da8dd68d37fabc73fe6effb1b3f3.tgz
 the sha512 of each tarball:
-03412afaa543408f7b21b003ea0fc7ae222ebf6e7a7a5f4df04c05e3ec6a278f69c2b7516297424a62e4d2c3b82377e74ba869604e6fdb607bdc193e580ac4a1  /root/.cache/browserslist/03412a...c4a1.tgz
-81f583e8cc6a542a803b098e0df65fec37215af96b03e49174d5fb71e2df837c51a9ee6cb238e917b120b250bfd2d88b88d4da8dd68d37fabc73fe6effb1b3f3  /root/.cache/browserslist/81f583...b3f3.tgz
+03412afaa543408f7b21b003ea0fc7ae222ebf6e7a7a5f4df04c05e3ec6a278f69c2b7516297424a62e4d2c3b82377e74ba869604e6fdb607bdc193e580ac4a1  /root/.cache/browserslist/03412afaa543408f7b21b003ea0fc7ae222ebf6e7a7a5f4df04c05e3ec6a278f69c2b7516297424a62e4d2c3b82377e74ba869604e6fdb607bdc193e580ac4a1.tgz
+81f583e8cc6a542a803b098e0df65fec37215af96b03e49174d5fb71e2df837c51a9ee6cb238e917b120b250bfd2d88b88d4da8dd68d37fabc73fe6effb1b3f3  /root/.cache/browserslist/81f583e8cc6a542a803b098e0df65fec37215af96b03e49174d5fb71e2df837c51a9ee6cb238e917b120b250bfd2d88b88d4da8dd68d37fabc73fe6effb1b3f3.tgz
 ```
 
-The last two lines are shortened here,
-and each printed its file's whole path beside the same 128 digits that name the file.
 Both names are the hex of the digest the lock pins,
 which this reads out of `browserslist-data.lock.json` itself:
 
