@@ -960,14 +960,25 @@ fn a7_a_value_only_the_service_holds_is_unset_for_a_push_that_carries_a_list_and
         .expect("the stand-in's own folder goes");
 }
 
-/// The journal the fixture's service and its commands sent,
-/// as text.
+/// What:
+///  The lines of the fixture's service log that name `needle`.
 /// Why:
-///   This fixture captures the journal over its own datagram socket,
-///  so the service's own lines about what it did with a record are read here and nowhere else.
-fn journal_text(world: &World) -> String {
-    return String::from_utf8_lossy(world.journal.lock().expect("the journal").as_slice())
-        .into_owned();
+///   The service says what it did with a record on its own stream,
+///  which the fixture keeps in a file beside itself,
+///  and a control quotes those words in a failure and prints them as evidence.
+///  A copy of that stream lags behind the service,
+///  so no wait and no verdict of a control rests on a line: the queue's own state is what a control waits on.
+fn service_lines_naming(
+    world: &World,
+    needle: &str,
+) -> Vec<String> {
+    return crate::support_fixture_service_log::service_log(world.fixture.root.as_path())
+        .lines()
+        .filter(|line| {
+            return line.contains(needle);
+        })
+        .map(String::from)
+        .collect();
 }
 
 /// What:
@@ -999,24 +1010,6 @@ fn held_at_the_marker(
         );
         std::thread::sleep(Duration::from_millis(5));
     }
-}
-
-/// What:
-///  Every line of the service's journal that names `record`.
-/// Why:
-///  A failing control quotes what the service said about the record it left or ran,
-///  and the lines are the only account of that.
-fn journal_lines_naming(
-    world: &World,
-    record: &str,
-) -> Vec<String> {
-    return journal_text(world)
-        .lines()
-        .filter(|line| {
-            return line.contains(record);
-        })
-        .map(String::from)
-        .collect();
 }
 
 /// What:
@@ -1165,19 +1158,14 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     let still_waiting: bool = names_in(pending.as_path()).contains(&record);
     assert!(
         still_waiting,
-        "the service ran the merge's push before the command that asked for it could hand its programs over: the record {record} is \
-         not queued, {} holds {:?}, the service said {:?} about that record, its own lines about pushes are {:?}, and the programs of \
-         the command that asked reached no push: {:?}",
+        "the service ran the merge's push before the command that asked for it could hand its programs over: the record {record} is not \
+         queued, {} holds {:?}, {} holds {:?}, the service's lines about that record are {:?}, and the programs of the command that \
+         asked reached no push: {:?}",
         pending.display(),
+        names_in(pending.as_path()),
+        state_directory(work.as_path(), "claimed").display(),
         names_in(state_directory(work.as_path(), "claimed").as_path()),
-        journal_lines_naming(&world, record.as_str()),
-        journal_text(&world)
-            .lines()
-            .filter(|line| {
-                return line.contains("push") || line.contains("programs");
-            })
-            .map(String::from)
-            .collect::<Vec<String>>(),
+        service_lines_naming(&world, record.as_str()),
         runs(&world)
     );
     // The command is released to hand its programs over, which is the wake the record was written before.
@@ -1204,6 +1192,14 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
         !said.contains("was not made"),
         "the merge told the person no push had been stopped: {said}"
     );
+    // What the service said about the record while it waited, printed as evidence of a run that passes.
+    let evidence: Vec<String> = service_lines_naming(&world, record.as_str());
+    assert!(
+        !evidence.is_empty(),
+        "the service wrote no line about the record it left; its log ends with {:?}",
+        crate::support_fixture_service_log::service_log(world.fixture.root.as_path())
+    );
+    println!("a merge's push record waited for its programs: {evidence:?}");
     stop_the_service(&world.fixture);
     remove_settled(&world.fixture);
     std::fs::remove_dir_all(world.shell_folder.parent().expect("the stand-in's parent"))
