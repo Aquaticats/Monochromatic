@@ -1258,6 +1258,12 @@ mod client_service;
 #[path = "binary_service_stop_ends_its_gits_tests.rs"]
 mod service_stop_ends_its_gits;
 
+/// What a person reads from a commit the service refuses:
+/// the summary of a commit Git built,
+/// then a refusal that says what stands of it and names it.
+#[path = "binary_refused_commit_tells_what_stands_tests.rs"]
+mod refused_commit_tells_what_stands;
+
 /// The package-manager repair of a new worktree:
 /// pnpm,
 /// Cargo and the toolchain launchers work at the new location.
