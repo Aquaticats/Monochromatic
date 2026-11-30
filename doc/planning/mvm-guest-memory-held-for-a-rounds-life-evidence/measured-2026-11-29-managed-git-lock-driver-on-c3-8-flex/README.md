@@ -1030,7 +1030,8 @@ which the section below states.
 Run after the folder was committed,
 against `origin/main`,
 over the 59 files the branch adds,
-the 20,536 added lines and the 36 lines of its commit messages:
+the 20,583 added lines and the 49 lines of its commit messages,
+the last of which is the merge of `origin/main` this round made before it ended:
 
 - an IPv4 address outside the private and documentation ranges:
 0 in added lines,
