@@ -146,6 +146,9 @@ pub fn install_cargo_binstall(
         args,
         env: Some(env),
         cwd: None,
+        // A compile or an install from crates.io is waited for however long it needs;
+        // only the two read-only `rustup` questions carry a deadline.
+        deadline: None,
     };
     let outcome: RunOutcome = ctx.run(&request);
     if !outcome.succeeded() {

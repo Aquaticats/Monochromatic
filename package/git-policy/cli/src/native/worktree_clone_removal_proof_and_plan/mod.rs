@@ -66,6 +66,9 @@
 //!   the sentence each way of stopping prints.
 //! - `the_lock_a_removal_refuses.rs`:
 //!   the refusal a removal owes a lock whose words are not its add's.
+//! - `forced_act_traces.rs`:
+//!   the folder a forced removal's detached child files its answer and its own lines in,
+//!   which is the account's own record home and not the handler's `/run` folder.
 //! - `fresh_holder_scan.rs`:
 //!   the fresh all-namespace scan each destroy is preceded by.
 //! - `holder_report.rs`:
@@ -223,6 +226,7 @@
 mod a_stops_first_act;
 pub mod bookmark_rule;
 pub mod canonical_decimal;
+pub mod forced_act_traces;
 pub mod fresh_holder_scan;
 pub mod holder_report;
 pub mod lineage_proof;

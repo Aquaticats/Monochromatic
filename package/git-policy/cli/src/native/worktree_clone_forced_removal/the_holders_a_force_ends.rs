@@ -90,6 +90,8 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
                 rest: over.rest,
                 records_root: over.records_root,
                 detached: false,
+                claim: over.claim.clone(),
+                trace: over.trace,
             });
         return match made {
             Ok(where_it_was_made) => where_it_was_made,

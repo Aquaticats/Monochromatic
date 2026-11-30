@@ -91,7 +91,7 @@ fn a_registry_crate_cargo_binstall_could_not_install_is_absent() {
     let tool = rig.tool("cargo:fd-find");
     install_tool(&rig.context(), &tool).expect_err("the install fails");
     assert_eq!(
-        observe_tool(&rig.context(), &tool),
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
         None,
         "the version directory cargo-binstall made before it failed holds no record, so the tool is absent"
     );
@@ -110,7 +110,7 @@ fn a_git_build_that_failed_is_absent() {
         .fail("cargo install --git", "error: failed to fetch");
     install_tool(&rig.context(), &rig.lock.tools[0]).expect_err("the build fails");
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         None,
         "a build that failed leaves no marker and no executable, so the tool is absent"
     );
@@ -125,7 +125,7 @@ fn an_archive_whose_unpacking_failed_is_absent() {
     let tool = rig.tool("bin");
     install_tool(&rig.context(), &tool).expect_err("the unpacking fails");
     assert_eq!(
-        observe_tool(&rig.context(), &tool),
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
         None,
         "the unpacking never reached the version's name"
     );
@@ -141,7 +141,7 @@ fn an_npm_tool_pnpm_could_not_add_is_absent() {
     let tool = rig.tool("npm:wrangler");
     install_tool(&rig.context(), &tool).expect_err("the install fails");
     assert_eq!(
-        observe_tool(&rig.context(), &tool),
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
         None,
         "the listing reads no such package, which is the same read `list` makes"
     );
@@ -156,7 +156,7 @@ fn a_pipx_tool_uv_could_not_install_is_absent() {
     let tool = rig.tool("pipx:slopo");
     install_tool(&rig.context(), &tool).expect_err("the install fails");
     assert_eq!(
-        observe_tool(&rig.context(), &tool),
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
         None,
         "the listing names no such tool, which is the same read `list` makes"
     );
@@ -176,7 +176,7 @@ fn a_go_tool_go_could_not_install_is_absent() {
     rig.runner.fail("go install", "cannot find module");
     install_tool(&rig.context(), &rig.lock.tools[0]).expect_err("the install fails");
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         None,
         "the bin directory holds none of the executables the plan declares"
     );
@@ -191,7 +191,7 @@ fn a_bin_sourced_tool_the_bin_cli_could_not_install_is_absent() {
     let tool = rig.tool("pnpm");
     install_tool(&rig.context(), &tool).expect_err("the install fails");
     assert_eq!(
-        observe_tool(&rig.context(), &tool),
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
         None,
         "`bin list` names no program of that tool, which is the same read `list` makes"
     );
@@ -205,7 +205,7 @@ fn a_rust_toolchain_rustup_could_not_install_is_absent() {
     let tool = rig.tool("rust");
     install_tool(&rig.context(), &tool).expect_err("the install fails");
     assert_eq!(
-        observe_tool(&rig.context(), &tool),
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
         None,
         "`rustup which` resolves no toolchain for the row's channel"
     );
@@ -237,7 +237,7 @@ fn an_android_sdk_whose_package_step_failed_is_absent() {
     let tool = rig.tool("android-sdk");
     install_tool(&rig.context(), &tool).expect_err("the package step fails");
     assert_eq!(
-        observe_tool(&rig.context(), &tool),
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
         None,
         "the command-line tools were unpacked, but no program the plan declares is there"
     );
@@ -259,7 +259,7 @@ fn a_git_build_that_finished_is_installed() {
         .on("cargo install --git", fake_git_build(&["fd"]));
     install_tool(&rig.context(), &rig.lock.tools[0]).expect("installed");
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         Some("1.2.3".to_string()),
         "the marker and the plan's executable are what an installed version of this route is"
     );

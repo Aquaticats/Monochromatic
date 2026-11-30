@@ -1222,7 +1222,7 @@ and configured excludes files.
 The source set includes ignored regular files,
 directories,
 and symbolic links,
-and an ignored entry that stands on another file system than the source root's own is left out whole:
+and an ignored entry that a copy would have to read real blocks from another file system for is left out whole:
 a checkout can hold the mount point of another dataset,
 and a copy that read behind it costs what that dataset holds,
 which is a disk image of 3,966,238,720 bytes on the checkout measured on 2026-11-29
@@ -1235,10 +1235,23 @@ and one copy of that image raised the pool's allocated space by 3,744,153,600 by
 2026-11-30;
 OpenZFS refuses a clone between data sets whose master keys differ,
 `module/zfs/zfs_vnops.c` of 2.4.4).
-The walk reads each entry's file system from the metadata it already took,
-so the rule costs no second lookup,
-and one stderr line names the first mount points it left out and says that the new worktree stays on the
+An entry that answers the device number the walk's root answers is copied,
+which settles every ordinary entry and every bind mount of the checkout's own file system with one comparison of two numbers
+the metadata already holds,
+and only an entry that answers a different number is asked about further:
+an entry of the walk's own mount is copied,
+which keeps every object of an overlay whose layers lie on two file systems
+(the kernel's `Documentation/filesystems/overlayfs.rst` says a non-directory there reports the layer's `st_dev`)
+and a btrfs subvolume nested in a checkout
+(a subvolume has a device number of its own and a clone crosses it,
+`subvolume/fs_beneath_identity.rs` and `worktree/worktree_clone_domain.rs`);
+two mounts are still one file system when both are btrfs and the mount table names one source for them;
+every other pair is two file systems and the entry is left out.
+The mount table is read once for the walk and only when an entry first answers another device number.
+One stderr line names the first mount points it left out and says that the new worktree stays on the
 checkout's own file system.
+An entry the walk cannot place because the mount table could not be read is left out as well,
+and a separate line names the state that made the copy leave it out rather than calling the entry another file system's.
 Ignored sockets,
 FIFOs and device nodes cannot be copied into another worktree and mean nothing there,
 so the walk leaves each of them out before anything is opened,
@@ -10343,6 +10356,13 @@ both,
 and a thread that unshared a mount namespace of its own is a group of its own.
 A process whose leader has ended is read through the thread that lives,
 because the leader's ending is not the process's.
+A thread whose link the kernel refuses is one thread whose namespace is unknown,
+and not a namespace:
+the scan counts it,
+names it while the result's own bound of those lines lasts,
+and goes on to read and name every namespace the links it may read name,
+so a machine that refuses the account thousands of such links is still a
+machine whose readable namespaces are all read.
 It reads one `<thread>/mountinfo` per distinct namespace,
 under the wrapper's own bound for a table another namespace holds,
 and a mount matches when its filesystem type is `zfs` and its source is exactly
@@ -10441,6 +10461,14 @@ a namespace or a thread rather than at a count:
   a task with more capabilities than itself.
   Each such thread is named with the errno,
   so a reduced capability set cannot turn into a clear answer;
+- more refused links than one result lists:
+  every refused link is counted,
+  and only the first 1024 of them are named,
+  so the line says how many the kernel refused,
+  how many of them are named,
+  and how many are named by no line.
+  The count of them is the count the result carries and the count that a sentence a person reads prints;
+  the number of lines is the result's bound and says nothing about the clone;
 - a task that ended:
   the thread left between the listing and its table read,
   and the namespace is reported by whichever other thread answered it,
@@ -10466,21 +10494,55 @@ a namespace or a thread rather than at a count:
 A namespace that answered no table names one cause and not two,
 so one unknown namespace is never counted as two.
 The scan reads at most 1024 namespaces,
-lists at most 1024 findings,
+lists at most 1024 findings of the namespaces it reads,
+names at most 1024 refused thread links,
 and lists at most eight mounts of the clone for one namespace;
 each bound that stops it is one of the causes listed under "Every read the scan
 could not complete",
 so a result cut by a bound is never reported as clear.
+A refused thread link is not a finding of a namespace:
+it is a thread whose namespace is unknown,
+it is never a namespace,
+and it spends neither the finding bound nor the reading of a namespace.
 
-The 1024-namespace bound is one an account can reach at will:
+Two floods are named here because they end differently.
+
+The 1024-namespace flood is one an account can reach at will:
 an integration pass made 1,100 processes each with a namespace of its own
 against a guest and the scan stopped at 1024 with one
 `namespaces-past-the-bound`,
 having named a holder made before the flood and none made after it.
-The scan is honest about it and not clear,
-and a later holder behind that bound is the destroy-anyway decision's own
-residual,
+A holder behind that bound is therefore named by no line,
+which is why the scan is honest about it and not clear,
+and why it is the destroy-anyway decision's own residual,
 not a fact the scan can state.
+
+The flood of refused links is one this machine holds at rest,
+because a caller without `CAP_SYS_PTRACE` cannot read the link of any thread,
+whether or not it may ptrace that thread:
+on 2026-11-30 one account's scan was refused 1,182 of them,
+675 of them kernel threads,
+and the record of that count is `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`,
+under "The holder scan's refused links of 2026-11-30".
+That flood and the namespace one are read apart,
+because a refused link says nothing about which namespaces exist:
+the scan lists the first 1024 refused links,
+counts them all in the result's own number of unfinished reads,
+adds one `refused-links-past-the-bound` line that names the true count and how many are left out,
+and reads and names every namespace it may read,
+whatever the number of refused links was.
+So a holder standing behind a flood of refused links is in the result exactly as it is without one,
+and a scan on a machine whose account is refused thousands of links still reads every namespace it may read.
+A kernel thread is not left out of that set:
+the kernel creates one with no namespace of its own,
+so it shares the namespace of the task that created it,
+and an `io_uring` worker is created from the submitting task itself with
+`CLONE_FS | CLONE_FILES | CLONE_VM` and no namespace flag,
+which `kernel/fork.c` writes in `create_io_thread`,
+so such a worker is in its submitter's mount namespace,
+with its submitter's working directory and open files.
+Which of those threads a scan's rights reach is therefore settled by the capability set alone,
+and not by the kind of task.
 
 #### What the scan cannot show
 
@@ -15083,7 +15145,9 @@ and the upstream a push follows comes from that one read.
   in a sentence that names the branch the merge was into,
   the same name the merge's subject carries and never the destination ref.
   A merge whose conflicted files all resolved is published with the list of merged parts appended to the merge commit's message
-  (the lines `word-level merge: <path>: part <n> of <m>: ...`),
+  (the lines `word-level merge: <path>: part <n> of <m>: ...`,
+  with the path written the way Git writes a path into a message read by line and never a raw line feed,
+  see "What the commit of a merge carries"),
   the same lines in the report after the push (each begins with `monochromatic-git-policy-cli: auto-push: `),
   and one journal entry per merged file after the push succeeded.
   A push that is refused as stale again repeats the fetch,
@@ -23297,6 +23361,13 @@ Standard error gets one line per part,
 and one sentence for the reader:
 the part lines end with the three blobs they came from,
 and `git cat-file blob <oid>` shows one.
+The path is written the way Git writes a path into a message read by line,
+because these same lines stand in the merge commit's message (see "What the commit of a merge carries"):
+a name holding a line feed,
+a tab,
+a quote or a byte above 0x7f is quoted and escaped (`quote_c_style`,
+`core.quotePath` on),
+so no line of the list is cut in two and no part of a name reads as commentary or as the scissors line.
 The spans locate the part in the three texts,
 and the object names are the whole stage blobs those spans index into:
 the pass replaces the stages when it stages the file as resolved,
@@ -23457,11 +23528,13 @@ from the Git 2.56.0 source:
   standard error and exits 0 (lines 1867 to 1873).
   The wrapper does the same for those two options,
   and otherwise runs
-  `git commit` through its own path with `--no-edit --cleanup=whitespace` (the prepared message as it is,
+  `git commit` through its own path with `--no-edit --cleanup=whitespace` (the prepared message,
   with the conflict hint
   cut from `MERGE_MSG`,
   `append_conflicts_hint`,
-  `sequencer.c` line 722) or,
+  `sequencer.c` line 722,
+  and the lines of every part the pass settled added after it,
+  see "What the commit of a merge carries") or,
   when the editor is wanted,
   plain `git commit`.
   The editor is wanted by `--edit`/`-e`,
@@ -23595,6 +23668,7 @@ Options are read by exact spelling,
   a command line with an option this reader does not know
 leaves the operation stopped with the files staged and Git's exit status,
   as before the finish existed.
+
 A file that does not resolve keeps the stop of Git for every operation.
 A merge that Git completes costs one in-process read of the index before Git starts and nothing after it;
   the Git starts above happen only after a conflict,
@@ -23606,6 +23680,56 @@ and they run from the top of the worktree with the invocation's configuration op
   because `check-attr` and `checkout-index` read paths relative to the directory they run in,
   and because every one of those options can name the attribute tree the person chose:
   a pass that dropped one read attributes from another source and merged a file their rules exclude.
+
+What the commit of a merge carries
+(`src/native/merge/merge_second_pass_message.rs`):
+a merge the word-level pass settled parts of is committed with one line per part after its message,
+as the auto-push reconcile merge is,
+because the owner decided on 2026-11-30 that the pass appends its per-part lines to the merge commit's message
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"What a merge the word-level pass finished says in its commit").
+The message Git prepared,
+or the one the person gave (`-m`,
+`-F`,
+the editor's),
+is kept byte for byte;
+one blank line separates it from the block,
+the block is the same list standard error gets (the part lines and the sentence about the blobs),
+and a merge the pass did not touch gains nothing.
+The block goes into `MERGE_MSG`,
+which is the message every command that concludes the merge reads:
+the finish's own `git commit --no-edit`,
+a `git commit` typed after `--no-commit` or `--squash` (Git reads `SQUASH_MSG` and then `MERGE_MSG`),
+the editor `--edit` opens,
+which opens on the message with the block already in it,
+and a `git commit` after the person resolved the remaining files by hand.
+When a finish is planned the block is written after the conflict hint is cut from that file;
+when none is,
+Git's hint stands and the block follows it,
+so a merge the person finishes by hand with files still conflicted keeps the hint that names them.
+A merge the wrapper computes in isolation because the checkout held the person's own work in the merge's paths
+adds the same block to the message it builds and commits (`merge_isolation_round_writes.rs`).
+One run of this build as an example (2026-11-30,
+in a throwaway repository whose `HOME` and `XDG_RUNTIME_DIR` are its own;
+real Git stopped on the merge,
+the pass settled `notes.md`,
+and the commit was made with the words the finish's own commit carries):
+
+```text
+Merge branch 'topic'
+
+word-level merge: notes.md: part 1 of 1: base lines 3 to 4, ours lines 3 to 4, theirs lines 3 to 5 became "Flags are required.\nExit code is zero on success.\nRetries are bounded.\n" from base blob 6db139ac510a8e7ae02ffeba07fc2116a0b360f5, ours blob d9ad5bc16a03387ef62311a080e2e5deef4db70e, theirs blob 6d19a4e67e4fe239af900ed1f4142aac35172555
+Each part line ends with the three blobs it came from; `git cat-file blob <oid>` shows one.
+```
+
+Two routes are left out.
+A `git commit -m` or `git commit -F` typed after `--no-commit` or `--squash` names a message of its own,
+and Git reads no prepared message then,
+so the block would have to be added to a message Git never mixed with the prepared one:
+the commit path hands the message the person typed to real Git unchanged.
+A cherry-pick's,
+a revert's and a rebase's commit message stays as it was,
+because the owner's decision is about a merge and a pick's message is the picked commit's.
 
 Merges from objects (the isolated merge,
 the auto-push reconcile merge,
@@ -23742,7 +23866,10 @@ so a merge driver that never returns ends the merge and is named as a stopped qu
 and the push worker,
 its claim and the drain of that repository are not held for good.
 The isolated merge prints the part lines before Git's own words and sends the journal entries after the merge is in the checkout;
-the reconcile merge appends the part lines to the merge commit's message,
+the reconcile merge appends the part lines to the merge commit's message
+(the path written as Git writes one into a message read by line,
+and the block added to a message a person-run merge committed the same way,
+see "What the commit of a merge carries"),
 prints them with the push report and sends the entries after the push succeeded,
 under `SYSLOG_IDENTIFIER` `monochromatic-git-policy-cli-service` for the auto-push,
 which runs inside the service,
