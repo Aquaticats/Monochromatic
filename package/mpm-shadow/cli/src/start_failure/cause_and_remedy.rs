@@ -148,7 +148,7 @@ pub fn being_written_cause_and_remedy(
 /// ```ts
 /// function triedAgainNote(tally: RetryTally): string {
 ///   if (tally.refusals === 0) return '';
-///   return ` The start was tried again ${tally.refusals} times over ${tally.paused} ms of waiting (pauses that grow), and the file was still open for writing when that ran out.`;
+///   return `. The start was tried again ${tally.refusals} times over ${tally.paused} ms of waiting (pauses that grow), and the file was still open for writing when that ran out.`;
 /// }
 /// ```
 fn tried_again_note(tally: &RetryTally) -> String {
@@ -156,7 +156,7 @@ fn tried_again_note(tally: &RetryTally) -> String {
         return String::new();
     }
     return format!(
-        " The start was tried again {} times over {} ms of waiting (pauses that grow), and the file was still open for writing when that ran out.",
+        ". The start was tried again {} times over {} ms of waiting (pauses that grow), and the file was still open for writing when that ran out.",
         tally.refusals,
         tally.paused.as_millis()
     );
