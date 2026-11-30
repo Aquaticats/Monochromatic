@@ -21,6 +21,17 @@ use crate::worktree_copy_journal::{
 };
 use crate::worktree_copy_journal_removal::remove_file_if_present;
 use crate::worktree_copy_owner::token_owner_is_dead;
+pub(crate) use crate::worktree_copy_unfilled_record_notices::unfilled_notice;
+pub use crate::worktree_copy_unfilled_record_reading::UnfilledFile;
+pub(crate) use crate::worktree_copy_unfilled_record_reading::read_unfilled;
+pub(crate) use crate::worktree_copy_unfilled_record_reading::unfilled_file_reading;
+pub(crate) use crate::worktree_copy_unfilled_record_reading::unfilled_names;
+pub use crate::worktree_copy_unfilled_record_reading::unfilled_records_exist;
+use crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt;
+pub(crate) use crate::worktree_copy_unfilled_record_second_attempts::ended_copy_of;
+use crate::worktree_copy_unfilled_record_where_it_stands::Standing;
+use crate::worktree_copy_unfilled_record_where_it_stands::standing_at;
+pub(crate) use crate::worktree_copy_unfilled_record_where_it_stands::standing_record_of;
 pub(crate) use crate::worktree_copy_unfilled_record_words::Ended;
 pub use crate::worktree_copy_unfilled_record_words::{
     UnfilledCopy,
@@ -28,17 +39,6 @@ pub use crate::worktree_copy_unfilled_record_words::{
     encode_unfilled,
     unfilled_path_of,
 };
-pub(crate) use crate::worktree_copy_unfilled_record_notices::unfilled_notice;
-pub use crate::worktree_copy_unfilled_record_reading::UnfilledFile;
-pub(crate) use crate::worktree_copy_unfilled_record_reading::unfilled_file_reading;
-pub(crate) use crate::worktree_copy_unfilled_record_reading::read_unfilled;
-pub(crate) use crate::worktree_copy_unfilled_record_reading::unfilled_names;
-pub use crate::worktree_copy_unfilled_record_reading::unfilled_records_exist;
-pub(crate) use crate::worktree_copy_unfilled_record_second_attempts::ended_copy_of;
-use crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt;
-pub(crate) use crate::worktree_copy_unfilled_record_where_it_stands::standing_record_of;
-use crate::worktree_copy_unfilled_record_where_it_stands::Standing;
-use crate::worktree_copy_unfilled_record_where_it_stands::standing_at;
 use std::path::{
     Path,
     PathBuf,

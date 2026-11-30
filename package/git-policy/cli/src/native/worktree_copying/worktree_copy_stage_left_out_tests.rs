@@ -3,11 +3,11 @@
 //! and the two states of a stage that holds none of them.
 
 use super::*;
+use crate::path_bytes_in_records::hex_of_bytes;
 use crate::test_support::{
     fixture,
     remove,
 };
-use crate::path_bytes_in_records::hex_of_bytes;
 
 /// What:
 /// The four lists one stage records come back as they were written,
@@ -52,8 +52,8 @@ fn the_four_lists_come_back_as_they_were_written() {
     );
     // What: the bytes the record holds for the path that is not text.
     // Why: a reader that took the text form for that name would name another path than the walk left out.
-    let text: String = std::fs::read_to_string(container.join(STAGE_LEFT_OUT_NAME))
-        .expect("the record's text");
+    let text: String =
+        std::fs::read_to_string(container.join(STAGE_LEFT_OUT_NAME)).expect("the record's text");
     assert!(
         text.contains(hex_of_bytes(not_text.as_slice()).as_str()),
         "the path that is not text is written as its bytes: {text}"

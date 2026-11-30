@@ -90,7 +90,6 @@ pub fn unfilled_records_exist(common_dir: &Path) -> Result<bool, WorktreeCopyErr
     return Ok(!unfilled_names(journal_root(common_dir).as_path())?.is_empty());
 }
 
-
 /// What:
 /// One record of a worktree a copy gave up on,
 /// or the reason its lines are not one this release writes.

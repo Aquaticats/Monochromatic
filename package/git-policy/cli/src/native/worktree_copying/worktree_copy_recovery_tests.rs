@@ -1867,9 +1867,13 @@ fn a_resumed_copy_names_what_it_left_out() {
         &left,
     )
     .expect("the stage's left-out record");
-    let _journal: PendingJournal =
-        create_journal_for(common.as_path(), topic.as_path(), &snapshot, &dead_copy_owner())
-            .expect("journal");
+    let _journal: PendingJournal = create_journal_for(
+        common.as_path(),
+        topic.as_path(),
+        &snapshot,
+        &dead_copy_owner(),
+    )
+    .expect("journal");
     let mut told: Vec<u8> = Vec::new();
     recover_pending_worktree_copies(
         common.as_path(),

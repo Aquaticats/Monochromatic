@@ -15,11 +15,11 @@
 //! const answer = await second_attempt_of(commonDir, destination); // undefined unless a record names the worktree
 //! ```
 
+use crate::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copy_journal::journal_root;
 use crate::worktree_copy_unfilled_record_reading::UnfilledCopy;
 use crate::worktree_copy_unfilled_record_reading::read_unfilled;
 use crate::worktree_copy_unfilled_record_reading::unfilled_names;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_journal::journal_root;
 use crate::worktree_copy_unfilled_record_words::Ended;
 use std::path::Path;
 use std::path::PathBuf;

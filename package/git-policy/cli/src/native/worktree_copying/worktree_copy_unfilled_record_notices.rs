@@ -11,9 +11,9 @@
 //! ```ts `${shown} holds less than ${source} ignores:
 //! the ignored-state copy ended before it finished (${reason}).` ```
 
-use crate::worktree_copy_unfilled_record_words::UnfilledCopy;
-use crate::worktree_copy_unfilled_record_words::Ended;
 use crate::json_record::quote;
+use crate::worktree_copy_unfilled_record_words::Ended;
+use crate::worktree_copy_unfilled_record_words::UnfilledCopy;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
 

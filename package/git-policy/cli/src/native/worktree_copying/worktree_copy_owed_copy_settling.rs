@@ -42,7 +42,8 @@ use std::path::Path;
 pub(super) fn the_answer_the_copy_left(
     common_dir: &Path,
     destination: &Path,
-) -> Result<crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt, WorktreeCopyError> {
+) -> Result<crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt, WorktreeCopyError>
+{
     use crate::worktree_copy_unfilled_record_second_attempts::{
         AnotherAttempt,
         SecondAttempt,
@@ -101,7 +102,8 @@ pub(super) fn settle_unfilled(
     // What: the claim stays when the next command may try the same copy again.
     // Why: the claim is what holds the selection and the registration the copy is made for, so settling it would leave
     // the record's promise of another attempt with nothing to make it; a copy nothing tries again settles it now.
-    if another_attempt == crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never
+    if another_attempt
+        == crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never
         && let Some(settle) = StageClaim::adopted(
             add.claim.as_path(),
             add.container.as_path(),

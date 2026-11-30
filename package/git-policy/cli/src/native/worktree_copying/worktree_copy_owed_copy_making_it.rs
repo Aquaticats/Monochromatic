@@ -40,6 +40,8 @@ use crate::worktree_copy_owed_copy_records::{
     OwedAdd,
     selection_of,
 };
+use crate::worktree_copy_owed_copy_settling::settle_unfilled;
+use crate::worktree_copy_owed_copy_settling::the_answer_the_copy_left;
 use crate::worktree_copy_owed_copy_source::{
     source_could_be_a_worktree,
     source_is_no_worktree_reason,
@@ -55,8 +57,6 @@ use crate::worktree_copy_registry::{
 use crate::worktree_copy_source_still_being_filled::source_is_still_being_filled;
 use crate::worktree_copy_stage_claim::StageClaim;
 use crate::worktree_copy_synchronize::synchronize_created_worktree_noting;
-use crate::worktree_copy_owed_copy_settling::settle_unfilled;
-use crate::worktree_copy_owed_copy_settling::the_answer_the_copy_left;
 use std::io::Write;
 use std::path::{
     Path,
@@ -97,8 +97,11 @@ pub(super) fn finish_one_owed_copy(
     // worktree, what ended that copy and the way that loses nothing, so nothing is staged for it a second time. The claim
     // goes with it, because the copy it named is over; the record stays and every command names the worktree until it is
     // removed or replaced.
-    if crate::worktree_copy_unfilled_record_second_attempts::ended_copy_of(common_dir, add.destination.as_path())?
-        .is_some()
+    if crate::worktree_copy_unfilled_record_second_attempts::ended_copy_of(
+        common_dir,
+        add.destination.as_path(),
+    )?
+    .is_some()
     {
         crate::diagnostic_log::debug(
             "worktreeCopyOwed",
