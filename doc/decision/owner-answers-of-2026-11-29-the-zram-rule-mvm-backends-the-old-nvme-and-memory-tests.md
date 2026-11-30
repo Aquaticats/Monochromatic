@@ -3952,3 +3952,86 @@ and deleted the old branch on the remote and locally.
 The unmasked commit is reachable from no branch now;
 the host's own retention of unreferenced commits was not checked.
 The branch had been public from its push until the deletion.
+
+## How the two libraries go, the firewall's patched kernel program, and the checks owed before any upstream report: answers of 2026-11-30 from 15:19 to 15:29 -05:00
+
+Unapproved and non-final.
+Written by the coordinating session at 2026-11-30T15:31-05:00 from the owner's answers in the question tool.
+Nothing of it is built or installed yet.
+
+### How `libnm` and `lib32-libnm` leave the workstation
+
+Asked which removal the design prepares,
+the owner chose "Only the libraries,
+check off" (`pacman --remove --nodeps --nodeps libnm lib32-libnm`,
+with `steam` and `proton-cachyos-slr` left installed).
+The session had ranked the removal of the four packages that need the libraries first.
+
+The session then measured the pick in a throwaway CachyOS container at 2026-11-30T15:24:20-05:00:
+`jq` was installed,
+its dependency `oniguruma` removed with the dependency check off,
+and `jq` synced again:
+pacman printed `resolving dependencies...` and installed `oniguruma` again.
+A system upgrade that did not touch `jq` left `oniguruma` removed.
+So the libraries would return at the first update of either package that needs them.
+The run's output was kept in scratch only.
+
+Put on the spot under rule `QBP` with that measurement and one more way,
+the owner answered:
+
+> Libraries out,
+> stand-in in.
+> Yes Steam and the like haven't been tried,
+> but we can try as soon as we do it.
+
+What it comes to:
+at the design's second step the two libraries are removed,
+and a small local package that holds no file and `provides` the names `libnm` and `lib32-libnm` is installed,
+so no update brings the libraries back.
+`steam`,
+`proton-cachyos-slr` and the two gaming meta packages stay installed.
+Whether Steam starts without the library is tried when the step is done.
+Open:
+the stand-in package itself was not tried;
+the design's round shows it in a container before the design relies on it.
+
+### The firewall's patched kernel program goes onto the workstation
+
+The round on OpenSnitch reproduced the fault on a rented machine and measured a patch
+(`doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`
+and the `.patch` beside it,
+merged as `bd960636fb`).
+Asked whether the patched kernel program goes onto this workstation,
+the owner chose "Build here,
+show,
+install (Recommended)":
+the session builds the package `opensnitch-ebpf-module-git` from its recipe with the patch added,
+keeps the installed package's file,
+installs the build,
+restarts the daemon,
+and shows that the table reads `lru_hash` and that the watch's probe passes.
+It is undone by installing the kept package file again and restarting the daemon.
+
+### The checks owed before any upstream report
+
+Asked whether a round should finish the readiness items the OpenSnitch draft left unrun,
+the owner typed:
+
+> Why this question?
+> Aren't you supposed to do them no matter whether I decide to reach out to upstream at the end?
+
+So the items are run without asking:
+the release `v1.8.0` is built and tried,
+the draft's steps are run as written on a clean machine,
+and the upstream's workflows are read.
+Filing stays the owner's decision and nothing is posted.
+
+Asked where a rule against such a question belongs,
+the owner chose "In the troubleshooting skill only".
+The session had ranked a rule in `AGENTS.md` first;
+it does not judge the owner's choice a bad one,
+since the readiness check lives in that skill.
+The rule is `RNW` in `.agents/skills/troubleshooting-doc/SKILL.md`:
+a readiness item written as not run is owed work,
+started that turn,
+whoever files and whether anyone does.
