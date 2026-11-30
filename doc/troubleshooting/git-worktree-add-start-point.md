@@ -466,8 +466,8 @@ it also sets a throwaway `HOME` and `GIT_CONFIG_NOSYSTEM=1`,
 so no configuration of this machine reaches it.
 Run once as written,
 its whole output is the record's evidence;
-an identical run on 2026-11-29T23:13:34-05:00,
-after this record's branch merged `origin/main`,
+an identical run at 2026-11-29T23:13:25-05:00,
+after this record's branch merged `origin/main` at `ad2fd65d5d` (2026-11-29T23:11:20-05:00),
 printed the same forms and the same endings,
 with new fixture commit hashes.
 
