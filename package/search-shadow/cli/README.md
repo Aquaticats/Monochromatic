@@ -64,22 +64,41 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   so the piped lines would be dropped and the search would run over the path.
   The message names the command,
   says the piped input would be ignored,
-  and gives both ways forward:
+  and gives the ways forward:
   drop the search path to filter the pipe,
-  or drop the pipe to search the path.
-  Naming `-` as a path,
+  drop the pipe to search the path,
+  or keep both by naming the pipe as one of ripgrep's own inputs:
+  `-f -` and `--file=-` read the patterns from it,
+  `--in -` and `--in0 -` read the list of search paths from it,
+  and `-` beside a path searches the pipe and that path.
+  Naming `-` as a path or as the value of those four flags,
   `--files`,
   a redirected file,
   a socket and an unpiped run are all left alone.
+  A path list read from a file with `--in PATHLIST` is a named search path as well,
+  because ripgrep searches those paths and none of the pipe,
+  while `--in -` reads that list from the pipe.
   There is no escape hatch.
 - Refuses `rg` with `--hidden` / `--no-ignore*` / `-u` / `-.`,
   no search path and no piped input,
   when run from a git repository root.
+  A search path is a word of ripgrep's command line that is neither a flag nor a flag's value,
+  or a path list named with `--in` / `--in0`,
+  so `rg --hidden --max-bytes 100000 needle` is refused exactly as `rg --hidden needle` is,
+  and `rg --hidden --in PATHLIST PATTERN` is not.
   The exit code is 2,
   and the message names the command and the directory,
   then gives two ways forward:
   name a narrower path,
   or set `SEARCH_SHADOW_ALLOW_WIDE=1` for one deliberate full walk.
+- Refuses neither of those when the argument list holds a flag it does not know:
+  a long flag outside ripgrep's own manual,
+  or a one-letter flag ripgrep does not have.
+  Such a flag may take the next word as its value,
+  so the count of search paths would be a guess,
+  and a wrong guess refuses a search that runs.
+  The flag vocabulary is in `src/rg_flags.rs`,
+  and `src/rg_flags_tests.rs` holds it against the installed ripgrep's own `rg --generate man`.
 - Refuses a recursive `grep` / `egrep` / `fgrep`
   (`-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`)
   that names no path or names a wide one.
