@@ -290,6 +290,52 @@ fn two_forces_hand_a_holder_the_table_ends_to_the_forced_arm() {
 }
 
 /// What:
+///  An arm whose build left the destroy's re-ask bound unset stops the removal
+///  before a destroy is asked,
+///  and the sentence names the constant and the build.
+/// Why:
+///  The bound is the forced act's and a build that unsets it must refuse rather
+///  than default,
+///  so the removal reads the arm's answer before it sends a request and stops with
+///  it,
+///  which is a line no other control reaches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// arm.refusesTheBound = 'the forced removal cannot run: its T_release has no value yet ...';
+/// expect(stop.kind).toBe('re-ask-bound-has-no-value'); expect(device.sent).toEqual([]);
+/// ```
+#[test]
+fn an_arm_that_answers_no_re_ask_bound_stops_the_removal_before_its_destroy() {
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-arm-no-re-ask-bound",
+        ScriptedHolders::always(a_clear_scan()),
+    );
+    let refusal: String =
+        crate::worktree_clone_forced_removal::forced_arm_numbers::RefusedClock::ReleaseWait
+            .to_string();
+    let mut arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+    arm.refuses_the_bound = Some(refusal.clone());
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a build with no bound cannot say how long to ask");
+    assert!(
+        matches!(stop, RemovalStop::TheReAskBoundHasNoValue { .. }),
+        "the arm's own answer is the stop: {stop:?}"
+    );
+    let sentence: String = stop.message();
+    assert!(
+        sentence.contains("T_release"),
+        "the sentence names the constant the build left unset: {sentence}"
+    );
+    assert!(
+        whole.head.sent.borrow().is_empty(),
+        "no destroy is asked when the bound has no value: {:?}",
+        whole.head.sent.borrow()
+    );
+}
+
+/// What:
 ///  This build's arm answers two forces with its sentence,
 ///  the removal stops on it,
 ///  and nothing was ended and nothing was destroyed.

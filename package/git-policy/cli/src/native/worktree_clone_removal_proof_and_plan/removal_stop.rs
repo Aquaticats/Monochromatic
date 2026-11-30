@@ -502,6 +502,37 @@ pub enum RemovalStop {
         /// with its state in the plan.
         names: Vec<String>,
     },
+    /// What:
+    ///  The destroy was asked again after the last holder left,
+    ///  every one of those asks answered a holder,
+    ///  and the act's own bound passed with the clone still there.
+    /// Why:
+    ///  The pool's word is what a person has to act on,
+    ///  and the count of asks and the time they took are what says the bound
+    ///  was spent and not that one refusal was read as the last.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Stop = { kind: 'destroy-still-met-a-holder'; clone; said; asks; waitedMilliseconds };
+    /// ```
+    TheDestroyStillMetAHolder {
+        /// The clone whose destroy every ask refused.
+        clone: String,
+        /// The pool's own words for its last refusal.
+        said: String,
+        /// How many times the destroy was asked.
+        asks: u32,
+        /// How long the asking took,
+        /// measured by the act and never estimated.
+        waited_milliseconds: u128,
+    },
+    /// The forced arm answered no bound for the destroy's re-ask,
+    /// so this build cannot say how long the act may keep asking.
+    TheReAskBoundHasNoValue {
+        /// What the arm answered,
+        /// which names the constant the build left unset.
+        said: String,
+    },
     /// A holder stopped the removal and the answer could not put the clone back.
     TheRemovalCouldNotCancelItself {
         /// Where the removal stopped.

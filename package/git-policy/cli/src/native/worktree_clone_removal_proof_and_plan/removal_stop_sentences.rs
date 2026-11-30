@@ -296,6 +296,19 @@ impl RemovalStop {
                     names.join("\n")
                 }
             ),
+            RemovalStop::TheDestroyStillMetAHolder {
+                clone,
+                said,
+                asks,
+                waited_milliseconds,
+            } => format!(
+                "the destroy of the clone `{clone}` answered a holder each time this removal asked `holder-still-holds`: the pool said `{said}` to each of {asks} requests made within {waited_milliseconds} ms after the last holder left, and the clone still answers. The clone stands with what this run proved about it, and the plan records the request its head word names. Ways forward: run the wrapper's own holder scan to find what still holds the clone, release it, and run the removal again, which adopts the plan and destroys nothing twice; a mount's last reference can be released a moment after the task that held it goes, which is what the act's own bound is for."
+            ),
+            RemovalStop::TheReAskBoundHasNoValue {
+                said,
+            } => format!(
+                "the forced arm of this build answered no bound on how long its destroy may be asked again ({said}), so the removal stopped before it sent one. Nothing was destroyed by this run, the plan keeps every line it had, and the clone stands. Ways forward: this is a build whose `T_release` was left unset, which no release does; install a release that sets it and run the removal again."
+            ),
             RemovalStop::TheRemovalCouldNotCancelItself {
                 stop,
                 said,

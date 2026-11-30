@@ -180,7 +180,7 @@ impl AHolder {
 /// type AShape = 'own-session' | 'own-namespace' | 'own-namespace-and-shared' | 'own-user-namespace';
 /// ```
 #[derive(Clone, Copy)]
-enum AShape {
+pub(crate) enum AShape {
     /// A task in a session of its own,
     /// with its working directory inside the clone.
     SessionOfItsOwn,
@@ -208,7 +208,7 @@ enum AShape {
 ///  ends,
 ///  so every holder here is outside it by its own session,
 ///  which is the shape the earlier arm measured.
-fn hold(
+pub(crate) fn hold(
     shape: AShape,
     checkout: &Path,
     slot: &Path,
@@ -341,7 +341,7 @@ fn hold(
 }
 
 /// Wait for one period without holding a thread's clock or spinning.
-fn pause(period: Duration) {
+pub(crate) fn pause(period: Duration) {
     let (_sender, receiver) = std::sync::mpsc::channel::<()>();
     let _timed_out: Result<(), std::sync::mpsc::RecvTimeoutError> = receiver.recv_timeout(period);
 }
@@ -401,7 +401,7 @@ pub(crate) fn mount_the_checkout(fixture: &Fixture) -> PathBuf {
 
 /// Mount the clone at the slot in this namespace,
 /// over the underlay directory a removal would delete.
-fn mount_the_clone(
+pub(crate) fn mount_the_clone(
     fixture: &Fixture,
     slot: &Path,
 ) {
@@ -454,7 +454,7 @@ fn propagation_of(one: Option<&MountRow>) -> &'static str {
 
 /// Unmount the slot in this namespace,
 /// answering the errno the call gave.
-fn unmount_the_slot(slot: &Path) -> Result<(), std::io::Error> {
+pub(crate) fn unmount_the_slot(slot: &Path) -> Result<(), std::io::Error> {
     let named: std::ffi::CString = std::ffi::CString::new(slot.as_os_str().as_encoded_bytes())
         .expect("no NUL in the slot path");
     // SAFETY: the path outlives the call and no flag asks for force or lazy detach.
@@ -826,6 +826,60 @@ fn the_forced_act_guest_arm_tests() {
         "the caller's session's other job lived through the act: {units_task}"
     );
 
+    // Phase 12: the destroy the act asks again after the last holder has left. One holder of each kind the act ends,
+    // ended by each of the two signals, with a destroy asked while it still holds as the positive control, and the
+    // time to the first destroy the pool took, which is the reading `T_release` is sized from.
+    for (shape, ending) in [
+        (
+            super::the_forced_act_guest_arms_release::AHeldShape::WorkingDirectoryInTheClone,
+            super::the_forced_act_guest_arms_release::AnEnding::TheAsk,
+        ),
+        (
+            super::the_forced_act_guest_arms_release::AHeldShape::WorkingDirectoryInTheClone,
+            super::the_forced_act_guest_arms_release::AnEnding::TheKill,
+        ),
+        (
+            super::the_forced_act_guest_arms_release::AHeldShape::AFileOfTheCloneOpen,
+            super::the_forced_act_guest_arms_release::AnEnding::TheAsk,
+        ),
+        (
+            super::the_forced_act_guest_arms_release::AHeldShape::AFileOfTheCloneOpen,
+            super::the_forced_act_guest_arms_release::AnEnding::TheKill,
+        ),
+        (
+            super::the_forced_act_guest_arms_release::AHeldShape::AMountNamespaceOfItsOwn,
+            super::the_forced_act_guest_arms_release::AnEnding::TheAsk,
+        ),
+        (
+            super::the_forced_act_guest_arms_release::AHeldShape::AMountNamespaceOfItsOwn,
+            super::the_forced_act_guest_arms_release::AnEnding::TheKill,
+        ),
+    ] {
+        let phase: String = format!("release-{}-{}", shape.word(), ending.word());
+        let released: String = in_a_private_namespace(phase.as_str(), &|| {
+            return super::the_forced_act_guest_arms_release::a_release_measurement(
+                &fixture, shape, ending,
+            );
+        });
+        println!("{released}");
+        assert!(
+            released.contains("while-held=refused"),
+            "the pool refuses a destroy while the holder still holds: {released}"
+        );
+        assert!(
+            released.contains("answer=gone"),
+            "the pool takes the destroy once the last holder has left: {released}"
+        );
+        assert!(
+            released.contains("tries=") && released.contains("to-accepted-ms="),
+            "the phase's own count and its time to the first accepted destroy are in the line: {released}"
+        );
+        assert!(
+            released.contains("pool-answers-the-clone=no"),
+            "the pool no longer answers the clone: {released}"
+        );
+    }
+
     println!(
         "{}",
         phase_line(
@@ -847,7 +901,7 @@ fn the_forced_act_guest_arm_tests() {
 ///  child had moved,
 ///  and the child then killed by its own recheck because the parent had gone.
 ///  A holder that never gets there is a failure with what it waited for.
-fn wait_for_the_holder(
+pub(crate) fn wait_for_the_holder(
     shape: AShape,
     holder: &AHolder,
 ) -> bool {

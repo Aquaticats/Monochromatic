@@ -22,6 +22,7 @@
 //! const head = destroyTheHead({ plan, folder, probe, device });
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheBoundsOnTheDestroysReAsk;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_names_and_states::{
     the_names_destroyed,
@@ -42,6 +43,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     HeadDestroyRequest,
     HeadDestroyed,
     destroy_the_head,
+    wait_out_the_pause,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_origin_of_an_unproved_clone::{
     the_origin_of_a_clone_the_pool_did_not_prove,
@@ -184,11 +186,30 @@ pub(super) fn the_head_present_path(
         )?,
     );
     refuse_a_marked_or_replaced_origin(input.check, &planned, &plan)?;
+    // What: the two numbers the destroy's re-ask keeps are the forced act's own, and the arm the crate root builds
+    //  answers them because this folder may not name the folder that holds them.
+    // Why:  a build that leaves either unset refuses here rather than asking once and reading that answer as final.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bounds = input.forcedArm.theBoundsOnTheDestroysReAsk();
+    // ```
+    let bounds: TheBoundsOnTheDestroysReAsk = input
+        .forced_arm
+        .the_bounds_on_the_destroys_re_ask()
+        .map_err(|said| {
+            return RemovalStop::TheReAskBoundHasNoValue {
+                said,
+            };
+        })?;
     let head: HeadDestroyed = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
         probe: input.probe,
         device: input.head,
+        wait: bounds.wait,
+        pause: bounds.pause,
+        sleep: &wait_out_the_pause,
     })?;
     // The last stop point the design names: a holder outlasts the head destroy. The kernel answers `EBUSY` with every
     //  one of the clone's own snapshots already gone, which is a holder and not a name this run left.
@@ -206,6 +227,21 @@ pub(super) fn the_head_present_path(
             if let Some(stopped) = cancelled_at(&the) {
                 return Err(stopped);
             }
+            // What: the destroy answered a holder through every ask the act's own bound allowed, so the stop names that
+            //  word and the pool's answer rather than only an errno.
+            // Why:  a mount's last reference can be released a moment after the task that held it goes, and a person
+            //  reads here that the act already kept asking and what the pool said instead.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return stop('holder-still-holds', plan.facts.cloneDataset, head.said, head.asks, head.waited);
+            // ```
+            return Err(RemovalStop::TheDestroyStillMetAHolder {
+                clone: plan.facts.clone_dataset.clone(),
+                said: head.said.clone(),
+                asks: head.asks,
+                waited_milliseconds: head.waited.as_millis(),
+            });
         }
         return Err(RemovalStop::TheHeadDestroyWasRefused {
             errno: head.errno,

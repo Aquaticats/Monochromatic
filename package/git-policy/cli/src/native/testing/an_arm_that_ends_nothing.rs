@@ -19,9 +19,14 @@
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
+    TheBoundsOnTheDestroysReAsk,
     TheEndingsItMade,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
+};
+use crate::worktree_clone_forced_removal::forced_arm_numbers::{
+    RELEASE_ASK_PAUSE,
+    the_release_wait,
 };
 
 /// What:
@@ -49,5 +54,24 @@ impl TheHoldersAForceEnds for TheArmThatEndsNothing {
         // return { lines: [] };
         // ```
         return Ok(TheEndingsItMade::nothing());
+    }
+
+    /// What:
+    ///  The wait and the pause of this build,
+    ///  which a control is not about and so answers with the build's own numbers.
+    /// Why:
+    ///  A removal a control drives still reaches the destroy,
+    ///  and the re-ask's bound is the release's and not the control's subject,
+    ///  so it is answered here rather than planted per control.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return { wait: T_RELEASE, pause: RELEASE_ASK_PAUSE };
+    /// ```
+    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
+        return Ok(TheBoundsOnTheDestroysReAsk {
+            wait: the_release_wait().map_err(|refusal| return refusal.to_string())?,
+            pause: RELEASE_ASK_PAUSE,
+        });
     }
 }

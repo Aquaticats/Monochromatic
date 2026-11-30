@@ -132,6 +132,14 @@ const EXPECTED_MARKERS = [
   // The taskless namespace's one marker covers both kernels: a kernel without `listns` writes
   // `phase=taskless-namespace-unlistable`, which holds this text and states the refusal word.
   'FORCEDACT phase=taskless-namespace',
+  // The destroy the act asks again after the last holder has left: one holder of each kind the act ends, ended by each
+  // of the two signals, which is the reading `T_release` is sized from.
+  'FORCEDACT phase=release-cwd-term',
+  'FORCEDACT phase=release-cwd-kill',
+  'FORCEDACT phase=release-open-file-term',
+  'FORCEDACT phase=release-open-file-kill',
+  'FORCEDACT phase=release-own-namespace-term',
+  'FORCEDACT phase=release-own-namespace-kill',
   'FORCEDACT phase=arm-finished',
 ] as const;
 

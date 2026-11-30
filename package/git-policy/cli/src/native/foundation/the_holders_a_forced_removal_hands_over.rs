@@ -124,6 +124,31 @@ pub struct AHolderItCannotEnd {
 }
 
 /// What:
+///  The two numbers the removal's order keeps asking the pool's destroy by:
+///  how long it may keep asking, and how long it waits between two asks.
+/// Why:
+///  The bound is the forced act's,
+///  so it is set beside the act's other three
+///  (`worktree_clone_forced_removal::forced_arm_numbers`),
+///  and the removal's folder may not name that one;
+///  the arm the crate root builds is already handed to the removal's order,
+///  so it answers these two rather than a second seam being threaded down.
+///  A value a control reads and a release ships is the same value here:
+///  a control that needs another one passes an arm of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheBoundsOnTheDestroysReAsk = { wait: number; pause: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct TheBoundsOnTheDestroysReAsk {
+    /// How long the act keeps asking after the last holder has left.
+    pub wait: std::time::Duration,
+    /// How long it waits between two asks.
+    pub pause: std::time::Duration,
+}
+
+/// What:
 ///  What the removal asks when two forces reach the forced arm.
 /// Why:
 ///  The removal's order and the arm's own act are one seam,
@@ -146,4 +171,12 @@ pub trait TheHoldersAForceEnds {
         &self,
         request: &TheHoldersAForceAsksAbout<'_>,
     ) -> Result<TheEndingsItMade, AHolderItCannotEnd>;
+
+    /// The bound on the destroy's re-ask and the pause between two asks,
+    /// which is this build's own two numbers.
+    ///
+    /// # Throws
+    /// A build that leaves one of them unset,
+    /// naming the constant and admitting no default.
+    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String>;
 }

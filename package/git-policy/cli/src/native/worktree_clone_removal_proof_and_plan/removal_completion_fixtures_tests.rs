@@ -27,6 +27,7 @@ use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
+    TheBoundsOnTheDestroysReAsk,
     TheEndingsItMade,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
@@ -196,6 +197,9 @@ pub struct ScriptedHead {
     /// Whether the clone vanishes from the absence proof,
     /// which a successful request makes true.
     pub hidden: Option<Rc<Cell<bool>>>,
+    /// How many requests refuse a holder before the pool takes the destroy,
+    /// nothing for a device that answers the same way every time.
+    pub refuses_this_many_first: Option<usize>,
 }
 
 /// What:
@@ -227,7 +231,28 @@ impl ScriptedHead {
             clone_guid,
             refuses: false,
             hidden: Some(hidden),
+            refuses_this_many_first: None,
         };
+    }
+
+    /// What:
+    ///  The same device,
+    ///  refusing a holder this many times and taking the destroy after them,
+    ///  which is a release the kernel deferred past the first ask.
+    /// Why:
+    ///  The act's re-ask is the subject of the controls that use this,
+    ///  and a device that refused forever would prove only the bound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const head = ScriptedHead.succeeding(...).afterRefusing(3);
+    /// ```
+    pub fn after_refusing(
+        mut self,
+        times: usize,
+    ) -> ScriptedHead {
+        self.refuses_this_many_first = Some(times);
+        return self;
     }
 
     /// The same device,
@@ -244,6 +269,7 @@ impl ScriptedHead {
             clone_guid,
             refuses: true,
             hidden: Some(hidden),
+            refuses_this_many_first: None,
         };
     }
 }
@@ -265,6 +291,26 @@ impl DatasetDestroyDevice for ScriptedHead {
             })
             .unwrap_or_default();
         self.words.borrow_mut().push(word);
+        // What: a device that refuses a holder a stated number of times is the release the kernel deferred.
+        // Why:  the act's re-ask is proved by the ask that finally answers, and not by a bound alone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = refuses || sent.length <= refusesThisManyFirst;
+        // ```
+        let held: bool = match self.refuses_this_many_first {
+            Some(times) => self.sent.borrow().len() <= times,
+            None => self.refuses,
+        };
+        if held {
+            return Err(DeviceError::Request {
+                source: Error::Call {
+                    operation: Operation::Destroy,
+                    target: String::from(CLONE),
+                    errno: libc::EBUSY,
+                },
+            });
+        }
         if self.refuses {
             return Err(DeviceError::Request {
                 source: Error::Call {
@@ -723,6 +769,13 @@ pub struct ScriptedForcedArm {
     /// The refusal every call answers,
     /// when a control plants one.
     pub refuses: Option<String>,
+    /// The wait the removal's destroy may be asked again under,
+    /// and the pause between two asks,
+    /// which a control that plants a refusal sizes to its own subject.
+    pub bounds: TheBoundsOnTheDestroysReAsk,
+    /// The sentence an arm answers when its build left the bound unset,
+    /// which is what `T_release` unset makes a release answer.
+    pub refuses_the_bound: Option<String>,
 }
 
 impl ScriptedForcedArm {
@@ -732,6 +785,12 @@ impl ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
             refuses: None,
+            bounds: TheBoundsOnTheDestroysReAsk {
+                wait: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_WAIT
+                    .expect("the release sets its own bound"),
+                pause: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_ASK_PAUSE,
+            },
+            refuses_the_bound: None,
         };
     }
 
@@ -740,6 +799,12 @@ impl ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
             refuses: Some(said),
+            bounds: TheBoundsOnTheDestroysReAsk {
+                wait: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_WAIT
+                    .expect("the release sets its own bound"),
+                pause: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_ASK_PAUSE,
+            },
+            refuses_the_bound: None,
         };
     }
 
@@ -773,6 +838,13 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
                 said: said.clone(),
             }),
             None => Ok(TheEndingsItMade::nothing()),
+        };
+    }
+
+    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
+        return match &self.refuses_the_bound {
+            Some(said) => Err(said.clone()),
+            None => Ok(self.bounds),
         };
     }
 }

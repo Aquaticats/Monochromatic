@@ -2,7 +2,8 @@
 //!  The waits a forced removal runs with and the values they hold:
 //!  the wait between `SIGTERM` and `SIGKILL`,
 //!  the handler's heartbeat period and the wrapper's give-up window,
-//!  and the wait for a locked unit's stop.
+//!  the wait for a locked unit's stop,
+//!  the bound on the destroy's re-ask and the pause between two asks.
 //! Why:
 //!  A shipped limit carries the measurement it rests on beside it,
 //!  and these three rest on step 22's own record,
@@ -161,6 +162,61 @@ pub const GIVE_UP_HEARTBEATS: u32 = 4;
 ///  which is not a period of the handler.
 pub const STOP_WAIT: Option<Duration> = Some(Duration::from_millis(2_000));
 
+/// How long the act keeps asking the pool's destroy after the last holder has left:
+/// 1000 milliseconds.
+/// What it rests on:
+///  this round's guest measurement,
+///  which took the destroy at the instant each holder's exit was reported and
+///  asked again until it answered,
+///  over six holder shapes ended by the two signals;
+///  and the kernel's own rule,
+///  which can defer a mount's last release to a delayed work item
+///  (`mntput_no_expire`,
+///  `fs/namespace.c` at the guest's kernel,
+///  the branch that parks the mount on `delayed_mntput_list`)
+///  and so answer the pool `EBUSY` after every holder has gone.
+///  The measurement is `/home/user/temp/agent/.../keep/report.md` of the run that
+///  made it and the run's own record;
+///  what it answered is beside `RELEASE_ASK_PAUSE`.
+///  The value is a pick with the owner's veto open,
+///  because no answer of the owner's names it
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "The three waits,
+///  which are the session's picks with the veto open").
+/// Why:
+///  Without it the act refuses a removal the kernel has already freed a moment
+///  later,
+///  and a person reads a refusal about a clone that is gone by the time they
+///  read it.
+/// What it does not cover:
+///  a release the kernel defers past this bound,
+///  which no reading of this round made happen;
+///  the act then stops with `holder-still-holds` and the pool's word,
+///  and the next run adopts the plan.
+/// Gotcha:
+///  `Some(...)` is the present variant of this wait,
+///  which is not the heartbeat's period.
+pub const RELEASE_WAIT: Option<Duration> = Some(Duration::from_millis(1_000));
+
+/// How long the act waits between two asks of that destroy:
+/// one millisecond.
+/// What it rests on:
+///  the two-forces design's own order for the re-ask,
+///  "the destroy is asked at the instant the exit is reported,
+///  then every millisecond until it answers or one second passes"
+///  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+///  the fix this round's read left under "M2").
+/// Why:
+///  The pool answers a destroy it cannot take at once,
+///  so a pause shorter than one scheduling tick would spend the bound asking
+///  without letting the kernel's deferred work run,
+///  and a longer one would answer a release that came in the pause late.
+/// What it does not cover:
+///  a bound shorter than this pause,
+///  which then asks once;
+///  this build's bound is a thousand pauses.
+pub const RELEASE_ASK_PAUSE: Duration = Duration::from_millis(1);
+
 /// What:
 ///  A constant a forced removal needs and a build has left unset.
 /// Why:
@@ -183,6 +239,8 @@ pub enum RefusedClock {
     Heartbeat,
     /// `STOP_WAIT` left unset by the build.
     StopWait,
+    /// `RELEASE_WAIT` left unset by the build.
+    ReleaseWait,
 }
 
 impl RefusedClock {
@@ -193,6 +251,7 @@ impl RefusedClock {
             RefusedClock::TerminationWait => "T_wait",
             RefusedClock::Heartbeat => "T_h",
             RefusedClock::StopWait => "T_stop",
+            RefusedClock::ReleaseWait => "T_release",
         };
     }
 }
@@ -309,6 +368,25 @@ impl TimeoutWindow {
 /// ```
 pub fn the_stop_wait() -> Result<Duration, RefusedClock> {
     return STOP_WAIT.ok_or(RefusedClock::StopWait);
+}
+
+/// What:
+///  The bound on the destroy's re-ask,
+///  or the constant that stops it.
+/// Why:
+///  The removal's order asks the pool's destroy,
+///  and that folder may not name this one,
+///  so the arm the crate root builds answers these two numbers for it
+///  (`foundation::the_holders_a_forced_removal_hands_over`).
+///  A build that unsets the bound still refuses rather than asking once and
+///  giving up silently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wait = theReleaseWait(); // throws while T_release is unset
+/// ```
+pub fn the_release_wait() -> Result<Duration, RefusedClock> {
+    return RELEASE_WAIT.ok_or(RefusedClock::ReleaseWait);
 }
 
 /// Controls stay out of the release executable.
