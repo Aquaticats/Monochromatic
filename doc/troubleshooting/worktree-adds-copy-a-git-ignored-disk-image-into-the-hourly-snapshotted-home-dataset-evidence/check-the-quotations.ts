@@ -23,6 +23,12 @@ const DESIGN = 'doc/planning/cli-git-zfs-worktree-design-proposal.md';
 const HOST_SETUP = 'doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md';
 const SANOID = '/etc/sanoid/sanoid.conf';
 const GUARD = '/usr/local/sbin/zfs-space-guard';
+const RUNBOOK = 'doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md';
+const WORKTREE_PLAN = 'doc/planning/cli-git-zfs-worktree.md';
+const DESKTOP = 'doc/decision/cachyos-zfs-desktop.md';
+const README = 'package/git-policy/cli/README.md';
+const subject = (commit: string): string =>
+  execFileSync('git', ['log', '-1', '--format=%s', commit], { encoding: 'utf8' });
 
 const collapse = (text: string): string => text.replace(/\s+/g, ' ').trim();
 const man = (page: string): string => execFileSync('man', [page], { encoding: 'utf8' });
@@ -65,6 +71,106 @@ const checks: Check[] = [
   { quote: 'The dataset and its mount point stay, empty but for the folder `qcow2`', source: DECISION, text: read(DECISION) },
   { quote: 'still copies whatever large ignored file or mounted file system a checkout holds', source: DECISION, text: read(DECISION) },
   { quote: 'You apply, logged (Recommended)', source: HOST_SETUP, text: read(HOST_SETUP) },
+  {
+    quote: 'Every other change the route makes to this machine',
+    source: HOST_SETUP,
+    text: read(HOST_SETUP),
+  },
+  {
+    quote: 'the agent runs each with sudo once its step is wired and proven in a guest',
+    source: HOST_SETUP,
+    text: read(HOST_SETUP),
+  },
+  {
+    quote: 'No step of the route writes `sanoid.conf`,\nsets `com.sun:auto-snapshot`,\nor changes a property on an existing dataset here.',
+    source: RUNBOOK,
+    text: read(RUNBOOK),
+  },
+  {
+    quote: '`~/temp/agent` stays snapshotted.',
+    source: DESKTOP,
+    text: read(DESKTOP),
+  },
+  {
+    quote: '"A: ~/.cargo/build only (Recommended)"',
+    source: DESKTOP,
+    text: read(DESKTOP),
+  },
+  {
+    quote: 'Worktrees are not necessarily throwaway.',
+    source: DESIGN,
+    text: read(DESIGN),
+  },
+  {
+    quote: 'Make home recursive and blocklist dirs and datasets that shouldn\u0027t be snapshoted.',
+    source: WORKTREE_PLAN,
+    text: read(WORKTREE_PLAN),
+  },
+  {
+    quote: 'worktree clones are snapshotted like the rest of home,\nand whatever should not be snapshotted is excluded by name',
+    source: WORKTREE_PLAN,
+    text: read(WORKTREE_PLAN),
+  },
+  {
+    quote: 'Home\u0027s entry becomes recursive;\nworktree clones and the pnpm store stay snapshotted',
+    source: WORKTREE_PLAN,
+    text: read(WORKTREE_PLAN),
+  },
+  {
+    quote: 'Accepted 2026-11-19 in the question tool',
+    source: DECISION.replace('owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md', 'cli-git-zfs-worktree-design.md'),
+    text: read('doc/decision/cli-git-zfs-worktree-design.md'),
+  },
+  {
+    quote: 'is removed by the next command',
+    source: README,
+    text: read(README),
+  },
+  {
+    quote: 'when the record written beside the stage\u0027s claim names the object still standing at that name',
+    source: README,
+    text: read(README),
+  },
+  {
+    quote: 'and the folder holds nothing that record cannot account for',
+    source: README,
+    text: read(README),
+  },
+  {
+    quote: 'a stage nothing proves is named,\nleft whole,\nand keeps its claim',
+    source: README,
+    text: read(README),
+  },
+  {
+    quote: 'Perform an overlay mount.\nAllows mounting in non-empty mountpoint',
+    source: 'man zfs-mount',
+    text: man('zfs-mount'),
+  },
+  {
+    quote: 'the decided sanoid coverage no longer names the dataset destroyed on 2026-11-30',
+    source: 'git log -1 --format=%s 3b10821a30',
+    text: subject('3b10821a30'),
+  },
+  {
+    quote: 'an ignored-state copy stays on the checkout\u0027s own file system',
+    source: 'git log -1 --format=%s b7b0a0e627',
+    text: subject('b7b0a0e627'),
+  },
+  {
+    quote: 'An ignored-state copy leaves out files on another file system and is not made again once it has ended',
+    source: 'git log -1 --format=%s 3d083152cc',
+    text: subject('3d083152cc'),
+  },
+  {
+    quote: 'a stage is removed once the process that made it is proved gone',
+    source: 'git log -1 --format=%s dca708cc02',
+    text: subject('dca708cc02'),
+  },
+  {
+    quote: 'a stage a live command is filling is never removed',
+    source: 'git log -1 --format=%s 30d7ee55b8',
+    text: subject('30d7ee55b8'),
+  },
   { quote: '`FICLONE` returns `EXDEV` across datasets,\nbut a successful `copy_file_range` can share blocks across datasets\nwith the same data key.\nAn encryption root alone is not the same key', source: DESIGN, text: read(DESIGN) },
   { quote: 'Each living clone pins its checkout origin', source: DESIGN, text: read(DESIGN) },
   { quote: 'stays on the checkout\u0027s own file system', source: JOINED, text: read(JOINED) },
