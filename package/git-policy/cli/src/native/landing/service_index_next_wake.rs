@@ -6,9 +6,9 @@
 //!  so the only timer it has is the repetition of the holder's line,
 //!  and where no watch can be set a poll pace;
 //!  the span is the smaller of the time to that repetition and the time to the ceiling,
-//!  so the wait never sleeps past the end of its own ceiling
-//!  (`service_index_attempts.rs`,
-//!  which asks for it, and `service_index_watch.rs`, which holds the poll pace).
+//!  so a wait never sleeps past the end of its own ceiling:
+//!  `service_index_attempts.rs` asks for that span,
+//!  and `service_index_watch.rs` holds the poll pace it falls back on.
 //!  A control that says how soon a wait looks again cannot read the clock:
 //!  a thread the scheduler holds makes a wait that asked for the poll pace look slow,
 //!  and one held just after a sleep makes a wait that asked for the notice interval look quick,

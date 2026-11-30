@@ -482,8 +482,9 @@ pub fn classify_index_lock(evidence: &Evidence) -> Verdict {
 }
 
 /// What:
-///  A walk of every readable process, already made for one lock,
-///  with the file's identity that walk looked for:
+///  A walk of every readable process,
+///  already made for one lock,
+///  reported with the file's identity that walk looked for:
 ///  its device and its inode.
 /// Why:
 ///   The removal of an unheld lock walks the process table on the proof it acts on,
@@ -501,7 +502,8 @@ pub fn classify_index_lock(evidence: &Evidence) -> Verdict {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct HoldersWalk {
     /// The device number the walk looked for,
-    ///  as the kernel reports it for an open file (a `u64`, not the `i64` a signed device identifier would be).
+    ///  as the kernel reports it for an open file:
+    ///  a `u64` and not the `i64` a signed device identifier would be.
     pub(crate) device: u64,
     /// The inode number the walk looked for,
     ///  of the same family of unsigned widths as `device`.
@@ -550,9 +552,11 @@ pub(crate) fn gather_after_the_holders_walked(
 }
 
 /// What:
-///  `gather_with` with the walk to read the holders out of, when one was already made.
+///  `gather_with` when the holders were already walked for this very file:
+///  it reads that walk instead of walking a second time.
 /// Why:
-///  One body reads the lock's identity, its PID file and its holders,
+///  One body reads the lock's identity,
+///  its PID file and its holders,
 ///  so the entry points cannot tell a live PID-file owner from a scan differently.
 ///
 /// In TS you'd write (pseudocode):

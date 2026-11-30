@@ -706,9 +706,9 @@ fn a_landing_never_removes_a_lock_a_live_process_holds() {
 ///  One look at a lock that is empty,
 ///  carries no marker of the service,
 ///  has no Git lock PID file beside it,
-///  and is open in a process this control started
-///  walks the account's process table once:
-///  the removal decides on that walk,
+///  and is open in a process this control started:
+///  it walks the account's process table once,
+///  because the removal decides on that walk,
 ///  and the line naming the holder is written from the same walk.
 /// Why:
 ///  Both readings asked the same question of the same host,

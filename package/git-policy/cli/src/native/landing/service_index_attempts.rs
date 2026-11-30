@@ -23,10 +23,12 @@
 //! The look at the held lock and the words it answers with are declared in
 //! `service_index_holder_look.rs`,
 //! and this file serves them.
-//! The span one wait blocks for is chosen in `service_index_next_wake.rs`, and the file exists
-//! because the walk a look makes put this one over the repository linter's limit for a source file.
+//! The span one wait blocks for is chosen in `service_index_next_wake.rs`.
+//! That file exists because the one walk a look makes put this file over the limit,
+//! which is the repository linter's `rust/max-lines` of 300 code lines.
 
-/// The walk of the process table one look makes, and the answers it gave.
+/// The walk of the process table one look makes,
+///  with the answers it gave.
 use crate::index_lock_evidence::HoldersWalk;
 /// The sentences a wait's ceiling and an unproven removal are reported in.
 use crate::index_lock_evidence_words::{
