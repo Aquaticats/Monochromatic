@@ -46,6 +46,7 @@ fn stops() -> Vec<RemovalStop> {
             path: PathBuf::from(
                 "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.claim.1",
             ),
+            forced_act_since: None,
         },
         RemovalStop::TheClaimCannotBeTaken {
             slot: String::from("fix-flaky-test"),
@@ -158,6 +159,59 @@ fn every_stop_says_what_refused_and_that_nothing_was_destroyed() {
 }
 
 /// What:
+///  A second command that meets a forced removal's detached child is told that a forced act is in
+///  flight and since when,
+///  which is not the sentence about another command's own removal.
+/// Why:
+///  The two waits are different:
+///  the command that forked the child has gone,
+///  so a person sent to wait for a command would find none,
+///  and the moment is the only thing that says how long the act has been running
+///  (the alpha.58 read's finding 4).
+#[test]
+fn a_claim_a_forced_acts_child_holds_is_refused_with_the_act_and_its_moment() {
+    let moment: &str = "2026-11-30T05:41:07-05:00";
+    let in_flight: String = RemovalStop::TheSlotIsClaimed {
+        slot: String::from("fix-flaky-test"),
+        pid: 48213,
+        path: PathBuf::from(
+            "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.claim.1",
+        ),
+        forced_act_since: Some(String::from(moment)),
+    }
+    .message();
+    assert!(
+        in_flight.contains("a forced act is in flight"),
+        "the sentence names the forced act: {in_flight}"
+    );
+    assert!(
+        in_flight.contains(moment),
+        "the sentence names the moment it began: {in_flight}"
+    );
+    assert!(
+        in_flight.contains("receipt"),
+        "the sentence says where how it came out is filed: {in_flight}"
+    );
+    // The sentence of a command's own claim says nothing about a forced act.
+    let commands: String = RemovalStop::TheSlotIsClaimed {
+        slot: String::from("fix-flaky-test"),
+        pid: 48213,
+        path: PathBuf::from(
+            "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.claim.1",
+        ),
+        forced_act_since: None,
+    }
+    .message();
+    assert!(
+        !commands.contains("forced act"),
+        "another command's own claim is not a forced act: {commands}"
+    );
+    assert!(
+        commands.contains("another command holds the claim"),
+        "and it is said as that: {commands}"
+    );
+}
+
 ///  The stop that sees a holder after the act ran says the act was asked once,
 ///  names both states the scan cannot tell apart,
 ///  and sends the person to a removal that carries two forces.

@@ -87,8 +87,22 @@ fn answer_for_query(
     return answer_with(&query, base, scope);
 }
 
-/// The answer for a command line,
-/// if the readers have one and the switch allows it.
+/// What:
+///  The answer for a command line,
+///  if the readers have one and the switch allows it.
+/// Why:
+///  `base` and `variables` are the two halves of one child's environment,
+///  and three readers take that environment apart differently:
+///  `cache_directory` answers with the first entry of a name,
+///  the scope readers with the last,
+///  and a child's own environment replaces a name the caller set.
+///  So the list the scope readers and the cache place are built from is the list the child would run with,
+///  which is `environment_with_overlay`'s answer:
+///  this process's entries without the names the caller set,
+///  then the caller's.
+///  Without that,
+///  a caller's `XDG_CACHE_HOME` lost to this process's own and a control's work wrote the person's home
+///  cache (issue 6571).
 #[cfg(unix)]
 fn attempt(
     arguments: &[OsString],
@@ -100,8 +114,16 @@ fn attempt(
     if !enabled(variables) {
         return None;
     }
-    let mut effective: Vec<(OsString, OsString)> = base.clone();
-    effective.extend(variables.iter().cloned());
+    // What: the environment a child would run with: this process's entries, less every name `variables` sets, then `variables`.
+    // Why: every fact read from it below (the cache place, the scope's paths) must be the child's, not a mixture in which
+    //  this process's own entry of a name the caller named also counts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const effective = environmentWithOverlay(base, variables);
+    // ```
+    let effective: Vec<(OsString, OsString)> =
+        crate::child_environment::environment_with_overlay(base.as_slice(), variables);
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         effective.as_slice(),
         crate::git_system_config::system_default_for(effective.as_slice()),

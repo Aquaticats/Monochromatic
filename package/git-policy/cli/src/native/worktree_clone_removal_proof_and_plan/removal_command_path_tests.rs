@@ -19,7 +19,12 @@
 //! expect(anExistingCleanupRecord(common, ownName).startedAt).toBe(now);
 //! ```
 
-use super::the_moment_the_records_carry;
+use super::{
+    REMOVED_EXIT_CODE,
+    the_answer_of_a_stop,
+    the_moment_the_records_carry,
+};
+use crate::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_publication::CleanupFolder;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_reading::an_existing_cleanup_record;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_record::{
@@ -27,6 +32,7 @@ use crate::worktree_clone_origin_cleanup::origin_cleanup_record::{
     OriginCleanupRecord,
 };
 use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
+use crate::worktree_clone_removal_proof_and_plan::removal_command_path::TheRemovalAnswer;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ORIGIN_OWN_NAME,
     a_fixture,
@@ -41,6 +47,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     RemovalFixture,
     guid,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::started_moment::is_seconds_with_offset;
 use std::path::Path;
 
@@ -139,5 +146,44 @@ fn the_same_moment_reads_back_as_the_attempts_own_time() {
         read.attempted_at.as_deref(),
         Some(now.as_str()),
         "the record reads back the attempt's own moment"
+    );
+}
+
+/// What:
+///  A forced act that went on in a child of the command's own session ends the command with a status that is not the
+///  one a clone that is gone answers with,
+///  and every other stop ends it as a refusal.
+/// Why:
+///  A script that read `REMOVED_EXIT_CODE` took the detach's answer for a worktree that is gone,
+///  and the child may still fail long after this command returned
+///  (the alpha.58 read's finding 5).
+#[test]
+fn a_detach_does_not_end_the_command_as_a_removal_that_finished() {
+    let detached: TheRemovalAnswer =
+        the_answer_of_a_stop(RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said: String::from("the child ends those holders and files its receipt at a path"),
+        });
+    assert_ne!(
+        detached.code, REMOVED_EXIT_CODE,
+        "the command does not answer the status of a removal that finished"
+    );
+    assert_eq!(
+        detached.code, REFUSED_EXIT_CODE,
+        "it answers the status every unfinished removal answers with"
+    );
+    assert!(
+        detached.lines.contains("files its receipt"),
+        "the child's own line is the one a person reads: {}",
+        detached.lines
+    );
+    let refused: TheRemovalAnswer = the_answer_of_a_stop(RemovalStop::DoesNotAnswer {
+        object: String::from("tank/clones/topic"),
+        reason: String::from("the pool answered nothing"),
+    });
+    assert_eq!(refused.code, REFUSED_EXIT_CODE);
+    assert!(
+        refused.lines.contains("Ways forward:"),
+        "an ordinary stop still carries its own sentence: {}",
+        refused.lines
     );
 }

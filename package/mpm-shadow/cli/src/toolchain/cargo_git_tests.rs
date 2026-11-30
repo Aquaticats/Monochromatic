@@ -123,7 +123,7 @@ fn a_version_directory_a_failed_build_left_is_not_a_tool_list_counts_as_installe
     fs::create_dir_all(the_versions_directory(&rig))
         .expect("make the directory an earlier release's failed build left");
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         None,
         "an empty directory named for the revision is no install"
     );
@@ -137,7 +137,7 @@ fn a_hidden_build_left_by_a_kill_is_not_a_tool_list_counts_as_installed() {
     fs::write(staging.join(COMPLETE_MARKER), "cargo:fd-find 1.2.3\n")
         .expect("write the marker a finished build carries");
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         None,
         "a build that was never given the version's name is no install"
     );
@@ -149,7 +149,7 @@ fn a_version_directory_with_the_programs_and_no_marker_is_absent() {
     let version_dir: PathBuf = the_versions_directory(&rig);
     finish_install(&version_dir, "fd-find", "1.2.3", &["fd"]);
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         None,
         "a version directory an earlier release left carries no marker, so the next install builds it once more"
     );
@@ -167,7 +167,7 @@ fn a_finished_build_is_given_the_versions_name_with_the_bins_the_plan_declares()
         "the build stands at the version's name"
     );
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         Some("1.2.3".to_string()),
         "what the plan exposes is there, so the tool is installed"
     );
@@ -287,7 +287,7 @@ fn a_marked_copy_that_lost_a_declared_program_is_replaced_by_the_fresh_build() {
     fs::remove_file(version_dir.join("bin").join("fd"))
         .expect("delete the declared program the marker was written for");
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         None,
         "the marker without its program is what `list` reads as drift"
     );
@@ -305,7 +305,7 @@ fn a_marked_copy_that_lost_a_declared_program_is_replaced_by_the_fresh_build() {
     assert!(repairing.failed.is_empty(), "{repairing:?}");
     assert!(repairing.missing_bins.is_empty(), "{repairing:?}");
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         Some("1.2.3".to_string()),
         "one install repairs the state, and `list` reads the tool as installed"
     );
@@ -338,7 +338,7 @@ fn two_installs_in_a_row_leave_list_reading_ok() {
     assert!(second.failed.is_empty(), "{second:?}");
     assert!(second.missing_bins.is_empty(), "{second:?}");
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         Some("1.2.3".to_string()),
         "two installs in a row leave `list` reading ok"
     );
@@ -360,7 +360,7 @@ fn an_earlier_releases_finished_build_is_adopted_without_a_build() {
     let version_dir: PathBuf = the_versions_directory(&rig);
     finish_install(&version_dir, "fd-find", "1.2.3", &["fd"]);
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         None,
         "a version directory an earlier release left carries no marker, so `list` reads it as absent"
     );
@@ -377,7 +377,7 @@ fn an_earlier_releases_finished_build_is_adopted_without_a_build() {
         "the adopted build is given the marker a finished build carries"
     );
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         Some("1.2.3".to_string()),
         "`list` reads the adopted build as installed"
     );
@@ -417,7 +417,7 @@ fn a_killed_builds_empty_record_beside_its_programs_is_built_again() {
     );
     assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         Some("1.2.3".to_string()),
         "the rebuilt copy is what `list` reads"
     );
@@ -447,7 +447,7 @@ fn a_record_beside_a_lost_program_is_not_adopted() {
     assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
     assert!(version_dir.join("bin").join("fd").is_file());
     assert_eq!(
-        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         Some("1.2.3".to_string()),
         "`list` reads the rebuilt copy as installed"
     );

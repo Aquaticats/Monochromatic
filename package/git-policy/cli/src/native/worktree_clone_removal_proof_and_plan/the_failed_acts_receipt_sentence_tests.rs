@@ -23,7 +23,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_sentence::{
@@ -36,6 +35,10 @@ use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_senten
 /// The slot the sentence names,
 /// which is the word a person typed.
 const THE_SLOT: &str = "topic";
+
+/// The file the act's own lines stand in,
+/// which is the clone's GUID in the wrapper's record home and a suffix of its own.
+const THE_LINES_PATH: &str = "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/4815162342109876543.forced-act-lines";
 
 /// The step word a refusal files,
 /// which is `worktree_clone_forced_removal/forced_removal_words.rs`'s and the
@@ -75,6 +78,8 @@ fn the_sentence_names_the_slot_the_step_and_the_two_commands() {
     let said: String = the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
         slot: THE_SLOT,
         receipt: &receipt,
+        lines: None,
+        lines_path: THE_LINES_PATH.into(),
     });
     assert!(
         said.contains(THE_SLOT),
@@ -118,6 +123,8 @@ fn the_sentence_says_what_the_step_word_means_and_what_the_commands_do_not_resto
     let said: String = the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
         slot: THE_SLOT,
         receipt: &receipt,
+        lines: None,
+        lines_path: THE_LINES_PATH.into(),
     });
     for expected in [
         "is the act's own name for the step that stopped it",
@@ -139,6 +146,8 @@ fn a_step_that_holds_an_escape_cannot_rewrite_the_line() {
     let said: String = the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
         slot: THE_SLOT,
         receipt: &receipt,
+        lines: None,
+        lines_path: THE_LINES_PATH.into(),
     });
     assert!(
         !said.contains('\u{1b}'),
@@ -157,6 +166,8 @@ fn an_act_that_named_no_step_says_so() {
     let said: String = the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
         slot: THE_SLOT,
         receipt: &receipt,
+        lines: None,
+        lines_path: THE_LINES_PATH.into(),
     });
     assert!(
         said.contains("at no step it named"),
@@ -172,13 +183,9 @@ fn an_act_that_named_no_step_says_so() {
 /// with what the read answered and one line of it.
 #[test]
 fn a_file_that_is_no_receipt_is_said_to_be_so() {
-    let receipt: CloneMountReceipt = a_receipt(ReceiptOutcome::Failed, Some(THE_STEP), None);
-    let refusal: ReceiptsRefusal = ReceiptsRefusal::NotRegular {
-        name: receipt.dataset.file_name(),
-    };
     let said: String = the_receipt_that_could_not_be_read(&AReceiptNobodyCouldRead {
         slot: THE_SLOT,
-        refusal: &refusal,
+        refusal: "the file at the clone's own name is not a forced act's answer",
     });
     assert!(
         said.contains(THE_SLOT),
