@@ -125,17 +125,13 @@ const OUTLASTING_THE_LINES_BOUND_SECONDS: u64 = 5;
 /// in seconds,
 /// and the wait it hands that command.
 /// Why four:
-///  the wait must answer in a quarter of this bound,
-///  and it must be the whole bound that a wait counting from its call would spend,
-///  so each side of the comparison is four times away from the other one.
-///  Measured on 2026-11-25 with the bound a second:
-/// the wait took 0.65 to 2.46 ms quiet,
+///  it is longer than any wait of this crate has taken to do its own work
+///  (measured on 2026-11-25 with the bound a second:
+///  0.65 to 2.46 ms quiet,
 ///  and 233 and 238 ms in two of eight runs on this host,
-/// spent on its `/proc` read (27 and
-///  50 ms),
-/// its two pipe-drain thread creations (114 and 118 ms) and the kill with its reap
-///  (51 and 82 ms),
-/// so a fifth of a second left no room for the work it was measuring.
+///  spent on the `/proc` read (27 and 50 ms),
+///  its two pipe-drain thread creations (114 and 118 ms) and the kill with its reap (51 and 82 ms)),
+///  so the ending the wait answers with is never decided by how fast this host woke the thread.
 const SPENT_BOUND_SECONDS: u64 = 4;
 
 /// How much longer than its bound the command of the control below runs before the wait is
@@ -143,13 +139,18 @@ const SPENT_BOUND_SECONDS: u64 = 4;
 /// so that nothing of the bound is left.
 const SPENT_OVERRUN: Duration = Duration::from_millis(200);
 
-/// How long a wait may take when the bound it is given has already passed.
-/// Why a quarter of the bound:
-///  the wait has nothing left to wait for,
-///  so this covers the signal and the reap together with the threads and the `/proc` reads it makes
-///  before it can answer,
-///  and a wait that counts its bound from the moment it is called takes the whole bound instead.
-const ALREADY_SPENT_PATIENCE: Duration = Duration::from_millis(SPENT_BOUND_SECONDS * 1_000 / 4);
+/// What:
+///  How much of its own hold the command of the control below has left when the wait is reached:
+///  half the bound it was given,
+///  less the overrun.
+/// Why:
+///  a wait that counted its bound from its own call would give the command another whole bound,
+///  which is longer than this half,
+///  so the command ends by itself first and the answer says so;
+///  while a wait that counts from the command's own start has this much for its own work,
+///  and the command's own end is the deadline the wait reports against rather than a clock the control reads.
+const STILL_TO_RUN: Duration =
+    Duration::from_secs(SPENT_BOUND_SECONDS / 2).saturating_sub(SPENT_OVERRUN);
 
 /// The bound the control below hands its command,
 /// built from the seconds it states.
@@ -353,13 +354,24 @@ fn a_lines_two_bounds_are_read_once_and_reach_the_wait() {
 ///  A control states a bound on the command,
 ///  and the command began before this wait was reached:
 ///  a bound counted from the call would give the command up to twice the bound it was given.
+///  The command's own end is what tells the two apart:
+///  it comes half a bound after the wait is reached,
+///  so a wait that counted from its call waits for it, and answers that the command ended by itself,
+///  while a wait that counts from the command's own start ends the command at the bound and says so.
+///  No clock is read here, because a clock compares this control's own scheduling against a figure of its
+///  own;
+///  the wait's own time is printed as context for a reader and decides nothing.
 #[test]
 fn a_bound_counts_from_the_commands_own_start() {
     let made: Fixture = fixture("observe-spent-bound");
+    // What: a command that lives half a bound past the moment its bound is already spent.
+    // Why:  a wait that counted its bound from its own call would wait for this end, and the answer
+    //       names it, so the control needs no clock over the wait.
+    let hold: Duration = spent_bound() + STILL_TO_RUN;
     let command: PathBuf = script(
         &made,
         "runs-past-its-bound",
-        format!("#!/bin/sh\nexec /usr/bin/sleep {HOLDS_SECONDS}\n").as_str(),
+        format!("#!/bin/sh\nexec /usr/bin/sleep {}\n", hold.as_secs_f64()).as_str(),
     );
     // A child of this control's own with no timer around it,
     //  so the only bound on it is the one the wait is given.
@@ -368,8 +380,10 @@ fn a_bound_counts_from_the_commands_own_start() {
         .arg(command.as_path())
         .current_dir(made.root.as_path());
     let (child, group): (Child, libc::pid_t) = spawned_beside_the_control(&mut started);
+    // How much of the command's own life has gone when the wait is called: more than its bound.
+    let spent: Duration = spent_bound() + SPENT_OVERRUN;
     // The command runs for longer than its own bound before the wait is called at all.
-    std::thread::sleep(spent_bound() + SPENT_OVERRUN);
+    std::thread::sleep(spent);
     let began: Instant = Instant::now();
     // The command's own line states no bound of its own: it is a script of this control's, not a bounded form.
     let answer = wait_under_bound(
@@ -382,15 +396,15 @@ fn a_bound_counts_from_the_commands_own_start() {
         b"",
     );
     let elapsed: Duration = began.elapsed();
-    println!("the wait answered {:?} after {elapsed:?}", answer.ending);
+    println!(
+        "the wait answered {:?} after {elapsed:?}; {STILL_TO_RUN:?} of the command's own hold was still ahead of it",
+        answer.ending
+    );
     assert_eq!(
         answer.ending,
         Ending::AtTheBound,
-        "a command past its bound is ended by this wait, not by itself"
-    );
-    assert!(
-        elapsed < ALREADY_SPENT_PATIENCE,
-        "the bound counts from the command's own start, and the wait took {elapsed:?} though nothing of the bound was left"
+        "a command past its bound is ended by this wait, not by itself: the command was to live {hold:?} from its own start and the wait was called when {spent:?} of that had gone, which is less than the bound it was given, so an answer of {:?} means the wait counted its bound from its own call rather than from the command's own start",
+        answer.ending
     );
     remove(&made);
 }

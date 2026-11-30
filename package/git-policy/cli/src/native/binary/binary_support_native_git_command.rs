@@ -25,6 +25,13 @@ use crate::support_program_names_and_time_bound::{
     NATIVE_GIT_BOUND_SECONDS,
     REAL_GIT,
 };
+/// The mark a thread of this process holds on a command while it waits for it,
+/// and the message of a kill the supervisor made.
+use crate::supervisor::{
+    Occupied,
+    take_kill,
+    waiting_for,
+};
 use std::ffi::OsStr;
 use std::io::{
     Read,
@@ -33,6 +40,7 @@ use std::io::{
 use std::os::unix::process::ExitStatusExt as _;
 use std::path::Path;
 use std::process::{
+    Child,
     Command,
     ExitStatus,
     Output,
@@ -79,6 +87,10 @@ pub fn native_git_bound(
     fixture: &Fixture,
     seconds: &str,
 ) -> Command {
+    if seconds == NATIVE_GIT_BOUND_SECONDS {
+        // The shared bound is the supervisor's; its thread finds the command among the test's children once it runs.
+        super::supervisor::ensure_monitor();
+    }
     let mut command: Command = Command::new("/usr/bin/timeout");
     command.arg("--signal=KILL").arg(seconds).arg(REAL_GIT);
     hermetic(&mut command, fixture, OsStr::new("/usr/bin:/bin"));
@@ -95,7 +107,15 @@ pub fn native_git_bound(
 /// a hook's descendant that inherited the pipe outlives it,
 /// so the wait for the output outlives the bound and the diagnostic naming the command never arrives.
 /// A regular file has no such reader.
+/// Why the wait is on the child's own exit:
+///  a command's end is the event this harness waits for,
+///  and the bound the command's line states is the supervisor's when it is the shared one:
+///  the progress guard ends a command that shows nothing,
+///  and it says why in a message this wait claims before it judges the status (`take_kill`).
+///  So the seconds in the line stop a hang and are never the finding.
 /// # Panics
+///  With the supervisor's message when it ended the command (a tree that showed nothing for its
+///  window, or burned its processor budget).
 ///  When `timeout` ended the command at `bound`:
 ///  the failure names the arguments,
 ///  the directory and the bound,
@@ -116,7 +136,10 @@ pub fn native_git_output(
         tempfile::tempfile_in(&fixture.root).expect("a file for standard output");
     let mut stderr: std::fs::File =
         tempfile::tempfile_in(&fixture.root).expect("a file for standard error");
-    let status: ExitStatus = command
+    // What: the child itself, rather than `status()`, which reaps it with no number to claim its kill by.
+    // Why:  a kill the supervisor made must be reported by the thread that ran the command, so this wait
+    //       keeps the number and claims the message before it reads any field of the answer.
+    let mut child: Child = command
         .current_dir(directory)
         .stdin(Stdio::null())
         .stdout(Stdio::from(
@@ -125,8 +148,18 @@ pub fn native_git_output(
         .stderr(Stdio::from(
             stderr.try_clone().expect("standard error file"),
         ))
-        .status()
+        .spawn()
         .expect("native Git starts");
+    let id: u32 = child.id();
+    // What: the mark saying this thread is waiting for that command, held until its ending is read.
+    // Why:  the monitor aborts the process over a kill nobody claims, and this thread is the one that
+    //       claims it, however long this host takes to schedule the thread.
+    let _waiting: Occupied = waiting_for(id);
+    let status: ExitStatus = child.wait().expect("native Git is reaped");
+    // The supervisor ended it: a loop or a tree that showed nothing, with the reason and the tasks of the tree.
+    if let Some(message) = take_kill(id) {
+        panic!("{message}");
+    }
     assert_ne!(
         status.signal(),
         Some(TIMED_OUT_SIGNAL),
