@@ -596,7 +596,7 @@ and each result line is here.
 - the round's own table check,
   `check-tables.ts`,
   over this folder:
-  13 result lines,
+  14 result lines,
   every one `PASS`.
   They say that both files hold every column of the brief's header,
   that every line of the steps file has every column,
