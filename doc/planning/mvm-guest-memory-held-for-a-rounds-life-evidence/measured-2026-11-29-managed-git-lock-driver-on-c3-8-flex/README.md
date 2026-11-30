@@ -989,7 +989,8 @@ Its answer:
 976 checks passed and 0 findings across 96 step lines and 6 arm lines.
 - This repository's linter over this file,
 from the worktree's root:
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint README.md`.
+`.cache/toolchain-bin/monochromatic-lint README.md`,
+which is this repository's linter under the worktree's own `.cache` folder.
 Its answer:
 no finding,
 exit 0.
@@ -1013,7 +1014,8 @@ an IPv6 address,
 a UUID,
 a string of 32 hexadecimal digits,
 a host name with `.ovh` in it,
-`SHA256:` or SSH key material,
+the `SHA256` digest label followed by a colon,
+or SSH key material,
 and `ephemeral-` followed by eight hexadecimal digits.
 Each match is counted by where it was found,
 and no matched value is printed.
