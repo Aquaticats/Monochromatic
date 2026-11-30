@@ -295,6 +295,18 @@ const LOOK_MILLISECONDS = 50;
 const HANDOVER_WAIT_MILLISECONDS = 20_000;
 
 /**
+ How long a login shell may take to reach the work it was given, which is the one wait of these that runs this machine's profile
+ scripts inside the login shell: a script of theirs may run a child of its own, and the shell runs the work only afterwards.
+
+ The bound is what a starved host may spend, not the measured cost: 8 login shells in flight at `CPUQuota=20%` reached their work
+ in 1,385 to 1,801 ms over 3 rounds at load average 150 to 152, and one round of this file at the same cap spent the whole 20,000 ms
+ this wait used to allow before failing with the shell's own state unread
+ (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`, "A killed child a suite found still there").
+ A wait that ends when the shell reaches the work costs nothing more than that.
+ */
+const SHELL_START_WAIT_MILLISECONDS = 60_000;
+
+/**
  The records the kernel keeps of one process, which a test copies from the real process folder into its fixture.
  */
 const RECORDS_OF_A_PROCESS: readonly string[] = [
@@ -578,6 +590,12 @@ async function startAProcessThatLeavesTheRun({ folder, }: { readonly folder: str
  real `systemd-run --user --scope` keeps both as well, as the first review's probe A measured (the payload kept the number
  `systemd-run` was given and the parent that started it, while its control group became the scope's), but it needs this machine's
  user manager, which no test here asks for. So this fixture keeps the tree and leaves the scope's control group out of it.
+
+ Its ending waits on the shell's own end and never on a number leaving the process folder, because a killed process leaves that
+ folder only once its parent reaps it and a shell that has gone leaves that to the service manager. Until 2026-11-29 the ending
+ also signalled the group only when the name it had taken still had a control group, so a name that had gone by then left the
+ shell running and the look at it failed at its bound: the 41.6 s failure of issue 6319, whose mechanism and measurement are in
+ `doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`, "A killed child a suite found still there".
  */
 type AShellAndItsChild = {
   /**
@@ -596,7 +614,8 @@ type AShellAndItsChild = {
   readonly childProgram: string;
 
   /**
-   Ends both, through the process group the shell leads, and waits for them to be gone.
+   Ends the child by its own number and waits for the shell to end, which the kernel reports only after that shell has reaped the
+   child it was waiting for.
    */
   readonly stop: () => Promise<void>;
 
@@ -607,34 +626,83 @@ type AShellAndItsChild = {
 };
 
 /**
- Waits, bounded, until a process number is gone from the process folder.
+ Waits, bounded, for an event the kernel reports of a process the test itself started.
 
- @param pid - the process number
+ Every look the driver makes at a process folder answers for a process that ended and was not yet reaped exactly as it answers for
+ one that runs, so a wait built out of those looks is a wait on whoever reaps that process, and a test that owns the process has an
+ event to wait for instead. The bound is not the subject of any test here: it is what turns a shell that never ends into a failed
+ test rather than a held suite.
 
- @returns nothing
+ @param ended - what the kernel reports, as a promise of the process's own ending
 
- @throws when the process is still there when the bound is spent
+ @param named - the process that never ended, for the message
+
+ @returns what that event answered
+
+ @throws Error when the event has not come when the bound is spent
 
  @example
  ```ts
- await waitUntilGone({ pid: 486667, },);
+ await endWithinTheHandoverWait({ ended: once(shell, 'exit'), named: 'the shell 486667', },);
  ```
  */
-async function waitUntilGone({ pid, }: { readonly pid: number },): Promise<void> {
+async function endWithinTheHandoverWait<Ending>({
+  ended,
+  named,
+}: {
+  readonly ended: Promise<Ending>;
+  readonly named: string;
+},): Promise<Ending> {
   /**
-   When this wait must be over.
+   Which came first: the process's own end, or the bound.
    */
-  const deadline = Date.now() + HANDOVER_WAIT_MILLISECONDS;
-  for (;;) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- a look, then a pause, then the next look; see doc/lint/sequential-awaits.md
-    if ((await cgroupShownByMachine({ pid, },)) === '') {
-      return;
+  const outcome = await Promise.race([
+    ended,
+    wait(
+      HANDOVER_WAIT_MILLISECONDS,
+      'still-there' as const,
+      { ref: false, },
+    ),
+  ],);
+  if (outcome === 'still-there') {
+    throw new Error(`${named} had not ended ${String(HANDOVER_WAIT_MILLISECONDS,)} ms after the test ended it`,);
+  }
+  return outcome;
+}
+
+/**
+ Reads the state a process is in, as `/proc/<pid>/stat` writes it, or nothing when the process folder no longer holds it.
+
+ @param pid - the process's number
+
+ @returns the state's letter, such as `R` or `Z`, or nothing when the entry has gone
+
+ @example
+ ```ts
+ const state = await statShownByMachine({ pid: 486667, },);
+ ```
+ */
+async function statShownByMachine({ pid, }: { readonly pid: number },): Promise<string | undefined> {
+  try {
+    const text = await readFile(join(
+      REAL_PROCESS_FOLDER,
+      String(pid,),
+      'stat',
+    ), 'utf8',);
+    const fields = text.slice(text.lastIndexOf(')',),)
+      .trim()
+      .split(' ',);
+    return fields[1];
+  }
+  catch (error) {
+    /**
+     The code the operating system answered with.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    if ((code === 'ENOENT') || (code === 'ESRCH')) {
+      return undefined;
     }
-    if (Date.now() >= deadline) {
-      throw new Error(`${String(pid,)} is still there after the test ended it`,);
-    }
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait, one look at a time; see doc/lint/sequential-awaits.md
-    await wait(LOOK_MILLISECONDS,);
+    throw error;
   }
 }
 
@@ -721,18 +789,35 @@ async function waitForAChildRunning({
   /**
    When this wait must be over.
    */
-  const deadline = Date.now() + HANDOVER_WAIT_MILLISECONDS;
+  const deadline = Date.now() + SHELL_START_WAIT_MILLISECONDS;
+  /**
+   What the last look found the shell listing, and what the kernel's own record of the shell read, which the failure answers with:
+   a shell that never started the work is told apart by these from one that started it and lost it.
+   */
+  let lastFound = '';
   for (;;) {
     /**
-     The process numbers the kernel lists for it.
+     The process numbers the kernel lists for it, or nothing when the shell's own entry has gone.
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- a look, then a pause, then the next look; see doc/lint/sequential-awaits.md
-    const shown = await readFile(childrenFile, 'utf8',);
+    const shown = await readFile(childrenFile, 'utf8',)
+      .catch(() => '',);
     /**
      Those numbers, as the kernel wrote them.
      */
     const listed = shown.trim()
       .split(' ',);
+    /**
+     What the kernel's own record says the shell is doing, or nothing when its entry has gone.
+     */
+    const shellState = await statShownByMachine({ pid, },);
+    lastFound = `its children listed [${listed.filter((text,) => text !== '',).join(' ',)}] and its own state reads ${
+      shellState ?? 'no state, so its entry has gone'
+    }`;
+    // A shell whose own entry has gone is never going to run the work, so this says that now rather than at the bound.
+    if (shellState === undefined) {
+      throw new Error(`${String(pid,)} ended before it ran the work: ${lastFound}`,);
+    }
     for (const childText of listed) {
       if (childText === '') {
         continue;
@@ -747,7 +832,9 @@ async function waitForAChildRunning({
       }
     }
     if (Date.now() >= deadline) {
-      throw new Error(`${String(pid,)} started no child running ${program}`,);
+      throw new Error(
+        `${String(pid,)} started no child running ${program} within ${String(SHELL_START_WAIT_MILLISECONDS,)} ms: ${lastFound}`,
+      );
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait, one look at a time; see doc/lint/sequential-awaits.md
     await wait(LOOK_MILLISECONDS,);
@@ -800,16 +887,39 @@ async function startAShellWhoseChildWorks({ folder, }: { readonly folder: string
     pid: shellPid,
     program: WORK_PROGRAM,
   },);
+
   /**
-   Ends both, through the process group the shell leads: the group is the number the kernel gave the shell, so killing it ends
-   the child with it, and nothing outside the group is signalled.
+   Ends the work by the number the kernel gave it, and waits for the shell above it to end.
+
+   The shell is waiting for that child, so its own end is the kernel's report that the child was reaped, and what this waits on is
+   the tree the test started rather than a count of looks at a process folder. It cannot wait for the number to leave that folder:
+   a killed process leaves it only once whichever process holds its parent reaps it, and a `sleep` a shell started leaves the
+   folder after the manager that adopted it reaps it, which no test here asks anything of
+   (`doc/troubleshooting/a-killed-orphan-stays-a-zombie-until-the-user-manager-reaps-it.md`).
    */
   async function stop(): Promise<void> {
     if ((await cgroupShownByMachine({ pid: childPid, },)) !== '') {
-      process.kill(-shellPid, 'SIGKILL',);
+      process.kill(childPid, 'SIGKILL',);
     }
-    await waitUntilGone({ pid: childPid, },);
-    await waitUntilGone({ pid: shellPid, },);
+    if ((shell.exitCode !== null) || (shell.signalCode !== null)) {
+      return;
+    }
+    try {
+      await endWithinTheHandoverWait({
+        ended: once(shell, 'exit',),
+        named: `the shell ${String(shellPid,)}`,
+      },);
+    }
+    catch (error) {
+      // A shell that outlived its own child is ended through the group it leads, so a failed wait leaves no work of the test behind.
+      try {
+        process.kill(-shellPid, 'SIGKILL',);
+      }
+      catch {
+        // The group is gone already, which is the state the failed wait reported.
+      }
+      throw error;
+    }
   }
   return {
     shellPid,
@@ -1773,9 +1883,11 @@ await describe({
               },),
             },),).toEqual([`${String(work.childPid,)} ${work.childProgram}`,],);
             expect(askedOfAManager,).toEqual([],);
-            // The test ends the shell and the child it started, and nothing else.
+            // The test ends the shell and the child it started, and nothing else. Both are gone from the process folder once the
+            // shell has ended, because the shell reaped the child it was waiting for before it went.
             await work.stop();
             expect(await cgroupShownByMachine({ pid: work.childPid, },),).toBe('',);
+            expect(await cgroupShownByMachine({ pid: work.shellPid, },),).toBe('',);
           },
         },),
         it({

@@ -1925,49 +1925,78 @@ The log is `~/temp/agent/cargo-shadow-alpha-25-lean-dry-run-2026-11-29.log`
 
 ### A sentence of the question that said more than was measured
 
+Corrected 2026-11-30T02:11:43-05:00;
+what the first text of this section got wrong is at its end.
+
 The ranking's ground,
 "nothing presses for space",
 rested on one reading of the pool.
-The dry run's own closing lines give two readings of the home file system five hours apart:
-1,524.10 GiB free at its start and 1,236.87 GiB at its end,
-287.23 GiB less.
-At 01:59:29 on 2026-11-30 the same file system read 1,259 GiB available,
-and the pool 61% full with 1,379.6 GiB free.
+The dry run's own closing lines give two readings of available space five hours apart:
+1,524.10 GiB at its start (18:49:52) and 1,236.87 GiB at its end (23:49:53),
+287.23 GiB less,
+about 57 GiB an hour.
+It prints that pair once for home and once for the build folder with the same numbers,
+because both read the pool's one figure.
+At 01:59:29 on 2026-11-30 the figure read 1,259 GiB,
+and the pool was 61% full with 1,379.6 GiB free of 3,568.0 GiB.
 
-The loss is not in the build folder,
-which is a dataset of its own without snapshots and which the cleanup service works on.
-It is in the home dataset.
-Each hourly snapshot of home records how much was written since the one before:
+What is not known:
+which dataset's real use grew in those five hours,
+and what wrote it.
 
-- 20:00 to 21:00 on 2026-11-29:
+Figures that exist,
+and what they do not show.
+Each hourly snapshot of home records `written`,
+what the dataset counts as written since the snapshot before:
+
+- 19:00 to 20:00 on 2026-11-29:
   282.0 GiB
-- 21:00 to 22:00:
+- 20:00 to 21:00:
   151.2 GiB
-- 22:00 to 23:00:
+- 21:00 to 22:00:
   76.6 GiB
-- 23:00 to 00:00:
+- 22:00 to 23:00:
   136.3 GiB
-- 00:00 to 01:00 on 2026-11-30:
+- 23:00 to 00:00:
   14.7 GiB
-- 01:00 to 02:00:
+- 00:00 to 01:00 on 2026-11-30:
   8.5 GiB
 
+These are a dataset's own accounting and not disk space.
+The pool shares blocks between files by block cloning:
+at 01:59:29 the datasets' `used` summed to 5,405 GiB on a pool with 2,188.4 GiB allocated,
+and the pool reported `bclonesaved` 3,206.6 GiB.
+A worktree made as a reflink copy of the checkout counts at its full size in `written`
+and in what the snapshots are said to hold (778.8 GiB),
+and costs almost nothing.
+Twenty-five rounds had their worktrees made between 19:24 and 20:26.
+
+Two settings bear on it whatever the cause turns out to be:
 `sanoid` keeps 25 hourly snapshots of home (`template_home` in `/etc/sanoid/sanoid.conf`),
-so a file written to home and deleted is held for about 25 hours;
-the snapshots of home held 778.8 GiB at 01:59.
-Round scratch (`~/temp/agent`) and round worktrees (`.claude/worktrees`) are in the home dataset.
-`zfs-space-guard` deletes the oldest hourly snapshots of home while the pool is above 85% full,
+and `zfs-space-guard` deletes the oldest of them while the pool is above 85% full,
 keeping the newest.
 
 What this changes:
 the three options are ranked as before,
-because the service at its fullest would free 40.55 GiB of the build folder and reaches nothing in home.
-The sentence was still wrong to say nothing presses.
-At the worst hour's rate the pool would pass the guard's 85% in about three hours,
-and the guard would then delete the owner's hourly snapshots of home.
-Which folders took the writes was not known at this writing;
-a measurement of the largest folders and a round on the cause were started the same hour.
+because the service at its fullest would free 40.55 GiB of the build folder.
+The sentence was still wrong to rest on one reading.
+At the rate measured over those five hours,
+the 844 GiB between the pool's state at 01:59 and the guard's 85% would last about fifteen hours;
+the figure has risen since 23:49,
+so that rate did not hold.
+A command of the session waits on the pool reaching 75%,
+and a round measures which dataset grew and what wrote it.
 The owner was told in the session's next message.
+
+The first text of this section,
+committed as `eefa327b7c`,
+said three things nobody had measured.
+It gave the snapshots' hours one hour late.
+It took the dataset's figures for disk space,
+and from them worked out "about three hours" to the guard's limit.
+And it said the loss was in the home dataset and not in the build folder.
+A second-pass reviewer of the session's work caught all three at about 02:10,
+and the round started on that reading was sent the correction.
 
 ### Where the three fix rounds stand
 
@@ -1983,3 +2012,199 @@ the next alpha is released,
 its dry run and its second-pass read are made,
 and the service goes on only if all three parts of the condition hold;
 the owner is asked again if one does not.
+
+## Every outdated Pi plugin is rebuilt in the main checkout: "Please rebuild everything outdated."
+
+Recorded 2026-11-30T02:25:04-05:00.
+Unapproved and non-final;
+the session wrote it.
+
+### What was found
+
+Pi loads each plugin of this repository from the file its `package.json` names under `pi.extensions`,
+`./dist/final/node/index.mjs`,
+a built file that Git ignores,
+and the account's Pi settings name the plugin folders of the main checkout.
+A merge changes a plugin's `src/` and nothing rebuilds the built file.
+
+The fix that hands a member's refusal for size to the next member merged at 02:10:41 on 2026-11-30 (`d4d72a0c5a`).
+Two rounds whose sessions had ended on that refusal were resumed at 01:59 before the merge and at 02:14 after it,
+and both ended at their first request each time on the same `400 "Context limit exceeded"`.
+The plugin's built file was dated 2026-11-27 17:28:33 and did not hold the fix's function name.
+The session rebuilt that one plugin at 02:16:39.
+Resumed again at 02:18,
+the two rounds went past their first request:
+at 02:20:27 they stood at 11 and 8 turns with no error.
+
+The session told the owner that other plugins' built files were older than their source,
+and that it had not rebuilt them because that changes what the owner's own Pi sessions load.
+
+### The owner's words
+
+At about 02:21 on 2026-11-30:
+
+> Okay.
+> Please rebuild everything outdated.
+> In the future we'll have a more automatic solution.
+
+### What was done
+
+Every package under `package/pi-plugin/` that names a built file was rebuilt in the main checkout
+by its own `build` task,
+seventeen in all,
+between 02:22:10 and 02:23:39,
+in one capped unit.
+All seventeen were built,
+and not only those whose own source was newer,
+because a plugin bundles other packages' source and its built file does not name what it bundles;
+comparing the built file before and after is what shows which were outdated.
+
+- Thirteen built files changed:
+  `advisor`,
+  `agent-settled-notification`,
+  `ask-user-question`,
+  `cost-dismissal`,
+  `goal`,
+  `model-retirement`,
+  `neuralwatt`,
+  `openai-fast`,
+  `qwen-token-plan-individual`,
+  `spawn`,
+  `statusline`,
+  `terminal-title`,
+  `thinking-default`.
+- Four came out byte for byte as they were:
+  `bash-poke`,
+  `current-time-context`,
+  `guardrail`,
+  and `rate-limit-fallback`,
+  rebuilt seven minutes before.
+
+Every build ended with status 0,
+and every new built file loaded with a function as its default export.
+Pi was then started once with the account's settings (`pi --mode rpc`,
+its session kept in scratch):
+it ended with status 0,
+printed no line about an extension that failed to load,
+and listed 16 commands from extensions and 38 from skills.
+
+Each plugin's built folder as it stood before is kept under
+`~/temp/agent/pi-plugins-rebuilt-in-the-main-checkout-2026-11-30/keep/<plugin>/dist-before`
+(scratch,
+which expires a day after its last change),
+with the table of times and hashes in `results.tsv` beside them.
+To go back on one plugin,
+copy that folder over the plugin's `dist`.
+
+### What is open
+
+- "In the future we'll have a more automatic solution":
+  the round `pi-plugin-a-merged-change-to-a-pi-plugin-is-what-the-next-pi-run-loads`,
+  started at 02:18,
+  designs and builds it.
+  Until it lands,
+  a merge that touches a plugin's `src/` is followed by that plugin's build in the main checkout,
+  by the session.
+- Pi processes that were running before 02:23:39 keep the code they loaded,
+  the owner's own open sessions among them,
+  until each is started again.
+- A changed built file shows that its bytes differ,
+  not that every difference is a change of behaviour:
+  a newer bundler alone changes bytes.
+  Which of the thirteen behave differently was not read.
+- Both starts of Pi that night,
+  at 02:14:52 and 02:24:14,
+  printed that the live listings of the Qwen plan and of NeuralWatt could not be fetched
+  ("failed at the transport step"),
+  so the recorded catalogs stood.
+  That was so before the rebuild and is not routed yet.
+
+## The old VM image is moved out of the checkout into the builder's cache folder: the session's pick, veto open
+
+Recorded 2026-11-30T02:57:14-05:00.
+Unapproved and non-final;
+the session wrote it.
+The owner did not decide this.
+It rests on two things the owner did say:
+the VM builder's output lives in the account's cache folder
+(this record,
+"Where mvm's images and the VM builder's output live"),
+and the standing instruction of this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."
+
+### What was found
+
+The Git wrapper fills every new linked worktree with the source checkout's ignored files.
+The main checkout held `package/vm-builder/cli/output/qcow2/disk.qcow2`,
+3,966,238,720 bytes,
+built on 2026-03-31,
+on the dataset `zpcachyos/nosnap/vm-builder-output` mounted inside the checkout,
+and the copy counted it as ignored state.
+
+- At 02:50 on 2026-11-30 three of the wrapper's stage folders stood under `.claude/worktrees/`:
+  5,674 and 5,670 MiB,
+  made at 20:29 and 20:30 the evening before,
+  each holding the whole image,
+  and 1,031 MiB made at 20:16 without it.
+- At 02:55 four processes had the image open at once.
+- The round that measured where the pool's free space went
+  (`troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space`,
+  ended at 02:50:27,
+  not merged at this writing,
+  its figures as it reported them)
+  read the worktrees folder inside home's hourly snapshots:
+  90.36 GiB at 19:00 and 429.08 GiB at 23:00 on 2026-11-29.
+  It counts 48 copies of the image in that window,
+  177.3 GiB,
+  and puts that at 61.7 percent of the 287.23 GiB the pool lost.
+  It reports a `git worktree add` at about 6.1 GiB,
+  of which the image is 3.69 GiB.
+  The measurement behind calling those copies real space and not shared blocks is to be checked when the round is merged.
+
+### What was done
+
+At 02:53:16 the image and the two small files beside it (`domain.xml`,
+`manifest-qcow2.json`) were copied to `~/.cache/monochromatic-dev/vm-builder/output/`,
+the place the builder's README names for its output,
+each compared with its original byte for byte,
+and at 02:54:48 the three originals were removed.
+The dataset and its mount point stay,
+empty but for the folder `qcow2`.
+No process had the old path open afterwards.
+
+To undo:
+move the three files back,
+`mv ~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2 package/vm-builder/cli/output/qcow2/`
+and the two small files into `package/vm-builder/cli/output/`.
+
+What it gives up:
+the cache folder's dataset keeps no snapshots and has `sync=disabled`,
+so a power loss or a mistaken delete can lose the image there;
+the builder can make it again.
+
+### What is open
+
+- Whether `zpcachyos/nosnap/vm-builder-output`,
+  now empty,
+  and `zpcachyos/nosnap/libvirt-images` are destroyed is the owner's to say;
+  the question waits in `doc/handover/questions-for-the-owner.md`.
+- The wrapper still copies whatever large ignored file or mounted file system a checkout holds.
+  The round `git-policy-cli-an-ignored-state-copy-that-cannot-finish-stops-costing-and-never-takes-what-another-file-system-holds`,
+  started at 02:55,
+  mends that.
+- The three stage folders were left in place.
+
+## The fourteen leftover stage folders: read after the install, on 2026-11-30
+
+Recorded 2026-11-30T02:57:14-05:00.
+The section "The fourteen leftover stage folders go with the wrapper's next install" said what the release did would be read after the install and written here.
+
+The wrapper installed is `0.6.1-alpha.57`.
+At 02:50 on 2026-11-30 three stage folders stood under `.claude/worktrees/`,
+made on 2026-11-29 at 20:16,
+20:29 and 20:30.
+None made on 2026-11-26 or 2026-11-27 stood,
+so the fourteen are gone.
+Which command of which day removed them was not read.
+The three that stand were left by copies of the evening of 2026-11-29 and had not been removed six hours on,
+which the round on the ignored-state copy takes up.

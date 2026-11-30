@@ -188,6 +188,7 @@ export async function whatPiIsHandedForARun(
     environment,
     temporaryFolder: temporary.shortFolder,
     workingFolder: options.workingFolder,
+    runFolder: options.runFolder,
     folder: import.meta.dirname,
     note: record.note,
   },);

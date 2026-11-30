@@ -78,7 +78,7 @@ const options = parseStartReviewsOptions({
 /**
  How this command asks git a question.
  */
-const git = gitRunnerOf(runCommandWithChildProcess,);
+const git = gitRunnerOf({ run: runCommandWithChildProcess, },);
 
 /**
  The retrying start this package ships beside this command.

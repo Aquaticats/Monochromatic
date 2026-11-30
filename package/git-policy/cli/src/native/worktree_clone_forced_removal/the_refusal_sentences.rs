@@ -73,18 +73,25 @@ pub struct TheHolder<'a> {
 ///  Why a locked holder was not stopped,
 ///  in the sentence's own words.
 /// Why:
-///  A holder that is not the account's own unit and one whose stop failed are
-///  two different next acts for a person,
-///  and the design gives each its own clause.
+///  A locked namespace whose tasks are no unit of this account's own manager and
+///  that holds no task the endability read proved endable,
+///  and one whose own unit the manager would not stop,
+///  are two different next acts for a person,
+///  so each takes its own clause.
+///  A locked namespace that is no such unit and does hold a proved task is no refusal at all:
+///  the act ends those tasks and the copy goes with the namespace
+///  (`holder_endings.rs`,
+///  `HolderKind::LockedHolder`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhyNotStopped = { kind: 'not-a-unit' } | { kind: 'the-stop-failed'; said: string };
+/// type WhyNotStopped = { kind: 'no-task-the-act-may-end' } | { kind: 'the-stop-failed'; said: string };
 /// ```
 pub enum WhyNotStopped<'a> {
-    /// It is not a service unit of this account's own user manager,
-    /// so this removal may not stop it.
-    NotAUnitOfThisAccountsManager,
+    /// It is no service unit of this account's own user manager,
+    /// and the endability read proved no task of it that this act may end,
+    /// so nothing frees the copy.
+    NoTaskTheActMayEnd,
     /// It is that unit and the manager's stop failed,
     /// left its cgroup or came back,
     /// with what the read answered.
@@ -227,9 +234,9 @@ pub fn a_holder_that_would_not_end(
 /// Why:
 ///  It says the kernel locked every mount the namespace received,
 ///  why neither way reaches the copy,
-///  and,
-///  for a unit of the account's own manager,
-///  the exact command that stops it.
+///  and what the person's next act is:
+///  the tasks of that namespace are not this act's to end,
+///  or the unit of theirs the manager would not stop.
 pub fn a_locked_holder(
     slot: &str,
     holder: &TheHolder<'_>,
@@ -239,8 +246,8 @@ pub fn a_locked_holder(
     why: &WhyNotStopped<'_>,
 ) -> String {
     let reason: String = match why {
-        WhyNotStopped::NotAUnitOfThisAccountsManager => String::from(
-            "it is not a service unit of this account's own user manager, so this removal may not stop it",
+        WhyNotStopped::NoTaskTheActMayEnd => String::from(
+            "it is no service unit of this account's own user manager, and the endability read proved no task of it that this act may end, so the tasks of that namespace, which are the one thing that frees the copy, are not this removal's to end",
         ),
         WhyNotStopped::TheStopFailed {
             said,
@@ -250,19 +257,18 @@ pub fn a_locked_holder(
             )
         }
     };
-    let remedy: String = match (why, holder) {
-        (
-            WhyNotStopped::TheStopFailed {
-                ..
-            },
-            named,
-        ) => {
+    let remedy: String = match why {
+        WhyNotStopped::TheStopFailed {
+            ..
+        } => {
             format!(
                 "stop it with `systemctl --user stop {}` and run the removal again.\n",
-                quoted(named.named)
+                quoted(holder.named)
             )
         }
-        (WhyNotStopped::NotAUnitOfThisAccountsManager, _holder) => String::new(),
+        WhyNotStopped::NoTaskTheActMayEnd => String::from(
+            "end the sandbox or the container that holds the copy, which is the process or unit named above, and run the removal again.\n",
+        ),
     };
     return format!(
         "the removal of {} was refused before anything was ended, because one of the holders has a user namespace of its own.\n\
@@ -275,45 +281,6 @@ pub fn a_locked_holder(
         holder.noun,
         quoted(holder.named),
         quoted(mount_point)
-    );
-}
-
-/// What:
-///  The sentence for the holders a two-force removal handed the forced arm,
-///  while this build makes no ending.
-/// Why:
-///  Two forces are the count that ends holders,
-///  so a person who gave them must not read a sentence that says the removal ends no holder whatever force it carried.
-///  The sentence names the kind each holder was named by and the arm that kind still owes,
-///  because a person's next step differs:
-///  a same-account task is this act's own owed arm,
-///  and another account's is a different one.
-///  It says that nothing was ended and nothing was destroyed,
-///  which is what this build can say about it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.error(theHoldersNoEndingWasMadeFor(slot, dataset, named));
-/// ```
-pub(super) fn the_holders_no_ending_was_made_for(
-    slot: &str,
-    dataset: &str,
-    named: &[(String, KindEvidence)],
-) -> String {
-    let mut lines: Vec<String> = Vec::with_capacity(named.len());
-    for (at, row) in named {
-        lines.push(format!(
-            "- {at}: a holder of kind {}, whose ending this build's table gives as {}, and what that ending still owes is: {}",
-            row.kind.word(),
-            row.ending.word(),
-            row.owed_arm
-        ));
-    }
-    return format!(
-        "the removal of {} carried two forces, so it asked the forced arm to end the holders a fresh all-namespace scan saw, and this build makes no ending:\n{}\nNothing was ended and nothing was destroyed: every holder, the clone {}, its snapshots, its bookmarks and the Git registration are as they were, and the plan keeps every line it had.\nWays forward: end what holds the clone yourself and run the removal again. The act that ends a holder of each kind is what the rounds still owed build, and `SPEC.md`'s forced-arm section says which arm each kind owes.\n",
-        quoted(slot),
-        lines.join("\n"),
-        quoted(dataset)
     );
 }
 

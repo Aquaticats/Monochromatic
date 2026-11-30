@@ -368,6 +368,15 @@ fn an_unendable_sentence_carries_the_reason_and_what_was_left() {
     );
 }
 
+/// What:
+///  A locked namespace that is no service unit of this account's own user manager
+///  and holds no task the act may end is named without a stop command,
+///  with the reason and the act a person can take instead.
+/// Why:
+///  This is the one locked state the removal still refuses,
+///  and the reason changed with the round that gave every other locked namespace's tasks to the signal stage:
+///  the sentence may not say the removal refuses a locked holder for being no unit of the manager,
+///  because such a holder is now ended rather than refused.
 #[test]
 fn a_locked_holder_that_is_not_the_account_s_unit_is_named_without_a_stop_command() {
     let holder: TheHolder<'_> = TheHolder {
@@ -380,12 +389,18 @@ fn a_locked_holder_that_is_not_the_account_s_unit_is_named_without_a_stop_comman
         "mnt:[4026532360]",
         "/home/user/work/one",
         77,
-        &WhyNotStopped::NotAUnitOfThisAccountsManager,
+        &WhyNotStopped::NoTaskTheActMayEnd,
     );
     assert!(text.contains("because one of the holders has a user namespace of its own."));
     assert!(text.contains("holder process '4321 (bwrap)' in mount namespace mnt:[4026532360] keeps a copy at '/home/user/work/one' (mount 77)"));
     assert!(text.contains("the kernel locked every mount it received"));
-    assert!(text.contains("it is not a service unit of this account's own user manager, so this removal may not stop it"));
+    assert!(text.contains(
+        "it is no service unit of this account's own user manager, and the endability read proved no task of it that this act may end"
+    ));
+    assert!(
+        text.contains("end the sandbox or the container that holds the copy"),
+        "the person is told the one act that frees the copy, and it reads {text}"
+    );
     assert!(
         !text.contains("systemctl"),
         "a holder the removal may not stop gets no stop command, and it reads {text}"

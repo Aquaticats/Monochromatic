@@ -28,6 +28,11 @@ use crate::worktree_clone_cancel_and_settle_commands::the_answer_one_word_prints
 use crate::worktree_clone_cancel_and_settle_commands::the_mount_request_a_cancellation_files::TheMountRequestFiledWhenAsked;
 use crate::worktree_clone_cancel_and_settle_commands::the_place_the_two_commands_run_in::TheRoute;
 use crate::worktree_clone_cancel_and_settle_commands::the_pool_a_command_reads::ThePoolACommandReadsWhenAsked;
+use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::{
+    TheSlotAWordReads,
+    the_failed_acts_line_a_word_says,
+    with_the_acts_line,
+};
 use crate::worktree_clone_removal_cancel::cancel_arguments::{
     CANCEL_COMMAND_WORD,
     CancelInvocation,
@@ -106,15 +111,32 @@ pub(crate) fn a_cancel_command_answered(
         mount_request: &mount_request,
         staged: &staged,
     };
+    // What: the one line about a forced act of this slot that did not finish, read before the command does anything else.
+    // Why:  the act's child returns to nobody, so this command is where its failure reaches a person, and a line read after
+    //       the command ran would be missing from every run the command refused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const act = theFailedActsLineAWordSays({ commonDir, slot: request.slot });
+    // ```
+    let act: Option<String> = the_failed_acts_line_a_word_says(&TheSlotAWordReads {
+        common_dir: common_dir.as_path(),
+        slot: request.slot.as_str(),
+    });
     let answer: AnAnswer = match cancel_the_removal(&command) {
         Ok(outcome) => {
             let report = outcome.report();
-            AnAnswer::on_standard_error(report.exit_code(), report.lines().join("\n"))
-                .line_terminated()
+            AnAnswer::on_standard_error(
+                report.exit_code(),
+                with_the_acts_line(act.as_deref(), report.lines().join("\n").as_str()),
+            )
+            .line_terminated()
         }
-        Err(refusal) => {
-            AnAnswer::on_standard_error(refusal.exit_code(), refusal.message()).line_terminated()
-        }
+        Err(refusal) => AnAnswer::on_standard_error(
+            refusal.exit_code(),
+            with_the_acts_line(act.as_deref(), refusal.message().as_str()),
+        )
+        .line_terminated(),
     };
     return answer;
 }

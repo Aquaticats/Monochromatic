@@ -2903,6 +2903,8 @@ let names: Vec<String> = users
 ```
 
 The semantic engine requires an existing Cargo workspace file and installed matching `rust-src`.
+The container test image installs pacman's `rust-src` beside its `rust`,
+so the semantic tests read the standard-library source of the compiler that reads them.
 It does not install toolchains or fetch dependencies,
 and its `rustc --print sysroot` carries `RUSTUP_AUTO_INSTALL=0` like every other process the linter starts.
 The host chooses source-only or generated-source preparation;
@@ -3390,6 +3392,34 @@ with the workflow's own `max` values:
 Package tasks cover type checking,
 unit tests,
 and mount-free container tests.
+The container tasks build one test image whose base is the newest CachyOS image this host's CPU runs,
+on its `latest` tag,
+as `doc/decision/container-base-distro.md` decides:
+`test.Containerfile` declares `ARG CACHYOS_IMAGE` and starts `FROM ${CACHYOS_IMAGE}`,
+and `bin/base-image.ts` asks the repository's resolver in `package/test-harness/core-matrix`
+which reference that is,
+pulls it once,
+and refuses the file before podman reads it when its base is an image ID,
+a version tag or a digest.
+The image takes its Rust toolchain from pacman,
+the answer the Git wrapper's gate image records for the same question,
+with the owner decision of 2026-11-04 ("Pacman for everything it has"):
+`rust` carries the compiler,
+Clippy and Cargo,
+`rust-src` carries the standard-library source the semantic rule reads,
+and `base-devel` carries the compiler and linker the crates build with.
+None of the three is pinned,
+so the suite runs on whatever pacman's current release is,
+and a failure that is the linter's own on a newer compiler is a finding to fix rather than a reason to pin.
+The `cargo-nextest` runner is the pinned musl release asset
+`package/git-policy/cli/bin/native-nextest-snapshot.ts` verifies by checksum,
+because the image installs no toolchain of its own to build one with.
+The build reads the network for that package step alone,
+and podman reuses the step's layer until the CachyOS image or the file above it changes;
+the test run itself stays `--network=none`,
+mount-free,
+with 2 CPUs,
+2 GiB of memory and 128 processes.
 `lint:container` runs the library tests,
 the black-box tests of the built executable in `src/binary_tests.rs`,
 and Clippy inside a bounded container.
