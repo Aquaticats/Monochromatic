@@ -22,15 +22,15 @@ import type {
 } from './driver-types.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import {
+  assistantMessageOf,
+  isAssistantMessageEnd,
+} from './read-assistant-message.ts';
+import {
   isRecord,
   fieldsOf,
   textOf,
 } from './read-pi-fields.ts';
 import { startRunTallies, } from './run-tallies.ts';
-import {
-  assistantMessageOf,
-  isAssistantMessageEnd,
-} from './read-assistant-message.ts';
 
 /**
  The events worth a feed line of their own detail: a compaction of the session, how it ended, Pi's own automatic retry and whether

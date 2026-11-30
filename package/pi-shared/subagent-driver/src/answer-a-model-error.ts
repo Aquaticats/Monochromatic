@@ -294,8 +294,7 @@ function noteRetryAnswer({
  successfully. A refusal for size is answered at once, and only when Pi compacted the transcript after it, with a prompt that says
  what happened and asks for nothing new. The delay grows with each attempt and is cut to the time the run has left, so no attempt
  is waited for past the run's own wall clock, and an attempt that falls due once that clock has passed is not sent at all. The
- attempt also waits for
- Pi to rest: a prompt handed to a Pi that is at work is queued behind that run
+ attempt also waits for Pi to rest: a prompt handed to a Pi that is at work is queued behind that run
  or refused, and the error it answers may yet be recovered by that run's own reply. For the same reason nothing is decided on the
  failure while Pi is at work. A turn Pi starts between that look and the prompt answers it with Pi's busy error, which refuses
  nothing: no attempt is counted for it, the run waits for that turn to settle, and the look after it reads what stands then, so a
