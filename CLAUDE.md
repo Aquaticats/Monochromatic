@@ -1742,6 +1742,13 @@ LQM:
  size bounds) cite a workload measurement or owner decision beside the value;
  agent-command cgroup rules never size shipped code.
 
+OLR:
+ A limit someone else owns (a model's context window,
+ a provider's quota,
+ a tool's maximum) is read from its owner at build or run time
+ or learned from its refusal;
+ never typed as a number.
+
 GFP:
  A guard test proves nothing until shown to fail:
  commit it,
