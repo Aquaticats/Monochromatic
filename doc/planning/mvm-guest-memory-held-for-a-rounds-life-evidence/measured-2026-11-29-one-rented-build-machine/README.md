@@ -455,7 +455,7 @@ then for its own push,
 and no machine waits for a place,
 because the quota holds nineteen machines at once:
 one of 16,000 MB and eighteen of 8,000 MB are 160,000 MB of the 244,000 MB the nine regions allow,
-and 44 of their 88 cores,
+and 44 of their 82 cores,
 while five `b3-8-flex` machines fill the first region's 44,000 MB on their own.
 
 Computed the other way for the same eighteen drivers:
