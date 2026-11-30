@@ -1388,7 +1388,9 @@ Read-only commands,
   It does so only for a worktree that the repository you run it in registered and that Git would pick for the name you typed
    (Git matches the name against the last components of every registered path before it resolves the path);
      an empty name,
-   another repository's worktree and a name that Git resolves differently go to Git,
+   another repository's worktree,
+   a name written with a separator after it whose folder is gone,
+   and a name that Git resolves differently go to Git,
      which words its answer.
   A subvolume destroy cannot be undone,
      and the command prints a line that says so each time it removes one:
@@ -2627,7 +2629,11 @@ its dataset and the one next safe action beside it,
 is written to standard error before the removal's first step,
 so a person waiting at a terminal can tell a removal that runs from one that hung,
 and a kill leaves a line saying a removal was running.
-A terminal that refuses the line does not keep the removal from running.
+A terminal that refuses the line does not keep the removal from running,
+and neither does one that stopped reading it:
+the line goes to the crate's own stream of standard error,
+which writes it on a thread of its own and waits for it no longer than a notice's ceiling of 250 ms,
+so a reader that takes none of it costs the person that line and never the removal.
 The removal then takes the slot's per-slot claim,
 proves the lineage,
 makes the folder the handler's unmount binds,
@@ -2968,6 +2974,10 @@ except the add route's own call to the delegation and the dataset checks,
 so a receipt,
 readiness record or clone record is not printed by `doctor` yet,
 and the sentences that name one say so.
+The library target publishes that gather,
+so another crate can call it and,
+on a machine with `/dev/zfs`,
+have it open the device and answer this machine's own facts.
 
 Four of those lines answer from facts this release already carries,
 and one still cannot.

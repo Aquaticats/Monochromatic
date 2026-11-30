@@ -65,10 +65,12 @@ const THE_MACHINE_NAME = 'guest-a';
 /**
  Milliseconds one check the task runs may take here, which is the bound the longest of them was measured well inside.
 
- The create step's check makes five runs of the recipe's step on this host and the module-step checks run their shells
- once per state; none of them reaches a guest.
+ The create step's check makes five runs of the recipe's step on this host, the module-step checks run their shells once
+ per state, and the gate-image check starts the gate image five times; none of them reaches a guest. That last one
+ measured 1m10.192s alone on 2026-11-30 (the `time` its own run printed), and the checks here run beside each other, so
+ this bound is ten of that.
  */
-const CHECK_BOUND_MILLISECONDS = 120_000;
+const CHECK_BOUND_MILLISECONDS = 700_000;
 
 //endregion The machine this check watches a subject make
 
