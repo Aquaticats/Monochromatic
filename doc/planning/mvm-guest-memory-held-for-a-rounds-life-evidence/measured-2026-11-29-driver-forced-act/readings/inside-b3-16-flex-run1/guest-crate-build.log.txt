@@ -1,0 +1,6 @@
+guest-step-started 2026-11-30T04:54:51+00:00
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/forced-act/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 19m 41s
+  Executable unittests src/native/lib.rs (target/release/build/monochromatic-git-policy-cli/6eb7e213c69cee42/out/git_policy_cli-6eb7e213c69cee42)
+guest-step-ended 2026-11-30T05:14:33+00:00
+DONE=0

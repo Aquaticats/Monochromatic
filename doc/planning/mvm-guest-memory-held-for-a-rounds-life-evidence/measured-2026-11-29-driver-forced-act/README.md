@@ -232,9 +232,127 @@ The arm's own log pull is inside the `arms` window, as the driver's `run` step h
 - `readings/outside-standing-run1/`: the outside arm, the container build's own log and the probe.
 - `readings/image-build-2026-11-29T20-19Z.log.txt`: the one image build.
 
+## The job count the bigger size gives this build
+
+The rule is the page's, in "A larger size, building inside at more jobs": the one-job build's own peak, a reserve of 2.0
+GiB for the rest of the guest, and the result capped by the virtual CPUs.
+
+The peak this round measured for the one-job build is `AnonPages` 7,434,412 kB, which is 7.09 GiB
+(`readings/inside-standing-run2/guest-memory-samples-pulled-mid-build.log.txt`, the sample inside the build's own
+window).
+A `b3-16-flex` machine reads `MemTotal` 15,899,956 kB, which is 15.16 GiB.
+So the machine holds `(15.16 - 2.0) / 7.09 = 1.86` builds, which is one job, and its four vCPUs cap a number already
+below them.
+That is why the third arm builds at `--jobs 1`: a second job would need two `rustc`s of this crate's test binary, which
+is 14.2 GiB before the rest of the guest is counted.
+The job count is the same as the standing size's, so what the bigger machine buys this driver is preparation time and
+nothing else.
+
+## What the arms themselves found
+
+The driver's arms do not pass on this project's rented guest, at either size.
+Every run that got as far as running the arm printed twelve `FORCEDACT` lines, ten of them the markers the driver
+requires, and then failed on one assertion:
+
+```text
+# readings/inside-b3-16-flex-run1/guest-arm-shell.log.txt: the phase the arm fails on, and the line it fails at
+FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10088
+thread 'worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' panicked at src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:820:5:
+the host's unmount and the head destroy follow: FORCEDACT phase=system-unit-task-ended ...
+```
+
+The arm's own phase line says the host's unmount answered `errno 2` (`ENOENT`) and that the destroy was refused, where
+the test at `the_forced_act_guest_arms_tests.rs:820` requires `unmount=accepted` and `destroy=gone`.
+It happens once in each of the four runs that reached it, on `b3-8-flex` twice and on `b3-16-flex` once, so it is not
+the size and not a single run:
+
+- `readings/inside-standing-run1/guest-arm-shell.log.txt`
+- `readings/inside-standing-run2/guest-arm-shell.log.txt`
+- `readings/inside-b3-16-flex-run1/guest-arm-shell.log.txt`
+- `readings/outside-standing-run1/guest-arm-shell.log.txt`, once the outside arm ran
+
+The marker `FORCEDACT phase=arm-finished` is never printed, so `arms-passed` is `no` on every line of `summary.tsv`.
+The brief's rule is that an arm counts only when the driver's arms print their marker lines; by that rule no arm of
+this round counts, and every figure here is the cost of the route and not a passing arm's figure.
+What the failure is, is the arm's own subject and not this round's to change: `ENOENT` on an unmount the phase expects
+to be accepted is the behaviour the act is written not to leave behind.
+It belongs to whoever owns `the_forced_act_guest_arms_tests.rs`.
+
+## Waits: for room, and for a slot
+
+No create was refused for room in this round: the eight regions this round named each had room, and one create was
+refused for a reason of the provider's that `mvm` answers by deleting what it asked for
+(`readings/attempt-1-create-refused-by-the-provider/guest-create.log.txt`):
+
+```text
+# readings/attempt-1-create-refused-by-the-provider/guest-create.log.txt
+mvm: creating yd-i1 failed: OVHcloud GET /v1/cloud/project/<project>/image/ gave no readable answer: the image's body is a list, not the image this backend reads. The instance was deleted, so nothing is left billed.
+```
+
+The wait for a container slot is the outside route's own cost, and it is large: the first outside attempt waited
+1,951 s, which is 32.5 minutes, without a slot file free, and was ended by this round at
+`2026-11-29T23:46:14-05:00` so that the third arm could run.
+No machine had been created at that moment, so the wait cost no rented minutes and it is wall-clock only.
+The brief's second attempt is what reports the wait that a build actually ran after.
+
+## What each route stores for good and gives up
+
+### `inside-standing`
+
+What would have to be kept: nothing that is not kept today.
+The driver's own build step, the guest, its size and its preparation are exactly what `main` runs, and the guest's
+preparation installs the toolchain either way.
+What it gives up: the machine's billed window carries the whole build, which is 1,268 to 1,340 s of this driver's
+2,353 to 2,421 s window; and the build needs almost the whole guest's memory, 7.09 GiB of a 7.57 GiB guest with
+`MemAvailable` at 94.6 MiB at its lowest, so a heavier driver's build fits nothing smaller than this size and nothing
+else may share the machine while it runs.
+
+### `outside-standing`
+
+What would have to be kept:
+
+- the shared image, `localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29`, built once by whichever round
+  holds a slot first, and rebuilt whenever its tools move;
+- a helper of the package's that starts the container at the driver's crate path and packs what `cargo` reported, which
+  does not exist on `main` or on any branch;
+- the driver's arm step, which today runs `cargo nextest run` and compiles whatever is pushed; an arm from pushed
+  binaries needs that line changed or the binary started directly, and that is a change to
+  `package/git-policy/cli/e2e/forced-act-guest-arm-scripts.ts` and to every other driver's arm script;
+- a slot file, or whatever takes its place, because twenty-two rounds wanting a container build in the same hours
+  queue behind two slots on this machine.
+
+What it gives up:
+
+- nextest's own words in the arm: `--filterset`, `--no-capture`, `--status-level` and one process a test, since a
+  directly started binary takes libtest's single substring filter;
+- the guest's own compiler being the one that built the binary, so a guest whose toolchain differs from the image's
+  cannot run the artifact at all;
+- the wait for a slot, which is charged to the round's clock and to nobody's bill;
+- 4 CPUs and the container's own memory on this machine for the length of the build, beside every other round.
+
+### `inside-b3-16-flex`
+
+What would have to be kept: `MVM_OVH_FLAVOR=b3-16-flex` in each round's command, and a script of the round's own that
+runs the driver's build words at another job count if that count ever becomes more than one.
+What it gives up:
+
+- more than twice the memory of the named size for a build that gains no job from it;
+- two of the project's places in a region where three `b3-8-flex` machines fit, so a full house finishes fewer rounds a
+  minute than with the standing size;
+- a longer create and a longer destroy, 73 s and 32 s against 67 to 73 s and 36 to 48 s, and nothing else.
+
 ## What was not measured, and why
 
-Filled in below, at the end of the round.
+- A passing arm, on any route, at either size. The arm fails at phase 11 on this project's guest, four runs running,
+  so no figure here is a passing arm's figure.
+- The second run of `outside-standing`, if no slot file was free in the time this round had left.
+- The second run of `inside-b3-16-flex`, if the time this round had left did not hold it.
+- The build's own peak for `inside-standing` run 1: the sampler's log is pulled back after the arm, and run 1's arm
+  failed before that pull while the round's harness still destroyed the machine, so only run 2's samples survive.
+- The container build at two jobs: it was not needed if the four-job build fitted its 10 GB bound, and the brief asks
+  for a second build only where the first was ended at that bound.
+- A container build under a slot held for its whole length by this round, if the two slots never freed.
+- The round's own second attempt at each arm in the same hours as the first, where the queue did not allow it.
 
 ## The search of this branch
 
