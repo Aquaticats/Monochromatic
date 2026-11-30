@@ -1,0 +1,1 @@
+pulled /mnt/shared/lock-arm.log -> <round folder>/step-logs/control-inside-standing-2/lock-arm.log from VM yt-control-2
