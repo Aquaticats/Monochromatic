@@ -1013,3 +1013,288 @@ the control beside the watch control,
 answers one poll late,
 and it ended `wall-clock` in the run quoted above while the file gave it
 the poll-count bound the file had before the change.
+## The spawn cost beside `cli-file-transfer.unit.test.ts`: what it follows, and the part that is ours
+
+Recorded 2026-11-30T10:46:52-05:00.
+This covers what made a process started beside `package/mvm/cli/src/cli-file-transfer.unit.test.ts`
+want six to eleven times as long to start,
+which of that file's properties the cost follows,
+and the part of it that is this repository's,
+which is gone.
+
+### Symptom
+
+Issue 6708's round measured a process started beside this file against one started beside nothing,
+five spawns of a small `node` child each time:
+
+```text
+nothing beside them                            44, 46, 47, 49, 50 ms
+cli-file-transfer.unit.test.ts                 329, 368, 383, 499, 506 ms
+  the same arm again                           290, 398, 402, 402, 418 ms
+guest-exec.unit.test.ts                        50, 51, 52, 53, 54 ms
+cli-libvirt.unit.test.ts                       48, 51, 51, 52, 78 ms
+backend/ovh/lifecycle.unit.test.ts             48, 49, 50, 50, 51, 59 ms
+```
+
+Those numbers were taken on a host other rounds were loading,
+so two arms taken minutes apart could differ by the host's load rather than by the file.
+This round measured the cost as a ratio inside one arm:
+five spawns while the file ran,
+then five right after it ended,
+and only the ratio of the two is read.
+The five spawns after the end are the control that the same round supplies for its own moment,
+and it is what makes the numbers below comparable on a host at load average 170.
+
+The third file beside the neighbour is the harness's positive control.
+It has to show far less than the file under test,
+or the harness cannot tell a cost from noise.
+It did:
+`guest-exec.unit.test.ts` cost a neighbour 1.06 to 1.73 times its own quiet five,
+where this file cost 4.07 times in the same rounds.
+
+### The arms
+
+Measured on 2026-11-30 between 10:07:26-05:00 and 10:32:31-05:00,
+in `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=8G`,
+`CPUQuota=380%` (four processors,
+which `nproc` also reported inside it),
+`TasksMax=2048` and `IOWeight=1`.
+The host's load average was 166 to 177 in that window (other rounds),
+and 20 to 90 in the window around 09:00.
+Every companion was `node src/<file>` in `package/mvm/cli`.
+The neighbour was five spawns of `node -e ''`,
+each timed by the process that started it.
+`during` is the median of the five while the companion ran,
+`after` the median of five more started the moment it ended,
+and `ratio` is `during / after`.
+
+```text
+quiet (nothing beside it)      ratio 1.03 1.08 0.94 0.88         median 0.98, range 0.88 to 1.08
+all cases at once              ratio 4.46 4.11 1.18 4.03         median 4.07
+  during / after, ms          91.8/20.6, 107.2/26.1, 28.4/24.1, 99.6/24.7
+four cases at once             ratio 3.43 1.97 1.70 0.24         median 1.83
+  during / after, ms          69.0/20.1, 37.2/18.9, 40.2/23.6, 26.2/107.2
+two cases at once              ratio 1.18 1.47 1.35 2.31         median 1.41
+  during / after, ms          31.8/27.0, 28.6/19.4, 25.8/19.2, 54.8/23.7
+guest-exec.unit.test.ts        ratio 1.14 1.30 1.20 2.65         median 1.25
+```
+
+One arm of each shape gave a number the others did not,
+and both are visible above:
+`concurrency-4`'s round 4 read `after` 107.2 ms,
+higher than any `during` of that arm,
+and `all-at-once`'s round 3 read 28.4 ms,
+which is what a neighbour costs when its five spawns land in a lull of the file's own work.
+That is the width of this harness on a loaded host:
+a single arm's ratio can be off by a factor of two,
+which is why the median of four arms is what is read and the ranges are printed with it.
+
+The one-case-at-a-time arm was measured in the earlier window,
+without the paired control,
+against the same quiet arm interleaved with it,
+and its numbers are in the probe below.
+
+### The probes
+
+Each probe could come out either way,
+and each is named with what it answered.
+
+**The cases at once.**
+Probe copies of the file,
+byte-identical except for one `concurrency` line on the top-level suite,
+run beside the neighbour:
+
+```text
+dispatch          peak processes   peak runnable   neighbour ratio (median)
+every case at once      32 to 38        18 to 23          4.07
+four at once            12 to 14         8                1.83
+two at once              7 to 8          4 to 5           1.41
+one at once              3              2                no more than its quiet arm in three of four rounds
+
+one at once, unpaired runs   during 19.9 28.5 20.3 33.0 ms   quiet 24.3 26.6 35.8 24.6 ms
+```
+
+The cost falls with the number of cases dispatched at once.
+At one case at a time it is no longer measurable:
+the file's four arms there cost a neighbour no more than the four quiet arms interleaved with them.
+The file's own CPU work did not change across those arms:
+`34.5` to `39.5` CPU-seconds in every arm,
+read from this cgroup's `cpu.stat`.
+So the cost is not how much work the file has,
+but how much of it is runnable at one moment.
+
+**The payload.**
+Probe copies of the file with its two mirrored chunk sizes changed,
+so the same 23 cases ask for files of different sizes.
+The built `mvm` keeps its own chunk sizes,
+so a larger file is more commands and more bytes in them:
+
+```text
+8000 / 32768     cgroup CPU 33 to 36 s   stand-in invocations 104 to 116
+96000 / 1048576  cgroup CPU 33 to 45 s   stand-in invocations 157 to 174
+384000 / 4194304 cgroup CPU 60 to 70 s   stand-in invocations 306 to 314
+```
+
+and one stand-in invocation timed on its own with a 128000-character base64 argument
+(a 96000-byte write) against the same invocation with a 30-byte one:
+
+```text
+guest-file-write, 128000 characters of base64 in one argument   100, 120, 120 ms CPU
+guest-ping, a 30-byte argument                                  110, 130, 130 ms CPU
+```
+
+The bytes follow the number of commands,
+and one command's argument size changes nothing.
+The bytes are not what a neighbour pays for.
+
+**The child's own work.**
+A probe copy of the file that keeps its dispatch at once and replaces the stand-in `virsh`
+with `/bin/sh` running `sleep 0.05` and printing nothing,
+so every case fails fast but holds its children anyway:
+
+```text
+the stand-in virsh          cgroup CPU 37.6 to 38.2 s   neighbour ratio 3.82, 3.85, 4.92
+/bin/sh sleeping 50 ms     cgroup CPU 11.8 to 12.7 s   neighbour ratio 1.22, 4.35, 5.24
+```
+
+The file's own CPU fell by two thirds and the neighbour's cost did not fall.
+So what the neighbour pays is not the work inside the stand-in,
+it is that the processes are there
+and want a processor.
+The same conclusion comes from timing one child on its own:
+
+```text
+/bin/sh sleeping 50 ms                                  6, 9, 6, 8, 6 ms CPU
+node -e ''                                             10, 20, 20 ms CPU
+the stand-in virsh, bundled to one JavaScript file     20, 20, 30, 30 ms CPU
+the stand-in virsh, from its TypeScript source          80, 110, 90, 90 ms CPU (110 to 130 in another run)
+the built mvm, --help                                  200, 230, 220 ms CPU
+```
+
+Both children are node start-ups,
+and both are this repository's stand-ins rather than the host's.
+
+**The process's memory.**
+The test file's own resident high-water mark,
+read from `/proc/<pid>/status` every 20 ms:
+
+```text
+every case at once   110 to 130 MB    peak processes 32 to 38
+two at once          100 to 105 MB    peak processes 7 to 8
+```
+
+and this cgroup's `memory.pressure` grew by 0 to 90 ms across arms that lasted 6 to 80 s,
+`memory.stat`'s `pgscan_direct` by 0 to 65 pages,
+and `memory.max` held no cap that was reached.
+Memory is not what the neighbour waits on.
+
+**What the measurements pointed at.**
+`cpu.pressure` grew by 2.0 to 3.1 s in the arms that dispatched every case at once and by
+0.3 to 1.1 s in the arms that dispatched four,
+and this cgroup's `cpu.stat` `throttled_usec` grew by 47 to 68 s in the at-once arms,
+by 3.2 to 6.6 s at four,
+and by 0 to 0.9 s at two.
+So the file's own processes were waiting for processors,
+and the run's four-processor quota was holding them back.
+That is what a neighbour then waits in,
+and the stand-in's start-up is what fills it.
+
+### The cause
+
+`package/mvm/cli/src/cli-file-transfer.unit.test.ts` dispatched its cases at once,
+and each case runs the built `mvm` in a child process,
+which runs the stand-in `virsh` in a child process for every guest agent command.
+At the harness's default width the file held 32 to 38 processes,
+18 to 23 of them wanting a processor,
+on the four processors a run of this size is allowed.
+Each of those processes is a node start-up that costs 0.2 s of CPU (`mvm`) or 0.11 s
+(the stand-in),
+and the stand-in's 0.11 s is five times a bare node start because node strips and
+compiles three TypeScript modules on every invocation.
+A neighbour's own `node` start then waited behind 18 to 23 CPU-hungry processes,
+which is the four times measured here and the six to eleven times the earlier round measured.
+
+### What was changed
+
+`package/mvm/cli/src/cli-file-transfer.unit.test.ts` now names `CASES_AT_ONCE = 2` and passes it
+as the top-level suite's `concurrency`,
+so its cases run side by side two at a time instead of all at once.
+The constant's own doc carries the measurement and the cost.
+No case,
+name or assertion changed:
+the diff is the constant,
+one `concurrency` line,
+and the sentence in the module doc that says the cases run side by side.
+The file had 23 cases before the change and 23 after it,
+counted as the per-test `[PASS]` lines of a verbose run
+(`MONOCHROMATIC_VERBOSE=true node src/cli-file-transfer.unit.test.ts`).
+
+### After the change
+
+The same arms,
+interleaved with the same controls,
+on 2026-11-30 between 10:36:38-05:00 and 10:44:15-05:00,
+at load average 166 to 170:
+
+```text
+quiet (nothing beside it)      ratio 0.96 0.93 1.27 1.00      median 0.98, range 0.93 to 1.27
+the changed file               ratio 2.71 0.81 1.83 1.24      median 1.54
+  during / after, ms          58.5/21.6, 24.7/30.5, 34.1/18.6, 30.0/24.2
+the same file, old shape       ratio 3.75 1.36 2.73 2.11      median 2.42
+  during / after, ms          119.5/31.9, 38.2/28.2, 144.1/52.7, 96.4/45.6
+guest-exec.unit.test.ts        ratio 1.26 1.06 1.47 1.73      median 1.37
+```
+
+The run-to-run spread of unchanged input is the quiet arm's own,
+0.93 to 1.27,
+and the changed file's median sits 0.17 above the small sibling file's.
+So the null is not one this harness could refuse:
+the file's own added cost is inside what a companion of any size costs on a host at this load,
+and the old shape is still 0.9 to 1.8 times the changed file's in the same rounds.
+
+What the file costs a person:
+
+```text
+wall clock, load average 166 to 177   changed 40.0 to 62.7 s (median 49.9)   old shape 17.4 to 76.7 s (median 48.4)
+wall clock, load average 20 to 90     changed 15.3 s (one run)               old shape 12.2 s (one run)
+peak processes                        changed 7 to 8                        old shape 32 to 38
+peak runnable                         changed 4 to 5                        old shape 21 to 23
+cases                                 23                                    23
+```
+
+On a host another rounds' load has already saturated,
+the two shapes cost the same wall clock,
+because both are latency bound;
+on a host that is not saturated the changed file takes about 1.25 times as long,
+and it does so with four processes wanting a processor instead of 21.
+
+### What is left, and is not this repository's
+
+The file still runs 23 cases,
+each holding a node process that costs 0.2 s of CPU to start,
+so its 35 to 40 CPU-seconds are what a neighbour can still meet while it runs.
+Bounding the file any tighter was measured and not taken:
+one case at once brought the neighbour's cost to the quiet arm's own (19.9 to 33.0 ms against
+24.3 to 38.0 ms) and cost the file 34.0 s of wall clock where every case at once took 12.2 s at load average 20 to 90,
+and 100 to 271 s where the same file took 17 to 21 s at load average 175.
+The other alternative,
+four at once,
+was measured at 1.83 for the neighbour and 22.3 to 33.9 s of wall clock.
+The remaining cost that is this repository's and is not scheduled away is the stand-in's start-up itself:
+the same stand-in bundled to one JavaScript file starts in 20 to 30 ms of CPU where the
+TypeScript source it is started from costs 80 to 110 ms,
+paid once per guest agent command,
+about 170 times per run of this file and by every test file
+that drives `mvm`.
+That change is not made here:
+it moves the stand-in into the package's build output,
+where a stale copy would test an old stand-in,
+and that is a decision about the build.
+
+### Verification
+
+```sh
+# from the worktree root
+mise run //package/mvm/cli:test:unit -- src/cli-file-transfer.unit.test.ts
+mise run //package/mvm/cli:lint
+```
