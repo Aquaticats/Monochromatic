@@ -1,0 +1,6 @@
+/root/zfs-2.4.4.tar.gz: OK
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+ 71 32.9M   71 23.6M    0     0  36.4M      0 --:--:-- --:--:-- --:--:-- 36.4M100 32.9M  100 32.9M    0     0  40.6M      0 --:--:-- --:--:-- --:--:-- 58.2M
