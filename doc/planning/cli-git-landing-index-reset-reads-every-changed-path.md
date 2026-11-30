@@ -430,6 +430,12 @@ finished 2026-11-30T07:47:25-05:00,
 run from the worktree of this branch.
 The build kind is release everywhere in this section:
 no figure below comes from a debug build.
+The branch merged `origin/main` after the measurement,
+and the three directories the landing's cost runs through
+(`src/native/index/`,
+`src/native/landing/`,
+`src/native/repo_read/`) hold no difference between the measured commit and the merged tree,
+so the figures describe the code the branch carries.
 
 The measurement is a script of the run's own,
 `landing-cost-beside-native-git.ts`,
