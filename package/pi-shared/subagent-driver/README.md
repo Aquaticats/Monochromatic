@@ -81,10 +81,39 @@ in the folder the session would work in,
 and then ask that program for its policy namespace help:
 `git monochromatic-git-policy-cli --help` prints that help only when the wrapper answers it.
 
-The question is bounded at ten seconds,
-well above the 72 ms it took in this checkout on 2026-11-11,
-because a session starts unattended and nothing here waits forever.
-A program that does not answer is refused as well as one that answers wrongly.
+The question is bounded,
+and a slow answer is not a wrong one.
+Three endings are told apart
+([issue 1768](https://github.com/Aquaticat/Monochromatic/issues/1768),
+`doc/troubleshooting/pi-run-starts-that-ended-without-a-run-2026-11-26.md`,
+"A start refused because the wrapper answered slowly"):
+
+- It answered with the policy namespace help,
+  and the session runs,
+  however long that took.
+  The wait for one answer is three minutes
+  (`GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS`),
+  which is 155 times the slowest real answer measured on this machine:
+  1163.3 ms on 2026-11-29 at a load average of 46 to 68 with the disk busy two thirds of the time.
+  Plain Git's own `--help` took 3.2 ms in the same rounds,
+  and the wrapper's answer paid a walk over the repository's Git directories the answer does not need,
+  which the wrapper now skips for this question alone.
+- It answered something else,
+  or could not be run at all,
+  and it is not this wrapper,
+  so the session is refused and the sentence names what the program answered.
+- It had not answered when the wait ran out,
+  and nothing is known about which program it is.
+  That is refused by its own sentence,
+  `GitWrapperPreflightUnansweredError`,
+  which says a slow wrapper is not a wrong one
+  and names `--wait-for-the-git-wrapper`:
+  a launcher passed that switch asks again rather than ending the question,
+  which is what a caller who knows the machine needs.
+
+After five seconds of silence the wait says on the launcher's standard error that it is still waiting,
+naming the program and the question,
+because a silent wait cannot be told from a hang and the line is what tells an operator where the seconds went.
 
 `start-pi-run-in-a-worktree` asks it first,
 before any other check and before anything is made,
@@ -104,6 +133,14 @@ and it exits 1 saying:
   the wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
   which `mise run toolchain:install` makes,
   and that folder has to come before the system one on the session's `PATH`.
+
+What the preflight asks has not changed:
+the same `git monochromatic-git-policy-cli --help` through the same executable the search path resolves,
+judged against the same first help line.
+So a stand-in that prints that line is taken,
+which is why the controls are the question's own spellings rather than a weaker signal:
+a program named `git` that answers anything else is refused,
+and one that never answers is neither accepted nor called a wrong git.
 
 The launcher is the only place this is asked.
 `drive-pi-subagent` used to ask the same question of the environment it was about to hand Pi,

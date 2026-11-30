@@ -15787,7 +15787,7 @@ which is why the removal needs no repair afterwards.
 The pass runs once in the wrapper's own process before the command reaches Git
 (`entry.rs`,
 `meet_the_locks_of_the_working_directory`),
-so every command of any kind meets a clear repository,
+so every command that reaches Git meets a clear repository,
 and the commit service runs it before its landing waits for the index
 (`service_land_take_index_lock.rs`),
 so a commit is not withdrawn over a lock the service can prove dead.
@@ -15797,6 +15797,16 @@ and stops at `MOST_ENTRIES` entries,
 which reads about 8,192 entries of a Git directory.
 A repository with no lock pays that walk and one failed lookup of its record folder,
 and starts no Git.
+The one invocation the pass skips is the namespace's own help question,
+`git monochromatic-git-policy-cli --help` in either spelling of its word and flag:
+its whole answer is a constant that touches no lock and no repository,
+and the walk cost it 1,158.2 ms of a 1,163.3 ms answer on 2026-11-29 while the same question outside any repository took
+5.1 ms
+(`doc/troubleshooting/pi-run-starts-that-ended-without-a-run-2026-11-26.md`,
+"A start refused because the wrapper answered slowly").
+`wrapper_invocation::asks_for_the_namespace_help` reads the words the way Git's own global options leave them and asks the
+namespace's grammar whether they are that question,
+so no spelling of a command that reads the repository is skipped.
 A command that removed a lock prints one line naming the file,
 the number its PID file held,
 and what the record proved,

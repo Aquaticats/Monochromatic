@@ -10,6 +10,11 @@ It holds what each of the seven starts left,
 which wait ended it and at what bound,
 and how each fact was established.
 
+The section "A start refused because the wrapper answered slowly" holds a later incident of the same defect,
+on 2026-11-29,
+with its own measurements and its own fix;
+the title above names the date the record was written for.
+
 ## Where the evidence is
 
 Each start wrote into the run folder of its round under `${HOME}/temp/agent/<round>-2026-11-26/run-1`,
@@ -167,3 +172,228 @@ and issue 6556's first half,
 the bound sized from a measurement under load,
 is still open:
 this change measures nothing and changes no bound.
+
+## A start refused because the wrapper answered slowly
+
+Recorded 2026-11-29T21:00-05:00.
+This section is a later incident of the same defect the rest of this record measures:
+a bound read as an answer about the program it timed,
+rather than about the machine it timed it on.
+The title above still names the date of the incident it was written for;
+what follows carries its own.
+
+At about 2026-11-29T19:55-05:00 one launcher was starting twenty-five rounds while about forty other agent sessions ran.
+The load average read above ninety and the I/O pressure `some avg10` about two thirds,
+and the `git worktree add` of a start took up to eleven minutes.
+Two of those twenty-five starts were refused,
+and the sentence each was refused with says only this:
+
+```text
+`monochromatic-git-policy-cli --help` did not answer within 10000 milliseconds
+```
+
+The wrapper was there.
+It was slow.
+Its file was `${HOME}/temp/agent/pi-runs/batch-of-2026-11-29-twenty-five-rounds-that-measure-guest-builds.out`,
+which is scratch and expires a day after its last change,
+so the two refusals live in this section rather than at that path.
+
+### What the question costs, and where the seconds go
+
+Measured 2026-11-29T20:58:53-05:00 to 21:04:31-05:00 on this machine as it was found:
+load average 68.02,
+56.08 and 74.06 at the first run and 46.24,
+49.51 and 66.18 at the second,
+`/proc/pressure/io` `some avg10` 26.94 percent at the first look,
+four processors.
+Every arm ran in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=2G`,
+`CPUQuota=200%`,
+`TasksMax=512`,
+`IOWeight=1` and `RuntimeMaxSec=900`.
+Nothing synthetic was started:
+these are process starts of real programs,
+fifteen rounds each,
+interleaved inside each round so a burst of another session's work lands on every arm.
+
+Four arms of the question the preflight asks,
+each a real program and none a stand-in
+(the wrapper is the `git` of this checkout's `.cache/monochromatic-git-policy-cli-bin`,
+which is the `git` a session here runs):
+
+```text
+arm            median    min     max
+/usr/bin/true   2.9 ms   2.2     7.0
+git --version   3.5 ms   2.5     7.7
+git --help      3.2 ms   2.4     6.3
+wrapper --help 54.6 ms  42.4    81.6
+```
+
+So one `git monochromatic-git-policy-cli --help` cost 16.85 times plain Git's own `--help` by the medians,
+with the round-by-round ratio ranging from 8.69 to 26.18.
+That was the cheap half of the evening.
+Fifteen minutes later,
+at 21:04:13,
+the same question asked of the same binary cost this:
+
+```text
+arm                                  median      min      max
+help in this worktree              1163.3 ms   904.7   1656.9
+help in a folder outside any repo     5.1 ms     4.5     18.1
+```
+
+226 times the cost,
+and the only difference between the arms is that one is inside this repository.
+The second arm also skips the wrapper's pass over the repository's Git directory,
+so 1158.2 ms of that 1163.3 ms answer is what the pass and the repository cost the answer,
+and the spread of the first arm (904.7 ms to 1656.9 ms across fifteen identical rounds) is this disk.
+
+`strace -f` on that same installed binary,
+asking the same question in this checkout,
+counts where the calls fall
+(`strace -f -y -e trace=getdents64` and `strace -f -c -w`,
+2026-11-29T21:05-05:00):
+
+- 5,093 `getdents64` calls reading 604,712 bytes of directory entries,
+  and 2,814 `openat`,
+  2,813 `close` and 2,797 `fstat` around them;
+- of those directory reads:
+  3,699 read this repository's common Git directory (397,272 bytes),
+  914 read the administrative directory of each of the ~86 linked worktrees under `.git/worktrees/` (78,560 bytes),
+  and 477 read the worktree-copy journal under `.git/monochromatic-git-policy-cli-worktree-copy` (95,984 bytes),
+  which is walked because it sits inside the common directory;
+- plain Git's `--help` makes 14 `openat`,
+  10 `fstat`,
+  9 `close`,
+  7 `read` and 17 `mmap` calls,
+  with one `execve`;
+- two `execve` calls are the wrapper's own launcher and the release it points at,
+  and nothing else is started.
+
+The pass is `meet_the_locks_of_the_working_directory`
+(`package/git-policy/cli/src/native/invocation/entry.rs`),
+which runs before the invocation is planned and walks the worktree's Git directory and the common one to a depth of eight,
+so the first thing a wrapper invocation does on this machine is read 604 kB of directory entries of a repository it was not
+asked about.
+Every one of those reads can wait on a busy disk,
+and none of them can be answered from a page cache that a build or another session's work has pushed out,
+which is why the same question cost 54.6 ms in one quarter of an hour and 1163.3 ms in the next.
+
+The steps between the wrapper's start and its answer,
+in the order the binary takes them,
+and which of them can wait on a busy disk:
+
+1. The toolchain launcher's `execve` of the release,
+   and the dynamic loader reading that release,
+   which is bounded by the loader's own file cache and slow only when the release itself has been evicted.
+2. `process_resolution_inputs`,
+   which reads this process's own executable and this folder,
+   two `/proc` and one `getcwd`,
+   and waits on nothing.
+3. `meet_the_locks_of_the_working_directory`,
+   which is the 5,093 directory reads and the 2,814 opens above,
+   plus one record written and removed in `.git/cli-git-lock-holders/`,
+   and that write can wait on a busy disk for as long as the disk takes.
+4. `plan_invocation` and the namespace grammar,
+   which decide that the words are the help request from memory alone;
+5. writing one constant to standard output.
+
+Step 3 is the only step whose cost the answer does not need,
+and it is the whole of the difference measured above.
+
+### What the preflight asks now, and what a slow answer does
+
+The preflight's question is unchanged:
+the same `git monochromatic-git-policy-cli --help` through the same executable the session's `PATH` resolves,
+judged against the same first help line,
+which is why a program that merely carries the wrapper's name is still refused:
+it has to print the wrapper's own line,
+and the only way a program prints it is by being the wrapper or by copying it,
+and a copy that answers the question as the wrapper does is the wrapper for every purpose this question has.
+
+What changed is what a wait means
+(`package/pi-shared/subagent-driver/src/git-wrapper-preflight.ts`):
+
+- The wait for one answer is `GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS`,
+  three minutes.
+  The measurement beside that value is the 1163.3 ms above:
+  the bound is 155 times the slowest real answer measured here,
+  and the same evening's worktree adds took up to eleven minutes,
+  which is the shape of a wait a busy disk gives.
+  A bound below the slowest real answer is what refused the two rounds,
+  so this one is far above it rather than slightly above it.
+- After `GIT_WRAPPER_PREFLIGHT_SILENCE_MILLISECONDS`,
+  five seconds,
+  the launcher says on its standard error that the wrapper has not answered yet and that it is still waiting.
+  Five seconds is four times the slowest answer measured here,
+  so the line is news rather than noise,
+  and it is what makes a wait visible while it happens.
+- An answer that arrives late is taken:
+  the sentence "`did not answer within`" is gone from every refusal,
+  because a program that answered used to be refused by that sentence as if it had not.
+- A wait that runs out ends the question with `GitWrapperPreflightUnansweredError`,
+  whose sentence says a slow wrapper is not a wrong one,
+  that this question cannot tell a slow wrapper from a program that never answers,
+  and that `--wait-for-the-git-wrapper` asks again instead of ending the question.
+  That switch repeats the bounded wait rather than waiting without a bound,
+  so nothing waits forever even then.
+- A program that cannot be run at all,
+  an interpreter that is not there or a file the kernel will not execute,
+  is refused as "could not be run",
+  naming what the operating system said,
+  because it is a fact about the program and not about a bound.
+
+The wrapper's own answer changed too:
+`wrapper_invocation::asks_for_the_namespace_help` reads the words behind Git's own global options,
+and asks the namespace's grammar whether they are its help request,
+and `run_an_invocation` skips the lock pass when they are,
+so no spelling of a command that reads the repository is skipped.
+The reader lives in the file that already reads an invocation's own words,
+because the namespace's grammar file is at its 300-code-line limit without it
+(`rust/max-lines`) and `src/native/invocation` is a group folder that takes no new file beside its children
+(`rust/folder-uses-links`).
+The same strace of the same question against a build with that change counts 3 `getdents64` and 2 `openat` calls,
+against the 5,093 and 2,814 above.
+
+### The controls
+
+Each was shown red by removing what it guards.
+
+- A wrapper that answers late is taken,
+  and the wait said it was still waiting.
+  With the announcement's callback emptied,
+  both announcing controls fail
+  (`expected +0 to equal 1`,
+  `expected 1 to be above 1`).
+- A program that is not the wrapper is still refused:
+  the stand-in that answers as the system git,
+  the stand-in that prints the wrapper's command word and something other than its help,
+  and the stand-in that prints nothing but exits 0 all keep their refusals,
+  and their sentences name what each answered.
+- A wrapper that never answers ends the question with its own sentence.
+  With the new error class replaced by the old one,
+  the control fails on
+  `expected GitWrapperPreflightError: The session was… to be an instance of GitWrapperPreflightUnansweredError`.
+- `--wait-for-the-git-wrapper` asks again.
+  With that branch disabled,
+  the control fails with the unanswered sentence itself.
+- A program that cannot run says so.
+  With `could not be run` reworded back to `did not answer`,
+  the control fails on that text.
+- The wrapper's own skip is guarded by three controls over its reader:
+  dropping the namespace-word check made `git check --help` read as the question
+  (`["check", "--help"] is not the namespace's help question`),
+  and replacing the grammar's answer with one spelling made `-h` read as not the question
+  (`monochromatic-git-policy-cli -h is the namespace's help question`).
+
+### What this does not decide
+
+The wrapper's pass over the repository is skipped for the namespace help question and for nothing else,
+which is a reading of "every command of any kind meets a clear repository":
+a `--help` answer touches no lock,
+and the next command that does still meets the pass.
+Whether the pass should also stop walking the ~86 linked worktrees' own directories for every command,
+which is 914 of the 5,093 reads every invocation pays,
+is a question about what that pass is for and is not answered here.
+The eleven-minute worktree adds measure the disk,
+not this question,
+and no bound in this record is sized from them beyond the margin named above.
