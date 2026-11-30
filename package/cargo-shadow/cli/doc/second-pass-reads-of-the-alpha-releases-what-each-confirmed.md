@@ -2787,6 +2787,27 @@ and the tree stays.
 The control is the same shape whose only lead is gone,
 which both remove at the seven-day bar.
 
+### What this round's own checks said
+
+The clippy task finished in 17.03 s with no warning.
+The test task read `1133 tests run: 1131 passed, 2 failed, 26 skipped`,
+and the three tests this section's fixtures are named in all passed:
+
+- `lean_rustup_toolchains::lean_rustup_toolchains_tests::a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_record_above_it`;
+- `lean_rustup_toolchains::lean_rustup_toolchains_tests::a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_line_names_it`;
+- `lean_run::lean_run_tests::a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_counted`.
+
+The two failures are another round's,
+and both are in `lean_run_steps::lean_age_pass_tests`:
+`a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times` and
+`the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left`.
+Each prints the line that says the mount records no read at all,
+naming `noatime`,
+and `findmnt --target /home/user/temp` answers `zfs rw,noatime,xattr,posixacl,casesensitive` for the whole home.
+So a test that needs a read time runs on a mount that records none.
+This round changed none of that feature's files,
+and it reached `main` in `63fed65186` and `993096ecab` before this branch did.
+
 ### What the reading adds to one pass
 
 Both arms interleaved in the same rounds,
