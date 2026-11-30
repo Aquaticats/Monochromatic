@@ -190,8 +190,23 @@ fn the_uv_owner_of(
     ctx: &Context,
     name: &str,
 ) -> Option<String> {
-    let program: String =
-        super::the_manager_answer::the_manager_program_of(ctx, super::the_record::Manager::Uv);
+    // What:
+    // `uv`'s program, or nothing named when a `rustup` question this command ended at its deadline stopped the lookup.
+    // Why:
+    // This sentence only says which tool owns a program found on `PATH`;
+    // a question nobody answered leaves that unreported rather than pointing a person at a command that was not chosen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let program: string; try { program = theManagerProgram(ctx, 'uv'); } catch { return undefined; }
+    // ```
+    let program: String = match super::the_manager_answer::the_manager_program_of(
+        ctx,
+        super::the_record::Manager::Uv,
+    ) {
+        Ok(program) => program,
+        Err(_) => return None,
+    };
     let outcome = ctx.run(&ctx.request(&program, &["tool", "list"]));
     if !outcome.succeeded() {
         return None;

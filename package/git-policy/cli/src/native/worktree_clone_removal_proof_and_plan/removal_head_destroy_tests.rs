@@ -62,7 +62,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::{
     the_new_own_snapshots,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_removal_deferred_origin_check::fixtures::Pool;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::cell::{
     Cell,
@@ -251,8 +250,19 @@ fn the_head_request_is_written_before_the_request_and_its_proof_settles_every_na
     let pool: ScriptedPool = fixture.healthy_pool();
     let (folder, mut plan) = an_entered(&fixture, &pool);
     let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    // What: a pool that answers the clone by its own GUID until the destroy is taken,
+    //       and nothing for it afterwards.
+    // Why:  the destroy is now asked only where the name still holds the GUID the plan proved,
+    //  so a probe that answered nothing for this clone would make the act ask the pool nothing at
+    //  all and the re-ask would never be exercised
+    //  (the alpha.58 read's finding 11).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const probe = { pool: theChecksPool(), hidden };
+    // ```
     let probe: EpochProbe = EpochProbe {
-        pool: Pool::new(Vec::new()),
+        pool: crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::the_checks_pool(),
         hidden: Rc::clone(&hidden),
     };
     let head: ScriptedHead = ScriptedHead::succeeding(
@@ -370,8 +380,19 @@ fn a_destroy_a_deferred_release_held_back_is_asked_until_the_pool_takes_it() {
     let pool: ScriptedPool = fixture.healthy_pool();
     let (folder, mut plan) = an_entered(&fixture, &pool);
     let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    // What: a pool that answers the clone by its own GUID until the destroy is taken,
+    //       and nothing for it afterwards.
+    // Why:  the destroy is now asked only where the name still holds the GUID the plan proved,
+    //  so a probe that answered nothing for this clone would make the act ask the pool nothing at
+    //  all and the re-ask would never be exercised
+    //  (the alpha.58 read's finding 11).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const probe = { pool: theChecksPool(), hidden };
+    // ```
     let probe: EpochProbe = EpochProbe {
-        pool: Pool::new(Vec::new()),
+        pool: crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::the_checks_pool(),
         hidden: Rc::clone(&hidden),
     };
     // What: the pool answers a holder to the first three asks and takes the destroy at the fourth, which is the shape
@@ -750,5 +771,122 @@ impl crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::Dataset
                 },
             },
         );
+    }
+}
+
+/// What:
+///  A probe that answers one clone's name with another object's GUID,
+///  which is a clone destroyed and made again under the same name.
+/// Why:
+///  A name cannot be reused while the dataset holding it stands,
+///  so this state is a name made again after the plan's proof,
+///  and the destroy names the clone and not the GUID.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const probe = { identity: (name) => name === CLONE ? otherGuid : ENOENT };
+/// ```
+struct ASwappedName {
+    /// The GUID the name answers now.
+    holds: DatasetGuid,
+}
+
+impl DatasetReader for ASwappedName {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        if dataset != CLONE {
+            return Err(ReadFailure {
+                said: String::from("no such dataset"),
+                errno: Some(libc::ENOENT),
+            });
+        }
+        let value: u64 = self.holds.file_name().parse().unwrap_or(0);
+        return Ok(DatasetIdentity {
+            stats: crate::worktree_clone_removal_proof_and_plan::removal_fixtures::the_stats(
+                value,
+                false,
+                CLONE_CREATETXG,
+                0,
+                "",
+            ),
+            properties: monochromatic_zfs_request_to_openzfs_kernel_device::NvList::new(),
+        });
+    }
+
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        return Ok(None);
+    }
+}
+
+/// What:
+///  A name that answers another GUID before an ask is never destroyed,
+///  and the stop names both GUIDs.
+/// Why:
+///  The destroy names the clone and not the GUID,
+///  and the act's own waits stand between the plan's proof and the ask,
+///  so a dataset made under that name in between would be destroyed by a plan that never named it
+///  (the alpha.58 read's finding 11).
+#[test]
+fn a_name_that_answers_another_guid_before_an_ask_is_not_destroyed() {
+    let fixture =
+        crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture::healthy(
+            "head-name-swapped",
+        );
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let (folder, mut plan) = an_entered(&fixture, &pool);
+    // What: the GUID the name answers now, which is another object's.
+    // Why:  a value the plan's own GUID is compared against must differ from it for the state to exist.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const other = DatasetGuid.parse('4815162342109876543');
+    // ```
+    let other: DatasetGuid = DatasetGuid::parse("4815162342109876543")
+        .expect("a canonical GUID that is not this clone's");
+    assert_ne!(
+        other,
+        fixture.recorded().clone_guid,
+        "the control's other GUID is not the clone's"
+    );
+    let probe: ASwappedName = ASwappedName {
+        holds: other,
+    };
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::new(Cell::new(false)),
+    );
+    let sleep = |_period: std::time::Duration| {};
+    let stop = destroy_the_head(&mut HeadDestroyRequest {
+        plan: &mut plan,
+        folder: &folder,
+        probe: &probe,
+        device: &head,
+        wait: A_CONTROLS_RELEASE_WAIT,
+        pause: A_CONTROLS_ASK_PAUSE,
+        sleep: &sleep,
+    })
+    .expect_err("a name that holds another object stops the removal");
+    assert_eq!(
+        head.sent.borrow().len(),
+        0,
+        "no destroy was sent to a name that holds another object"
+    );
+    match stop {
+        RemovalStop::TheCloneNameWasReused {
+            recorded_guid,
+            live_guid,
+            ..
+        } => {
+            assert_eq!(recorded_guid, fixture.recorded().clone_guid.file_name());
+            assert_eq!(live_guid, other.file_name());
+        }
+        other_stop => panic!("the reused name is the stop, not {other_stop:?}"),
     }
 }
