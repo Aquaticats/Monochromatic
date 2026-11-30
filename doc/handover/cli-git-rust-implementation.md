@@ -3566,7 +3566,20 @@ never typed),
 a round on the driver
 (a run goes on after Pi's compaction),
 and a planning round that lists every typed window and how each would be read from its owner.
-Whether the owner's sentence becomes rule text is put to them through the question tool.
+The owner chose the wider rule text:
+`OLR` stands in `AGENTS.md` after `LQM` since 2026-11-29T22:33:03-05:00,
+with "at build or run time" from their note.
+The planning round's list was widened to every limit someone else owns,
+the driver's typed pool sizes among them,
+and its name changed to say so.
+
+Also since 22:30:
+three refused rounds were resumed from their sessions to merge `main` into their own branches
+(the model-selection eight-packages round,
+the 6319 real-child control round and forced-act round 5);
+the compaction-control round is resumed the same way once the 6319 branch is on `main`;
+a fourth merge owner on Claude Sonnet runs,
+with its notes at the end of `~/temp/agent/merge-owner-digest-2026-11-29/keep/digest.md`.
 
 #### The wrapper's gate and its next release
 
