@@ -5,9 +5,12 @@ The part about the alpha.52 second pass is the round of 2026-11-28
 over `0.6.1-alpha.52`.
 The part about the removal no real pool could finish is the round of 2026-11-28
 over `0.6.1-alpha.53` and `0.6.1-alpha.54`.
-The part before the last is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
-The last part is the round of 2026-11-29 over `0.6.1-alpha.56`,
+The part before that is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
+The part before the last is the round of 2026-11-29 over `0.6.1-alpha.56`,
 which answered a second pass over that release.
+The two last parts are the round of 2026-11-30 that took the six points the two alpha.55 reads left open,
+and the round of 2026-11-29 over `0.6.1-alpha.57`,
+which answered the second pass over that release.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -3470,3 +3473,181 @@ and this line is the correction (`AGENTS.md` rule `GCA`).
   a round runs the modules it touched and the controls of every sentence it changed
   (`doc/how-to-write-this-packages-code-and-tests.md`,
   "A round runs no whole container gate").
+
+## The alpha.57 second pass: the notice a command whose standard error goes nowhere took
+
+Round of 2026-11-29,
+unapproved and non-final.
+The read was written 2026-11-29T20:44:21-05:00 by the clock,
+over release `f7c23421e9` (`0.6.1-alpha.57`).
+Its own report is not in this repository;
+what follows is what this round measured and decided,
+in this file's words.
+
+### Medium 1, as the read stated it
+
+The read's Medium 1 says the commit prints nothing of a refused push;
+that the only word is a notice shown once to the next command;
+and that a command whose standard error nobody reads uses it up.
+What it ran:
+the next command shows the notice once on standard error and exits 0 (`log` and `status`);
+`rev-parse HEAD` does not show it and leaves it for the next;
+`status --short --branch 2>/dev/null` shows nothing and uses the notice up;
+and the plain `status` after it prints nothing.
+
+### The finding held, in the control this round added
+
+The round's own binary control commits through a service of its own;
+the remote's `pre-receive` hook refuses every push;
+the service leaves one notice record in the worktree's own Git directory;
+and a `status --short --branch` whose standard error is `/dev/null` then takes that record.
+The control reads the record count before and after:
+`left: 0` and `right: 1`,
+on the build as this round found it,
+which is what the read's transcript shows on its own build.
+
+### Where the word belongs, from the records
+
+The records decide that the word belongs at the next command a person reads,
+and not at the commit.
+
+- The `SPEC.md` section "Auto-push" holds the rule:
+  "A failed push never fails the commit:
+  the service leaves a notice that the next command in the repository shows."
+- `doc/planning/cli-git-resident-service.md`:
+  "What the person sees:
+  the commit returns without waiting for the network."
+  and "the next wrapped command that is not machine-read prints it once and removes it".
+- The planning record's section "After-commit work" holds the same rule:
+  "What the client sees:
+  the acknowledgement as soon as the branch and index are updated;
+  push and review outcomes are reported later,
+  at the next wrapper command that prints notices".
+
+So nothing is printed at the commit itself.
+The push runs in the service after the command returned,
+and a commit that waited for its push is what the planning record rules out.
+What this round changed is the second half of the rule:
+which command may take the notice.
+
+### What this round changed
+
+- The new file `foundation/standard_error_a_reader_can_read.rs` answers
+  whether the stream a command says its words on can carry them to a reader.
+  The answer is the device number the kernel reports,
+  compared with `/dev/null`'s,
+  and never the name of the file.
+  The null device carries nothing;
+  a stream whose kind cannot be read is answered as able to carry the words.
+  A pipe nobody drains is not this file's subject:
+  the thread that writes the line answers that the line did not reach the stream,
+  and the record stays already.
+  The `SPEC.md` section "Auto-push" says so.
+- The file `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` has the step:
+  it is silent for a command whose standard error is the null device,
+  as it is for a command whose output a program reads.
+  Such a command takes no record.
+- The `SPEC.md` section "Auto-push" now says the rule above,
+  and what a command can tell apart.
+- The `README.md` bullet about the backup push says the same rule,
+  where a person meets it.
+
+### The fixture of this round, and its first fault
+
+The round's own fixture is one repository tracking a bare remote,
+a home and a runtime directory of the fixture's own,
+and a notice record written in the grammar the service's writer uses
+(`record_push_failure` in `push/push_failure_notice.rs`).
+With the fix in place the two calls behave as the rule says.
+The record still stands after the call whose standard error is the null device.
+The next command then prints the refusal and takes the record with it,
+and the words name the branch,
+the abbreviated commit,
+Git's own words and both remedies.
+
+The fixture's first run proved nothing,
+and the reason is worth a reader's time.
+Every wrapped command of it ran with `GIT_CONFIG_GLOBAL=/dev/null`,
+and the layout reader declines such a value:
+`known_git_dir()` answered nothing,
+and `show_push_failures` returned before it read any record at all.
+A global configuration path that is not there,
+which is what the binary controls' own environment gives,
+answered the Git directory and showed the record.
+That is a limit of this wrapper which this round did not change:
+a command whose layout the reader declines shows no notice whatsoever.
+
+### Each control, red and green
+
+- `push_failure::a_command_whose_standard_error_goes_nowhere_leaves_the_notice_for_the_next_one`
+  in `src/native/binary/binary_push_failure_tests.rs`:
+  red with the guarded clause taken out,
+  which is the behaviour of the build as this round found it;
+  the assertion that fails is the record count,
+  `left: 0` and `right: 1`;
+  and green with the clause in place (`1 test run: 1 passed`).
+  The guarded clause is one line,
+  `|| !standard_error_carries_its_words()`,
+  so taking it out is the removal that proves the control guards it.
+- The module `foundation::standard_error_a_reader_can_read::tests` holds two controls.
+  The first says the null device carries no word,
+  while a pipe and a plain file and a pseudo-terminal of the control's own carry them;
+  and the null device is the device the kernel reports,
+  so `/dev/zero` beside it is not.
+  These two are green and cannot be red:
+  they read the new function,
+  which the build as it was found does not hold.
+  What proves the guard is the binary control above.
+
+### What the round left, and why
+
+- The commit still prints nothing,
+  which the records above decide.
+- A command whose standard error is a pipe still shows the notice and takes it,
+  even when a program at the other end discards what it reads.
+  A prompt's own status call is usually such a pipe,
+  so a rule that took a notice only at a terminal would leave every agent's standard error
+  and every harness's standard error without a notice.
+  What the round took instead is the null device,
+  which is the one stream a command can prove carries nothing.
+- The wrapper's notices of other kinds,
+  a kept worktree and a removal that went around a volume,
+  are kept by the same step,
+  and they are kept the same way by this rule.
+- The planning record still says a notice is shown by "the next wrapped command that is not machine-read".
+  `SPEC.md` and `README.md` now say which command that may be,
+  and the planning record stands as the record of the plan it was.
+
+### The checks this round ran
+
+- Each module of a file or a sentence this round changed ran threaded on this host:
+  `push::push_failure_notice` (36 passed);
+  `invocation::wrapped_command` (17 passed);
+  `worktree::worktree_kept_notices` (12 passed);
+  `worktree::worktree_removal_goes_around_a_foreign_volume` (13 passed);
+  `foundation::standard_error` (12 passed);
+  and the whole `source_guard` module (238 passed).
+  Two more modules name btrfs fixtures,
+  `worktree::worktree_landed_removal` and `worktree::worktree_remove_hand_over`,
+  so on this host they pass only with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`;
+  with it they passed 43 and 29.
+- The binary control above,
+  red and green,
+  under `native:test:binary:host`.
+- `cargo fmt --check` printed nothing.
+- `native:clippy` and `native:clippy:test-only-switches` each finished with no finding.
+- The repository linter found nothing on a line this round wrote.
+- Each changed Markdown file was rendered once with `pandoc --from=gfm --to=html5`,
+  and the part this round added was read back from the rendering.
+
+### What this round did not run, and why
+
+- The container gate did not run,
+  and neither did any ZFS route,
+  any btrfs route or any guest.
+  A round runs the modules it touched and the controls of every sentence it changed,
+  and the guide's section "A round runs no whole container gate" says the rest.
+- The whole library on this host,
+  which hangs in a module this package's guide names.
+- No shell prompt of this machine and no editor's own integration was read,
+  so which other commands of this machine hand the wrapper a standard error that is a pipe is not measured here.

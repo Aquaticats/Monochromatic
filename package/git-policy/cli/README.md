@@ -10171,6 +10171,10 @@ and a commit that ends there names the journal command.
 - The backup push and the automatic upkeep of a commit the service landed run in the service after the command returned.
   A push that fails does not fail the commit;
   the next commit through the service prints a notice once.
+  The notice waits for a command whose standard error a reader can read:
+  a call whose standard error is the null device shows none and takes none,
+  as a prompt's own `git status --short --branch 2>/dev/null` does,
+  so the record is still there for your next command.
   The service pushes
   with its own environment,
   so a variable only your terminal has (an ssh agent address) must also be in the user manager's
