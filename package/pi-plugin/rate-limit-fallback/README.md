@@ -461,7 +461,8 @@ which is the advertised pair reaching a real run.
 Before a
 session binds,
 both carry Pi's own fallback for a model that declares no window,
-128,000 tokens and 16,384 output.
+which the build reads from the installed release and writes into the sources
+(`doc/pi-fallback-limits.md`).
 
 After the first answer,
 Pi measures context usage,
@@ -951,8 +952,12 @@ a member further along whose own window is smaller is passed over for a request
 it cannot hold instead of lowering that pair.
 Before a session binds,
 both advertise Pi's own fallback for a model that declares no window,
-128,000 tokens and 16,384 output
-(`@earendil-works/pi-coding-agent` dist/core/provider-composer.js, `modelFromJson`).
+and no person types that pair.
+The build asks the installed release,
+through the public `ModelRuntime`,
+what window and output cap it gives a model that declares neither,
+and writes the answer into `src/pi-fallback-limits.generated.ts`,
+which Git ignores (`doc/pi-fallback-limits.md`).
 That moment has no member to read:
 Pi composes each provider's catalog from `getModels()` and the virtual models while extensions load,
 and the model registry arrives only with `session_start`,
@@ -960,7 +965,8 @@ which is where this package registers again (`src/index.ts`).
 So the pair is Pi's placeholder rather than a member's limit,
 `src/model-pools.ts` says so beside it,
 and a control in `src/verify-pi-session.ts` composes a window-less model through the installed
-release itself and compares, so a release that changes its fallback fails that control.
+release itself and holds the built pair to it,
+so a bundle built against another release than the one installed fails that control.
 A model captured in `--models` or `enabledModels`
 before a session binds keeps that provisional window,
 because Pi composes a
@@ -1030,7 +1036,7 @@ a member's own non-size error still ends the turn at that member either way.
   record,
   that a pool model held from before the session bound takes that
   window once it does,
-  and that the provisional pair is Pi's own fallback
+  and that the built pair is what the installed Pi answers for a model that declares none
   (`src/verify-provisional-limits.ts`).
   `src/verify-size-refusal-arms.ts` then drives two more real sessions of the built extension:
   a member's recorded refusal for size is handed to the member that can hold the request with no

@@ -982,9 +982,13 @@ An OVHcloud instance bills by the second until it is deleted,
 and `mvm` keeps nothing on this host that records which machines exist,
 so the round itself is what leaves none behind:
 
-- list the project before each create (`mise run //package/mvm/cli:run -- --backend ovh list`)
-  and create only when it shows fewer than six machines;
-  the bound is six alive at once;
+- keep no count of the project's machines before a create:
+  the provider's quota in each region is the bound,
+  a create goes to whichever region has room,
+  and when every region is full the round waits
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "The provider's quotas bound the rented machines alive at once",
+  which replaced the bound of six machines this list carried until 2026-11-30T13:13:37-05:00);
 - make one machine at a time;
 - destroy your own machine by its name (`mvm --backend ovh destroy <name>`,
   which the recipe's

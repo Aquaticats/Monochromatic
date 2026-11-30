@@ -99,6 +99,13 @@ for argument in \"$@\"; do
   channel=$argument
 done
 case \"$1\" in
+  show)
+    # The first line `rustup show` prints (src/cli/rustup_mode.rs, `show`), which is the tuple
+    # `rustup toolchain uninstall` resolves a channel with. A run that cannot read it keeps every rustup entry
+    # (F2 of the second-pass read of 0.2.7-alpha.29), so this stand-in answers it.
+    printf 'Default host: %s\\nrustup home:  %s\\n' \"$CASE_TRIPLE\" \"$RUSTUP_HOME\"
+    exit 0
+    ;;
   toolchain)
     case \"$2\" in
       install)
