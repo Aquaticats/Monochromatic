@@ -110,6 +110,7 @@ use crate::shadow_identity::{
     Vetted,
     arrival_at_this_process,
     arrival_line,
+    arrival_stop,
     mark_start,
     vet,
 };
@@ -257,7 +258,7 @@ impl StartAttempt<Child> for VettedSpawn<'_> {
         command
             .args(self.arguments)
             .env(NESTING_ENV, self.child_depth.to_string());
-        mark_start(&mut command, StartMode::Spawn);
+        mark_start(&mut command, StartMode::Spawn, SHADOWED_NAME);
         return command.spawn();
     }
 }
@@ -470,9 +471,11 @@ pub fn invoked_as_name(arguments: &[OsString]) -> String {
 /// ```
 pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     // The arrival stop comes before anything else: a shadow that a shadow started as its real mpm does nothing and says so in one line
-    // (`shadow_identity.rs`), whatever the nesting count below would have said.
-    if let Some(arrival) = arrival_at_this_process() {
-        crate::notices::say(&arrival_line(SHADOWED_NAME, &arrival));
+    // (`shadow_identity.rs`), unless a script of the family handed it another tool's name. The nesting count below keeps its say.
+    if let Some(arrival) = arrival_at_this_process()
+        && let Some(stop) = arrival_stop(&arrival, SHADOWED_NAME)
+    {
+        crate::notices::say(&arrival_line(SHADOWED_NAME, &arrival, stop));
         return ARRIVAL_EXIT_CODE;
     }
     let path_variable: String = env::var("PATH").unwrap_or_default();

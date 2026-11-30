@@ -15,7 +15,6 @@ import {
   ADVISOR_MESSAGE_TYPE,
   ADVISOR_TOOL_NAME,
   CONTEXT_TRUNCATION_MARKER,
-  DEFAULT_CONTEXT_OVERHEAD_TOKENS,
 } from './constants.ts';
 import { AdvisorOutputCapacityError, } from './context-capacity-error.ts';
 import {
@@ -192,6 +191,7 @@ export function buildAdvisorContext(
 
   return {
     text: truncation.text,
+    serializedText: serialized,
     maxContextChars,
     originalChars: serialized.length,
     finalChars: truncation.text
@@ -207,14 +207,17 @@ export function buildAdvisorContext(
  Derive serialized-context character budget for selected Advisor model.
 
  The output reserve is the model record's own published output cap, and the
- character budget is read from the host transcript estimator, so neither figure
- is typed here.
+ room for the conversation is the model's window less that reserve less the
+ host estimator's count of the framing this core itself puts around the
+ conversation. Neither figure is typed here, and nothing is reserved for the
+ provider's own share: a provider that refuses a request for its size is
+ answered by shortening the evidence and asking again, which `evidence-size-retry.ts` does.
 
  @param options - config, selected model, and system prompt
 
- @returns effective context character budget after output and overhead reserves
+ @returns effective context character budget after output and framing reserves
 
- @throws {@link AdvisorOutputCapacityError} when the record publishes no usable cap, or its cap leaves no room
+ @throws {@link AdvisorOutputCapacityError} when the record publishes no usable cap, the host hands in no usable estimate, or its cap leaves no room
 
  @example
  ```typescript
@@ -248,27 +251,44 @@ export function maxContextCharsForAdvisorModel(
     ...(options.question === undefined ? {} : { question: options.question, }),
   },);
   /**
-   Input tokens consumed before serialized conversation content.
+   Whether the host handed in the estimator every size here is read from.
    */
-  const reservedInputTokens = options
+  const hasHostEstimate = (typeof options.transcript
+    .estimateInputTokens)
+    === 'function';
+  if (!hasHostEstimate) {
+    throw new AdvisorOutputCapacityError(
+      `${modelSlug}: the host transcript seam hands in no token estimate, so this request cannot be sized`,
+    );
+  }
+  /**
+   Host estimator's count of the request's framing, which is the request with no evidence.
+   */
+  const framingTokens = options
     .transcript
     .estimateInputTokens({
       systemPrompt: options.advisorSystemPrompt,
       contextText: reservedUserMessageText,
-    },)
-    + DEFAULT_CONTEXT_OVERHEAD_TOKENS;
+    },);
+  if ((!Number.isFinite(framingTokens,))
+    || (framingTokens
+      < 0)) {
+    throw new AdvisorOutputCapacityError(
+      `${modelSlug}: the host transcript seam estimated the request framing at ${String(framingTokens,)}, which cannot size a review`,
+    );
+  }
   /**
    Input tokens left for serialized conversation content.
    */
   const availableContextTokens = options.model
     .contextWindow
     - outputReserveTokens
-    - reservedInputTokens;
+    - framingTokens;
   if (availableContextTokens
     < 1) {
     throw new AdvisorOutputCapacityError(
       `${modelSlug}: a ${String(options.model
-        .contextWindow,)}-token window leaves no room beside its ${String(outputReserveTokens,)}-token output cap and ${String(reservedInputTokens,)} reserved input tokens`,
+        .contextWindow,)}-token window leaves no room beside its ${String(outputReserveTokens,)}-token output cap and ${String(framingTokens,)} tokens of request framing`,
     );
   }
   /**

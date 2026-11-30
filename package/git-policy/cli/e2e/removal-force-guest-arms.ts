@@ -113,6 +113,27 @@ export const REMOVAL_FORCE_ARMS: readonly RemovalForceArm[] = [
       'REMOVAL-FORCE arm=6c staged=refused-without-force-as-git-does removed-with-one',
     ],
   },
+  {
+    only: '7a',
+    test: 'a_working_directorys_arm',
+    markers: [
+      'REMOVAL-FORCE arm=13 holder-shape=working-directory',
+    ],
+  },
+  {
+    only: '7b',
+    test: 'an_open_files_arm',
+    markers: [
+      'REMOVAL-FORCE arm=14 holder-shape=open-file',
+    ],
+  },
+  {
+    only: '7c',
+    test: 'a_holders_namespaces_arm',
+    markers: [
+      'REMOVAL-FORCE arm=15 holder-shape=own-mount-namespace',
+    ],
+  },
 ];
 
 /**

@@ -107,6 +107,37 @@ that is not the one making it.
 This round saw all three,
 and saw the first one carry a program's entry past its own end.
 
+### Which process connects, and what the daemon names
+
+`/usr/bin/ssh` holds an allow rule (`allow-ssh`),
+and `/usr/bin/scp` held none.
+The daemon still asked about `/usr/bin/scp`.
+The process that connects was `scp` until its `execve`,
+so the daemon named that process by the program it had been a moment before.
+
+### What the daemon's source shows
+
+Read at the installed build's commit,
+`a1353848ba1b660320e90cefea782c3fba272c00`,
+which was also the head of the upstream's main branch on 2026-11-30.
+A path that stores the image a process had before its `execve` is this one.
+Whether it is the only one is not settled:
+the kernel program also sends the event of an `execve` that failed
+(the `return` after `ctx->ret != 0` in `__handle_exit_execve` is commented out),
+and the daemon reads `/proc/<pid>/exe` whenever one of its eight workers gets to an event,
+with a queue of size 0 (`QueueEventsSize` is 0 here),
+so the events of one process are not handled in order.
+For the two chains seen on this machine a failed try is ruled out:
+`strace --follow-forks --trace=execve` of `git ls-remote https://github.com/git/git.git HEAD` showed four processes and five `execve` calls,
+none failing
+(the launcher twice,
+`/usr/bin/git`,
+`/usr/lib/git-core/git`,
+`/usr/lib/git-core/git-remote-https`),
+and `scp` calls `execve("/usr/bin/ssh")` once.
+`/usr/lib/git-core/git` is a symbolic link to `/usr/bin/git`,
+so the helper is forked by a process whose image is `/usr/bin/git`.
+
 ### The table the kernel program keeps, and the four places it is read
 
 The kernel program keeps a table of running programs
@@ -285,6 +316,110 @@ with the table full and with four spinning programs sharing the two processors.
 Widening the `execve` is what made it appear,
 and the counts are in "Verification".
 
+### What was measured of the table on 2026-11-30
+
+- At 13:44 the table held 1021 to 1025 entries in three reads,
+  against its size of 1024,
+  and 366 of them belonged to a process that was alive.
+  Why the others stay is not traced.
+- At 13:48,
+  with 22 GiB of memory available and 21 rounds running,
+  it held 1019 entries,
+  and each of 40 programs started one after another got a place:
+  no insert was refused then.
+  The lookup that read "present" for those 40 read "absent" for a process id that cannot exist.
+- The daemon logs no verdict at its log level (`LogLevel` 2),
+  so it was not seen storing the earlier image.
+  Its debug level prints every destination and command line,
+  and was not switched on.
+
+What became of those three readings in this round:
+the first stands in shape but not in number (see "What the earlier reading got right,
+and what it got wrong"),
+the second is why a bare `execve` shows nothing,
+and the third is answered:
+with `-debug` the daemon showed the child stored as the program that forked it,
+and the entries that outlive their programs are the entries of programs that called `execve` from a thread.
+This machine's own keys were not read,
+which needs root there.
+
+### The reject rule on `/usr/bin/git`
+
+This machine has a reject rule on a program that only starts a connector:
+`reject-git` on `/usr/bin/git`,
+kept at the owner's choice.
+`git` forks,
+and the child becomes `git-remote-https`,
+which holds an allow rule (`allow-git-https-transport`).
+
+A reject and a deny differ in the daemon ([the verdict][src-verdict]):
+
+```go
+// daemon/main.go, lines 548 to 552
+	} else {
+		if r.Action == rule.Reject {
+			netlink.KillSocket(con.Protocol, con.SrcIP, con.SrcPort, con.DstIP, con.DstPort)
+		}
+		packet.SetVerdict(netfilter.NF_DROP)
+```
+
+A reject ends the socket at once.
+A deny only drops the packet,
+so the connect waits,
+and a prompt holds it for up to thirty seconds.
+
+What the reject looks like here,
+measured with a call that real `git` makes itself:
+
+```sh
+# doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
+git ls-remote git://git.kernel.org/pub/scm/git/git.git HEAD
+```
+
+It ended with status 128 after 39 ms and after 14 ms,
+with `errno=Software caused connection abort` for each address.
+
+What the commit service's journal holds for 2026-11-30:
+
+- 27 pushes ended on
+  `fatal: unable to access 'https://github.com/...': Failed to connect to github.com:443 after N ms: Could not connect to server`,
+  from 09:22:28 to 13:15:09,
+  with N from 5 to 61 and a median of 9.
+  That is too fast for a prompt or a deny,
+  so each was a reject verdict or an error the network returned at once.
+- For 11 of the 27,
+  another repository's push ended `outcome=done` within ten seconds either side,
+  so the network carried pushes in those seconds.
+  For the other 16 no other push fell in that window.
+- Pushes that ended done against pushes refused,
+  by hour from 09:00:
+  75 against 8,
+  86 against 9,
+  43 against 5,
+  74 against 4,
+  97 against 1.
+  After the last refusal 83 pushes ended done by 13:54 and none was refused.
+  The journal also holds 26 lines of a push that landed on a later try.
+- Six reject rules are enabled.
+  `reject-git` is the only one that names a program `git` runs.
+- NetworkManager logged one event in those hours,
+  a renewed lease,
+  and no link change.
+  The tunnel has its own daemon,
+  whose log was not read.
+- The refusals went with processor contention and not with memory stall:
+  for the 19 refusals with a pressure sample within 45 seconds,
+  the kernel's ten-second figure for tasks waiting for a processor had a median of 22.4,
+  against 13.3 across all 427 samples,
+  while its figure for all tasks stalled on memory had a median of 1.1 against 1.5.
+  The count of rounds running had a median of 62 at those refusals against 56.
+  A child taken off its processor in the middle of an `execve` gives the daemon time to read the earlier image,
+  which fits the first condition and proves nothing by itself.
+
+So the 27 refusals fit `reject-git` answering for a connection `git-remote-https` made,
+and for 11 of them an outage is ruled out.
+The daemon's own account of those verdicts does not exist.
+
 ### Why the table fills: an entry outlives the program that made it when the `execve` came from a thread
 
 The exit tracepoint looks the entry up by `bpf_get_current_pid_tgid()`,
@@ -460,16 +595,6 @@ and left as the earlier session measured it:
 - The table's fill and the alive count on the workstation,
   which need root there.
 
-[src-table]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L16-L21
-[src-insert]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L136-L160
-[src-exit]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L44-L60
-[src-delete]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L78-L85
-[src-path]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L299-L314
-[src-queue]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L157-L199
-[src-default-config]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/data/default-config.json#L35-L38
-[src-lookup]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/find.go#L190-L205
-[src-verdict]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/main.go#L548-L552
-[issue-1315]: https://github.com/evilsocket/opensnitch/issues/1315
 
 ## Verification
 
@@ -637,6 +762,84 @@ the mask over the whole set is that a connection judged as the parent ended with
 and one judged as the child with `connect ok`,
 and there is not one counterexample in the arms above.
 
+### What the earlier session checked on the workstation
+
+Read on 2026-11-30 at about 12:40 local time.
+
+How many deny answers the daemon recorded,
+by program
+(the log colours its lines,
+so the escape codes come off first):
+
+```sh
+# doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
+sudo --non-interactive sed --regexp-extended 's#\x1b\[[0-9;]*m##g' /var/log/opensnitchd.log \
+  | grep --only-matching --extended-regexp "Added new rule: (deny|reject) if process.path is '[^']*'" \
+  | sort | uniq --count
+```
+
+Which process connects when `scp` runs:
+
+```sh
+# doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
+strace --follow-forks --trace=execve,connect --signal=none scp -o BatchMode=yes -o ConnectTimeout=3 \
+  -P 9 <a file> nobody@127.0.0.1:/tmp/never
+```
+
+Programs an agent round uses,
+each checked against the enabled rules the way `daemon/rule/loader.go` walks them
+(names in bytewise order;
+a matching deny,
+reject or precedence rule ends the walk;
+otherwise the last match wins),
+before the new rules:
+
+- With a rule that allows:
+  `ssh`,
+  `scp` (the owner's rule of 12:20),
+  `curl`,
+  `gh`,
+  `git-lfs`,
+  `git-remote-http`,
+  `node`,
+  `cargo`,
+  `rustc`,
+  `rustup`,
+  `uv`,
+  `mise`,
+  `podman`,
+  `passt`,
+  `sops`,
+  and every tool below the toolchain's install roots.
+- With no rule,
+  so a prompt:
+  `rsync`,
+  `sftp`,
+  `ssh-keyscan`,
+  `virtqemud`,
+  `wget`,
+  `cargo` inside a container image,
+  and programs that start others without connecting (`env`,
+  `tar`,
+  `jq`).
+- Rejected by the owner's rule:
+  `/usr/bin/git`.
+
+After the new rules,
+`rsync`,
+`sftp` and `scp` each ran against a public SSH host with no key offered,
+and each got the far end's answer in under a second:
+
+```text
+rsync through ssh to a public host: exit 255 in 0.7 s; answer: Permission denied (publickey)
+sftp to a public host: exit 255 in 0.6 s; answer: Permission denied (publickey)
+scp to a public host: exit 255 in 0.6 s; answer: Permission denied (publickey)
+```
+
+The count of deny answers in the log was 60 before those three and 60 thirty-five seconds after them.
+The rule for `cargo` inside a container was checked only against its pattern;
+no container was run.
+
 ### The table's own limits, measured
 
 `bpftool map show name execMap`,
@@ -740,6 +943,12 @@ which it does only for a `git://host:443/` address someone types.
 What it does not show:
 a push that would have been refused going through,
 since the refusals could not be made on demand.
+No push was refused between 14:03:07 and 14:07:22 while 6 went through,
+which says nothing for the rule:
+the last refusal was at 13:15:09,
+and 83 pushes went through after it before the rule existed.
+The measure is a later refusal set beside the table's state at that minute,
+and a restart of the daemon removes the state the rule answers for.
 To take it back,
 delete its file from `/etc/opensnitchd/rules`.
 
@@ -759,14 +968,19 @@ and writes one line per restart to
 The thirty minutes are the session's pick,
 so that a table that fills at once cannot keep the firewall cycling.
 What it gives up:
-the firewall is down for the seconds of each restart,
+the firewall intercepts nothing for the seconds of each restart,
 and nothing lasting is mended.
-A restart does not end connections that are already open on this host,
-because `Internal.FlushConnsOnStart` is false there and the firewall is nftables;
-the flush has one caller,
-in `daemon/ui/config_utils.go`,
-and the shipped default is true,
-so this is a property of the workstation's file and not of upstream's.
+A restart does not end connections that are open:
+the daemon flushes them only where `Internal.FlushConnsOnStart` is true
+(`daemon/ui/config_utils.go` line 267 is the one caller of `netlink.FlushConnections`),
+and this machine's configuration holds `false`,
+with `nftables` as the firewall backend.
+`doc/troubleshooting/opensnitch-1-7-2-system-firewall-quirks.md` records the same from use:
+"SSH sessions stayed connected across the restarts with it."
+Its tradeoff holds too:
+a connection open before the daemon starts is never queued for a verdict.
+The five programs are looked up only after each has become `sleep`,
+since a lookup before a program's `execve` would read as a refused insert.
 The unit ends a day after its start;
 a session that wants the restarts kept starts it again from its script in that folder.
 No restart had been made when this was written.
@@ -1377,3 +1591,14 @@ The pages of `ebpf_prog/opensnitch-procs.c`,
 and the text this record quotes from each was found in the rendered page.
 The four line ranges on the two files are pinned to the lines read in the clone
 and were not each opened on its own.
+
+[src-table]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L16-L21
+[src-insert]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L136-L160
+[src-exit]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L44-L60
+[src-delete]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L78-L85
+[src-path]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L299-L314
+[src-queue]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L157-L199
+[src-default-config]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/data/default-config.json#L35-L38
+[src-lookup]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/find.go#L190-L205
+[src-verdict]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/main.go#L548-L552
+[issue-1315]: https://github.com/evilsocket/opensnitch/issues/1315

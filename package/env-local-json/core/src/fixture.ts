@@ -6,10 +6,11 @@
  material is read or written. A missing `sops` or `age-keygen` fails with the
  install command to run.
 
- Every tool call is bounded: the runner waits for the tool to close its
- output, stops the tool's whole process group when that does not happen in
- time, and reports the tool's own standard error instead of install advice
- alone (`FixtureCommandError`).
+ Every tool call is bounded by a window of silence and a ceiling: the runner
+ waits for the tool to close its output, keeps waiting while the tool prints or
+ asks for a processor, stops the tool's whole process group when neither happens
+ for the window, and reports the bound that passed beside the tool's own
+ standard error instead of install advice alone (`FixtureCommandError`).
 
  @module
  */
@@ -69,36 +70,70 @@ const PUBLIC_KEY_MARKER = 'public key: ';
 const PUBLIC_KEY_COMMENT_START = '#';
 
 /**
- Fixture-only deadline for one tool call, including the time to drain both
- output streams.
+ How long one tool call may show no sign of work before the runner stops it,
+ including no byte on its standard output.
 
- Sized from the slowest call measured where the fixture's users run it, the
- driver's unit suite at the caps a test run gets, not from a quiet host. One
- run of that suite inside `CPUQuota=400%` made 36 calls between
- 2026-11-27T19:16:41-05:00 and 2026-11-27T19:18:09-05:00: median 104.2 ms,
- slowest 4597.5 ms, and that slowest call is past the previous 2000 ms default.
- The same suite at `CPUQuota=1000%` made 36 calls between
- 2026-11-27T19:20:22-05:00 and 2026-11-27T19:20:59-05:00: median 39.3 ms,
- slowest 513.7 ms. Load average stood at 23.23 and 12.94 when those runs
- started, with 10 and 28 other Pi runs and two Claude runs in the process
- list, counted by a command that matches its own `grep`, with one taken off.
+ This is a guard against a tool that has stopped working, not a speed limit on a
+ tool that is working. The deadline the four cases of the driver's suite were
+ failed by was a single wall clock of 15,000 ms, and that wall clock is not a
+ lower bound on what a working call costs: under host load a call of a few
+ milliseconds' own work is billed seconds or tens of seconds of wall clock,
+ because the whole run shares a small CPU quota between 32 test files.
 
- Fifteen seconds is 3.3 times that slowest capped call and 29 times the slowest
- call at 1000%, and the 2564 ms stall a 4 KiB write-and-sync probe saw on
- 2026-11-17 fits inside it. It is no stricter than `SOPS_TIMEOUT_MS`, the
- deadline the reader gives the same sops child, because a fixture that failed a
- call the reader waits out would report a fault the reader does not have. One
- run per cap is the whole evidence: this bounds a hang, it does not prove no
- host will ever make a call slower than fifteen seconds.
+ Sized from measurements taken where the fixture's users run it, five whole-suite
+ runs of the driver's unit suite on 2026-11-30, each in its own capped scope, one
+ cap per arm, with the host's load average and the count of other Pi runs recorded
+ beside each (the run logs and one timing record per call are kept under `keep/`
+ in the round's scratch folder and restated in
+ `doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`):
 
- The figures this replaces measured a quiet host on 2026-11-27T18:30:20-05:00,
- where the slowest whole `createSopsFixture` call took 18.7 ms: they measured
- speed, not the caps the fixture's users run under.
+ - `CPUQuota=300%`, the cap the failing round of issue 6742 ran the suite under,
+   ran three times: 36 tool calls with a median of 200.5 ms, 183.5 ms and 188.5 ms
+   and a slowest of 1618 ms, 3405 ms and 2998 ms, at load averages of 18.77, 78.90
+   and 213.82 with 53, 59 and 85 other Pi runs; the slowest whole
+   `createSopsFixture` call took 2905 ms, 5500 ms and 4418 ms;
+ - `CPUQuota=1000%`, the cap a Pi round runs under: 36 calls with a median of
+   67.0 ms and a slowest of 6509 ms, at load average 227.00 with 61 other Pi
+   runs;
+ - `CPUQuota=3200%`, the control arm of the same round, on the same host at the
+   same time: 36 calls with a median of 43.5 ms and a slowest of 264 ms, and the
+   slowest whole `createSopsFixture` call took 526 ms.
+
+ Against that control the capped arms are 1.5 to 4.6 times slower at the median
+ and 6.1 to 24.7 times slower at the slowest call, and the spread between two
+ runs at one cap (1618 to 3405 ms at 300%) is as wide as the difference between
+ the caps: one run's slowest call does not tell the caps apart. Sixty seconds is
+ 17.6 times the slowest call measured at the failing round's own cap, and four
+ times the 15,000 ms a working call of this suite has already passed, which is
+ the one figure that round proves and this round's host, loaded as it was, did
+ not reproduce. It stands to a host that makes a working call eighteen times
+ slower than its own median, the widest spread measured here. It cannot prove
+ that no host makes a working, silent call slower than a minute: a call that is
+ working and prints nothing for a minute is still failed.
+
+ `sops` and `age-keygen` print nothing while they work, so for the fixture's own
+ tools this window is what bounds a call. A tool that prints part of its result,
+ or that a look finds waiting for a processor or for the disk (states `R` and `D`
+ of `proc(5)`), keeps the window alive; {@link FIXTURE_COMMAND_CEILING_MS} is
+ what still ends one that keeps printing after it stopped making progress.
  */
-export const FIXTURE_COMMAND_TIMEOUT_MS = 15_000;
+export const FIXTURE_COMMAND_QUIET_MS = 60_000;
 
 /**
- Signal sent to a tool's process group when the deadline passes. Nothing of a
+ Longest one tool call may run whatever it prints, so no test waits forever
+ behind a tool whose standard output never stops.
+
+ Twice {@link FIXTURE_COMMAND_QUIET_MS}: a call may outlive its window only
+ while it keeps delivering its result, and two windows is where that stops too.
+ A tool that prints and then hangs therefore costs two minutes, and one that
+ only hangs costs the window. This figure is not sized from a measurement of a
+ working call, because no working call of this suite has needed it: it bounds
+ the wait, and every call that reaches it reports which bound it reached.
+ */
+export const FIXTURE_COMMAND_CEILING_MS: number = 2 * FIXTURE_COMMAND_QUIET_MS;
+
+/**
+ Signal sent to a tool's process group when a bound passes. Nothing of a
  fixture tool has state worth a graceful stop, and a tool that ignores
  SIGTERM would keep the wait alive.
  */
@@ -121,6 +156,54 @@ export const MAX_FIXTURE_COMMAND_STDERR_BYTES: number = 4 * (2 ** 10);
  Largest delay accepted by Node's `setTimeout` without reducing it to 1 ms.
  */
 const MAX_TIMER_DELAY_MS = (2 ** 31) - 1;
+
+/**
+ Milliseconds between two looks at a tool that prints nothing.
+
+ A quarter of a second is short enough that a small window is still looked at near
+ its own end, and long enough that a call of a few seconds reads the record of its
+ tool a handful of times rather than a stream of them.
+ */
+const QUIET_LOOK_MILLISECONDS = 250;
+
+/**
+ The state letters a running tool reports while it is working although it prints
+ nothing, from `proc(5)`: `R` is running or ready to run, and `D` is waiting for
+ the disk. Every other letter is a process that is not going to move on its own,
+ and a process that ended has no letter at all.
+ */
+const STATES_OF_WORK: ReadonlySet<string> = new Set<string>([
+  'D',
+  'R',
+],);
+
+/**
+ Reads whether a state letter means the tool is working, which keeps its quiet
+ window alive although it has printed nothing.
+
+ @param state - the letter `proc(5)` reports for one process
+
+ @returns whether the tool is working
+
+ @example
+ ```ts
+ showsWorkOfState('R'); // true
+ showsWorkOfState('S'); // false
+ ```
+ */
+export function showsWorkOfState(state: string,): boolean {
+  return STATES_OF_WORK.has(state,);
+}
+
+/**
+ What a look reads of the tool's process: its state letter, or this sentinel when
+ no record can be read, which covers a process that ended, one this account may not
+ read, and a platform without `/proc`. None of those is a sign of work, so a call
+ that reads none of them keeps only its quiet window.
+ */
+const NO_STATE_READABLE: unique symbol = Symbol(
+  'the process record of this tool could not be read',
+);
 
 //endregion Constants
 
@@ -231,9 +314,20 @@ export type RunCommandOptions = {
   readonly extraEnv?: Readonly<Record<string, string>>;
 
   /**
-   Maximum time to wait for the tool and all its output, in milliseconds.
+   Longest the tool may show no sign of work, in milliseconds, counting a byte of
+   its output as a sign and a look that finds it waiting for a processor or the
+   disk.
    */
-  readonly timeoutMilliseconds?: number;
+  readonly quietMilliseconds?: number;
+
+  /**
+   Longest the whole call may run whatever the tool prints, in milliseconds.
+
+   This is the last bound: it ends a tool that keeps printing after it stopped
+   making progress, so no test waits forever behind one. A call that reaches it
+   reports it rather than the quiet window.
+   */
+  readonly ceilingMilliseconds?: number;
 
   /**
    Test seam: starts the tool child. Defaults to `spawn`. A test passes a stand-in
@@ -248,6 +342,39 @@ export type RunCommandOptions = {
    show the report when signalling fails.
    */
   readonly signalGroup?: SignalProcessGroup;
+};
+
+/**
+ The state of one tool's process as one look found it.
+ */
+type StateOfProcess = string | typeof NO_STATE_READABLE;
+
+/**
+ The clock of one call: when it started, when its tool last showed a sign of work,
+ and whether the call has ended.
+ */
+type CallClock = {
+  /**
+   Whether the call has ended, after which a look decides nothing.
+   */
+  finished: boolean;
+
+  /**
+   When the whole call started, in milliseconds on the process clock, which the
+   ceiling counts from.
+   */
+  startedAt: number;
+
+  /**
+   When the tool last showed a sign of work, in milliseconds on the process clock.
+   */
+  lastWorkAt: number;
+
+  /**
+   What the last look at the tool's own process record said when it could not read
+   one, or the empty string while every look read a letter.
+   */
+  lastStateReadFailure: string;
 };
 
 /**
@@ -285,6 +412,24 @@ function signalProcessGroup({
 }
 
 /**
+ Starts the clock of one call, both its bounds counted from the same instant.
+
+ @returns the clock, with the tool having shown no sign of work yet
+ */
+function aCallClock(): CallClock {
+  /**
+   The instant the call started, which is also when its tool last showed work.
+   */
+  const startedAt = performance.now();
+  return {
+    finished: false,
+    lastStateReadFailure: '',
+    lastWorkAt: startedAt,
+    startedAt,
+  };
+}
+
+/**
  Runs one real tool and captures its whole standard output.
 
  The capture ends at the tool's `close` event, never at its `exit` event: a
@@ -310,7 +455,9 @@ function signalProcessGroup({
 
  @param extraEnv - extra environment values layered over the process environment
 
- @param timeoutMilliseconds - deadline for tool execution and pipe closure, defaulting to {@link FIXTURE_COMMAND_TIMEOUT_MS}
+ @param quietMilliseconds - longest the tool may show no sign of work, defaulting to {@link FIXTURE_COMMAND_QUIET_MS}
+
+ @param ceilingMilliseconds - longest the whole call may run, defaulting to {@link FIXTURE_COMMAND_CEILING_MS}
 
  @param spawnTool - test seam that starts the child, `spawn` by default
 
@@ -318,8 +465,8 @@ function signalProcessGroup({
 
  @returns captured standard output
 
- @throws {@link FixtureCommandError} if the deadline is invalid, the tool cannot start, either output cannot be read,
- the tool exits non-zero or by signal, or the deadline passes. Failures may include bounded standard error, never
+ @throws {@link FixtureCommandError} if a bound is invalid, the tool cannot start, either output cannot be read,
+ the tool exits non-zero or by signal, or a bound passes. Failures may include bounded standard error, never
  standard output or the inherited environment.
 
  @example
@@ -331,7 +478,8 @@ export async function runCommand({
   command,
   args,
   extraEnv,
-  timeoutMilliseconds = FIXTURE_COMMAND_TIMEOUT_MS,
+  quietMilliseconds = FIXTURE_COMMAND_QUIET_MS,
+  ceilingMilliseconds = FIXTURE_COMMAND_CEILING_MS,
   spawnTool = spawn,
   signalGroup = signalProcessGroup,
 }: RunCommandOptions,): Promise<CommandResult> {
@@ -342,12 +490,28 @@ export async function runCommand({
     command,
     ...args,
   ],);
-  if ((!Number.isInteger(timeoutMilliseconds,)) || (timeoutMilliseconds < 1)
-    || (timeoutMilliseconds > MAX_TIMER_DELAY_MS)) {
-    throw new FixtureCommandError(
-      `Fixture command ${invocation} has an invalid deadline (${String(timeoutMilliseconds,)} ms). `
-        + `Use a whole number of milliseconds from 1 to ${String(MAX_TIMER_DELAY_MS,)}.`,
-    );
+  /**
+   Both bounds are read the same way, so a caller naming either one gets the same
+   refusal.
+   */
+  const bounds = [
+    {
+      bound: quietMilliseconds,
+      name: 'quietMilliseconds',
+    },
+    {
+      bound: ceilingMilliseconds,
+      name: 'ceilingMilliseconds',
+    },
+  ] as const;
+  for (const named of bounds) {
+    if ((!Number.isInteger(named.bound,)) || (named.bound < 1)
+      || (named.bound > MAX_TIMER_DELAY_MS)) {
+      throw new FixtureCommandError(
+        `Fixture command ${invocation} has an invalid ${named.name} (${String(named.bound,)} ms). `
+          + `Use a whole number of milliseconds from 1 to ${String(MAX_TIMER_DELAY_MS,)}.`,
+      );
+    }
   }
 
   /**
@@ -483,9 +647,31 @@ export async function runCommand({
     stderr,
   } = child;
   /**
-   Interrupts the close wait on an expired deadline or failed pipe read.
+   Interrupts the close wait on a bound that passed or a failed pipe read.
    */
   const stopWaiting = new AbortController();
+  /**
+   This call's clock, kept in one object so nothing here is a binding a later
+   statement can see change.
+   */
+  const clock = aCallClock();
+  /**
+   Ends the looks on every return or throw, so one armed while the call ended
+   decides nothing.
+   */
+  using _stopLooking = {
+    [Symbol.dispose]: function stopLooking(): void {
+      clock.finished = true;
+    },
+  };
+
+  /**
+   Records one byte either output stream delivered as a sign of work, which pushes
+   the quiet window back.
+   */
+  function sawWork(): void {
+    clock.lastWorkAt = performance.now();
+  }
 
   /**
    Checks whether the direct child has reported any kind of exit.
@@ -567,12 +753,14 @@ export async function runCommand({
   stdout?.on(
     'data',
     function captureOutput(chunk: string,): void {
+      sawWork();
       captured.push(chunk,);
     },
   );
   stderr?.on(
     'data',
     function captureDiagnostic(chunk: Buffer,): void {
+      sawWork();
     /**
      Bytes that fit; keep draining after the cap so the writer cannot become blocked.
      */
@@ -587,23 +775,161 @@ export async function runCommand({
   );
 
   /**
-   Disposed on every return or throw, including a failed launch.
+   Reads the state letter the tool's own process reports, which tells a tool waiting
+   for a processor from one that is not going to run again.
+
+   @returns the letter, or {@link NO_STATE_READABLE} when no record can be read
    */
-  using timer = setTimeout(
-    function reportDeadline(): void {
+  async function stateOfTool(): Promise<StateOfProcess> {
+    if (child.pid === undefined)
+      return NO_STATE_READABLE;
+    try {
+      /**
+       The record of that process, whose name field can hold spaces and is passed
+       over to reach the state letter.
+       */
+      const record = await readFile(
+        `/proc/${String(child.pid,)}/stat`,
+        'latin1',
+      );
+      return record
+        .slice(record.lastIndexOf(')',) + 1,)
+        .trimStart()
+        .charAt(0,);
+    }
+    catch (error) {
+      /**
+       Nothing readable here is one sign of work fewer rather than a failure of the
+       call: the process ended before its record was read, this account may not read
+       it, or the platform keeps no `/proc`. What the read said is kept for a
+       failure that has to explain what the runner could and could not see.
+       */
+      clock.lastStateReadFailure = caughtValueText(error,);
+      return NO_STATE_READABLE;
+    }
+  }
+
+  /**
+   Ends the wait, naming the bound that passed.
+
+   @param boundMilliseconds - bound that passed, in milliseconds
+
+   @param explanation - what the tool was doing when it passed
+   */
+  function reportBoundPassed({
+    boundMilliseconds,
+    explanation,
+  }: {
+    readonly boundMilliseconds: number;
+    readonly explanation: string;
+  },): void {
+    stopWaiting.abort(failure({
+      explanation: `did not complete within ${String(boundMilliseconds,)} ms. ${explanation}`,
+    },),);
+  }
+
+  /**
+   Arms the next look, no later than the quiet window's own end.
+   */
+  function lookAgain(): void {
+    /**
+     Time the tool has gone without a sign of work.
+     */
+    const quietFor = performance.now() - clock.lastWorkAt;
+    setTimeout(
+      function lookOnceMore(): void {
+        void lookAtTheCall();
+      },
+      Math.min(
+        QUIET_LOOK_MILLISECONDS,
+        Math.max(
+          1,
+          quietMilliseconds - quietFor,
+        ),
+      ),
+    );
+  }
+
+  /**
+   One look at a running call: the ceiling first, then the quiet window.
+
+   It reports a bound by ending the wait rather than by throwing, so the look it
+   arms is the only thing waiting on it.
+   */
+  async function lookAtTheCall(): Promise<void> {
+    if (clock.finished)
+      return;
+    /**
+     Elapsed time since the call started and since its last sign of work.
+     */
+    const now = performance.now();
+    /**
+     Time the tool has gone without a sign of work.
+     */
+    const quietFor = now - clock.lastWorkAt;
+    /**
+     Time the whole call has run.
+     */
+    const runningFor = now - clock.startedAt;
+    /**
+     What the tool itself is doing, or the sentinel when it has ended and a helper
+     holds a pipe.
+     */
+    const state = await stateOfTool();
+    if (clock.finished)
+      return;
+    /**
+     How far past each bound the call is, so a look the host delayed reports the
+     bound that passed first rather than whichever is checked first.
+     */
+    const quietOvershoot = quietFor - quietMilliseconds;
+    /**
+     How far past its ceiling the whole call is.
+     */
+    const runningOvershoot = runningFor - ceilingMilliseconds;
+    if ((runningOvershoot >= 0) && (runningOvershoot >= quietOvershoot)) {
+      reportBoundPassed({
+        boundMilliseconds: ceilingMilliseconds,
+        explanation: `The tool kept the call open for ${String(Math.round(runningFor,),)} ms, which is this call's ceiling. `
+          + 'Check whether the tool is writing more than a store, then raise ceilingMilliseconds for this test.',
+      },);
+      return;
+    }
+    /**
+     Whether the tool is working although it printed nothing.
+     */
+    const working = ((typeof state) === 'string') && showsWorkOfState(state,);
+    if (working) {
+      sawWork();
+      lookAgain();
+      return;
+    }
+    if (quietOvershoot >= 0) {
       /**
        The direct child can have exited while a helper still owns either pipe.
        */
       const detail = isRunning()
-        ? 'Check why the tool did not finish.'
+        ? 'Check why the tool stopped working.'
         : 'The tool exited, but its output did not close. Check whether a helper still holds its output open.';
-      stopWaiting.abort(failure({
-        explanation: `did not complete within ${String(timeoutMilliseconds,)} ms. ${detail} `
-          + 'If the delay is expected, increase timeoutMilliseconds for this test and retry.',
-      },),);
-    },
-    timeoutMilliseconds,
-  );
+      /**
+       What the looks could not read of the tool itself, which is when a tool
+       waiting for a processor goes unnoticed here.
+       */
+      const unreadable = clock.lastStateReadFailure === ''
+        ? ''
+        : ` The runner could not read the tool's own process record: ${clock.lastStateReadFailure}.`;
+      reportBoundPassed({
+        boundMilliseconds: quietMilliseconds,
+        explanation: `${detail}${unreadable} `
+          + 'This is the quiet window: a working tool keeps it alive by printing or by asking for a processor or the disk. '
+          + 'If the delay is expected, raise quietMilliseconds for this test and retry.',
+      },);
+      return;
+    }
+    lookAgain();
+  }
+
+  lookAgain();
   try {
     await once(
       child,

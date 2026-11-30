@@ -113,9 +113,32 @@ pub(crate) fn content_was_pruned() -> TransactionStop {
 pub(crate) fn answer_after_a_failure(
     attempt: FailedAttempt<'_>
 ) -> Result<ServiceCommit, TransactionStop> {
+    // What: The commit this request built, named as Git's own summary line named it.
+    // Why:  A refusal of a commit whose object exists says what stands and names it (`service_messages.rs`),
+    //       and the name a person can match against the line above it is the one Git printed,
+    //       which the wrapper reproduces with the function its own summary line uses (issue 6290).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failure = built ? { kind: 'unavailable', built: shortName(context, cwd, store, config, built) } : attempt.failure;
+    // ```
+    let failure: ClientFailure = match attempt.failure {
+        ClientFailure::Unavailable {
+            built: Some(commit),
+        } => ClientFailure::Unavailable {
+            built: Some(
+                crate::service_commit_requests_and_landing_report::abbreviated_name(
+                    attempt.invocation,
+                    attempt.native_inputs,
+                    commit.as_str(),
+                ),
+            ),
+        },
+        other => other,
+    };
     // Content a prune removed is its own ending: the service answered that the commit names an object that is gone, and the
     //  worktree is not read again to make that commit.
-    if matches!(attempt.failure, ClientFailure::Unavailable)
+    if matches!(failure, ClientFailure::Unavailable { .. })
         && the_objects_it_names_are_gone(
             attempt.invocation.context,
             attempt.ready.repository.as_path(),
@@ -128,7 +151,7 @@ pub(crate) fn answer_after_a_failure(
     let journal: Option<PathBuf> = journal_of_request(attempt.sent);
     let config: ClientConfig = attempt.config.clone();
     return after_a_silent_or_failed_service(
-        attempt.failure,
+        failure,
         LandedAftermath {
             invocation: attempt.invocation,
             ready: attempt.ready,

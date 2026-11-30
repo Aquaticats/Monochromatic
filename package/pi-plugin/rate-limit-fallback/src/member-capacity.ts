@@ -156,9 +156,10 @@ export function capacityOf({
 /**
  Minimum wait between two reads of one member, from the endpoint's own published rate.
 
- NeuralWatt's guide says `/v1/rate_limits` is rate-limited to 2 requests per second per customer and
- asks clients to poll at most once per second
- (https://docs.neuralwatt.com/guides/rate-limits.md, "Checking your current limit").
+ Neuralwatt's rate-limit guide ends its description of `/v1/rate_limits` in the section
+ "Checking your current limit" with, read 2026-11-30:
+ "This endpoint is rate-limited to 2 requests per second per customer — poll at most once per second."
+ https://docs.neuralwatt.com/guides/rate-limits#:~:text=poll%20at%20most%20once%20per%20second
  */
 export const QUOTA_READ_INTERVAL_MS = 1_000;
 
