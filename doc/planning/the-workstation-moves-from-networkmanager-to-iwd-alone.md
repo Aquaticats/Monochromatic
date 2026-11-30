@@ -350,9 +350,9 @@ in the second moment of the switch rather than the first.
 (read with `pacman --query --info` on this machine).
 The owner's answer of 2026-11-30 is that the two leave with NetworkManager:
 "Remove libnm too.
- If Steam requires it,
+If Steam requires it,
 too bad;
-feel free to break Steam",
+feel free to break Steam.",
 and then,
 with the measurement of what a plain removal does,
 "Libraries out,
@@ -1260,8 +1260,10 @@ not this design:
   the VPN client,
   or the repair unit that walks `/sys/class/net`) was not looked at,
   and it is an open item below.
-  `sudo` is passwordless on this machine and the owner's answer of 2026-11-30 is "You run it.
-   sudo is passwordless here",
+  `sudo` is passwordless on this machine,
+  and the owner's answer of 2026-11-30 puts both root commands in the session's hands:
+  "You run it.
+  sudo is passwordless here.",
   so the two root commands are the session's own and are not a request to the owner.
 
 ### The one command, and the two that need root
@@ -3970,7 +3972,7 @@ So the stand-in does what the answer says it does,
 and what it cannot do is make Steam start:
 nothing on this machine runs Steam without the library,
 and the owner's words are "Yes Steam and the like haven't been tried,
-but we can try as soon as we do it",
+but we can try as soon as we do it.",
 so the first start of Steam after the second moment is the trial and no sentence here rests on it.
 `libnm-stand-in` is a package of this machine's own,
 not of any repository:
@@ -4432,9 +4434,9 @@ so no update can fetch either library back.
 The owner's answer,
 twice over:
 "Remove libnm too.
- If Steam requires it,
+If Steam requires it,
 too bad;
-feel free to break Steam",
+feel free to break Steam.",
 and then,
 with the measurement of a plain removal in hand,
 "Libraries out,
