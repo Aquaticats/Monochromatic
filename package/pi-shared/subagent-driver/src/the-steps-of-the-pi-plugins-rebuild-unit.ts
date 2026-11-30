@@ -3,6 +3,11 @@
  whether every part stands. `the-pi-plugins-rebuild-unit.ts` holds the names and the rendered text, and
  `install-the-pi-plugins-rebuild-unit.ts` is the command a person runs.
 
+ None of the three asks the manager to reload. A manager reads a unit file when it first loads that unit, so an install into a manager
+ that holds nothing of these units needs no reload at all, and one into a manager that holds an older copy makes it let go of that copy
+ first and says what it still holds when it cannot
+ (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+
  @module
  */
 
@@ -20,10 +25,14 @@ import {
 import type { RunCommand, } from './run-command.ts';
 import {
   COMMAND_MILLISECONDS,
+  heldUnits,
   resetTheLastRun,
   runOrExplain,
+  theManagerStillHoldsThese,
+  waitForTheManagerToLetGo,
 } from './a-manager-command-of-the-pi-plugins-rebuild-unit.ts';
 import {
+  INSTALL_COMMAND,
   PATH_UNIT_NAME,
   SERVICE_UNIT_NAME,
 } from './the-pi-plugins-rebuild-unit.ts';
@@ -129,7 +138,11 @@ export type CheckStep = UnitStep & {
 //region The three steps
 
 /**
- Writes both units and starts the path unit, and says what stands when it is done.
+ Writes both units, makes the manager let go of any copy of them it holds, and starts the path unit.
+
+ Nothing here reloads the manager: a manager that holds nothing of these units reads the files as they were just written, and one that
+ holds an older copy is asked to let go of it, which no reload is needed for either. What it holds when it will not let go is a run of
+ its own that is going, and the report then names the two steps a person can take.
 
  @param unitDirectory - the folder the account's units are written into
 
@@ -139,7 +152,10 @@ export type CheckStep = UnitStep & {
 
  @param report - where the step's lines go
 
- @returns zero when every step succeeded, and one when one failed, after the report named what it left
+ @returns zero when the path unit was enabled and started, and one when a step failed or the manager still holds an older copy, after
+ the report named what it left
+
+ @throws Error when a unit file cannot be read or written
 
  @example
  ```ts
@@ -157,7 +173,7 @@ export async function installTheUnits({
     { recursive: true, },
   );
   /**
-   The two files' paths, in the order the units are checked.
+   The two files' paths, in the order the units are verified.
    */
   const files = [...units.keys(),].map(function pathOf(unitName,) {
     return join(
@@ -178,7 +194,7 @@ export async function installTheUnits({
     );
   },),);
   /**
-   What a failure at any of the three steps below leaves standing.
+   What a failure at any of the steps below leaves standing.
    */
   const state = `the units are written in ${unitDirectory} and ${PATH_UNIT_NAME} is not enabled`;
   /**
@@ -199,29 +215,60 @@ export async function installTheUnits({
   if (verified.status !== 0) {
     return 1;
   }
-  if ((await runOrExplain({
-    program: 'systemctl',
-    words: [
-      '--user',
-      '--no-ask-password',
-      'daemon-reload',
-    ],
-    step: 'the reload of the unit files',
-    state,
+  /**
+   The units the manager holds before this install, which are the copies it read before the files were written: a unit it holds at all
+   is one it will run as it read it, and a unit it holds nothing of is read from the file when it is next needed.
+   */
+  const held = await heldUnits({
+    unitNames: [...units.keys(),],
     run,
-    report,
-  },)).status !== 0) {
+  },);
+  if (held.answered.status !== 0) {
+    report(`the question which units the manager holds failed, so ${state}: ${complaintOf({ answered: held.answered, },)}`,);
     return 1;
   }
-  // What the service last did before this install is not this install's state, so the check a person runs next speaks about these
-  // units rather than about a run a previous install left behind.
-  await resetTheLastRun({ run, },);
+  /**
+   What the manager still holds once it was asked to let go of it, which is empty when it let go of everything.
+   */
+  let stillHeld = held;
+  if (held.lines.length > 0) {
+    // The state of a service's last run keeps its unit loaded, and so does a run that is going: clearing the first and stopping the
+    // watch is what lets the manager unload both units by itself, which is the state in which it reads the files again.
+    await resetTheLastRun({ run, },);
+    await runOrExplain({
+      program: 'systemctl',
+      words: [
+        '--user',
+        '--no-ask-password',
+        'stop',
+        PATH_UNIT_NAME,
+      ],
+      step: `the stop of ${PATH_UNIT_NAME}, which makes the manager let go of it`,
+      state,
+      run,
+      report,
+    },);
+    stillHeld = await waitForTheManagerToLetGo({
+      unitNames: [...units.keys(),],
+      run,
+    },);
+  }
+  // A manager that still holds an older copy runs those words, so an enable here would start a watch whose next move runs what the
+  // manager read rather than what this install wrote: the two steps that reach the file's own words are the person's, and the report
+  // names them.
+  if (stillHeld.lines.length > 0) {
+    report(theManagerStillHoldsThese({ heldLines: stillHeld.lines, },),);
+    return 1;
+  }
+  // The enable writes the symlink a login reads, which a new manager reads with every other unit file, and starts the path unit for
+  // this session; `--no-reload` is what keeps it from reloading the manager to hear about the symlink it just wrote.
   if ((await runOrExplain({
     program: 'systemctl',
     words: [
       '--user',
       '--no-ask-password',
       'enable',
+      '--no-reload',
       '--now',
       PATH_UNIT_NAME,
     ],
@@ -243,7 +290,8 @@ export async function installTheUnits({
  Stops and removes both units, and says what stands when it is done.
 
  A running rebuild is left to finish: it is a pass a person asked for by moving `main`, and stopping it halfway is what leaves a bundle
- half written for the plugins whose build does not rename it into place.
+ half written for the plugins whose build does not rename it into place. Its unit is a copy the manager read, though, and the report says
+ so when the manager still holds it, because that copy is what the next install meets.
 
  @param unitDirectory - the folder the account's units are removed from
 
@@ -253,7 +301,8 @@ export async function installTheUnits({
 
  @param report - where the step's lines go
 
- @returns zero when the files are gone, and one when the manager refused to stop the path unit, after the report said so
+ @returns zero when the files are gone and the manager let go of both units, and one when a step failed or it still holds one of them,
+ after the report said so
 
  @example
  ```ts
@@ -267,22 +316,51 @@ export async function removeTheUnits({
   report,
 }: RemovalStep,): Promise<number> {
   /**
-   What the manager answered about disabling the path unit, which a unit that was never enabled answers with a refusal and no unit.
+   What the manager says the path unit's enablement is, which a unit that was never installed answers with `not-found`.
    */
-  const disabled = await runOrExplain({
-    program: 'systemctl',
+  const enabled = await run({
+    command: 'systemctl',
     words: [
       '--user',
       '--no-ask-password',
-      'disable',
-      '--now',
+      'is-enabled',
       PATH_UNIT_NAME,
     ],
-    step: `the disable of ${PATH_UNIT_NAME}`,
-    state: 'the units are still in place',
-    run,
-    report,
+    timeoutMilliseconds: COMMAND_MILLISECONDS,
   },);
+  /**
+   The one word of that answer.
+   */
+  const enabledWord = enabled.stdout
+    .trim();
+  /**
+   Whether the manager answered about a unit file that is there, which is the only case a disable has anything to undo.
+   */
+  const enabledSomewhere = (enabled.status === 0) || (enabledWord === 'disabled');
+  // The state of a service's last run keeps its unit loaded, and a unit the manager holds is a copy it will not read again: clearing
+  // that state and the enablement is what lets it unload both units by itself.
+  await resetTheLastRun({ run, },);
+  /**
+   What the manager answered about disabling the path unit, which a unit that was never installed answers with a refusal and no unit file
+   to disable; the files are removed either way, because a watch that refused to stop is no reason to leave them behind.
+   */
+  const disabled = enabledSomewhere
+    ? await runOrExplain({
+      program: 'systemctl',
+      words: [
+        '--user',
+        '--no-ask-password',
+        'disable',
+        '--no-reload',
+        '--now',
+        PATH_UNIT_NAME,
+      ],
+      step: `the disable of ${PATH_UNIT_NAME}`,
+      state: 'the units are still in place',
+      run,
+      report,
+    },)
+    : undefined;
   await Promise.all(unitNames.map(async function removeOne(unitName,) {
     // A file that is not there is the state a removal wants, so the refusal of a missing path is the one this ignores.
     await rm(
@@ -293,25 +371,22 @@ export async function removeTheUnits({
       { force: true, },
     );
   },),);
-  await runOrExplain({
-    program: 'systemctl',
-    words: [
-      '--user',
-      '--no-ask-password',
-      'daemon-reload',
-    ],
-    step: 'the reload of the unit files',
-    state: `the two unit files are removed from ${unitDirectory} and the manager still holds the ones it read`,
+  /**
+   What the manager holds after both files are gone, which is what a person meets until it lets go of that copy.
+   */
+  const stillHeld = await waitForTheManagerToLetGo({
+    unitNames,
     run,
-    report,
   },);
-  // The runs these units made are not a state a person should meet after removing them.
-  await resetTheLastRun({ run, },);
+  if (stillHeld.lines.length > 0) {
+    report(theManagerStillHoldsThese({ heldLines: stillHeld.lines, },),);
+    return 1;
+  }
   report(
     `removed ${PATH_UNIT_NAME} and ${SERVICE_UNIT_NAME} from ${unitDirectory}:`
       + ' a move of main starts no rebuild there until --install is run again',
   );
-  return (disabled.status === 0) ? 0 : 1;
+  return (disabled === undefined) || (disabled.status === 0) ? 0 : 1;
 }
 
 /**
@@ -329,9 +404,11 @@ export async function removeTheUnits({
 
  @param report - where the step's lines go
 
- @returns zero when both units are the ones this checkout renders now, the program and the reflog are there, the path unit is enabled
- and active, and the service's last run succeeded; one otherwise, after the report named each part that does not stand and the step
- that mends it
+ @returns zero when both units are the ones this checkout renders now, the program and the reflog are there, the manager holds no copy
+ of its own, the path unit is enabled and active, and the service's last run succeeded; one otherwise, after the report named each part
+ that does not stand and the step that mends it
+
+ @throws Error when a unit file cannot be read
 
  @example
  ```ts
@@ -346,6 +423,15 @@ export async function checkTheUnits({
   run,
   report,
 }: CheckStep,): Promise<number> {
+  /**
+   The units the manager holds, asked before any other question about them: every other question loads the file on disk into the manager,
+   and a unit loaded by this check is one the manager then holds, so this answer is about what it held before this run began. What is done
+   with it is the one thing the check can say: see the note in the report line at the end of this step.
+   */
+  const held = await heldUnits({
+    unitNames: [...units.keys(),],
+    run,
+  },);
   /**
    Each installed unit with what the file there holds, read side by side.
    */
@@ -381,24 +467,21 @@ export async function checkTheUnits({
   for (const part of installed) {
     if (part.there === undefined) {
       problems.push(
-        `${part.path} is not there, so ${part.unitName} is not installed: run mise run`
-          + ' //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install from the main checkout',
+        `${part.path} is not there, so ${part.unitName} is not installed: run ${INSTALL_COMMAND} from the main checkout`,
       );
       continue;
     }
     if (part.there !== part.text) {
       problems.push(
         `${part.path} is not what this checkout renders now, so it names another checkout, another interpreter, another limit, or an`
-          + ' older version of this package: run mise run'
-          + ' //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install again from the main checkout',
+          + ` older version of this package: run ${INSTALL_COMMAND} again from the main checkout`,
       );
     }
   }
   if (programThere.text === undefined) {
     problems.push(
-      `${program} is not there, so ${SERVICE_UNIT_NAME} would start a program nothing runs at each move of main: run mise run`
-        + ' //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install from the main checkout, which writes the'
-        + " program's own path into the unit",
+      `${program} is not there, so ${SERVICE_UNIT_NAME} would start a program nothing runs at each move of main:`
+        + ` run ${INSTALL_COMMAND} from the main checkout, which writes the program's own path into the unit`,
     );
   }
   if (reflogThere.text === undefined) {
@@ -408,7 +491,7 @@ export async function checkTheUnits({
     );
   }
   /**
-   The four questions the manager answers, in the order a person reads them.
+   The three questions the manager answers, in the order a person reads them.
    */
   const asked: readonly AskedQuestion[] = [
     {
@@ -418,7 +501,8 @@ export async function checkTheUnits({
       ],
       good: 'enabled',
       what: `${PATH_UNIT_NAME} is not enabled, so a login starts nothing`,
-      mend: `systemctl --user enable --now ${PATH_UNIT_NAME}`,
+      mend: `run ${INSTALL_COMMAND} from the main checkout, which enables it, starts the watch, and makes the manager read the`
+        + ' files this checkout renders without asking it to reload',
     },
     {
       words: [
@@ -427,7 +511,8 @@ export async function checkTheUnits({
       ],
       good: 'active',
       what: `${PATH_UNIT_NAME} is not active, so no move of main starts the rebuild`,
-      mend: `systemctl --user start ${PATH_UNIT_NAME}`,
+      mend: `run ${INSTALL_COMMAND} from the main checkout, which starts the watch and makes the manager read the files this`
+        + ' checkout renders without asking it to reload',
     },
     {
       words: [
@@ -480,7 +565,9 @@ export async function checkTheUnits({
   report(
     `the rebuild on a move of main stands: ${PATH_UNIT_NAME} and ${SERVICE_UNIT_NAME} are in ${unitDirectory} as this checkout`
       + ` renders them, ${program} is there, ${reflog} is there, ${PATH_UNIT_NAME} is enabled and active, and the last run of`
-      + ` ${SERVICE_UNIT_NAME} succeeded`,
+      + ` ${SERVICE_UNIT_NAME} succeeded. This says nothing about which words the manager runs: it reads a unit file when it first loads`
+      + ` the unit, so a unit it already holds${held.lines.length > 0 ? ` (${String(held.lines.length,)} of them here)` : ''} keeps the`
+      + ' words it read until the next --install makes it let go of them',
   );
   return 0;
 }
