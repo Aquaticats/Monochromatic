@@ -1,5 +1,14 @@
 [tasks.build]
 extends = "build"
+# Pi's fallback window and output cap are read from the installed release at build time and written
+# to a source module this package's catalog entry imports (`src/generate-pi-fallback-limits.ts`), so
+# the step runs before anything reads the sources: the bundle, the type check and the tests each
+# import that module.
+depends = ["generate:pi-fallback-limits"]
+
+[tasks."generate:pi-fallback-limits"]
+description = "Write src/pi-fallback-limits.generated.ts from the window and output cap the installed Pi gives a model that declares neither (the file is ignored by Git)"
+run = "node src/generate-pi-fallback-limits.ts"
 
 [tasks."build:js"]
 extends = "build:js"
@@ -9,6 +18,7 @@ extends = "build:js:node"
 
 [tasks."watch:build"]
 extends = "watch:build"
+depends = ["generate:pi-fallback-limits"]
 
 [tasks."watch:build:js"]
 extends = "watch:build:js"
@@ -21,9 +31,13 @@ extends = "lint"
 
 [tasks."lint:types"]
 extends = "lint:types"
+# The sources import the generated module, so the type check runs the step that writes it: a checkout
+# carries no copy, and a missing import would report a resolution failure instead of what to run.
+depends = ["generate:pi-fallback-limits"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+depends = ["generate:pi-fallback-limits"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"

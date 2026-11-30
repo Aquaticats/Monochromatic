@@ -274,10 +274,11 @@ fn the_warning_in(stderr: &str) -> Option<String> {
 /// So this is the one answer that tells the host's toolchain of a channel from the same channel installed for
 /// another target,
 /// which `uninstall` never takes away.
-/// A `rustup show` this release cannot read leaves the comparison as it was,
-/// which is the channel text alone:
-/// the listing has already shown that rustup answers at all,
-/// so an absent tuple is a rustup whose `show` this release cannot read rather than a question to refuse over.
+/// A `rustup show` this release cannot read leaves the channel text as the only answer here,
+/// and the plan never asks this question for an entry that answer would have decided about:
+/// it keeps every such entry instead,
+/// because by channel text alone a toolchain another lock spells another way reads
+/// as absent (F2 of the second-pass read of `0.2.7-alpha.29`).
 /// `RUSTUP_AUTO_INSTALL=0` is what the request carries,
 /// because `rustup show` looks for the active toolchain and rustup installs a missing default toolchain it is asked
 /// for (`src/cli/common.rs`,
@@ -383,6 +384,16 @@ fn the_rustup_answer(
     // In TS you'd write (pseudocode):
     // ```ts
     // const wanted = (() => { const host = theHostTuple(ctx); return host ? theDirectoryAChannelResolvesTo(entry.package, host) : undefined; })();
+    // ```
+    // What: what rustup answered about the host tuple this run compares the channel with.
+    // Why: the answer decides whether a listing row is this row's toolchain, and the plan never asks this question for
+    //  an entry whose toolchain that answer would have decided about and could not: it keeps those before they reach
+    //  this read (F2 of the second-pass read of `0.2.7-alpha.29`), so an answer that could not be read only means the
+    //  channel has no directory here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = theHostTuple(ctx);
     // ```
     if let TheRustupHostTuple::Answered {
         tuple: host,

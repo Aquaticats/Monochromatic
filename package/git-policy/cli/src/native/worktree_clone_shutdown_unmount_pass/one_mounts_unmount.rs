@@ -203,7 +203,7 @@ fn holders_of(
     return Ok(Holdings {
         holders,
         own_mounts: scan.own_mounts.len(),
-        incomplete_reads: scan.incomplete.len(),
+        incomplete_reads: scan.incomplete_reads(),
     });
 }
 
