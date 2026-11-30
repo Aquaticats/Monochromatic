@@ -143,6 +143,12 @@ the search ends with exit code 127 and the line naming the missing tool.
 When a candidate is chosen and the system will not start it,
 which happens when its interpreter or its loader is gone,
 the search ends with exit code 126 and one line on standard error.
+That case is not retried at the next program of that name:
+asking whether a program starts costs starting it,
+`bash` ends at such a candidate too,
+and `execvp`,
+which `env` uses,
+goes on only when the interpreter is missing and stops when the file cannot be loaded.
 
 ## Never starts a shadow
 
