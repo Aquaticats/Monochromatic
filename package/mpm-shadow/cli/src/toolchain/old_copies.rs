@@ -343,13 +343,34 @@ fn plan_cargo_bin_copies(
                 continue;
             }
             let managed_version: Option<String> = winning_version(ctx.scope, tool);
+            // What:
+            // the toolchain `rustup` says this row's channel is,
+            // and the plan that keeps this copy whole when that question was ended at its deadline.
+            // Why:
+            // The managed copy is where a link would be moved to,
+            // and a copy whose managed one could not be found is one that stays:
+            // removing it on an answer nobody gave would delete the only working copy.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let theToolchain: string | undefined;
+            // try { theToolchain = theToolchainsBinDir(ctx, tool); }
+            // catch (error) { plans.push(keptPlan(tool, candidate, undefined, error.message)); continue; }
+            // ```
+            let the_toolchains_bin: Option<PathBuf> = match ctx.the_toolchains_bin_dir(tool) {
+                Ok(answer) => answer,
+                Err(error) => {
+                    plans.push(kept_plan(tool, &candidate, None, error.message));
+                    continue;
+                }
+            };
             let mine: Option<PathBuf> = find_tool_bin(
                 tool,
                 &candidate.bin,
                 ctx.scope,
                 ctx.env,
                 &[],
-                ctx.the_toolchains_bin_dir(tool).as_deref(),
+                the_toolchains_bin.as_deref(),
             );
             if let Some(reason) = precondition_reason(
                 tool,

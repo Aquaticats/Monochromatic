@@ -71,10 +71,25 @@ impl RemovalStop {
                 slot,
                 pid,
                 path,
-            } => format!(
-                "another command holds the claim on the slot `{slot}` (process {pid}, claim file {}), so this removal took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that command to end, or run the removal again once it has; a held slot is refused rather than queued, and a removal that was killed leaves a claim the next command takes over under the claim's own rule.",
-                path.display()
-            ),
+                forced_act_since,
+            } => match forced_act_since {
+                // What: the sentence a second command reads while a forced removal's detached child still acts.
+                // Why:  the wait is a forced act's and not another command's own removal, and a person who
+                //  reads only the words about a command would go looking for a command that has already gone.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return forcedActInFlight(slot, pid, path, since);
+                // ```
+                Some(since) => format!(
+                    "a forced act is in flight on the slot `{slot}` (process {pid}, claim file {}, since {since}), so this command took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that act to finish, and read the receipt it files for how it came out; the next command that reads this slot says that receipt's line once the act has answered, and a claim whose process has gone is taken over by the next command under the claim's own rule.",
+                    path.display()
+                ),
+                None => format!(
+                    "another command holds the claim on the slot `{slot}` (process {pid}, claim file {}), so this removal took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that command to end, or run the removal again once it has; a held slot is refused rather than queued, and a removal that was killed leaves a claim the next command takes over under the claim's own rule.",
+                    path.display()
+                ),
+            },
             RemovalStop::TheClaimCannotBeTaken {
                 slot,
                 said,

@@ -117,6 +117,31 @@ pub(crate) enum Membership {
     ),
 }
 
+/// What a recorded scope's own control group shows now.
+/// Why:
+/// `Membership` folds an absent scope and an empty one into one answer,
+/// which is all a recovery's refusal needs;
+/// a stop of the unit behind the scope needs them apart,
+/// because it may act only on a directory that is there and was read as empty.
+#[derive(Debug, Eq, PartialEq)]
+pub(crate) enum ScopeState {
+    /// The scope's directory is not there,
+    /// or the kernel has taken its files away on the way to removing it:
+    /// the manager has freed the unit or is doing so.
+    Collected,
+    /// The scope's directory is there and its `populated` line reads 0.
+    Empty,
+    /// The scope's directory is there and its `populated` line reads 1:
+    /// a member may still write.
+    Member,
+    /// What the scope shows cannot be told,
+    /// with the reason.
+    Unknown(
+        /// Why.
+        String,
+    ),
+}
+
 /// How a record reads as a journal line.
 impl fmt::Display for Record {
     /// What:
@@ -283,16 +308,56 @@ pub(crate) fn query(
     parent_view: View,
     path: &Path,
 ) -> Membership {
+    // What:     `recorded_scope_state(...)` is the same check with the answers kept apart, and this match folds them back into the
+    //           membership verdict every caller of the recovery refuses on.
+    // Why:      The refusal needs one answer and the stop of a unit needs the detail, so the check is written once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (recordedScopeState(namespace, parentView, path)) {
+    //   case 'collected': case 'empty': return 'gone'
+    //   case 'member': return 'alive'
+    //   default: return { unknown: reason }
+    // }
+    // ```
+    return match recorded_scope_state(namespace, parent_view, path) {
+        ScopeState::Collected | ScopeState::Empty => Membership::Gone,
+        ScopeState::Member => Membership::Alive,
+        ScopeState::Unknown(reason) => Membership::Unknown(reason),
+    };
+}
+
+/// What:
+/// `pub(crate) fn recorded_scope_state(namespace, parent_view, path) -> ScopeState` says what a recorded scope's control group shows
+/// now,
+/// with an absent scope and an empty one kept apart.
+/// Why:
+/// The refusal of a recovery and the stop of a leftover unit read the same three facts and want different detail:
+/// an absent scope is the manager's to free,
+/// an empty one whose directory is there may be a unit that stayed loaded,
+/// and a member always blocks.
+/// The context checks are the same ones `query` makes:
+/// a path seen in another cgroup namespace or through another mount and inode may lead somewhere else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function recordedScopeState(namespace: number, parentView: View, path: string): 'collected' | 'empty' | 'member' | { unknown: string }
+/// ```
+pub(crate) fn recorded_scope_state(
+    namespace: u64,
+    parent_view: View,
+    path: &Path,
+) -> ScopeState {
     match namespace_id() {
         Ok(found) if found == namespace => {}
         Ok(_) => {
-            return Membership::Unknown(format!(
+            return ScopeState::Unknown(format!(
                 "{} was made in another cgroup namespace than this process is in",
                 path.display()
             ));
         }
         Err(error) => {
-            return Membership::Unknown(format!(
+            return ScopeState::Unknown(format!(
                 "the cgroup namespace of this process cannot be identified ({error})"
             ));
         }
@@ -300,28 +365,28 @@ pub(crate) fn query(
     match is_cgroup2(Path::new(CGROUP_ROOT)) {
         Ok(true) => {}
         Ok(false) => {
-            return Membership::Unknown(format!(
+            return ScopeState::Unknown(format!(
                 "{CGROUP_ROOT} is not a cgroup v2 mount, so {} cannot be examined",
                 path.display()
             ));
         }
         Err(error) => {
-            return Membership::Unknown(format!("{CGROUP_ROOT} cannot be examined ({error})"));
+            return ScopeState::Unknown(format!("{CGROUP_ROOT} cannot be examined ({error})"));
         }
     }
     let Some(parent) = path.parent() else {
-        return Membership::Unknown(format!("{} has no parent directory", path.display()));
+        return ScopeState::Unknown(format!("{} has no parent directory", path.display()));
     };
     match view_of(parent) {
         Ok(seen) if seen == parent_view => {}
         Ok(seen) => {
-            return Membership::Unknown(format!(
+            return ScopeState::Unknown(format!(
                 "{} is seen as mount and inode {seen} here and was {parent_view} when the scope was recorded, so the recorded path may lead somewhere else",
                 parent.display()
             ));
         }
         Err(error) => {
-            return Membership::Unknown(format!(
+            return ScopeState::Unknown(format!(
                 "{} cannot be examined ({error})",
                 parent.display()
             ));
@@ -329,22 +394,22 @@ pub(crate) fn query(
     }
     match fs::metadata(path) {
         Ok(_) => {}
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Membership::Gone,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return ScopeState::Collected,
         Err(error) => {
-            return Membership::Unknown(format!("{} cannot be examined ({error})", path.display()));
+            return ScopeState::Unknown(format!("{} cannot be examined ({error})", path.display()));
         }
     }
     return match populated_at(path) {
-        Ok(true) => Membership::Alive,
-        Ok(false) => Membership::Gone,
+        Ok(true) => ScopeState::Member,
+        Ok(false) => ScopeState::Empty,
         // A scope removed between the two reads is absent.
         Err(error)
             if error.kind() == io::ErrorKind::NotFound
                 || error.raw_os_error() == Some(Errno::NODEV.raw_os_error()) =>
         {
-            Membership::Gone
+            ScopeState::Collected
         }
-        Err(error) => Membership::Unknown(format!(
+        Err(error) => ScopeState::Unknown(format!(
             "{} cannot be read ({error})",
             path.join("cgroup.events").display()
         )),

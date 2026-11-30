@@ -24,7 +24,6 @@
 //! ```
 
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_finish_pass::pass_on_one_plan::finish_one_plan;
 use crate::worktree_clone_removal_finish_pass::pass_refusal_lines::{
@@ -37,6 +36,7 @@ use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     FolderLook,
     remove_the_folder_when_empty,
 };
+use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::{
     is_a_plan_entry,
     read_the_plan,
@@ -61,9 +61,9 @@ use std::path::{
 /// ```ts
 /// const lines = finishTheRemovalPlans(pass);
 /// ```
-pub fn finish_the_removal_plans(
+pub(crate) fn finish_the_removal_plans(
     pass: &FinishPass<'_>,
-    receipts: &ReceiptsFolder,
+    traces: &ForcedActTraces,
 ) -> Vec<String> {
     let folder: PathBuf = plans_folder(pass.common_dir);
     let mut lines: Vec<String> = Vec::new();
@@ -95,7 +95,7 @@ pub fn finish_the_removal_plans(
     // ```
     for name in &names {
         let path: PathBuf = folder.join(name);
-        if let Some(line) = the_failed_acts_line_beside_a_plan_file(path.as_path(), receipts) {
+        if let Some(line) = the_failed_acts_line_beside_a_plan_file(path.as_path(), traces) {
             lines.push(line);
         }
     }

@@ -306,7 +306,7 @@ or a Java major line such as `21`).
   which is the listing `rustup target list --installed` filters for
   (`list_targets` in rustup 1.29.3's `src/cli/rustup_mode.rs`),
   so the two questions are one.
-  When the listing itself fails,
+  When the listing itself fails or the question is ended at its deadline,
   the row is drift too and the line carries the failure's words
   (`its components and targets could not be read: ...`),
   which is not what the next `install` would add:
@@ -762,14 +762,36 @@ llama-cpu-cli \
   Also names the old copies of this repository's tools that `install` would retire,
   which are not drift.
   It starts `rustup` twice for each `rustup-toolchain` row whose toolchain is at its version
-  (see "The plan" for those two questions),
-  and waits for each answer with no bound of its own,
-  so a `rustup` that never answers makes it wait for ever.
-  `install` waits the same way,
-  for the questions it asks about a Rust row and for every other program it
-  starts,
-  and every program a toolchain command starts through that runner is waited on the same way,
-  so a `rustup` or a `cargo` that never answers makes that command wait for ever too.
+  (see "The plan" for those two questions).
+  Both of those questions end at a deadline:
+  `rustup which --toolchain <channel> rustc` and `rustup component list --installed --toolchain <channel>` are ended at 0.5 s,
+  and the command fails with a sentence saying the toolchain's parts could not be read:
+
+  ```text
+  mpm-shadow: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement on this machine, and a busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than that. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
+  ```
+
+  What each command does in that state is under its own bullet:
+  `list` prints no report and exits 1,
+  `install` starts no `rustup` and adds nothing for that row,
+  and no command writes down that the toolchain holds no parts.
+  The bound rests on a measurement of the two real questions,
+  taken on 2026-11-30 in two runs of 300 rounds each:
+  the slowest of the 1,200 answers was 34.559 ms,
+  the slower question's median 21.081 ms,
+  and the control `rustup --version` 12.928 ms and 12.572 ms at its two medians.
+  0.5 s is 14 times that slowest answer,
+  and it is below the 2 s at which the wait line prints,
+  so neither question ever reaches a line that would say no deadline ends its wait.
+  The full method,
+  the ratios with their ranges,
+  and what the measurement does not cover are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
+  Every other program a toolchain command starts through that runner keeps no deadline and is waited for however long it needs,
+  so a `cargo binstall`,
+  a `tar`,
+  a `rustup toolchain install` or a compile that takes minutes is not ended;
+  one that never answers makes that command wait for ever,
+  and the line below is the only word it gives.
   Three starts do not go through the runner and print no such line,
   which is what each needs:
   the shadow mode starts the real `mpm` with the standard streams inherited and waits for it
@@ -778,34 +800,36 @@ llama-cpu-cli \
   (`src/toolchain/launcher/starting_it.rs`),
   and the check for the repository link to the 860 drive starts its own program under its own deadline
   (`src/toolchain/repository_link_cause.rs`).
-  What a wait does say is one line on standard error once it has passed 2 s,
+  What such a wait says is one line on standard error once it has passed 2 s,
   naming the program and every argument it was started with:
 
   ```text
-  mpm-shadow: still waiting for `rustup component list --installed --toolchain nightly-2026-11-16` to answer, 2.0 s after this command started it; no deadline ends that wait
+  mpm-shadow: still waiting for `cargo binstall --no-confirm fd-find` to answer, 2.0 s after this command started it; no deadline ends that wait
   ```
 
-  The 2 s comes from what an ordinary answer costs,
-  measured on 2026-11-28 with three arms interleaved in each of 40 rounds:
+  The 2 s comes from what an ordinary answer costs.
+  The round that shipped the line measured it on 2026-11-28 with three arms interleaved in each of 40 rounds:
   this machine's `rustup 1.29.3` answering `--version` took 4.39 ms at the median and 45.61 ms at its slowest,
   and a stand-in answering `which` and `component list` took 12.85 ms and 12.63 ms at their medians
-  and 26.58 ms and 26.28 ms at their slowest,
-  so 2 s is 75 times the slowest ordinary question and 157 times the median of the two questions,
+  and 26.58 ms and 26.28 ms at their slowest.
+  So 2 s was 44 times the slowest answer a real `rustup` gave in that round,
+  30 times the slowest sample of the two stand-in arms,
   and above the spread of the control arm,
   whose slowest sample was 10.4 times its median.
+  This round then timed the two real questions,
+  as above:
+  2 s is 58 times the slowest of their 1,200 answers and 95 times the slower question's median.
   What that costs when `rustup` answers:
-  20 to 116 ms for the whole command with the row's components and targets declared,
+  20 to 116 ms for the whole `list` command with the row's components and targets declared,
   against 6 to 15 ms for a row that declares none and so asks only which toolchain the channel is,
   measured on 2026-11-27 in seven interleaved rounds run three times over,
   with this account's own `rustup 1.29.3`
   and a hard-linked copy of this machine's pinned toolchain,
   on a machine other sessions were loading;
   one question alone cost 4 to 31 ms at the median of those rounds.
-  No deadline is shipped for those waits:
-  the measurement says what an answer costs,
-  not what a late one should be cut off at,
-  and a cut-off would tell a person a toolchain's parts could not be read when `rustup` was merely
-  slow.
+  A cut-off for those other programs is not shipped:
+  a crate that compiles for minutes would be ended,
+  and an ended `cargo install` leaves a partial build.
 - `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...`:
   deletes the cargo tool versions no known lock names
   and the superseded versions of this repository's release archives (see "Cleanup").
@@ -1269,11 +1293,12 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   after the installers ran,
   to learn the directory the farm links from (see "The plan");
   `list` does not build the farm and never asks that question of an install.
-  That question and the listing above are waited on with no bound of their own,
-  as every program this command starts is,
-  and a wait that passes 2 s prints one line on standard error naming the program and its arguments
+  That question and the listing above end at 0.5 s each:
+  a question ended there fails that tool with a sentence saying the toolchain's parts could not be read,
+  and nothing is added and nothing is written down for it
   (the measurement behind that bound is under the `list` bullet of "Commands").
-  No deadline ends any of those waits.
+  Every other program this command starts keeps no deadline,
+  and a wait that passes 2 s prints one line on standard error naming the program and its arguments.
 - `cargo binstall --no-confirm --root <toolchain root>/cargo/<crate>/<locked> --version <locked> <crate>`
   (see "Cargo tool installs").
 - `cargo install --git <url> --rev <locked revision> --root <hidden directory> <package>`,
@@ -2503,8 +2528,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   they differ only in which lock the older-lock warning compares,
   and the warning names that lock file's path,
   so two runs of the same message are told apart by the line's own text.
-- Measured 2026-10-31 with `hyperfine` 2.0.0,
-  400 runs per arm,
+- Measured 2026-10-31 with `hyperfine` 2.0.0,400 runs per arm,
   `cli-git-native --version`
   (the git wrapper handing `--version` to git),
   order bare,
