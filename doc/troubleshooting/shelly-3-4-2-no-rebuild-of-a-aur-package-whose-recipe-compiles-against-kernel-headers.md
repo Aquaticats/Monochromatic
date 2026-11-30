@@ -326,6 +326,26 @@ The configuration file the package ships (`/etc/shellybuild.conf`) has sections 
 `[sandbox]` and no key about kernels or rebuilds.
 The tracker is walked in "Duplicate search and work in progress" below.
 
+## Out-of-scope list
+
+`.out-of-scope/` holds eleven entries;
+none covers Arch packaging,
+AUR helpers,
+kernel modules or this bug class
+(`bun-install`,
+`cargo-workspace`,
+`claude-code-upstream-bugs`,
+`codex-harness`,
+`jsr`,
+`lightningcss`,
+`low-impact-typescript-formatting`,
+`module-es-monolith`,
+`pi-gpt55-long-context`,
+`terminal-title-fork-parity-tests`,
+`typescript-project-references`).
+No exemption matches,
+so the decision below is made on the constraints alone.
+
 ## Sources, pinned
 
 Every claim about the helper's code in this record rests on the clone at the commit `c27924866484e631e1b7040b0d5d482e400d77b3`,
