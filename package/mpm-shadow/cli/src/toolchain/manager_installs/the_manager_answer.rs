@@ -232,10 +232,10 @@ fn the_warning_in(stderr: &str) -> Option<String> {
 /// So this is the one answer that tells the host's toolchain of a channel from the same channel installed for
 /// another target,
 /// which `uninstall` never takes away.
-/// A `rustup show` this release cannot read leaves no comparison at all:
-/// the channel text alone is not one, because a toolchain another lock spells another way reads as absent under it,
-/// so the entry is a question that could not be asked and nothing is removed on it
-/// (F2 of the second-pass read of `0.2.7-alpha.29`).
+/// A `rustup show` this release cannot read leaves the channel text as the only answer here,
+/// and the plan never asks this question for an entry that answer would have decided about:
+/// it keeps every such entry instead, because by channel text alone a toolchain another lock spells another way reads
+/// as absent (F2 of the second-pass read of `0.2.7-alpha.29`).
 /// `RUSTUP_AUTO_INSTALL=0` is what the request carries,
 /// because `rustup show` looks for the active toolchain and rustup installs a missing default toolchain it is asked
 /// for (`src/cli/common.rs`,
@@ -343,38 +343,18 @@ fn the_rustup_answer(
     // const wanted = (() => { const host = theHostTuple(ctx); return host ? theDirectoryAChannelResolvesTo(entry.package, host) : undefined; })();
     // ```
     // What: what rustup answered about the host tuple this run compares the channel with.
-    // Why: the answer decides whether a listing row is this row's toolchain, and an answer that could not be read
-    //  decides nothing.
+    // Why: the answer decides whether a listing row is this row's toolchain, and the plan never asks this question for
+    //  an entry whose toolchain that answer would have decided about and could not: it keeps those before they reach
+    //  this read (F2 of the second-pass read of `0.2.7-alpha.29`), so an answer that could not be read only means the
+    //  channel has no directory here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const answer = theHostTuple(ctx);
     // ```
-    let answer: TheRustupHostTuple = the_host_tuple(ctx);
-    if let TheRustupHostTuple::Unreadable {
-        why,
-    } = &answer
-    {
-        // What: the question this run could not read, as a manager answer that removes nothing.
-        // Why: compared by channel text alone, a toolchain another lock spells another way reads as absent, and this is
-        //  the read-back of a removal as well as the plan's question: reporting it as absent would let a removal be
-        //  believed and a record be forgotten on a comparison the tool cannot make
-        //  (F2 of the second-pass read of `0.2.7-alpha.29`).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { kind: 'cannot-ask', why: `the host tuple that decides which toolchain the channel ${entry.package} names could not be read (${why})` };
-        // ```
-        return ManagerAnswer::CannotAsk {
-            why: format!(
-                "the host tuple that decides which toolchain the channel {} names could not be read ({why})",
-                entry.package
-            ),
-        };
-    }
     if let TheRustupHostTuple::Answered {
         tuple: host,
-    } = answer
+    } = the_host_tuple(ctx)
         && let Some(wanted) = the_directory_a_channel_resolves_to(&entry.package, &host)
     {
         if names.contains(&wanted.as_str()) {

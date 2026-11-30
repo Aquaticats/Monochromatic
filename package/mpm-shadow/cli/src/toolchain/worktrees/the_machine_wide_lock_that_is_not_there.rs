@@ -75,6 +75,8 @@ use std::fs;
 /// behind a file,
 /// or behind a folder this run cannot list is a path this run could not read at all,
 /// whatever the folder above it holds.
+/// The link state is the reader's own clause,
+/// so a link above the path and a link at the path are one line a person learns once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

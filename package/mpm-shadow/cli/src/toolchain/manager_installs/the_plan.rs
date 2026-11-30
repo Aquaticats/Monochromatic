@@ -53,6 +53,8 @@ mod what_the_plan_is_made_of;
 /// The host tuple this run compares a rustup channel with,
 /// and the line it prints when that answer could not be read.
 mod the_host_tuple_it_compares_with;
+/// What a run says and keeps when the host tuple could not be read.
+mod the_notice_about_a_question_that_could_not_be_read;
 /// What this run's own install step did,
 /// whether a row of this scope's lock still asks for an install,
 /// and the version that row names now.
@@ -127,7 +129,6 @@ use self::the_host_tuple_it_compares_with::{
     TheHostTupleItComparesWith,
     any_entry_needs_the_tuple,
     the_host_tuple_it_compares_with,
-    the_line_for_a_question_that_could_not_be_read,
 };
 /// Imports the sentences for what stays and what left.
 use super::the_sentences::{
@@ -135,7 +136,6 @@ use super::the_sentences::{
     the_install_is_not_this_tools_sentence,
     the_forgotten_sentence,
     the_held_sentence,
-    the_host_tuple_held_it_sentence,
     the_install_the_row_asks_for,
     the_lean_retires_it_sentence,
     the_lock_declares_the_row_sentence,
@@ -419,20 +419,15 @@ pub fn plan_the_retirement(
     // ```
     let host: TheHostTupleItComparesWith =
         the_host_tuple_it_compares_with(ctx, any_entry_needs_the_tuple(&judged));
-    // What: the line about the question that could not be read, in the plan's notices rather than among the lines
-    //  about what stays.
-    // Why: `install` prints its removals before the lines about what stays, and this line explains why nothing was
-    //  removed, so a person who read it after the removals read an explanation of a decision already made
-    //  (F2 of the second-pass read of `0.2.7-alpha.29`).
+    // What: the one line about a question that could not be read, in the plan's notices.
+    // Why: it explains why nothing was removed and is printed before any removal, which is its own file's rule.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (host.whyNot) plan.notices.push(theLineForAQuestionThatCouldNotBeRead(host.whyNot));
+    // plan.notices.extend(theNoticeAboutAQuestionThatCouldNotBeRead(host.whyNot));
     // ```
-    if let Some(why) = &host.why_not {
-        plan.notices
-            .push(the_line_for_a_question_that_could_not_be_read(why));
-    }
+    plan.notices
+        .extend(self::the_notice_about_a_question_that_could_not_be_read::the_notice(host.why_not.as_deref()));
     let named: NamedInstalls = named_installs(&locks, ctx.host.family, host.tuple.as_deref())?;
     if !named.unreadable.is_empty() {
         // What: every entry this run would have judged stays, because a lock nobody could read may ask for it.
@@ -485,23 +480,20 @@ pub fn plan_the_retirement(
             plan.forgotten.push(the_lean_retires_it_sentence(&one.entry));
             continue;
         }
-        // What: a rustup entry whose toolchain the host tuple would have decided about, in a run that could not read
-        //  that tuple.
-        // Why: without the tuple the only comparison left is the channel text, and a toolchain another lock spells
-        //  another way is one toolchain written two ways: compared by text it looks unwanted, and the release removed
-        //  it while that lock still names it (F2 of the second-pass read of `0.2.7-alpha.29`). Keeping an install the
-        //  tool cannot judge costs a leftover toolchain; removing one a lock names costs what a checkout runs.
+        // What: the line for a rustup entry no comparison could decide, or nothing when this entry is not one.
+        // Why: keeping an install the tool cannot judge costs a leftover toolchain, and removing one a lock names costs
+        //  what a checkout runs, so that decision is its own file's rule.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (one.entry.manager === 'rustup' && host.whyNot) { plan.keep(one.entry, one.slot); plan.left.push(theHostTupleHeldItSentence(one.entry, host.whyNot)); continue; }
+        // const held = theRustupEntryNoComparisonCanDecide(one.entry, host.whyNot); if (held) { plan.keep(one.entry, one.slot); plan.left.push(held); continue; }
         // ```
-        if one.entry.manager == Manager::Rustup
-            && let Some(why) = &host.why_not
-        {
+        if let Some(line) = self::the_notice_about_a_question_that_could_not_be_read::the_entry_no_comparison_can_decide(
+            &one.entry,
+            host.why_not.as_deref(),
+        ) {
             plan.keep(&one.entry, one.slot);
-            plan.left
-                .push(the_host_tuple_held_it_sentence(&one.entry, why));
+            plan.left.push(line);
             continue;
         }
         match ask_the_manager(ctx, &one.entry) {

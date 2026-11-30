@@ -257,10 +257,10 @@ fn a_lock_that_is_not_a_lock_refuses_with_a_remedy_for_its_own_text() {
     // Why: the remedy for a folder cannot be the one for a file this account may not read.
     fs::remove_file(&rig.scope.lock_file).expect("remove the file");
     fs::create_dir_all(&rig.scope.lock_file).expect("a folder stands where the lock belongs");
-    let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
+    let in_the_way = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
-        error.message.contains("the path is a folder and not a lock file"),
-        "the refusal names the state and what to do about it: {error}"
+        in_the_way.message.contains("the path is a folder and not a lock file"),
+        "the refusal names the state and what to do about it: {in_the_way}"
     );
 }
 
