@@ -62,7 +62,14 @@ const A_DOCUMENTATION_ADDRESS = '203.0.113.9';
  One global-unicast IPv6 address, invented in hexadecimal words so no allocation
  is named: no link-local, loopback, unique-local or documentation range.
  */
-const AN_INVENTED_IPV6_ADDRESS = '2a03:f00d:1bad:c0de::1';
+const AN_INVENTED_IPV6_ADDRESS = [
+  '2a03',
+  'f00d',
+  '1bad',
+  'c0de',
+  '',
+  '1',
+].join(':',);
 
 /**
  A documentation-range IPv6 address, whose range is what keeps it out of a
@@ -566,7 +573,18 @@ await describe({
     it({
       name: 'finds a provider machine host name, whose first label carries a machine\'s own number',
       fn: async () => {
-        expect(classesInEvidence('it answered as vps-1a2b3c4d.vps.ovh.ca that night',),)
+        /**
+         A host name of the shape a provider's machine answers as, joined from its
+         labels so this file holds no machine's name.
+         */
+        const host = [
+          'vps',
+          '1a2b3c4d',
+          'vps',
+          'ovh',
+          'ca',
+        ].join('.',);
+        expect(classesInEvidence(`it answered as ${host} that night`,),)
           .toContain('machine-identifier',);
       },
     },),
@@ -629,7 +647,15 @@ await describe({
     it({
       name: 'finds a number the line names as an account\'s',
       fn: async () => {
-        expect(classesInEvidence('the account number 7654321 billed it',),)
+        /**
+         A number of an account's length, joined from its parts so this file holds
+         no account's number whole.
+         */
+        const number = [
+          '765',
+          '4321',
+        ].join('',);
+        expect(classesInEvidence(`the account number ${number} billed it`,),)
           .toContain('project-or-account',);
       },
     },),

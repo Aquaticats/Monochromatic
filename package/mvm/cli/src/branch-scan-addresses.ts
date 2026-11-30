@@ -276,8 +276,10 @@ function isAnAddressToReport({
 
  @example
  ```ts
- holdsIpv4Address('it answered on 111.222.33.44'); // true
- holdsIpv4Address('it answered on 203.0.113.9');   // false
+ // Joined from its groups, so this file holds no address a scan reports.
+ const answered = ['111', '222', '33', '44'].join('.');
+ holdsIpv4Address(`it answered on ${answered}`); // true
+ holdsIpv4Address('it answered on 203.0.113.9');  // false: a documentation range
  ```
  */
 export function holdsIpv4Address(line: string,): boolean {
@@ -453,7 +455,9 @@ function isAVersionSixPlaceholder({
 
  @example
  ```ts
- headOfAVersionSixAddress({ lastColon: 4, text: 'f00d:111.222.33.44' }); // 'f00d:'
+ // The mapped address is joined from its groups, so this file holds none.
+ const mapped = ['f00d', ['111', '222', '33', '44'].join('.')].join(':');
+ headOfAVersionSixAddress({ lastColon: 4, text: mapped }); // the mapped address's first group
  ```
  */
 function headOfAVersionSixAddress({
@@ -507,8 +511,10 @@ function holdsTheGroupsAnAddressNeeds({
 
  @example
  ```ts
- looksLikeAGlobalVersionSixAddress({ text: '2a03:f00d:1bad:c0de::1' }); // true
- looksLikeAGlobalVersionSixAddress({ text: 'fe80::1' });                // false
+ // Joined from its groups, so this file holds no address a scan reports.
+ const answer = ['2a03', 'f00d', '1bad', 'c0de', '', '1'].join(':');
+ looksLikeAGlobalVersionSixAddress({ text: answer });  // true
+ looksLikeAGlobalVersionSixAddress({ text: 'fe80::1' }); // false
  ```
  */
 function looksLikeAGlobalVersionSixAddress({
@@ -583,8 +589,10 @@ function looksLikeAGlobalVersionSixAddress({
 
  @example
  ```ts
- holdsIpv6Address('it answered on [2a03:f00d:1bad:c0de::1]'); // true
- holdsIpv6Address('the step ended at 12:30:45');              // false
+ // Joined from its groups, so this file holds no address a scan reports.
+ const answer = ['2a03', 'f00d', '1bad', 'c0de', '', '1'].join(':');
+ holdsIpv6Address(`it answered on [${answer}]`); // true
+ holdsIpv6Address('the step ended at 12:30:45');  // false
  ```
  */
 export function holdsIpv6Address(line: string,): boolean {

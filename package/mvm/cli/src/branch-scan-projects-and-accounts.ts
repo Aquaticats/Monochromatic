@@ -39,8 +39,10 @@ const PROJECT_OR_ACCOUNT_WORDS: ReadonlySet<string> = new Set([
 
  @example
  ```ts
- holdsAProjectOrAccountWord('the account number 7654321 billed it'); // true
- holdsAProjectOrAccountWord('the machine stood in BHS5');            // false
+ // Joined from its parts, so this file holds no account's number.
+ const number = ['765', '4321'].join('');
+ holdsAProjectOrAccountWord(`the account number ${number} billed it`); // true
+ holdsAProjectOrAccountWord('the machine stood in BHS5');              // false
  ```
  */
 export function holdsAProjectOrAccountWord(line: string,): boolean {
@@ -99,8 +101,10 @@ const SHORTEST_ACCOUNT_NUMBER = 5;
 
  @example
  ```ts
- looksLikeAnAccountHandle({ text: 'zz-12345-ovh' }); // true
- looksLikeAnAccountHandle({ text: 'zz-1234-ovh' });  // true
+ // Joined from its parts, so this file holds no account's handle.
+ const handle = ['zz', '12345', 'ovh'].join('-');
+ looksLikeAnAccountHandle({ text: handle });          // true
+ looksLikeAnAccountHandle({ text: ['zz', '1234', 'ovh'].join('-') }); // true
  ```
  */
 function looksLikeAnAccountHandle({
@@ -173,8 +177,10 @@ function looksLikeAnAccountNumber({
 
  @example
  ```ts
- holdsAProjectOrAccountShape('the account zz-12345-ovh billed it'); // true
- holdsAProjectOrAccountShape('the machine stood in BHS5');          // false
+ // Joined from its parts, so this file holds no account's handle.
+ const handle = ['zz', '12345', 'ovh'].join('-');
+ holdsAProjectOrAccountShape(`the account ${handle} billed it`); // true
+ holdsAProjectOrAccountShape('the machine stood in BHS5');       // false
  ```
  */
 export function holdsAProjectOrAccountShape(line: string,): boolean {

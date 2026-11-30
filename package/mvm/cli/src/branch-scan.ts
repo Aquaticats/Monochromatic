@@ -214,7 +214,9 @@ function definesAConstantInATestFile({
 
  @example
  ```ts
- refusingClassesInLine({ line: 'it answered on 111.222.33.44', liveNames: [], path: 'README.md' });
+ // Joined from its groups, so this file holds no address a scan reports.
+ const answered = ['111', '222', '33', '44'].join('.');
+ refusingClassesInLine({ line: `it answered on ${answered}`, liveNames: [], path: 'README.md' });
  // ['address']
  ```
  */

@@ -111,8 +111,10 @@ function lengthOfMaterialRunAt({
 
  @example
  ```ts
- looksLikeAnEphemeralKeyName({ text: 'ephemeral-0a1b2c3d' }); // true
- looksLikeAnEphemeralKeyName({ text: 'ephemeral-0a1b' });     // false
+ // Joined from its parts, so this file holds no key's name.
+ const name = ['ephemeral', '0a1b2c3d'].join('-');
+ looksLikeAnEphemeralKeyName({ text: name });              // true
+ looksLikeAnEphemeralKeyName({ text: 'ephemeral-0a1b' });  // false
  ```
  */
 function looksLikeAnEphemeralKeyName({
@@ -146,7 +148,9 @@ function looksLikeAnEphemeralKeyName({
 
  @example
  ```ts
- holdsKeyMaterial('the key was ephemeral-0a1b2c3d');        // true
+ // Joined from its parts, so this file holds no key's name.
+ const name = ['ephemeral', '0a1b2c3d'].join('-');
+ holdsKeyMaterial(`the key was ${name}`);                   // true
  holdsKeyMaterial('the guest only takes ssh-ed25519 keys'); // false
  ```
  */

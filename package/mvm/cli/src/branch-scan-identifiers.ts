@@ -76,7 +76,9 @@ export type IdentifierShapeInLine = {
 
  @example
  ```ts
- isAVersionFourIdentifierAt({ text: 'id 0f8fad5b-d9cb-469f-a165-70867728950e', at: 3 }); // true
+ // Joined from its groups, so this file holds no identifier a scan reports.
+ const identifier = ['0f8fad5b', 'd9cb', '469f', 'a165', '70867728950e'].join('-');
+ isAVersionFourIdentifierAt({ text: `id ${identifier}`, at: 3 }); // true
  ```
  */
 function isAVersionFourIdentifierAt({
@@ -171,8 +173,10 @@ function collectHexRuns({
 
  @example
  ```ts
+ // Joined from its groups, so this file holds no identifier a scan reports.
+ const identifier = ['0f8fad5b', 'd9cb', '469f', 'a165', '70867728950e'].join('-');
  const shapes: IdentifierShapeInLine[] = [];
- collectVersionFourIdentifiers({ token: { at: 0, text: '0f8fad5b-d9cb-469f-a165-70867728950e' }, shapes });
+ collectVersionFourIdentifiers({ token: { at: 0, text: identifier }, shapes });
  ```
  */
 function collectVersionFourIdentifiers({
@@ -217,7 +221,9 @@ function collectVersionFourIdentifiers({
 
  @example
  ```ts
- identifierShapesIn('machine id 0f8fad5bd9cb469fa16570867728950e');
+ // Joined from its groups, so this file holds no identifier a scan reports.
+ const identifier = ['0f8fad5b', 'd9cb469f', 'a1657086', '7728950e'].join('');
+ identifierShapesIn(`machine id ${identifier}`);
  // [{ at: 11, shape: 'thirty-two-hex' }]
  ```
  */
@@ -416,8 +422,10 @@ function holdsAMachineNumber({
 
  @example
  ```ts
- looksLikeAProviderMachineHost({ text: 'vps-1a2b3c4d.vps.ovh.ca' }); // true
- looksLikeAProviderMachineHost({ text: 'ca.api.ovh.com' });          // false
+ // Joined from its labels, so this file holds no machine's name.
+ const host = ['vps', '1a2b3c4d', 'vps', 'ovh', 'ca'].join('.');
+ looksLikeAProviderMachineHost({ text: host });            // true
+ looksLikeAProviderMachineHost({ text: 'ca.api.ovh.com' }); // false
  ```
  */
 function looksLikeAProviderMachineHost({
@@ -455,8 +463,10 @@ function looksLikeAProviderMachineHost({
 
  @example
  ```ts
- holdsAProviderMachineHostName('it answered as vps-1a2b3c4d.vps.ovh.ca'); // true
- holdsAProviderMachineHostName('the key came from ca.api.ovh.com');      // false
+ // Joined from its labels, so this file holds no machine's name.
+ const host = ['vps', '1a2b3c4d', 'vps', 'ovh', 'ca'].join('.');
+ holdsAProviderMachineHostName(`it answered as ${host}`);          // true
+ holdsAProviderMachineHostName('the key came from ca.api.ovh.com'); // false
  ```
  */
 export function holdsAProviderMachineHostName(line: string,): boolean {

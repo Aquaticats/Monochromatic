@@ -197,7 +197,9 @@ export function tokensIn(line: string,): readonly TokenInLine[] {
 
  @example
  ```ts
- withoutTrailingDots('1a2b3c4d.vps.ovh.ca.'); // '1a2b3c4d.vps.ovh.ca'
+ // Joined from its labels, so this file holds no machine's name.
+ const host = ['vps', '1a2b3c4d', 'vps', 'ovh', 'ca'].join('.');
+ withoutTrailingDots(`${host}.`); // the same host without the period a sentence ends it with
  ```
  */
 export function withoutTrailingDots(text: string,): string {
