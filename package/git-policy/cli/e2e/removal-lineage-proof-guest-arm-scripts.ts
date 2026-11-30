@@ -2,8 +2,8 @@
  The two scripts the removal-lineage arm's guest runs, and the variables and pools they name.
 
  Both scripts are the arm's own commands, kept as lines a person reads rather than as strings built at the call site:
- the build unpacks the wrapper and compiles it, and the arm runs five nextest filtersets and then checks the log it
- wrote. Every pool, root and variable they name lives here beside them, because a name used by one script and not the
+ the build unpacks the wrapper and compiles it, and the arm runs one nextest filterset per test binary and then checks
+ the log it wrote. Every pool, root and variable they name lives here beside them, because a name used by one script and not the
  other is still one name.
  */
 import {
@@ -46,6 +46,21 @@ const POOL = 'zfsstep14';
  The folder step 14's pool image and fixture repository live under.
  */
 const FIXTURE_ROOT = '/home/zfs-step-14-fixture';
+
+/**
+ The environment the resume's arm reads, so it never opens the host's device.
+ */
+const RESUME_GUEST_VARIABLE = 'CLI_GIT_ZFS_REMOVAL_RESUME_GUEST';
+
+/**
+ The pool the resume's arm builds and destroys, so no two arms share one.
+ */
+const RESUME_POOL = 'zfsstep14resume';
+
+/**
+ The folder the resume's pool image and fixture repository live under.
+ */
+const RESUME_ROOT = '/home/zfs-step-14-resume-fixture';
 
 /**
  The environment step 15's destruction arm reads, so it never opens the host's device.
@@ -161,6 +176,10 @@ function armEnvironmentLines({ name, }: { readonly name: string; },): readonly s
     `export CLI_GIT_ZFS_REMOVAL_LINEAGE_POOL=${POOL}`,
     `export CLI_GIT_ZFS_REMOVAL_LINEAGE_PREFIX=${OPENZFS_PREFIX}`,
     `export CLI_GIT_ZFS_REMOVAL_LINEAGE_ROOT=${FIXTURE_ROOT}`,
+    `export ${RESUME_GUEST_VARIABLE}=${name}`,
+    `export CLI_GIT_ZFS_REMOVAL_RESUME_POOL=${RESUME_POOL}`,
+    `export CLI_GIT_ZFS_REMOVAL_RESUME_PREFIX=${OPENZFS_PREFIX}`,
+    `export CLI_GIT_ZFS_REMOVAL_RESUME_ROOT=${RESUME_ROOT}`,
     `export ${DESTRUCTION_GUEST_VARIABLE}=${name}`,
     `export CLI_GIT_ZFS_REMOVAL_DESTRUCTION_POOL=${DESTRUCTION_POOL}`,
     `export CLI_GIT_ZFS_REMOVAL_DESTRUCTION_PREFIX=${OPENZFS_PREFIX}`,
@@ -272,6 +291,9 @@ export function armScript({ name, }: { readonly name: string; },): string {
     // The pool goes even when the arm left it behind, so the guest is ready for another run.
     `zpool destroy -f ${POOL} 2>/dev/null || true`,
     `rm --force ${FIXTURE_ROOT}/pool.img 2>/dev/null || true`,
+    `zpool destroy -f ${RESUME_POOL} 2>/dev/null || true`,
+    `rm --force ${RESUME_ROOT}/pool.img 2>/dev/null || true`,
+    `rmdir ${RESUME_ROOT} 2>/dev/null || true`,
     `zpool destroy -f ${DESTRUCTION_POOL} 2>/dev/null || true`,
     `rm --force ${DESTRUCTION_ROOT}/pool.img 2>/dev/null || true`,
     `zpool destroy -f ${COMPLETION_POOL} 2>/dev/null || true`,

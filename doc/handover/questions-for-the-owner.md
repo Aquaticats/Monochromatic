@@ -18,6 +18,53 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## To ask again: the cleanup service after the read of `cargo-shadow` `0.1.5-alpha.26` (recorded 2026-11-30T04:04:32-05:00)
+
+Unapproved and non-final.
+The record says the owner is asked again when the third part of the condition does not hold
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"What ends the wait").
+It does not hold for `0.1.5-alpha.26`,
+released 2026-11-30T03:32:57-05:00.
+Until the owner answers,
+the service stays off,
+which is the state the owner chose on the last asking.
+
+What the question must state:
+
+- The second-pass read
+  (`~/temp/agent/cargo-shadow-alpha-26-release-read-2026-11-30/keep/review.md`,
+  scratch;
+  a same-vendor second pass on Claude Sonnet)
+  says every removal the read of alpha.25 named is closed in the states it built,
+  and names two more,
+  each in a state that needs a fault and that this account does not hold today:
+  with the build folder's own file system not mounted,
+  the toolchains pass retires a dated nightly that only a workspace named in a ledger pins,
+  and prints nothing;
+  and a mount point that holds any file makes every path under it read as gone,
+  so trees whose only evidence lies there go at seven days.
+- The dry run of alpha.26 on the real build folder started at 03:33:10 and had not ended at this writing;
+  its counts,
+  and whether either named tree is listed,
+  belong in the question.
+  The reader notes the dry run cannot see two mechanisms this time:
+  retirement was held back by a test worktree's registration,
+  and the age rule has not yet reached its first day.
+- Removal by access time is new in this release.
+  By the reader's count the records answer two of thirteen questions about it,
+  and it can first act after 2026-12-01T22:17:37-05:00.
+  With the timer off it acts only when somebody runs the tool by hand.
+- A round mends the two states and lists the access-time rule's open questions
+  (`cargo-shadow-alpha-26-read-a-base-that-is-not-mounted-and-a-mount-point-holding-a-stray-file-are-not-read-as-gone`,
+  started 04:04).
+
+The options to put,
+ranked:
+stay off until that round's release passes its own dry run and read;
+one pass by hand with alpha.26;
+on now.
+
 ## Waiting for a round to merge: the VM builder's two datasets, and mvm's hand-built templates (recorded 2026-11-29T21:17:21-05:00)
 
 Both wait because nothing can act on an answer yet;

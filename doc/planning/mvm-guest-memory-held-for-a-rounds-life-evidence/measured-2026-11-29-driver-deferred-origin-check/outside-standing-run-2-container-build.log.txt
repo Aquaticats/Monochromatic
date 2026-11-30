@@ -1,0 +1,450 @@
+Running as unit: run-p687081-i9054359.scope; invocation ID: 49b48a6f0e2b…
+== the image and its glibc
+PRETTY_NAME=CachyOS
+ldd (GNU libc) 2.44
+== the tools this build starts
+rustc 1.100.0 (0ef1bc386 2026-11-09) (Arch Linux rust 1:1.100.0-1)
+cargo 1.100.0 (3acc79c0c 2026-11-05) (Arch Linux rust 1:1.100.0-1)
+0.17.1
+cargo-zigbuild 0.24.1
+== the snapshot at the driver crate path
+== what cargo zigbuild takes
+Compile a local package and all of its dependencies using zig as the linker
+
+Usage: cargo-zigbuild zigbuild [OPTIONS]
+
+Options:
+  -q, --quiet                    Do not print cargo log messages
+      --message-format <FMT>     Error format [possible values: human, short, json,
+                                 json-diagnostic-short, json-diagnostic-rendered-ansi,
+                                 json-render-diagnostics]
+  -v, --verbose...               Use verbose output (-vv very verbose/build.rs output)
+      --color <WHEN>             Coloring [possible values: auto, always, never]
+      --config <KEY=VALUE|PATH>  Override a configuration value
+  -Z <FLAG>                      Unstable (nightly-only) flags to Cargo, see 'cargo -Z help' for
+                                 details
+      --future-incompat-report   Outputs a future incompatibility report at the end of the build
+  -h, --help                     Print help
+
+Compilation Options:
+  -j, --jobs <N>                Number of parallel jobs, defaults to # of CPUs
+      --keep-going              Do not abort the build as soon as there is an error
+      --profile <PROFILE-NAME>  Build artifacts with the specified profile
+      --target [<TRIPLE>]       Build for the target triple
+      --target-dir <DIRECTORY>  Directory for all generated artifacts
+      --timings                 Output a build timing report at the end of the build
+  -r, --release                 Build artifacts in release mode, with optimizations
+      --unit-graph              Output build graph in JSON (unstable)
+      --artifact-dir <PATH>     Copy final artifacts to this directory (unstable)
+
+Feature Selection:
+  -F, --features <FEATURES>  Space or comma separated list of features to activate
+      --all-features         Activate all available features
+      --no-default-features  Do not activate the `default` feature
+
+Manifest Options:
+      --frozen                Equivalent to specifying both --locked and --offline
+      --locked                Assert that `Cargo.lock` will remain unchanged
+      --offline               Run without accessing the network
+      --manifest-path <PATH>  Path to Cargo.toml
+      --ignore-rust-version   Ignore `rust-version` specification in packages
+
+== the build
+build-started 1796014521
+cargo zigbuild has no --no-run and no test subcommand, so the build makes every test target of the crate
+build-ended 1796014955
+build-form zigbuild --release --tests: the driver target set, widened
+build-jobs 4
+   Compiling gix-index v0.59.0
+   Compiling ra_ap_syntax v0.0.336
+   Compiling btf-rs v2.0.1
+   Compiling hyper-util v0.1.21
+   Compiling tracing-subscriber v0.3.23
+   Compiling zruntime v0.2.4
+   Compiling rayon v1.12.0
+   Compiling zbus_macros v6.5.0
+   Compiling tokio-rustls v0.26.6
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.4.0
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling uuid v1.29.3
+   Compiling adler2 v2.0.1
+   Compiling endi v1.1.1
+   Compiling hex v0.4.3
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/opt/deferred-origin-check/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/deferred-origin-check/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/deferred-origin-check/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/deferred-origin-check/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 7m 13s
+== what cargo made
+unicode_ident	lib	false	
+cfg_if	lib	false	
+build-script-build	custom-build	false	
+build-script-build	custom-build	false	
+smallvec	lib	false	
+build-script-build	custom-build	false	
+itoa	lib	false	
+memchr	lib	false	
+libc	lib	false	
+quote	lib	false	
+proc_macro2	lib	false	
+aho_corasick	lib	false	
+regex_syntax	lib	false	
+synstructure	lib	false	
+build-script-build	custom-build	false	
+allocator_api2	lib	false	
+stable_deref_trait	lib	false	
+bstr	lib	false	
+build-script-build	custom-build	false	
+serde_core	lib	false	
+once_cell	lib	false	
+writeable	lib	false	
+find_msvc_tools	lib	false	
+shlex	lib	false	
+regex_automata	lib	false	
+cc	lib	false	
+scopeguard	lib	false	
+pin_project_lite	lib	false	
+gix_error	lib	false	
+build-script-build	custom-build	false	
+bitflags	lib	false	
+build-script-build	custom-build	false	
+litemap	lib	false	
+syn	lib	false	
+utf_types	lib	false	
+build-script-build	custom-build	false	
+siphasher	lib	false	
+build-script-build	custom-build	false	
+build-script-build	custom-build	false	
+utf8_iter	lib	false	
+phf_shared	lib	false	
+parking_lot_core	lib	false	
+icu_locale_fallback_data	lib	false	
+lock_api	lib	false	
+memchr	lib	false	
+rustc_hash	lib	false	
+build-script-build	custom-build	false	
+autocfg	lib	false	
+syn	lib	false	
+typenum	lib	false	
+parking_lot	lib	false	
+tracing_attributes	proc-macro	false	
+yoke_derive	proc-macro	false	
+zerofrom_derive	proc-macro	false	
+zerofrom	lib	false	
+yoke	lib	false	
+serde_derive	proc-macro	false	
+serde	lib	false	
+hybrid_array	lib	false	
+zerovec_derive	proc-macro	false	
+zerovec	lib	false	
+potential_utf	lib	false	
+displaydoc	proc-macro	false	
+tinystr	lib	false	
+icu_segmenter_data	lib	false	
+zerotrie	lib	false	
+icu_provider	lib	false	
+icu_locale_fallback	lib	false	
+icu_collections	lib	false	
+getrandom	lib	false	
+fastrand	lib	false	
+tinyvec	lib	false	
+gix_macros	proc-macro	false	
+unicode_normalization	lib	false	
+icu_locale_core	lib	false	
+rustversion	proc-macro	false	
+smawk	lib	false	
+equivalent	lib	false	
+icu_segmenter	lib	false	
+unicode_width	lib	false	
+prodash	lib	false	
+foldhash	lib	false	
+build-script-build	custom-build	false	
+castaway	lib	false	
+hashbrown	lib	false	
+gix_utils	lib	false	
+thiserror_impl	proc-macro	false	
+block_buffer	lib	false	
+thiserror	lib	false	
+textwrap	lib	false	
+crypto_common	lib	false	
+tracing_core	lib	false	
+ryu	lib	false	
+hashbrown	lib	false	
+static_assertions	lib	false	
+build-script-build	custom-build	false	
+const_oid	lib	false	
+fastrand	lib	false	
+oxc_data_structures	lib	false	
+owo_colors	lib	false	
+oxc_allocator	lib	false	
+unicode_segmentation	lib	false	
+digest	lib	false	
+phf_generator	lib	false	
+phf	lib	false	
+build-script-build	custom-build	false	
+cpufeatures	lib	false	
+crossbeam_utils	lib	false	
+oxc_estree	lib	false	
+siphasher	lib	false	
+oxc_str	lib	false	
+compact_str	lib	false	
+phf_shared	lib	false	
+serde_core	lib	false	
+tracing	lib	false	
+lock_api	lib	false	
+gix_validate	lib	false	
+parking_lot_core	lib	false	
+bytes	lib	false	
+futures_core	lib	false	
+phf_macros	proc-macro	false	
+oxc_miette_derive	proc-macro	false	
+cow_utils	lib	false	
+unicode_ident	lib	false	
+build-script-build	custom-build	false	
+phf	lib	false	
+oxc_ast_macros	proc-macro	false	
+parking_lot	lib	false	
+serde	lib	false	
+oxc_span	lib	false	
+build-script-build	custom-build	false	
+percent_encoding	lib	false	
+sha2	lib	false	
+faster_hex	lib	false	
+miette	lib	false	
+jiff_core	lib	false	
+build-script-build	custom-build	false	
+unicode_id_start	lib	false	
+nonmax	lib	false	
+build-script-build	custom-build	false	
+oxc_index	lib	false	
+sha1dc	lib	false	
+gix_hash	lib	false	
+object	lib	false	
+dragonbox_ecma	lib	false	
+oxc_diagnostics	lib	false	
+memmap2	lib	false	
+gix_trace	lib	false	
+ar_archive_writer	lib	false	
+build-script-build	custom-build	false	
+build-script-build	custom-build	false	
+linux_raw_sys	lib	false	
+build-script-build	custom-build	false	
+gix_date	lib	false	
+oxc_syntax	lib	false	
+num_traits	lib	false	
+jiff	lib	false	
+crossbeam_epoch	lib	false	
+rustix	lib	false	
+mio	lib	false	
+utf8parse	lib	false	
+zeroize	lib	false	
+log	lib	false	
+either	lib	false	
+socket2	lib	false	
+oxc_regular_expression	lib	false	
+once_cell	lib	false	
+build-script-build	custom-build	false	
+anstyle_parse	lib	false	
+crossbeam_deque	lib	false	
+rustls_pki_types	lib	false	
+tracing_core	lib	false	
+num_integer	lib	false	
+gix_actor	lib	false	
+gix_parallel	lib	false	
+gix_hashtable	lib	false	
+gix_path	lib	false	
+build-script-build	custom-build	false	
+http	lib	false	
+build-script-build	custom-build	false	
+gix_chunk	lib	false	
+getrandom	lib	false	
+anstyle_query	lib	false	
+build-script-build	custom-build	false	
+build-script-build	custom-build	false	
+nonempty	lib	false	
+pin_project_lite	lib	false	
+colorchoice	lib	false	
+untrusted	lib	false	
+tokio_macros	proc-macro	false	
+aho_corasick	lib	false	
+is_terminal_polyfill	lib	false	
+anstyle	lib	false	
+anstream	lib	false	
+regex_automata	lib	false	
+oxc_ast	lib	false	
+regex_syntax	lib	false	
+tracing	lib	false	
+gix_commitgraph	lib	false	
+http_body	lib	false	
+gix_fs	lib	false	
+proc_macro2	lib	false	
+psm	lib	false	
+ring	lib	false	
+zmij	lib	false	
+tokio	lib	false	
+tempfile	lib	false	
+gix_object	lib	false	
+bincode	lib	false	
+try_lock	lib	false	
+build-script-build	custom-build	false	
+build-script-build	custom-build	false	
+unicode_properties	lib	false	
+indexmap	lib	false	
+same_file	lib	false	
+build-script-build	custom-build	false	
+clap_lex	lib	false	
+heck	lib	false	
+num_bigint	lib	false	
+walkdir	lib	false	
+strsim	lib	false	
+ra_ap_rustc_lexer	lib	false	
+want	lib	false	
+serde_json	lib	false	
+quote	lib	false	
+gix_tempfile	lib	false	
+oxc_ecmascript	lib	false	
+gix_revwalk	lib	false	
+stacker	lib	false	
+memoffset	lib	false	
+forbidden_regex	lib	false	
+httparse	lib	false	
+webpki	lib	false	
+itertools	lib	false	
+clap_builder	lib	false	
+satteri_arena	lib	false	
+crossbeam_channel	lib	false	
+jod_thread	lib	false	
+build-script-build	custom-build	false	
+seq_macro	proc-macro	false	
+satteri_property_info	lib	false	
+globset	lib	false	
+countme	lib	false	
+subtle	lib	false	
+rustc_hash	lib	false	
+ra_ap_edition	lib	false	
+winnow	lib	false	
+drop_bomb	lib	false	
+text_size	lib	false	
+rustc_literal_escaper	lib	false	
+lazy_static	lib	false	
+futures_task	lib	false	
+build-script-build	custom-build	false	
+atomic_waker	lib	false	
+hashbrown	lib	false	
+clap_derive	proc-macro	false	
+clap	lib	false	
+winnow	lib	false	
+futures_util	lib	false	
+sharded_slab	lib	false	
+rowan	lib	false	
+hyper	lib	false	
+ra_ap_parser	lib	false	
+satteri_ast	lib	false	
+ra_ap_stdx	lib	false	
+oxc_parser	lib	false	
+build-script-build	custom-build	false	
+gix_traverse	lib	false	
+gix_lock	lib	false	
+zbus_utils	lib	false	
+filetime	lib	false	
+rayon_core	lib	false	
+oxc_ast_visit	lib	false	
+tracing_log	lib	false	
+ignore	lib	false	
+futures_channel	lib	false	
+bincode	lib	false	
+gix_bitmap	lib	false	
+matchers	lib	false	
+thread_local	lib	false	
+unicase	lib	false	
+btf_rs_derive	proc-macro	false	
+monochromatic_jsonc_edit	lib	false	
+triomphe	lib	false	
+futures_io	lib	false	
+byteorder	lib	false	
+nu_ansi_term	lib	false	
+tower_service	lib	false	
+fallible_iterator	lib	false	
+smol_str	lib	false	
+fnv	lib	false	
+winnow	lib	false	
+rustls	lib	false	
+gix_index	lib	false	
+btf_rs	lib	false	
+hyper_util	lib	false	
+zbus_utils	lib	false	
+zruntime	lib	false	
+tracing_subscriber	lib	false	
+ra_ap_syntax	lib	false	
+rayon	lib	false	
+syn	lib	false	
+forbidden_regex	lib	false	
+anyhow	lib	false	
+tokio_rustls	lib	false	
+webpki_roots	lib	false	
+ordered_stream	lib	false	
+zcheapstr	lib	false	
+zbus_macros	proc-macro	false	
+serde_repr	proc-macro	false	
+uuid	lib	false	
+adler2	lib	false	
+endi	lib	false	
+hex	lib	false	
+satteri_pulldown_cmark	lib	false	
+hyper_rustls	lib	false	
+miniz_oxide	lib	false	
+monochromatic_zfs_request_to_openzfs_kernel_device	lib	false	
+monochromatic_catalog_specifier	lib	false	
+http_body_util	lib	false	
+sha1	lib	false	
+sysinfo	lib	false	
+similar	lib	false	
+async_trait	proc-macro	false	
+monochromatic_lint	lib	false	
+zbus	lib	false	
+forbidden_strings	lib	false	
+git_policy_cli	lib	false	
+native_candidates	test	true	/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/c8a1d0d7c34027e9/out/native_candidates-c8a1d0d7c34027e9
+monochromatic-git-policy-cli	bin	false	/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+monochromatic-git-policy-cli	bin	true	/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6128a4d45dacb840/out/monochromatic_git_policy_cli-6128a4d45dacb840
+native_binary	test	true	/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/83b236b2a85c03d1/out/native_binary-83b236b2a85c03d1
+git_policy_cli	lib	true	/opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2
+== the artifacts, at their paths under the crate root
+873576 /srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6128a4d45dacb840/out/monochromatic_git_policy_cli-6128a4d45dacb840
+8602104 /srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/c8a1d0d7c34027e9/out/native_candidates-c8a1d0d7c34027e9
+18376968 /srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/83b236b2a85c03d1/out/native_binary-83b236b2a85c03d1
+32550984 /srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+92797888 /srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2
+== the binary the arm starts
+arm-binary /opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2
+package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2
+== what each artifact is
+/srv/out/artifacts/ARM-BINARY.txt size=151 sha256=480f6941a7e5… floor= crate-path-hits=0 host-path-hits=0
+/srv/out/artifacts/ARM-BINARY.txt: ASCII text
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6128a4d45dacb840/out/monochromatic_git_policy_cli-6128a4d45dacb840 size=873576 sha256=ff22bd990397… floor=GLIBC_2.39 crate-path-hits=0 host-path-hits=0
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6128a4d45dacb840/out/monochromatic_git_policy_cli-6128a4d45dacb840: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/83b236b2a85c03d1/out/native_binary-83b236b2a85c03d1 size=18376968 sha256=b42beabdb840… floor=GLIBC_2.39 crate-path-hits=29 host-path-hits=0
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/83b236b2a85c03d1/out/native_binary-83b236b2a85c03d1: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2 size=92797888 sha256=a5d08a6f277e… floor=GLIBC_2.39 crate-path-hits=120 host-path-hits=0
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/c8a1d0d7c34027e9/out/native_candidates-c8a1d0d7c34027e9 size=8602104 sha256=2333b2216283… floor=GLIBC_2.39 crate-path-hits=30 host-path-hits=0
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/c8a1d0d7c34027e9/out/native_candidates-c8a1d0d7c34027e9: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli size=32550984 sha256=a59b97a5ed53… floor=GLIBC_2.39 crate-path-hits=103 host-path-hits=0
+/srv/out/artifacts/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+== the artifacts tarball, at their paths under the crate root
+artifacts-tarball 57279352 bytes
+== the container own memory peak
+1:net_cls:/
+0::/
+10737418240
+container-build-finished 2026-11-30T05:02:41+00:00

@@ -1,0 +1,1190 @@
+== 2026-11-30T06:52:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7442384 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+AnonPages:         45172 kB
+Committed_AS:     232216 kB
+== 2026-11-30T06:52:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7442380 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+AnonPages:         45168 kB
+Committed_AS:     232216 kB
+== 2026-11-30T06:53:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7313528 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:         83592 kB
+Committed_AS:     293404 kB
+== 2026-11-30T06:53:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7061632 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        310912 kB
+Committed_AS:     421480 kB
+== 2026-11-30T06:53:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6942936 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        424008 kB
+Committed_AS:     427648 kB
+== 2026-11-30T06:53:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6979236 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        417424 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:53:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7014160 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        418708 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:53:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7101120 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        359620 kB
+Committed_AS:     423528 kB
+== 2026-11-30T06:53:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7027928 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        390476 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:53:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7035796 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        387568 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:53:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7181180 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        268916 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:53:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7176180 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        278880 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:53:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7063340 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        399552 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:53:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7059288 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        387520 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:54:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7211360 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        247760 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:54:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7184580 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        250188 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:54:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7187940 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        256024 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:54:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7128664 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        325432 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:54:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7127384 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        315644 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:54:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7202464 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        240664 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:54:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7211188 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        191804 kB
+Committed_AS:     423528 kB
+== 2026-11-30T06:54:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7198108 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        211560 kB
+Committed_AS:     423528 kB
+== 2026-11-30T06:54:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7150892 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        195524 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:54:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7175232 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        227780 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:54:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7181028 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        222276 kB
+Committed_AS:     431784 kB
+== 2026-11-30T06:54:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7178436 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        240748 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:55:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7176396 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        283544 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:55:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7192352 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        263376 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:55:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7253512 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        184092 kB
+Committed_AS:     423528 kB
+== 2026-11-30T06:55:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7219508 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        228780 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:55:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7166612 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        209244 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:55:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7121104 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        247676 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:55:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7159388 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        250220 kB
+Committed_AS:     579220 kB
+== 2026-11-30T06:55:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7120012 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        219616 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:55:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7125044 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        223760 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:55:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7054000 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        178508 kB
+Committed_AS:     404048 kB
+== 2026-11-30T06:55:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6913444 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        237708 kB
+Committed_AS:     431744 kB
+== 2026-11-30T06:55:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6965120 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        382396 kB
+Committed_AS:     427640 kB
+== 2026-11-30T06:56:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7032012 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        196364 kB
+Committed_AS:     423528 kB
+== 2026-11-30T06:56:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6880712 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        441876 kB
+Committed_AS:     423528 kB
+== 2026-11-30T06:56:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6915344 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        210444 kB
+Committed_AS:     433776 kB
+== 2026-11-30T06:56:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6993500 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        246256 kB
+Committed_AS:     430012 kB
+== 2026-11-30T06:56:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7015060 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        224284 kB
+Committed_AS:     429696 kB
+== 2026-11-30T06:56:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7082848 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        182780 kB
+Committed_AS:     423528 kB
+== 2026-11-30T06:56:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6993160 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        440952 kB
+Committed_AS:     431772 kB
+== 2026-11-30T06:56:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6757292 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        484388 kB
+Committed_AS:     423996 kB
+== 2026-11-30T06:56:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6976320 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        212232 kB
+Committed_AS:     429808 kB
+== 2026-11-30T06:56:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7066104 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        270644 kB
+Committed_AS:     431856 kB
+== 2026-11-30T06:56:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7090036 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        197444 kB
+Committed_AS:     429800 kB
+== 2026-11-30T06:56:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7114844 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        256668 kB
+Committed_AS:     429808 kB
+== 2026-11-30T06:57:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7036420 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        273000 kB
+Committed_AS:     431856 kB
+== 2026-11-30T06:57:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7030648 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        190068 kB
+Committed_AS:     567140 kB
+== 2026-11-30T06:57:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7043024 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        317492 kB
+Committed_AS:     431856 kB
+== 2026-11-30T06:57:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7065308 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        270312 kB
+Committed_AS:     429808 kB
+== 2026-11-30T06:57:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7070968 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        276036 kB
+Committed_AS:     431856 kB
+== 2026-11-30T06:57:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7110544 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        262828 kB
+Committed_AS:     429884 kB
+== 2026-11-30T06:57:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7131784 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        198072 kB
+Committed_AS:     423640 kB
+== 2026-11-30T06:57:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7082444 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        207540 kB
+Committed_AS:     429808 kB
+== 2026-11-30T06:57:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7085768 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        261584 kB
+Committed_AS:     429832 kB
+== 2026-11-30T06:57:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7100804 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        212004 kB
+Committed_AS:     423680 kB
+== 2026-11-30T06:57:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7102736 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        256096 kB
+Committed_AS:     431896 kB
+== 2026-11-30T06:57:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7091004 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        302756 kB
+Committed_AS:     424020 kB
+== 2026-11-30T06:58:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7122912 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        347144 kB
+Committed_AS:     423644 kB
+== 2026-11-30T06:58:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7013728 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        419828 kB
+Committed_AS:     431860 kB
+== 2026-11-30T06:58:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7078592 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        210172 kB
+Committed_AS:     423644 kB
+== 2026-11-30T06:58:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7113756 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        180228 kB
+Committed_AS:     406216 kB
+== 2026-11-30T06:58:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6967420 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        380800 kB
+Committed_AS:     429800 kB
+== 2026-11-30T06:58:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6981772 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        389324 kB
+Committed_AS:     431856 kB
+== 2026-11-30T06:58:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7016512 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        372172 kB
+Committed_AS:     431856 kB
+== 2026-11-30T06:58:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7176556 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        211232 kB
+Committed_AS:     431856 kB
+== 2026-11-30T06:58:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7159716 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        233208 kB
+Committed_AS:     423684 kB
+== 2026-11-30T06:58:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7046812 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        377092 kB
+Committed_AS:     423676 kB
+== 2026-11-30T06:58:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7036300 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        393132 kB
+Committed_AS:     431892 kB
+== 2026-11-30T06:58:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7109164 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        247596 kB
+Committed_AS:     429848 kB
+== 2026-11-30T06:59:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7110992 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        255460 kB
+Committed_AS:     431896 kB
+== 2026-11-30T06:59:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7150480 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        309540 kB
+Committed_AS:     424020 kB
+== 2026-11-30T06:59:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7055152 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        378612 kB
+Committed_AS:     430188 kB
+== 2026-11-30T06:59:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7053352 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        355896 kB
+Committed_AS:     432236 kB
+== 2026-11-30T06:59:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7189052 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        254332 kB
+Committed_AS:     423640 kB
+== 2026-11-30T06:59:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6953564 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        506156 kB
+Committed_AS:     859852 kB
+== 2026-11-30T06:59:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6655700 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        818024 kB
+Committed_AS:    1173444 kB
+== 2026-11-30T06:59:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6655700 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        818008 kB
+Committed_AS:    1173444 kB
+== 2026-11-30T06:59:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6575308 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        897740 kB
+Committed_AS:    1252292 kB
+== 2026-11-30T06:59:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6373960 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1100436 kB
+Committed_AS:    1455716 kB
+== 2026-11-30T06:59:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6188740 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1279472 kB
+Committed_AS:    1633768 kB
+== 2026-11-30T06:59:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6188740 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1279476 kB
+Committed_AS:    1633768 kB
+== 2026-11-30T07:00:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6092224 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1372188 kB
+Committed_AS:    1727064 kB
+== 2026-11-30T07:00:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5995692 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1466896 kB
+Committed_AS:    1821828 kB
+== 2026-11-30T07:00:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5971752 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1496468 kB
+Committed_AS:    1850756 kB
+== 2026-11-30T07:00:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5971752 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1496464 kB
+Committed_AS:    1850756 kB
+== 2026-11-30T07:00:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5971752 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1496464 kB
+Committed_AS:    1850756 kB
+== 2026-11-30T07:00:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5697828 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1764336 kB
+Committed_AS:    2120740 kB
+== 2026-11-30T07:00:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5673888 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1795336 kB
+Committed_AS:    2151400 kB
+== 2026-11-30T07:00:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7156188 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        223872 kB
+Committed_AS:     431896 kB
+== 2026-11-30T07:00:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7183140 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        232356 kB
+Committed_AS:     429808 kB
+== 2026-11-30T07:00:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7119636 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        321260 kB
+Committed_AS:     429808 kB
+== 2026-11-30T07:00:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7181176 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        235568 kB
+Committed_AS:     576212 kB
+== 2026-11-30T07:00:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6948184 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        479468 kB
+Committed_AS:     429964 kB
+== 2026-11-30T07:01:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6983652 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        451328 kB
+Committed_AS:     432020 kB
+== 2026-11-30T07:01:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7071376 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        315544 kB
+Committed_AS:     432004 kB
+== 2026-11-30T07:01:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7045904 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        412520 kB
+Committed_AS:     424088 kB
+== 2026-11-30T07:01:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6998436 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        443484 kB
+Committed_AS:     430256 kB
+== 2026-11-30T07:01:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7022156 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        419304 kB
+Committed_AS:     432304 kB
+== 2026-11-30T07:01:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7038968 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        420048 kB
+Committed_AS:     432304 kB
+== 2026-11-30T07:01:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7197024 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        239992 kB
+Committed_AS:     431924 kB
+== 2026-11-30T07:01:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7092320 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        337268 kB
+Committed_AS:     423672 kB
+== 2026-11-30T07:01:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6303808 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1129600 kB
+Committed_AS:     424284 kB
+== 2026-11-30T07:01:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6061040 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1377708 kB
+Committed_AS:     424284 kB
+== 2026-11-30T07:01:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5702192 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1736876 kB
+Committed_AS:     424284 kB
+== 2026-11-30T07:01:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5422840 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2010976 kB
+Committed_AS:     424284 kB
+== 2026-11-30T07:02:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5144272 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2281704 kB
+Committed_AS:     424284 kB
+== 2026-11-30T07:02:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4872580 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2555144 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:02:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4874452 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2569736 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:02:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4847236 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2589984 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:02:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4832620 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2578604 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:02:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4869624 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2526644 kB
+Committed_AS:     430444 kB
+== 2026-11-30T07:02:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4846468 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2589516 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:02:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4871112 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2530840 kB
+Committed_AS:     430444 kB
+== 2026-11-30T07:02:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4791296 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2650228 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:02:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4814484 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2548628 kB
+Committed_AS:     430444 kB
+== 2026-11-30T07:02:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4826428 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2598048 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:02:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4825924 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2611784 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:03:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4828448 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2608788 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:03:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4829000 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2602884 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:03:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4829548 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2606848 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:03:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4811164 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2640296 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:03:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    4795540 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       2644164 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:03:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5501560 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1943692 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:03:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5501560 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1952208 kB
+Committed_AS:     430452 kB
+== 2026-11-30T07:03:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5419964 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1982432 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:03:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5488604 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1906712 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:03:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5491388 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1931052 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:03:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5478028 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1927504 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:03:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5467196 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1933480 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5470984 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1958748 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5474660 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1935404 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5478408 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1948252 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5503380 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1905596 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5487628 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1911428 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5489468 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1946964 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5468180 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1936412 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5485132 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1949952 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5494612 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1921436 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5488576 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1901736 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5526144 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1911936 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:04:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5522160 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1928524 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:05:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5537092 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1894884 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:05:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5545212 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1902744 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:05:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5544520 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1900488 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:05:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5558456 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1892680 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:05:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5515748 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1892852 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:05:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    5540360 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1899960 kB
+Committed_AS:     432500 kB
+== 2026-11-30T07:05:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6809896 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        604080 kB
+Committed_AS:     425268 kB
+== 2026-11-30T07:05:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6488092 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:        945788 kB
+Committed_AS:     425268 kB
+== 2026-11-30T07:05:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6206376 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1234108 kB
+Committed_AS:     431436 kB
+== 2026-11-30T07:05:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6198816 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1256120 kB
+Committed_AS:     431436 kB
+== 2026-11-30T07:05:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6187284 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1253752 kB
+Committed_AS:     431436 kB
+== 2026-11-30T07:05:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6195348 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1264976 kB
+Committed_AS:     431436 kB
+== 2026-11-30T07:06:04+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6179976 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1275280 kB
+Committed_AS:     431436 kB
+== 2026-11-30T07:06:09+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6148200 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1292704 kB
+Committed_AS:     431436 kB
+== 2026-11-30T07:06:14+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6240000 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1165716 kB
+Committed_AS:     433484 kB
+== 2026-11-30T07:06:19+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6263324 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1163616 kB
+Committed_AS:     433484 kB
+== 2026-11-30T07:06:24+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6260960 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1170100 kB
+Committed_AS:     433484 kB
+== 2026-11-30T07:06:29+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6271660 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1157644 kB
+Committed_AS:     433484 kB
+== 2026-11-30T07:06:34+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6253748 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1153532 kB
+Committed_AS:     433484 kB
+== 2026-11-30T07:06:39+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6310552 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1131636 kB
+Committed_AS:     433484 kB
+== 2026-11-30T07:06:44+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6257324 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1151596 kB
+Committed_AS:     433484 kB
+== 2026-11-30T07:06:49+00:00
+MemTotal:        7937936 kB
+MemAvailable:    6254696 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:       1151832 kB
+Committed_AS:     433484 kB
+== 2026-11-30T07:06:54+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7203644 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:         45288 kB
+Committed_AS:     232216 kB
+== 2026-11-30T07:06:59+00:00
+MemTotal:        7937936 kB
+MemAvailable:    7235432 kB
+SwapTotal:       6291452 kB
+SwapFree:        6291452 kB
+AnonPages:         45176 kB
+Committed_AS:     232216 kB

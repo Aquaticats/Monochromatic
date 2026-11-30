@@ -161,6 +161,24 @@ Each rule is the project's own requirement.
   which the package's README says how to read
   (`package/pi-shared/subagent-driver/README.md`,
   "The system service manager a run may not ask").
+- Never end this machine:
+  no `reboot`,
+  `poweroff`,
+  `halt`,
+  `shutdown`,
+  and no power verb of `systemctl`.
+  polkit answers a power-off,
+  a reboot,
+  a suspend and a hibernate `yes` for a local active session,
+  so the word acts before anything asks,
+  and a reboot can make data on this machine's solid-state drive unreadable.
+  The driver's guard refuses those four names first on every run's `PATH`,
+  and refuses a `systemd-run` whose command word is one of them,
+  because the manager hands its unit its own `PATH`
+  (`package/pi-shared/subagent-driver/README.md`,
+  "The names that end the machine").
+  A machine that needs restarting or powering off is named in the report,
+  and the owner decides.
 - A change to this host is the coordinating session's to make,
   never a run's:
   no `sudo`,

@@ -1,0 +1,7 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh create yz-s2 --server-type b3-8-flex --image 'Ubuntu 24.04' --location <a region>,<a region>,<a region>,<a region>,<a region>,<a region>,<a region>,<a region>
+[info] [2026-11-30T02:11:36.088Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T02:11:37.830Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <a region>
+[info] [2026-11-30T02:11:37.830Z] [mvm] [ovhCreate] creating mvm-yz-s2 (flavor b3-8-flex, image Ubuntu 24.04) in <a region>
+[info] [2026-11-30T02:11:44.734Z] [mvm] [waitUntilRunning] instance yz-s2 is BUILD
+[info] [2026-11-30T02:12:48.174Z] [mvm] [ovhCreate] instance yz-s2 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T02:12:58.667Z] [mvm] [ovhCreate] VM yz-s2 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yz-s2

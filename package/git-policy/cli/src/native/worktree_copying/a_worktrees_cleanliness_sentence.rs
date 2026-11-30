@@ -41,11 +41,12 @@ use crate::worktree_clean::CleanRefusalKind;
 ///  in the worktree's own terms,
 ///  and what a person does about that kind.
 /// Why:
-///   One sentence is printed for thirteen kinds,
+///   One sentence is printed for fourteen kinds,
 ///  and each kind is ended in its own way:
 ///  a bisect is reset,
 ///  a flag is cleared,
 ///  a submodule is settled,
+///  a submodule's own repository is copied out,
 ///  and a merge is finished or aborted.
 ///  A kind told as another kind's state is the defect issue 6689 records.
 ///  A person with a clean bisecting worktree was told about files that are not there.
@@ -121,6 +122,17 @@ fn what_the_proof_found(
             ),
             String::from(
                 "commit or discard whatever the submodule holds and run the removal again",
+            ),
+        ),
+        // Git refuses a worktree holding this folder before it reads any gitlink, and the folder is a submodule's own
+        // repository: a commit there can be the only copy, so the way forward is to take it out before the force that
+        // deletes it.
+        CleanRefusalKind::SubmoduleRepository => (
+            format!(
+                "the worktree at the slot `{slot}` keeps a `modules` folder beside its own Git directory ({reason}), where `git submodule update` puts each submodule's own repository, and Git refuses to move or remove a worktree holding one even where the index names no submodule"
+            ),
+            String::from(
+                "copy each submodule's own repository out of the `modules` folder this names first, because that folder goes with the registration and a commit of yours may be only there",
             ),
         ),
         CleanRefusalKind::NotPlain => (

@@ -1,0 +1,285 @@
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:23:19.877-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:23:21.884-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:23:43.993-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:23:46.009-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:24:08.036-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:24:10.054-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:24:32.079-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:24:34.092-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:24:56.116-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:24:58.131-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:25:20.148-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:25:22.164-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:25:44.174-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:25:46.190-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:26:08.204-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:26:10.220-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:26:32.278-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:26:34.295-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:26:56.346-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:26:58.358-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:27:20.410-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:27:22.520-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:27:44.574-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:27:46.585-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:28:08.632-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:28:10.641-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:28:32.691-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:28:34.705-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:28:56.754-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:28:58.763-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:29:20.793-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:29:22.813-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:29:44.859-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:29:46.880-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:30:08.900-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:30:10.915-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:30:32.945-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:30:34.961-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:30:57.000-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:30:59.019-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:31:21.052-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:31:23.067-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:31:45.102-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:31:47.124-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:32:09.164-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:32:11.181-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:32:33.215-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:32:35.232-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:32:57.265-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:32:59.282-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:33:21.315-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:33:23.332-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:33:45.373-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:33:47.393-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:34:09.437-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:34:11.450-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:34:33.477-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:34:35.498-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:34:57.526-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:34:59.546-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:35:21.570-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:35:23.589-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:35:45.611-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T02:35:47.626-05:00
+
+# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T02:36:09.646-05:00
++ . /etc/os-release
+== the image and its glibc
+PRETTY_NAME=CachyOS
+++ NAME='CachyOS Linux'
+++ PRETTY_NAME=CachyOS
+++ ID=cachyos
+++ ID_LIKE=arch
+++ BUILD_ID=rolling
+++ VERSION_ID=20261122.0.629543
+++ ANSI_COLOR='38;2;23;147;209'
+++ HOME_URL=https://cachyos.org/
+++ DOCUMENTATION_URL=https://wiki.cachyos.org/
+++ SUPPORT_URL=https://discuss.cachyos.org/
+++ BUG_REPORT_URL=https://github.com/cachyos
+++ PRIVACY_POLICY_URL=https://terms.archlinux.org/docs/privacy-policy/
+++ LOGO=cachyos
++ echo '== the image and its glibc'
++ echo PRETTY_NAME=CachyOS
++ ldd --version
++ head --lines=1
+ldd (GNU libc) 2.44
++ export PATH=/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++ PATH=/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++ rustc --version
+rustc 1.100.0 (0ef1bc386 2026-11-09)
++ cargo --version
+cargo 1.100.0 (3acc79c0c 2026-11-05)
++ zig version
+0.17.1
++ cargo zigbuild --help
++ head --lines=6
+Compile a local package and all of its dependencies using zig as the linker
+
+Usage: cargo-zigbuild zigbuild [OPTIONS]
+
+Options:
+  -q, --quiet                    Do not print cargo log messages
++ test -f /srv/snapshot/subject.tar.gz
+== the snapshot at the driver's crate path
++ echo '== the snapshot at the driver'\''s crate path'
++ rm --recursive --force /opt/git-policy-cli-lock
++ mkdir --parents /opt/git-policy-cli-lock
++ tar --extract --gzip --file /srv/snapshot/subject.tar.gz --directory /opt/git-policy-cli-lock
++ cd /opt/git-policy-cli-lock/package/git-policy/cli
+++ date +%Y-%m-%dT%H:%M:%S.%3N%:z
++ echo 'build-started 2026-11-30T07:36:12.470+00:00'
+build-started 2026-11-30T07:36:12.470+00:00
++ set +e
++ cargo zigbuild --release --test native_binary --locked --features test-only-switches --jobs 4 --target x86_64-unknown-linux-gnu.2.39 --message-format=json-render-diagnostics
++ status=0
++ set -e
+++ date +%Y-%m-%dT%H:%M:%S.%3N%:z
+build-ended 2026-11-30T07:40:17.800+00:00
++ echo 'build-ended 2026-11-30T07:40:17.800+00:00'
++ tail --lines=40 /srv/out/build.log
+   Compiling unicase v2.10.0
+   Compiling fnv v1.0.7
+   Compiling tower-service v0.3.3
+   Compiling futures-io v0.3.34
+   Compiling byteorder v1.5.0
+   Compiling monochromatic-jsonc-edit v0.1.3 (/opt/git-policy-cli-lock/package/jsonc-edit/core-rust)
+   Compiling fallible-iterator v0.3.0
+   Compiling smol_str v0.3.7
+   Compiling triomphe v0.1.17
+   Compiling nu-ansi-term v0.50.3
+   Compiling ra_ap_syntax v0.0.336
+   Compiling tracing-subscriber v0.3.23
+   Compiling btf-rs v2.0.1
+   Compiling zruntime v0.2.4
+   Compiling hyper-util v0.1.21
+   Compiling gix-index v0.59.0
+   Compiling rayon v1.12.0
+   Compiling zbus_macros v6.5.0
+   Compiling tokio-rustls v0.26.6
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.4.0
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling uuid v1.29.3
+   Compiling endi v1.1.1
+   Compiling adler2 v2.0.1
+   Compiling hex v0.4.3
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/opt/git-policy-cli-lock/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/git-policy-cli-lock/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/git-policy-cli-lock/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-lock/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 4m 04s
++ test 0 = 0
++ jq --raw-output 'select(.reason=="compiler-artifact") | .executable // empty' /srv/out/build-messages.jsonl
+== the executables cargo made
++ echo '== the executables cargo made'
++ cat /srv/out/executables.txt
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
+== what the artifacts are
++ echo '== what the artifacts are'
++ read -r artifact
++ test -n /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ stat --format=%s /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
++ size=32770344
+++ sha256sum /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ cut '--delimiter= ' --fields=1
++ sum=fe1a6fd2f4076c18bd676cf29c8067d12b3e129e30632eaf58436ea5020bfd6d
+++ readelf --version-info /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ grep --only-matching --extended-regexp 'GLIBC_[0-9.]+'
+++ sort --version-sort
+++ tail --lines=1
++ floor=GLIBC_2.39
+++ grep --text --only-matching --fixed-strings /opt/git-policy-cli-lock /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ wc --lines
++ cratehits=103
++ echo '/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli size=32770344 sha256=fe1a6fd2f4076c18bd676cf29c8067d12b3e129e30632eaf58436ea5020bfd6d floor=GLIBC_2.39 crate-path-hits=103'
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli size=32770344 sha256=fe1a6fd2f4076c18bd676cf29c8067d12b3e129e30632eaf58436ea5020bfd6d floor=GLIBC_2.39 crate-path-hits=103
++ read -r artifact
++ test -n /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
+++ stat --format=%s /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
++ size=18367424
+++ sha256sum /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
+++ cut '--delimiter= ' --fields=1
++ sum=66556196ad45099f486f876eb7146949263ea53a6df9b1de65707c7450f4836e
+++ readelf --version-info /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
+++ grep --only-matching --extended-regexp 'GLIBC_[0-9.]+'
+++ sort --version-sort
+++ tail --lines=1
++ floor=GLIBC_2.39
+++ grep --text --only-matching --fixed-strings /opt/git-policy-cli-lock /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
+++ wc --lines
++ cratehits=29
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15 size=18367424 sha256=66556196ad45099f486f876eb7146949263ea53a6df9b1de65707c7450f4836e floor=GLIBC_2.39 crate-path-hits=29
++ echo '/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15 size=18367424 sha256=66556196ad45099f486f876eb7146949263ea53a6df9b1de65707c7450f4836e floor=GLIBC_2.39 crate-path-hits=29'
++ read -r artifact
++ echo '== the artifacts tarball, at their paths under the crate root'
+== the artifacts tarball, at their paths under the crate root
++ cd /opt/git-policy-cli-lock
++ sed 's|^/opt/git-policy-cli-lock/||' /srv/out/executables.txt
++ tar --create --gzip --file /srv/out/artifacts.tar.gz --files-from /srv/out/relative.txt
+++ stat --format=%s /srv/out/artifacts.tar.gz
++ echo 'artifacts-tarball 20577364 bytes'
+artifacts-tarball 20577364 bytes
+== the container's own memory peak
++ echo '== the container'\''s own memory peak'
++ cat /sys/fs/cgroup/memory.peak
++ cat /srv/out/memory.peak
+4872683520
+++ date +%Y-%m-%dT%H:%M:%S.%3N%:z
+container-build-finished 2026-11-30T07:40:19.812+00:00
++ echo 'container-build-finished 2026-11-30T07:40:19.812+00:00'

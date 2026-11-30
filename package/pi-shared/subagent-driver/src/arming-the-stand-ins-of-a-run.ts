@@ -7,9 +7,14 @@
  guard is a program, not a sentence: the links here are what a typed command and a program the run wrote both reach, because both
  resolve the tool's name on the `PATH` this run is handed.
 
- Where the limit lies is the absolute path: `/usr/bin/systemctl` names the real tool and skips this folder, and a program which hands
- its own child a `PATH` without this folder in front does the same. That is stated in `doc/planning/` with the polkit rule that would
- cover it, and in the package's README.
+ The folder stands in front of two kinds of name. `systemctl` and `systemd-run` are read word by word, so a call that asks this
+ account's own manager runs and every other one is refused. `reboot`, `poweroff`, `halt` and `shutdown` are the names this machine
+ links to `systemctl` (`ls -l /usr/bin/reboot`), and each of them only ends the machine, so a link of that name refuses every word it
+ is given and needs no real tool behind it.
+
+ Where the limit lies is the absolute path: `/usr/bin/systemctl` and `/usr/bin/reboot` name the real tools and skip this folder, and a
+ program which hands its own child a `PATH` without this folder in front does the same. That is stated in `doc/planning/` with the
+ polkit rule that would cover it, and in the package's README.
 
  @module
  */
@@ -30,9 +35,11 @@ import {
   REAL_TOOL_VARIABLE_OF,
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
+  LINK_NAMES_OF_THE_GUARD,
   STAND_IN_ENTRY_NAME,
   STAND_IN_FOLDER_NAME,
   STAND_IN_PROGRAMS,
+  type AProgramTheGuardStandsInFor,
 } from './names-of-the-stand-ins.ts';
 import type { PiRecord, } from './driver-types.ts';
 import { errorCodeOf, } from './error-code-of.ts';
@@ -105,7 +112,7 @@ export type ArmingOfTheStandIns = {
   /**
    The links' names, in the order they were made.
    */
-  readonly links: readonly string[];
+  readonly links: readonly AProgramTheGuardStandsInFor[];
 
   /**
    The file a refused call is noted in.
@@ -292,10 +299,10 @@ export async function armingOfTheStandIns({
     FOLDER_MODE,
   );
   /**
-   The links, each named for the program it answers, and each tool's real path, which the stand-in reads instead of searching a
-   `PATH` it is first on.
+   The links, each named for the program it answers, and each manager tool's real path, which the stand-in reads instead of searching
+   a `PATH` it is first on. A name that only ends the machine needs no real tool: its link refuses every word it is given.
    */
-  const prepared = await Promise.all(STAND_IN_PROGRAMS.map(async function armOne(program,): Promise<AProgramArmed> {
+  await Promise.all(LINK_NAMES_OF_THE_GUARD.map(async function makeOneLink(program,) {
     /**
      The link's own path.
      */
@@ -311,6 +318,11 @@ export async function armingOfTheStandIns({
       entry,
       link,
     );
+  },),);
+  /**
+   Every manager client's real tool, which a call this run's guard lets through is handed to.
+   */
+  const prepared = await Promise.all(STAND_IN_PROGRAMS.map(async function armOne(program,): Promise<AProgramArmed> {
     return {
       program,
       realTool: await realToolPathOf({
@@ -361,13 +373,13 @@ export async function armingOfTheStandIns({
   note({
     kind: 'system-manager-guard',
     folder: guardFolder,
-    links: STAND_IN_PROGRAMS,
+    links: LINK_NAMES_OF_THE_GUARD,
     refusalsFile,
     realTools,
   },);
   return {
     folder: guardFolder,
-    links: STAND_IN_PROGRAMS,
+    links: LINK_NAMES_OF_THE_GUARD,
     refusalsFile,
     environment: {
       PATH: `${guardFolder}${delimiter}${pathOfTheRun}`,

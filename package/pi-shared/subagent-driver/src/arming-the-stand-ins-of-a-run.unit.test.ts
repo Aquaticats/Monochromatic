@@ -154,7 +154,14 @@ await describe({
              What the arming produced.
              */
             const armed = await armOver({ folders, },);
-            expect(armed.links,).toStrictEqual(['systemctl', 'systemd-run',],);
+            expect(armed.links,).toStrictEqual([
+              'systemctl',
+              'systemd-run',
+              'halt',
+              'poweroff',
+              'reboot',
+              'shutdown',
+            ],);
             /**
              What each link points at, and whether that entry is a program the kernel may run.
              */
@@ -223,7 +230,14 @@ await describe({
             expect(folders.noted[0],).toMatchObject({
               kind: 'system-manager-guard',
               folder: armed.folder,
-              links: ['systemctl', 'systemd-run',],
+              links: [
+                'systemctl',
+                'systemd-run',
+                'halt',
+                'poweroff',
+                'reboot',
+                'shutdown',
+              ],
               refusalsFile: armed.refusalsFile,
             },);
           },

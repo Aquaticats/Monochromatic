@@ -1,0 +1,1 @@
+pulled /mnt/shared/lock-arm.log -> <round folder>/logs/control-inside-standing-run-2/lock-arm.log from VM yz-c2

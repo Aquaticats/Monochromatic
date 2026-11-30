@@ -41,7 +41,13 @@ use crate::auto_push::{
 };
 use crate::auto_push_destination::{
     NamedPush,
-    named_push_awaiting,
+    named_by_settings_awaiting,
+    no_remote_note,
+};
+use crate::auto_push_destination_settings::{
+    names_a_remote,
+    read_push_settings_awaiting,
+    upstream_of,
 };
 use crate::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting;
 use crate::auto_push_single_flight::{
@@ -66,33 +72,16 @@ use std::ffi::OsString;
 use std::io::Write;
 
 /// What:
-///  Whether a read-only Git query exits zero,
-/// awaited by a caller that is itself a task of the runtime.
-/// Why:
-///   The landing round's push asks this as a task,
-/// and the synchronous query enters the runtime and is refused from there.
-/// The question and the reading of the exit status are the synchronous face's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await gitQuerySucceedsOnTheRuntime({ gitPath, cwd, args });
-/// ```
-async fn query_succeeds_awaiting(
-    git: &PushGit,
-    arguments: &[&str],
-) -> Result<bool, SingleFlightError> {
-    let argv: Vec<OsString> = arguments.iter().map(OsString::from).collect();
-    return Ok(run_query_awaiting(git, &argv).await?.code == Some(0));
-}
-
-/// What:
 ///  The same plan of a push,
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
-///   The plan asks Git twice and reads the destination's configuration,
-/// and every one of those starts is refused from inside the runtime.
-/// The questions and the arguments are the synchronous face's,
-/// so the two plan the same push.
+///   The plan reads one listing of the configuration and asks Git nothing else,
+/// and every start is refused from inside the runtime.
+///   Both the upstream the branch's pushes update and the destination come from that one reading,
+/// because `git rev-parse <branch>@{upstream}` answers nothing once the remote-tracking ref is gone
+///  and the branch's `branch.<name>.remote` and `branch.<name>.merge` still name it,
+/// and because a branch whose settings name a `pushRemote` or a `remote.pushDefault` is sent there
+///  by Git and not to a remote this code would have to spell out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,97 +92,71 @@ pub(crate) async fn plan_named_push_awaiting(
     branch_ref: &str,
     err: &mut (dyn Write + Send),
 ) -> Result<Planned, SingleFlightError> {
-    // Git reads `refs/heads/x@{upstream}` as a branch named `refs/heads/x` ("no such branch"), so the query takes the short name;
-    //  a ref outside `refs/heads` has no upstream.
-    let upstream: Option<String> = match branch_ref.strip_prefix("refs/heads/") {
-        Some(name) => upstream_of_awaiting(git, name).await?,
-        None => None,
+    let Some(settings) = read_push_settings_awaiting(git, branch_ref).await? else {
+        // A ref outside `refs/heads` names no `branch.<name>` settings and no remote, so Git has nowhere to send it.
+        return Ok(skipped_with(no_remote_note(branch_ref), err));
     };
-    if upstream.is_none() && !query_succeeds_awaiting(git, &["remote", "get-url", "origin"]).await?
-    {
-        debug(TAG, "no upstream and no origin remote; skipping auto-push");
-        return Ok(Planned::Skip(AutoPushResult {
-            outcome: AutoPushOutcome::Skipped,
-            exit_code: 0,
-            shown: String::new(),
-        }));
+    // What:     The upstream the settings name, read from `branch.<name>.remote` and `branch.<name>.merge`.
+    // Why:      The remote-tracking ref a fetch or a prune removed says nothing about whether the branch has one,
+    //           and Git reads the settings, not that ref, when it decides where a push goes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const upstream = upstreamOf(settings);
+    // ```
+    let upstream: Option<String> = upstream_of(&settings);
+    if !names_a_remote(settings.push_remote.as_str()) {
+        // What:     A branch that names no remote and whose repository holds no `origin`, and one tracked on a local branch.
+        // Why:      Git's own last fallback is the remote `origin`, and neither state has one to push to.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!namesARemote(settings.pushRemote)) return skipWithoutAWord();
+        // ```
+        match settings.tracked_remote.is_empty() && settings.push_remote.is_empty() {
+            true => {
+                debug(
+                    TAG,
+                    "no remote to push to and no origin; skipping auto-push",
+                );
+                return Ok(Planned::Skip(AutoPushResult {
+                    outcome: AutoPushOutcome::Skipped,
+                    exit_code: 0,
+                    shown: String::new(),
+                }));
+            }
+            false => return Ok(skipped_with(no_remote_note(branch_ref), err)),
+        }
     }
-    return Ok(match &upstream {
-        Some(_upstream_ref) => match named_push_awaiting(git, branch_ref).await? {
-            NamedPush::Push {
-                remote,
-                targets,
-            } => Planned::Push {
-                branch_ref: branch_ref.to_owned(),
-                upstream,
-                sent: Sent {
-                    remote,
-                    targets,
-                },
-                set_upstream: false,
-            },
-            // Git matches the branches itself: the plain push of the remote, with no refspec.
-            NamedPush::Matching {
-                remote,
-            } => Planned::Push {
-                branch_ref: branch_ref.to_owned(),
-                upstream,
-                sent: Sent {
-                    remote,
-                    targets: Vec::new(),
-                },
-                set_upstream: false,
-            },
-            NamedPush::Skip(note) => skipped_with(note, err),
-        },
-        // A branch with no upstream goes to `origin` under its own name and takes `origin` as its upstream.
-        None => Planned::Push {
-            branch_ref: branch_ref.to_owned(),
-            upstream: None,
-            sent: Sent {
-                remote: String::from("origin"),
-                targets: vec![branch_ref.to_owned()],
-            },
-            set_upstream: true,
+    let named: NamedPush = named_by_settings_awaiting(git, branch_ref, &settings).await?;
+    let (remote, targets): (String, Vec<String>) = match named {
+        NamedPush::Push {
+            remote,
+            targets,
+        } => (remote, targets),
+        // Git matches the branches itself: the plain push of the remote, with no refspec.
+        NamedPush::Matching {
+            remote,
+        } => (remote, Vec::new()),
+        NamedPush::Skip(note) => return Ok(skipped_with(note, err)),
+    };
+    // What:     The push the settings name, and whether it is the one that gives the branch its upstream.
+    // Why:      A branch the settings name no upstream for is given one by the push that delivers it,
+    //           which is what `--set-upstream` needs; one that has an upstream keeps it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { kind: 'push', branchRef, upstream, sent: { remote, targets }, setUpstream: upstream === undefined };
+    // ```
+    return Ok(Planned::Push {
+        branch_ref: branch_ref.to_owned(),
+        set_upstream: upstream.is_none(),
+        upstream,
+        sent: Sent {
+            remote,
+            targets,
         },
     });
-}
-
-/// What:
-///  The remote-tracking reference a branch's pushes update,
-/// awaited by a caller that is itself a task of the runtime.
-/// Why:
-///   The awaited plan asks the same question the synchronous one does,
-/// and the query enters the runtime from inside it.
-/// The answer decides where the
-///  push goes and whether a blocked commit is already published.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const upstreamOf = async (git, short) => (await git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', `${short}@{upstream}`])).ok || undefined;
-/// ```
-async fn upstream_of_awaiting(
-    git: &PushGit,
-    short: &str,
-) -> Result<Option<String>, SingleFlightError> {
-    let asked: String = format!("{short}@{{upstream}}");
-    let arguments: Vec<OsString> = [
-        "rev-parse",
-        "--abbrev-ref",
-        "--symbolic-full-name",
-        asked.as_str(),
-    ]
-    .iter()
-    .map(OsString::from)
-    .collect();
-    let output = run_query_awaiting(git, &arguments).await?;
-    if output.code != Some(0) {
-        return Ok(None);
-    }
-    let named: String = String::from_utf8_lossy(output.stdout.as_slice())
-        .trim()
-        .to_owned();
-    return Ok((!named.is_empty()).then_some(named));
 }
 
 /// What:

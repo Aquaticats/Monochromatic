@@ -18,10 +18,14 @@
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    AHolderItCannotEnd,
-    TheEndingsItMade,
-    TheHoldersAForceAsksAbout,
+    TheActToMake,
+    TheBoundsOnTheDestroysReAsk,
     TheHoldersAForceEnds,
+    WhereTheActWasMade,
+};
+use crate::worktree_clone_forced_removal::forced_arm_numbers::{
+    RELEASE_ASK_PAUSE,
+    the_release_wait,
 };
 
 /// What:
@@ -37,17 +41,38 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 pub struct TheArmThatEndsNothing;
 
 impl TheHoldersAForceEnds for TheArmThatEndsNothing {
-    fn end_the_holders(
+    fn before_the_removal_acts(
         &self,
-        _request: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+        _over: &TheActToMake<'_>,
+    ) -> WhereTheActWasMade {
         // What: nothing was ended, so the report gains no line and the removal goes on.
         // Why:  a control of another subject must not be stopped by the arm it is not about.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { lines: [] };
+        // return { kind: 'in-this-command', lines: [] };
         // ```
-        return Ok(TheEndingsItMade::nothing());
+        return WhereTheActWasMade::InThisCommand {
+            lines: Vec::new(),
+        };
+    }
+
+    /// What:
+    ///  The wait and the pause of this build,
+    ///  which a control is not about and so answers with the build's own numbers.
+    /// Why:
+    ///  A removal a control drives still reaches the destroy,
+    ///  and the re-ask's bound is the release's and not the control's subject,
+    ///  so it is answered here rather than planted per control.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return { wait: T_RELEASE, pause: RELEASE_ASK_PAUSE };
+    /// ```
+    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
+        return Ok(TheBoundsOnTheDestroysReAsk {
+            wait: the_release_wait().map_err(|refusal| return refusal.to_string())?,
+            pause: RELEASE_ASK_PAUSE,
+        });
     }
 }
