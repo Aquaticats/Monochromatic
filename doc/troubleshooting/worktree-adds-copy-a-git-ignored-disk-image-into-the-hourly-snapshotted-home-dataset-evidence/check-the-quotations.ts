@@ -26,6 +26,7 @@ const GUARD = '/usr/local/sbin/zfs-space-guard';
 const RUNBOOK = 'doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md';
 const WORKTREE_PLAN = 'doc/planning/cli-git-zfs-worktree.md';
 const DESKTOP = 'doc/decision/cachyos-zfs-desktop.md';
+const OLD_HANDOVER = 'doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md';
 const README = 'package/git-policy/cli/README.md';
 const subject = (commit: string): string =>
   execFileSync('git', ['log', '-1', '--format=%s', commit], { encoding: 'utf8' });
@@ -33,6 +34,15 @@ const subject = (commit: string): string =>
 const collapse = (text: string): string => text.replace(/\s+/g, ' ').trim();
 const man = (page: string): string => execFileSync('man', [page], { encoding: 'utf8' });
 const read = (path: string): string => readFileSync(path, 'utf8');
+// The old handover is not on disk: it was sorted into records and its text stays at this commit.
+// A clone without the commit answers nothing, and the check says it was skipped rather than passing.
+const oldHandover = (): string => {
+  try {
+    return execFileSync('git', ['show', `c84e2f1dbf:${OLD_HANDOVER}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  } catch {
+    return '';
+  }
+};
 
 type Check = {
   /** The words the page quotes, as the page writes them. */
@@ -142,9 +152,34 @@ const checks: Check[] = [
     text: read(README),
   },
   {
+    quote: 'Allow mounting on a busy directory or a directory which already contains files or directories.  This is the default mount behavior for Linux and FreeBSD file systems.  On these platforms the property is on by default.',
+    source: 'man zfsprops',
+    text: man('zfsprops'),
+  },
+  {
     quote: 'Perform an overlay mount.\nAllows mounting in non-empty mountpoint',
     source: 'man zfs-mount',
     text: man('zfs-mount'),
+  },
+  {
+    quote: '`~/.cargo/build` gets a snapshot-free dataset;\n`~/temp/agent` stays snapshotted.',
+    source: DESKTOP,
+    text: read(DESKTOP),
+  },
+  {
+    quote: 'Superseded on 2026-09-14',
+    source: DESKTOP,
+    text: read(DESKTOP),
+  },
+  {
+    quote: 'moved verbatim on 2026-11-23',
+    source: DESKTOP,
+    text: read(DESKTOP),
+  },
+  {
+    quote: 'Answers through the question tool and words typed in the session',
+    source: `git show c84e2f1dbf:${OLD_HANDOVER}`,
+    text: oldHandover(),
   },
   {
     quote: 'the decided sanoid coverage no longer names the dataset destroyed on 2026-11-30',
@@ -219,6 +254,9 @@ for (const check of checks) {
   const verdict = !onPage ? 'NOT ON THE PAGES' : atSource ? 'ok' : 'MISMATCH';
   if (verdict !== 'ok') failures += 1;
   console.log(`${verdict}\t${check.source}\t${collapse(check.quote).slice(0, 70)}`);
+}
+if (oldHandover() === '') {
+  console.log(`SKIPPED\tgit show c84e2f1dbf:${OLD_HANDOVER}\tthe old handover's heading, absent from this clone`);
 }
 if (!openzfs) console.log('SKIPPED\tOpenZFS source (its clone has expired); pass the clone path to check that quotation');
 console.log(failures === 0 ? 'every quotation checked out' : `${failures} quotation(s) did not`);

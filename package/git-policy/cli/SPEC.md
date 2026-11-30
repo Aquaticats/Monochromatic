@@ -2781,6 +2781,11 @@ because the paths the run keeps are what the read holds.
 The conversion reads a worktree's `.git` file and a registration's `gitdir` up to
 `GIT_FILE_LIMIT` (64 KiB),
 as it did before this work.
+The name a worktree's `.git` file holds is read by Git's own rule for that file
+(`foundation/git_directory_of_a_pointer_file.rs`):
+the eight bytes `gitdir: `,
+then everything before the last carriage return or line feed,
+so a registration whose name ends in a space is that registration and a name that holds a newline is whole.
 A dry run reconciles an exchange the journal has not recorded in memory,
 as a real run does,
 and writes nothing.
@@ -24881,6 +24886,12 @@ and which names the directory by the bytes the file holds,
 so a directory whose name is no UTF-8 text is still the one named),
 its `HEAD`,
 the `.git` pointer file a linked worktree or a partially filled clone holds,
+whose name is read by Git's own rule for that file
+(`foundation/git_directory_of_a_pointer_file.rs`:
+the eight bytes `gitdir: `,
+then everything before the last carriage return or line feed,
+so a directory whose name ends in a space is that directory,
+and a name that holds a newline is whole),
 a fetched-heads list (`FETCH_HEAD`),
 a rebase or sequencer todo list,
 and a configuration file,

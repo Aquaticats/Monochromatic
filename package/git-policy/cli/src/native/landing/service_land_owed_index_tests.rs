@@ -388,12 +388,13 @@ fn a_path_with_conflict_stages_is_left_alone() {
         "0 {zero}\tone.txt\n100644 {base_blob} 1\tone.txt\n100644 {ours} 2\tone.txt\n100644 {theirs} 3\tone.txt\n",
         zero = "0".repeat(40)
     );
-    let mut child = std::process::Command::new(crate::test_support::REAL_GIT)
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::test_support::REAL_GIT);
+    command
         .current_dir(world.repo.as_path())
         .args(["update-index", "--index-info"])
-        .stdin(std::process::Stdio::piped())
-        .spawn()
-        .expect("git starts");
+        .stdin(std::process::Stdio::piped());
+    let mut child = crate::test_support::spawn_owned(&mut command).expect("git starts");
     {
         child
             .stdin
@@ -1334,12 +1335,13 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
         ours = stage("ours\n"),
         theirs = stage("theirs\n")
     );
-    let mut child = std::process::Command::new(crate::test_support::REAL_GIT)
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::test_support::REAL_GIT);
+    command
         .current_dir(world.repo.as_path())
         .args(["update-index", "--index-info"])
-        .stdin(std::process::Stdio::piped())
-        .spawn()
-        .expect("git starts");
+        .stdin(std::process::Stdio::piped());
+    let mut child = crate::test_support::spawn_owned(&mut command).expect("git starts");
     {
         child
             .stdin
@@ -1882,13 +1884,14 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
     let _ = &landed;
     // Land the link's target text as a blob of its own: the change is the link, not its referent.
     let blob: String = {
-        let mut child = std::process::Command::new(crate::test_support::REAL_GIT)
+        let mut command: std::process::Command =
+            std::process::Command::new(crate::test_support::REAL_GIT);
+        command
             .current_dir(world.repo.as_path())
             .args(["hash-object", "-w", "--stdin"])
             .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .spawn()
-            .expect("git starts");
+            .stdout(std::process::Stdio::piped());
+        let mut child = crate::test_support::spawn_owned(&mut command).expect("git starts");
         child
             .stdin
             .as_mut()

@@ -68,7 +68,7 @@ const REPAIR: &str = "start the child with `test_support::spawn_owned`, or hand 
 /// ```ts
 /// function testSourcesIn(root: string, roots: CrateRoot[]): SourceFile[]  // throws Error
 /// ```
-fn test_sources_in(
+pub(super) fn test_sources_in(
     root: &Path,
     roots: &[CrateRoot],
 ) -> Result<Vec<SourceFile>, String> {
@@ -91,7 +91,7 @@ fn test_sources_in(
 /// ```ts
 /// function testSourcePaths(root: string, roots: CrateRoot[]): string[]  // throws Error
 /// ```
-fn test_source_paths(
+pub(super) fn test_source_paths(
     root: &Path,
     roots: &[CrateRoot],
 ) -> Result<Vec<String>, String> {
@@ -231,7 +231,7 @@ fn no_test_file_signals_the_process_the_run_shares() {
 /// ```ts
 /// const testRoot = (path: string): CrateRoot => ({ path, testOnly: true })
 /// ```
-fn test_root(path: &str) -> CrateRoot {
+pub(super) fn test_root(path: &str) -> CrateRoot {
     return CrateRoot {
         path: String::from(path),
         test_only: true,
