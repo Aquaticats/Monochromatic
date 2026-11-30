@@ -1035,6 +1035,235 @@ What the two share is only the general fact that a killed process takes as long 
 which is a bound on the kernel's own work.
 This section changes nothing of 6651's subject.
 
+## A wall clock sized from another run's moment, seen in the suite on 2026-11-16 and measured on 2026-11-29
+
+Unapproved and non-final:
+a Pi run of 2026-11-29 measured this case and changed two of the file's controls.
+The owner declares completion.
+
+### What the case is, and how it is known to be the one
+
+The case this record is about,
+`ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for`,
+is the only case of that file whose name carries "the build it left still runs",
+which `grep --count "the build it left still runs" src/drive-pi-subagent.unit.test.ts` answers with 1.
+Line 1217 of the file at `ab4834e815`,
+which issue 6416 quotes as the case's line,
+is that case's own `name:` line.
+
+Its subject has not moved since.
+What sizes its clock has.
+At `ab4834e815` the case gave the run a fixed `WORK_OUTLASTED_WALL_SECONDS = 8`,
+and `08b619ac3a` of 2026-11-26 replaced that with a moment measured from another run.
+That commit is no ancestor of `ab4834e815`,
+which `git merge-base --is-ancestor 08b619ac3a ab4834e815` answers by failing.
+So the run the issue reports met the fixed number,
+and every run of the suite since 2026-11-26 has met the measured one.
+Both shapes are one thing:
+a clock that has to outlast a wait this host gives.
+
+### The waits the case makes
+
+Each of these is named with the bound that ends it,
+as one bounded run's feed carried them.
+
+1. The driver's own start,
+   before it starts Pi:
+   the store read,
+   the masking armed,
+   Pi spawned.
+   The run's whole clock is its only bound.
+2. Pi's start to its `state` answer,
+   and from there to `commands`:
+   `START_UP_ANSWER_MILLISECONDS`,
+   120,000 ms,
+   cut to what the clock has left.
+3. `commands` to Pi taking the prompt:
+   the same start-up bound for the answer,
+   and `COMMAND_ANSWER_MILLISECONDS` for a command after it,
+   30,000 ms.
+4. The turn to its settle:
+   the clock,
+   and the turn cap of three.
+5. The settle to the feed's `waiting` line:
+   up to `POLL_MILLISECONDS` before the driver asks what the run left running,
+   300 ms,
+   and then that read of the process table.
+6. The `waiting` line to the end:
+   the run's own wall clock,
+   with the work set to live twice the clock so nothing else can end it.
+7. After the end,
+   Pi stopped,
+   its statistics asked,
+   and the summary written:
+   `TEST_TEARDOWN_ALLOWANCE_SECONDS`,
+   120 s over the clock,
+   for the test's outer bound.
+
+The clock has to outlast moments 1 to 5.
+The case sizes it from another run's moment 5,
+and the two runs are two draws of one number this host gives.
+
+### What was measured
+
+Every round ran in its own `systemd-run --user --scope --slice=agent-work.slice`,
+with `CPUQuota`,
+`MemoryMax`,
+`TasksMax`,
+and `IOWeight=1`.
+A quota is a limit and never load,
+and nothing synthetic ran.
+The machine was read as found,
+at load averages from 18 to 190 on 32 processors,
+with sixty to eighty Pi runs of other sessions in the process list throughout.
+The rounds are kept in the round's `keep/` folder until it expires,
+and what this record uses from them is stated here.
+
+A round is one sizing run and the runs the control bounds from that one draw.
+What a round is read for is a share:
+how long the bounded run took to reach its line,
+divided by how long the sizing run took to reach its.
+The case's assertion passes exactly when that share is smaller than the clock's room plus one.
+
+- With the case as it shipped,
+  52 rounds at caps from 10 percent to the package's ordinary 1000 percent,
+  and 12 of them at the ordinary cap with the idle window and the room the file gave:
+  the share ran from 0.31 to 1.47,
+  and one round lost.
+  The loss was a bounded run at `CPUQuota=1000%` started 2026-11-30T00:26:18Z:
+  the sizing run reached its wait at 1296 ms,
+  the clock was 1944 ms,
+  and the bounded run's feed carried `state` and `commands` at 1953 ms,
+  and then only `exit`,
+  at 6407 ms.
+  Another bounded run,
+  started 2026-11-30T00:36:20Z:
+  the sizing run drew 1022 ms for it,
+  and the clock it was given was 1533 ms.
+  Its `state` came at 1403 ms,
+  its prompt went at 1404 ms,
+  its settle at 1408 ms,
+  and its next look was after the clock.
+  No `waiting` line was written,
+  and the case failed with `expected 'undefined' to contain 'native-build'`.
+- With the bounded run waiting out the idle window the sizing run waits out,
+  12 rounds at `CPUQuota=1000%`:
+  the share ran from 0.85 to 1.56,
+  and none lost.
+  One of them would have lost at the room of half again:
+  its sizing run drew 1036 ms,
+  and its own line came at 1619 ms.
+- The share is a property of two draws and not of the cap.
+  At `CPUQuota=25%` three rounds and at `CPUQuota=10%` two rounds,
+  the share was 0.85,
+  1.4,
+  1.13,
+  and 1.2.
+  A smaller cap stretches both draws,
+  so it does not make this failure common,
+  and it was measured at the ordinary cap while other sessions ran.
+  At `CPUQuota=15%` the whole file lost eight cases inside their own outer deadlines,
+  this one among them with `expected 'driver-failed' to equal 'wall-clock'`,
+  which is the absent `summary.json` this record already carries under "Limits of this record",
+  never this case's subject.
+- The whole file was run fourteen times at `CPUQuota=1000%`,
+  seven with the file as `main` has it and seven with this branch's,
+  and this case passed every one of them.
+  A file run at a cap in this round was never the instrument that lost it.
+  The same family was seen in three neighbours of it,
+  on rounds at load averages above 100:
+  `a Pi whose compaction outlives the run ends at the wall clock, and the summary and the message name the compaction`
+  lost twice.
+  Both of those were on `expected false to equal true` at that case's `compaction_start` assertion,
+  which is a sized clock ending a run before the state it is about.
+  `leaves the statistics empty when Pi answers with neither data nor an error` lost once,
+  together with `reads the state, the commands and the statistics Pi starts with`,
+  each on `expected 'no answer in 5000 ms'`.
+  `a run Pi is at work on outlasts the retries the run has spent` lost once on `expected 1 to equal +0`.
+  None of those is this case's subject,
+  and this round changes only the clock of the compaction control.
+
+### The mechanism
+
+The driver checks its limits on every look,
+and it writes the `waiting` line later in the same look,
+inside `askAboutItsWork`,
+which `watch-pi-run.ts` reaches after the check.
+These are three of its lines,
+with the bodies left out:
+
+```text
+await wait(POLL_MILLISECONDS,);
+const progress = await progressAgainstLimits({ watch, wallDeadline: watch.deadline, },);
+if (progress !== 'still-running') { … return progress; }
+…
+const asked = await askAboutItsWorkOrReportAFailure({ watch, waited, },);
+```
+
+A run whose settle lands within one look of the clock ends `wall-clock` at the limit check,
+and it never reaches the line,
+so the case's first assertion then reads `undefined`.
+This is a clock that was too short for the draw the bounded run got,
+never a driver that kept nothing:
+the same binary wrote the `waiting` line and the note in 51 of those 52 rounds.
+
+### What changed
+
+- `WALL_CLOCK_ROOM_SHARE` is 3.
+  A clock is therefore four times the moment it was sized from,
+  where it was 0.5,
+  so a clock covered a share up to 1.5.
+  The shares measured here reach 1.56,
+  and one draw lost.
+  Both controls that size a clock from a moment use it,
+  because one draw cost each of them the state it is about.
+- The run of this case waits out `idleSeconds: 0`,
+  the window the run that sized its clock waits out,
+  so the two moments are one moment and this run carries no wait the other did not.
+  The file's 0.2 s window is not the driver's own default,
+  which is `0`,
+  and `README.md` says of it "It is optional and defaults to `0`".
+- A clock that ends the run before its `waiting` line now fails with the clock,
+  the moment that sized it,
+  the room it left,
+  and the feed's whole record,
+  so the next reader reads a sizing that lost rather than a bare `undefined`.
+
+The way not taken is to keep the room at half again and to size the clock from the slower of two sizing runs.
+It costs another driver run in every round of the file,
+about 1.5 s at the ordinary cap and about 4 s at `CPUQuota=25%`,
+and it states no share that it covers.
+
+The way measured out of the running was to size the clock from the run the control bounds,
+stopped at its own wait,
+so both moments are one shape.
+Those draws are no steadier:
+1028 and 876 ms against 1022 and 897 ms for the sizing run of the same rounds.
+
+### What this does not prove
+
+- Four times a single draw is an engineering bound from these rounds,
+  not a demonstrated worst case.
+  A host that serves a draw more than four times slower than the one that sized its clock still loses it.
+- The two losses are two observations and not a rate.
+  The file ran fourteen times in this round and the probe sixty-four.
+  Neither is a rate for a suite run on a host at another load.
+- Nothing here is a claim about the driver's shipped bounds,
+  and no shipped limit changed.
+  The driver keeps its clock over Pi's start-up on purpose,
+  which `README.md` states as "It bounds Pi's start-up,
+  every answer the driver waits for,
+  and the watch".
+  This record does not propose to change that.
+- Two planted rounds at `CPUQuota=1000%`,
+  1200 ms and 2400 ms before the bounded run's stand-in only,
+  lost the line at the room of half again and at twice the moment.
+  The first of them had its `state` at 3142 ms under a clock of 3129 ms.
+  At that moment the host's load average was 137 to 152,
+  and every draw of that minute was stretched,
+  so the plant could not be separated from the load it was measured under,
+  and this record draws no conclusion from those four runs.
+
 ## Limits of this record
 
 - The failing test name from the original report was never kept,

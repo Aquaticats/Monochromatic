@@ -17,16 +17,30 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-extends = "lint"
+description = "Type check this package and lint it, each after the build both read"
+# Not the shared fanout template: that starts its two children at once, and each child builds before it reads, so two builds would write
+# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent.
+run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+# The same stale copy reaches the type-aware rules, which resolve the same imports, so every name an older build lacks reads as an unsafe
+# value in a test file this branch never touched.
+depends = ["build:js:node"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"
+# The fixer runs the same rules with `--fix`, so a stale copy has it rewrite test files with fixes for findings these sources do not have.
+depends = ["build:js:node"]
 
 [tasks."lint:types"]
 extends = "lint:types"
+# The type check reads the declarations beside `dist/final/node/index.mjs`, which 13 unit test files import
+# (counted 2026-11-30), so it answers for what was last built rather than for the sources it is asked about: against
+# the copy a fresh worktree came with, this task failed with `src/container-image-rebuild-on-changed-inputs.unit.test.ts(15,3): error
+# TS2305: Module '"../dist/final/node/index.mjs"' has no exported member 'buildContainerImage'` (issue 6707). `build:js:node` is the
+# task that writes that folder, named as `package/mvm/cli` names it for its own type check.
+depends = ["build:js:node"]
 
 [tasks.test]
 description = "Run matrix self-tests against the built artifact (builds first)"
@@ -45,4 +59,5 @@ run = [
   "node src/function-return-type-annotations.unit.test.ts",
   "node src/raw-console-in-library-sources.unit.test.ts",
   "node src/stderr-forwarded-through-logger.unit.test.ts",
+  "node src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts",
 ]
