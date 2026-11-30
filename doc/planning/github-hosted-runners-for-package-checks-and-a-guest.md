@@ -16,7 +16,7 @@ This revision was made in the worktree
 on the branch of the same name,
 from `main` at `55d7e7cbb3`,
 whose commit time is 2026-11-29T19:11:53-05:00,
-with `origin/main` merged into it twice while it was written;
+with `origin/main` merged into it three times while it was written;
 the last merge before its final checks is named in the report of the round that made it.
 
 Gate reads of this proposal:
