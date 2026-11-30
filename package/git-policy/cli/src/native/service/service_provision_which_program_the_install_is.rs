@@ -219,10 +219,7 @@ fn checkout_root_of(git_dir: &std::path::Path) -> Option<std::path::PathBuf> {
     // ```ts
     // return basename(gitDir) === GIT_DIR_NAME ? dirname(gitDir) : undefined;
     // ```
-    if git_dir
-        .file_name()
-        .is_some_and(|name| return name == GIT_DIR_NAME)
-    {
+    if matches!(git_dir.file_name(), Some(name) if name == GIT_DIR_NAME) {
         return git_dir.parent().map(std::path::Path::to_path_buf);
     }
     return None;

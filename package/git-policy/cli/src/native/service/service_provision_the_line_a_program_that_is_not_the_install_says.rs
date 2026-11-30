@@ -85,9 +85,7 @@ pub(crate) fn the_line_is_due(
     // ```ts
     // if (before !== undefined && sameFile(before, program)) return undefined;
     // ```
-    if before.is_some_and(|named| {
-        return crate::real_git_candidate::same_file(named, program);
-    }) {
+    if matches!(before, Some(named) if crate::real_git_candidate::same_file(named, program)) {
         return None;
     }
     // What: The install, handed back for the words that name it.
