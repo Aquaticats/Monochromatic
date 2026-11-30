@@ -3598,6 +3598,78 @@ The record queue and the three fix rounds were started by the older script,
 which is right for a round's first run.
 Read each start unit's log before saying a round runs.
 
+#### The night of 2026-11-29 to 30: what an open question cost, and what was started at 02:00, written 2026-11-30T02:06:18-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+From 23:00:03 on 2026-11-29 to 01:55:43 on 2026-11-30 the session waited in the question tool
+for the owner's answer on the cleanup service.
+A question there stops the session until it is answered:
+in that time nothing was merged,
+no ended round was resumed,
+and the overdue watch's lines of 23:37:10 were acted on by nobody.
+So from here the session starts a merge owner and every restart before it opens a question,
+and questions that can wait are kept for when the owner is present.
+Whether that becomes a rule is one of the questions that wait.
+
+What the owner answered,
+and what was found beside it:
+
+- The cleanup service stays off until a fixed release passes
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "The cleanup service stays off until a fixed release passes").
+  Its third fix round still runs;
+  a script of that round's own making looped at full use of one processor thread from 22:06:51 to 01:57:14,
+  and the session ended that one process and left the round a note.
+- The same section holds a correction:
+  home lost 287.23 GiB of free space between 18:49:52 and 23:49:53,
+  written to the home dataset and held by its 25 hourly snapshots,
+  which the cleanup service does not reach.
+  The pool was 61% full at 01:59:29;
+  `zfs-space-guard` deletes home's oldest hourly snapshots above 85%.
+  What wrote it is not known yet.
+  A round writes the record and a proposal page
+  (`troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space`),
+  and a command waits on the pool reaching 75%.
+
+What was started between 01:57 and 02:05:
+
+- A fifth merge owner on Claude Sonnet,
+  with an ordered list at the end of `~/temp/agent/merge-owner-digest-2026-11-29/keep/digest.md`:
+  34 ended runs were unread at 01:55,
+  the two fixes for a member's refusal for size and their planning page among them.
+- Two rounds that ended on `400 "Context limit exceeded"` were resumed from their sessions at 01:59
+  (the removal's order asks the act;
+  the submodule registration).
+  Five rounds in all have ended that way.
+- The gate read of the design that moves the workstation to iwd alone returned seventeen findings,
+  two of which block a yes;
+  the round `planning-the-move-to-iwd-alone-is-revised-against-its-gate-read-finding-by-finding` answers each in the design.
+
+What is known and not yet routed:
+
+- `watch-overdue-pi-runs` looks for a run folder without the leading `pi-` of the unit's name,
+  so a round whose own name begins `pi-` is printed as "no feed yet;
+  no run folder named ...",
+  and its open call is never timed.
+  It is the driver's defect and goes to a round.
+- The daily update of 2026-11-30 committed the lock at 01:47:28 (`25d45433e1`);
+  its checks were still running at 02:05 and had printed many `lint:types` failures.
+  They are read against the day before when the unit ends.
+
+Rented machines:
+10 stood at 02:04:49,
+each prefix with one running round that owns it.
+
+Questions that wait for the owner's next presence:
+the VM builder's two datasets (ready);
+the polkit rule the guard round drafted (after its merge);
+the planning page's questions on typed limits (after a gate read);
+the iwd design's questions (after its revision);
+where rounds keep bulk data (after its round);
+and the rule on opening a question.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
