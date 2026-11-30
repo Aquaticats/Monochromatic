@@ -3930,8 +3930,9 @@ in its words:
 every driver is measured at once and not in turn,
 and the ways are ranked again on those measurements with a wait counted as a cost".
 What it does to this part:
-Question one is no longer a question waiting to be put,
-the way that moved one driver at a time is no longer the recommended one,
+the question is withdrawn,
+and the options written below are what it will offer when the measurements return;
+the way that moved one driver at a time is struck out and not ranked,
 a bigger rented machine joins its options,
 and the order below puts measurement before the question.
 It also says of the same thing:
@@ -4589,9 +4590,16 @@ and its fewest changes were three,
 in order.
 The first is made before anything else here:
 Question one is repaired and stands alone,
-and a yes to it now unblocks the helper,
+and a yes to it would unblock the helper,
 because the image,
 this machine's cost and the four choices all stand in the option's own text.
+Corrected 2026-11-29,
+after this revision was written:
+the question was then put to the owner and came back as a correction of its own options,
+which the head of this part quotes,
+so it is withdrawn until the measurements named there return.
+The repair stands,
+and it is what the question will offer when it is asked again.
 The second is done:
 Questions two,
 three and four are held,
@@ -5735,7 +5743,7 @@ and line 35:
 
 > Base images carry no version tag and no digest;
 
-with `AGENTS.md` rule `BXD` at line 1532 sending every container to that image.
+with `AGENTS.md` rule `BXD` at line 1535 sending every container to that image.
 Question one's options name the CachyOS image,
 so a yes to any of them amends nothing here;
 naming `ubuntu:24.04` instead,
