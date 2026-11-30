@@ -29,9 +29,42 @@ use std::path::{
     Path,
     PathBuf,
 };
+
 /// What:
-/// `pub(super) fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf]) -> Vec<(PathBuf, u64)>` lists every profile directory the sweep and the size caps reach,
-/// each with the cap that applies to it.
+/// `pub enum ProfilePlace` says where in the world a profile directory sits:
+/// in the shared build folder the owner's words name,
+/// or in a checkout's own `target/` directory.
+/// Why:
+/// Removal by age reaches only the shared build folder
+/// (the owner's words name "cargo's build folder"),
+/// while the older-compiler sweep and the size caps reach both,
+/// so the pass has to tell them apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProfilePlace = 'shared-build-folder' | 'checkout-target'
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ProfilePlace {
+    /// A profile directory under the shared build folder.
+    Shared,
+    /// A profile directory under a checkout's own `target/`.
+    Checkout,
+}
+
+/// What:
+/// `pub type ListedProfile` is one profile directory with the cap that applies to it and the place it sits.
+/// Why:
+/// The three travel together from the listing to the pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ListedProfile = { profile: string; capBytes: number; place: ProfilePlace };
+/// ```
+pub type ListedProfile = (PathBuf, u64, ProfilePlace);
+/// What:
+/// `pub fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf]) -> Vec<ListedProfile>` lists every profile directory the sweep and the size caps reach,
+/// each with the cap that applies to it and where it sits.
 /// Why:
 /// Mechanisms B and E read the same directories with the same caps,
 /// in the checkout's own `target/` directories and in the host build base,
@@ -39,24 +72,24 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function unitProfiles(base: string | undefined, checkouts: string[]): [string, number][]
+/// function unitProfiles(base: string | undefined, checkouts: string[]): ListedProfile[]
 /// ```
-pub(super) fn unit_profiles(
+pub fn unit_profiles(
     base: Option<&Path>,
     checkouts: &[PathBuf],
-) -> Vec<(PathBuf, u64)> {
-    let mut profiles: Vec<(PathBuf, u64)> = Vec::new();
+) -> Vec<ListedProfile> {
+    let mut profiles: Vec<ListedProfile> = Vec::new();
     for checkout in checkouts {
         for target in target_directories(checkout) {
             for profile in profile_dirs_of(&target) {
-                profiles.push((profile, IN_TREE_PROFILE_CAP_BYTES));
+                profiles.push((profile, IN_TREE_PROFILE_CAP_BYTES, ProfilePlace::Checkout));
             }
         }
     }
     if let Some(found) = base {
         for tree in list_trees(found) {
             for profile in profile_dirs_of(&tree.path) {
-                profiles.push((profile, HOST_PROFILE_CAP_BYTES));
+                profiles.push((profile, HOST_PROFILE_CAP_BYTES, ProfilePlace::Shared));
             }
         }
     }
@@ -77,8 +110,8 @@ pub(super) fn unit_profiles(
 /// const byProfile = (left: [string, number], right: [string, number]): number => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0;
 /// ```
 fn by_profile(
-    left: &(PathBuf, u64),
-    right: &(PathBuf, u64),
+    left: &ListedProfile,
+    right: &ListedProfile,
 ) -> std::cmp::Ordering {
     return left.0.cmp(&right.0);
 }
@@ -95,8 +128,8 @@ fn by_profile(
 /// const sameProfile = (left: [string, number], right: [string, number]): boolean => left[0] === right[0];
 /// ```
 fn same_profile(
-    left: &mut (PathBuf, u64),
-    right: &mut (PathBuf, u64),
+    left: &mut ListedProfile,
+    right: &mut ListedProfile,
 ) -> bool {
     return left.0 == right.0;
 }

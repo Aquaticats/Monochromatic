@@ -23,6 +23,13 @@ use std::{
     },
 };
 
+/// Imports the age rule and whether an access time can decide anything yet.
+use crate::lean_age_plan::{
+    AgeRule,
+    AgeStanding,
+};
+/// Imports the record of when the file system was first seen recording reads.
+use crate::lean_age_record::record_for;
 /// Imports the names this file uses from `crate::lean_container_references`.
 use crate::lean_container_references::collect_references;
 /// Imports the names this file uses from `crate::lean_guard`.
@@ -36,12 +43,18 @@ use crate::lean_identity::{
 use crate::lean_podman_cleanup::clean_podman;
 /// Imports the names this file uses from `crate::lean_podman_real`.
 use crate::lean_podman_real::RealPodman;
-/// Imports the names this file uses from `crate::lean_policy`.
+/// Imports the numbers of the cleanup and where a profile directory sits.
 use crate::lean_policy::{
     GRACE_SECONDS,
     RECORD_CAP_BYTES,
     RECORD_PROTECT_SECONDS,
     RECORD_RETENTION_SECONDS,
+};
+/// Imports where a listed profile directory sits,
+/// and what a listed one is.
+use crate::lean_run::unit_profile_listing::{
+    ListedProfile,
+    ProfilePlace,
 };
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::allocated_bytes_of;
@@ -77,19 +90,25 @@ pub struct UnitsPass {
 }
 
 /// What:
-/// `pub fn sweep_and_cap(profiles: &[(PathBuf, u64)], dry_run: bool, deadline: &Deadline, environment: &GuardEnvironment) -> UnitsPass`
-/// runs the older-compiler sweep and then the size cap on each profile directory.
+/// `pub fn sweep_and_cap(profiles: &[ListedProfile], base: Option<&Path>, state: Option<&Path>, dry_run: bool, deadline: &Deadline, environment: &GuardEnvironment) -> UnitsPass`
+/// runs the older-compiler sweep,
+/// then removal by age,
+/// then the size cap on each profile directory.
 /// Why:
 /// Mechanisms B and E share the protocol and the directories;
 /// B runs first so E sizes what is left,
-/// and a deadline that stops the pass says how far it got.
+/// and the age rule sits between them,
+/// in the shared build folder only,
+/// so the cap sizes what the bar leaves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function sweepAndCap(profiles: [string, number][], dryRun: boolean, deadline: Deadline, env: GuardEnvironment): UnitsPass
+/// export function sweepAndCap(profiles: ListedProfile[], base: string | undefined, state: string | undefined, dryRun: boolean, deadline: Deadline, env: GuardEnvironment): UnitsPass
 /// ```
 pub fn sweep_and_cap(
-    profiles: &[(PathBuf, u64)],
+    profiles: &[ListedProfile],
+    base: Option<&Path>,
+    state: Option<&Path>,
     dry_run: bool,
     deadline: &Deadline,
     environment: &GuardEnvironment,
@@ -97,10 +116,45 @@ pub fn sweep_and_cap(
     let now: i64 = now_seconds();
     let (mut sweep_units, mut sweep_incremental, mut sweep_bytes): (usize, usize, u64) = (0, 0, 0);
     let (mut cap_units, mut cap_incremental, mut cap_bytes): (usize, usize, u64) = (0, 0, 0);
+    let (mut age_units, mut age_bytes): (usize, u64) = (0, 0);
+    let (mut age_without_a_use_file, mut age_withheld): (usize, usize) = (0, 0);
     let mut notes: Vec<String> = Vec::new();
     let mut busy: usize = 0;
     let mut judged: usize = 0;
-    for (profile, cap) in profiles {
+    // What: `standing` is whether an access time can decide anything here, and `recorded_since` the moment the bar counts from.
+    // Why: the answer is about the whole build folder rather than one unit, and a mount that records no read keeps everything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let rule: AgeRule | undefined = undefined;
+    // let standing: AgeStanding | undefined = undefined;
+    // if (base !== undefined) { const [record, lines] = recordFor(base); notes.push(...lines); rule = record?.since !== undefined ? { recordedSince: record.since } : undefined; standing = record === undefined ? 'never-recorded' : record.since === undefined ? 'never-recorded' : (now - record.since < BAR ? { waiting: BAR - (now - record.since) } : 'ready'); }
+    // ```
+    let mut rule: Option<AgeRule> = None;
+    let mut standing: Option<AgeStanding> = None;
+    if let Some(found) = base {
+        let (record, lines) = record_for(found, state);
+        notes.extend(lines);
+        if let Some(made) = &record {
+            rule = Some(AgeRule {
+                recorded_since: made.since,
+            });
+            standing = Some(match made.since {
+                None => AgeStanding::NeverRecorded,
+                Some(since) => {
+                    let waited: i64 = now.saturating_sub(since);
+                    if waited < crate::lean_policy::UNIT_AGE_BAR_SECONDS {
+                        AgeStanding::Waiting {
+                            seconds_left: crate::lean_policy::UNIT_AGE_BAR_SECONDS - waited,
+                        }
+                    } else {
+                        AgeStanding::Ready
+                    }
+                }
+            });
+        }
+    }
+    for (profile, cap, place) in profiles {
         if deadline.passed() {
             break;
         }
@@ -116,6 +170,32 @@ pub fn sweep_and_cap(
             deadline,
             &mut log,
         );
+        // What: `aged` is the age rule's answer for this directory, and an empty one for a checkout's own target directory.
+        // Why: the owner's words name cargo's build folder, so the bar reaches the shared one only,
+        // and a checkout's directory keeps the sweep and the cap as today.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const aged = (place === 'shared-build-folder' && rule !== undefined) ? applyRemovals(profile, rule, env, now, dryRun, deadline, log) : undefined;
+        // ```
+        let aged: Option<ProfileOutcome> = match (place, &rule) {
+            (ProfilePlace::Shared, Some(chosen)) => Some(apply_removals(
+                profile,
+                chosen,
+                environment,
+                now,
+                dry_run,
+                deadline,
+                &mut log,
+            )),
+            _ => None,
+        };
+        if let Some(outcome) = &aged {
+            age_units += outcome.units;
+            age_bytes += outcome.bytes;
+            age_without_a_use_file += outcome.without_a_use_file;
+            age_withheld += outcome.withheld;
+        }
         let capped: ProfileOutcome = apply_removals(
             profile,
             &SizeCap {
@@ -137,7 +217,7 @@ pub fn sweep_and_cap(
         cap_units += capped.units;
         cap_incremental += capped.incremental;
         cap_bytes += capped.bytes;
-        for outcome in [&sweep, &capped] {
+        for outcome in [Some(&sweep), aged.as_ref(), Some(&capped)].into_iter().flatten() {
             if let Some(why) = &outcome.skipped {
                 if why.starts_with("busy") || why.starts_with("a build is queued") {
                     busy += 1;
@@ -159,6 +239,18 @@ pub fn sweep_and_cap(
             profiles.len(),
             gib(sweep_bytes)
         ),
+        // What: the age rule's own summary line, with what it kept and why.
+        // Why: a pass that removes nothing by age has to say whether the bar has passed and whether the file system records reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // lines.push(`age by access time: ${verb} ${ageUnits} units (${gib(ageBytes)}) in the shared build folder; kept ${ageWithoutAUseFile} units no reusing build reads a file of, and ${ageWithheld} the wait or a silent mount left unjudged`);
+        // ```
+        format!(
+            "age by access time: {verb} {age_units} units ({}) in the shared build folder; {}; kept {age_without_a_use_file} units that no reusing build reads a file of, and {age_withheld} this pass left unjudged",
+            gib(age_bytes),
+            standing_text(standing)
+        ),
         format!(
             "size caps: {verb} {cap_units} units and {cap_incremental} incremental directories ({})",
             gib(cap_bytes)
@@ -171,6 +263,35 @@ pub fn sweep_and_cap(
     return UnitsPass {
         lines,
         judged,
+    };
+}
+
+/// What:
+/// `fn standing_text(standing: Option<AgeStanding>) -> String` is whether the age rule could judge anything,
+/// in the words a person reads in the pass's own line.
+/// Why:
+/// A pass that removes nothing by age says which of the three reasons kept it from judging,
+/// so a quiet pass and a silent mount cannot read alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standingText = (s?: AgeStanding): string => s === 'ready' ? 'every unit was judged by the newer of its access and status-change times' : s === undefined ? 'no shared build folder was found, so nothing was judged by age' : s === 'never-recorded' ? 'nothing was judged by age, because the mount records no read' : `nothing was judged by age yet, because the bar has ${s.waiting} of a second left to run since reads were first seen recorded`;
+/// ```
+fn standing_text(standing: Option<AgeStanding>) -> String {
+    return match standing {
+        Some(AgeStanding::Ready) => String::from(
+            "every unit was judged by the newer of its access time and its status-change time",
+        ),
+        Some(AgeStanding::Waiting {
+            seconds_left,
+        }) => format!(
+            "nothing was judged by age yet, because the bar has {} left to run since this tool first saw reads recorded here",
+            crate::lean_age_plan::days(seconds_left)
+        ),
+        Some(AgeStanding::NeverRecorded) => String::from(
+            "nothing was judged by age, because the mount records no read at all and an old access time there proves nothing",
+        ),
+        None => String::from("no shared build folder was found, so nothing was judged by age"),
     };
 }
 
@@ -293,3 +414,10 @@ pub fn run_podman(
     }
     return lines;
 }
+
+/// The tests of where the age rule meets a pass.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so the module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_age_pass_tests.rs"]
+mod lean_age_pass_tests;
