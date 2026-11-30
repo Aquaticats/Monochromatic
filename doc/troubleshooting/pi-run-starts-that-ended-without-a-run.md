@@ -173,8 +173,7 @@ this change measures nothing and changes no bound.
 
 The run is `break-wrapper-file-loops-in-worktree-1`.
 Its start began about 04:19:34 -05:00,
-which is the feed's `exit` at 137 267 ms counted back from Pi's last printed line
-at 2026-11-27T09:21:51.608Z,
+which is the feed's `exit` at 137 267 ms counted back from Pi's last printed line at 2026-11-27T09:21:51.608Z,
 so the two agree to within a second.
 The summary says:
 
