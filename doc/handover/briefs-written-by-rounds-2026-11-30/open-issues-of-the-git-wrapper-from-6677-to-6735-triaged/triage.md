@@ -78,9 +78,10 @@ so the coordinating session writes this brief.
 
 Not for a brief of mine:
 **it needs a rented machine.**
-Every sighting in the issue is on a rented guest (three `b3-8-flex` runs and one `b3-16-flex` run,
-and one more in a round's own run),
-and no arm of that driver has passed on that route,
+Every sighting in the issue is on a rented guest,
+on two of the provider's sizes,
+and one more in a round's own run;
+no arm of that driver has passed on that route,
 so what the phase does there cannot be measured without renting one.
 The arm's assertions stand in
 `package/git-policy/cli/src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`,
@@ -177,7 +178,7 @@ Wanted: the design's "Dependency repair and watchers" passage says what the repa
 ```
 
 Which store a clone uses was answered by the owner on 2026-11-02 with "Set the shared store (Recommended)",
-recorded at `pnpm-workspace.yaml:568` to `:591`
+recorded at `doc/planning/cli-git-main-worktree-ignored-copy.md:1137` to `:1140` and set in `pnpm-workspace.yaml:566` to `:591`
 (`storeDir: ${HOME}/.local/share/pnpm/store` and `virtualStoreType: global`),
 and the design's passage carries the same answer
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md:2432`,
