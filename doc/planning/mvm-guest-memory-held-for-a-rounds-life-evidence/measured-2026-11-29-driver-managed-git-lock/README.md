@@ -40,6 +40,9 @@ with the range across the runs.
 
 Measured from this branch's tree at commit `1c3aaff6c6`,
 whose parent is `main`'s `a0c3186926`.
+Every later commit on this branch touches this folder alone,
+so the code the six arms measured is that commit's,
+unchanged through the merge of `origin/main` at `5e4e9f3ec6` that this branch carries.
 No driver,
 helper,
 `mvm` or package source is changed by this round:
