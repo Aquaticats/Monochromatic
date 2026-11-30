@@ -88,6 +88,7 @@ impl FakeRunner {
                 stdout: stdout.to_string(),
                 stderr: String::new(),
                 code,
+                ended_at_the_deadline_after: None,
             },
         ));
     }
@@ -106,6 +107,7 @@ impl FakeRunner {
             stdout: stdout.to_string(),
             stderr: String::new(),
             code,
+            ended_at_the_deadline_after: None,
         };
         self.after_rules
             .borrow_mut()
@@ -128,8 +130,37 @@ impl FakeRunner {
             stdout: stdout.to_string(),
             stderr: stderr.to_string(),
             code,
+            ended_at_the_deadline_after: None,
         };
         self.rules.borrow_mut().push((prefix.to_string(), outcome));
+    }
+
+    /// What:
+    /// Answers requests whose line starts with `prefix` as a question this command ended at `waited`.
+    /// Why:
+    /// The two read-only `rustup` questions end at a deadline,
+    /// and a control has to be able to meet that state without starting a `rustup` that never answers or waiting for the bound it is testing.
+    /// The stand-in says nothing on either stream,
+    /// because an ended question printed no answer,
+    /// and its status is the signal a killed program gives.
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function answerAtTheDeadline(prefix: string, waited: number): void { rules.push([prefix, { stdout: '', stderr: '', code: 1, endedAtTheDeadlineAfter: waited }]); }
+    /// ```
+    pub(crate) fn answer_at_the_deadline(
+        &self,
+        prefix: &str,
+        waited: std::time::Duration,
+    ) {
+        self.rules.borrow_mut().push((
+            prefix.to_string(),
+            RunOutcome {
+                stdout: String::new(),
+                stderr: String::new(),
+                code: 1,
+                ended_at_the_deadline_after: Some(waited),
+            },
+        ));
     }
 
     /// Answers requests whose line starts with `prefix` with a failure printing `stderr`.
@@ -144,6 +175,7 @@ impl FakeRunner {
                 stdout: String::new(),
                 stderr: stderr.to_string(),
                 code: 1,
+                ended_at_the_deadline_after: None,
             },
         ));
     }
@@ -211,6 +243,7 @@ impl Runner for FakeRunner {
             stdout: String::new(),
             stderr: String::new(),
             code: 0,
+            ended_at_the_deadline_after: None,
         };
     }
 }

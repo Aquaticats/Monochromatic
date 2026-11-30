@@ -29,6 +29,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   type RunSummary,
   type SummaryWriteStep,
+  PI_PLUGINS_REFRESH_FILE_NAME,
   RunFolderHoldsAnEarlierAttemptError,
   type BetweenSummaryWriteSteps,
   earlierAttemptProblemIn,
@@ -42,6 +43,12 @@ import {
  The name a finished run's summary carries in its folder, which is the last thing a run writes.
  */
 const SUMMARY_FILE_NAME = 'summary.json';
+
+/**
+ What a launcher's note holds: one line the refresh of the built Pi plugins owed the start, as the launcher writes it into the run
+ folder before the driver starts.
+ */
+const NOTE_OF_A_START = 'pi plugins: nothing was rebuilt and this start loads the files built for an earlier commit\n';
 
 /**
  The program that writes one summary and stops where it is told to, run as a process this test kills.
@@ -360,6 +367,64 @@ await describe({
             await using folder = await makeFolder();
             await refuseWhenTheFolderHoldsAnEarlierAttempt({ runFolder: folder.path, },);
             expect(await readdir(folder.path,),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses nothing for a folder that holds only the note the launcher wrote about this start, and leaves the note',
+          fn: async () => {
+            await using folder = await makeFolder();
+            await writeFile(
+              join(
+                folder.path,
+                PI_PLUGINS_REFRESH_FILE_NAME,
+              ),
+              NOTE_OF_A_START,
+              { encoding: 'utf8', },
+            );
+            await refuseWhenTheFolderHoldsAnEarlierAttempt({ runFolder: folder.path, },);
+            expect(await earlierAttemptProblemIn({ runFolder: folder.path, },),).toEqual({},);
+            expect(await readFile(
+              join(
+                folder.path,
+                PI_PLUGINS_REFRESH_FILE_NAME,
+              ),
+              'utf8',
+            ),).toBe(NOTE_OF_A_START,);
+          },
+        },),
+        it({
+          name: 'refuses a folder that holds a summary beside the launcher\'s note, and names the summary without the note',
+          fn: async () => {
+            await using folder = await makeFolder();
+            await writeARunFolder({
+              folder: folder.path,
+              summary: FIRST_SUMMARY,
+            },);
+            await writeFile(
+              join(
+                folder.path,
+                PI_PLUGINS_REFRESH_FILE_NAME,
+              ),
+              NOTE_OF_A_START,
+              { encoding: 'utf8', },
+            );
+            /**
+             What stops a run from writing into a folder an earlier run finished in, with this start's note beside its summary.
+             */
+            const { problem, } = await earlierAttemptProblemIn({ runFolder: folder.path, },);
+            expect(problem,).toContain(SUMMARY_FILE_NAME,);
+            expect(problem,).not.toContain(PI_PLUGINS_REFRESH_FILE_NAME,);
+            /**
+             What refusing that folder answered.
+             */
+            let caught: unknown;
+            try {
+              await refuseWhenTheFolderHoldsAnEarlierAttempt({ runFolder: folder.path, },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(RunFolderHoldsAnEarlierAttemptError,);
           },
         },),
         it({

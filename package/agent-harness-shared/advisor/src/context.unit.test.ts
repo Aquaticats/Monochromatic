@@ -16,8 +16,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   type AdvisorConfig,
+  type AdvisorTranscriptSerialization,
   ADVISOR_MESSAGE_TYPE,
   buildAdvisorContext,
+  AdvisorOutputCapacityError,
   DEFAULT_CONFIG,
   maxContextCharsForAdvisorModel,
   truncateContext,
@@ -40,6 +42,43 @@ const LARGE_CONTEXT_WINDOW = 10_000;
 
 /** Fixture max output tokens. */
 const MAX_TOKENS = 1_000;
+
+/**
+ Published output cap a stand-in model record carries in the reserve controls.
+ */
+const PUBLISHED_CAP = 65_536;
+
+/**
+ Stand-in token estimator counting two characters per token, standing for a host whose figure
+ differs from the shared estimator's.
+
+ This is a hand-written stand-in, not a capture of any program's output: it exists so the
+ context budget can be shown to follow whichever estimator the host port supplies.
+
+ @param text - probed text
+
+ @returns estimated tokens at two characters each
+ */
+function twoCharacterEstimator(text: string,): number {
+  return Math.ceil(text.length / 2,);
+}
+
+/**
+ Stand-in transcript port whose estimator counts two characters per token.
+
+ @returns serialization seam sharing Pi's conversion with a narrower estimate
+ */
+function twoCharacterTranscript(): AdvisorTranscriptSerialization {
+  return {
+    ...testAdvisorTranscriptSerialization,
+    estimateInputTokens({
+      systemPrompt,
+      contextText,
+    },) {
+      return twoCharacterEstimator(`${systemPrompt}${contextText}`,);
+    },
+  };
+}
 
 /** Focused Advisor question fixture. */
 const FOCUS_QUESTION = 'Which assumption is weakest?';
@@ -105,6 +144,7 @@ const otherCustomMessage: SessionEntry = {
  */
 function fixtureModel(
   contextWindow: number,
+  maxTokens: number = MAX_TOKENS,
 ): Model<Api> {
   return {
     id: 'reviewer',
@@ -121,7 +161,7 @@ function fixtureModel(
       cacheWrite: 0,
     },
     contextWindow,
-    maxTokens: MAX_TOKENS,
+    maxTokens,
   } satisfies Model<Api>;
 }
 
@@ -241,5 +281,107 @@ await describe({
         expect(budgetWithQuestion,).toBeLessThan(budgetWithoutQuestion,);
       },
     },),
+    //region Output reserve read from the model record
+
+    it({
+      name: 'derives a narrower budget for a larger published cap',
+      fn: async () => {
+        /** Budget for a candidate reserving a narrow cap. */
+        const narrowReserve = maxContextCharsForAdvisorModel({
+          transcript: testAdvisorTranscriptSerialization,
+          config: dynamicBudgetConfig,
+          model: fixtureModel(PUBLISHED_CAP * 4, MAX_TOKENS,),
+          advisorSystemPrompt: 'review carefully',
+        },);
+        /** Budget for the same window reserving a larger published cap. */
+        const wideReserve = maxContextCharsForAdvisorModel({
+          transcript: testAdvisorTranscriptSerialization,
+          config: dynamicBudgetConfig,
+          model: fixtureModel(PUBLISHED_CAP * 4, PUBLISHED_CAP,),
+          advisorSystemPrompt: 'review carefully',
+        },);
+        /**
+         Room the larger cap removes, in characters at the shared estimator's figure.
+         */
+        const removedCharacters = narrowReserve
+          - wideReserve;
+        /**
+         Tokens the larger cap reserves beyond the narrower one.
+         */
+        const removedTokens = PUBLISHED_CAP
+          - MAX_TOKENS;
+        expect(wideReserve,).toBeLessThan(narrowReserve,);
+        expect(removedCharacters,).toBeGreaterThanOrEqual(removedTokens,);
+      },
+    },),
+    it({
+      name: 'follows whichever estimator the host port supplies',
+      fn: async () => {
+        /** Budget derived from the shared estimator. */
+        const sharedEstimated = maxContextCharsForAdvisorModel({
+          transcript: testAdvisorTranscriptSerialization,
+          config: dynamicBudgetConfig,
+          model: fixtureModel(LARGE_CONTEXT_WINDOW,),
+          advisorSystemPrompt: 'review carefully',
+        },);
+        /** Budget derived from a stand-in whose estimator is narrower. */
+        const standInEstimated = maxContextCharsForAdvisorModel({
+          transcript: twoCharacterTranscript(),
+          config: dynamicBudgetConfig,
+          model: fixtureModel(LARGE_CONTEXT_WINDOW,),
+          advisorSystemPrompt: 'review carefully',
+        },);
+        expect(standInEstimated,).toBeLessThan(sharedEstimated,);
+        expect(sharedEstimated
+          / standInEstimated,).toBeGreaterThan(1.9,);
+        expect(sharedEstimated,).toBeGreaterThan(0,);
+      },
+    },),
+    it({
+      name: 'refuses a record with no usable output cap',
+      fn: async () => {
+        for (const cap of [0, Number.NaN, Number.POSITIVE_INFINITY,]) {
+          /** Failure raised for a record that cannot size a review. */
+          let caught: unknown;
+          try {
+            maxContextCharsForAdvisorModel({
+              transcript: testAdvisorTranscriptSerialization,
+              config: dynamicBudgetConfig,
+              model: fixtureModel(LARGE_CONTEXT_WINDOW, cap,),
+              advisorSystemPrompt: 'review carefully',
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(AdvisorOutputCapacityError,);
+          expect((caught as Error).message,).toContain('no usable output cap',);
+        }
+      },
+    },),
+    it({
+      name: 'refuses a cap that leaves no room in its own window',
+      fn: async () => {
+        for (const cap of [LARGE_CONTEXT_WINDOW, LARGE_CONTEXT_WINDOW * 2,]) {
+          /** Failure raised for a cap sharing all of its window. */
+          let caught: unknown;
+          try {
+            maxContextCharsForAdvisorModel({
+              transcript: testAdvisorTranscriptSerialization,
+              config: dynamicBudgetConfig,
+              model: fixtureModel(LARGE_CONTEXT_WINDOW, cap,),
+              advisorSystemPrompt: 'review carefully',
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(AdvisorOutputCapacityError,);
+          expect((caught as Error).message,).toContain('leaves no room',);
+        }
+      },
+    },),
+
+    //endregion Output reserve read from the model record
   ],
 },);
