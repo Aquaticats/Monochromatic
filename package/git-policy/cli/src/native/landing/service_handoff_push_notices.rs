@@ -416,6 +416,17 @@ pub fn queued_push_notices(
     wake: &dyn WakeTheService,
 ) -> Vec<String> {
     let work_dir: PathBuf = work_directory(git_dir);
+    // What: A push record that waits for the programs of a command that still lives is not one no service has taken.
+    // Why:  A round of the service looks at it and leaves it, because that command may still hand its programs over
+    //  (`push_record_waiting_for_its_programs.rs`); the line that says no service looked would be false, and waking the service here
+    //  would ask for a look that cannot change the answer while that command lives.
+    let waiting_for_programs: Vec<crate::push_record_waiting_for_its_programs::Reading> =
+        crate::push_record_waiting_for_its_programs::waiting_records(work_dir.as_path());
+    if !waiting_for_programs.is_empty() {
+        return crate::push_record_waiting_for_its_programs::waiting_lines(
+            waiting_for_programs.as_slice(),
+        );
+    }
     let mut waiting: Vec<(std::time::SystemTime, String, String)> = Vec::new();
     // The pending push records this command settles here, by the id the service holds their values against.
     let mut forgotten: Vec<String> = Vec::new();

@@ -11,15 +11,21 @@
 //! The record is written into the queue before anything asks whether a service can be reached,
 //! so a context with no route leaves the push on disk for the next wake,
 //! and the values that push must run with go with the wake that follows the record.
+//! The record names the command whose programs are coming,
+//! so no round of the service claims it while that command lives:
+//! a round that took it in that window would run the push with the service's own list,
+//! or stop a push whose transport was chosen with the words that say its settings are gone
+//! (`push_record_waiting_for_its_programs.rs`).
 //! A branch whose name is not text has no record,
 //! and the person is told that instead.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const record = pushRecordItem(repo, gitDir, 'refs/heads/main', tip, parent); enqueue(workDir, record); await wake({ pushPrograms: [[record.id, programsOfThisProcess()]] });
+//! const record = pushRecordItem(repo, gitDir, 'refs/heads/main', tip, parent); enqueueWaitingForItsPrograms(workDir, record, thisProcess()); await wake({ pushPrograms: [[record.id, programsOfThisProcess()]] });
 //! ```
 
 use crate::iso_time::now_iso;
+use crate::push_record_waiting_for_its_programs::this_process;
 use crate::service_client::wake;
 use crate::service_handoff::{
     ServiceHandoff,
@@ -31,7 +37,7 @@ use crate::service_work::work_directory;
 use crate::work_item::{
     WorkItem,
     WorkKind,
-    enqueue,
+    enqueue_waiting_for_its_programs,
 };
 use std::io::Write;
 
@@ -90,6 +96,12 @@ pub(crate) fn push_record_item(
 /// so writing it needs no service,
 /// no socket and no session bus,
 /// and a context with no route to the service still leaves the push on disk for the next wake.
+///   It names the command writing it,
+/// because the programs its push must run with are still in this process,
+/// and a round of the service that took the record before they travel would run the push without them.
+///  A record whose command is gone waits for nothing:
+/// the round claims it and the push runs as it would have,
+///  so a command killed between the record and the wake loses the push nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,7 +123,19 @@ pub fn write_push_record(
         repository, git_dir, name, tip, parent,
     );
     let id: String = item.id();
-    enqueue(work_directory(git_dir).as_path(), &item).map_err(ClientFailure::WorkNotHandedOver)?;
+    enqueue_waiting_for_its_programs(
+        work_directory(git_dir).as_path(),
+        &item,
+        this_process().as_str(),
+    )
+    .map_err(ClientFailure::WorkNotHandedOver)?;
+    // What: The record is on disk and the programs that push must run with are still this process's.
+    // Why:  A control of what a running service does with the record in that window stands at this instant
+    //  (`transaction_phase.rs`, `PushRecordWritten`); a release build reads no marker and one environment lookup is the cost.
+    let _reached = crate::transaction_phase::reach_transaction_phase(
+        crate::transaction_phase::Phase::PushRecordWritten,
+        None,
+    );
     return Ok(Some(id));
 }
 

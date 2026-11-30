@@ -24,6 +24,7 @@
 //! ```
 
 pub use crate::work_item_claim_taking::{
+    ClaimsOfALook,
     claim_all_of,
     claim_next,
     claim_next_of,
@@ -39,6 +40,7 @@ pub use crate::work_item_enqueue::{
     Enqueued,
     enqueue,
     enqueue_all,
+    enqueue_waiting_for_its_programs,
 };
 pub use crate::work_item_holding::{
     block,

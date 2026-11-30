@@ -791,6 +791,10 @@
 //! - `push_record_of_a_moved_branch.rs`:
 //!   the push record a command that moves a branch leaves,
 //!   and the hand-off that wakes the service to run it with that command's programs.
+//! - `push_record_waiting_for_its_programs.rs`:
+//!   the field a push record carries while its programs are on their way,
+//!   the rule that keeps a round from claiming it before they arrive,
+//!   and the sentence a command says about one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -1598,6 +1602,11 @@ pub mod service_round;
 /// The push record a command that moves a branch leaves,
 /// and the hand-off that wakes the service to run it with that command's programs.
 pub mod push_record_of_a_moved_branch;
+
+/// The field a push record of a moved branch carries while the programs its push must run with are still on their way,
+/// the rule that keeps a round from claiming such a record before they arrive,
+/// and the sentence a command says about one.
+pub mod push_record_waiting_for_its_programs;
 
 /// What a command says about the pushes this worktree holds and the pushes it queued.
 pub mod service_handoff_push_notices;

@@ -130,6 +130,71 @@ pub fn enqueue_all(
     work_dir: &Path,
     items: &[WorkItem],
 ) -> Result<Vec<Enqueued>, String> {
+    return write_the_round(work_dir, items, &|item: &WorkItem| return item.encode());
+}
+
+/// What:
+///  Write one record that waits for the programs of the command that asked for its push,
+///  naming that command in the record itself.
+/// Why:
+///   A push record a merge,
+/// a cherry-pick,
+/// a revert,
+/// an applied patch or a pull leaves is written before anything asks whether a service can be reached,
+/// and the programs its push must run with travel in the wake that follows it.
+/// The record therefore names the command whose programs are coming,
+/// so no round claims it while that command lives
+///  (`push_record_waiting_for_its_programs.rs`).
+/// This is the one producer of such a record;
+///  every other record of the queue is written as it was.
+///
+/// # Errors
+///
+/// As `enqueue_all`.
+pub fn enqueue_waiting_for_its_programs(
+    work_dir: &Path,
+    item: &WorkItem,
+    command: &str,
+) -> Result<Enqueued, String> {
+    let named: String = String::from(command);
+    let answers: Vec<Enqueued> = write_the_round(
+        work_dir,
+        std::slice::from_ref(item),
+        &|item: &WorkItem| {
+            return crate::push_record_waiting_for_its_programs::with_programs_from(
+                item.encode().as_str(),
+                named.as_str(),
+            );
+        },
+    )?;
+    let Some(answer) = answers.first() else {
+        return Err(format!(
+            "the round of the one item {} answered nothing",
+            item.id()
+        ));
+    };
+    return Ok(*answer);
+}
+
+/// What:
+///  Write every item of one producer's round,
+///  each as the line its producer builds,
+///  whole or absent,
+///  unless its id is already in any state.
+/// Why:
+///   `enqueue_all` and the one record that names the command its programs come from differ only in the line they write,
+///  so the listing of the claims,
+///  the idempotency of the id and the exclusive publish sit here once.
+///
+/// # Errors
+///
+/// A state directory that cannot be made,
+/// or a pending record that cannot be written for a reason other than its id being there already.
+fn write_the_round(
+    work_dir: &Path,
+    items: &[WorkItem],
+    line_of: &dyn Fn(&WorkItem) -> String,
+) -> Result<Vec<Enqueued>, String> {
     for state in [PENDING, CLAIMED, DONE, FAILED] {
         if let Err(error) = create_private_directory_all(state_directory(work_dir, state).as_path())
         {
@@ -154,7 +219,7 @@ pub fn enqueue_all(
             state_directory(work_dir, PENDING)
                 .join(id.as_str())
                 .as_path(),
-            item.encode().as_bytes(),
+            line_of(item).as_bytes(),
         ) {
             Ok(()) => {
                 held.insert(id);
