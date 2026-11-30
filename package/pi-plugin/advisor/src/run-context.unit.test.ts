@@ -8,7 +8,10 @@
  @module
  */
 
-import type { AssistantMessage, } from '@earendil-works/pi-ai';
+import {
+  isContextOverflow,
+  type AssistantMessage,
+} from '@earendil-works/pi-ai';
 import {
   describe,
   expect,
@@ -105,10 +108,16 @@ await describe({
         const ctx = toAdvisorRunContext(piContextStandIn,);
         // The recorded refusal carries the wording pi's own overflow list misses, so reading it
         // means the adapter reached the pool package rather than pi's detector alone.
-        expect(ctx.readsSizeRefusal?.(failedMessage(SIZE_REFUSAL,),),).toBe(true,);
-        expect(ctx.readsSizeRefusal?.(failedMessage(`${OPENAI_ERROR_PREFIX}${SIZE_REFUSAL}`,),),).toBe(
-          true,
-        );
+        /**
+         The recorded refusal, as the provider's own adapter reports it.
+         */
+        const recorded = failedMessage(SIZE_REFUSAL,);
+        /**
+         The same refusal inside the wrapper sentence an installed adapter prints.
+         */
+        const wrapped = failedMessage(`${OPENAI_ERROR_PREFIX}${SIZE_REFUSAL}`,);
+        expect(ctx.readsSizeRefusal?.(recorded,),).toBe(true,);
+        expect(ctx.readsSizeRefusal?.(wrapped,),).toBe(true,);
       },
     },),
     it({
@@ -118,8 +127,14 @@ await describe({
          Run context the pi adapter assembles.
          */
         const ctx = toAdvisorRunContext(piContextStandIn,);
-        expect(ctx.readsSizeRefusal?.(failedMessage(UNRECOGNIZED_REFUSAL,),),).toBe(false,);
+        /**
+         A 400 whose text names no size.
+         */
+        const unnamed = failedMessage(UNRECOGNIZED_REFUSAL,);
+        expect(ctx.readsSizeRefusal?.(unnamed,),).toBe(false,);
         expect(ctx.readsSizeRefusal?.(ANSWERED,),).toBe(false,);
+        // Control: pi's own detector reads this one as no refusal either, so the port adds none here.
+        expect(isContextOverflow(unnamed,),).toBe(false,);
       },
     },),
     it({

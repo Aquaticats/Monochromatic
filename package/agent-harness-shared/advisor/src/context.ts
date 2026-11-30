@@ -251,13 +251,19 @@ export function maxContextCharsForAdvisorModel(
     ...(options.question === undefined ? {} : { question: options.question, }),
   },);
   /**
-   Host estimator's count of the request's framing, which is the request with no evidence.
+   Whether the host handed in the estimator every size here is read from.
    */
-  if ((typeof options.transcript.estimateInputTokens) !== 'function') {
+  const hasHostEstimate = (typeof options.transcript
+    .estimateInputTokens)
+    === 'function';
+  if (!hasHostEstimate) {
     throw new AdvisorOutputCapacityError(
       `${modelSlug}: the host transcript seam hands in no token estimate, so this request cannot be sized`,
     );
   }
+  /**
+   Host estimator's count of the request's framing, which is the request with no evidence.
+   */
   const framingTokens = options
     .transcript
     .estimateInputTokens({

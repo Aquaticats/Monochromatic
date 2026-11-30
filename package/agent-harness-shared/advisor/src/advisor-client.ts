@@ -419,11 +419,19 @@ export async function requestAdvisor(
    @mutates advisorContext - provider implementations consume the message content it carries
    */
   async function askOnce(advisorContext: AdvisorContext,): Promise<AssistantMessage> {
+    /**
+     Evidence size facts this request reports before it is sent.
+     */
+    const {
+      text,
+      estimatedInputTokens,
+      truncated,
+    } = advisorContext;
     options.onDispatch?.({
       ...dispatchReasoning,
-      contextChars: advisorContext.text.length,
-      estimatedInputTokens: advisorContext.estimatedInputTokens,
-      truncated: advisorContext.truncated,
+      contextChars: text.length,
+      estimatedInputTokens,
+      truncated,
     },);
     return await completeModel({
       ctx: options.ctx,
@@ -448,18 +456,20 @@ export async function requestAdvisor(
   /**
    Host transcript seam, captured so the estimator closure keeps it narrowed.
    */
-  const transcript = options.transcript;
+  const { transcript, } = options;
   /**
    Request text assembled around one evidence budget.
+
+   @param evidenceText - serialized evidence this request carries
+
+   @returns user-message text the provider receives
    */
-  const requestTextFor = function requestTextFor(
-    evidenceText: string,
-  ): string {
+  function requestTextFor(evidenceText: string,): string {
     return buildAdvisorUserMessageText({
       contextText: evidenceText,
       ...(options.question === undefined ? {} : { question: options.question, }),
     },);
-  };
+  }
   return await askAdvisorWithShrinkingEvidence({
     modelSlug,
     advisorContext: options.advisorContext,

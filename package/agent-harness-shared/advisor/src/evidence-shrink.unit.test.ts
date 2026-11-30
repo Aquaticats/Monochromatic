@@ -28,6 +28,19 @@ import {
 //region Fixtures
 
 /**
+ Numerator of the stated limit this file's scaling case uses.
+
+ Stand-in figure, not a producer's: the case needs a limit below what the
+ provider counted, and this pair makes it three quarters of that count.
+ */
+const THREE_OF_FOUR = 3;
+
+/**
+ Denominator of the stated limit this file's scaling case uses.
+ */
+const FOUR_OF_FOUR = 4;
+
+/**
  Parts the excess a refusal states splits the refused request into.
 
  Stand-in figure, not a producer's: it only has to be a distance smaller than
@@ -245,7 +258,7 @@ await describe({
         /**
          Limit the provider states, three quarters of what it counted.
          */
-        const limitTokens = Math.floor(providerCount * 3 / 4,);
+        const limitTokens = Math.floor((providerCount * THREE_OF_FOUR) / FOUR_OF_FOUR,);
         /**
          Evidence shortened by that answer.
          */
@@ -265,7 +278,7 @@ await describe({
         /**
          Allowance the stated limit maps to on the estimator's own scale.
          */
-        const allowance = limitTokens * sentTokens / providerCount;
+        const allowance = (limitTokens * sentTokens) / providerCount;
         expect(estimateRequestTokens(shrunk.text,),).toBeLessThanOrEqual(allowance,);
         // The text did shrink, and one estimator token more would not have fitted the allowance.
         expect(shrunk.text.length,).toBeLessThan(serializedText.length,);

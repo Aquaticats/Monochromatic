@@ -11,8 +11,10 @@
  @module
  */
 
-import type { AssistantMessage, } from '@earendil-works/pi-ai';
-import { isContextOverflow, } from '@earendil-works/pi-ai';
+import {
+  isContextOverflow,
+  type AssistantMessage,
+} from '@earendil-works/pi-ai';
 import type {
   ForeignBorrowed,
   ForeignHostCapability,
@@ -90,50 +92,71 @@ export async function askAdvisorWithShrinkingEvidence(
   options: AskAdvisorWithShrinkingEvidenceOptions,
 ): Promise<AssistantMessage> {
   /**
-   Evidence the next request carries, shortened once per size refusal.
+   Evidence each request carries, shortened once per size refusal.
+
+   The one `let` sits inside a named function of its own so the retry's state
+   cannot leak into any later statement of this one.
    */
-  let current = options.advisorContext;
-  for (;;) {
+  return await (async function askUntilAccepted(): Promise<AssistantMessage> {
     /**
-     Terminal response to the request carrying `current` evidence.
+     Evidence the next request carries, shortened once per size refusal.
      */
-    const response = await options.ask(current,);
-    if (!isAdvisorSizeRefusal({
-      response,
-      ...(options.readsSizeRefusal === undefined ? {} : { readsSizeRefusal: options.readsSizeRefusal, }),
-    },))
-      return response;
-    /**
-     Refusal text the provider answered with, which the final refusal repeats.
-     */
-    const refusalText = response.errorMessage
-      ?? `stopReason=${response.stopReason}`;
-    /**
-     Evidence shortened for one retry, or the sentinel when nothing is left.
-     */
-    const shrunk = shrinkAdvisorEvidence({
-      serializedText: current.serializedText,
-      maxChars: current.maxContextChars,
-      estimateRequestTokens: options.estimateRequestTokens,
-      estimateEvidenceTokens: options.estimateEvidenceTokens,
-      numbers: sizeRefusalNumbers(response.errorMessage ?? '',),
-    },);
-    if (shrunk === EVIDENCE_CANNOT_BE_SHORTER) {
-      l.debug(`${options.modelSlug} refused for size with no shorter evidence left: ${refusalText}`,);
-      throw new AdvisorOutputCapacityError(
-        `${options.modelSlug}: provider refused the request for its size and no shorter evidence can be sent, so its answer stands: ${refusalText}`,
-      );
+    let current = options.advisorContext;
+    /* oxlint-disable oxc/no-accumulating-spread -- The two spreads in this loop are replacements rather than accumulators: one carries this answer beside the host port, and one carries the shortened evidence replacing the refused evidence in the context record, so neither grows with the loop and the loop ends on the evidence rather than on either value. */
+    for (;;) {
+      /* oxlint-disable no-await-in-loop -- Each request's answer decides whether another request may be sent and what evidence it carries, so the asks are causally sequential and never independent. */
+      /**
+       Terminal response to the request carrying `current` evidence.
+       */
+      const response = await options.ask(current,);
+      /* oxlint-enable no-await-in-loop */
+      if (!isAdvisorSizeRefusal({
+        response,
+        ...(options.readsSizeRefusal === undefined ? {} : { readsSizeRefusal: options.readsSizeRefusal, }),
+      },))
+        return response;
+      /**
+       Refusal text the provider answered with, which the final refusal repeats.
+       */
+      const refusalText = response.errorMessage
+        ?? `stopReason=${response.stopReason}`;
+      /**
+       Evidence shortened for one retry, or the sentinel when nothing is left.
+       */
+      const shrunk = shrinkAdvisorEvidence({
+        serializedText: current.serializedText,
+        maxChars: current.maxContextChars,
+        estimateRequestTokens: options.estimateRequestTokens,
+        estimateEvidenceTokens: options.estimateEvidenceTokens,
+        numbers: sizeRefusalNumbers(response.errorMessage ?? '',),
+      },);
+      if (shrunk === EVIDENCE_CANNOT_BE_SHORTER) {
+        l.debug(`${options.modelSlug} refused for size with no shorter evidence left: ${refusalText}`,);
+        throw new AdvisorOutputCapacityError(
+          `${options.modelSlug}: provider refused the request for its size and no shorter evidence can be sent, so its answer stands: ${refusalText}`,
+        );
+      }
+      /**
+       Characters the shortened evidence holds, which the next request carries.
+       */
+      const shortenedChars = shrunk.text
+        .length;
+      /**
+       Sizes the refused request reported, named so the log line keeps one chain step per line.
+       */
+      const refusedChars = current.finalChars;
+      l.debug(`${options.modelSlug} refused for size; asking again with ${String(shortenedChars,)} evidence characters instead of ${String(refusedChars,)}: ${refusalText}`,);
+      current = {
+        ...current,
+        text: shrunk.text,
+        maxContextChars: shrunk.maxChars,
+        finalChars: shortenedChars,
+        truncated: true,
+        estimatedInputTokens: options.estimateRequestTokens(shrunk.text,),
+      };
     }
-    l.debug(`${options.modelSlug} refused for size; asking again with ${String(shrunk.text.length,)} evidence characters instead of ${String(current.finalChars,)}: ${refusalText}`,);
-    current = {
-      ...current,
-      text: shrunk.text,
-      maxContextChars: shrunk.maxChars,
-      finalChars: shrunk.text.length,
-      truncated: true,
-      estimatedInputTokens: options.estimateRequestTokens(shrunk.text,),
-    };
-  }
+    /* oxlint-enable oxc/no-accumulating-spread */
+  })();
 }
 
 /**

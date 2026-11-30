@@ -38,136 +38,75 @@ export type AdvisorSizeRefusalNumbers = {
 };
 
 /**
- One documented refusal shape, with which captured group holds which size.
+ One count an answer states, or that it states none.
+
+ Absence is its own member rather than a nullish value, so a reader cannot take
+ an unstated size for a count of zero.
  */
-type SizeRefusalShape = {
-  /**
-   Shape matched against the refusal text.
-   */
-  readonly pattern: RegExp;
-  /**
-   Captured group holding the largest request the provider would take.
-   */
-  readonly limitGroup?: number;
-  /**
-   Captured group holding the size the provider counted the request at.
-   */
-  readonly sentGroup?: number;
-  /**
-   Captured group holding how far over the request was.
-   */
-  readonly excessGroup?: number;
-};
+export type AdvisorStatedSize =
+  { readonly stated: false }
+    | {
+      readonly stated: true;
+      readonly tokens: number
+    };
 
 //endregion Types
 
 //region Shapes
 
+/* oxlint-disable no-restricted-syntax/no-regex -- Each entry is one vendor's documented refusal wording, matched by a literal pattern copied from that producer's own text; the table is a fixed list scanned once per refused request over one provider error body, every pattern is anchored on words, adds no nested quantifier, and no string-API form reads a count out of the wording around it. */
 /**
  Refusal shapes that state sizes, each as the producer documents it.
 
- The order matters only for a text that matches two shapes, which no recorded
- refusal does; the first match wins so one answer yields one reading.
+ Groups are named for the size each holds, so a shape says which count it
+ states and a reader cannot take one count for another. The order matters only
+ for a text that matches two shapes, which no recorded refusal does; the first
+ match wins so one answer yields one reading.
  */
-const SIZE_REFUSAL_SHAPES: readonly SizeRefusalShape[] = [
+const SIZE_REFUSAL_SHAPES: readonly RegExp[] = [
   // Anthropic: "prompt is too long: 213462 tokens > 200000 maximum".
-  {
-    pattern: /prompt is too long: *([\d,]+) tokens? *> *([\d,]+) maximum/i,
-    sentGroup: 1,
-    limitGroup: 2,
-  },
+  /prompt is too long: *(?<sent>[\d,]+) tokens? *> *(?<limit>[\d,]+) maximum/iu,
   // OpenAI-compatible proxies: "Input length (265330) exceeds model's maximum
   // context length (262144).".
-  {
-    pattern: /input length \(([\d,]+)\) exceeds model'?s maximum context length \(([\d,]+)\)/i,
-    sentGroup: 1,
-    limitGroup: 2,
-  },
+  /input length \((?<sent>[\d,]+)\) exceeds model'?s maximum context length \((?<limit>[\d,]+)\)/iu,
   // OpenRouter: "This endpoint's maximum context length is X tokens. However,
   // you requested about Y tokens".
-  {
-    pattern: /maximum context length is ([\d,]+) tokens?\. *however,? you requested about ([\d,]+) tokens?/i,
-    limitGroup: 1,
-    sentGroup: 2,
-  },
+  /maximum context length is (?<limit>[\d,]+) tokens?\. *however,? you requested about (?<sent>[\d,]+) tokens?/iu,
   // OpenRouter and Poolside: "Input length X exceeds the maximum allowed input
   // length of Y tokens.".
-  {
-    pattern: /input length ([\d,]+) exceeds the maximum allowed input length of ([\d,]+) tokens?/i,
-    sentGroup: 1,
-    limitGroup: 2,
-  },
+  /input length (?<sent>[\d,]+) exceeds the maximum allowed input length of (?<limit>[\d,]+) tokens?/iu,
   // Together AI: "The input (X tokens) is longer than the model's context
   // length (Y tokens).".
-  {
-    pattern: /the input \(([\d,]+) tokens?\) is longer than the model'?s context length \(([\d,]+) tokens?\)/i,
-    sentGroup: 1,
-    limitGroup: 2,
-  },
+  /the input \((?<sent>[\d,]+) tokens?\) is longer than the model'?s context length \((?<limit>[\d,]+) tokens?\)/iu,
   // GitHub Copilot: "prompt token count of X exceeds the limit of Y".
-  {
-    pattern: /prompt token count of ([\d,]+) exceeds the limit of ([\d,]+)/i,
-    sentGroup: 1,
-    limitGroup: 2,
-  },
+  /prompt token count of (?<sent>[\d,]+) exceeds the limit of (?<limit>[\d,]+)/iu,
   // Kimi For Coding: "Your request exceeded model token limit: X (requested: Y)".
-  {
-    pattern: /exceeded model token limit: *([\d,]+) *\(requested: *([\d,]+)\)/i,
-    limitGroup: 1,
-    sentGroup: 2,
-  },
+  /exceeded model token limit: *(?<limit>[\d,]+) *\(requested: *(?<sent>[\d,]+)\)/iu,
   // DS4: "Prompt has X tokens, but the configured context size is Y tokens".
-  {
-    pattern: /prompt has ([\d,]+) tokens?,? but the configured context size is ([\d,]+) tokens?/i,
-    sentGroup: 1,
-    limitGroup: 2,
-  },
+  /prompt has (?<sent>[\d,]+) tokens?,? but the configured context size is (?<limit>[\d,]+) tokens?/iu,
   // Mistral: "Prompt contains X tokens ... too large for model with Y maximum
   // context length".
-  {
-    pattern: /prompt contains ([\d,]+) tokens?.*too large for model with ([\d,]+) maximum context length/i,
-    sentGroup: 1,
-    limitGroup: 2,
-  },
+  /prompt contains (?<sent>[\d,]+) tokens?.*too large for model with (?<limit>[\d,]+) maximum context length/iu,
   // Google: "The input token count (X) exceeds the maximum number of tokens
   // allowed (Y)".
-  {
-    pattern: /input token count \(([\d,]+)\) exceeds the maximum number of tokens allowed \(([\d,]+)\)/i,
-    sentGroup: 1,
-    limitGroup: 2,
-  },
+  /input token count \((?<sent>[\d,]+)\) exceeds the maximum number of tokens allowed \((?<limit>[\d,]+)\)/iu,
   // xAI: "This model's maximum prompt length is X but the request contains Y
   // tokens".
-  {
-    pattern: /maximum prompt length is ([\d,]+) but the request contains ([\d,]+) tokens?/i,
-    limitGroup: 1,
-    sentGroup: 2,
-  },
+  /maximum prompt length is (?<limit>[\d,]+) but the request contains (?<sent>[\d,]+) tokens?/iu,
   // OpenAI-compatible proxies (LiteLLM): "Requested token count exceeds the
   // model's maximum context length of 131072 tokens", a limit with no size sent.
-  {
-    pattern: /maximum context length of ([\d,]+) tokens?/i,
-    limitGroup: 1,
-  },
+  /maximum context length of (?<limit>[\d,]+) tokens?/iu,
   // The same list's parenthesised form: "exceeds model's maximum context length
   // (262144)", a limit with no size sent.
-  {
-    pattern: /maximum context length \(([\d,]+)\)/i,
-    limitGroup: 1,
-  },
+  /maximum context length \((?<limit>[\d,]+)\)/iu,
   // DashScope and the Qwen Token Plan: "Range of input length should be [1, X]",
   // a limit with no size sent.
-  {
-    pattern: /range of input length should be \[1, *([\d,]+)\]/i,
-    limitGroup: 1,
-  },
+  /range of input length should be \[1, *(?<limit>[\d,]+)\]/iu,
   // Ollama: "prompt too long; exceeded max context length by X tokens", how far
   // over the request was with no limit stated.
-  {
-    pattern: /exceeded (?:max )?context length by ([\d,]+) tokens?/i,
-    excessGroup: 1,
-  },
+  /exceeded (?:max )?context length by (?<excess>[\d,]+) tokens?/iu,
 ];
+/* oxlint-enable no-restricted-syntax/no-regex */
 
 //endregion Shapes
 
@@ -187,30 +126,36 @@ const SIZE_REFUSAL_SHAPES: readonly SizeRefusalShape[] = [
  ```
  */
 export function sizeRefusalNumbers(refusalText: string,): AdvisorSizeRefusalNumbers {
-  for (const shape of SIZE_REFUSAL_SHAPES) {
+  for (const pattern of SIZE_REFUSAL_SHAPES) {
     /**
      Match of this shape against the refusal text.
      */
-    const match = shape.pattern
+    const match = pattern
       .exec(refusalText,);
-    if (match === null)
+    if ((match === null) || (match.groups === undefined))
       continue;
     /**
      Limit this shape names, absent when the shape states none.
      */
-    const limitTokens = readGroup(match, shape.limitGroup,);
+    const limit = readCount(match.groups
+      .limit
+      ?? '',);
     /**
      Size this shape says the provider counted, absent when unstated.
      */
-    const sentTokens = readGroup(match, shape.sentGroup,);
+    const sent = readCount(match.groups
+      .sent
+      ?? '',);
     /**
      Distance over the limit this shape names, absent when unstated.
      */
-    const excessTokens = readGroup(match, shape.excessGroup,);
+    const excess = readCount(match.groups
+      .excess
+      ?? '',);
     return {
-      ...(limitTokens === undefined ? {} : { limitTokens, }),
-      ...(sentTokens === undefined ? {} : { sentTokens, }),
-      ...(excessTokens === undefined ? {} : { excessTokens, }),
+      ...(limit.stated ? { limitTokens: limit.tokens, } : {}),
+      ...(sent.stated ? { sentTokens: sent.tokens, } : {}),
+      ...(excess.stated ? { excessTokens: excess.tokens, } : {}),
     };
   }
   return {};
@@ -218,38 +163,40 @@ export function sizeRefusalNumbers(refusalText: string,): AdvisorSizeRefusalNumb
 
 //endregion Public API
 
-//region Group reading
+//region Count reading
 
 /**
  Read one captured count, tolerating the thousands separators providers print.
 
- @param match - match of a documented refusal shape
+ @param captured - text the shape captured for one size, empty when unstated
 
- @param group - captured group holding the count, absent for unstated sizes
-
- @returns parsed count, or undefined when the shape states none
+ @returns count the shape states, or that it states none
  */
-function readGroup(
-  match: RegExpExecArray,
-  group: number | undefined,
-): number | undefined {
-  if (group === undefined)
-    return undefined;
+function readCount(captured: string,): AdvisorStatedSize {
+  if (captured === '')
+    return { stated: false, };
   /**
    Captured text, with every separator a provider groups thousands with removed.
    */
-  const digits = match[group]
-    ?.replaceAll(
-      /[,_]/g,
-      '',
+  const digits = captured
+    .replaceAll(
+    ',',
+    '',
+    )
+    .replaceAll(
+    '_',
+    '',
     );
-  if ((digits === undefined) || (digits === ''))
-    return undefined;
   /**
    Count the shape states.
    */
   const count = Number(digits,);
-  return Number.isFinite(count,) && (count > 0) ? count : undefined;
+  return Number.isFinite(count,) && (count > 0)
+    ? {
+      stated: true,
+      tokens: count,
+    }
+    : { stated: false, };
 }
 
-//endregion Group reading
+//endregion Count reading

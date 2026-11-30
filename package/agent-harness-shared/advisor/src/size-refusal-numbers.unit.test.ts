@@ -220,7 +220,9 @@ await describe({
         fn: async () => {
           // Control: this reader follows the shapes pi's own overflow list reads, and where it is
           // wider than that list the case says so instead of claiming pi reads it.
-          expect(isContextOverflow(refusedMessage(testCase.text,),),).toBe(testCase.readByPi ?? true,);
+          expect(
+            isContextOverflow(refusedMessage(testCase.text,),),
+          ).toBe(testCase.readByPi ?? true,);
           expect(sizeRefusalNumbers(testCase.text,),).toStrictEqual({
             ...(testCase.limitTokens === undefined ? {} : { limitTokens: testCase.limitTokens, }),
             ...(testCase.sentTokens === undefined ? {} : { sentTokens: testCase.sentTokens, }),
@@ -239,7 +241,9 @@ await describe({
       fn: async () => {
         // Control: pi's own list does not read this wording, so the size it states is the only
         // thing this reader may go on, and it states none.
-        expect(isContextOverflow(refusedMessage(RECORDED_SIZE_REFUSAL,),),).toBe(false,);
+        expect(
+          isContextOverflow(refusedMessage(RECORDED_SIZE_REFUSAL,),),
+        ).toBe(false,);
         expect(sizeRefusalNumbers(RECORDED_SIZE_REFUSAL,),).toStrictEqual({},);
       },
     },),

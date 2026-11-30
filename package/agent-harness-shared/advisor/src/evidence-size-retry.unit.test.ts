@@ -251,6 +251,29 @@ const SUCCESSFUL_ANSWER = {
 } satisfies AssistantMessage;
 
 /**
+ Read the user-message text one request carries.
+
+ @param context - provider context the completion boundary was handed
+
+ @returns every text block of the user message, joined
+ */
+function userTextOf(context: Context,): string {
+  /**
+   Text of the request's user message blocks.
+   */
+  const blocks: string[] = [];
+  for (const message of context.messages) {
+    if ((message.role !== 'user') || ((typeof message.content) === 'string'))
+      continue;
+    for (const block of message.content) {
+      if (block.type === 'text')
+        blocks[blocks.length] = block.text;
+    }
+  }
+  return blocks.join('',);
+}
+
+/**
  Build the provider boundary this suite drives, recording each evidence text.
  
  @param responses - answers returned in call order
@@ -356,10 +379,15 @@ const transcript: AdvisorTranscriptSerialization = {
  The host reading this suite hands in, which owns the recorded wording pi's own
  detector misses (`isSizeRefusal` in the pool package does this in the plugin).
  */
-const readsSizeRefusal: AdvisorSizeRefusalReading = function readsSizeRefusal(message,) {
+function readsSizeRefusal(message: AssistantMessage,): boolean {
   return ((message.stopReason === 'error')
     && ((message.errorMessage ?? '').includes('Context limit exceeded',)));
-};
+}
+
+/**
+ The reading this suite hands the core, typed as the port the adapter fills.
+ */
+const sizeRefusalReading: AdvisorSizeRefusalReading = readsSizeRefusal;
 
 //endregion Fixtures
 
@@ -442,7 +470,7 @@ await describe({
          */
         const response = await askAdvisorWithShrinkingEvidence({
           modelSlug: 'faux-provider/reviewer',
-          readsSizeRefusal,
+          readsSizeRefusal: sizeRefusalReading,
           advisorContext: preparedContext(),
           estimateRequestTokens,
           estimateEvidenceTokens,
@@ -492,7 +520,7 @@ await describe({
         try {
           await askAdvisorWithShrinkingEvidence({
             modelSlug: 'faux-provider/reviewer',
-            readsSizeRefusal,
+            readsSizeRefusal: sizeRefusalReading,
             advisorContext: preparedContext(),
             estimateRequestTokens,
             estimateEvidenceTokens,
@@ -533,7 +561,7 @@ await describe({
          */
         const response = await askAdvisorWithShrinkingEvidence({
           modelSlug: 'faux-provider/reviewer',
-          readsSizeRefusal,
+          readsSizeRefusal: sizeRefusalReading,
           advisorContext: preparedContext(),
           estimateRequestTokens,
           estimateEvidenceTokens,
@@ -558,7 +586,7 @@ await describe({
          */
         const response = await askAdvisorWithShrinkingEvidence({
           modelSlug: 'faux-provider/reviewer',
-          readsSizeRefusal,
+          readsSizeRefusal: sizeRefusalReading,
           advisorContext: preparedContext(),
           estimateRequestTokens,
           estimateEvidenceTokens,
@@ -575,7 +603,7 @@ await describe({
 },);
 
 await describe({
-  name: 'requestAdvisor',
+  name: requestAdvisor.name,
   children: [
     it({
       name: 'reports each request it sends, with the sizes and the evidence that request carried',
@@ -605,26 +633,15 @@ await describe({
         /**
          Completion implementation over the scripted answers.
          */
-        const completeModel: CompleteAdvisorModel = async function completeModel({
+        async function completeModel({
           context,
         }: {
           readonly context: Context;
-        },) {
+        },): Promise<AssistantMessage> {
           /**
            User text this request carries.
            */
-          const asked = context.messages
-            .map(function messageText(message,) {
-              return message.role === 'user'
-                && (typeof message.content !== 'string')
-                ? message.content
-                  .map(function blockText(block,) {
-                    return block.type === 'text' ? block.text : '';
-                  },)
-                  .join('',)
-                : '';
-            },)
-            .join('',);
+          const asked = userTextOf(context,);
           askedEvidence.push(asked,);
           /**
            Answer selected for this request.
@@ -633,7 +650,7 @@ await describe({
           if (response === undefined)
             throw new Error('the provider was asked more times than this case scripted',);
           return response;
-        };
+        }
         /**
          Terminal answer after the retry.
          */
@@ -646,7 +663,7 @@ await describe({
           },
           advisorContext,
           transcript,
-          readsSizeRefusal,
+          readsSizeRefusal: sizeRefusalReading,
           completeModel,
           onDispatch(metadata): void {
             reported.push(metadata,);
@@ -675,7 +692,7 @@ await describe({
 },);
 
 await describe({
-  name: 'requestAdvisor',
+  name: requestAdvisor.name,
   children: [
     it({
       name: 'reports each request it sends, with the sizes and the evidence that request carried',
@@ -705,26 +722,15 @@ await describe({
         /**
          Completion implementation over the scripted answers.
          */
-        const completeModel: CompleteAdvisorModel = async function completeModel({
+        async function completeModel({
           context,
         }: {
           readonly context: Context;
-        },) {
+        },): Promise<AssistantMessage> {
           /**
            User text this request carries.
            */
-          const asked = context.messages
-            .map(function messageText(message,) {
-              return message.role === 'user'
-                && (typeof message.content !== 'string')
-                ? message.content
-                  .map(function blockText(block,) {
-                    return block.type === 'text' ? block.text : '';
-                  },)
-                  .join('',)
-                : '';
-            },)
-            .join('',);
+          const asked = userTextOf(context,);
           askedEvidence.push(asked,);
           /**
            Answer selected for this request.
@@ -733,7 +739,7 @@ await describe({
           if (response === undefined)
             throw new Error('the provider was asked more times than this case scripted',);
           return response;
-        };
+        }
         /**
          Terminal answer after the retry.
          */
@@ -746,7 +752,7 @@ await describe({
           },
           advisorContext,
           transcript,
-          readsSizeRefusal,
+          readsSizeRefusal: sizeRefusalReading,
           completeModel,
           onDispatch(metadata): void {
             reported.push(metadata,);

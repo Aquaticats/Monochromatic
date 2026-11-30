@@ -13,7 +13,10 @@
 import { maximumTextCharactersForTokens, } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
 import { CONTEXT_TRUNCATION_MARKER, } from './constants.ts';
 import { truncateContext, } from './context.ts';
-import type { AdvisorSizeRefusalNumbers, } from './size-refusal-numbers.ts';
+import type {
+  AdvisorSizeRefusalNumbers,
+  AdvisorStatedSize,
+} from './size-refusal-numbers.ts';
 
 //region Types
 
@@ -100,7 +103,7 @@ const EVIDENCE_PART_SEPARATOR = '\n\n';
 
  @example
  ```typescript
- const shrunk = shrinkAdvisorEvidence({ serializedText, maxChars, estimateRequestTokens, numbers });
+ const shrunk = shrinkAdvisorEvidence({ serializedText, maxChars, estimateRequestTokens, estimateEvidenceTokens, numbers });
  ```
  */
 export function shrinkAdvisorEvidence(
@@ -117,10 +120,100 @@ export function shrinkAdvisorEvidence(
   /**
    Evidence the refused request carried.
    */
-  const refusedText = truncateContext({
-    text: options.serializedText,
+  const refusedText = cutTo({
+    serializedText: options.serializedText,
     maxChars: refusedChars,
-  },).text;
+  },);
+  /**
+   Budget the answer's own numbers leave for the evidence, absent when they leave none.
+   */
+  const numberedBudget = budgetFromStatedSizes({
+    options,
+    refusedChars,
+    refusedText,
+  },);
+  if (numberedBudget !== EVIDENCE_CANNOT_BE_SHORTER)
+    return numberedBudget;
+  /**
+   Room one whole part of the refused evidence takes, absent when none is left.
+   */
+  const part = removablePartChars(refusedText,);
+  if (!part.stated)
+    return EVIDENCE_CANNOT_BE_SHORTER;
+  /**
+   Budget left after the largest removable part and its separator.
+   */
+  const budget = roomAfterRemoving({
+    refusedChars,
+    partChars: part.tokens,
+  },);
+  if (budget >= refusedChars)
+    return EVIDENCE_CANNOT_BE_SHORTER;
+  return {
+    text: cutTo({
+      serializedText: options.serializedText,
+      maxChars: budget,
+    },),
+    maxChars: budget,
+  };
+}
+
+/**
+ Room a budget keeps after one whole part and its separator are removed.
+
+ @param refusedChars - budget the refused request used
+
+ @param partChars - characters the removed part filled
+
+ @returns budget left for the shortened evidence, never below zero
+ */
+function roomAfterRemoving(
+  {
+    refusedChars,
+    partChars,
+  }: {
+    readonly refusedChars: number;
+    readonly partChars: number;
+  },
+): number {
+  /**
+   Room the refused evidence has beside the removed part and its separator.
+   */
+  const remaining = refusedChars
+    - partChars
+    - EVIDENCE_PART_SEPARATOR.length;
+  return Math.max(
+    0,
+    remaining,
+  );
+}
+
+//endregion Public API
+
+//region Stated sizes
+
+/**
+ Budget the refusal's own numbers leave, or the sentinel when they leave none.
+
+ @param options - the refusal, its estimator, and the evidence it refused
+
+ @param refusedChars - budget the refused request used
+
+ @param refusedText - evidence the refused request carried
+
+ @returns shortened evidence, or {@link EVIDENCE_CANNOT_BE_SHORTER}
+ */
+function budgetFromStatedSizes(
+  {
+    options,
+    refusedChars,
+    refusedText,
+  }: {
+    readonly options: ShrinkAdvisorEvidenceOptions;
+    readonly refusedChars: number;
+    readonly refusedText: string;
+  },
+): ShrunkAdvisorEvidence | typeof EVIDENCE_CANNOT_BE_SHORTER {
   /**
    Token allowance the refusal's own numbers leave for the whole request.
    */
@@ -128,70 +221,49 @@ export function shrinkAdvisorEvidence(
     numbers: options.numbers,
     requestTokens: options.estimateRequestTokens(refusedText,),
   },);
+  if (!requestAllowance.stated)
+    return EVIDENCE_CANNOT_BE_SHORTER;
   /**
    Token allowance left for the evidence itself, which is what the search measures.
    */
-  const allowance = requestAllowance === undefined
-    ? undefined
-    : requestAllowance - options.estimateRequestTokens('',);
-  if (allowance !== undefined) {
-    /**
-     Largest budget whose request the estimator fits in the refusal's allowance.
+  const evidenceAllowance = requestAllowance.tokens
+    - options.estimateRequestTokens('',);
+  if (evidenceAllowance < 1)
+    return EVIDENCE_CANNOT_BE_SHORTER;
+  /**
+   Largest budget whose request the estimator fits in the refusal's allowance.
 
-     Below the marker's own length a cut sends the marker alone, so those
-     probes are asked about the evidence itself: that keeps the estimator's
-     counts rising with the probe, which is what the search reads, and any
-     budget under the marker's length is refused below rather than sent as a
-     request larger than the budget it claims.
-     */
-    const budget = maximumTextCharactersForTokens({
-      estimateTokens: function estimatedTruncatedEvidence(probe: string,): number {
-        return options.estimateEvidenceTokens(
-          probe.length < CONTEXT_TRUNCATION_MARKER.length ? probe : truncateContext({
-            text: options.serializedText,
-            maxChars: probe.length,
-          },).text,
-        );
-      },
-      tokens: allowance,
-    },);
-    if ((budget >= CONTEXT_TRUNCATION_MARKER.length) && (budget < refusedChars)) {
-      return {
-        text: truncateContext({
-          text: options.serializedText,
-          maxChars: budget,
-        },).text,
-        maxChars: budget,
-      };
-    }
-  }
-  /**
-   Room one whole part of the refused evidence takes, absent when none is left.
+   Below the marker's own length a cut sends the marker alone, so those probes
+   are asked about the evidence itself: that keeps the estimator's counts rising
+   with the probe, which is what the search reads, and any budget under the
+   marker's length is refused below rather than sent as a request larger than
+   the budget it claims.
    */
-  const partChars = removablePartChars(refusedText,);
-  if (partChars === undefined)
+  const budget = maximumTextCharactersForTokens({
+    estimateTokens: function estimatedTruncatedEvidence(probe: string,): number {
+      return options.estimateEvidenceTokens(
+        probe.length < CONTEXT_TRUNCATION_MARKER.length ? probe : cutTo({
+          serializedText: options.serializedText,
+          maxChars: probe.length,
+        },),
+      );
+    },
+    tokens: evidenceAllowance,
+  },);
+  if ((budget < CONTEXT_TRUNCATION_MARKER.length) || (budget >= refusedChars))
     return EVIDENCE_CANNOT_BE_SHORTER;
   /**
-   Budget left after the largest removable part and its separator.
+   Evidence cut to what the answer's numbers allow.
    */
-  const budget = Math.max(
-    0,
-    refusedChars - partChars - EVIDENCE_PART_SEPARATOR.length,
-  );
-  if (budget >= refusedChars)
-    return EVIDENCE_CANNOT_BE_SHORTER;
+  const shortened = cutTo({
+    serializedText: options.serializedText,
+    maxChars: budget,
+  },);
   return {
-    text: truncateContext({
-      text: options.serializedText,
-      maxChars: budget,
-    },).text,
+    text: shortened,
     maxChars: budget,
   };
 }
-
-//endregion Public API
-
-//region Allowance and parts
 
 /**
  Read the token allowance a refusal's numbers leave for the whole request.
@@ -206,7 +278,7 @@ export function shrinkAdvisorEvidence(
 
  @param requestTokens - host estimator's count of the refused request
 
- @returns whole-request token allowance, absent when the numbers leave none
+ @returns whole-request token allowance, or that the numbers leave none
  */
 function tokenAllowance(
   {
@@ -216,21 +288,58 @@ function tokenAllowance(
     readonly numbers: AdvisorSizeRefusalNumbers;
     readonly requestTokens: number;
   },
-): number | undefined {
+): AdvisorStatedSize {
   /**
    Allowance on the estimator's scale, from whichever sizes the answer states.
    */
-  const allowance = numbers.limitTokens === undefined
-    ? numbers.excessTokens === undefined
-      ? undefined
-      : requestTokens - numbers.excessTokens
-    : numbers.sentTokens === undefined
-      ? numbers.limitTokens
-      : numbers.limitTokens * requestTokens / numbers.sentTokens;
-  if (allowance === undefined)
-    return undefined;
-  return allowance > 0 ? allowance : undefined;
+  const allowance = statedAllowance({
+    numbers,
+    requestTokens,
+  },);
+  return (allowance.stated && (allowance.tokens >= 1)) ? allowance : { stated: false, };
 }
+
+/**
+ Read the allowance from the sizes one answer states, before the positivity check.
+
+ @param numbers - sizes the refusal stated
+
+ @param requestTokens - host estimator's count of the refused request
+
+ @returns allowance the sizes give, or that they give none
+ */
+function statedAllowance(
+  {
+    numbers,
+    requestTokens,
+  }: {
+    readonly numbers: AdvisorSizeRefusalNumbers;
+    readonly requestTokens: number;
+  },
+): AdvisorStatedSize {
+  if (numbers.limitTokens === undefined) {
+    if (numbers.excessTokens === undefined)
+      return { stated: false, };
+    return {
+      stated: true,
+      tokens: requestTokens
+        - numbers.excessTokens,
+    };
+  }
+  if (numbers.sentTokens === undefined)
+    return {
+      stated: true,
+      tokens: numbers.limitTokens,
+    };
+  return {
+    stated: true,
+    tokens: (numbers.limitTokens * requestTokens) / numbers.sentTokens,
+  };
+}
+
+//endregion Stated sizes
+
+//region Parts
 
 /**
  Length of the largest whole part of the refused evidence a cut may remove.
@@ -244,9 +353,9 @@ function tokenAllowance(
 
  @param refusedText - evidence the refused request carried
 
- @returns length of the part to remove, absent when the evidence has no part
+ @returns length of the part to remove, or that the evidence has no part
  */
-function removablePartChars(refusedText: string,): number | undefined {
+function removablePartChars(refusedText: string,): AdvisorStatedSize {
   /**
    Whole parts of the refused evidence, as the serializer joined them.
    */
@@ -256,20 +365,67 @@ function removablePartChars(refusedText: string,): number | undefined {
       return part !== '';
     },);
   if (parts.length === 0)
-    return undefined;
+    return { stated: false, };
   /**
    Parts a cut keeping the head and the tail may remove.
    */
-  const removable = parts.length <= 2 ? parts : parts.slice(1, -1,);
+  const removable = parts.length <= 2 ? parts : parts.slice(
+    1,
+    -1,
+  );
   /**
    Largest removable part, which buys the most room for one provider request.
    */
-  let largest = 0;
-  for (const part of removable) {
-    if (part.length > largest)
-      largest = part.length;
-  }
-  return largest;
+  const largest = removable.reduce(
+    function longerPart(
+      longest: number,
+      part: string,
+    ): number {
+      return Math.max(
+        longest,
+        part.length,
+      );
+    },
+    0,
+  );
+  return largest === 0
+    ? { stated: false, }
+    : {
+      stated: true,
+      tokens: largest,
+    };
 }
 
-//endregion Allowance and parts
+//endregion Parts
+
+//region Cutting
+
+/**
+ Cut one serialized conversation to a budget.
+
+ @param serializedText - whole serialized evidence
+
+ @param maxChars - budget the cut keeps
+
+ @returns evidence the request would carry
+ */
+function cutTo(
+  {
+    serializedText,
+    maxChars,
+  }: {
+    readonly serializedText: string;
+    readonly maxChars: number;
+  },
+): string {
+  /**
+   Truncated evidence, keeping the head and the tail around the omission marker.
+   */
+  const truncated = truncateContext({
+    text: serializedText,
+    maxChars,
+  },);
+  return truncated.text;
+}
+
+//endregion Cutting

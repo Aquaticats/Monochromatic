@@ -8,6 +8,7 @@
  @module
  */
 
+import type { AssistantMessage, } from '@earendil-works/pi-ai';
 import {
   convertToLlm,
   serializeConversation,
@@ -105,11 +106,14 @@ export const piAdvisorTranscriptSerialization: AdvisorTranscriptSerialization = 
  readsPiSizeRefusal({ stopReason: 'error', errorMessage: '400 "Context limit exceeded"' });
  ```
  */
-const readsPiSizeRefusal: AdvisorSizeRefusalReading = function readsPiSizeRefusal(
-  message,
-) {
+function readsPiSizeRefusal(message: AssistantMessage,): boolean {
   return isSizeRefusal({ message, },);
-};
+}
+
+/**
+ The port value of {@link readsPiSizeRefusal}, typed as the core's reading.
+ */
+const sizeRefusalReading: AdvisorSizeRefusalReading = readsPiSizeRefusal;
 
 //endregion Size-refusal port
 
@@ -140,7 +144,7 @@ export function toAdvisorRunContext(
       },
     },
     cwd: ctx.cwd,
-    readsSizeRefusal: readsPiSizeRefusal,
+    readsSizeRefusal: sizeRefusalReading,
     ...(ctx.model
       === undefined ? {} : { model: ctx.model, }),
     ...(ctx.getScopedModels
