@@ -1424,8 +1424,7 @@ fn a_branch_with_no_upstream_goes_where_a_plain_push_goes() {
 /// Git 2.56.1 answers,
 /// taken from `git push --dry-run --porcelain` in each cell:
 /// a tracked branch of the same name is created on the tracked remote,
-/// one of another name under `simple` is refused ("The upstream branch of your current branch does not
-/// match"),
+/// one of another name under `simple` is refused (`fatal: The upstream branch of your current branch does not match`),
 /// the same branch in a triangle goes to its own name on the push remote,
 /// `push.default=upstream` recreates the tracked branch,
 /// and a `merge` value that is not a full ref name is refused.

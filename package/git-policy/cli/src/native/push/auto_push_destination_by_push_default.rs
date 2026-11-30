@@ -266,8 +266,7 @@ fn by_mode(
 /// Why:
 ///   Every mode but `simple` and `upstream` decides without an upstream at all,
 ///  and those two have one here,
-/// so a branch with an upstream reads exactly as it did before a branch with
-///  none was decided first.
+/// so a branch with an upstream reads exactly as it did before a branch with none was decided first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -307,8 +306,7 @@ fn by_mode_with_an_upstream(
 /// or nothing when they name none.
 /// Why:
 ///   Both faces of `read_destination` decide from the same settings here,
-///  and only a branch the settings give an upstream has a remote-tracking ref
-///  the reconcile could merge into.
+///  and only a branch the settings give an upstream has a remote-tracking ref the reconcile could merge into.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

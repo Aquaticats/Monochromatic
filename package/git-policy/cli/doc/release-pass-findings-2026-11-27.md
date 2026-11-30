@@ -3634,6 +3634,19 @@ with the file restored from its committed state after each:
   `394 tests run: 394 passed`,
   run because the plan's answer reaches the landing round's push and because the round
   changed Rust under `src/native/`.
+- After the merge of `origin/main`,
+  the same four filters:
+  `1009 tests run: 1008 passed (1 slow)` and then,
+  in the second run,
+  `1009 passed (1 slow)`.
+  The first run's one failure was
+  `push::push_progress::tests::a_write_of_the_root_is_progress_and_an_idle_tree_is_not`,
+  at `meter.moved() > idle` after the write had been seen.
+  It passed alone twice (`1 test run: 1 passed` each) and in the second full run,
+  this round changed no line of `push_progress`,
+  and that control's own doc records the same failure once in a run of 1,183 tests
+  (`src/native/push/push_progress_tests.rs`).
+  So the measurement is a race in that control under load and not a defect this change made.
 - `native:clippy` and `native:clippy:test-only-switches`,
   each with no warning,
   because the lines changed sit in a build the plain Clippy step compiles and in one only the
