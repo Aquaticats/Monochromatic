@@ -659,6 +659,42 @@ async function endWithinTheHandoverWait<Ending>({
 }
 
 /**
+ Reads the state a process is in, as `/proc/<pid>/stat` writes it, or nothing when the process folder no longer holds it.
+
+ @param pid - the process's number
+
+ @returns the state's letter, such as `R` or `Z`, or nothing when the entry has gone
+
+ @example
+ ```ts
+ const state = await statShownByMachine({ pid: 486667, },);
+ ```
+ */
+async function statShownByMachine({ pid, }: { readonly pid: number },): Promise<string | undefined> {
+  try {
+    const text = await readFile(join(
+      REAL_PROCESS_FOLDER,
+      String(pid,),
+      'stat',
+    ), 'utf8',);
+    const fields = text.slice(text.lastIndexOf(')',),)
+      .trim()
+      .split(' ',);
+    return fields[1];
+  }
+  catch (error) {
+    /**
+     The code the operating system answered with.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    if ((code === 'ENOENT') || (code === 'ESRCH')) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+/**
  Reads the program the kernel names for a process, by its number.
 
  A process that ended between the listing that named it and this read is one the operating system no longer has: Linux answers
@@ -742,17 +778,26 @@ async function waitForAChildRunning({
    When this wait must be over.
    */
   const deadline = Date.now() + HANDOVER_WAIT_MILLISECONDS;
+  /**
+   What the last look found the shell listing, and what the kernel's own record of the shell read, which the failure answers with:
+   a shell that never started the work is told apart by these from one that started it and lost it.
+   */
+  let lastFound = '';
   for (;;) {
     /**
-     The process numbers the kernel lists for it.
+     The process numbers the kernel lists for it, or nothing when the shell's own entry has gone.
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- a look, then a pause, then the next look; see doc/lint/sequential-awaits.md
-    const shown = await readFile(childrenFile, 'utf8',);
+    const shown = await readFile(childrenFile, 'utf8',)
+      .catch(() => '',);
     /**
      Those numbers, as the kernel wrote them.
      */
     const listed = shown.trim()
       .split(' ',);
+    lastFound = `its children listed [${listed.filter((text,) => text !== '',).join(' ',)}] and its own state reads ${
+      (await statShownByMachine({ pid, },)) ?? 'gone from the process folder'
+    }`;
     for (const childText of listed) {
       if (childText === '') {
         continue;
@@ -767,7 +812,9 @@ async function waitForAChildRunning({
       }
     }
     if (Date.now() >= deadline) {
-      throw new Error(`${String(pid,)} started no child running ${program}`,);
+      throw new Error(
+        `${String(pid,)} started no child running ${program} within ${String(HANDOVER_WAIT_MILLISECONDS,)} ms: ${lastFound}`,
+      );
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait, one look at a time; see doc/lint/sequential-awaits.md
     await wait(LOOK_MILLISECONDS,);
