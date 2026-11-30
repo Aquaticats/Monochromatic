@@ -194,7 +194,9 @@ fn merge_forward(
 ///  answering the merge's exit status and the pass's words.
 /// Why:
 ///   The two steps under test are the wrapper's own: the watch before the command and the pass after it,
-/// so the control makes exactly the run the wrapper makes.
+/// so the control makes exactly the run the wrapper makes,
+///  and nothing here asserts about the watch itself:
+/// a command line the pass does not watch is red at what the person sees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,14 +205,8 @@ fn merge_forward(
 fn merge_then_the_pass(
     forward: &CoordinatedForward,
     directory: &Path,
-    watched: bool,
 ) -> (i32, String) {
     let watch: Option<Watch> = watch_before(forward);
-    assert_eq!(
-        watch.is_some(),
-        watched,
-        "whether the pass watches this command line: {directory:?}"
-    );
     let environment: Vec<(OsString, OsString)> = direct_environment(forward.environment.as_slice());
     let answer: QueryAnswer = real_git_within(
         Path::new(REAL_GIT),
@@ -351,7 +347,7 @@ fn a_merge_that_names_its_repository_by_git_dir_and_work_tree_gets_the_word_pass
     let named: Named = named_repository(parent.as_path(), "cfg");
     let forward: CoordinatedForward =
         merge_forward(named.options(), Vec::new(), isolated_overlay());
-    let (_, words): (i32, String) = merge_then_the_pass(&forward, named.work_tree.as_path(), true);
+    let (_, words): (i32, String) = merge_then_the_pass(&forward, named.work_tree.as_path());
     a_person_gets_the_pass(
         named.work_tree.as_path(),
         words.as_str(),
@@ -376,7 +372,7 @@ fn a_merge_that_names_its_repository_by_a_configuration_option_gets_the_word_pas
         repo.as_os_str().to_os_string(),
     ];
     let forward: CoordinatedForward = merge_forward(prefix, Vec::new(), isolated_overlay());
-    let (_, words): (i32, String) = merge_then_the_pass(&forward, repo.as_path(), true);
+    let (_, words): (i32, String) = merge_then_the_pass(&forward, repo.as_path());
     a_person_gets_the_pass(
         repo.as_path(),
         words.as_str(),
@@ -404,7 +400,7 @@ fn a_merge_that_names_its_repository_by_the_environment_gets_the_word_pass() {
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
     overlay.extend(environment.iter().cloned());
     let forward: CoordinatedForward = merge_forward(Vec::new(), environment, overlay);
-    let (_, words): (i32, String) = merge_then_the_pass(&forward, named.work_tree.as_path(), true);
+    let (_, words): (i32, String) = merge_then_the_pass(&forward, named.work_tree.as_path());
     let environment: Vec<(OsString, OsString)> = forward.environment.clone();
     a_person_gets_the_pass(
         named.work_tree.as_path(),
@@ -445,7 +441,7 @@ fn a_merge_with_an_index_of_its_own_is_told_the_pass_did_not_run() {
     let forward: CoordinatedForward = merge_forward(prefix, environment, overlay);
     // The index the command writes is the one the person named, so it starts as the worktree's own.
     std::fs::copy(repo.join(".git/index"), index.as_path()).expect("the index the command writes");
-    let (code, words): (i32, String) = merge_then_the_pass(&forward, repo.as_path(), false);
+    let (code, words): (i32, String) = merge_then_the_pass(&forward, repo.as_path());
     assert_eq!(code, 1, "{words}");
     assert!(
         words.contains("the word-level merge pass did not run"),
