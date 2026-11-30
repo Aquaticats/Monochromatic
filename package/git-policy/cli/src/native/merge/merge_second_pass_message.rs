@@ -27,6 +27,13 @@ use crate::merge_second_pass_tree::report;
 /// What the pass merged,
 /// which the block lists.
 use crate::merge_second_pass_verdicts::Merged;
+/// The reader and the writer of a plain file,
+/// which open without blocking and bound what they read.
+use crate::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+    write_plain_file,
+};
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -132,11 +139,12 @@ pub(crate) fn add_the_block_to_the_message(
     block: &str,
 ) -> Result<(), String> {
     let message_at: std::path::PathBuf = git_dir.join(PREPARED_MESSAGE);
-    // A message file that cannot be read is treated as one that holds nothing, and the block is then all of it; the
-    //  write below says whether the file can be written at all.
-    let message: Vec<u8> = std::fs::read(message_at.as_path()).unwrap_or_default();
+    // A message file that is not there holds nothing of anyone's; one that cannot be read at all says so below, when the
+    //  write of it is asked for.
+    let message: Vec<u8> =
+        read_plain_file(message_at.as_path(), SMALL_FILE_LIMIT).unwrap_or_default();
     let written: Vec<u8> = message_with_the_block(message.as_slice(), block);
-    if let Err(error) = std::fs::write(message_at.as_path(), written.as_slice()) {
+    if let Err(error) = write_plain_file(message_at.as_path(), written.as_slice()) {
         return Err(format!(
             "the message of this merge could not be written, so its commit cannot name what the word-level pass merged: {} ({error})",
             message_at.display()
