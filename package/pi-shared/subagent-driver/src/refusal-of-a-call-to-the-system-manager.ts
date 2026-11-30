@@ -142,12 +142,12 @@ export function decisionOfACallToTheSystemManager({
      The name the manager would start, when it is one this run's `PATH` alone covers.
      */
     const commandOutsideThisRunsPath = commandWordThisRunsPathCannotCover((reading.command === undefined ? {} : { command: reading.command }),);
-    if (commandOutsideThisRunsPath !== undefined) {
+    if ('name' in commandOutsideThisRunsPath) {
       return {
         refused: refusedForACommandWordThisRunsPathCannotCover({
           program,
           words,
-          command: commandOutsideThisRunsPath,
+          command: commandOutsideThisRunsPath.name,
           ...(namesAnotherManagerClient((reading.command === undefined ? {} : { command: reading.command }))
             ? {
               alsoNote:
@@ -216,6 +216,16 @@ export function decisionOfACallToTheSystemManager({
 //region A word this run's PATH cannot cover
 
 /**
+ What a `systemd-run` command word came to: the name the manager would start, when that name is one the guard's folder covers on this
+ run's `PATH` and cannot cover on a unit's, or that it names nothing of the guard's.
+
+ A shape of two kinds rather than a union with an absent side, because this repository models absence without nullish unions.
+ */
+type ACommandWordTheRunCannotCover =
+  | { readonly name: AProgramTheGuardStandsInFor }
+    | { readonly namesNothingOfTheGuards: true };
+
+/**
  Reads the name a `systemd-run` command word would start, without the folder it stands in, when that name is one of the guard's own.
 
  The guard's links are on this run's `PATH`. A unit the manager starts is handed the manager's `PATH` instead, so a command word of
@@ -231,15 +241,15 @@ export function decisionOfACallToTheSystemManager({
  const uncovered = commandWordThisRunsPathCannotCover({ command: '/usr/bin/systemctl' });
  ```
  */
-function commandWordThisRunsPathCannotCover({ command, }: { readonly command?: string },): AProgramTheGuardStandsInFor | undefined {
+function commandWordThisRunsPathCannotCover({ command, }: { readonly command?: string },): ACommandWordTheRunCannotCover {
   if (command === undefined) {
-    return undefined;
+    return { namesNothingOfTheGuards: true, };
   }
   /**
    The command word's own name, without the folder it stands in, because a folder skips the guard's link just as well here.
    */
   const name = command.slice(command.lastIndexOf('/',) + 1,);
-  return isAProgramTheGuardStandsInFor(name,) ? name : undefined;
+  return isAProgramTheGuardStandsInFor(name,) ? { name, } : { namesNothingOfTheGuards: true, };
 }
 
 //endregion A word this run's PATH cannot cover

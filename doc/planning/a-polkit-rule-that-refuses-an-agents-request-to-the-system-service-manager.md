@@ -27,12 +27,15 @@ and issued by a program the run wrote
 "The system service manager a run may not ask").
 
 Note added 2026-11-30T03:17:24-05:00.
-The guard also refuses `reboot`, `poweroff`, `halt` and `shutdown`,
+The guard also refuses `reboot`,
+`poweroff`,
+`halt` and `shutdown`,
 which this machine links to `systemctl`,
 and a `systemd-run` whose command word is one of them.
 The reason is stronger than a dialog:
-`power-off`, `reboot`, `suspend` and `hibernate` are `allow_active` `yes`
-in `/usr/share/polkit-1/actions/org.freedesktop.login1.policy`,
+`power-off`,
+`reboot`,
+`suspend` and `hibernate` are `allow_active` `yes` in `/usr/share/polkit-1/actions/org.freedesktop.login1.policy`,
 and polkit resolves a run's process to the owner's graphical session,
 so a direct request from a run would end the machine with no dialog at all
 (`doc/planning/a-run-cannot-power-the-machine-off-or-reboot-it.md`,

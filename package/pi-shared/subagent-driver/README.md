@@ -292,7 +292,11 @@ and a guard that reads typed commands could not see a program the run wrote.
 
 So the guard is a program.
 `src/arming-the-stand-ins-of-a-run.ts` makes `<run folder>/stand-ins-for-the-system-manager/`,
-puts a link in it for each of `systemctl`, `systemd-run`, `reboot`, `poweroff`, `halt` and `shutdown`,
+puts a link in it for each of `systemctl`,
+`systemd-run`,
+`reboot`,
+`poweroff`,
+`halt` and `shutdown`,
 and puts that folder first on the `PATH` Pi is handed,
 the way the checkout's Git wrapper is the `git` a session reaches.
 Both routes end at the same links:
@@ -373,14 +377,17 @@ and a release whose options changed all fail there.
 
 #### The names that end the machine
 
-`reboot`, `poweroff`, `halt` and `shutdown` are not tools of their own here:
+`reboot`,
+`poweroff`,
+`halt` and `shutdown` are not tools of their own here:
 each is a symbolic link to `systemctl`
 (`lrwxrwxrwx 1 root root 9 Nov  5 08:36 /usr/bin/reboot -> systemctl`),
 so a run that typed one reached the real tool by `PATH` under a name this folder did not hold.
 That is the sharpest word a run can say,
 because the login manager's policy answers it with no dialog at all:
-`power-off`, `reboot`, `suspend` and `hibernate` are `allow_active` `yes`
-in `/usr/share/polkit-1/actions/org.freedesktop.login1.policy`,
+`power-off`,
+`reboot`,
+`suspend` and `hibernate` are `allow_active` `yes` in `/usr/share/polkit-1/actions/org.freedesktop.login1.policy`,
 polkit resolves a process with no session of its own to its owner's graphical session,
 and `/run/systemd/sessions/2` on this machine holds `STATE=active`;
 so one typed word would end this machine and every run on it,
@@ -390,7 +397,9 @@ So the folder holds a link for each of the four as well,
 and no call of one of them runs:
 the stand-in refuses every word it is given to them,
 with status `77` and one sentence naming the call,
-saying that no run may power this machine off, reboot it, halt it or put it to sleep,
+saying that no run may power this machine off,
+reboot it,
+halt it or put it to sleep,
 and saying that a machine that needs restarting is the owner's to decide.
 There is no word a run can add to make a call of `reboot` safe,
 so the refusal does not read the words at all.
@@ -405,7 +414,8 @@ not which `PATH` the unit gets.
 The command word is read without the folder it stands in,
 so `/usr/bin/systemctl reboot` is refused there too,
 and `systemd-run --user --scope -- <command>` is what the sentence says to write instead:
-a scope keeps this run's `PATH`, so the guard's link is in front of the command it runs.
+a scope keeps this run's `PATH`,
+so the guard's link is in front of the command it runs.
 
 #### What it does not see
 
@@ -428,7 +438,8 @@ A `loginctl` power verb is not among them:
 the `loginctl` of systemd 262 has none,
 so `loginctl poweroff` answers `Unknown command verb` in the tool itself.
 
-Three routes are worth naming where a reader meets them, because no link on a `PATH` reaches them at all.
+Three routes are worth naming where a reader meets them,
+because no link on a `PATH` reaches them at all.
 
 - The desktop's own interface:
   `/usr/share/dbus-1/services/org.kde.Shutdown.service` starts `plasma-shutdown`,
@@ -438,11 +449,17 @@ Three routes are worth naming where a reader meets them, because no link on a `P
   which is the owner's own session,
   so polkit answers `allow_active` and no dialog stands.
   Nothing in this repository can refuse it:
-  the requester is the desktop, not the run.
-- `sudo reboot`, if the owner's account still holds the passwordless sudo recorded on 2026-11-17.
-  A run may not run `sudo`; the rule is a sentence, and this guard cannot see the program.
-- `systemctl --user exit`, which ends this account's user manager and every run under it.
-  The guard hands `--user` calls to the real tool, and the real tool accepts this one.
+  the requester is the desktop,
+  not the run.
+- `sudo reboot`,
+  if the owner's account still holds the passwordless sudo recorded on 2026-11-17.
+  A run may not run `sudo`;
+  the rule is a sentence,
+  and this guard cannot see the program.
+- `systemctl --user exit`,
+  which ends this account's user manager and every run under it.
+  The guard hands `--user` calls to the real tool,
+  and the real tool accepts this one.
 
 What covers the routes in the first paragraph,
 whatever a run types or writes,

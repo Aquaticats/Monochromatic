@@ -319,6 +319,9 @@ export async function armingOfTheStandIns({
       link,
     );
   },),);
+  /**
+   Every manager client's real tool, which a call this run's guard lets through is handed to.
+   */
   const prepared = await Promise.all(STAND_IN_PROGRAMS.map(async function armOne(program,): Promise<AProgramArmed> {
     return {
       program,
