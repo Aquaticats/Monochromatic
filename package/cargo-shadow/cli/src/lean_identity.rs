@@ -152,3 +152,78 @@ impl Deadline {
         return self.at.saturating_duration_since(Instant::now());
     }
 }
+
+/// What:
+/// `pub struct FileTimes` is the three times the file system keeps for one file,
+/// each in whole seconds from the Unix epoch:
+/// when it was last read (`accessed`),
+/// when its contents were last written (`modified`),
+/// and when its metadata or contents were last changed (`changed`,
+/// the status-change time).
+/// Why:
+/// The age rules weigh read against changed,
+/// and the two existing rules weigh written against changed,
+/// so a caller that reads an entry once gets all three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FileTimes = { accessed: number; modified: number; changed: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FileTimes {
+    /// The access time: when something last read this file.
+    pub accessed: i64,
+    /// The modification time: when the file's contents last changed.
+    pub modified: i64,
+    /// The status-change time: when the file's metadata or contents last changed.
+    pub changed: i64,
+}
+
+/// What:
+/// `pub fn file_times(path: &Path) -> io::Result<FileTimes>` is the three times of the entry at a path,
+/// never of a link's target.
+/// Why:
+/// Every age rule of the cleanup reads an entry's times,
+/// and one read gives them all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fileTimes = (path: string): FileTimes => { const s = lstatSync(path); return { accessed: s.atimeMs / 1000 | 0, modified: s.mtimeMs / 1000 | 0, changed: s.ctimeMs / 1000 | 0 }; };
+/// ```
+pub fn file_times(path: &Path) -> io::Result<FileTimes> {
+    let metadata: fs::Metadata = fs::symlink_metadata(path)?;
+    return Ok(FileTimes {
+        accessed: metadata.atime(),
+        modified: metadata.mtime(),
+        changed: metadata.ctime(),
+    });
+}
+
+/// What:
+/// `pub fn stated_or_real_times(path: &Path) -> Option<FileTimes>` is a control's stated times for a path when one armed them,
+/// and the file's own times otherwise.
+/// Why:
+/// No fixture can give a file an old status-change time,
+/// so the cases that tell one day from two are stated by a control rather than made by dating files backwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const statedOrRealTimes = (path: string): FileTimes | undefined => statedTimes(path) ?? fileTimes(path);
+/// ```
+pub fn stated_or_real_times(path: &Path) -> Option<FileTimes> {
+    // What: `crate::failpoints::age_times::stated_times(path)` is the times a control stated for exactly this path.
+    // Why: the status-change time is written only by the kernel, so a control that needs an old one has to state it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = statedTimes(path);
+    // if (stated !== undefined) return stated;
+    // ```
+    #[cfg(test)]
+    if fs::symlink_metadata(path).is_ok() {
+        if let Some(stated) = crate::failpoints::age_times::stated_times(path) {
+            return Some(stated);
+        }
+    }
+    return file_times(path).ok();
+}

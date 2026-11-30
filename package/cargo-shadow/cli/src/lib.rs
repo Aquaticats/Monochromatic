@@ -556,6 +556,14 @@ pub mod lean_unit_removal;
 /// The decision of the sweep of older compilers.
 pub mod lean_sweep_plan;
 
+/// The age rule:
+/// a unit goes once nothing read it for the bar.
+pub mod lean_age_plan;
+
+/// Whether the build folder's file system records a read of a file,
+/// and since when this tool has seen it do so.
+pub mod lean_age_record;
+
 /// Fixtures of the lean-folder tests.
 #[cfg(test)]
 mod lean_test_support;

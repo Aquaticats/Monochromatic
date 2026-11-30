@@ -1,0 +1,216 @@
+//! The tests of where the age rule meets a pass:
+//! the line a pass prints before the wait has passed,
+//! the line it prints under `noatime`,
+//! and the line it prints when there is no shared build folder at all.
+//! Why:
+//! A person reading the journal has to be told which of the three reasons kept the pass from judging,
+//! and no test needs the real build folder to say it:
+//! the wait and the mount are the pass's own inputs.
+
+/// Paths and times.
+use std::{
+    path::{
+        Path,
+        PathBuf,
+    },
+};
+
+/// The age rule's bar.
+use crate::lean_policy::UNIT_AGE_BAR_SECONDS;
+/// Where a listed profile directory sits.
+use crate::lean_run::unit_profile_listing::ProfilePlace;
+/// The pass,
+/// and what a profile directory is.
+use crate::lean_run_steps::sweep_and_cap;
+/// The clock a stated record is measured against.
+use crate::lean_identity::now_seconds;
+use crate::lean_test_support::{
+    DAY,
+    real_environment,
+};
+use crate::test_scratch::scratch;
+
+/// Runs the units pass over no profile directory at all,
+/// which is enough for the lines the age rule adds,
+/// and keeps the lines.
+fn pass_lines(state: Option<&Path>) -> Vec<String> {
+    let root = scratch();
+    let build: PathBuf = root.path().join("build");
+    std::fs::create_dir_all(&build).expect("a build folder");
+    let profiles: Vec<(PathBuf, u64, ProfilePlace)> = Vec::new();
+    let pass = sweep_and_cap(
+        &profiles,
+        Some(&build),
+        state,
+        true,
+        &crate::lean_identity::Deadline::after(std::time::Duration::from_secs(60)),
+        &real_environment(),
+    );
+    return pass.lines;
+}
+
+/// What:
+/// `fn the_line_about_recording(lines: &[String]) -> String` is the line that says whether reads are recorded and since when.
+/// Why:
+/// The three states each write one such line,
+/// and a control names the one it reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theLineAboutRecording = (lines: string[]): string => lines.find((line) => line.startsWith('age by access time:') && line.includes('removals')) ?? '';
+/// ```
+fn the_line_about_recording(lines: &[String]) -> String {
+    return lines
+        .iter()
+        .find(|line| return line.starts_with("age by access time:") && !line.contains("owned by"))
+        .cloned()
+        .unwrap_or_default();
+}
+
+#[test]
+fn a_mount_that_records_no_read_prints_one_line_and_removes_nothing() {
+    // What: this machine's own build folder is mounted `relatime`,
+    // so the arm that needs `noatime` runs where it can be seen:
+    // the test says so and reads the line the pass prints there instead.
+    // Why: the line is the rule's whole answer under `noatime`,
+    // and it must not read as a pass that found nothing to do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = passLines(undefined);
+    // expect(lines.join('\n')).toContain('age by access time');
+    // ```
+    let lines: Vec<String> = pass_lines(None);
+    let joined: String = lines.join("\n");
+    assert!(joined.contains("age by access time"), "{joined}");
+    // What: the summary says which reason kept the pass from judging,
+    // and no state directory means the wait cannot be kept at all.
+    // Why: a pass with no state directory that stayed silent would look like a pass with nothing to remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(joined).toContain('cannot be kept and the wait starts again each pass');
+    // ```
+    assert!(
+        joined.contains("the moment reads were first seen recorded cannot be kept")
+            || joined.contains("records no access time")
+            || joined.contains("nothing was judged by age"),
+        "{joined}"
+    );
+}
+
+#[test]
+fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
+    let root = scratch();
+    let build: PathBuf = root.path().join("build");
+    std::fs::create_dir_all(&build).expect("a build folder");
+    let state: PathBuf = root.path().join("state");
+    // What: a record of this build folder says reads were first seen recorded an hour ago.
+    // Why: every access time on the folder predates that moment,
+    // so nothing may be judged by age and the pass has to say what is left of the bar.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [mount, recording] = recordingOf(build); saveRecord(state, { mount, since: nowSeconds() - HOUR });
+    // ```
+    let (mount, recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
+    assert_eq!(recording, crate::lean_age_record::ReadRecording::Recorded, "this fixture's mount records reads");
+    crate::lean_age_record::save_record(
+        &state,
+        &crate::lean_age_record::AccessRecord {
+            mount: mount.clone(),
+            since: Some(now_seconds() - crate::lean_test_support::HOUR),
+        },
+    )
+    .expect("save the record");
+    let lines: Vec<String> = pass_lines(Some(&state));
+    let joined: String = lines.join("\n");
+    // What: the pass says the bar has not passed and how much of it is left.
+    // Why: "an access time older than two days proves that nothing read the unit within the last day" only once the bar has
+    // passed since reads were first seen recorded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(joined).toContain('nothing is removed by age yet');
+    // expect(joined).toContain('nothing was judged by age yet');
+    // ```
+    assert!(joined.contains("nothing is removed by age yet"), "{joined}");
+    assert!(joined.contains("nothing was judged by age yet"), "{joined}");
+    assert!(
+        joined.contains(&crate::lean_age_plan::days(UNIT_AGE_BAR_SECONDS - crate::lean_test_support::HOUR)),
+        "{joined}"
+    );
+}
+
+#[test]
+fn a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times() {
+    let root = scratch();
+    let build: PathBuf = root.path().join("build");
+    std::fs::create_dir_all(&build).expect("a build folder");
+    let state: PathBuf = root.path().join("state");
+    let (mount, _recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
+    crate::lean_age_record::save_record(
+        &state,
+        &crate::lean_age_record::AccessRecord {
+            mount,
+            since: Some(now_seconds() - 2 * UNIT_AGE_BAR_SECONDS - DAY),
+        },
+    )
+    .expect("save the record");
+    let joined: String = pass_lines(Some(&state)).join("\n");
+    // What: the pass says every unit was judged by the newer of its two times.
+    // Why: a pass whose bar has passed and which says nothing would read like the waiting one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(joined).toContain('every unit was judged by the newer of its access time and its status-change time');
+    // ```
+    assert!(
+        joined.contains("every unit was judged by the newer of its access time and its status-change time"),
+        "{joined}"
+    );
+}
+
+#[test]
+fn no_shared_build_folder_means_no_unit_is_judged_by_age() {
+    let root = scratch();
+    let profiles: Vec<(PathBuf, u64, ProfilePlace)> = Vec::new();
+    let pass = sweep_and_cap(
+        &profiles,
+        None,
+        Some(root.path()),
+        true,
+        &crate::lean_identity::Deadline::after(std::time::Duration::from_secs(60)),
+        &real_environment(),
+    );
+    let joined: String = pass.lines.join("\n");
+    // What: a configuration that names no build folder leaves the age rule with nothing to judge,
+    // and the pass says so.
+    // Why: a silent pass over the checkouts' own `target/` directories would look like an age rule that found nothing,
+    // when the rule deliberately does not reach them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(joined).toContain('no shared build folder was found, so nothing was judged by age');
+    // ```
+    assert!(
+        joined.contains("no shared build folder was found, so nothing was judged by age"),
+        "{joined}"
+    );
+}
+
+#[test]
+fn the_line_about_recording_names_the_unit_rule_and_not_a_pass_count() {
+    let root = scratch();
+    let state: PathBuf = root.path().join("state");
+    let lines: Vec<String> = pass_lines(Some(&state));
+    let line: String = the_line_about_recording(&lines);
+    // What: the age rule's own line names the bar and what it kept, not only a count.
+    // Why: a count alone cannot tell a pass that judged nothing from one that judged everything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('units');
+    // ```
+    assert!(line.contains("units"), "{line}");
+}

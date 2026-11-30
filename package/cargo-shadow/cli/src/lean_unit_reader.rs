@@ -2,6 +2,7 @@
 //! The reader of a Cargo profile directory's units:
 //! for each unit the compiler that built it (the `rustc` field of its fingerprint),
 //! the time it was last invoked,
+//! the two times that tell when a build last read it,
 //! and every path that belongs to it,
 //! in both layouts Cargo writes today.
 //! Why:
@@ -27,6 +28,9 @@ use crate::lean_text::{
     all_hex,
     extension_is,
 };
+/// The three times of a file,
+/// read from the file system or stated by a control.
+use crate::lean_identity::stated_or_real_times;
 /// Directory reading and metadata.
 use std::{
     collections::HashMap,
@@ -56,11 +60,62 @@ pub struct Unit {
     pub label: String,
     /// The compiler the fingerprint records.
     pub compiler: u64,
-    /// The last invocation in seconds from the epoch.
+    /// The last invocation in seconds from the epoch,
+    /// or the file's status-change time when that is later.
     pub invoked: i64,
     /// Every path of the unit,
     /// removed together or not at all.
     pub paths: Vec<PathBuf>,
+    /// The two times of the file a build reads when it reuses this unit,
+    /// or nothing when the unit holds no such file,
+    /// so no reuse of it can be seen and nothing may judge its age.
+    pub last_use: Option<LastUse>,
+}
+
+/// What:
+/// `pub struct LastUse` is the file of a unit that a build reads whenever it reuses the unit,
+/// with the two times that file records a read in:
+/// when it was last read,
+/// and when it last changed.
+/// Why:
+/// The age rule weighs these two times and nothing else,
+/// so it says which file it judged,
+/// and a unit with no such file is kept rather than guessed at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LastUse = { path: string; accessed: number; changed: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LastUse {
+    /// The file of the unit that a reusing build reads.
+    pub path: PathBuf,
+    /// When something last read that file, in seconds from the epoch.
+    pub accessed: i64,
+    /// When that file last changed, in seconds from the epoch.
+    pub changed: i64,
+}
+
+/// What:
+/// `struct FingerprintRead` is what one unit's fingerprint directory answered:
+/// its compiler,
+/// the time of its last invocation,
+/// and the file a reuse of it reads.
+/// Why:
+/// The three travel from one read of the directory to the unit they describe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FingerprintRead = { compiler: bigint; invoked: number; lastUse: LastUse | undefined };
+/// ```
+struct FingerprintRead {
+    /// The compiler the fingerprint records.
+    compiler: u64,
+    /// The time of the last invocation,
+    /// floored by the file's status-change time.
+    invoked: i64,
+    /// The file a reuse of the unit reads.
+    last_use: Option<LastUse>,
 }
 
 /// An incremental-compilation directory.
@@ -134,17 +189,54 @@ fn read_head(path: &Path) -> Option<String> {
 }
 
 /// What:
-/// `fn compiler_in(fingerprint_directory: &Path) -> Option<(u64, i64)>` is the compiler and the last invocation time of one
-/// fingerprint directory.
+/// `fn last_use_beside(fingerprint_json: &Path) -> Option<LastUse>` is the file a build reads when it reuses the unit whose fingerprint
+/// is that JSON,
+/// with its access and status-change times.
 /// Why:
-/// The compiler comes from the first `*.json` file (sorted by name),
-/// and the time from `invoked.timestamp` (the newest JSON when that file is absent).
+/// Cargo names that file after the fingerprint without an extension
+/// (`lib-zerovec` beside `lib-zerovec.json`),
+/// and a build that finds the unit fresh reads it to compare its recorded hash
+/// (measured with real cargo on 2026-11-29:
+/// `package/cargo-shadow/cli/doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md`).
+/// The units pass reads the `*.json` file and never this one,
+/// so the read that a reuse leaves is the only read of it and the pass cannot refresh it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function compilerIn(dir: string): { compiler: bigint; invoked: number } | undefined
+/// const lastUseBeside = (fingerprintJson: string): LastUse | undefined => { const path = fingerprintJson.replace(/\.json$/, ''); const t = statedOrRealTimes(path); return t ? { path, accessed: t.accessed, changed: t.changed } : undefined; };
 /// ```
-fn compiler_in(fingerprint_directory: &Path) -> Option<(u64, i64)> {
+fn last_use_beside(fingerprint_json: &Path) -> Option<LastUse> {
+    // What: `fingerprint_json.with_extension("")` is the same path with a last extension removed.
+    // Why: the file Cargo writes beside the fingerprint is the fingerprint's name without `.json`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hashFile = fingerprintJson.slice(0, -'.json'.length);
+    // ```
+    let hash_file: PathBuf = fingerprint_json.with_extension("");
+    let times = stated_or_real_times(&hash_file)?;
+    return Some(LastUse {
+        path: hash_file,
+        accessed: times.accessed,
+        changed: times.changed,
+    });
+}
+
+/// What:
+/// `fn compiler_in(fingerprint_directory: &Path) -> Option<FingerprintRead>` is the compiler,
+/// the last invocation time and the file a reuse reads,
+/// of one fingerprint directory.
+/// Why:
+/// The compiler comes from the first `*.json` file (sorted by name),
+/// and the time from `invoked.timestamp` (that JSON when the file is absent),
+/// floored by the status-change time of the same file,
+/// so a tree copied with `cp --archive` or a clone counts as fresh for a day after the copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compilerIn(dir: string): FingerprintRead | undefined
+/// ```
+fn compiler_in(fingerprint_directory: &Path) -> Option<FingerprintRead> {
     let mut json_files: Vec<PathBuf> = Vec::new();
     for entry in fs::read_dir(fingerprint_directory).ok()?.flatten() {
         if extension_is(&entry.path(), "json") {
@@ -154,11 +246,34 @@ fn compiler_in(fingerprint_directory: &Path) -> Option<(u64, i64)> {
     json_files.sort();
     let first: &PathBuf = json_files.first()?;
     let compiler: u64 = compiler_of(&read_head(first)?)?;
-    let invoked: i64 = match fs::symlink_metadata(fingerprint_directory.join(INVOKED_FILE)) {
-        Ok(metadata) => metadata.mtime(),
-        Err(_) => fs::symlink_metadata(first).ok()?.mtime(),
+    // What: `invoked_path` is `invoked.timestamp` where Cargo wrote one, and the fingerprint JSON where it did not.
+    // Why: an older Cargo dates a unit with the file it wrote first, and this one dates it with the JSON it wrote last.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const invokedPath = existsSync(join(dir, INVOKED_FILE)) ? join(dir, INVOKED_FILE) : first;
+    // ```
+    let invoked_file: PathBuf = fingerprint_directory.join(INVOKED_FILE);
+    let invoked_path: &PathBuf = if invoked_file.exists() {
+        &invoked_file
+    } else {
+        first
     };
-    return Some((compiler, invoked));
+    let times = stated_or_real_times(invoked_path)?;
+    // What: `invoked` is the later of that file's modification time and its status-change time.
+    // Why: a copy keeps the origin's modification time and moves the status-change time to the copy,
+    // so the later of the two is the one that says how long nothing has been done to this file here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const invoked = Math.max(times.modified, times.changed);
+    // ```
+    let invoked: i64 = times.modified.max(times.changed);
+    return Some(FingerprintRead {
+        compiler,
+        invoked,
+        last_use: last_use_beside(first),
+    });
 }
 
 /// What:
@@ -236,7 +351,7 @@ fn read_old_layout(
             found.unreadable.push(label);
             continue;
         }
-        let Some((compiler, invoked)) = compiler_in(&entry.path()) else {
+        let Some(read) = compiler_in(&entry.path()) else {
             found.unreadable.push(label);
             continue;
         };
@@ -250,9 +365,10 @@ fn read_old_layout(
         }
         found.units.push(Unit {
             label,
-            compiler,
-            invoked,
+            compiler: read.compiler,
+            invoked: read.invoked,
             paths,
+            last_use: read.last_use,
         });
     }
 }
@@ -296,11 +412,12 @@ fn read_new_layout(
                 unit.file_name().to_string_lossy()
             );
             match compiler_in(&fingerprint) {
-                Some((compiler, invoked)) => found.units.push(Unit {
+                Some(read) => found.units.push(Unit {
                     label,
-                    compiler,
-                    invoked,
+                    compiler: read.compiler,
+                    invoked: read.invoked,
                     paths: vec![unit.path()],
+                    last_use: read.last_use,
                 }),
                 None => found.unreadable.push(label),
             }

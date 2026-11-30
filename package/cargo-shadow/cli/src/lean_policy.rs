@@ -24,6 +24,29 @@ pub const DAY_SECONDS: i64 = 86_400;
 /// One gibibyte.
 pub const GIB: u64 = 1 << 30;
 
+/// The window in which the file system may hide a read of a file:
+/// one day,
+/// which is what `relatime` may leave unrecorded.
+/// The installed manual's own words (`man zfsprops`,
+/// the entry `relatime`):
+/// "Access time is only updated if the previous access time was earlier than the current modify or change time or if the
+/// existing access time hasn't been updated within the past 24 hours."
+/// So a read is recorded at most once a day,
+/// and an access time less than that window inside the bar proves nothing about the last day.
+pub const RELATIME_WINDOW_SECONDS: i64 = DAY_SECONDS;
+
+/// The bar of removal by age:
+/// two days,
+/// the day the owner named plus the window in which `relatime` may hide a read
+/// (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+/// "Suspend, propose it in lean (Recommended)": "once it was not built for a day";
+/// and `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "Whether a copied tree's units count as fresh",
+/// where the session took "an access time more than two days old" as the bar,
+/// open to the owner's veto).
+/// A unit whose access and status-change times are both older than this never counts as used within the day the owner named.
+pub const UNIT_AGE_BAR_SECONDS: i64 = DAY_SECONDS + RELATIME_WINDOW_SECONDS;
+
 /// The grace period of units,
 /// toolchains,
 /// images and volumes:

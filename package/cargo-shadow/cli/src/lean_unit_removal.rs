@@ -76,6 +76,23 @@ pub struct Removals {
     /// Why,
     /// for the log line.
     pub reason: String,
+    /// What a planner says about one unit of `units`,
+    /// in the same order,
+    /// and fewer entries than units when it says one thing for all of them.
+    /// Why:
+    /// The age rule names the file that proved nothing read the unit,
+    /// which of its two times decided and how old that time read,
+    /// and one rule-wide line would lose the unit it is about.
+    pub unit_notes: Vec<String>,
+    /// What a planner says about units it kept although they looked old enough,
+    /// such as a unit that holds no file a reusing build reads.
+    pub kept_notes: Vec<String>,
+    /// How many units the planner kept without judging their age,
+    /// because no file of theirs is one a reusing build reads.
+    pub without_a_use_file: usize,
+    /// How many units the planner kept unjudged for another reason the pass states once,
+    /// such as a file system that has not recorded reads for the whole bar yet.
+    pub withheld: usize,
 }
 
 /// Something that decides,
@@ -109,6 +126,12 @@ pub struct ProfileOutcome {
     /// Entries a process was using,
     /// kept.
     pub kept_in_use: usize,
+    /// Units a planner kept because no file of theirs is one a reusing build reads,
+    /// so no read of them can be seen and their age cannot be judged.
+    pub without_a_use_file: usize,
+    /// Units a planner kept unjudged for a reason the pass states once,
+    /// such as a file system that has not recorded reads for the whole bar yet.
+    pub withheld: usize,
     /// Refusals,
     /// with the reason of each.
     pub refusals: Vec<String>,
@@ -195,7 +218,7 @@ fn claim_all(
 ) -> Vec<Claimed> {
     let mut claimed: Vec<Claimed> = Vec::new();
     let mut serial: u64 = 0;
-    for unit in &removals.units {
+    for (index, unit) in removals.units.iter().enumerate() {
         let items: Vec<Item> = items_of_unit(unit);
         let mut blocked: Option<String> = None;
         for item in &items {
@@ -230,13 +253,27 @@ fn claim_all(
         }
         if !failed {
             outcome.units += 1;
+            // What: `note` is what the planner says about this one unit, when it says anything about it.
+            // Why: the age rule names the file that proved nothing read the unit and which of its two times decided,
+            // and a line that stopped at the rule's name would leave a person unable to check the removal.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const note = removals.unitNotes[index] ?? '';
+            // ```
+            let note: &str = removals.unit_notes.get(index).map(String::as_str).unwrap_or("");
+            let described: String = if note.is_empty() {
+                removals.reason.clone()
+            } else {
+                format!("{}: {note}", removals.reason)
+            };
             let description: String = format!(
                 "removed unit {} ({} paths, compiler {}, last invoked {}): {}; proof: {}",
                 unit.label,
                 moved.len(),
                 unit.compiler,
                 unit.invoked,
-                removals.reason,
+                described,
                 guarded.proof
             );
             match moved.split_first() {
@@ -337,6 +374,11 @@ pub fn apply_removals(
             return outcome;
         }
     };
+    outcome.without_a_use_file = first.without_a_use_file;
+    outcome.withheld = first.withheld;
+    for line in &first.kept_notes {
+        emit(log, line.clone());
+    }
     if first.units.is_empty() && first.incremental.is_empty() {
         return outcome;
     }
@@ -344,6 +386,20 @@ pub fn apply_removals(
         outcome.units = first.units.len();
         outcome.incremental = first.incremental.len();
         outcome.bytes = bytes_of_removals(&first, deadline);
+        // What: a dry run names each unit it would remove, with what the planner says about it.
+        // Why: the answer a dry run gives is the one a person reads before a real pass,
+        // and a unit with a reason of its own must not be reduced to a count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // first.units.forEach((unit, index) => { const note = first.unitNotes[index]; emit(log, note === undefined ? `would remove unit ${unit.label}` : `would remove unit ${unit.label}: ${note}`); });
+        // ```
+        for (index, unit) in first.units.iter().enumerate() {
+            match first.unit_notes.get(index) {
+                Some(note) => emit(log, format!("would remove unit {}: {note}", unit.label)),
+                None => emit(log, format!("would remove unit {}", unit.label)),
+            }
+        }
         return outcome;
     }
     let guarded: Guarded = match guard_profile(profile, environment) {
@@ -361,6 +417,8 @@ pub fn apply_removals(
             return outcome;
         }
     };
+    outcome.without_a_use_file = second.without_a_use_file;
+    outcome.withheld = second.withheld;
     let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
     let sweep = empty_trash(&trash);
     // What: the pass says what the sweep deleted, what it left and what it finished or could not finish.
@@ -410,3 +468,11 @@ pub fn apply_removals(
     let _ = std::fs::remove_dir(&trash);
     return outcome;
 }
+
+/// The tests of the lines a pass and a dry run print,
+/// and of the status-change floor on the rules that already read a time.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so the module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_age_lines_tests.rs"]
+mod lean_age_lines_tests;

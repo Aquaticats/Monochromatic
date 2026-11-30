@@ -1885,10 +1885,13 @@ and age-based removal is to be proposed inside the cleanup tool").
 so nothing empties `~/.cargo/build` on a timer,
 and two dry runs made on either side of that date meet the same trees,
 their records and their ages.
-Age-based removal is a proposal under decision
-(`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`),
-not behaviour,
-and this tool builds none of it.
+Removal by age is behaviour now,
+in the units pass of the shared build folder only,
+and its rule and evidence are in
+[`doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md`](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md);
+the page that proposed it is
+`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
+and its text predates the two owner answers that shaped this build.
 
 The section below is kept because a file can still go from a build folder without a timer,
 and because the states it names are what `lean run` does with a tree it meets in one:
@@ -1950,6 +1953,81 @@ never by a file's age.
   (Medium B of that read,
   and Medium 2 of the alpha.21 read,
   which found this section still saying the rule was in force).
+
+### Removal by age: a unit goes once nothing read it for the bar
+
+The units pass carries a third planner between the older-compiler sweep and the size caps,
+and it removes a build unit whole,
+`fingerprint/` and `out/` with it,
+once nothing read it for the bar.
+The owner's words asked for this
+("remove a build unit whole (fingerprint and outputs together) once it was not built for a day",
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`)
+and then chose what the day reads:
+"Turn on relatime for the dataset.",
+so the time is the file system's own record that something read the unit,
+and no cargo setting and no shadow run has to keep it
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+The rule,
+its evidence and what it cannot see are recorded beside this file in
+[`doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md`](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md).
+
+What a person needs from this section:
+
+- The file the rule reads is the unit's fingerprint hash file,
+  the extensionless file beside the fingerprint JSON
+  (`lib-zerovec` beside `lib-zerovec.json`).
+  A build that finds the unit fresh reads exactly that file to compare the hash it just computed,
+  which real cargo was measured doing on 2026-11-29 for a registry dependency,
+  a path dependency,
+  a build script's compile and run units,
+  and a proc-macro's unit.
+  No pass of this tool opens it:
+  the units pass reads the `*.json` head,
+  and the idle-trees pass reads dependency-information files,
+  so a pass cannot be the use it measures.
+- The bar is two days (`UNIT_AGE_BAR_SECONDS` in `src/lean_policy.rs`):
+  the day the owner named plus the day `relatime` may hold a read unrecorded
+  (`man zfsprops`,
+  the entry `relatime`:
+  "if the existing access time hasn't been updated within the past 24 hours").
+  A read is recorded at most once a day,
+  so a unit whose access time is between one and two days old may have been read an hour ago and is kept.
+- The time the rule weighs is the newer of that access time and the file's status-change time,
+  which is the owner's chosen floor:
+  a copied tree's units count as fresh for the bar after the copy.
+- Nothing is removed by age until the bar has passed since this tool first saw the build folder's file system record reads.
+  The moment is kept in `lean-access-times` under `$XDG_STATE_HOME/cargo-shadow`
+  (or `$HOME/.local/state/cargo-shadow`),
+  written by an atomic rename,
+  and a record that cannot be read starts the wait again.
+  The mount's own options are read from `/proc/self/mountinfo`:
+  under `noatime` no read is recorded at all,
+  so nothing is removed by age there and one line says so.
+- Every access time on the build folder from before 2026-11-29T19:31:16-05:00 is a leftover from a mount that recorded none,
+  which is why the wait exists and why a pass in that window prints what is left of it.
+- Whatever reads a file refreshes its access time:
+  a search over the build folder,
+  a backup,
+  a container that mounts it.
+  The direction is to keep,
+  which is the safe one.
+- A unit whose fingerprint directory holds no such hash file is kept,
+  and the line says so,
+  because no read of it can be seen and an age rule that guessed would remove a unit a build may use every day.
+- It cannot see a ZFS snapshot or clone,
+  which keeps the origin's status-change time,
+  and it cannot see any read on a mount that records none.
+
+The status-change floor reads on the two rules the units pass already has,
+as the owner's option stated,
+and that is worth knowing before a copy:
+a tree copied with `cp --archive`, or placed the way the wrapper clones one,
+keeps the origin's modification times and carries a status-change time of the copy,
+so its units read as fresh to the older-compiler sweep and to the size caps for the grace period
+(`GRACE_SECONDS`, seven days) after the copy.
+The sweep therefore keeps units of an older compiler that it used to remove at the first pass,
+and a copied profile directory that is over its cap loses nothing until that grace period passes.
 
 ### The order a run takes its mechanisms in
 
