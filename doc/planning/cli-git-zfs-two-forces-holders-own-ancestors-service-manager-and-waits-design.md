@@ -3906,6 +3906,11 @@ The two numbers travel through the arm the crate root threads down,
 because the removal's folder may not name the forced folder,
 and a build whose bound is unset stops before the first ask with
 `RemovalStop::TheReAskBoundHasNoValue`.
+Reading the arm's answer and filling the destroy's request became a step of its own,
+`removal_head_destroy_the_act_asks_again.rs`,
+when the two files that could have held it reached the linter's 300-line bound:
+`the_head_destroy_the_act_asks_again` reads the arm once and asks the destroy,
+so a control that answers the arm answers the bound the same way.
 Seven controls hold it:
 two in `removal_head_destroy_tests.rs` (a release the pool refuses twice and then takes,
 and a pool that never takes it,
@@ -3976,6 +3981,7 @@ Touches of this round as built:
 `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
 `src/native/testing/an_arm_that_ends_nothing.rs`,
 `src/native/worktree_clone_removal_proof_and_plan/removal_head_destroy.rs`,
+`removal_head_destroy_the_act_asks_again.rs`,
 `removal_head_destroy_tests.rs`,
 `removal_completion_head_present.rs`,
 `removal_completion_fixtures_tests.rs`,
