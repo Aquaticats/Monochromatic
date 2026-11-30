@@ -5438,7 +5438,7 @@ When every conflicted file resolves,
 the operation is finished the way Git finishes it after a clean run (through the wrapper's
  own command path,
 so the commit policies apply):
-a merge commits with its prepared message,
+a merge commits with its prepared message and the lines of every part the pass settled (see below),
 a cherry-pick or revert commits and
  continues,
 a rebase continues,
@@ -5479,6 +5479,45 @@ your side and the other side,
 ```text
 monochromatic-git-policy-cli: word-level merge: notes.md: part 1 of 1: base line 3, ours line 3, theirs lines 3 to 4 became "Flags are optional, see below.\nExit code is zero on success.\n"
 ```
+
+The commit that ends a merge the pass settled carries those same lines,
+after the message Git prepared or the message you gave (`-m`,
+`-F`,
+an edited one),
+which is kept byte for byte and separated from them by one blank line.
+The example is one run of this package's build on 2026-11-30,
+in a throwaway repository whose `HOME` and `XDG_RUNTIME_DIR` are its own:
+real Git stopped on the merge,
+the pass settled the file,
+and the commit was made with the words the finish's own commit carries.
+
+```text
+Merge branch 'topic'
+
+word-level merge: notes.md: part 1 of 1: base lines 3 to 4, ours lines 3 to 4, theirs lines 3 to 5 became "Flags are required.\nExit code is zero on success.\nRetries are bounded.\n" from base blob 6db139ac510a8e7ae02ffeba07fc2116a0b360f5, ours blob d9ad5bc16a03387ef62311a080e2e5deef4db70e, theirs blob 6d19a4e67e4fe239af900ed1f4142aac35172555
+Each part line ends with the three blobs it came from; `git cat-file blob <oid>` shows one.
+```
+
+The lines are written into `MERGE_MSG`,
+the message every command that concludes the merge reads,
+so a `git commit` you type after `--no-commit` or `--squash`,
+the editor `--edit` opens
+and a commit you make after resolving the remaining files by hand all carry them,
+and so does the finish's own commit,
+which writes them after cutting Git's conflict hint from that file.
+A `git commit -m` or `git commit -F` you type after `--no-commit` or `--squash` names a message of its own,
+which Git reads in place of the prepared one,
+and that message carries no line.
+A path in those lines is written the way Git writes a path into a message
+(`core.quotePath` on,
+as `git ls-tree` does),
+so a name holding a line feed,
+a tab or a quote stays on the one line that names it
+and no part of it reads as a comment or as the scissors line.
+A merge the pass did not touch keeps exactly the message it had,
+and a cherry-pick's,
+a revert's and a rebase's commit message keeps the picked commit's,
+without these lines.
 
 The journal gets one entry per merged file (`journalctl --identifier=monochromatic-git-policy-cli`),
 with the fields

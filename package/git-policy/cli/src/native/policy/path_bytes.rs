@@ -119,7 +119,8 @@ fn an_escape_is_needed(byte: u8) -> bool {
 ///  comment or as the scissors line;
 ///  Git's quoting is the form a reader already knows from `git ls-tree` and `git diff`,
 ///  and it keeps every path on the line that names it.
-///  `core.quotePath` is taken as on, which is Git's default,
+///  `core.quotePath` is taken as on,
+///  which is Git's default,
 ///  and never from the person's configuration:
 ///  the same merge then writes the same bytes into its message wherever it runs.
 ///  A `String` is the destination because a message is text;
@@ -131,7 +132,7 @@ fn an_escape_is_needed(byte: u8) -> bool {
 /// const quotedPathText = (bytes: Buffer): string => bytes.some(needsQuoting) ? `"${bytes.map(escape_one).join('')}"` : bytes.toString('ascii');
 /// ```
 pub(crate) fn quoted_path_text(bytes: &[u8]) -> String {
-    if !bytes.iter().any(|byte| an_escape_is_needed(*byte)) {
+    if !bytes.iter().any(|byte| return an_escape_is_needed(*byte)) {
         // `.into_owned()` copies the borrowed text only when a byte was replaced, and here none was.
         return String::from_utf8_lossy(bytes).into_owned();
     }

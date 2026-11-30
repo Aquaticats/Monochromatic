@@ -23,6 +23,11 @@
 //! keepThePassLines(gitDir, merged); // writes the block into MERGE_MSG
 //! ```
 
+/// What a stopped operation is,
+/// which says whether the message written here is a merge's.
+use crate::merge_second_pass_finish_stops::Operation;
+/// The message without the conflict hint Git appended when it stopped.
+use crate::merge_second_pass_finish_words::without_conflicts_hint;
 use crate::merge_second_pass_tree::report;
 /// What the pass merged,
 /// which the block lists.
@@ -82,7 +87,9 @@ pub(crate) fn part_lines_block(merged: &[Merged]) -> Option<String> {
 ///  `message` with the block after it,
 ///  every byte of `message` kept.
 /// Why:
-///   A message of the person's own (`-m`, `-F`, an edited one) is theirs,
+///   A message of the person's own (`-m`,
+///  `-F`,
+///  an edited one) is theirs,
 /// so the block goes after it and never in place of anything;
 ///  a message that already ends in a line feed gains the block's own blank line,
 ///  and one that does not gains the line feed it lacked,
@@ -154,6 +161,93 @@ pub(crate) fn add_the_block_to_the_message(
 }
 
 /// What:
+///  Cut Git's conflict hint from the message the operation kept,
+///  as a clean run leaves it.
+/// Why:
+///   A stop appends a blank line,
+/// a `Conflicts:` line and one comment line per conflicted file,
+///  and the second pass has just resolved those files,
+///  so a prepared message that keeps the hint tells the person to resolve what is already resolved.
+///  The cut comes first and the block after it,
+///  because the cut finds the hint as the last block of the file and would not find it behind these lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cutTheConflictHint(gitDir: string): void {
+///   const at = join(gitDir, PREPARED_MESSAGE);
+///   try { const message = readFileSync(at); const cut = withoutConflictsHint(message); if (cut.equals(message)) return; cut.length === 0 ? rmSync(at) : writeFileSync(at, cut); } catch {}
+/// }
+/// ```
+pub(crate) fn cut_the_conflict_hint(git_dir: &Path) {
+    let message_at: std::path::PathBuf = git_dir.join(PREPARED_MESSAGE);
+    let Ok(message) = read_plain_file(message_at.as_path(), SMALL_FILE_LIMIT) else {
+        return;
+    };
+    let cut: Vec<u8> = without_conflicts_hint(message.as_slice());
+    if cut == message {
+        return;
+    }
+    let written = if cut.is_empty() {
+        std::fs::remove_file(message_at.as_path())
+    } else {
+        write_plain_file(message_at.as_path(), cut.as_slice())
+    };
+    if let Err(error) = written {
+        crate::diagnostic_log::warn(
+            "wordMergeMessage",
+            format!(
+                "the conflict hint could not be cut from {}: {error}",
+                message_at.display()
+            )
+            .as_str(),
+        );
+    }
+}
+
+/// What:
+///  Write the message the commit that ends a stopped operation reads:
+///  Git's prepared message without the conflict hint,
+///  and for a merge,
+///  after it,
+///  the block of lines the word-level pass settled.
+/// Why:
+///   The message is the whole of what the pass can leave for a commit made later,
+///  so both parts of it are written here,
+///  in the order the cut needs.
+///  A rebase keeps its message,
+///  because its continuing step writes one of its own.
+///  The block is a merge's alone:
+///  a cherry-pick's or a revert's message is the picked commit's,
+///  and the owner's decision is about a merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prepareTheMessage(gitDir: string, operation: Operation, block: string | undefined): void {
+///   if (operation !== 'rebase') cutTheConflictHint(gitDir);
+///   if (operation !== 'merge' || block === undefined) return;
+///   addTheBlockToTheMessage(gitDir, block);
+/// }
+/// ```
+pub(crate) fn prepare_the_message(
+    git_dir: &Path,
+    operation: Operation,
+    block: Option<&str>,
+) {
+    if operation != Operation::Rebase {
+        cut_the_conflict_hint(git_dir);
+    }
+    let Some(lines) = block else {
+        return;
+    };
+    if operation != Operation::Merge {
+        return;
+    }
+    if let Err(reason) = add_the_block_to_the_message(git_dir, lines) {
+        crate::diagnostic_log::warn("wordMergeMessage", reason.as_str());
+    }
+}
+
+/// What:
 ///  Whether a merge is waiting in this checkout for the commit that concludes it.
 /// Why:
 ///   A cherry-pick or a revert keeps its own message in the same file,
@@ -169,7 +263,7 @@ pub(crate) fn add_the_block_to_the_message(
 pub(crate) fn a_merge_is_waiting(git_dir: &Path) -> bool {
     return MERGE_WAITING_FILES
         .iter()
-        .any(|name| git_dir.join(name).exists());
+        .any(|name| return git_dir.join(name).exists());
 }
 
 /// What:

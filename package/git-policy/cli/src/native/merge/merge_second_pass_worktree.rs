@@ -66,6 +66,7 @@ use crate::merge_second_pass_message::{
     a_merge_is_waiting,
     keep_the_pass_lines,
     part_lines_block,
+    prepare_the_message,
 };
 use crate::merge_second_pass_tree::announce;
 /// What a second pass leaves for the caller that ends the operation,
@@ -308,6 +309,19 @@ pub(crate) fn resolve_after(
         }
         return Resolution::Nothing;
     };
+    // What: the message the commit that ends this operation reads, written before the top level runs that commit.
+    // Why:  The conflict hint names files the pass has just resolved, so it goes; and a merge's message then carries one
+    //       line per part the pass settled, which is what the owner asked a reader of the history to see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // prepareTheMessage(plan.gitDir, plan.operation, partLinesBlock(installed));
+    // ```
+    prepare_the_message(
+        plan.git_dir.as_path(),
+        plan.operation,
+        part_lines_block(installed.as_slice()).as_deref(),
+    );
     // What: the finish runs as a step of the top level, so the pass answers with what the words of a failed finish read.
     // Why:  The commit and the continuation are commands only the top level runs; the index of a failed finish is read after it answers, never now.
     //
@@ -321,7 +335,6 @@ pub(crate) fn resolve_after(
             forward.command.arguments[..forward.command.subcommand_index].to_vec(),
             forward.command.word().to_vec(),
             forward.environment.clone(),
-            part_lines_block(installed.as_slice()),
         )),
         left: WhatAFailedFinishLeft {
             listed,

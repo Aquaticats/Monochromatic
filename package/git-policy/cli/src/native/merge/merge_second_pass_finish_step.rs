@@ -38,20 +38,12 @@ use crate::child_environment::CHILD_SET_PREFIX;
 /// What a stopped operation is,
 /// which options stop it,
 /// and how to end it.
-use crate::merge_second_pass_finish::{
-    Finish,
-    without_conflicts_hint,
-};
+use crate::merge_second_pass_finish::Finish;
 use crate::merge_second_pass_finish_stops::Operation;
-/// The block a merge commit's message carries for every part the pass settled,
-/// added once the conflict hint Git appended is cut from the prepared message.
-use crate::merge_second_pass_message::add_the_block_to_the_message;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.
 use std::io::Write;
-/// The file operations that clean Git's prepared message.
-use std::path::Path;
 
 /// A command of this invocation run through the wrapper's own path,
 /// nested one level deeper.
@@ -91,9 +83,6 @@ enum Answering {
 pub(crate) struct Finishing {
     /// What the operation is and which options stop it.
     pub(super) plan: Finish,
-    /// The block of lines the word-level pass settled, which the merge's commit message carries,
-    /// or nothing when the pass merged nothing.
-    pub(super) part_lines: Option<String>,
     /// The arguments before the command's own word,
     /// which every command of the finish repeats.
     pub(super) prefix_arguments: Vec<OsString>,
@@ -135,24 +124,20 @@ pub(crate) enum FinishAnswer {
 ///  from the plan of it.
 /// Why:
 ///   The second pass has decided the operation can be ended like a clean run,
-///  and what it needs from the top level is the commands of that ending;
-///  the lines it settled travel with those commands,
-///  because the message they belong in is written in the first step.
+///  and what it needs from the top level is the commands of that ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function finishStep(plan, prefix, word, environment, partLines): Finishing
+/// function finishStep(plan, prefix, word, environment): Finishing
 /// ```
 pub(crate) fn finishing(
     plan: Finish,
     prefix_arguments: Vec<OsString>,
     word: Vec<u8>,
     environment: Vec<(OsString, OsString)>,
-    part_lines: Option<String>,
 ) -> Finishing {
     return Finishing {
         plan,
-        part_lines,
         prefix_arguments,
         word,
         environment,
@@ -173,84 +158,6 @@ fn with(
     let mut arguments: Vec<OsString> = prefix_arguments.to_vec();
     arguments.extend(words.iter().map(OsString::from));
     return arguments;
-}
-
-/// What:
-///  Write the message the commit that ends the operation reads:
-///  Git's prepared message without the conflict hint,
-///  and for a merge,
-///  after it,
-///  the block of lines the word-level pass settled.
-/// Why:
-///   The hint names the conflicted files,
-///  which the second pass has just resolved,
-///  so a prepared message that keeps it tells the person to resolve what is already resolved.
-///  The block goes after the cut and never before it,
-///  because the cut finds the hint as the last block of the file and would not find it behind these lines.
-///  The block is added to a merge's message alone:
-///  a cherry-pick's or a revert's message is the picked commit's,
-///  and the owner's decision is about a merge.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function prepareTheMessage(plan: Finish, partLines: string | undefined): void {
-///   cleanThePreparedMessage(plan.gitDir);
-///   if (plan.operation !== 'merge' || partLines === undefined) return;
-///   addTheBlockToTheMessage(plan.gitDir, partLines);
-/// }
-/// ```
-fn prepare_the_message(
-    plan: &Finish,
-    part_lines: Option<&str>,
-) {
-    clean_the_prepared_message(plan.git_dir.as_path());
-    let Some(block) = part_lines else {
-        return;
-    };
-    if plan.operation != Operation::Merge {
-        return;
-    }
-    if let Err(reason) = add_the_block_to_the_message(plan.git_dir.as_path(), block) {
-        crate::diagnostic_log::warn("wordMergeFinish", reason.as_str());
-    }
-}
-
-/// What:
-///  Cut Git's conflict hint from the message a merge kept,
-///  as a clean run leaves it.
-/// Why:
-///   The hint names the conflicted files,
-///  which the second pass has just resolved,
-///  so a prepared message that keeps it tells the person to resolve what is already resolved.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function withoutTheConflictHint(gitDir): void
-/// ```
-fn clean_the_prepared_message(git_dir: &Path) {
-    let message_file = git_dir.join("MERGE_MSG");
-    let Ok(message) = std::fs::read(&message_file) else {
-        return;
-    };
-    let cleaned: Vec<u8> = without_conflicts_hint(message.as_slice());
-    if cleaned == message {
-        return;
-    }
-    let result = if cleaned.is_empty() {
-        std::fs::remove_file(&message_file)
-    } else {
-        std::fs::write(&message_file, cleaned)
-    };
-    if let Err(error) = result {
-        crate::diagnostic_log::warn(
-            "wordMergeFinish",
-            format!(
-                "the conflict hint could not be cut from {}: {error}",
-                message_file.display()
-            )
-            .as_str(),
-        );
-    }
 }
 
 /// What:
@@ -333,9 +240,6 @@ pub(crate) fn finishing_step(
     let mut resume: Finishing = state;
     return match (resume.answering, answered) {
         (Answering::Nothing, _) => {
-            if resume.plan.operation != Operation::Rebase {
-                prepare_the_message(&resume.plan, resume.part_lines.as_deref());
-            }
             match resume.plan.operation {
                 Operation::Rebase => {
                     let quiet: Vec<(OsString, OsString)> =

@@ -31,7 +31,8 @@ use std::path::{
 
 /// One merged file named `path`,
 /// with one part that became `text`,
-/// and three stages named `one`, `two` and `three`.
+/// and three stages named `one`,
+/// `two` and `three`.
 fn merged(
     path: &[u8],
     text: &[u8],
