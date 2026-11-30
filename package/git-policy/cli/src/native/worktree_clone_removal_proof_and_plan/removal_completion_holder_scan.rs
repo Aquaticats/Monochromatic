@@ -85,13 +85,13 @@ pub(super) fn refuse_the_holders(
         if !input.force.is_twice() {
             return Err(RemovalStop::HoldersSeeTheClone {
                 holders: lines,
-                incomplete: scan.incomplete.len(),
+                incomplete: scan.incomplete_reads(),
             });
         }
         return Err(RemovalStop::TheForcedActEndedTheHoldersFirst {
             holders: lines,
-            incomplete: scan.incomplete.len(),
+            incomplete: scan.incomplete_reads(),
         });
     }
-    return Ok(scan.incomplete.len());
+    return Ok(scan.incomplete_reads());
 }

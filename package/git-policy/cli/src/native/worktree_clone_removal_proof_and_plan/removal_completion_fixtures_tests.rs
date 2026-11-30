@@ -22,7 +22,10 @@
 //! ```
 
 use crate::clone_holder_scan::held_mounts::HeldMount;
-use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::clone_holder_scan::holder_scan::{
+    HolderScan,
+    MAXIMUM_REFUSED_LINKS_LISTED,
+};
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -401,6 +404,24 @@ pub fn a_scan_with_a_holder() -> HolderScan {
         }],
     };
     return a_scan(vec![holder], Vec::new());
+}
+
+/// A scan whose refused links were more than one result names,
+/// built the way the scan builds it:
+/// the bound's worth of named links and one line that counts them all.
+pub fn a_scan_with_more_refused_links_than_a_result_names() -> HolderScan {
+    let mut incomplete: Vec<IncompleteRead> = Vec::with_capacity(MAXIMUM_REFUSED_LINKS_LISTED + 1);
+    for number in 0..MAXIMUM_REFUSED_LINKS_LISTED {
+        incomplete.push(IncompleteRead::NamespaceLinkUnreadable {
+            thread: PathBuf::from(format!("/proc/{}/task/{}", 2000 + number, 2000 + number)),
+            reason: String::from("Permission denied (os error 13)"),
+        });
+    }
+    incomplete.push(IncompleteRead::RefusedLinksPastTheBound {
+        counted: MAXIMUM_REFUSED_LINKS_LISTED + 63,
+        bound: MAXIMUM_REFUSED_LINKS_LISTED,
+    });
+    return a_scan(Vec::new(), incomplete);
 }
 
 /// A scan that read everything it met except one namespace's link.

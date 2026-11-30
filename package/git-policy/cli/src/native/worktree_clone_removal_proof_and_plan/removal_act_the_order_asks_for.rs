@@ -73,7 +73,7 @@ pub(crate) fn the_act_the_removal_asks_for(
     if !input.force.is_twice() {
         return Err(RemovalStop::HoldersSeeTheClone {
             holders: lines,
-            incomplete: scan.incomplete.len(),
+            incomplete: scan.incomplete_reads(),
         });
     }
     let mut rows: Vec<AHolderTheScanNamed> = Vec::with_capacity(scan.holders.len());

@@ -861,6 +861,7 @@ clone_holder_scan::held_mounts struct HeldMount
 clone_holder_scan::holder_scan const MAXIMUM_DETAIL_LINES
 clone_holder_scan::holder_scan const MAXIMUM_MOUNTS_PER_NAMESPACE
 clone_holder_scan::holder_scan const MAXIMUM_MOUNT_NAMESPACES
+clone_holder_scan::holder_scan const MAXIMUM_REFUSED_LINKS_LISTED
 clone_holder_scan::holder_scan const MAXIMUM_REASON_BYTES
 clone_holder_scan::holder_scan field HolderScan::dataset
 clone_holder_scan::holder_scan field HolderScan::holders
@@ -924,6 +925,7 @@ clone_holder_scan::incomplete_reads const NAMESPACES_PAST_THE_BOUND_WORD
 clone_holder_scan::incomplete_reads const NAMESPACE_LINK_UNREADABLE_WORD
 clone_holder_scan::incomplete_reads const NO_LIVE_MEMBER_WORD
 clone_holder_scan::incomplete_reads const NO_TASK_AT_THE_NAMESPACE_ROOT_WORD
+clone_holder_scan::incomplete_reads const REFUSED_LINKS_PAST_THE_BOUND_WORD
 clone_holder_scan::incomplete_reads const TABLE_UNREADABLE_WORD
 clone_holder_scan::incomplete_reads const TASK_ENDED_WORD
 clone_holder_scan::incomplete_reads enum IncompleteRead

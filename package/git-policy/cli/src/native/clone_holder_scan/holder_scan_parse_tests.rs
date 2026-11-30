@@ -1,6 +1,7 @@
 //! What:
 //!  Controls of reading a result back:
 //!  one result round-trips through its own text,
+//!  the refused links' bound round-trips as the line it is written as,
 //!  a reordered line,
 //!  a cut-short line,
 //!  a trailing line,
@@ -22,8 +23,10 @@ use super::super::held_mounts::HeldMount;
 use super::super::holder_scan::HolderScan;
 use super::super::holder_scan_refusals::HolderScanRefusal;
 use super::super::incomplete_reads::IncompleteRead;
+use super::super::incomplete_reads::REFUSED_LINKS_PAST_THE_BOUND_WORD;
 use super::super::namespace_holder::NamespaceHolder;
 use super::parse_holder_scan;
+use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
 use crate::clone_holder_scan::holder_scan_text::{
     MAXIMUM_NAMESPACE_BYTES,
     MAXIMUM_RESULT_BYTES,
@@ -265,6 +268,38 @@ fn a_long_source_namespace_or_a_time_that_is_no_instant_is_refused() {
         parse_holder_scan(no_instant.as_str()),
         Err(HolderScanRefusal::Time { .. })
     ));
+}
+
+/// The refused links' bound is one line of two counts,
+/// and a result that carries it reads back as the scan wrote it.
+#[test]
+fn the_refused_links_bound_round_trips_through_its_text() {
+    let mut scan: HolderScan = one_scan();
+    let counted: usize = MAXIMUM_REFUSED_LINKS_LISTED + 63;
+    scan.incomplete
+        .push(IncompleteRead::RefusedLinksPastTheBound {
+            counted,
+            bound: MAXIMUM_REFUSED_LINKS_LISTED,
+        });
+    let text: String = scan.text();
+    assert!(
+        text.contains(
+            format!(
+                "incomplete {REFUSED_LINKS_PAST_THE_BOUND_WORD} {counted} {MAXIMUM_REFUSED_LINKS_LISTED}"
+            )
+            .as_str()
+        ),
+        "{text}"
+    );
+    let read: HolderScan =
+        parse_holder_scan(text.as_str()).expect("the text this route wrote reads back");
+    assert_eq!(read, scan);
+    let unfinished: usize = counted + 2;
+    assert_eq!(
+        read.incomplete_reads(),
+        unfinished,
+        "the count survives the text: the fixture's two other unfinished reads and every refused link"
+    );
 }
 
 /// The two causes of this round's fixes are written and read back:
