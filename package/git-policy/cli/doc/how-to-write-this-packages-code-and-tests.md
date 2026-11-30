@@ -768,6 +768,20 @@ twice the notice's own maximum,
 and failed that way in three threaded `commit::` runs;
 it waits thirty times the notice's own bound now,
 sized from a measured answer of 500.1 to 501.6 ms).
+A wait the release code ends on a timer of its own is not the wait a scope's quota stretches:
+the kernel wakes the caller at the deadline,
+and the thread that wakes costs the scope almost no processor time.
+Measured 2026-11-30 on the control of the review's ceiling
+(`the_runner_stops_waiting_for_a_job_at_its_ceiling`,
+`package/git-policy/cli/src/native/standards_review/standards_review_run_tests.rs`):
+twelve runs in scopes under a `CPUQuota` of 3%,
+1% and 0.2% ended their wait between 600.249 ms and 612.430 ms
+for a ceiling of 600 ms,
+while the process around them took 8.5 s to 9.5 s at 0.2% against 0.61 s unstarved.
+So the multiple such an assertion states over the code's own bound is slack the quota cannot spend,
+and the window that fails on a starved host is the one over work the quota pays for
+(`src/native/standards_review/standards_review_client_tests.rs` records eight of the client's controls
+failing that way at 400 ms).
 A fixture's own pipe is waited for at the pipe,
 not at the thread of this process that reads it
 (issue 6538:
@@ -1325,10 +1339,9 @@ never descends a link,
 and gives the files in code unit order.
 A fixture folder a script makes itself is not the source tree,
 so a reader of one may list it directly:
-two readers of this package list a folder recursively and each follows a link it meets,
-`e2e/observation-fixture.ts` (a fixture repository's common directory) and
-`perf/fence-size-read-beside-the-check-2026-11-21-control-identical-fence.ts` (the fixture trees it compares),
-and neither fixture holds a link as of 2026-11-27,
+one reader of this package lists a folder recursively and follows a link it meets,
+`e2e/observation-fixture.ts` (a fixture repository's common directory),
+and its fixture holds no link as of 2026-11-27,
 because no script of the package makes one there.
 
 A Rust test that reads this crate's sources walks them through the shared scan of `source_guard`:

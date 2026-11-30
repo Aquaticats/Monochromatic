@@ -47,6 +47,9 @@ fn samples() -> Vec<ClientFailure> {
             waited: Duration::from_secs(10),
         },
         ClientFailure::OtherAccount,
+        ClientFailure::NoServiceAndNoManager {
+            program: String::from("/usr/local/bin/monochromatic-git-policy-cli"),
+        },
         ClientFailure::MayNotHaveLanded,
         ClientFailure::NoCommonVersion,
         ClientFailure::OtherRelease,
@@ -245,6 +248,7 @@ each_failure_variant! {
     "DidNotStart" => ClientFailure::DidNotStart,
     "NothingAnswered" => ClientFailure::NothingAnswered,
     "NoActivation" => ClientFailure::NoActivation,
+    "NoServiceAndNoManager" => ClientFailure::NoServiceAndNoManager,
     "ManagerDidNotAnswer" => ClientFailure::ManagerDidNotAnswer,
     "OtherAccount" => ClientFailure::OtherAccount,
     "MayNotHaveLanded" => ClientFailure::MayNotHaveLanded,

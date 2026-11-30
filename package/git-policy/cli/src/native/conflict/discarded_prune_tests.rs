@@ -9,7 +9,7 @@
 //! the copy just written,
 //! and a writer that saves while a pass runs.
 //! Why:
-//!  The copies are the only remaining content of replaced files,
+//!  The copies are the only remaining content of what the command that follows discarded,
 //! so every way a pass could remove one that is still wanted
 //!  (a young one,
 //! the one just written,
@@ -47,7 +47,7 @@ use crate::command_test_support::{
     fixture,
     remove,
 };
-use crate::conflict_sides::save_copies;
+use crate::discarded_nested_repository::set_nested_repositories_aside;
 use crate::iso_time::format_iso_milliseconds;
 use crate::where_discarded_copies_live::SAVED_DIRECTORY;
 use std::path::{
@@ -368,25 +368,29 @@ fn a_line_for_a_directory_of_many_copies_lists_a_hundred_and_counts_all() {
 fn the_copy_just_saved_survives_a_pass_that_would_otherwise_remove_it() {
     let root: PathBuf = fixture("prune-just-saved");
     let common: PathBuf = root.join(".git");
+    std::fs::create_dir_all(root.join("nested/.git")).expect("a nested repository");
     std::fs::create_dir_all(&common).expect("common directory");
-    std::fs::write(root.join("a.rs"), "hand edited\n").expect("worktree file");
+    std::fs::write(root.join("nested/a.rs"), "hand edited\n").expect("worktree file");
     let long_ago: i64 = NOW - 60 * DAY;
-    let copies = save_copies(
-        root.as_path(),
+    let copies = set_nested_repositories_aside(
         common.as_path(),
-        &[b"a.rs".to_vec()],
+        root.as_path(),
+        &[b"nested".to_vec()],
         long_ago,
     )
     .expect("saved");
     let saved_root: PathBuf = common.join(SAVED_DIRECTORY);
-    let place: &Path = copies[0].saved_to.as_deref().expect("copied");
+    let place: &Path = copies[0].saved_to.as_deref().expect("saved");
     let name: String = directory_name_of(saved_root.as_path(), place).expect("under the folder");
     assert!(
         prune(common.as_path(), NOW, limits(u64::MAX), Some(name.as_str()))
             .removed
             .is_empty()
     );
-    assert_eq!(std::fs::read(place).expect("still there"), b"hand edited\n");
+    assert_eq!(
+        std::fs::read(place.join("a.rs")).expect("still there"),
+        b"hand edited\n"
+    );
     assert_eq!(
         prune(common.as_path(), NOW, limits(u64::MAX), None)
             .removed
@@ -402,8 +406,9 @@ fn the_copy_just_saved_survives_a_pass_that_would_otherwise_remove_it() {
 /// one for each of the phases a pass can meet it in,
 /// and no more.
 /// Why:
-///   A save is a durable copy:
-/// the file is flushed and the two directories that hold it,
+///   A save is a durable step:
+/// the repository moves and the directories that hold it are flushed.
+/// The count is what the same control cost while a save copied a file instead,
 /// measured on 2026-11-09 at 30
 ///  to 82 ms a save against 0.4 ms a pass,
 /// so forty saves cost the disk a hundred and twenty flushes and took one suite run
@@ -417,7 +422,7 @@ const SAVES: usize = 4;
 /// A writer that saves copies while a pass runs loses nothing:
 /// every save is a young directory,
 /// which neither cut reaches,
-/// so a pass never meets a half-written copy it could remove.
+/// so a pass never meets a save still being made and removes it.
 #[test]
 fn a_writer_saving_during_a_pass_loses_no_copy() {
     let root: PathBuf = fixture("prune-concurrent");
@@ -425,26 +430,34 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
     std::fs::create_dir_all(&common).expect("common directory");
     let ancient: PathBuf = make_save(common.as_path(), 90 * DAY - now_offset(), "ancient.txt", 10);
     let content: Vec<u8> = vec![b'w'; 20_000];
-    std::fs::write(root.join("a.rs"), &content).expect("worktree file");
+    let saves: usize = SAVES;
+    let mut sources: Vec<PathBuf> = Vec::new();
+    let mut names: Vec<Vec<u8>> = Vec::new();
+    for number in 0..saves {
+        let name: String = format!("nested{number}");
+        std::fs::create_dir_all(root.join(format!("{name}/.git"))).expect("a nested repository");
+        std::fs::write(root.join(format!("{name}/a.rs")), &content).expect("worktree file");
+        sources.push(root.join(name.as_str()));
+        names.push(name.into_bytes());
+    }
     let now: i64 = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| {
             return i64::try_from(elapsed.as_millis()).unwrap_or(0);
         });
-    let saves: usize = SAVES;
     let mut places: Vec<PathBuf> = Vec::new();
     std::thread::scope(|scope| {
         let writer = scope.spawn(|| {
             let mut made: Vec<PathBuf> = Vec::new();
-            for number in 0..saves {
-                let copies = save_copies(
-                    root.as_path(),
+            for (number, name) in names.iter().enumerate() {
+                let copies = set_nested_repositories_aside(
                     common.as_path(),
-                    &[b"a.rs".to_vec()],
+                    root.as_path(),
+                    std::slice::from_ref(name),
                     now + i64::try_from(number).unwrap_or(0),
                 )
                 .expect("saved");
-                made.push(copies[0].saved_to.clone().expect("copied"));
+                made.push(copies[0].saved_to.clone().expect("saved"));
             }
             return made;
         });
@@ -465,11 +478,14 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
     assert_eq!(places.len(), saves);
     for place in &places {
         assert_eq!(
-            std::fs::read(place).expect("a save survived the passes"),
+            std::fs::read(place.join("a.rs")).expect("a save survived the passes"),
             content,
             "{}",
             place.display()
         );
+    }
+    for source in &sources {
+        assert!(!source.exists(), "the repository was moved, not left");
     }
     // The passes did run and did remove what is within reach, so the saves above survived them and not an idle pass.
     assert!(
