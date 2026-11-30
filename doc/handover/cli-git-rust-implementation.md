@@ -3513,7 +3513,16 @@ each with the failure it prevents:
   all in one start list.
   One list,
   because three lists side by side overlapped 27 worktree adds and sixteen of thirty starts failed (issue 6563).
-  A further list starts once `ps -eo args=` shows no `git worktree add` in flight.
+  A further list starts once no `git worktree add` is in flight,
+  read by command name and never from whole command lines:
+  `ps -eo comm=,args= | awk '($1 == "git" || $1 ~ /^monochromatic/) && $0 ~ / worktree add /' | wc --lines`
+  answering 0.
+  A test that searches whole command lines matches any waiter whose own command holds those words:
+  on 2026-11-29 at 19:05 one start waited on itself that way for five minutes,
+  bounded at an hour,
+  and another start's five-minute wait ran out on the same waiter,
+  so a round reported as started was not
+  until both were started again at 19:11.
 - A release does not hold `main`.
   `crate-release.yml` commits its bump through GitHub's API on whatever `main` is at that moment,
   and when `main` has moved it sends the commit again,
