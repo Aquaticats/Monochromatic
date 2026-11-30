@@ -528,7 +528,9 @@ the service had not run may vanish with the worktree.
   `<common>/cli-git/orphaned-notices` and each unfinished push becomes a record saying the push may not have finished,
   unless
   a notice of that commit already holds Git's words.
-- Any worktree's next command that is not read by a program shows the orphaned notices once,
+- Any worktree's next command whose output no program reads,
+  and whose standard error is not the null device,
+  shows the orphaned notices once,
   so the branch that is not on
   the remote is named wherever the person is.
 - Not covered:
@@ -1731,7 +1733,9 @@ the whole commit name and Git's
 words with every URL's credentials already masked (only the user name and password of a URL are masked,
 never the line around
 them);
-the next wrapped command that is not machine-read prints it once and removes it,
+the next wrapped command whose output no program reads,
+and whose standard error is not the null device,
+prints it once and removes it,
 in the worktree that has the branch
 checked out (in any worktree when none has it),
 naming the commit with the abbreviation Git gives it in the repository as
@@ -1752,6 +1756,14 @@ not a variable of the terminal
 A handoff that could not be written or announced prints the plain `WorkNotHandedOver` text and does not
 change the exit status;
 the records stay pending and the next wake for the repository runs them.
+
+Note 2026-11-29T22:33:36-05:00:
+a notice waits for a command whose standard error carries its words,
+because the kernel answers every byte written to the null device as written while nothing keeps it,
+so a prompt's own `git status --short --branch 2>/dev/null` took a notice that no person read.
+`ed997b00a6` narrowed the rule,
+and `package/git-policy/cli/SPEC.md` states it:
+"A command whose standard error is the null device shows no notice and takes none".
 
 Environment limit,
 stated plainly:

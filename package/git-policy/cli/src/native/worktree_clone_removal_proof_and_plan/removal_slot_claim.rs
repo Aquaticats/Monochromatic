@@ -150,12 +150,35 @@ pub fn take_the_removals_claim(
             slot: String::from(slot),
             pid: owner.pid,
             path: owner.path,
+            forced_act_since: owner.forced_act_since,
         }),
         Err(error) => Err(RemovalStop::TheClaimCannotBeTaken {
             slot: String::from(slot),
             said: format!("{error}"),
         }),
     };
+}
+
+/// What:
+///  The two facts the forced removal's detached child needs about the claim this process holds:
+///  the file it writes its own record over,
+///  and the prefix it reads the generations under.
+/// Why:
+///  The child must name the very file the command holds,
+///  because a claim is the newest generation and a child that wrote another name would leave the
+///  command's own claim standing beside its own,
+///  and it must read the generations to see whether another command took the slot after the fork.
+impl RemovalClaim {
+    /// The claim file this hold created.
+    pub(crate) fn path(&self) -> &Path {
+        return self.claim.path();
+    }
+
+    /// The prefix the claim's generations are named under,
+    /// which the child needs to see whether another command took the slot.
+    pub(crate) fn prefix(&self) -> std::ffi::OsString {
+        return claim_prefix(self.slot.as_str());
+    }
 }
 
 /// What:
@@ -182,6 +205,23 @@ pub fn release_at_the_last_step(claim: &mut RemovalClaim) -> ClaimEnd {
             ),
         },
     };
+}
+
+/// What:
+///  Leave the claim to the forced removal's detached child that has taken it over,
+///  without giving it back.
+/// Why:
+///  The child rewrote the claim file to name itself before it said which session it started,
+///  so the claim already belongs to a process that goes on destroying;
+///  a release here would put a released record over the child's own and let a second command
+///  destroy the same clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// handTheClaimToTheChild(claim);
+/// ```
+pub(crate) fn hand_the_claim_to_the_child(claim: &mut RemovalClaim) {
+    claim.claim.hand_over();
 }
 
 /// Controls stay out of the release executable.

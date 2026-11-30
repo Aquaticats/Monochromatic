@@ -3,7 +3,7 @@ NAME: git-policy-cli-the-btrfs-controls-run-as-an-unprivileged-caller-and-the-pa
 KIND: test
 ISSUES: 6408
 TITLE: The btrfs controls run in a guest as a caller without CAP_SYS_ADMIN, the top-level control is shown to bite, and the package's pages say what ran
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: doc/troubleshooting/btrfs-get-subvol-info-returns-one-on-success.md :: This ZFS host has none and the container gate's fixture root is a tmpfs, so that control did not run in either, and its own reading is unverified until one does.
 QUOTE: doc/troubleshooting/btrfs-get-subvol-info-returns-one-on-success.md :: controls that assume a caller without `CAP_SYS_ADMIN` while the guest runs them as root,

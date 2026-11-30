@@ -208,6 +208,7 @@ pub fn snapshot_from_journal(
         uncopiable: Vec::new(),
         unsettled: Vec::new(),
         other_file_system: Vec::new(),
+        mount_table_unreadable: Vec::new(),
     });
 }
 

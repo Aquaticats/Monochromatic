@@ -84,7 +84,6 @@ pub mod the_plans_folder;
 pub mod the_plans_registration;
 pub mod the_slots_claim;
 
-pub use pass_over_the_plans::finish_the_removal_plans;
 pub use the_live_pass::finish_the_removal_plans_live;
 pub use the_pass_seams::FinishPass;
 

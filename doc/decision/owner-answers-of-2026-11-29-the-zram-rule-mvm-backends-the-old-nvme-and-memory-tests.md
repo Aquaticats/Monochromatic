@@ -2938,3 +2938,36 @@ The owner chose the first.
 The owner chose the first.
 So neither plugin keeps a typed margin,
 and both gain a path that shortens and asks again after a refusal for size.
+
+## This workstation's identifiers in the public history: "Leave everything"
+
+Recorded 2026-11-30T08:11:27-05:00 by the session.
+On 2026-11-30 at about 08:05 `main` was found to hold this workstation's host name on twenty lines of three documents
+(the oldest committed 2026-11-18),
+its machine id on three lines,
+and its boot id of that day on eleven lines
+(one evidence page and five unit test files of the hardware-error watcher,
+committed 2026-11-29).
+The session replaced all of them with placeholders (`e4acf1739f`),
+added a paragraph to the rules every Pi brief carries,
+and the session that merges rounds counts the three values in every branch's added lines.
+The old values stay readable in `main`'s history.
+
+The owner was asked what should be done about that,
+and could choose several:
+
+- "Replace the machine id (Recommended)":
+  a new machine id at a reboot the owner chooses,
+  so the published one belongs to no machine.
+- "Rename the host":
+  a new host name.
+- "Leave everything":
+  "nothing more than the redaction already made;
+  as you chose for the home-folder listings."
+- "Rewrite main's history":
+  filter the values out of every commit since 2026-11-18 and force-push.
+
+The owner chose "Leave everything",
+against the session's recommendation.
+So the machine id and the host name are not changed,
+and the history is not rewritten.
