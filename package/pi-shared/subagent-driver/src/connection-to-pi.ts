@@ -35,6 +35,7 @@ import {
   type WaitingForAnAnswer,
 } from './wait-for-an-answer.ts';
 import { keepStandardError, } from './keep-standard-error.ts';
+import { machineClock, } from './the-clock-a-connection-reads.ts';
 
 export type {
   CommandRequest,
@@ -66,6 +67,8 @@ export type {
 
  @param graceMilliseconds - how long Pi gets at each stage of ending
 
+ @param now - the clock every wait for an answer counts its bounds on
+
  @returns the connection
 
  @example
@@ -84,6 +87,7 @@ export function startConnectionToPi(
     secretValuesHandover,
     mask,
     graceMilliseconds = SHUTDOWN_GRACE_MILLISECONDS,
+    now = machineClock,
   }: ConnectionRequest,
 ): ConnectionToPi {
   /**
@@ -185,6 +189,7 @@ export function startConnectionToPi(
     },
     waitingForAnswer,
     listeners,
+    now,
   },);
 
 
@@ -262,7 +267,7 @@ export function startConnectionToPi(
         problem: 'pi exited',
       };
     }
-    if (deadline <= Date.now()) {
+    if (deadline <= now()) {
       // Nothing is written for a wait that is already over, so Pi is never sent a command whose answer nobody would read.
       return {
         ending: 'deadline',
@@ -281,6 +286,7 @@ export function startConnectionToPi(
       answerMilliseconds,
       deadline,
       compactionOfPi: records.compactionOfPi,
+      now,
     },);
     waitingForAnswer.set(
       id,

@@ -97,6 +97,10 @@ export {
   browserSocketPathUnder,
 } from './socket-under-the-temporary-folder-of-a-run.ts';
 export { endingLineOf, } from './the-line-a-driver-ends-with.ts';
+export {
+  type Clock,
+  machineClock,
+} from './the-clock-a-connection-reads.ts';
 export { watchUntilEnded, } from './watch-pi-run.ts';
 export type { WatchRequest, } from './watch-request.ts';
 export {
