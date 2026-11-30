@@ -19,6 +19,8 @@
 
 /// Imports `std::fs` to write the journal's record and the stand-in programs.
 use std::fs;
+/// Imports `std::os::unix::ffi::OsStringExt` to build a directory name whose bytes are not text.
+use std::os::unix::ffi::OsStringExt;
 /// Imports `std::os::unix::fs::PermissionsExt` to make a stand-in executable.
 use std::os::unix::fs::PermissionsExt;
 /// Imports the borrowed and owned path types.
@@ -272,7 +274,7 @@ fn a_scope_whose_launcher_is_gone_and_which_is_empty_is_stopped_once() {
     assert_eq!(
         messages,
         vec![
-            "the scope unit cargo-shadow-test-stopped.scope of an earlier run in this workspace was left loaded with nothing in it, so it was stopped".to_string()
+            "the scope unit cargo-shadow-test-stopped.scope of an earlier run in this workspace was left loaded with no process in it, so it was stopped".to_string()
         ],
         "the line a person reads was not the one line a stop makes"
     );
@@ -340,13 +342,39 @@ fn a_journal_that_names_no_unit_asks_nothing() {
     assert_eq!(messages, Vec::<String>::new(), "nothing was said");
 }
 
+/// A control of the name:
+/// the journal lists a directory whose name is no scope of this package,
+/// so no unit of this package's shape is named and nothing is asked.
+#[test]
+fn a_journal_naming_a_unit_of_another_kind_asks_nothing() {
+    let directory = scratch();
+    let root = repository();
+    let (program, log) = recording_systemctl(directory.path(), "exit 0");
+    use_program_for_test(Some(program));
+    let slice: PathBuf = a_scope_that_exists(directory.path(), "app.slice", "populated 0\n");
+    let record: Record = the_record_of(&slice);
+    let launcher: Record = a_launcher_that_is_gone(&slice);
+    let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
+    let mut messages: Vec<String> = Vec::new();
+
+    stop_abandoned_scopes(&journal, &mut messages);
+    use_program_for_test(None);
+
+    assert_eq!(
+        calls(&log),
+        Vec::<String>::new(),
+        "the manager was asked to stop a unit this package did not start"
+    );
+    assert_eq!(messages, Vec::<String>::new(), "nothing was said");
+}
+
 /// A fourth control:
 /// the manager answers exit status 5,
 /// which is what it answers for a unit it does not load,
 /// and that counts as done:
 /// one request,
-/// one line,
-/// and no warning about a stop that failed.
+/// and no line at all,
+/// because this recovery stopped nothing.
 #[test]
 fn a_manager_that_does_not_load_the_unit_counts_as_done() {
     let directory = scratch();
@@ -373,10 +401,8 @@ fn a_manager_that_does_not_load_the_unit_counts_as_done() {
     );
     assert_eq!(
         messages,
-        vec![
-            "the scope unit cargo-shadow-test-collected.scope of an earlier run in this workspace was left loaded with nothing in it, so it was stopped".to_string()
-        ],
-        "a unit the manager does not load was reported as a failure"
+        Vec::<String>::new(),
+        "a unit the manager does not load was reported as this recovery's stop"
     );
 }
 
@@ -428,6 +454,84 @@ fn a_manager_that_cannot_be_reached_is_one_warning() {
     assert!(
         said.contains("no manager answers here"),
         "the line does not carry what the manager answered: {said}"
+    );
+    assert!(
+        said.contains("is not shown to have happened"),
+        "the line claims more than a request the manager refused shows: {said}"
+    );
+}
+
+/// A control of a manager that is not installed at all:
+/// the request cannot be started,
+/// so one line says which unit was left loaded and why,
+/// and the recovery goes on.
+#[test]
+fn a_manager_that_is_not_installed_is_one_warning() {
+    let directory = scratch();
+    let root = repository();
+    let missing: String = directory.path().join("no-systemctl-here").display().to_string();
+    use_program_for_test(Some(missing));
+    let scope: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-not-installed.scope",
+        "populated 0\n",
+    );
+    let record: Record = the_record_of(&scope);
+    let launcher: Record = a_launcher_that_is_gone(&scope);
+    let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
+    let mut messages: Vec<String> = Vec::new();
+
+    stop_abandoned_scopes(&journal, &mut messages);
+    use_program_for_test(None);
+
+    assert_eq!(
+        messages.len(),
+        1,
+        "a manager that cannot be started is one line and no more: {messages:?}"
+    );
+    let said: &String = &messages[0];
+    assert!(
+        said.contains("cargo-shadow-test-not-installed.scope"),
+        "the line does not name the unit a person has to look at: {said}"
+    );
+    assert!(
+        said.contains("is not shown to have happened"),
+        "the line claims more than the failed request shows: {said}"
+    );
+}
+
+/// A control of the name alone:
+/// a path that names no scope of this package,
+/// and a name whose bytes are not text,
+/// each answer no unit.
+/// The second cannot be made on this host's file system (a directory named with a byte that is no text cannot be created here,
+/// `EILSEQ`), so it is made on a path value and nothing is created.
+#[test]
+fn a_name_that_is_not_text_or_names_no_scope_answers_no_unit() {
+    let mut bytes: Vec<u8> = b"cargo-shadow-".to_vec();
+    bytes.push(0xff);
+    bytes.extend_from_slice(b".scope");
+    let not_text: PathBuf = PathBuf::from(std::ffi::OsString::from_vec(bytes));
+
+    assert_eq!(
+        super::unit_name(&not_text),
+        None,
+        "a name whose bytes are not text was read as a unit"
+    );
+    assert_eq!(
+        super::unit_name(Path::new("/sys/fs/cgroup/app.slice")),
+        None,
+        "a slice was read as a scope unit"
+    );
+    assert_eq!(
+        super::unit_name(Path::new("/sys/fs/cgroup/cargo-shadow-.scope")),
+        None,
+        "a name with no token between its affixes was read as a scope unit"
+    );
+    assert_eq!(
+        super::unit_name(Path::new("/sys/fs/cgroup/cargo-shadow-0123456789abcdef.scope")),
+        Some("cargo-shadow-0123456789abcdef.scope".to_string()),
+        "a scope name this package gives was not read"
     );
 }
 
@@ -517,8 +621,9 @@ fn a_real_scope_under_this_account_s_manager_is_stopped_by_the_recovery() {
     let launcher: Record = a_launcher_that_is_gone(&planted.path);
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     // The real program and the real manager:
-    // the journal names a unit of this test's own, made by the manager of this account.
-    use_program_for_test(None);
+    // the journal names a unit of this test's own, made by the manager of this account,
+    // and this is the one control that names `systemctl` instead of a stand-in.
+    use_program_for_test(Some("systemctl".to_string()));
 
     let recovered: Vec<String> = recover(
         root.path(),

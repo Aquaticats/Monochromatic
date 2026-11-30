@@ -15,9 +15,12 @@
 //! a root whose lockfile could not be settled and a root with no decision are never
 //! restored,
 //! so a lockfile and its manifests are never split.
-//! Nothing here waits:
+//! The workspace lock is never waited for:
 //! a held lock is an answer,
 //! and the journal stays for a later run.
+//! The one stop of a scope unit an open journal names (`journal_abandoned_scope.rs`) holds this step for its bound of five seconds
+//! when the manager does not answer,
+//! once for each scope that journal names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

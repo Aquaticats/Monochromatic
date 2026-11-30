@@ -13,9 +13,11 @@
 //! The journal a killed run leaves open names the unit,
 //! so no listing and no guess is needed,
 //! and the next run in the same workspace is what meets it.
-//! The stop is asked only after the recovery has cleared the journal:
+//! The stop is asked only after the recovery's own assessment has cleared every open journal of the workspace,
+//! which is the gate before any of them is settled:
 //! until then a member of the earlier run may still be writing,
 //! and an empty scope may be one the manager has not filled yet.
+//! A stop that does not answer holds the recovery for its bound, once for each scope the journal names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +52,12 @@ use crate::control_group::{
     recorded_scope_state,
 };
 /// Imports the one stop request the end of a run already makes,
-/// so a recovery asks the manager in the same words.
-use crate::control_group::retire::retire_unit;
+/// its bound's sibling type and the answers it gives,
+/// so a recovery asks the manager in the same words and knows which one it got.
+use crate::control_group::retire::{
+    StopAnswer,
+    retire_unit,
+};
 /// Imports the name of the journal file that records a run's scopes.
 use crate::journal::GROUPS_FILE;
 
@@ -76,11 +82,14 @@ pub(crate) const ABANDONED_SCOPE_STOP_BOUND: Duration = Duration::from_secs(5);
 /// Why:
 /// It is the name the end of a run passes for the same request (`control_group_retire.rs`),
 /// so a person who copies a warning off this step runs the same program.
+/// It is compiled out of a test build,
+/// whose step asks only the program a control handed in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const SYSTEMCTL = 'systemctl'
 /// ```
+#[cfg(not(test))]
 const SYSTEMCTL: &str = "systemctl";
 
 #[cfg(test)]
@@ -113,12 +122,27 @@ pub(crate) fn use_program_for_test(program: Option<String>) {
     });
 }
 
+/// The program a test build asks when its own thread handed none in:
+/// a name no program has,
+/// so no control reaches this machine's manager by saying nothing.
+/// Why:
+/// A test fixture's empty directory and a recorded launcher can look exactly like a leftover,
+/// and the one place that may ask the manager from a test is a control that names `systemctl` itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_MANAGER_WAS_HANDED_IN = 'cargo-shadow-no-manager-was-handed-in'
+/// ```
+#[cfg(test)]
+const NO_MANAGER_WAS_HANDED_IN: &str = "cargo-shadow-no-manager-was-handed-in";
+
 /// What:
 /// `fn the_manager_program() -> String` is the program the stop is asked through.
 /// Why:
 /// Production asks `systemctl`;
 /// a test build answers the program its own thread handed in (`use_program_for_test`),
-/// and asks this machine's manager only where the test names it.
+/// and a name no program has when the thread handed none in,
+/// so a test asks this machine's manager only where it names the program itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,18 +154,28 @@ fn the_manager_program() -> String {
         let handed_in: Option<String> = PROGRAM_FOR_TEST.with(|slot| {
             return slot.borrow().clone();
         });
-        if let Some(program) = handed_in {
-            return program;
-        }
+        // What:     `unwrap_or_else(...)` uses the placeholder name when nothing was handed in.
+        // Why:      A control that forgot to hand a program in must not stop a unit on this machine.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return handedIn ?? NO_MANAGER_WAS_HANDED_IN
+        // ```
+        return handed_in.unwrap_or_else(|| {
+            return NO_MANAGER_WAS_HANDED_IN.to_string();
+        });
     }
-    // What:     `SYSTEMCTL.to_string()` allocates an owned `String` from the borrowed constant.
-    // Why:      The stop request takes an owned program name for the life of the question.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return SYSTEMCTL
-    // ```
-    return SYSTEMCTL.to_string();
+    #[cfg(not(test))]
+    {
+        // What:     `SYSTEMCTL.to_string()` allocates an owned `String` from the borrowed constant.
+        // Why:      The stop request takes an owned program name for the life of the question.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return SYSTEMCTL
+        // ```
+        return SYSTEMCTL.to_string();
+    }
 }
 
 /// A scope the journal lists and shows abandoned:
@@ -282,20 +316,43 @@ fn the_launcher_is_recorded_gone(
 }
 
 /// What:
-/// `fn unit_name(directory: &Path) -> String` is the unit a scope's own directory is named after.
+/// `fn unit_name(directory: &Path) -> Option<String>` is the unit a scope's own directory is named after,
+/// when that name is one of this package's own scope names.
 /// Why:
 /// The manager knows a scope's directory by the last part of its path,
-/// so the name comes from the journal's record and from nowhere else,
-/// and a unit the journal does not name is never stopped.
+/// so the name comes from the journal's record and from nowhere else;
+/// and a recorded path whose name is not a `cargo-shadow-*.scope` names a unit this package did not start,
+/// which is never stopped,
+/// because a tool stops only what it started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function unitName(scopeDirectory: string): string
+/// function unitName(scopeDirectory: string): string | undefined
 /// ```
-fn unit_name(directory: &Path) -> String {
-    return match directory.file_name() {
-        Some(name) => name.to_string_lossy().to_string(),
-        None => directory.display().to_string(),
+fn unit_name(directory: &Path) -> Option<String> {
+    // What:     `to_str()` answers the name only when it is text of the socket's kind (UTF-8), and `None` otherwise; the sibling
+    //           `to_string_lossy()` would put replacement characters where the bytes were, and that is a name no unit has.
+    // Why:      A name that is not text names no unit the manager could load, and asking for it would be a request for a unit
+    //           this package did not start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = directory.fileName()   // a string, or undefined when the path names a directory itself
+    // ```
+    let name: &str = match directory.file_name().and_then(std::ffi::OsStr::to_str) {
+        Some(found) => found,
+        None => return None,
+    };
+    // The two affixes of a name this package gives a scope, with something between them.
+    let token: &str = name
+        .strip_prefix("cargo-shadow-")
+        .and_then(|rest| {
+            return rest.strip_suffix(".scope");
+        })
+        .unwrap_or("");
+    return match token.is_empty() {
+        true => None,
+        false => Some(name.to_string()),
     };
 }
 
@@ -341,7 +398,10 @@ pub(crate) fn stop_abandoned_scopes(
         if recorded_scope_state(scope.namespace, scope.parent_view, &scope.path) != ScopeState::Empty {
             continue;
         }
-        let unit: String = unit_name(&scope.path);
+        let unit: String = match unit_name(&scope.path) {
+            Some(found) => found,
+            None => continue,
+        };
         // What:     `retire_unit(...)` runs `systemctl --user --no-ask-password stop <unit>` once under the bound, and answers `Ok`
         //           for a manager that carried the stop out and for one that does not load the unit (exit status 5).
         // Why:      The request the end of a run makes is used rather than a second spelling of it:
@@ -352,11 +412,35 @@ pub(crate) fn stop_abandoned_scopes(
         // const answered = retireUnit(program, unit, ABANDONED_SCOPE_STOP_BOUND)
         // ```
         match retire_unit(&program, &unit, ABANDONED_SCOPE_STOP_BOUND) {
-            Ok(()) => messages.push(format!(
-                "the scope unit {unit} of an earlier run in this workspace was left loaded with nothing in it, so it was stopped"
+            // What:     `Ok(StopAnswer::Stopped)` is the manager having carried the stop out.
+            // Why:      That is the one answer worth a line: the unit was there, and this request ended it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'stopped': messages.push(...)
+            // ```
+            Ok(StopAnswer::Stopped) => messages.push(format!(
+                "the scope unit {unit} of an earlier run in this workspace was left loaded with no process in it, so it was stopped"
             )),
+            // What:     `Ok(StopAnswer::AlreadyNotLoaded)` is the manager not loading the unit at all, which is a unit it collected
+            //           before this request: nothing was stopped, and nothing is said.
+            // Why:      A line saying it was stopped would claim a stop this recovery did not make.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'already-not-loaded': break
+            // ```
+            Ok(StopAnswer::AlreadyNotLoaded) => {}
+            // What:     `Err(reason)` is a manager that refused, could not be reached, or did not answer inside the bound.
+            // Why:      The unit may still be loaded, and the line says what is shown rather than what was expected: a request that
+            //           was killed at the bound may have reached the manager all the same.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'error': messages.push(...reason...)
+            // ```
             Err(reason) => messages.push(format!(
-                "the scope unit {unit} of an earlier run in this workspace was left loaded with nothing in it, and the stop asked of the user manager did not happen ({reason})"
+                "the scope unit {unit} of an earlier run in this workspace was left loaded with no process in it, and the stop asked of the user manager is not shown to have happened ({reason})"
             )),
         }
     }
