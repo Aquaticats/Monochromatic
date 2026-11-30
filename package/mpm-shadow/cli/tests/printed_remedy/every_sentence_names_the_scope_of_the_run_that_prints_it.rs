@@ -112,7 +112,7 @@ const PLAN: &str = r#"{
   "tools": {
     "npm:vite": {
       "request": "npm:vite@1.0.0",
-      "route": "npm",
+      "route": "mpm-pnpm",
       "bins": ["vite"]
     }
   }
@@ -123,7 +123,7 @@ const PLAN: &str = r#"{
 /// the same row at the same pin,
 /// and no artifact row,
 /// because the npm route installs by name and version.
-const LOCK: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"npm","bins":["vite"],"env":{},"options":{},"artifacts":{}}}}"#;
+const LOCK: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"mpm-pnpm","bins":["vite"],"env":{},"options":{},"artifacts":{}}}}"#;
 
 /// What:
 /// A lock the plan disagrees with,
@@ -131,10 +131,14 @@ const LOCK: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vit
 /// for the refusal that names both ways out.
 /// Why:
 /// The three arms of the refusal are chosen by what differs:
-/// a new entry needs a resolve,
+/// a lock that pins another request needs a resolve,
 /// a changed bin is fixed offline,
 /// and a hand-edited digest is put back from version control.
-const LOCK_WITHOUT_THE_BIN: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"npm","bins":["vite","vite-alias"],"env":{},"options":{},"artifacts":{}}}}"#;
+const LOCK_WITHOUT_THE_BIN: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"mpm-pnpm","bins":["vite","vite-alias"],"env":{},"options":{},"artifacts":{}}}}"#;
+
+/// The same lock row at a pin the plan no longer asks for,
+/// which is a resolution-affecting edit.
+const LOCK_AT_ANOTHER_PIN: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@0.9.0","version":"0.9.0","route":"mpm-pnpm","bins":["vite"],"env":{},"options":{},"artifacts":{}}}}"#;
 
 /// A directory with a home,
 /// so a scope's paths land in a fixture and nowhere else.
@@ -325,7 +329,7 @@ fn a_plan_entry_refused_while_the_plan_is_decoded_names_the_runs_own_update() {
 #[test]
 fn a_lock_entry_refused_while_the_lock_is_decoded_names_the_runs_own_update() {
     let crafted: &str =
-        r#"{"schemaVersion":1,"tools":{"..":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"npm","env":{},"options":{},"artifacts":{}}}}"#;
+        r#"{"schemaVersion":1,"tools":{"..":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"mpm-pnpm","env":{},"options":{},"artifacts":{}}}}"#;
     let global: ToolchainError =
         parse_lock(ScopeKind::Global, crafted, "toolchain.lock.json").expect_err("refused");
     let repo: ToolchainError =
@@ -367,7 +371,7 @@ fn a_plan_field_that_moves_a_version_names_the_runs_own_update() {
 
 #[test]
 fn a_lock_that_needs_a_resolve_names_the_runs_own_update() {
-    let parsed = parsed_lock(LOCK_WITHOUT_THE_BIN);
+    let parsed = parsed_lock(&render_lock(&parsed_lock(LOCK_AT_ANOTHER_PIN).lock));
     let verdict = compare(&plan(), &parsed);
     assert!(verdict.needs_update(), "{verdict:?}");
     assert_scope(
@@ -382,7 +386,7 @@ fn a_lock_that_needs_a_resolve_names_the_runs_own_update() {
 fn a_lock_fixed_offline_names_the_runs_own_lockfile_only_command() {
     // A plan that lost a bin is a projection edit, which `install --lockfile-only --offline` writes.
     let plan_without_the_alias = plan();
-    let parsed = parsed_lock(LOCK_WITHOUT_THE_BIN);
+    let parsed = parsed_lock(&render_lock(&parsed_lock(LOCK_WITHOUT_THE_BIN).lock));
     let mut plan_now = plan_without_the_alias;
     for declaration in &mut plan_now.tools {
         declaration.bins = vec!["vite".to_string()];
@@ -400,7 +404,7 @@ fn a_lock_fixed_offline_names_the_runs_own_lockfile_only_command() {
 
 #[test]
 fn a_lock_whose_digest_does_not_match_names_the_runs_own_update() {
-    let mut text: String = LOCK.to_string();
+    let mut text: String = render_lock(&parsed_lock(LOCK).lock);
     text = text.replace("1.0.0", "1.0.1");
     let parsed = parsed_lock(&text);
     let verdict = compare(&plan(), &parsed);
@@ -415,10 +419,10 @@ fn a_lock_whose_digest_does_not_match_names_the_runs_own_update() {
 fn a_frozen_install_that_did_not_resolve_names_the_runs_own_commands() {
     let home = Home::new();
     let global = home.global();
-    fs::write(&global.lock_file, render_lock(&parsed_lock(LOCK_WITHOUT_THE_BIN).lock))
+    fs::write(&global.lock_file, render_lock(&parsed_lock(LOCK_AT_ANOTHER_PIN).lock))
         .expect("the lock");
     let repo = home.repo();
-    fs::write(&repo.lock_file, render_lock(&parsed_lock(LOCK_WITHOUT_THE_BIN).lock))
+    fs::write(&repo.lock_file, render_lock(&parsed_lock(LOCK_AT_ANOTHER_PIN).lock))
         .expect("the lock");
     let runner = AFailingRunner;
     let network = AFailingNetwork;
@@ -498,6 +502,11 @@ fn a_failed_lookup_in_an_install_names_the_runs_own_commands() {
     let home = Home::new();
     let global = home.global();
     let repo = home.repo();
+    // What: a request that names no version, so resolving it needs the registry.
+    // Why: an exact version is locked by name without a lookup, and this control is about a lookup that fails.
+    let seeks_the_newest: String = PLAN.replace("npm:vite@1.0.0", "npm:vite@latest");
+    fs::write(&global.plan_file, &seeks_the_newest).expect("the machine-wide plan");
+    fs::write(&repo.plan_file, &seeks_the_newest).expect("the plan");
     let runner = AFailingRunner;
     let network = AFailingNetwork;
     let host = Host::default();
@@ -613,7 +622,7 @@ fn a_cargo_uninstall_that_failed_names_the_runs_own_install() {
     };
     let error: String = remove_copy(&context, &plan).expect_err("cargo could not uninstall it");
     assert!(
-        error.contains("mpm-shadow install -g again"),
+        error.contains("`mpm-shadow install -g` again"),
         "the machine-wide sentence names its scope: {error}"
     );
 }
@@ -645,7 +654,7 @@ fn an_unreadable_manager_record_names_the_runs_own_install() {
     let global: String = the_unreadable_record_sentence(ScopeKind::Global, file);
     let repo: String = the_unreadable_record_sentence(ScopeKind::Repo, file);
     assert_scope(&global, &repo);
-    assert!(global.contains("mpm-shadow install -g again"), "{global}");
+    assert!(global.contains("`mpm-shadow install -g` again"), "{global}");
 }
 
 #[test]

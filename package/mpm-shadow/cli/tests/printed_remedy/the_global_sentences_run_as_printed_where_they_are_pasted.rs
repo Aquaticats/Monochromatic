@@ -30,33 +30,40 @@ use std::fs;
 use std::path::PathBuf;
 
 use mpm_shadow::toolchain::lock::parse_lock;
-use mpm_shadow::toolchain::scope::{
-    LOCK_FILE_NAME,
-    ScopeKind,
-};
+use mpm_shadow::toolchain::scope::ScopeKind;
 
 use crate::a_machine_with_both_scopes_installed::{
     Machine,
     Place,
 };
-use crate::{
-    printed_command,
-    text,
-};
+use crate::text;
 
 /// The machine-global plan that declares no tool,
 /// so a run that resolves it needs no network and writes an empty lock.
 const AN_EMPTY_PLAN: &str = "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n";
 
-/// The sentence an install with no lock prints,
-/// read from the refusal a fresh shell's run printed.
+/// What:
+/// The command a refusal prints that starts with the program,
+/// which is the whole remedy a person pastes.
+/// Why:
+/// A sentence prints other backticked words before its command
+/// (`--frozen-lockfile`, a lock file),
+/// so the program is what identifies the command,
+/// and a sentence whose command named another program fails here.
 fn a_refusal_holding_a_command(stderr: &str) -> String {
-    let sentence: String = printed_command(stderr);
-    assert!(
-        !sentence.is_empty(),
-        "the refusal prints a command a person can paste: {stderr}"
-    );
-    return sentence;
+    let mut rest: &str = stderr;
+    while let Some(open) = rest.find('`') {
+        let after: &str = &rest[open + 1..];
+        let Some(close) = after.find('`') else {
+            break;
+        };
+        let span: &str = &after[..close];
+        if span.starts_with("mpm-shadow ") {
+            return span.to_string();
+        }
+        rest = &after[close + 1..];
+    }
+    panic!("the refusal prints no command starting with the program: {stderr}");
 }
 
 #[test]
@@ -121,9 +128,16 @@ fn a_plan_ahead_of_its_lock_prints_a_command_that_writes_the_lock_where_it_is_pa
     //  which needs no network and so runs as printed in this fixture.
     machine.write_a_global_plan_with_bins(&[]);
 
-    let refused = machine.shell("mpm-shadow install --global", Place::Global);
+    // What: `list` is the command that refuses a lock which disagrees with its plan;
+    //  a non-frozen `install` writes these edits itself instead.
+    // Why: the sentence this control runs is the one that refusal prints.
+    let refused = machine.shell("mpm-shadow list --global", Place::Global);
     assert_ne!(refused.status.code(), Some(0), "a disagreement is a refusal");
-    let printed: String = text(&refused.stderr);
+    let printed: String = format!("{}{}", text(&refused.stdout), text(&refused.stderr));
+    assert!(
+        printed.contains("plan and lock disagree"),
+        "the disagreement is what refused: {printed}"
+    );
     let remedy: String = a_refusal_holding_a_command(&printed);
     assert!(
         remedy.contains("-g") && remedy.contains("--lockfile-only"),
@@ -145,6 +159,12 @@ fn a_plan_ahead_of_its_lock_prints_a_command_that_writes_the_lock_where_it_is_pa
     assert!(
         parsed.lock.tools[0].declaration.bins.is_empty(),
         "the lock took the plan's row, which declares no bin: {lock}"
+    );
+    let after = machine.shell("mpm-shadow list --global", Place::Global);
+    assert!(
+        !format!("{}{}", text(&after.stdout), text(&after.stderr))
+            .contains("plan and lock disagree"),
+        "`{remedy}` left the machine's plan and lock agreeing"
     );
 }
 
@@ -179,11 +199,12 @@ fn a_frozen_install_with_no_lock_prints_a_command_that_writes_the_lock_where_it_
         text(&ran.stderr)
     );
     let lock: PathBuf = machine.global_lock_file();
+    let written: String = fs::read_to_string(&lock).expect("the remedy wrote the global lock");
+    let parsed = parse_lock(ScopeKind::Global, &written, "the lock the remedy wrote")
+        .expect("the lock parses");
     assert!(
-        fs::read_to_string(&lock).is_ok_and(|text: String| {
-            return text.contains(LOCK_FILE_NAME) || text.contains("schemaVersion");
-        }),
-        "`{remedy}` wrote the machine-wide lock at {}",
+        parsed.lock.tools.is_empty(),
+        "the plan declares no tool, so the lock written at {} names none: {written}",
         lock.display()
     );
 }
