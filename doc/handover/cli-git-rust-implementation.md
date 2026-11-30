@@ -4037,52 +4037,79 @@ Every check on a merged round is as that round reported it.
 - **The hardware watch** ended its eight-hour wait at 04:39 by its own bound with no attested line,
   and waits again.
 
-#### `main` names one rented machine that stands, found 2026-11-30T05:00:53-05:00
+#### Public branches name two rented machines that stand, measured and rewritten 2026-11-30T05:09:15-05:00
 
 Unapproved and non-final;
-the session wrote it,
-and it corrects what the session told the owner at 04:25,
-that every label in the merged guest rounds belongs to a machine that no longer exists.
+the session wrote it.
+It corrects what the session told the owner at 04:25,
+that every label in the merged guest rounds belongs to a machine that no longer exists,
+and it replaces this page's first account of 05:00,
+which counted `main` alone and supposed the merge scans had missed a label.
 
-- **Measured at 04:57:54.**
+- **Measured from 05:03:18 to 05:07:05 over all 466 branches on the public remote.**
   For each of the eight machines standing,
-  the files on `origin/main` that hold its name as a whole word were counted
-  (`git grep --files-with-matches --word-regexp --fixed-strings`,
-  printing a two-letter prefix and a count).
-  Seven count 0.
-  The machine of prefix `yq` counts 6:
-  six logs under `doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`,
-  each a whole listing of the project's rented machines that a guest round kept as evidence
+  the refs and files that hold its name as a whole word were counted
+  (`git grep --only-matching --word-regexp --fixed-strings`,
+  printing a two-letter prefix and counts;
+  script `~/temp/agent/briefs-script-of-2026-11-29/count-standing-machine-names-across-every-remote-ref.sh.txt`).
+  The machine of prefix `yq` is named in 15 branches,
+  140 files in all:
+  6 on `main`,
+  104 in its own round's branch,
+  the rest in branches that carry `main`'s six files or another round's listing.
+  The machine of prefix `yg` is named in 1 branch,
+  its own round's,
+  in 1 file.
+  The other six are named in none.
+- **What a line holds.**
+  The six files on `main` are whole listings of the project's rented machines that three guest rounds kept as evidence
   (`*-list-before-create.log.txt`,
   `*-list-after-destroy.log.txt`,
-  `guest-list-after-destroy.log.txt`),
-  written at about 01:19,
-  02:06 and 03:10 and brought by three of the ninth merge owner's merges.
-  A line of such a listing holds a label,
+  `guest-list-after-destroy.log.txt` under `doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`).
+  A listing line holds a label,
   a state,
   a size and a region,
   and no address.
-- **The scratch scan passed each of those branches** with no live machine named.
-  Why is not known;
-  the round that makes the scan a repository tool was told the fact and asked to make this case a control
-  (`mvm-cli-a-guest-rounds-branch-is-scanned-for-traces-of-rented-machines-by-a-repository-tool-before-it-is-pushed`).
-- **What was done by 05:00.**
+  What the 104 files of the round's own branch hold beside the label was not read.
+- **Names are used again.**
+  The `yq` round's branch logs 12 creates under 3 machine names.
+  In `main`'s guest evidence the seven standing prefixes have 7,
+  3,
+  3,
+  3,
+  4,
+  1 and 2 distinct labels.
+  So a label that was gone when a branch merged is alive again at a later arm,
+  and every count of 0 here is a reading of one moment.
+  The eighth and ninth merge owners' scans named no `yq` machine alive at their merges,
+  which fits this and does not show a scan that missed.
+- **The larger carrier is a round's own evidence**,
+  committed and pushed while its machine stands:
+  a commit pushes at once here,
+  and a round commits before its next step.
+- **What was done by 05:10.**
   The seven running guest rounds each have a note:
   a listing kept as evidence holds only the round's own prefix's lines,
   listings already committed are rewritten by a new commit,
   and no machine name is used twice.
-  The round of prefix `yq` is also asked to destroy the machine it holds when its current arm has ended.
+  The `yq` round is also asked to destroy the machine it holds when its current arm has ended.
   The tenth merge owner was told to run the direct count before each guest merge and to refuse on any count above 0.
-  Nothing on `main` was rewritten:
-  the label stays in the public history whatever a new commit does,
-  and it stops being a live machine's label when that machine is destroyed.
-- **A command waits** until `main` names no standing machine,
-  or names one of another prefix
-  (`~/temp/agent/briefs-script-of-2026-11-29/wait-until-main-names-no-standing-machine-or-names-another.sh.txt`,
-  bounded at under four hours).
-  Owed when it ends:
-  the time in this page,
+  The round that makes the scan a repository tool has both notes,
+  with two candidates to weigh:
+  evidence that never holds a whole label,
+  or a create that refuses a name any ref already holds
+  (`mvm-cli-a-guest-rounds-branch-is-scanned-for-traces-of-rented-machines-by-a-repository-tool-before-it-is-pushed`).
+  Nothing on any branch was rewritten:
+  a label stays in the public history whatever a new commit does.
+- **A command waits** until `main` names a standing machine of another prefix,
+  or no machine of the seven guest prefixes stands
+  (`~/temp/agent/briefs-script-of-2026-11-29/wait-until-main-names-another-standing-machine-or-the-guest-rounds-machines-are-gone.sh.txt`,
+  bounded at under six hours).
+  Owed when the guest rounds' machines are gone:
+  the count over every branch once more,
+  its result in this page,
   and the owner told.
+  Until then the matter is open.
 
 #### The wrapper's gate and its next release
 
