@@ -1,6 +1,6 @@
 /**
  What a start checks before it makes anything: that the prompt file can be read, that the base names a commit, that the run's
- unit name is free, and that Pi starts in this session and loads its extensions.
+ unit name is free, that a scratch folder may be named for the run, and that Pi starts in this session and loads its extensions.
 
  A start that fails one of these made nothing, so nothing has to be undone, and no provider slot is spent on a run that could not
  have worked. Before this, a launcher took a slot, made a worktree and ran the dependency install, and only then did the driver
@@ -23,6 +23,7 @@ import {
   isThere,
 } from './newest-finished-run-of-a-name.ts';
 import { earlierAttemptProblemIn, } from './write-summary.ts';
+import { scratchFolderOfARun, } from './scratch-folder-of-a-run.ts';
 import {
   type PiStartAnswer,
   piProblemIn,
@@ -202,6 +203,42 @@ export async function nameProblemIn({
 }
 
 /**
+ Says what stops a scratch folder from being named for a run, if anything does.
+
+ The folder a run writes in is the folder its launcher clears, so a start that cannot name one is a run whose work would land where
+ the clearing never looks. `scratchFolderOfARun` answers both the folder and the sentence a refused start prints, so this check adds
+ no second wording: a home that is not absolute, a run name holding a path separator and the empty run name each end the start with
+ that function's own refusal, before a worktree, a run folder or a unit is made.
+
+ @param agentScratchFolder - the folder every run's scratch lives in, built from the home the unit runs with
+
+ @param runName - the run's name, which its scratch folder's name starts with
+
+ @returns the refusal in words, or nothing when a folder may be named
+
+ @example
+ ```ts
+ const answer = scratchFolderProblemIn({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
+ ```
+ */
+export function scratchFolderProblemIn({
+  agentScratchFolder,
+  runName,
+}: {
+  readonly agentScratchFolder: string;
+  readonly runName: string;
+},): { readonly problem?: string } {
+  /**
+   The folder this run's agent writes in, or why none may be named.
+   */
+  const named = scratchFolderOfARun({
+    agentScratchFolder,
+    runName,
+  },);
+  return ('folder' in named) ? {} : { problem: named.refusal, };
+}
+
+/**
  What a start settled before it made anything: the reasons it is refused, and the warnings a start that goes ahead prints.
  */
 export type StartChecks = {
@@ -256,6 +293,8 @@ export function answersIn(answers: readonly PiStartAnswer[],): StartChecks {
 
  @param runFolder - the folder this run would write into
 
+ @param agentScratchFolder - the folder every run's scratch lives in, which the run's own folder is named under
+
  @param sessionPath - the `PATH` the session's own processes get, which the question about Pi is asked with
 
  @param home - the `HOME` the session runs with, whose settings name the extensions Pi loads
@@ -266,7 +305,7 @@ export function answersIn(answers: readonly PiStartAnswer[],): StartChecks {
 
  @example
  ```ts
- const { refusals, warnings } = await startRefusalsIn({ promptFile: '/runs/a-prompt.md', git, checkoutFolder: '/repo', base: 'main', run, runName: 'a', runFolder: '/runs/a-1', sessionPath: '/bin', home: '/home/a', runsFolder: '/runs', },);
+ const { refusals, warnings } = await startRefusalsIn({ promptFile: '/runs/a-prompt.md', git, checkoutFolder: '/repo', base: 'main', run, runName: 'a', runFolder: '/runs/a-1', agentScratchFolder: '/home/a/temp/agent', sessionPath: '/bin', home: '/home/a', runsFolder: '/runs', },);
  ```
  */
 export async function startRefusalsIn({
@@ -277,6 +316,7 @@ export async function startRefusalsIn({
   run,
   runName,
   runFolder,
+  agentScratchFolder,
   sessionPath,
   home,
   runsFolder,
@@ -292,6 +332,11 @@ export async function startRefusalsIn({
    The folder this run would write into.
    */
   readonly runFolder: string;
+
+  /**
+   The folder every run's scratch lives in, which this run's own folder is named under and its launcher clears once the run ends.
+   */
+  readonly agentScratchFolder: string;
 
   /**
    The `PATH` the session's own processes get, which the question about Pi is asked with.
@@ -310,8 +355,15 @@ export async function startRefusalsIn({
 },): Promise<StartChecks> {
   /**
    What the checks about the run itself found, in the order a reader needs them.
+
+   The scratch folder comes first because it is the only one of them about the run's own identity rather than about the machine it
+   would run on: a name no folder may be named from, or a home that is no place, is a run that could not have worked anywhere.
    */
-  const [promptAnswer, baseAnswer, nameAnswer, recordsAnswer,] = await Promise.all([
+  const [scratchAnswer, promptAnswer, baseAnswer, nameAnswer, recordsAnswer,] = await Promise.all([
+    scratchFolderProblemIn({
+      agentScratchFolder,
+      runName,
+    },),
     promptProblemIn({ path: promptFile, },),
     baseProblemIn({
       git,
@@ -339,6 +391,7 @@ export async function startRefusalsIn({
    What the checks answered.
    */
   const checks = answersIn([
+    scratchAnswer,
     promptAnswer,
     baseAnswer,
     nameAnswer,

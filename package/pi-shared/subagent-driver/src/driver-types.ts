@@ -367,6 +367,14 @@ export type DriverOptions = {
   readonly runFolder: string;
   readonly workingFolder: string;
   readonly promptFile: string;
+
+  /**
+   The scratch folder the launcher made for this run, whose path the driver says above the first prompt's own text.
+
+   Absent for a driver started by hand, whose brief names the folder it writes in as every brief did before: the launcher that
+   clears a folder is the process that can say which folder that is.
+   */
+  readonly scratchFolder?: string;
   readonly provider: string;
   readonly model: string;
 

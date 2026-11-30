@@ -1,6 +1,7 @@
 /**
- What a launcher settles before it makes anything: which checkout it works in, that the prompt can be read, that the base names a
- commit, that the run's unit name is free, and that the run folder holds no summary of a run that finished.
+ What a launcher settles before it makes anything: which checkout it works in, that a name is one a scratch folder may be made from,
+ that the prompt can be read, that the base names a commit, that the run's unit name is free, and that the run folder holds no
+ summary of a run that finished.
 
  @module
  */
@@ -9,6 +10,7 @@ import {
   chmod,
   mkdir,
   mkdtemp,
+  readdir,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -35,6 +37,7 @@ import {
   piStartCheckFileIn,
   promptProblemIn,
   reasonInFailedStart,
+  scratchFolderProblemIn,
   startRefusalsIn,
   earlierAttemptProblemIn,
   unitNameOfGiven,
@@ -467,8 +470,117 @@ await describe({
       ],
     },),
     describe({
+      name: scratchFolderProblemIn.name,
+      children: [
+        it({
+          name: 'says nothing about a home that is a place and a run name that names one folder under it',
+          fn: async () => {
+            expect(scratchFolderProblemIn({
+              agentScratchFolder: '/home/a/temp/agent',
+              runName: 'copy-route',
+            },),).toEqual({},);
+          },
+        },),
+        it({
+          name: 'names a home that is not an absolute path or is empty, because no folder of a run may be named from it',
+          fn: async () => {
+            /**
+             What the check answered about a home that is no place.
+             */
+            const relative = scratchFolderProblemIn({
+              agentScratchFolder: 'a-home/temp/agent',
+              runName: 'copy-route',
+            },);
+            expect(relative.problem,).toContain('is not an absolute path',);
+            expect(relative.problem,).toContain('a-home/temp/agent',);
+            /**
+             What the check answered about the empty home, which is a home no variable named at all.
+             */
+            const none = scratchFolderProblemIn({
+              agentScratchFolder: '',
+              runName: 'copy-route',
+            },);
+            expect(none.problem,).toContain('it is empty',);
+          },
+        },),
+        it({
+          name: 'names a run whose name holds a path separator, which would put its scratch folder outside the folder every run\'s scratch lives in',
+          fn: async () => {
+            /**
+             What the check answered about a name whose folder would land elsewhere.
+             */
+            const answer = scratchFolderProblemIn({
+              agentScratchFolder: '/home/a/temp/agent',
+              runName: '../../somebody-else',
+            },);
+            expect(answer.problem,).toContain('holds a path separator',);
+            expect(answer.problem,).toContain('../../somebody-else',);
+            expect(answer.problem,).toContain('/home/a/temp/agent',);
+          },
+        },),
+        it({
+          name: 'names a run that has no name, so no folder of its own may be named',
+          fn: async () => {
+            /**
+             What the check answered about the empty run name.
+             */
+            const answer = scratchFolderProblemIn({
+              agentScratchFolder: '/home/a/temp/agent',
+              runName: '',
+            },);
+            expect(answer.problem,).toBe('the run has no name, so no scratch folder of its own may be named',);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: startRefusalsIn.name,
       children: [
+        it({
+          name: 'refuses a run whose name names no single folder under the folder every run\'s scratch lives in, before anything is made',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             A prompt file the start could read, so the only reason it is refused is the name.
+             */
+            const prompt = join(folder.path, 'a-prompt.md',);
+            await writeFile(prompt, 'Answer with one line.\n',);
+            /**
+             The folder this run would have written into.
+             */
+            const runFolder = join(folder.path, 'copy-route-1',);
+            /**
+             What a start with a name holding a path separator answered.
+             */
+            const { refusals, } = await startRefusalsIn({
+              promptFile: prompt,
+              git: answering({
+                status: 0,
+                stdout: 'a-commit\n',
+                stderr: '',
+              },).git,
+              checkoutFolder: folder.path,
+              base: 'main',
+              run: async function answered() {
+                return {
+                  status: 0,
+                  stdout: 'not-found\n',
+                  stderr: '',
+                };
+              },
+              runName: 'copy-route/outside',
+              runFolder,
+              agentScratchFolder: join(folder.path, 'temp', 'agent',),
+              sessionPath: '/bin',
+              home: folder.path,
+              runsFolder: folder.path,
+            },);
+            expect(refusals.length,).toBe(1,);
+            expect(refusals[0],).toContain('holds a path separator',);
+            // The folder a run would have written in is never made by a check, so a refused start leaves nothing behind.
+            await expect(readdir(join(folder.path, 'temp',),),).rejects.toThrow('ENOENT',);
+          },
+        },),
         it({
           name: 'gathers every reason a start is refused, so a reader fixes them all at once',
           fn: async () => {
@@ -500,6 +612,7 @@ await describe({
               },
               runName: 'copy-route',
               runFolder: join(folder.path, 'copy-route-1',),
+              agentScratchFolder: join(folder.path, 'temp', 'agent',),
               sessionPath: '/bin',
               home: folder.path,
               runsFolder: folder.path,
@@ -549,6 +662,7 @@ await describe({
               },
               runName: 'copy-route',
               runFolder,
+              agentScratchFolder: join(folder.path, 'temp', 'agent',),
               sessionPath: '/bin',
               home: folder.path,
               runsFolder: folder.path,
@@ -586,6 +700,7 @@ await describe({
               },
               runName: 'copy-route',
               runFolder: join(folder.path, 'copy-route-1',),
+              agentScratchFolder: join(folder.path, 'temp', 'agent',),
               sessionPath: '/bin',
               home: folder.path,
               runsFolder: folder.path,
@@ -633,6 +748,7 @@ await describe({
               },
               runName: 'copy-route',
               runFolder: join(folder.path, 'copy-route-1',),
+              agentScratchFolder: join(folder.path, 'temp', 'agent',),
               sessionPath: '/bin',
               home: folder.path,
               runsFolder: folder.path,

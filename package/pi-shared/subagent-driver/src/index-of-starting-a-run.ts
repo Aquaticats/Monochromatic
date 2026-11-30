@@ -69,6 +69,7 @@ export {
   piStartCheckFileIn,
   nameProblemIn,
   promptProblemIn,
+  scratchFolderProblemIn,
   startRefusalsIn,
 } from './checks-before-a-start.ts';
 export {
@@ -213,8 +214,13 @@ export {
   AGENT_SCRATCH_FOLDER_PARTS,
   KEPT_FOLDER_NAME,
   SCRATCH_FOLDER_NAME_END,
+  type ScratchFolderMade,
   type ScratchFolderOutcome,
+  ScratchFolderNotMadeError,
+  ScratchFolderNotNamedError,
   clearScratchFolderOfARun,
+  makeScratchFolderOfARun,
+  namedScratchFolderOfARun,
   scratchFolderOfARun,
 } from './scratch-folder-of-a-run.ts';
 export {

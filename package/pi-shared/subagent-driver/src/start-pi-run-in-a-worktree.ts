@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
- `start-pi-run-in-a-worktree`: makes the worktree a run works in, starts the driver as a capped systemd unit, removes the
- worktree once the run has finished with it, and clears the run's scratch folder under `${HOME}/temp/agent` beside its `keep/`.
- The wrapper's `git worktree add` fills the worktree from the checkout's ignored files and relinks the copied `node_modules` it puts
- there, so this command installs nothing. See `README.md` for the options and for what the worktree holds.
+ `start-pi-run-in-a-worktree`: makes the worktree a run works in and the run's own scratch folder under `${HOME}/temp/agent`, lets
+ the run read that folder's path in its first prompt, starts the driver as a capped systemd unit, removes the worktree once the run
+ has finished with it, and clears the scratch folder beside its `keep/`. The wrapper's `git worktree add` fills the worktree from the
+ checkout's ignored files and relinks the copied `node_modules` it puts there, so this command installs nothing. See `README.md` for
+ the options and for what the worktree holds.
 
  A command line that names no provider takes the first open pool in the owner's order, which this command counts the way the pool
  gate counts, so the unit it starts names the pool and the gate reads the run as holding its slot.
 
  Nothing is made before these pass, in this order: the pool the run takes, the `git` the session would run is this repository's
- policy wrapper, the prompt file can be read, the base names a commit, and no unit already holds the run's name. One line is
- printed per step, and the driver's own files land in the run folder.
+ policy wrapper, a scratch folder may be named for the run, the prompt file can be read, the base names a commit, and no unit already
+ holds the run's name. One line is printed per step, and the driver's own files land in the run folder.
 
  @module
  */
@@ -73,7 +74,13 @@ import {
   unitStateNow,
 } from './the-line-a-launcher-ends-with.ts';
 import { makeWorktree, } from './worktree-of-a-run.ts';
-import { AGENT_SCRATCH_FOLDER_PARTS, } from './scratch-folder-of-a-run.ts';
+import {
+  AGENT_SCRATCH_FOLDER_PARTS,
+  type ScratchFolderMade,
+  ScratchFolderNotMadeError,
+  ScratchFolderNotNamedError,
+  makeScratchFolderOfARun,
+} from './scratch-folder-of-a-run.ts';
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
 // or touches anything: mise appends a word its task's usage spec does not claim to the task's text, and `--help` is
@@ -114,11 +121,12 @@ const options = parseWorktreeLauncherOptions({
 },);
 
 /**
- The folder every run's scratch lives in, which every brief names to its run as `${HOME}/temp/agent` and whose folders this
- launcher clears once a run has ended (rule `ATH`; issue 6618).
+ The folder every run's scratch lives in, which is `${HOME}/temp/agent`: this launcher makes each run's folder there, names it to the
+ run in the run's first prompt, and clears it once the run has ended (rule `ATH`; `AGENTS.md` rule `1SF`; issue 6618).
 
- It is built from the home directory the unit is given rather than from this account's own, so a run started with a home of its
- own reads the same place its brief does, and a home that is not absolute is refused by the clearing before anything is deleted.
+ It is built from the home directory the unit is given rather than from this account's own, so a run started with a home of its own
+ reads the same place its unit does, and a home that is not absolute refuses the start before anything is made: the name of a folder
+ that is no place would put the run's work wherever Pi happened to start.
  */
 const agentScratchFolder = join(
   env.HOME ?? '',
@@ -322,6 +330,7 @@ const {
   run: runCommandWithChildProcess,
   runName: options.name,
   runFolder,
+  agentScratchFolder,
   sessionPath,
   home: env.HOME ?? '',
   runsFolder: options.runsFolder,
@@ -334,6 +343,31 @@ if (refusals.length > 0) {
 for (const warning of warnings) {
   console.error(`${options.name}: ${warning}`,);
 }
+
+// The run's own scratch folder, made here rather than by the run's brief: this command is the process that knows which folder it will
+// clear, and until the making half landed the folder a run wrote in was one a document named rather than one its launcher had made. It
+// is made before the worktree so that a start the folder cannot be made for makes nothing else, and a folder that is already there is
+// the run's own and is left as it is.
+/**
+ What this start did with the run's scratch folder, and the line that says so.
+ */
+let scratch: ScratchFolderMade;
+try {
+  scratch = await makeScratchFolderOfARun({
+    agentScratchFolder,
+    runName: options.name,
+  },);
+}
+catch (error) {
+  // Both answers end the start before the worktree, the run folder and the unit: the checks refused a name no folder may be named
+  // from already, so the naming arm is the same refusal a step later, and the folder itself is what cannot be made in the other.
+  if (!(error instanceof ScratchFolderNotMadeError) && !(error instanceof ScratchFolderNotNamedError)) {
+    throw error;
+  }
+  console.error(`${options.name}: refusing to start: ${error.message}`,);
+  process.exit(1,);
+}
+console.log(`${options.name}: ${scratch.line}`,);
 
 if (!readOnlyInMain) {
   /**
@@ -409,6 +443,7 @@ const unit = unitCommandOf({
   runFolder,
   workingFolder: worktree,
   promptFile: options.promptFile,
+  scratchFolder: scratch.folder,
   provider: placed.provider,
   model: placed.model,
   idleSeconds: options.idleSeconds,
