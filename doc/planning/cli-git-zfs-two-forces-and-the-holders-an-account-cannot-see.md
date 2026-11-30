@@ -1178,10 +1178,11 @@ and it rests nothing on which one a repair chooses.
 ## Answering the gate read of 2026-11-30
 
 The read is copied beside this page as `gate-read-of-the-2026-11-30-second-revision.md`.
-Every word of it is the read's and no word changed.
+Every word of the read is there and none of its words changed.
 Its line breaks were set to this repository's rule,
-which asks for one clause to a line,
-and a reader who compares it with the read's original finds the same text in another shape.
+which asks for one clause to a line.
+The round added one note where the read's last section points at a scratch path that expires,
+and that note says where the earlier read it names is kept now.
 It is a Claude Sonnet pass,
 the same vendor as this page's writer and as the earlier read,
 so it is a second pass and not an independent review.
