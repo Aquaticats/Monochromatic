@@ -3,7 +3,7 @@ NAME: git-policy-cli-a-git-query-after-a-killed-merge-answers-inside-the-fixture
 KIND: test
 ISSUES: 6397
 TITLE: Every Git query the fault-trace sweep makes after a kill answers inside the fixture's bound, and the sweep's own end is not the bound's.
-CPU: 400
+PROCESSOR: 400
 MEMORY: 24G
 QUOTE: doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md :: This document's cause N changes the wait for the commit service's after-commit work, and that control never calls it:
 QUOTE: doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md :: It is not a requirement on the wrapper: no wrapped command has to finish within 5 seconds.
