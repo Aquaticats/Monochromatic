@@ -11,6 +11,7 @@ use crate::test_support::{
     git_context,
     remove,
     repository,
+    repository_without_automatic_maintenance,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::io::ErrorKind;
@@ -596,6 +597,38 @@ fn each_of_the_four_shims_is_recognized() {
     remove(root.as_path());
 }
 
+/// The file a fixture's own Git takes while its automatic maintenance runs,
+/// named as the listing below names it:
+/// the object database's `maintenance` with the lock API's `.lock` after it
+/// (`builtin/gc.c:1398` and `:1401`).
+///
+/// Why:
+///  Every `git commit` ends by starting `git maintenance run --auto` detached,
+/// and that run takes this lock before it decides whether a task is due and removes it as it ends
+///  (`builtin/gc.c:1434`;
+/// `builtin/commit.c`'s `run_auto_maintenance`;
+/// `run-command.c`'s `prepare_auto_maintenance`),
+/// so a fixture's Git directory holds the file for milliseconds after the fixture was made,
+/// and no command under test wrote it
+/// (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`).
+const GITS_MAINTENANCE_LOCK: &str = "objects/maintenance.lock";
+
+/// How many times the plant below tries to take the lock a maintenance run takes.
+/// Why:
+///  The fixture's own run holds the file for a moment after its commit returns,
+/// and a try that meets it has to wait for that run to end.
+///  Measured 2026-11-30T09:20:41-05:00 over twenty commits:
+/// the file was there when the commit returned in one of them and gone within 2 ms,
+/// so fifty tries span 250 times the longest life measured,
+/// one pause apart.
+const LOCK_TAKING_TRIES: usize = 50;
+
+/// The pause between two tries to take that lock.
+/// Why:
+///  A run that holds the file ends in milliseconds,
+/// so a pause this short spends the wait on tries rather than on one sleep.
+const LOCK_TAKING_PAUSE: std::time::Duration = std::time::Duration::from_millis(10);
+
 /// Every name and every byte below `root`,
 /// so a control can prove that a command changed nothing.
 fn written_tree(root: &Path) -> Vec<String> {
@@ -624,6 +657,54 @@ fn written_tree(root: &Path) -> Vec<String> {
 }
 
 /// What:
+///  Take `<object database>/maintenance.lock` the way a maintenance run takes it,
+///  `O_CREAT|O_EXCL`,
+///  trying again while the fixture's own run holds it.
+/// Why:
+///   A fixture's commit starts a maintenance run and returns before that run takes its lock,
+/// so a file written with `fs::write` could be removed by the run that held the path
+///  (measured 2026-11-28 in `testing/fixture_repository_copy_tests.rs`).
+///  A run that meets the file skips its work and leaves the file where it is
+///  (measured 2026-11-30T09:20:47-05:00).
+///  `git maintenance run --auto --no-quiet --no-detach` exited 0
+///  and the file this round wrote was still there,
+///  so a file this control took stands for as long as the control needs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // while (tries--) { try { writeFileSync(lock, '', { flag: 'wx' }); return } catch (e) { if (e.code !== 'EEXIST') throw e; await sleep(pause) } }
+/// ```
+fn take_the_lock_a_maintenance_run_takes(lock: &Path) {
+    let mut tries: usize = 0;
+    while tries < LOCK_TAKING_TRIES {
+        let taken = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(lock);
+        match taken {
+            Ok(file) => {
+                drop(file);
+                return;
+            }
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+                std::thread::sleep(LOCK_TAKING_PAUSE);
+            }
+            Err(error) => panic!(
+                "the lock a maintenance run takes at {}: {error}",
+                lock.display()
+            ),
+        }
+        tries += 1;
+    }
+    panic!(
+        "the fixture's own maintenance run still held {} after {} tries of {:?}",
+        lock.display(),
+        LOCK_TAKING_TRIES,
+        LOCK_TAKING_PAUSE
+    );
+}
+
+/// What:
 ///  `doctor` changes nothing in the repository it reports on,
 ///  and it still reports the folder of saved copies an earlier release wrote under its earlier name.
 /// Why:
@@ -635,6 +716,11 @@ fn written_tree(root: &Path) -> Vec<String> {
 /// The settling moved to the commands that own the directory;
 /// the doctor reads whichever spelling
 ///  stands there.
+///  The listings below meet the one file in such a directory that no command of this test wrote:
+/// the lock a maintenance run takes and gives up,
+/// which the whole gate met once (issue 6351),
+///  and the fixture is made with automatic maintenance off so that the only run that ever takes it
+///  is the one this control plants.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -643,7 +729,7 @@ fn written_tree(root: &Path) -> Vec<String> {
 #[test]
 fn the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder() {
     let root: PathBuf = fixture("doctor-changes-nothing");
-    let repo: PathBuf = repository(root.as_path(), "repo");
+    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "repo");
     let common: PathBuf = repo.join(".git");
     // A save and a log line an earlier release wrote under the earlier spelling, and a log line of the current spelling
     //  beside it, which settling would have folded into the earlier one.
@@ -660,7 +746,28 @@ fn the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder() {
     let current_log: PathBuf =
         common.join(crate::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.current);
     std::fs::write(current_log.as_path(), b"a line this release wrote\n").expect("the current log");
+    // The window the whole gate met once, met every time (issue 6351):
+    // a maintenance run holds this file while it works and removes it as it ends.
+    // The fixture's own Git starts no such run, so the one below is this control's,
+    // and the listing taken while it stands proves that the listing really meets it.
+    let lock: PathBuf = common.join(GITS_MAINTENANCE_LOCK);
+    take_the_lock_a_maintenance_run_takes(lock.as_path());
+    let listed_lock: String = format!("{GITS_MAINTENANCE_LOCK} 0 bytes");
+    let while_the_lock_stood: Vec<String> = written_tree(common.as_path());
+    assert!(
+        while_the_lock_stood.contains(&listed_lock),
+        "the listing met the lock a maintenance run takes: {while_the_lock_stood:?}"
+    );
+    // The run ends and gives the lock up, as Git's own run does before the doctor runs,
+    // so the listing the doctor is compared against holds every name and every byte of the directory
+    // and no lock for the comparison to excuse.
+    std::fs::remove_file(lock.as_path())
+        .expect("the maintenance run ends and takes its lock before the doctor runs");
     let before: Vec<String> = written_tree(common.as_path());
+    assert!(
+        !before.contains(&listed_lock),
+        "the lock the run gave up is in no listing the doctor is compared against: {before:?}"
+    );
     let (code, _stdout, stderr) = exit_parts(doctor_action(&git_context(), repo.as_path()));
     assert_eq!(code, 0, "nothing is a hook: {stderr}");
     assert!(

@@ -1,25 +1,32 @@
 /**
- One run's scratch folder under `${HOME}/temp/agent`, and clearing it once its run has ended: everything beside a `keep/`
- subfolder goes, and `keep/` stays whole.
+ One run's scratch folder under `${HOME}/temp/agent`: what it is named, and clearing it once its run has ended, everything beside a
+ `keep/` subfolder going while `keep/` stays whole. `./making-the-scratch-folder-of-a-run.ts` makes the folder this module names.
 
- The owner on 2026-11-13: "At run end, all but keep/" (`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`).
- Every brief names one scratch folder to its run (`doc/rules-every-pi-brief-carries.md`, rule `ATH`), and until issue 6618 nothing
- removed one: 346 folders named `*-scratch` stood under `~/temp/agent` on 2026-11-27, the oldest holding the build folders and
- checkouts of runs that ended days before, and the daily expiry of `~/temp` took `keep/` with the rest a day after a run's last
- write.
+ The owner on 2026-11-13: "So the launcher gives each run one scratch folder and deletes it when the run ends, except a `keep/`
+ subfolder for its report, logs and measurements; a subagent's brief names one folder the same way and its starter deletes it on
+ return;" (`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`). `AGENTS.md`
+ carries it as rule `1SF`. Until issue 6618 nothing removed one: 346 folders named `*-scratch` stood under `~/temp/agent` on
+ 2026-11-27, the oldest holding the build folders and checkouts of runs that ended days before, and the daily expiry of `~/temp` took
+ `keep/` with the rest a day after a run's last write. Issue 6618 built the clearing half, and the making half followed: a folder that
+ only a brief named was a folder the launcher cleared without ever having made it, so a brief that named it wrongly, or named none,
+ left the run writing where the clearing never looked.
 
  The launcher clears it, not the command that removes finished worktrees: the launcher is the thing that started the run and it is
  still there when the unit ends, so the folder goes at the run's end rather than at the next sweep a coordinator runs by hand. The
  checks that command already makes are made here from the same evidence: a run whose unit still runs, whose own work still runs,
  or whose folder a process still works in keeps its folder whole.
 
+ An entry the operating system will not remove is tried once more after the owner bits of the folders inside it are given back: a
+ container build was seen to leave a folder of mode `0o100`, which no removal can list, so the folder it left could be removed
+ neither by this launcher nor by a person's `rm -r` (issue 6331).
+
  @module
  */
 
+import type { Stats, } from 'node:fs';
 import {
   lstat,
   readdir,
-  rm,
   rmdir,
 } from 'node:fs/promises';
 import {
@@ -28,8 +35,18 @@ import {
   join,
 } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
+import {
+  type AnEntryThatStayed,
+  removeAnEntry,
+} from './an-entry-the-operating-system-refused-to-remove.ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import { giveBackOwnerBitsOf, } from './giving-back-the-owner-bits-of-a-refused-folder.ts';
+import {
+  detailOfTheLine,
+  entriesOrTheAnswer,
+  entriesTextOf,
+  removedClauseOf,
+} from './words-of-a-cleared-scratch-folder.ts';
 import { folderSomeProcessWorksIn, } from './finished-worktrees.ts';
 import { attemptsOfARun, } from './newest-finished-run-of-a-name.ts';
 import { processesAtTheirFolders, } from './wake-a-run-whose-work-outlives-its-turn.ts';
@@ -58,9 +75,10 @@ export const AGENT_SCRATCH_FOLDER_PARTS: readonly string[] = [
 ];
 
 /**
- The code the operating system gives a path that is not there.
+ The code the operating system gives a path that is not there, which both halves of a run's scratch folder read: one to clear a folder
+ that is gone, and the making beside it to make one that is not there yet.
  */
-const MISSING_PATH_CODE = 'ENOENT';
+export const MISSING_PATH_CODE = 'ENOENT';
 
 /**
  Names the scratch folder one run's agent writes in, or says why no folder may be named.
@@ -104,6 +122,76 @@ export function scratchFolderOfARun({
   ), };
 }
 
+/**
+ A start that may not name a scratch folder for its run, which is a start that makes nothing.
+ */
+export class ScratchFolderNotNamedError extends Error {
+  /**
+   The name printed with the message.
+   */
+  override readonly name = 'ScratchFolderNotNamedError';
+
+  /**
+   What stopped the folder from being named, in the words a coordinator acts on.
+   */
+  readonly refusal: string;
+
+  /**
+   Builds the failure.
+
+   @param refusal - what `scratchFolderOfARun` answered instead of a folder
+
+   @example
+   ```ts
+   throw new ScratchFolderNotNamedError({ refusal: 'the run has no name, so no scratch folder of its own may be named', },);
+   ```
+   */
+  constructor({ refusal, }: { readonly refusal: string },) {
+    super(refusal,);
+    this.refusal = refusal;
+  }
+}
+
+/**
+ Names the scratch folder one run's agent writes in, for a caller that cannot go on without it.
+
+ The refusals are `scratchFolderOfARun`'s own, so a start that asks this after its checks passed answers the same sentence it would
+ have refused the start with.
+
+ @param agentScratchFolder - the folder every run's scratch lives in, which is absolute
+
+ @param runName - the run's name, which the folder's name starts with
+
+ @returns the folder
+
+ @throws ScratchFolderNotNamedError when no folder may be named: a home that is not absolute, an empty name, or a name holding a
+ path separator
+
+ @example
+ ```ts
+ const folder = namedScratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
+ ```
+ */
+export function namedScratchFolderOfARun({
+  agentScratchFolder,
+  runName,
+}: {
+  readonly agentScratchFolder: string;
+  readonly runName: string;
+},): string {
+  /**
+   The folder this run's agent writes in, or why none may be named.
+   */
+  const named = scratchFolderOfARun({
+    agentScratchFolder,
+    runName,
+  },);
+  if (!('folder' in named)) {
+    throw new ScratchFolderNotNamedError({ refusal: named.refusal, },);
+  }
+  return named.folder;
+}
+
 //endregion The folder
 
 //region Clearing it
@@ -143,7 +231,12 @@ export type ScratchFolderOutcome =
       readonly removed: number;
 
     /**
-     What the operating system answered for the entries it refused, in words a coordinator acts on.
+     Every entry that stayed, with what was tried of it and the operating system's own answers.
+     */
+      readonly stayed: readonly AnEntryThatStayed[];
+
+    /**
+     Which entries stayed, in words a coordinator acts on.
      */
       readonly reason: string;
 
@@ -220,38 +313,6 @@ function keptScratchFolderOf({
 }
 
 /**
- Words a count of removed entries with its noun, so a line never reads `1 entries`.
-
- @param count - how many entries were removed
-
- @returns the count and its noun
-
- @example
- ```ts
- const text = entriesTextOf({ count: 1 });
- ```
- */
-function entriesTextOf({ count, }: { readonly count: number },): string {
-  return (count === 1) ? '1 entry' : `${String(count,)} entries`;
-}
-
-/**
- Reads what was removed beside `keep/`, in words for a reader.
-
- @param count - how many entries were removed
-
- @returns the clause the line carries
-
- @example
- ```ts
- const clause = removedClauseOf({ count: 0 });
- ```
- */
-function removedClauseOf({ count, }: { readonly count: number },): string {
-  return (count === 0) ? 'nothing was removed' : `${entriesTextOf({ count, })} removed`;
-}
-
-/**
  Removes one run's scratch folder, all but its `keep/` subfolder.
 
  The folder is read without following anything: a link under its name is kept and never followed, and a path that is not a folder
@@ -277,11 +338,13 @@ function removedClauseOf({ count, }: { readonly count: number },): string {
 
  @param processFolder - the folder holding one entry per process, `/proc` on a Linux machine
 
+ @param accountUid - the account's own number, which decides whose modes may be given back; the launcher states none, so this reads the account it runs as
+
  @returns what became of the folder, and the line that says so
 
  @example
  ```ts
- const outcome = await clearScratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runsFolder: '/runs', runFolder: '/runs/copy-route-1', runName: 'copy-route', unitEnded: true, ownWorkStillRuns: false, processFolder: '/proc', },);
+ const outcome = await clearScratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runsFolder: '/runs', runFolder: '/runs/copy-route-1', runName: 'copy-route', unitEnded: true, ownWorkStillRuns: false, processFolder: '/proc', accountUid: 1000, },);
  ```
  */
 export async function clearScratchFolderOfARun({
@@ -292,6 +355,7 @@ export async function clearScratchFolderOfARun({
   unitEnded,
   ownWorkStillRuns,
   processFolder,
+  accountUid = process.geteuid?.() ?? 0,
 }: {
   readonly agentScratchFolder: string;
   readonly runsFolder: string;
@@ -300,6 +364,7 @@ export async function clearScratchFolderOfARun({
   readonly unitEnded: boolean;
   readonly ownWorkStillRuns: boolean;
   readonly processFolder: string;
+  readonly accountUid?: number;
 },): Promise<ScratchFolderOutcome> {
   /**
    The folder this run's agent wrote in, or why none may be named.
@@ -376,7 +441,11 @@ export async function clearScratchFolderOfARun({
         reason: 'a process still works in it, so a removal would take the folder of work the run left running',
       },);
     }
-    return await clearBesideTheKeptFolder({ folder, },);
+    return await clearBesideTheKeptFolder({
+      folder,
+      shown,
+      accountUid,
+    },);
   }
   catch (error) {
     if (errorCodeOf(error,) === MISSING_PATH_CODE) {
@@ -443,87 +512,147 @@ async function newerAttemptOfTheNameIsThere({
 /**
  Removes every entry of a run's scratch folder beside `keep/`, then the folder itself when no `keep/` is there.
 
- The entries are removed all at once because they are disjoint paths: one entry's removal waits on nothing another's does.
+ The entries are removed all at once because they are disjoint paths: one entry's removal waits on nothing another's does. An entry
+ the operating system refuses is tried once more after the owner bits of the folders inside it are given back, so a folder of mode
+ `0o100` that a container build left goes instead of standing in the way of every later removal. The folder's own mode is given back
+ the same bits first, so a folder the run left of mode `0o500` or `0o000` is cleared as well, and a person standing over what stays can
+ remove it with `rm -r` and no `chmod` of their own.
 
  @param folder - the run's scratch folder, which is a folder and holds no link of its own under its name
+
+ @param shown - what `lstat` read of the folder, which says what its own mode carries and which filesystem it is on
+
+ @param accountUid - the account's own number, which decides whose modes may be given back
 
  @returns what was removed, in the answer the launcher prints
 
  @example
  ```ts
- const outcome = await clearBesideTheKeptFolder({ folder: '/home/a/temp/agent/copy-route-scratch', },);
+ const outcome = await clearBesideTheKeptFolder({ folder: '/home/a/temp/agent/copy-route-scratch', shown, accountUid: 1000 },);
  ```
  */
 async function clearBesideTheKeptFolder({
   folder,
+  shown,
+  accountUid,
 }: {
   readonly folder: string;
+  readonly shown: Stats;
+  readonly accountUid: number;
 },): Promise<ScratchFolderOutcome> {
+  /**
+   What became of the folder's own mode, which is given back before anything inside it is read: a folder the run left of mode
+   `0o500` or `0o000` is one neither this launcher nor a person can list.
+   */
+  const ownMode = await giveBackOwnerBitsOf({
+    folder,
+    shown,
+    device: shown.dev,
+    accountUid,
+  },);
+  /**
+   Why the folder's own mode stands as it is, when it does.
+   */
+  const ownModeStands = (ownMode.kind === 'stands') ? ownMode.stands : '';
+  /**
+   Every entry of the folder, or the sentence saying why the folder could not be read.
+   */
+  const listed = await entriesOrTheAnswer({
+    folder,
+    ownModeStands,
+  },);
+  if ('answered' in listed) {
+    return keptScratchFolderOf({
+      folder,
+      reason: listed.answered,
+    },);
+  }
   /**
    Every entry of the folder.
    */
-  const entries = await readdir(folder,);
+  const { entries, } = listed;
   /**
-   The entries that go, which are every entry but the one named `keep`: a folder named `keepsake` is no `keep/`, and goes with the
-   rest.
+   The entries that go, which is every entry but the one named `keep`: a folder named `keepsake` is no `keep/`, and goes with the rest.
    */
   const going = entries.filter(function isNotTheKeptFolder(entry,) {
     return entry !== KEPT_FOLDER_NAME;
   },);
   /**
-   What each removal answered, waited for whether it went or was refused: an answer that returns while an entry is still being
-   removed would leave the launcher saying more than it knows.
+   What the removal of each entry came to, waited for whether it went or was refused: an answer that returns while an entry is still
+   being removed would leave the launcher saying more than it knows.
    */
-  const attempts = await Promise.allSettled(going.map(function removesOne(entry,) {
-    return rm(
-      join(
+  const removals = await Promise.all(going.map(function removalOf(entry,) {
+    return removeAnEntry({
+      entry,
+      path: join(
         folder,
         entry,
       ),
-      {
-        recursive: true,
-        force: true,
-      },
-    );
-  },),);
-  /**
-   The removals that went.
-   */
-  const went = attempts.filter(function wasRemoved(attempt: ForeignBorrowed<PromiseSettledResult<void>>,) {
-    return attempt.status === 'fulfilled';
-  },);
+      device: shown.dev,
+      accountUid,
+    },);
+  },));
   /**
    How many entries went.
    */
-  const removed = went.length;
+  const removed = removals
+    .filter(function went(removal,) {
+      return removal.went;
+    },)
+    .length;
   /**
-   What the operating system answered for each entry it refused to remove, in words for a reader.
+   Every entry that stayed.
    */
-  const refused = attempts.flatMap(function refusalOf(attempt: ForeignBorrowed<PromiseSettledResult<void>>,) {
-    return (attempt.status === 'rejected') ? [caughtValueText(attempt.reason,)] : [];
-  });
-  if (refused.length > 0) {
+  const stayed = removals.flatMap(function thatStayed(removal,) {
+    return removal.went ? [] : [removal,];
+  },);
+  /**
+   What the line carries after its count: the folder's own mode when it stands, and what was tried of each entry.
+   */
+  const detail = detailOfTheLine({
+    ownModeStands,
+    removals,
+  },);
+  if (stayed.length > 0) {
     return {
       action: 'partly-cleared',
       removed,
-      reason: `${entriesTextOf({ count: refused.length, })} could not be removed: ${refused[0] ?? ''}`,
-      line: `the scratch folder ${folder} is cleared only in part: ${removedClauseOf({ count: removed, },)}, and ${
-        entriesTextOf({ count: refused.length, })
-      } could not be removed (${refused[0] ?? ''})`,
+      stayed,
+      reason: `${entriesTextOf({ count: stayed.length, })} could not be removed`,
+      line: `the scratch folder ${folder} is still there and cleared only in part: ${removedClauseOf({ count: removed, },)}, and ${
+        entriesTextOf({ count: stayed.length, })
+      } stayed${detail}`,
     };
   }
-  if (entries.includes(KEPT_FOLDER_NAME,)) {
+  /**
+   Whether the folder keeps its `keep/`, which is read before the folder is removed and not after.
+   */
+  const keepsItsKeptFolder = entries.includes(KEPT_FOLDER_NAME,);
+  if (keepsItsKeptFolder) {
     return {
       action: 'cleared',
       removed,
-      line: `the scratch folder ${folder} is cleared beside ${KEPT_FOLDER_NAME}/: ${removedClauseOf({ count: removed, },)}`,
+      line: `the scratch folder ${folder} is cleared beside ${KEPT_FOLDER_NAME}/: ${removedClauseOf({ count: removed, },)}${detail}`,
     };
   }
-  await rmdir(folder,);
+  try {
+    await rmdir(folder,);
+  }
+  catch (error) {
+    // Every entry went and the folder itself would not: the folder's own name is still there for a person to remove, and the line
+    // says so rather than claiming the folder went.
+    return {
+      action: 'partly-cleared',
+      removed,
+      stayed: [],
+      reason: 'the folder itself could not be removed after its entries went',
+      line: `the scratch folder ${folder} is still there: ${removedClauseOf({ count: removed, },)}, and the folder itself could not be removed (${caughtValueText(error,)})${detail}`,
+    };
+  }
   return {
     action: 'cleared',
     removed,
-    line: `the scratch folder ${folder} held no ${KEPT_FOLDER_NAME}/, so it was removed: ${removedClauseOf({ count: removed, },)}`,
+    line: `the scratch folder ${folder} held no ${KEPT_FOLDER_NAME}/, so it was removed: ${removedClauseOf({ count: removed, },)}${detail}`,
   };
 }
 

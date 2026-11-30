@@ -125,7 +125,8 @@ fn a_program_that_is_gone_before_its_start_keeps_the_systems_kind_and_gets_the_m
 
     assert_eq!(error.kind(), ErrorKind::NotFound, "{error}");
     assert_eq!(
-        retry.refusals, 0,
+        retry,
+        RetryReport::default(),
         "a missing program is not a refusal to retry"
     );
     // What:     The lookup that chose the missing program: the message carries it, and no shadow was refused here.

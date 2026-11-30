@@ -18,6 +18,11 @@
 //! (L-7 of the read of issue 6634,
 //! measured 2026-11-27;
 //! the owner's answer of 2026-11-30 gave the two questions their deadline).
+//! A `rustup-components` row is read from the second question alone,
+//! because it installs nothing of its own and writes no version directory:
+//! the report names the parts its toolchain lacks,
+//! or the command that installs the toolchain,
+//! and a question that could not be read fails the command rather than reading the row as absent (issue 6789).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -278,6 +283,17 @@ fn with_the_leftovers(
     };
     let mut rebuilt: String = String::new();
     rebuilt.push_str(body);
+    // What: the notices about what this run could not read, before the leftovers it would remove.
+    // Why: the same lines `install` prints before its removals, so a person reading `list` sees the reason for what a
+    //  run keeps before the removals it would otherwise make (F2 of the second-pass read of `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of preview.notices) rebuilt += `toolchain list: ${line}\n`;
+    // ```
+    for line in &preview.notices {
+        rebuilt.push_str(&format!("toolchain list: {line}\n"));
+    }
     for line in &preview.removals {
         rebuilt.push_str(&format!("leftover  {line}\n"));
     }

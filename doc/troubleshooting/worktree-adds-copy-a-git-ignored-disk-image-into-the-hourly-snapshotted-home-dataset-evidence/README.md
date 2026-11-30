@@ -1,4 +1,4 @@
-# Readings and two reviews behind the record and its proposal
+# Readings and three reviews behind the record and its proposal
 
 Every file here was produced by a command run on this machine on 2026-11-30,
 and each is named for what it holds.
@@ -9,14 +9,20 @@ the proposal it answers is
 
 Nothing here is a decision.
 The owner declares completion of the pages,
-and the one question the proposal ends on is the owner's to answer.
+and the proposal now ends on no question:
+the third read of it,
+on 2026-11-30,
+held that the question should not be asked,
+and the recorded answer of 2026-11-17 stands.
 
 This folder holds no listing of a folder of the home folder that is not this project's.
 The whole-home listings were reduced to the rows of `Monochromatic`,
 `temp` and `temp/agent`;
-the scratch place is here as two totals and a count;
+the scratch place is here as totals and counts;
 the caches are named by their dataset and not by the folder they mount on;
-and no round's scratch folder is named by any file added in the second revision.
+and no round's scratch folder is named by any file this revision adds:
+the recomputation output the second revision added names the five folders that held most of the evening's scratch,
+which a later revision did not reduce.
 
 ## The second gate read, and what the second revision took
 
@@ -50,6 +56,17 @@ and the lag each one shows between a snapshot's creation and its pruning.
 - `scratch-place-total-of-2026-11-30.txt`:
 two totals and a count for the round scratch place at 07:00:45 on 2026-11-30,
 with no folder name in it.
+- `third-read-of-2026-11-30-scratch-held-by-the-hourlies.txt`:
+what the third read of the proposal measured about scratch inside three of the 25 hourly snapshots
+(25.28,
+45.96 and 32.11 GiB,
+against 29.95 GiB live),
+the 22.51 GiB that the larger of the three less the live size gives over 27 folders,
+the denominator it used,
+the limits of that figure in each direction,
+and the counters a later revision read read-only at 15:37:53 the same day.
+It is copied here because the read lies in scratch that expires a day after its last change,
+and no folder of the scratch place is named in it.
 
 ## The quotation checker
 
@@ -66,6 +83,9 @@ One quotation comes from OpenZFS's source,
 that lived under a round's scratch and has expired;
 pass that clone's path as the argument to check it,
 and the script prints `SKIPPED` for it when it is not passed.
+It also reads the old handover through `git show c84e2f1dbf:<path>`,
+because that file is no longer on disk and its text stays at that commit;
+a clone without the commit makes that one check print `SKIPPED`.
 
 ## The first gate read and the measurements it took
 
@@ -159,3 +179,37 @@ and the script prints `SKIPPED` for it when it is not passed.
   and the three stage folders with what they hold.
   That is where the record's "6 worktrees born after the move,
   none carrying the image" comes from.
+
+## The third read, and what the third revision took
+
+- `third-read-of-2026-11-30-scratch-held-by-the-hourlies.txt`:
+  the read's four `du` totals,
+  its 22.51 GiB over 27 folders,
+  the denominator it used,
+  the limits of that figure in each direction,
+  and the counters the third revision read read-only at 15:37:53 the same day.
+  It is here because that read lies in scratch that expires a day after its last change,
+  and no folder of the scratch place is named in it.
+- The two false statements that read found are corrected in the record and in the proposal:
+  one said scratch was fifty to eighty times larger when the owner answered,
+  and one said ZFS refuses a mount over a folder that holds files.
+  The second read's own transcript,
+  `second-gate-read-of-2026-11-30-a-second-pass-read.md`,
+  still states both claims at its findings 1 and 14,
+  and it is kept as the reviewer wrote it;
+  the record's answers to those two findings are where the corrections stand.
+- Two sentences outside both pages carried the withdrawn figures of the older read,
+  and were corrected in place with a dated note that says what each said and why it changed:
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  in its section on the move of the old image,
+  and `doc/handover/cli-git-rust-implementation.md`,
+  in its passage on where the free space went.
+  A third passage the read names,
+  the handover `what-the-merge-owners-of-2026-11-29-and-30-left-to-hand-on.md` in `doc/handover/`,
+  lists the proposal's three old questions and carries neither figure,
+  so it was left as it stood.
+- `check-the-quotations.ts` gained three checks that need no clone:
+  `man zfsprops`'s `overlay` paragraph,
+  and two quotations of `doc/decision/cachyos-zfs-desktop.md`;
+  it reads the old handover through `git show c84e2f1dbf:<path>`,
+  and prints `SKIPPED` for that one when the commit is absent.

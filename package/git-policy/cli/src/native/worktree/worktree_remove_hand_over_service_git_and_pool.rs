@@ -55,34 +55,15 @@ pub(crate) fn the_pool_of(target: &Path) -> Option<(PathBuf, PathBuf)> {
         crate::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
-    let text: String = String::from_utf8_lossy(pointer.as_slice()).into_owned();
-    let named: PathBuf = PathBuf::from(text.trim_end().strip_prefix("gitdir: ")?.trim());
-    let admin: PathBuf = if named.is_absolute() {
-        named
-    } else {
-        target.join(named)
-    };
+    // Git's own rule for the pointer, so the directory this reads is the one Git names: the eight bytes `gitdir: `,
+    //  then the rest with only the line ends at the file's end taken off (`git_directory_of_a_pointer_file`).
+    let admin: PathBuf =
+        crate::git_directory_of_a_pointer_file::directory_named_by(target, pointer.as_slice())?;
     let common: PathBuf =
         crate::common_directory_of_a_git_directory::common_directory_of(admin.as_path());
     return Some((common, admin));
 }
 
-/// What:
-///  How the commit service starts real Git for a removal it was handed a record for.
-/// Why:
-///  The service's handler of a record is handed the record alone,
-///  so the Git it starts is the one this process resolves,
-///  as the wrapper's own start does:
-///  the same search,
-///  the same refusal of a wrapper,
-///  and the same record of a Git found from the unit.
-///  The overlay of a command does not apply here:
-///  the hooks are off for this whole process (`hooks_off::activate`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const serviceGit = (item) => ({ realGit: resolveRealGit(processResolutionInputs(process.env)), overlay: [], commonDir: item.gitDir });
-/// ```
 /// What:
 ///  The words for process facts a Git search needs and this machine would not give.
 /// Why:
@@ -112,7 +93,46 @@ fn no_git_for_a_removal(failure: crate::real_git::RealGitNotFound) -> String {
     return format!("no Git can be started to remove the worktree a record names: {failure}");
 }
 
-pub(crate) fn the_service_git(item: &WorkItem) -> Result<GitContext, String> {
+/// What:
+///  The Git setup a service's removal of one worktree runs its Git children in:
+///  the Git it starts,
+///  the variables every child receives,
+///  the global options before each subcommand,
+///  and the common directory a request's input file is made in.
+///  `given` is a setup the caller already holds,
+///  and `None` is the release's own call,
+///  which resolves this process's Git here.
+/// Why:
+///  The service's handler of a record is handed the record alone,
+///  so the release resolves the Git to start here,
+///  as the wrapper's own start does:
+///  the same search,
+///  the same refusal of a wrapper,
+///  and the same record of a Git found from the unit.
+///  A control hands in its fixture's setup instead (`test_support::git_context`),
+///  whose overlay names a cache place of the fixture's own and turns the system configuration off,
+///  so a removal it starts records nothing under this account's home (issue 6571).
+///  A handed setup keeps its real Git and its overlay,
+///  and the record still decides where a request's input file is made,
+///  which is what the release's own context names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const serviceGit = (given, item) => given ? { ...given, commonDir: item.gitDir } : { realGit: resolveRealGit(processResolutionInputs(process.env)), overlay: [], globalPrefix: [], commonDir: item.gitDir };
+/// ```
+pub(crate) fn the_service_git(
+    given: Option<&GitContext>,
+    item: &WorkItem,
+) -> Result<GitContext, String> {
+    // A caller that holds a setup of its own runs the removal's Git children in it, and this record's Git directory
+    //  replaces the one that setup names.
+    if let Some(context) = given {
+        // The real Git, the overlay, the global options and the step record are the caller's own facts.
+        return Ok(GitContext {
+            common_dir: Some(item.git_dir.clone()),
+            ..context.clone()
+        });
+    }
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     // The service is a process of its own: the directory it was started in is read here, once, as this work's entry.
     let start: crate::start_directory::StartDirectory =

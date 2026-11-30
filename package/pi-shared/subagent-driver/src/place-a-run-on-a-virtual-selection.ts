@@ -18,7 +18,7 @@ import {
   virtualTextOf,
 } from './pool-limits.ts';
 import {
-  poolsWithTheCallersLimits,
+  poolsForTheCountsOfAStart,
   runsGoingForTheCount,
 } from './pool-counts-before-a-launch.ts';
 import { poolChoiceFor, } from './pool-gate.ts';
@@ -50,6 +50,8 @@ import type { WorktreeLaunchPlacement, } from './worktree-launch-placement.ts';
 
  @param environment - the environment the command runs with, whose limits decide which pools are open
 
+ @param checkoutFolder - the checkout whose store a flex lane's key may be read from
+
  @param processFolder - the folder holding one entry per process
 
  @param run - how a command is run
@@ -64,7 +66,7 @@ import type { WorktreeLaunchPlacement, } from './worktree-launch-placement.ts';
 
  @example
  ```ts
- const placed = await placeARunOnAVirtualSelection({ virtual: VIRTUAL_WRITER, resumes: false, runName: 'copy-route', wallSeconds: 600, provider: 'rate-limit-fallback', model: 'writer', environment: process.env, processFolder: '/proc', run: runCommandWithChildProcess });
+ const placed = await placeARunOnAVirtualSelection({ virtual: VIRTUAL_WRITER, resumes: false, runName: 'copy-route', wallSeconds: 600, provider: 'rate-limit-fallback', model: 'writer', environment: process.env, checkoutFolder: '/repo', processFolder: '/proc', run: runCommandWithChildProcess });
  ```
  */
 export async function placeARunOnAVirtualSelection({
@@ -75,6 +77,7 @@ export async function placeARunOnAVirtualSelection({
   provider,
   model,
   environment,
+  checkoutFolder,
   processFolder,
   run,
 }: {
@@ -85,13 +88,19 @@ export async function placeARunOnAVirtualSelection({
   readonly provider: string;
   readonly model: string;
   readonly environment: Readonly<NodeJS.ProcessEnv>;
+  readonly checkoutFolder: string;
   readonly processFolder: string;
   readonly run: RunCommand;
 },): Promise<WorktreeLaunchPlacement> {
   /**
-   The pools at the limits the caller set.
+   The pools at the limits the caller set and at each flex lane's account floor, read now.
    */
-  const pools = poolsWithTheCallersLimits({ environment, },);
+  const pools = await poolsForTheCountsOfAStart({
+    environment,
+    requested: membershipOfAVirtualSelection({ virtual, },),
+    home: environment.HOME ?? '',
+    checkoutFolder,
+  },);
   /**
    How many runs each pool holds now, without this run's own name, which is the count the line prints.
    */

@@ -1,73 +1,125 @@
 //! What:
-//!  The saved copy of each file a command that discards the person's own work replaces,
-//! and the one place that names the pieces of that save:
-//!  the operation and conflicted paths (`conflict_side_state.rs`),
-//! the finding and reading of a file
-//!  (`conflict_side_source.rs`),
-//!  and the folder the copies go to.
+//!  The folder a command's saved copy goes into:
+//!  the one record of a saved path,
+//!  the failure a save reports,
+//!  the directory named for the second a save was made in,
+//!  and the age and size limits applied after it.
 //! Why:
-//!  An abort form restores the state before its operation and keeps nothing,
-//!  and a clean that would delete a nested repository deletes it whole,
-//!  so the work that is not the operation's own is copied beside the audit log first
-//!  and the copy is named.
-//!  Everything here is read in process:
-//! the operation from the state files in the Git directory,
-//! the conflicted paths from
-//!  the unmerged entries of the index file.
-//! The copy is written and synced before the caller runs the command.
+//!  A save keeps what the command that follows would otherwise discard,
+//!  so the pieces that name the place sit in one file:
+//!  the move of a nested Git repository a clean would delete
+//!  (`discarded_nested_repository.rs`) names its directory here,
+//!  and the pass that bounds the folder (`discarded_prune.rs`) is reached from here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const conflicted = unmergedPaths(await readIndex(gitDir));
-//! await saveCopies({ root, commonDir, paths: conflicted });
+//! const place = await freshSavedDirectory(commonDir, milliseconds); // <discarded>/2026-11-02T14-01-07
 //! ```
 
-use crate::conflict_side_source::{
-    copy_located,
-    locate,
-};
-/// The limits of the folder of saved copies of conflicted files.
+/// The debug log that says what a save refused.
+use crate::diagnostic_log::debug;
+/// The limits of the folder of saved copies,
+/// and the pass that applies them.
 use crate::discarded_prune::{
     Limits,
     Problem,
     directory_name_of,
     prune,
 };
+/// The ISO form a save's directory name is taken from.
 use crate::iso_time::format_iso_milliseconds;
+/// The private directories a save is made of.
 use crate::private_storage::{
     create_private_directory,
     create_private_directory_all,
-    sync_directory,
 };
 /// Where the copies live,
 /// below the common Git directory.
 use crate::where_discarded_copies_live::SAVED_DIRECTORY;
-use std::collections::BTreeSet;
-use std::ffi::OsString;
-use std::os::unix::ffi::OsStringExt;
+/// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
     PathBuf,
 };
 
-pub use crate::conflict_side_source::{
-    FailureKind,
-    SaveFailure,
-};
 pub use crate::conflict_side_state::{
     Operation,
     conflicted_paths,
     operation_in_progress,
 };
 
-/// One saved file.
+/// Module tag for diagnostics.
+const TAG: &str = "saveFailure";
+
+/// What:
+///  One saved path:
+///  the repository-relative name it had,
+///  and the place the save put it,
+///  or nothing when there was nothing there to save.
+/// Why:
+///   The notice and the audit line name both,
+///  so a person reads which path went where,
+///  and a path that was not in the worktree is still accounted for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SavedCopy = { path: string; savedTo: string | undefined };
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SavedCopy {
     /// The repository-relative path.
     pub path: String,
     /// Where the copy is,
-    /// or nothing when the path is deleted in the worktree and has nothing to copy.
+    /// or nothing when there was nothing there to save.
     pub saved_to: Option<PathBuf>,
+}
+
+/// What:
+///  The failure a save reports:
+///  the path or place it is about,
+///  and the system's own words for what refused.
+/// Why:
+///   A save that cannot be made stops the command,
+///  and the rejection names what the person has to free or move,
+///  so the two are carried as text and nothing is guessed at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SaveFailure = { subject: string; reason: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SaveFailure {
+    /// The repository-relative path being saved,
+    /// or the place the copies go
+    ///  when none was reached.
+    pub subject: String,
+    /// The operating system's words,
+    /// or what the subject is.
+    pub reason: String,
+}
+
+impl SaveFailure {
+    /// What:
+    ///  A failure of the system on `subject`,
+    ///  logged.
+    /// Why:
+    ///   The refusal and the debug log say the same two things,
+    ///  so one call states them once and a person reading the log sees what the command said.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const failure = SaveFailure.io(place, error.message);
+    /// ```
+    pub fn io(
+        subject: String,
+        reason: String,
+    ) -> SaveFailure {
+        debug(TAG, &format!("fail closed: {subject}: {reason}"));
+        return SaveFailure {
+            subject,
+            reason,
+        };
+    }
 }
 
 /// The name of a directory for copies made at `milliseconds`:
@@ -79,9 +131,6 @@ fn stamp(milliseconds: i64) -> String {
     }
     return name;
 }
-
-/// The pause between chunks of a copy when nothing needs to happen between them.
-fn no_pause() {}
 
 /// The sort key that puts the deepest directory first.
 pub(crate) fn depth_deepest_first(path: &&PathBuf) -> std::cmp::Reverse<usize> {
@@ -119,8 +168,9 @@ fn fresh_directory(
 ///  A fresh directory for the copies one invocation saves,
 ///  named for `milliseconds`.
 /// Why:
-///  The conflicted files and the nested repositories a command saves go under the same folder,
-/// so both name a place beside the audit log the same way and both leave the age and size limits one folder to prune.
+///  The move of a nested Git repository a clean would delete names its place here,
+///  beside the audit log the clean's own record goes in,
+///  so each save names its place the same way and the age and size limits have one folder to prune.
 ///  A directory that already exists is never reused,
 ///  so no copy overwrites another.
 ///
@@ -134,103 +184,6 @@ pub(crate) fn fresh_saved_directory(
 ) -> std::io::Result<PathBuf> {
     let saved_root: PathBuf = common_dir.join(SAVED_DIRECTORY);
     return fresh_directory(saved_root.as_path(), stamp(milliseconds).as_str());
-}
-
-/// What:
-///  Save the current worktree file of each path below the common Git directory and sync everything written.
-/// Why:
-///   The command that follows overwrites these files,
-/// so each is copied first with its content,
-/// its permission bits or
-///  its symbolic-link target.
-/// A path with no file in the worktree has nothing to copy and is reported as such.
-/// The
-///  first failure stops the work and is returned,
-/// so the caller refuses the command instead of discarding unsaved work.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const copies = await saveCopies({ root, commonDir, paths, milliseconds });
-/// ```
-pub fn save_copies(
-    root: &Path,
-    common_dir: &Path,
-    paths: &[Vec<u8>],
-    milliseconds: i64,
-) -> Result<Vec<SavedCopy>, SaveFailure> {
-    let saved_root: PathBuf = common_dir.join(SAVED_DIRECTORY);
-    let mut copies: Vec<SavedCopy> = Vec::new();
-    let mut directory: Option<PathBuf> = None;
-    let mut written_directories: BTreeSet<PathBuf> = BTreeSet::new();
-    for path in paths {
-        let shown: String = String::from_utf8_lossy(path).into_owned();
-        let Some(located) = locate(root, path.as_slice())? else {
-            copies.push(SavedCopy {
-                path: shown,
-                saved_to: None,
-            });
-            continue;
-        };
-        let base: PathBuf = match &directory {
-            Some(existing) => existing.clone(),
-            None => {
-                let created: PathBuf =
-                    match fresh_directory(saved_root.as_path(), stamp(milliseconds).as_str()) {
-                        Ok(made) => made,
-                        Err(error) => {
-                            return Err(SaveFailure::io(
-                                saved_root.display().to_string(),
-                                error.to_string(),
-                            ));
-                        }
-                    };
-                directory = Some(created.clone());
-                created
-            }
-        };
-        let destination: PathBuf = base.join(OsString::from_vec(path.clone()));
-        if let Some(parent) = destination.parent() {
-            if let Err(error) = create_private_directory_all(parent) {
-                return Err(SaveFailure::io(shown, error.to_string()));
-            }
-            let mut up: Option<&Path> = Some(parent);
-            while let Some(each) = up {
-                written_directories.insert(each.to_path_buf());
-                if each == base.as_path() {
-                    break;
-                }
-                up = each.parent();
-            }
-        }
-        copy_located(&located, destination.as_path(), &mut no_pause)?;
-        copies.push(SavedCopy {
-            path: shown,
-            saved_to: Some(destination),
-        });
-    }
-    if directory.is_some() {
-        // Deepest first, then the directories that hold the copies' root, so every new entry is durable.
-        let mut ordered: Vec<&PathBuf> = written_directories.iter().collect();
-        ordered.sort_by_key(depth_deepest_first);
-        for each in ordered {
-            if let Err(error) = sync_directory(each.as_path()) {
-                return Err(SaveFailure::io(
-                    each.display().to_string(),
-                    error.to_string(),
-                ));
-            }
-        }
-        let parent: PathBuf = common_dir.join("monochromatic-git-policy-cli");
-        for each in [saved_root.as_path(), parent.as_path()] {
-            if let Err(error) = sync_directory(each) {
-                return Err(SaveFailure::io(
-                    each.display().to_string(),
-                    error.to_string(),
-                ));
-            }
-        }
-    }
-    return Ok(copies);
 }
 
 /// What:
@@ -279,7 +232,7 @@ pub fn prune_after_save(
     return outcome.problems.iter().map(Problem::message).collect();
 }
 
-/// The copies and the limits applied after one.
+/// The saved-copy folder's pieces and their refusals.
 #[cfg(test)]
 #[path = "conflict_sides_tests.rs"]
 mod tests;

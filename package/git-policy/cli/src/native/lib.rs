@@ -189,7 +189,7 @@ pub use merge::*;
 
 /// Conflict handling around commits and checkouts:
 ///  side flags,
-///  saved copies of conflicted files and leftover markers.
+///  the folder a saved copy goes into and leftover markers.
 pub mod conflict;
 
 /// The same re-export for `conflict`.

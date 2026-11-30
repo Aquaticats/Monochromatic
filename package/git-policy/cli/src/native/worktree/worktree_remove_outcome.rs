@@ -33,7 +33,9 @@ use crate::subvolume_remove_walk::Boundary;
 ///  because something beside the worktree would be left behind by a removal,
 /// or the files are gone and the registration
 ///  is not,
-/// which only the person can finish and which must never reach Git.
+/// which only the person can finish and which must never reach Git,
+/// or the folder stands at the name again because something wrote into it after the removal's own pass,
+/// which the person clears once that writer has ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,7 +77,8 @@ pub enum RemoveOutcome {
     /// The removal is refused and nothing was changed;
     /// the report is for standard error and says what stands in the way and how to clear it.
     Refused(String),
-    /// The subvolume was destroyed but the registration could not be removed;
-    /// the report is for standard error.
+    /// The subvolume was destroyed but the registration could not be removed,
+    /// or the folder stands at the name again because something wrote into it after the removal's own pass;
+    /// the report is for standard error and names what is left and what ends it.
     Incomplete(String),
 }

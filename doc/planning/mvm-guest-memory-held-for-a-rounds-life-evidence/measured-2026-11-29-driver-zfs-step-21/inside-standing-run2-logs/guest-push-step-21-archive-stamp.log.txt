@@ -1,0 +1,1 @@
+pushed <round folder>/keep/logs/inside-standing-run2/step-21-archive.sha256 -> /mnt/shared/step-21-archive.sha256 in VM yq-ins-r2-1400

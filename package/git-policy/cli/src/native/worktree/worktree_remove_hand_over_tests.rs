@@ -10,6 +10,14 @@
 //! and a container gate refused this removal over another test's process,
 //! so the control expecting Git's own sentence read the holder scan's instead
 //! (issue 6475).
+//! It also hands that removal the Git setup of its fixture (`git_context`),
+//! whose overlay names a cache place of the fixture and turns the system configuration off:
+//! the removal otherwise resolves this process's own Git and records what it learns about it under the account's
+//! home cache,
+//! which every session shares and which outlives the run
+//! (issue 6571).
+//! The control `a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it_was_given`
+//! fails when a removal of this file writes into the places its child was given or into that account place.
 
 use super::*;
 use crate::fs_beneath::open_root;
@@ -27,6 +35,7 @@ use crate::test_support::{
     the_same_object,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::work_item::{
     PENDING,
     WorkKind,
@@ -1057,7 +1066,7 @@ fn the_service_removes_the_worktree_a_record_names_and_a_gone_one_is_done() {
     .expect("handed over");
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     assert_eq!(
-        delete_subvolume_of_with(&item, table.as_path()),
+        delete_subvolume_of_with(Some(&git_context()), &item, table.as_path()),
         Verdict::Done,
         "Git removes the worktree the record names"
     );
@@ -1068,7 +1077,7 @@ fn the_service_removes_the_worktree_a_record_names_and_a_gone_one_is_done() {
     );
     assert!(!pool.exists(), "and the pool its commits filled");
     assert_eq!(
-        delete_subvolume_of_with(&item, table.as_path()),
+        delete_subvolume_of_with(Some(&git_context()), &item, table.as_path()),
         Verdict::Done,
         "a path that is gone is nothing to remove"
     );
@@ -1101,7 +1110,7 @@ fn the_service_leaves_a_worktree_git_would_keep_and_says_whose_sentence_refused_
     )
     .expect("handed over");
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
-    let verdict: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     match &verdict {
         Verdict::Failed(words) => assert!(
             words.contains("modified or untracked files"),
@@ -1159,7 +1168,7 @@ fn the_service_keeps_a_worktree_another_worktree_was_added_inside_after_the_hand
     let notes: PathBuf = inside.join("notes.txt");
     std::fs::write(notes.as_path(), b"work the person has not committed\n")
         .expect("an untracked file the person wrote there");
-    let verdict: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert!(
         matches!(&verdict, Verdict::Failed(words) if words.contains("another worktree this repository registers is inside it")),
         "the worktree that holds another one stays, and the reason names it: {verdict:?}"
@@ -1217,7 +1226,7 @@ fn the_service_keeps_a_worktree_whose_ignored_file_was_written_after_the_hand_ov
         b"what the person wrote after the hand over\n",
     )
     .expect("an ignored file the person wrote");
-    let verdict: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert!(
         matches!(&verdict, Verdict::Failed(words) if words.contains("person.log")),
         "the worktree stays and the reason names the ignored file: {verdict:?}"
@@ -1257,7 +1266,7 @@ fn the_service_removes_a_worktree_whose_ignored_file_the_compared_worktree_also_
         b"the same words in both trees\n",
     )
     .expect("the source's copy");
-    let verdict: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert_eq!(
         verdict,
         Verdict::Done,
@@ -1358,7 +1367,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
         "nothing but the worktree's own reference names the held commit"
     );
     assert_eq!(
-        delete_subvolume_of_with(&item, table.as_path()),
+        delete_subvolume_of_with(Some(&git_context()), &item, table.as_path()),
         Verdict::Done,
         "the commit is kept, so the worktree may go"
     );
@@ -1420,7 +1429,7 @@ fn the_service_carries_a_push_failure_recorded_after_the_hand_over_to_the_person
     )
     .expect("a failed push nobody has seen yet, recorded after the hand over");
     assert_eq!(
-        delete_subvolume_of_with(&item, table.as_path()),
+        delete_subvolume_of_with(Some(&git_context()), &item, table.as_path()),
         Verdict::Done,
         "Git removes the worktree the record names"
     );
@@ -1492,7 +1501,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
     let written: PathBuf = linked.worktree.join("build.log");
     std::fs::write(written.as_path(), b"the new worktree's own ignored state\n")
         .expect("an ignored file of the new worktree");
-    let verdict: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert!(
         matches!(&verdict, Verdict::Skipped(words) if words.contains("nothing proves the worktree standing at") && words.contains(linked.worktree.display().to_string().as_str())),
         "the record's worktree is gone, and the one standing there now is nothing to it: {verdict:?}"
@@ -1591,7 +1600,7 @@ fn a_removal_an_earlier_service_refused_is_queued_once_more() {
     // silence.
     assert!(
         matches!(
-            delete_subvolume_of_with(&again, table.as_path()),
+            delete_subvolume_of_with(Some(&git_context()), &again, table.as_path()),
             Verdict::Failed(_)
         ),
         "a record an earlier release wrote is not re-proven, so it is kept"
@@ -1767,7 +1776,7 @@ fn a_removal_a_kill_cut_short_is_finished_by_the_next_attempt() {
     std::fs::remove_file(linked.worktree.join("tracked.txt").as_path())
         .expect("a tracked file Git's own removal deleted before the kill");
     assert_eq!(
-        delete_subvolume_of_with(&item, table.as_path()),
+        delete_subvolume_of_with(Some(&git_context()), &item, table.as_path()),
         Verdict::Done,
         "the next attempt finishes this program's own half-done removal"
     );
@@ -1806,7 +1815,7 @@ fn a_half_deleted_worktree_holding_a_persons_file_is_kept_and_said() {
     let theirs: PathBuf = linked.worktree.join("notes.txt");
     std::fs::write(theirs.as_path(), b"what the person wrote after the kill\n")
         .expect("a file the person wrote there");
-    let verdict: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert!(
         matches!(&verdict, Verdict::Failed(words) if words.contains("began and a kill cut it short")),
         "the worktree stays and the reason names the started removal: {verdict:?}"
@@ -1999,7 +2008,7 @@ fn a_second_removal_that_would_say_the_same_words_leaves_the_record_the_first_on
             inside.to_str().expect("utf8"),
         ],
     );
-    let first: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let first: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert!(
         matches!(&first, Verdict::Failed(words) if words.contains("another worktree this repository registers is inside it")),
         "the worktree that holds another one stays, and the reason names it: {first:?}"
@@ -2009,7 +2018,7 @@ fn a_second_removal_that_would_say_the_same_words_leaves_the_record_the_first_on
     let also_named: PathBuf = linked.root.join("the-record-as-it-was");
     std::fs::hard_link(written.as_path(), also_named.as_path())
         .expect("a second name for the record");
-    let second: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let second: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert!(
         matches!(&second, Verdict::Failed(words) if words.contains("another worktree this repository registers is inside it")),
         "the second removal keeps it with the words it used the first time: {second:?}"
@@ -2055,7 +2064,7 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
             inside.to_str().expect("utf8"),
         ],
     );
-    let first: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let first: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert!(
         matches!(&first, Verdict::Failed(words) if words.contains("another worktree this repository registers is inside it")),
         "the worktree that holds another one stays, and the reason names it: {first:?}"
@@ -2078,7 +2087,7 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
         b"what the person was in the middle of\n",
     )
     .expect("a file the person wrote");
-    let second: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    let second: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert!(
         matches!(&second, Verdict::Failed(words) if words.contains("Git refused to remove it")),
         "the second removal is kept by Git's own sentence: {second:?}"
@@ -2089,4 +2098,271 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
         "the record the first removal wrote is unchanged, and the second removal's words are not in it"
     );
     remove(linked.root.as_path());
+}
+
+//region The cache place a removal's own Git setup does not have to be the account's
+
+/// What:
+///  How many paths stood below each of the three folders a removal's writes are watched in:
+///  the home the child was given,
+///  the cache place the child was given,
+///  and this account's own cache place,
+///  which is where the wrapper records what it learned about the real Git.
+/// Why:
+///  The count is what the control compares either side of a removal,
+///  so a figure that grew names a write the control handed no place for,
+///  and three figures say which folder moved,
+///  where one figure would not.
+///  A name of an entry under the account's cache place is nothing this file may print,
+///  so every message names the folder and its count alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Written = { home: number; cache: number; account: number };
+/// ```
+struct Written {
+    /// What:
+    ///  The `usize` count of every path below the home the child was given.
+    ///  The sibling a reader might expect is `u64`,
+    ///  which no `Vec::len` returns.
+    /// Why:
+    ///  `paths_below` answers a `Vec` and `len` is a `usize`,
+    ///  so a count needs no conversion.
+    home: usize,
+    /// What:
+    /// the count of every path below the cache place the child was given.
+    /// Why:
+    ///  the place the fixture hands its work is the one the wrapper is told to record in.
+    cache: usize,
+    /// What:
+    /// the count of every path below this account's own cache place.
+    /// Why:
+    ///  a route that ignored both places the child named would still be seen here.
+    account: usize,
+}
+
+/// What:
+///  The three counts above,
+///  read now,
+///  for one window of a removal.
+/// Why:
+///  One reading either side of the removal is the whole measurement the control makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writtenBelow = (home, cache, account) => ({ home: pathsBelow(home, []).length, cache: pathsBelow(cache, []).length, account: pathsBelow(account, []).length });
+/// ```
+fn written_below(
+    home: &Path,
+    cache: &Path,
+    account: &Path,
+) -> Written {
+    // What: the crate's one listing that walks with a stack, so a deep tree costs no call stack.
+    // Why:  the account's cache place is made by another program and holds whatever depth it wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names = pathsBelow(home, []); // sorted relative names, or none when the folder cannot be read
+    // ```
+    return Written {
+        home: crate::worktree_ladder_test_support::paths_below(home, &[]).len(),
+        cache: crate::worktree_ladder_test_support::paths_below(cache, &[]).len(),
+        account: crate::worktree_ladder_test_support::paths_below(account, &[]).len(),
+    };
+}
+
+/// What:
+///  A removal a control starts records nothing under the home and the cache place the control gave its child,
+///  and nothing under this account's own cache place.
+/// Why:
+///  The removal resolves the Git it starts from the process's own environment when no caller hands it a setup,
+///  and that Git's learning is recorded under `XDG_CACHE_HOME` or the home the process names:
+///  a control that handed nothing wrote `git-system-config-<digest>` under the account's home cache,
+///  which every session shares and which outlives the run (issue 6571;
+///  `AGENTS.md`'s THR and HOM).
+///  It is the guard of the whole route:
+///  every other control of this file hands `git_context` to `delete_subvolume_of_with`,
+///  and a control added without one writes the account's cache again unless this control fails.
+///  The child's environment names a fixture folder for both places,
+///  so a write it was not given a place for lands
+///  where this control reads it,
+///  and the account's own place is read as the net for a route that ignores both.
+/// Gotcha:
+///  The two readings of the account's place stand either side of the child,
+///  so a wrapper of another session that learns a Git in that window moves the count too:
+///  the assertion names the folder and the two counts,
+///  and never a name of an entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('aRemoval...', () => {
+///   const accountCache = cacheDirectory(process.env);
+///   const home = fixture('removal-given-home'); const cache = fixture('removal-given-cache-home');
+///   runTheBodyWithAnEnvironmentOfItsOwn(modulePath(), 'aRemoval...', [['HOME', home], ['XDG_CACHE_HOME', cache]], ['XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'], () => {
+///     const before = writtenBelow(env.HOME, env.XDG_CACHE_HOME, accountCache);
+///     assert(deleteSubvolumeOfWith(gitContext(), item, emptyProcessTable) === 'Done');
+///     const after = writtenBelow(env.HOME, env.XDG_CACHE_HOME, accountCache);
+///     assert(after.home === before.home && after.cache === before.cache && after.account === before.account);
+///   });
+/// });
+/// ```
+#[test]
+fn a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it_was_given() {
+    // What: the cache place a process with this test process's environment records what it learns about real Git in.
+    // Why:  the child's own environment names a fixture folder instead, so this account's place is read here, once,
+    //       and the child is handed the path it must leave alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const accountCache = cacheDirectory(Object.entries(process.env));
+    // ```
+    let account_cache: PathBuf = crate::git_version_cache::cache_directory(
+        std::env::vars_os().collect::<Vec<_>>().as_slice(),
+    )
+    .expect("this account's environment names a cache place");
+    // What: the home and the cache place the child is given, each a folder of this test's fixtures.
+    // Why:  a folder that exists and holds nothing is what makes "wrote nothing here" a count of zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const givenHome = fixture('removal-given-home'); const givenCache = fixture('removal-given-cache-home');
+    // ```
+    let given_home: PathBuf = fixture("removal-given-home");
+    let given_cache: PathBuf = fixture("removal-given-cache-home");
+    // What: the two variables the child's environment names, and the two session places it is told nothing of.
+    // Why:  the environment belongs to the process, so a control that changes what it names runs its body in a child.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = [['HOME', givenHome], ['XDG_CACHE_HOME', givenCache]]; const cleared = ['XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'];
+    // ```
+    let named: [(&str, &std::ffi::OsStr); 2] = [
+        ("HOME", given_home.as_os_str()),
+        ("XDG_CACHE_HOME", given_cache.as_os_str()),
+    ];
+    let cleared: [&str; 2] = ["XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"];
+    // What: the body, run in a child of this test binary whose home and cache place are the two folders above.
+    // Why:  the removal reads the variables of the process it runs in, so only a child of the control can name places
+    //       this process's other tests never see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // runTheBodyWithAnEnvironmentOfItsOwn(modulePath(), 'aRemoval...', named, cleared, () => { /* the body below */ });
+    // ```
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it_was_given",
+        named.as_slice(),
+        cleared.as_slice(),
+        || {
+            // What: the two places the child was given, read from its own environment so the control uses what arrived.
+            // Why:  a name the child did not receive would make every count below read an empty path.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const home = env.HOME; const cache = env.XDG_CACHE_HOME;
+            // ```
+            let home: PathBuf =
+                PathBuf::from(std::env::var_os("HOME").expect("the home the child was given"));
+            let cache: PathBuf = PathBuf::from(
+                std::env::var_os("XDG_CACHE_HOME").expect("the cache place the child was given"),
+            );
+            let linked: Linked = a_repository_with_a_linked_worktree("removal-writes-no-cache");
+            let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+            let table: PathBuf = an_empty_process_table(linked.root.as_path());
+            // What: the three counts before the removal, and the removal's own verdict.
+            // Why:  everything between the two readings is the removal, so a count that grew is the removal's write.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const before = writtenBelow(home, cache, accountCache);
+            // const verdict = deleteSubvolumeOfWith(gitContext(), item, table);
+            // ```
+            let before: Written =
+                written_below(home.as_path(), cache.as_path(), account_cache.as_path());
+            let verdict: Verdict =
+                delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
+            let after: Written =
+                written_below(home.as_path(), cache.as_path(), account_cache.as_path());
+            assert_eq!(
+                verdict,
+                Verdict::Done,
+                "Git removes the worktree the record names, so the control measured a removal that ran"
+            );
+            assert_eq!(
+                after.home, before.home,
+                "the removal records nothing under the home the control gave it ({} paths there before and {} after)",
+                before.home, after.home
+            );
+            assert_eq!(
+                after.cache, before.cache,
+                "the removal records nothing under the cache place the control gave it, because the setup it was handed names the fixture's own ({} paths there before and {} after)",
+                before.cache, after.cache
+            );
+            assert_eq!(
+                after.account,
+                before.account,
+                "the removal writes nothing under this account's own cache place, {}, which needs no care about the names of its entries ({} paths there before and {} after)",
+                account_cache.display(),
+                before.account,
+                after.account
+            );
+            remove(linked.root.as_path());
+        },
+    );
+}
+
+//endregion
+
+/// What:
+///  The two directories a removal reads from a worktree's `.git` pointer file are the ones Git reads from it,
+///  so a Git directory whose name ends in a space is that directory and its common directory.
+/// Why:
+///   Git removes only the carriage returns and line feeds at the file's end (`read_gitfile_raw`,
+///  `setup.c`),
+///   and a reader that trimmed the whitespace Git keeps named a directory that does not exist,
+///   so a removal found no pool to empty into (issue 6411).
+#[test]
+fn a_pointer_names_the_git_directory_git_reads_from_it() {
+    let root: PathBuf = fixture("hand-over-pointer-space");
+    // What:     the root as the file system spells it, which is the spelling the pool reader resolves to.
+    // Why:      the common directory is resolved before it is answered, so the expectation has to be resolved too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real = realpathSync(root);
+    // ```
+    let real: PathBuf = std::fs::canonicalize(root.as_path()).expect("the fixture root resolves");
+    // What:     the repository, its common Git directory, and a registration whose name ends in a space.
+    // Why:      the space is the byte a whitespace trim takes and Git's reader keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const repo = join(real, 'repository'); const common = join(repo, '.git'); const admin = join(common, 'worktrees/wt ');
+    // ```
+    let repo: PathBuf = real.join("repository");
+    let common: PathBuf = repo.join(".git");
+    let admin: PathBuf = common.join("worktrees/wt ");
+    std::fs::create_dir_all(admin.as_path()).expect("a registration whose name ends in a space");
+    std::fs::write(admin.join("commondir"), b"../..\n").expect("the registration's commondir");
+    // What:     the worktree whose pointer names that registration, written as Git's writer writes it.
+    // Why:      the pool reader reads Git's own file, so the fixture is Git's shape.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const worktree = join(real, 'worktree'); mkdirSync(worktree); writeFileSync(join(worktree, '.git'), `gitdir: ${admin}\n`);
+    // ```
+    let worktree: PathBuf = real.join("worktree");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
+    std::fs::write(
+        worktree.join(".git"),
+        format!("gitdir: {}\n", admin.display()).as_bytes(),
+    )
+    .expect("the pointer Git writes");
+    assert_eq!(
+        crate::worktree_remove_hand_over_service_git_and_pool::the_pool_of(worktree.as_path()),
+        Some((common.clone(), admin.clone())),
+        "the space at the end of the registration's name is part of the path Git names"
+    );
+    remove(root.as_path());
 }

@@ -397,7 +397,10 @@ export function createSecretValueMasking({
     readonly prefixes: ReadonlySet<string>;
     readonly longest: number
   } =
-    (function prefixesOfForms() {
+    (function prefixesOfForms(): {
+      readonly prefixes: ReadonlySet<string>;
+      readonly longest: number
+    } {
       /**
        The prefixes, each a text that could still become a form when more arrives.
        */

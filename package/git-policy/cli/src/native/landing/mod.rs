@@ -215,6 +215,9 @@
 //! - `service_messages_of_a_platform.rs`:
 //!   the sentence a platform without a user service manager leaves the person,
 //!   used by every failure that needed one.
+//! - `service_messages_of_no_service_and_no_manager.rs`:
+//!   the words for a session that names a place and a program and still started nothing,
+//!   where the program can be one that cannot load under the limit on open files it is given.
 //! - `service_messages_of_a_service_that_stopped.rs`:
 //!   the words for a commit whose service said nothing,
 //!   stopped reading its request,
@@ -373,6 +376,8 @@
 //!   and the cleanup of staging files.
 //! - `service_index_staging.rs`:
 //!   the staging files of the index lock.
+//! - `service_index_next_wake.rs`:
+//!   how long one wait for the held index lock blocks before it looks again.
 //! - `service_index_holder_look.rs`:
 //!   what one look at the held index lock proves,
 //!   and the words the person is told about its holder.
@@ -390,6 +395,9 @@
 //!   on a proof written to the service journal.
 //! - `service_index_attempts.rs`:
 //!   the attempts and the wait of an acquisition of the index lock.
+//! - `service_index_prestage_making_control_window.rs`:
+//!   the one instant of a making a control may hold:
+//!   the step the service's last sweep also takes.
 //! - `service_index_prestage.rs`:
 //!   the marker of the next batch's index lock,
 //!   made and flushed while the service is idle.
@@ -500,6 +508,10 @@
 //!   maintenance) left for a resident consumer:
 //!   its fields,
 //!   its one JSON line and the reader of that line.
+//! - `push_record_waiting_for_its_programs.rs`:
+//!   the field a push record of a moved branch carries while the programs its push must run with are still on their way,
+//!   the rule that keeps a round from claiming such a record before they arrive,
+//!   and the sentence a command says about one.
 //! - `the_record_of_an_owed_index_update.rs`:
 //!   the index update one landed batch still owes:
 //!   its shape,
@@ -824,6 +836,11 @@ pub mod maintenance_run;
 /// its one JSON line and the reader of that line.
 pub mod work_item_record;
 
+/// The field a push record of a moved branch carries while the programs its push must run with are still on their way,
+/// the rule that keeps a round from claiming such a record before they arrive,
+/// and the sentence a command says about one.
+pub mod push_record_waiting_for_its_programs;
+
 /// The steps that take one pending record out of the queue,
 /// and the stamp that keeps a claim's lease readable.
 pub mod work_item_claim_taking;
@@ -935,6 +952,8 @@ pub mod service_messages_of_a_work_that_was_not_handed_over;
 /// The sentence a platform without a user service manager leaves the person,
 /// used by every failure that needed one.
 pub mod service_messages_of_a_platform;
+/// The words for a session that names a place and a program and started nothing.
+pub mod service_messages_of_no_service_and_no_manager;
 
 /// The words for a commit the person interrupted,
 /// which the service either gave up or left unsettled.
@@ -1144,6 +1163,9 @@ pub mod owed_index_entries;
 
 pub mod service_land_start;
 
+/// How long one wait for the held index lock blocks before it looks again.
+pub mod service_index_next_wake;
+
 /// What one look at the held index lock proves,
 /// and the words the person is told about its holder.
 pub mod service_index_holder_look;
@@ -1197,6 +1219,10 @@ pub mod service_index_marker;
 /// the record of every file made,
 /// and the step that makes and records one.
 pub mod service_index_prestage_the_markers_made_ahead;
+
+/// The one instant of a making a control may hold,
+/// so a control of the service's last sweep meets a step another thread holds.
+pub mod service_index_prestage_making_control_window;
 
 pub mod service_index_prestage;
 

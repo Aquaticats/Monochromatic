@@ -34,6 +34,8 @@ use std::process::{
 ///       "Text file busy".
 ///  A file only ever opened for writing by `tee` cannot be
 ///       inherited by any other child of this process.
+///  The `tee` is started through `super::spawn_owned`,
+///  so a write that fails between the start and the wait leaves no writer holding this process's output open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,12 +47,12 @@ pub fn executable(
 ) {
     use std::os::unix::fs::PermissionsExt;
     // `Stdio::piped()` connects this process to `tee`'s input; its copy to standard output is discarded.
-    let mut writer: Child = Command::new("tee")
+    let mut command: Command = Command::new("tee");
+    command
         .arg(path)
         .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .spawn()
-        .expect("start fixture writer");
+        .stdout(Stdio::null());
+    let mut writer: Child = super::spawn_owned(&mut command).expect("start fixture writer");
     // `.take()` moves the pipe out of the child record so it can be closed below.
     let mut input: ChildStdin = writer.stdin.take().expect("fixture writer input");
     input.write_all(content).expect("write candidate");

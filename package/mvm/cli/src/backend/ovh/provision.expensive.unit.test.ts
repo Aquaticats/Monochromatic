@@ -124,7 +124,7 @@ await describe({
               return vm.name === name;
             },);
             if (listed) {
-              await backend.destroy({ name, },);
+              await backend.destroy({ word: name, },);
             }
           },
         };
@@ -206,7 +206,7 @@ await describe({
           },
         );
 
-        await backend.destroy({ name, },);
+        await backend.destroy({ word: name, },);
         /**
          What the listing still holds of this run's machine, which must be nothing.
          Machines of other runs in the project are not looked at.

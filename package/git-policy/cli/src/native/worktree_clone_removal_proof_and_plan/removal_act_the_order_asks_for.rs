@@ -86,7 +86,7 @@ pub(crate) fn the_act_the_removal_asks_for(
     if !input.force.is_twice() {
         return Err(RemovalStop::HoldersSeeTheClone {
             holders: lines,
-            incomplete: scan.incomplete.len(),
+            incomplete: scan.incomplete_reads(),
         });
     }
     // What: where this clone's forced act files its answer and its own lines,

@@ -319,12 +319,11 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
     let staged: std::fs::File = crate::staging_calls::LiveStagingCalls
         .open_by_name(&cache, std::ffi::OsStr::new(name.as_str()))
         .expect("the staged clone opens");
-    let mut holder: std::process::Child = std::process::Command::new("sh")
-        .args([
+    let mut holder: std::process::Child =
+        crate::test_support::spawn_owned(std::process::Command::new("sh").args([
             "-c",
             format!("cd {} && exec sleep 60", staging.display()).as_str(),
-        ])
-        .spawn()
+        ]))
         .expect("the holder starts");
     let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while std::time::Instant::now() < until

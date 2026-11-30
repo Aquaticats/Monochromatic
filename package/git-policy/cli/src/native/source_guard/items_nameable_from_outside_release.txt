@@ -861,6 +861,7 @@ clone_holder_scan::held_mounts struct HeldMount
 clone_holder_scan::holder_scan const MAXIMUM_DETAIL_LINES
 clone_holder_scan::holder_scan const MAXIMUM_MOUNTS_PER_NAMESPACE
 clone_holder_scan::holder_scan const MAXIMUM_MOUNT_NAMESPACES
+clone_holder_scan::holder_scan const MAXIMUM_REFUSED_LINKS_LISTED
 clone_holder_scan::holder_scan const MAXIMUM_REASON_BYTES
 clone_holder_scan::holder_scan field HolderScan::dataset
 clone_holder_scan::holder_scan field HolderScan::holders
@@ -924,6 +925,7 @@ clone_holder_scan::incomplete_reads const NAMESPACES_PAST_THE_BOUND_WORD
 clone_holder_scan::incomplete_reads const NAMESPACE_LINK_UNREADABLE_WORD
 clone_holder_scan::incomplete_reads const NO_LIVE_MEMBER_WORD
 clone_holder_scan::incomplete_reads const NO_TASK_AT_THE_NAMESPACE_ROOT_WORD
+clone_holder_scan::incomplete_reads const REFUSED_LINKS_PAST_THE_BOUND_WORD
 clone_holder_scan::incomplete_reads const TABLE_UNREADABLE_WORD
 clone_holder_scan::incomplete_reads const TASK_ENDED_WORD
 clone_holder_scan::incomplete_reads enum IncompleteRead
@@ -1992,22 +1994,16 @@ conflict::conflict_side_modes const MODE_VARIABLES
 conflict::conflict_side_modes fn a_mode_reaches_the_start
 conflict::conflict_side_modes fn glob_characters_are_literal
 conflict::conflict_side_modes fn modes_in_effect
-conflict::conflict_side_source fn copy_located
-conflict::conflict_side_source_finding_the_file enum FailureKind
-conflict::conflict_side_source_finding_the_file field SaveFailure::kind
-conflict::conflict_side_source_finding_the_file field SaveFailure::reason
-conflict::conflict_side_source_finding_the_file field SaveFailure::subject
-conflict::conflict_side_source_finding_the_file fn SaveFailure::io
-conflict::conflict_side_source_finding_the_file fn locate
-conflict::conflict_side_source_finding_the_file struct Located
-conflict::conflict_side_source_finding_the_file struct SaveFailure
 conflict::conflict_side_state enum Operation
 conflict::conflict_side_state fn conflicted_paths
 conflict::conflict_side_state fn operation_in_progress
+conflict::conflict_sides field SaveFailure::reason
+conflict::conflict_sides field SaveFailure::subject
 conflict::conflict_sides field SavedCopy::path
 conflict::conflict_sides field SavedCopy::saved_to
+conflict::conflict_sides fn SaveFailure::io
 conflict::conflict_sides fn prune_after_save
-conflict::conflict_sides fn save_copies
+conflict::conflict_sides struct SaveFailure
 conflict::conflict_sides struct SavedCopy
 conflict::discard_audit const AUDIT_FILE
 conflict::discard_audit const AUDIT_RETENTION
@@ -4666,7 +4662,6 @@ landing::unreachable_git_dir_proven_gone struct MayReturn
 landing::unreachable_git_dir_proven_gone struct NothingIsMounted
 landing::unreachable_git_dir_proven_gone struct TheMountTable
 landing::unreachable_git_dir_proven_gone trait Mounts
-landing::work_item_claim_taking fn claim_all_of
 landing::work_item_claim_taking fn claim_next
 landing::work_item_claim_taking fn claim_next_of
 landing::work_item_claim_taking fn find_claim
@@ -7091,7 +7086,18 @@ service::service_busy struct LandingBoard
 service::service_busy_answers_and_name_checks enum EarlyAnswer
 service::service_busy_answers_and_name_checks field GroupAdmission::dropped
 service::service_busy_answers_and_name_checks field GroupAdmission::unavailable
+# What: `RefusedAdmission` is published on purpose: `LandingBoard::begin_group` answers with one for each request it could
+#       not admit, and the landing's journal line reads the request and what its record's write met.
+# Why:  the group carried the identities alone until 2026-11-30, so the write's `std::io::Error` was dropped where the
+#       decision was taken (`AGENTS.md` rule LG2) and a person could not tell a full file system from a permission, a
+#       read-only mount, a quota or a folder that is not there (issue 6289).
+# How:  the two field entries below and the struct entry after `struct GroupAdmission` are the three names this adds;
+#       the commit that added them is the one whose subject is
+#       `fix(git-policy-cli): the line for a request the record refused names what the write met`.
+service::service_busy_answers_and_name_checks field RefusedAdmission::id
+service::service_busy_answers_and_name_checks field RefusedAdmission::why
 service::service_busy_answers_and_name_checks struct GroupAdmission
+service::service_busy_answers_and_name_checks struct RefusedAdmission
 service::service_busy_withdrawals_beside_a_stuck_write fn LandingBoard::withdraw_early
 service::service_busy_words_of_a_stuck_write fn LandingBoard::describe
 service::service_busy_words_of_a_stuck_write fn LandingBoard::inside_notice
@@ -13481,3 +13487,15 @@ worktree_clone_forced_removal::the_never_end_set enum SparedBy
 #   publishes the reason a printed sentence gives for a holder of one half of the never-end set, which the two
 #   sentences about a holder take
 worktree_clone_forced_removal::the_refusal_sentences fn why_no_count_ends_it
+
+# New code of the round that stopped calling an account without user services where a program could not load, published
+# because the round's own code is, one reason for the name:
+#   fdecbd65e3 fix(git-policy-cli): a session that names a place and a program is not told its account has no user service manager
+#   publishes the command that reads the number of open files the user's service manager gives a program it starts,
+#       which the binary control of that sentence reads beside `LINGER_COMMAND` and the words the sentence itself writes
+landing::service_messages_what_a_failure_gives_a_person const DEFAULT_OPEN_FILES_COMMAND
+# New code of the stop-that-meets-its-bound round, published because the round's own code is, one reason per name:
+#   the round that makes a stopped service end by its own signal, whatever the step after its line does
+#   publishes the variable a control arms to hold a making inside the step the service's last sweep takes, so a
+#       control of that sweep meets a step another thread holds rather than a file system a probe may not hold here
+landing::service_index_prestage_making_control_window const PARK_VARIABLE

@@ -23,12 +23,14 @@ import type {
 import {
   armSecretValueMasking,
   descriptorOfSecretValues,
+  errorCodeOf,
   fieldsOf,
   MASKING_ARMED_COMMAND,
   type PiRecord,
   readTheSecretValuesHandedOver,
   SECRET_VALUES_FD,
   type SecretValue,
+  SecretValuesHandoverError,
 } from '../dist/final/node/index.mjs';
 import {
   answer,
@@ -463,7 +465,10 @@ function valuesHandedOver(): readonly SecretValue[] {
   }
   catch (error) {
     // A driver that handed nothing over is a run whose masking cannot be in place, which the stand-in plays rather than dies of.
-    void error;
+    // A descriptor that could not be read is the only way here, so anything else is thrown as the failure it is.
+    if (!(error instanceof SecretValuesHandoverError)) {
+      throw error;
+    }
     return [];
   }
 }
@@ -484,8 +489,11 @@ function closeTheDescriptorIfThereIsOne(): void {
     closeSync(fd,);
   }
   catch (error) {
-    // Nothing was handed over, which is what a scenario without the extension expects.
-    void error;
+    // Nothing was handed over, which is what a scenario without the extension expects. A descriptor that could not be closed is
+    // the other way here, and a stand-in that dies of it would be a second Pi rather than this one.
+    if (!((error instanceof SecretValuesHandoverError) || (errorCodeOf(error,) === 'EBADF'))) {
+      throw error;
+    }
   }
 }
 

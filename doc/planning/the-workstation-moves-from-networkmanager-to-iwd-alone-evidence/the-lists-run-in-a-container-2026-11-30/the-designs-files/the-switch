@@ -2,10 +2,13 @@
 # /root/iwd-alone/the-switch
 # Run as root in one shell, before a reboot the owner chooses.
 #
-# Every line stops the list when it fails, and a line that fails after the decisive step (step 6) runs
-# the undo in `on_failure` first, so a list that fails leaves the machine on NetworkManager rather than
-# half switched.  A list that is killed instead of failing leaves a state the guard mends at the next
-# boot; "The states, the lists and how each list ends" names each of them.
+# Every line stops the list when it fails.  What a failure does then depends on the state the list
+# started in, and that is the one thing the list must not get wrong: when iwd was enabled and
+# NetworkManager masked before the first step, iwd is the daemon carrying the machine, and the undo
+# disables nothing and unmasks nothing.  Started from the machine this design has not touched, a failure
+# undoes what the list did, so the machine stays on NetworkManager rather than half switched.  A list that
+# is killed instead of failing leaves a state the guard mends at the next boot; "The states, the lists
+# and how each list ends" names each of them.
 #
 # Running it a second time does what running it once does: every step is a write that replaces what is
 # there, an `unmask`, an `enable` or a `mask`, and each of those answers the same twice.
@@ -13,13 +16,32 @@ set -eu
 
 switched=false
 
+# The state the list starts in, read before the first step changes anything: iwd enabled for the next boot
+# with NetworkManager masked is a machine iwd is carrying, and a failure must not take its daemon away.
+# `systemctl is-enabled iwd.service` is not the test: after this list's own step 8 it answers `masked-runtime`
+# while the enablement link that decides the next boot is still there, and step 11 reads the same link.
+networkmanager_was=$(systemctl is-enabled NetworkManager.service 2>&1 || true)
+iwd_carries=false
+if [ -L /etc/systemd/system/multi-user.target.wants/iwd.service ] &&
+	[ "$networkmanager_was" = masked ]; then
+	iwd_carries=true
+fi
+
 on_failure() {
 	status=$?
 	if [ "$switched" = true ]; then
 		return 0
 	fi
-	echo "the switch stopped at status $status; undoing the parts of it that were done, so this" >&2
-	echo "machine stays on NetworkManager with nothing half switched" >&2
+	echo "the switch stopped at status $status" >&2
+	if [ "$iwd_carries" = true ]; then
+		echo "iwd was enabled and NetworkManager masked before this list ran, so iwd is the daemon" >&2
+		echo "carrying this machine: nothing is disabled, nothing is unmasked and NetworkManager is not put" >&2
+		echo "back.  Only what the list had written when the failing step ran is left as it is; run the list" >&2
+		echo "again once the cause is mended." >&2
+		exit "$status"
+	fi
+	echo "this machine was on NetworkManager when the list started, so the parts of it that were done are" >&2
+	echo "undone, and the machine stays on NetworkManager with nothing half switched" >&2
 	systemctl unmask NetworkManager.service NetworkManager-wait-online.service \
 		NetworkManager-dispatcher.service || true
 	systemctl unmask iwd.service || true
@@ -81,14 +103,17 @@ systemctl enable iwd-wait-online.service
 systemctl mask --runtime iwd.service
 
 # 9. The passphrase, into iwd's own file, from NetworkManager's own reading of its store.  It comes after
-#    the runtime mask, so no start of iwd can read a half-written configuration.  After the second moment
-#    NetworkManager's packages are gone and the file this step wrote then is still there, so the step
-#    writes nothing and says so.
-if command -v nmcli >/dev/null 2>&1; then
+#    the runtime mask, so no start of iwd can read a half-written configuration.  The file is written once
+#    and kept, so the presence of iwd's file is what this step reads: a list run again from a machine iwd
+#    already carries has that file, and the mover needs a running NetworkManager, which a switched machine
+#    does not have (`nmcli connection show` answers "Error: NetworkManager is not running." with status 8).
+if [ -n "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit 2>/dev/null)" ]; then
+	echo "iwd already has its network file, so the passphrase step has nothing to write"
+elif command -v nmcli >/dev/null 2>&1; then
 	/usr/local/lib/iwd-alone/move-secret
-elif [ -z "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit 2>/dev/null)" ]; then
-	echo "NetworkManager's packages are gone and iwd has no network file, so nothing here can write" >&2
-	echo "one; the switch stops and undoes itself" >&2
+else
+	echo "NetworkManager's packages are gone and iwd has no network file, so nothing here can write one;" >&2
+	echo "the guard judges this boot, and way-back --force puts NetworkManager back if it brings nothing" >&2
 	exit 1
 fi
 
