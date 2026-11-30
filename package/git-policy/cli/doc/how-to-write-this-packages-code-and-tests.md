@@ -661,8 +661,7 @@ so a signal in that stretch ended the driver silently and left its step working.
 `keepTheWatchWhileAStepStarts` therefore keeps the watch from before the fork until the wait answers,
 and every step starter keeps it before its `spawn`:
 `runStepCommand`,
-`runQuietStepCommand` and
-`runVisibleStepCommand`.
+`runQuietStepCommand` and `runVisibleStepCommand`.
 A driver that starts or waits for no command still keeps the default action of every signal,
 which is what the case of a step that has already ended asserts.
 
