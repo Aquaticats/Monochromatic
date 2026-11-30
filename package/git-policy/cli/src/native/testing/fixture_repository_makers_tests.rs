@@ -5,7 +5,8 @@
 //! Why:
 //!  The second exists because a fixture's commit starts `git maintenance run --auto`,
 //!  which takes `<object database>/maintenance.lock` after that commit has returned
-//!  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`, issue 6351).
+//!  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`;
+//!  issue 6351).
 //!  A control must be able to say which of the two its own fixture is
 //!  without resting that claim on a control of another module.
 //!
@@ -24,7 +25,7 @@ use super::{
 /// The text one command wrote to standard output,
 /// for a comparison of a setting's value.
 use crate::test_support::git_output;
-/// The folder a fixture repository stands in, as a borrowed path.
+/// `Path` is the borrowed path a test names a folder by.
 use std::path::Path;
 
 /// The text one command wrote to standard output,

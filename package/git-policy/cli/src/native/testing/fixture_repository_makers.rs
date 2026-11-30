@@ -3,12 +3,13 @@
 //!  the one whose configuration is exactly what a person's Git writes,
 //!  and the one made with Git's automatic maintenance off.
 //! Why:
-//!  Every `git commit` ends by starting `git maintenance run --auto`, detached,
+//!  Every `git commit` ends by starting `git maintenance run --auto` detached,
 //!  and that run takes `<object database>/maintenance.lock` and gives it up again
-//!  (`builtin/commit.c`, `run_auto_maintenance`;
-//!  `builtin/gc.c:1398` to `:1434`).
-//!  So a control that lists, copies or compares a fixture's Git directory meets a file its own test did not write
-//!  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`, issue 6351),
+//!  (`builtin/gc.c:1398` to `:1434`;
+//!  `builtin/commit.c`'s `run_auto_maintenance`).
+//!  So a control that lists or copies a fixture's Git directory meets a file its own test did not write
+//!  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`;
+//!  issue 6351),
 //!  and a control that must see every name there takes the fixture whose commit starts no such run.
 //!
 //! In TS you'd write (pseudocode):
@@ -67,7 +68,7 @@ pub(crate) fn repository_without_automatic_maintenance(
 }
 
 /// The repository both makers above start from:
-/// one initialised on `main`, with nothing committed in it yet.
+/// one initialised on `main` with nothing committed in it yet.
 /// Why:
 ///  The two fixtures differ in nothing but what stands before the one commit they make,
 /// so they are made in one place and their commits are made in each own.
