@@ -9,10 +9,11 @@
 //!  each with the kind it was named by and the start time its record proved,
 //!  and the protected set is a refusal for the command's own read and a route for the detached
 //!  child's,
+//!  except for the halves no force count ends,
+//!  which both reads refuse,
 //!  while every other refusal stays a refusal in both.
 
 use crate::process::a_locked_holders_own_unit::ALockedHoldersUnit;
-use crate::worktree_clone_forced_removal::caller_chain_walk::SparedBy;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::*;
@@ -20,6 +21,7 @@ use crate::worktree_clone_forced_removal::receiver_closure::{
     MountRow,
     NamespaceTable,
 };
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 
 /// The dataset the clone's own mount carries.
 const DATASET: &str = "tank/one";
@@ -155,7 +157,7 @@ fn the_protected_set_refuses_first() {
     let mut reads: PreflightReads<'_> = fixture.reads();
     let blind: [String; 1] = [String::from("a namespace could not be read")];
     reads.blind = &blind;
-    reads.protected = Some((4242, SparedBy::Session));
+    reads.protected = Some((4242, SparedBy::RequesterUnit));
     let refused: ForcedRefusal =
         plan_the_forced_removal(&reads).expect_err("a protected holder refuses");
     assert_eq!(refused.word(), RefusalWord::CallerProtectedHolds);
@@ -163,9 +165,42 @@ fn the_protected_set_refuses_first() {
         refused,
         ForcedRefusal::ProtectedHolds {
             holder: 4242,
-            spared_by: SparedBy::Session
+            spared_by: SparedBy::RequesterUnit
         }
     );
+}
+
+/// What:
+///  A holder the first process or a control group above the requester's own unit put in the way is
+///  refused by the command's own read and by the detached child's read alike,
+///  and the plan names it as nothing the act ends.
+/// Why:
+///  The detach is the way past the holder that is a task of the requester's own unit and no other
+///  state:
+///  no force count ends the manager,
+///  the first process or anything above the requester's own unit,
+///  so a read that handed one of them to the act would end a process this project never ends.
+#[test]
+fn a_holder_no_count_ends_is_refused_by_the_child_too() {
+    for spared_by in [SparedBy::TheFirstProcess, SparedBy::AboveTheRequesterUnit] {
+        for detached in [false, true] {
+            let fixture: Fixture = Fixture::new();
+            let mut reads: PreflightReads<'_> = fixture.reads();
+            reads.detached = detached;
+            reads.protected = Some((4242, spared_by));
+            let refused: ForcedRefusal = plan_the_forced_removal(&reads)
+                .expect_err("a holder no force count ends refuses in this read too");
+            assert_eq!(
+                refused,
+                ForcedRefusal::ProtectedHolds {
+                    holder: 4242,
+                    spared_by
+                },
+                "the read with detached = {detached} must refuse {spared_by:?}"
+            );
+            assert_eq!(refused.word(), RefusalWord::CallerProtectedHolds);
+        }
+    }
 }
 
 /// A locked holder that is a service unit of this account's own user manager is
@@ -350,7 +385,7 @@ fn the_plan_carries_the_holders_the_endability_read_proved() {
 }
 
 /// What:
-///  The detached child's own read hands the holder that is the command's session or an ancestor to
+///  The detached child's own read hands the holder that is a task of the requester's own unit to
 ///  the act,
 ///  and the route and every other read are what they were.
 /// Why:
@@ -361,12 +396,12 @@ fn the_detached_child_hands_the_protected_holder_to_the_act() {
     let fixture: Fixture = Fixture::new();
     let mut reads: PreflightReads<'_> = fixture.reads();
     reads.detached = true;
-    reads.protected = Some((4242, SparedBy::Ancestor));
+    reads.protected = Some((4242, SparedBy::RequesterUnit));
     let plan: ForcedPlan = plan_the_forced_removal(&reads)
         .expect("the child's own read hands the protected holder to the act");
     assert_eq!(
         plan.protected_holder,
-        Some((4242, SparedBy::Ancestor)),
+        Some((4242, SparedBy::RequesterUnit)),
         "the act is told which holder and which half of the set put it in the way"
     );
     assert_eq!(

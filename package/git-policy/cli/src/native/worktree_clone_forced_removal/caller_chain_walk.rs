@@ -2,16 +2,20 @@
 //!  The walk from the command that asked for a forced removal to the first
 //!  process,
 //!  the two checks every step makes,
-//!  and the protected set the walk proves.
+//!  and the session leader and ancestors it proves.
 //! Why:
-//!  The project's answer spares "the caller and the processes of its session"
-//!  and,
-//!  in its fourth answer,
-//!  "any ancestor of the command up to the first
-//!  process",
-//!  refusing when one of them holds the clone
-//!  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
-//!  "Which processes a forced removal never ends").
+//!  The walk answers what the request records of the processes a forced act may
+//!  end: the session the command was started in,
+//!  its leader and every ancestor of the command,
+//!  each by number and start time
+//!  (`the_recorded_set_a_forced_act_may_end.rs`,
+//!  and the design's fifth decision,
+//!  "A command that must end its own session or one of its own ancestors",
+//!  `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`).
+//!  It is no longer a half of the processes a removal never ends:
+//!  the sixth decision replaces that set with the tasks of the requester's own
+//!  unit,
+//!  and that set is `holder_preflight.rs`'s `TheNeverEndSet`.
 //!  A number can be reused between two reads,
 //!  so each step re-reads the child's recorded parent after reading the
 //!  parent's own record and compares the parent's start time with the child's,
@@ -28,7 +32,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const chain = walkTheCallerChain(readRecord, identity);   // throws a refusal
-//! chain.spares(holderRecord);
+//! chain.ancestors;   // the set the request records for the detached child
 //! ```
 
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
@@ -47,9 +51,9 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 pub const MOST_ANCESTORS_ASKED_FOR: usize = 4096;
 
 /// What:
-///  Why the walk could not prove the protected set.
+///  Why the walk could not prove the session leader and the ancestors.
 /// Why:
-///  The handler never signals or unmounts anything before the walk succeeds,
+///  The request the act runs on records them,
 ///  so each cause is a refusal of the whole forced removal,
 ///  and the report has to name which proof failed.
 ///
@@ -94,18 +98,23 @@ pub enum ChainRefusal {
 }
 
 /// What:
-///  The processes a forced removal never ends,
-///  proved from the command that asked.
+///  The command's own record and the ancestors the walk proved,
+///  which is what the request records of the processes a forced act may end.
 /// Why:
-///  A holder in this set refuses the removal in both arms,
-///  and the report names which half of the set held it,
-///  because "leave the folder" answers a working directory and does not
-///  release a mount namespace's copy
-///  (the design's two refusal texts).
+///  The detached child is beneath none of these once it has a session of its
+///  own,
+///  so the set travels with the request rather than being walked again after
+///  the fork
+///  (`the_recorded_set_a_forced_act_may_end.rs`,
+///  the design's fifth decision);
+///  it is not the set a removal never ends,
+///  which is the tasks of the requester's own unit
+///  (`holder_preflight.rs`,
+///  `TheNeverEndSet`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CallerChain = { caller; session; ancestors: { pid; started }[] };
+/// type CallerChain = { caller; ancestors: { pid; started }[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CallerChain {
@@ -116,82 +125,10 @@ pub struct CallerChain {
     pub ancestors: Vec<ProcessRecord>,
 }
 
-impl CallerChain {
-    /// What:
-    ///  Whether a holder is one this removal never ends.
-    /// Why:
-    ///  The three halves are compared differently on purpose:
-    ///  the caller and the ancestors by number and start time,
-    ///  because a number can be reused,
-    ///  and the session by number alone,
-    ///  because the kernel gives a session one leader for its life and the
-    ///  design spares every task in it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// holder.pid === caller.pid || holder.session === caller.session || ancestors.some(a => a.pid === holder.pid && a.started === holder.started);
-    /// ```
-    pub fn spares(
-        &self,
-        holder: &ProcessRecord,
-    ) -> bool {
-        if holder.pid == self.caller.pid && holder.started == self.caller.started {
-            return true;
-        }
-        if holder.session == self.caller.session {
-            return true;
-        }
-        return self.ancestors.iter().any(|ancestor| {
-            return ancestor.pid == holder.pid && ancestor.started == holder.started;
-        });
-    }
-
-    /// Which half of the set holds this holder,
-    /// for the report's own sentence.
-    pub fn why_spared(
-        &self,
-        holder: &ProcessRecord,
-    ) -> Option<SparedBy> {
-        if holder.pid == self.caller.pid && holder.started == self.caller.started {
-            return Some(SparedBy::Caller);
-        }
-        if holder.session == self.caller.session {
-            return Some(SparedBy::Session);
-        }
-        if self.ancestors.iter().any(|ancestor| {
-            return ancestor.pid == holder.pid && ancestor.started == holder.started;
-        }) {
-            return Some(SparedBy::Ancestor);
-        }
-        return None;
-    }
-}
-
-/// What:
-///  Which half of the protected set spares a holder.
-/// Why:
-///  The two refusal sentences differ:
-///  a session's holder is told to leave the folder,
-///  and a namespace's copy is not released by leaving it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type SparedBy = 'caller' | 'session' | 'ancestor';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SparedBy {
-    /// The command's own process.
-    Caller,
-    /// A task of the command's session.
-    Session,
-    /// A process the command descends from.
-    Ancestor,
-}
-
 /// What:
 ///  Walk from the recorded caller to the first process,
 ///  proving each step,
-///  and answer the protected set.
+///  and answer the ancestors the walk read.
 /// Why:
 ///  The handler proves the wrapper's own identity and its recorded parent before
 ///  it walks,

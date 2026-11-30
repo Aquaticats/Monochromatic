@@ -1,9 +1,14 @@
 //! Controls for the walk to the first process:
-//!  a chain reads whole and its protected set spares the session and the ancestors,
+//!  a chain reads whole,
 //!  a caller whose number names another process is gone,
 //!  a parent that changed between the two reads is refused,
 //!  a start time that runs backwards is refused,
 //!  and a refused read is blind.
+//!  The set the walk feeds is the request's recorded ancestry and not the
+//!  processes a removal never ends;
+//!  the controls of that set,
+//!  and the walk that spares no ancestor,
+//!  sit in `holder_preflight_tests.rs`.
 
 use crate::worktree_clone_forced_removal::caller_chain_walk::*;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
@@ -61,36 +66,19 @@ fn reader(table: BTreeMap<i32, ReadOutcome>) -> impl Fn(i32) -> ReadOutcome {
     return move |pid: i32| return table.get(&pid).cloned().unwrap_or(ReadOutcome::Gone);
 }
 
-/// The walk reads the chain and its protected set spares the caller,
-/// the session's tasks and the ancestors,
-/// and spares nothing else.
+/// The walk reads the chain whole,
+///  from the command to the parent that sits directly below the first process.
 #[test]
-fn the_walk_reads_the_chain_and_its_protected_set() {
+fn the_walk_reads_the_chain() {
     let chain: CallerChain =
         walk_the_caller_chain(reader(a_chain()), &an_identity()).expect("the chain reads");
     assert_eq!(chain.caller.pid, 500);
     assert_eq!(chain.ancestors.len(), 1);
     assert_eq!(chain.ancestors[0].pid, 400);
-    assert!(chain.spares(&record(500, 400, 500, 900)));
-    assert_eq!(
-        chain.why_spared(&record(500, 400, 500, 900)),
-        Some(SparedBy::Caller)
-    );
-    // A task of the caller's session, holding nothing to do with the chain.
-    assert!(chain.spares(&record(501, 1, 500, 950)));
-    assert_eq!(
-        chain.why_spared(&record(501, 1, 500, 950)),
-        Some(SparedBy::Session)
-    );
-    // The ancestor, by number and start time.
-    assert_eq!(
-        chain.why_spared(&record(400, 1, 300, 800)),
-        Some(SparedBy::Ancestor)
-    );
-    // A process that took the ancestor's number later is not the ancestor.
-    assert_eq!(chain.why_spared(&record(400, 1, 300, 801)), None);
-    // A holder of another session is not spared.
-    assert_eq!(chain.why_spared(&record(600, 1, 600, 900)), None);
+    // The session the command is in travels with the chain, and the request records its leader from it.
+    assert_eq!(chain.caller.session, 500);
+    assert_eq!(chain.caller.started, 900);
+    assert_eq!(chain.ancestors[0].started, 800);
 }
 
 /// A wrapper whose number now names another process is gone,
@@ -150,17 +138,6 @@ fn the_recorded_parents_start_time_is_proved() {
         walk_the_caller_chain(reader(replaced), &an_identity()),
         Err(ChainRefusal::ParentGone)
     );
-}
-
-/// A process that took the caller's number after it is not the caller,
-/// so the protected set does not spare it.
-#[test]
-fn a_reused_callers_number_is_not_spared() {
-    let chain: CallerChain =
-        walk_the_caller_chain(reader(a_chain()), &an_identity()).expect("the chain reads");
-    // Another session, so only the caller's own half could spare it, and its start time is not the caller's.
-    assert_eq!(chain.why_spared(&record(500, 1, 777, 901)), None);
-    assert!(!chain.spares(&record(500, 1, 777, 901)));
 }
 
 /// A chain whose records name each other in a way that never reaches the first process is refused,
