@@ -1,0 +1,145 @@
+//! What:
+//!  The act's own caller:
+//!  the unit a two-force removal spares,
+//!  the requester it records,
+//!  the holders a fresh scan named and which of them the command may not end,
+//!  the request that ends the rest,
+//!  and the child of its own session the command detaches when one holder is its own
+//!  session leader or an ancestor.
+//! Why:
+//!  Round 4 built the request that ends a holder through a pin,
+//!  round 3 built the read that names the requester,
+//!  and round 7 built the child that takes the act out of the command's session;
+//!  none of them had a caller outside its own tests
+//!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+//!  the rounds of 2, 3, 4 and 7).
+//!  This file is that caller:
+//!  the removal's order asks it once,
+//!  before the first unmount request, holder scan or destroy,
+//!  with the plan the order wrote and the holders one fresh scan saw.
+//!  It ends nothing the table does not end,
+//!  it refuses whole rather than ending part of a request,
+//!  and a holder the command's own protected set names is ended only by the detached child,
+//!  because a command cannot end the session it prints into.
+//!  A requester the kernel no longer answers for ends nothing:
+//!  the request's authority is the requester's own pin.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const where = makeTheAct({ slot, dataset, commonDir, datasetGuid, planPath, holders, reread });
+//! ```
+
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHolderItCannotEnd,
+    WhereTheActWasMade,
+};
+use crate::worktree_clone_forced_removal::caller_chain_walk::{
+    CallerChain,
+    walk_the_caller_chain,
+};
+use crate::worktree_clone_forced_removal::caller_property::{
+    CallerIdentity,
+    the_requester_of_this_process,
+};
+use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
+use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
+use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
+    AHolderTheActWeighed,
+    TheActTheArmMakes,
+    end_here,
+    weigh_the_holders,
+};
+use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
+use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
+    the_manager_started_this_command,
+    the_units_a_two_force_removal_keeps,
+};
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+
+/// What:
+///  Make the act once:
+///  name the requester,
+///  read the unit it spares,
+///  weigh every holder the scan named,
+///  and end the ones the table ends,
+///  here or in a child of the command's own session.
+/// Why:
+///  The order asks once before its first act,
+///  so a refusal here changes nothing,
+///  and a detach is the only answer that lets a command go on to end
+///  a process it could not end itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const where = makeTheAct({ ... }, readProcessRecord);   // throws AHolderItCannotEnd
+/// ```
+pub(crate) fn make_the_act(
+    request: &TheActTheArmMakes<'_>
+) -> Result<WhereTheActWasMade, AHolderItCannotEnd> {
+    let read = |pid: i32| return read_process_record(request.records_root, pid);
+    return make_the_act_of_one_requester(request, read);
+}
+
+/// What:
+///  Make the act for the process that is asking now,
+///  whose own record is the request's authority.
+/// Why:
+///  The command records itself before it forks,
+///  and the child records itself in its own session,
+///  so one value is both the reader of the chain and the requester of record,
+///  and a record that cannot be read stops the act before any signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const where = makeTheActOfOneRequester(request, readProcessRecord);   // throws AHolderItCannotEnd
+/// ```
+fn make_the_act_of_one_requester<Read>(
+    request: &TheActTheArmMakes<'_>,
+    read: Read,
+) -> Result<WhereTheActWasMade, AHolderItCannotEnd>
+where
+    Read: Fn(i32) -> ReadOutcome,
+{
+    let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| {
+        return AHolderItCannotEnd {
+            said: format!(
+                "the forced removal cannot name its own request, so nothing was ended: {}",
+                refusal.message()
+            ),
+        };
+    })?;
+    // SAFETY: `getpid` takes no argument and reads one number.
+    let mine: i32 = unsafe { libc::getpid() };
+    let requester: CallerIdentity = the_requester_of_this_process(nonce, request.records_root, mine)
+        .map_err(|refusal| {
+            return AHolderItCannotEnd {
+                said: format!(
+                    "the process that asked for this forced removal could not be recorded, so nothing was ended: {refusal}"
+                ),
+            };
+        })?;
+    let unit = the_units_a_two_force_removal_keeps(
+        request.slot,
+        read_the_requesters_unit(),
+        the_manager_started_this_command(request.records_root, mine),
+    )?;
+    let chain: CallerChain = walk_the_caller_chain(&read, &requester).map_err(|refusal| {
+        return AHolderItCannotEnd {
+            said: format!(
+                "the holders a forced removal may never end could not be proved, so nothing was ended: {refusal:?}"
+            ),
+        };
+    })?;
+    let weighed: Vec<AHolderTheActWeighed<'_>> = weigh_the_holders(request, &read, &chain)?;
+    if !request.detached && weighed.iter().any(|holder| return holder.protected) {
+        return crate::worktree_clone_forced_removal::the_childs_act::detach_the_act(
+            request, &weighed, &read, &chain, &requester,
+        );
+    }
+    return end_here(request, &weighed, &requester, unit.is_some());
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_act_the_removal_asks_for_tests.rs"]
+mod tests;

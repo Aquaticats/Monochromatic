@@ -3374,6 +3374,494 @@ and the sentence each one failed on is quoted above.
 - The real stage folders on this machine:
   the read was told not to touch them and this round did not either.
 
+## The alpha.57 second pass: a new branch and a gone upstream go where Git's settings send them
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`,
+unapproved and non-final.
+
+A reader of the same vendor as the coordinating session read that release on 2026-11-29,
+so this is a second pass and not an independent review
+(`doc/agent/self-review.md`).
+Its report stood in a scratch folder that expires a day after its last change,
+and the finding this round took up is carried here in its own words so that it outlasts it.
+It found one High,
+three Mediums and four Lows;
+this round took its Medium 2 and nothing else,
+and every other finding keeps the state the alpha.56 section above records.
+
+### Medium 2, the read's words
+
+The read's Medium 2 says a new branch,
+or one whose upstream is gone,
+"is pushed to a hard-coded `origin` under its own name,
+against the person's `remote.pushDefault`,
+`branch.<name>.pushRemote` and upstream,
+and its config is rewritten".
+Its evidence was the cells `E-no-upstream-pushDefault-fork`,
+`E-no-upstream-pushRemote-fork`,
+`M-gone-upstream-*`,
+`F-upstream-gone-other-name` and `K-merge-short-name`,
+each run three ways (real Git's own push,
+alpha.56 and alpha.57),
+in which real Git sent a new branch to `fork` while both releases sent it to `origin`,
+and in which a tracked branch whose remote-tracking ref was gone was read as a branch with no upstream.
+
+What held,
+and what did not:
+
+- Held,
+  for a branch with no upstream:
+  with `remote.pushDefault=fork`,
+  alpha.57 pushed `origin` `refs/heads/feature` where Git's own `git push` goes to `fork`,
+  and it left `branch.feature.remote` at `origin`.
+- Held,
+  for an upstream whose remote-tracking ref is gone:
+  with `branch.feature.remote=other` and `branch.feature.merge=refs/heads/gone-branch`,
+  alpha.57 pushed `origin` `refs/heads/feature` where Git refuses
+  ("The upstream branch of your current branch does not match"),
+  and it rewrote `branch.feature.remote` to `origin` and `branch.feature.merge` to the branch's own name.
+- Held in part:
+  the read's sentence says the destination ignores the person's upstream too.
+  The upstream was read,
+  by `git rev-parse --abbrev-ref --symbolic-full-name <branch>@{upstream}`,
+  which reads the settings right and answers nothing once the ref that upstream names is absent.
+  A tracked branch whose ref a fetch or a prune removed therefore went where a branch with none goes.
+- Not held as a separate defect:
+  the read's remark that a branch with no upstream and no `origin` is skipped without a word.
+  That silence is recorded and kept,
+  and the record's words are the ones the code prints
+  (`SPEC.md`,
+  `A branch with no upstream in a repository that names no remote is skipped silently.`),
+  because a repository that was never connected to a remote should not print a note on every commit;
+  Git's own answer there is `fatal: No configured push destination.`
+
+The read asked for a decision,
+and the decision is on record.
+The owner answered on 2026-11-16 that a branch with no upstream is **pushed**,
+not declined (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`,
+"A merge on a branch with no upstream",
+quoting it:
+"such a merge,
+in a repository that has `origin`,
+is pushed to origin under the branch's own name and the upstream is set").
+That decision rules out the read's implied choice of declining the push,
+so the round kept the push and changed only what the decision never named:
+the remote is now Git's own order rather than the word `origin` written in code,
+and in the repository that answer was asked about,
+whose only remote `origin` was,
+the answer is unchanged.
+
+### What Git 2.56.1 answers, asked in fixtures of this round
+
+Each cell was built in a bare remote of its own,
+with `origin`,
+`fork` and `other` beside it,
+`feature` made by `git switch --create feature --no-track`,
+and one unpushed commit on it,
+and asked with `git push --dry-run --porcelain` (no remote named),
+so Git chooses the remote and the ref exactly as it would for a plain `git push`:
+
+- no upstream,
+  `remote.pushDefault=fork`:
+  `To .../fork.git`,
+  `refs/heads/feature:refs/heads/feature`.
+- no upstream,
+  `branch.feature.pushRemote=fork`:
+  the same,
+  to `fork`.
+- no upstream,
+  `push.default=current`:
+  the same,
+  to `origin`.
+- no upstream,
+  nothing set:
+  refused,
+  "fatal:
+  The current branch feature has no upstream branch."
+- no upstream,
+  `push.default=upstream`:
+  refused,
+  the same sentence.
+- no upstream,
+  `push.default=nothing`:
+  refused,
+  `fatal: You didn't specify any refspecs to push, and push.default is "nothing".`
+- no upstream,
+  `push.default=matching`:
+  exit 0,
+  "Everything up-to-date",
+  nothing sent.
+- no upstream,
+  nothing set,
+  `push.autoSetupRemote=true`:
+  `origin` or `fork` per the push remote,
+  `refs/heads/feature`,
+  and Git prints `branch 'topic' set up to track 'fork/topic'.`,
+  that cell's branch being `topic` as the probe's was.
+- tracks `other/gone-branch`,
+  whose ref `other` does not have:
+  refused,
+  `fatal: The upstream branch of your current branch does not match`.
+- tracks `origin/feature`,
+  whose ref is gone:
+  `To .../origin.git`,
+  `refs/heads/feature:refs/heads/feature`.
+- tracks `origin/gone-branch` with `remote.pushDefault=fork`:
+  `To .../fork.git`,
+  the branch's own name.
+- tracks `other/gone-branch` with `push.default=upstream`:
+  `To .../other.git`,
+  `refs/heads/feature:refs/heads/gone-branch`.
+- `branch.feature.merge=main` (a short name):
+  refused,
+  `fatal: The upstream branch of your current branch does not match`.
+- `branch.feature.remote=.` with a merge:
+  refused under `simple`,
+  naming `git push . HEAD:main`.
+
+One more answer,
+from Git's own words,
+used by the note this round adds:
+`push.default=upstream` on a branch with no upstream prints `fatal: The current branch feature has no upstream branch.`
+and then `git push --set-upstream origin feature`.
+
+### What the code does now
+
+- The plan of a push reads one listing of the configuration and takes both the upstream and the destination from it.
+  The upstream is the pair `branch.<name>.remote` and `branch.<name>.merge`
+  (`PushSettings::names_an_upstream`,
+  `upstream_of`),
+  never the remote-tracking ref.
+  The remote is Git's own order,
+  `branch.<name>.pushRemote`,
+  then `remote.pushDefault`,
+  then `branch.<name>.remote`,
+  then `origin`,
+  the last read from the listing's own `remote.origin.url`.
+- `PushSettings` no longer hides a branch whose settings name no remote:
+  `push_remote` is empty there,
+  or `.` for a branch tracked on a local branch,
+  and one question (`names_a_remote`) tells every caller which state it has.
+  The plan's silence for a repository with no remote at all is unchanged.
+- `by_mode` decides a branch whose settings name no upstream before it looks at the mode:
+  `simple` and the setting left unset send it to its own name under `--set-upstream`
+  (the owner's choice,
+  and Git's own answer with `push.autoSetupRemote`),
+  `upstream`,
+  `tracking` and `nothing` are skips with a note,
+  and `matching` runs the plain push and lets Git match.
+  Before this round all four pushed it to `origin`.
+- `destination_of` names no destination for a branch with no upstream,
+  because a reconcile needs a remote-tracking ref to merge into and such a branch has none.
+
+### The controls, red and green
+
+Three controls were added to `src/native/push/auto_push_semantics_tests.rs`,
+the file whose subject is that the service never pushes where a plain `git push` would not.
+Each builds its own fixture and asks real Git's own `git push --dry-run --porcelain` beside the service's push,
+so no cell rests on a remembered answer.
+
+- `a_branch_with_no_upstream_goes_where_a_plain_push_goes`,
+  three cells (`remote.pushDefault=fork`,
+  `branch.feature.pushRemote=fork`,
+  `push.default=current`):
+  Git's own plan and the service's push must name the same remote and ref,
+  every other remote must be unchanged,
+  and the branch must take the remote it was sent to as its upstream.
+  Red before the fix,
+  on the first cell:
+  "aps-no-upstream-push-default-fork:
+  origin changed by {"refs/heads/feature":
+  "a8b74e62..."}",
+  where the control expected `origin` untouched and `fork` to receive it.
+- `a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name`,
+  five cells (a tracked name of its own that is gone,
+  a tracked name of another that is gone,
+  the same in a triangle,
+  the same under `push.default=upstream`,
+  and a short `merge` name):
+  `branch.<name>.remote` and `branch.<name>.merge` must come out as the person wrote them,
+  and the refs that change must be exactly the ones Git's own plan names,
+  or none where Git refuses.
+  Red before the fix,
+  on the cell whose upstream is `other/gone-branch`:
+  `the remote the person set is left as it was ()` with `left: "origin"` against `"other"`.
+- `a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_says`,
+  the control that keeps the owner's answer:
+  Git refuses that branch,
+  and the service pushes it to `origin` under its own name and sets the upstream.
+  It passed before the fix and after it,
+  and it is the control that would fail if this round had declined the push.
+
+Each control was then shown red by removing what it guards,
+one removal at a time,
+with the file restored from its committed state after each:
+
+- with the push remote retyped as `origin` in `push_settings_of`,
+  `a_branch_with_no_upstream_goes_where_a_plain_push_goes` failed on the same first cell.
+- with the upstream asked of `git rev-parse <branch>@{upstream}` again in the plan,
+  `a_branch_whose_upstream_is_gone_...` failed on the cell with `remote.pushDefault=fork`,
+  where the service rewrote `branch.feature.remote` to `fork`.
+- with `origin`'s fallback taken out of the settings,
+  `a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_says` failed
+  with `left: Skipped` against `right: Pushed`.
+
+### The records this round changed
+
+- `SPEC.md`,
+  the destination's passage:
+  the upstream is the settings' pair and never the remote-tracking ref,
+  the push remote follows Git's order and then `origin`,
+  and a branch whose settings name no upstream is pushed to its own name,
+  a skip under `upstream` and `nothing`,
+  and left to `matching` otherwise.
+  The owner's answer of 2026-11-16 is named there,
+  with which part of its words this round read as the repository of that question.
+- `README.md`,
+  the passage after a landed commit:
+  the same facts in the words a person reads,
+  and that the upstream a push follows survives a removed remote-tracking ref.
+- This section.
+
+### The checks this round ran
+
+- The red:
+  `2 tests run: 0 passed, 2 failed` for the two new controls that answer the finding,
+  on the code as it stood (`e24157f290`).
+- `push::`:
+  `609 tests run: 609 passed (1 slow)` after the fix and its two repairs (`2a92b2680a`).
+  It includes the three new controls,
+  the module every name in `push/` uses,
+  and `push::auto_push::semantics_tests`,
+  whose subject is this one.
+- `landing::service_work`,
+  `landing::held_push_commit_on_the_remote` and `source_guard`:
+  `394 tests run: 394 passed`,
+  run because the plan's answer reaches the landing round's push and because the round
+  changed Rust under `src/native/`.
+- After the merge of `origin/main`,
+  the same four filters:
+  `1009 tests run: 1008 passed (1 slow)` and then,
+  in the second run,
+  `1009 passed (1 slow)`.
+  The first run's one failure was
+  `push::push_progress::tests::a_write_of_the_root_is_progress_and_an_idle_tree_is_not`,
+  at `meter.moved() > idle` after the write had been seen.
+  It passed alone twice (`1 test run: 1 passed` each) and in the second full run,
+  this round changed no line of `push_progress`,
+  and that control's own doc records the same failure once in a run of 1,183 tests
+  (`src/native/push/push_progress_tests.rs`).
+  So the measurement is a race in that control under load and not a defect this change made.
+- `native:clippy` and `native:clippy:test-only-switches`,
+  each with no warning,
+  because the lines changed sit in a build the plain Clippy step compiles and in one only the
+  test-only switches compile.
+- `cargo fmt`,
+  then `cargo fmt --check` printing nothing.
+- The repository linter,
+  run from the worktree's root over every file this round changed:
+  no finding on a line this round wrote,
+  and no entry added to `layout-allow-list/`.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5`,
+  and the part this round added read back from the rendering.
+
+### What this round did not run, and why
+
+- The container gate:
+  a round runs the modules it touched and the controls of every sentence it changed
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+- No guest and no ZFS route,
+  because no part of this change reaches either.
+- This account's own `remote.pushDefault` and `branch.<name>.pushRemote`:
+  the read was not allowed to list Git's configuration and this round did not either.
+  The round's own repository names neither,
+  which is why its commits still go to `origin` by Git's fallback.
+
+### What this round left, and why
+
+- The failed push's note still says "auto-push to origin failed" (`PUSH_FAILED_NOTE`).
+  It names the outcome and the command to run,
+  and it does not claim where the push went;
+  a round that renames it changes words several binary controls pin,
+  and nothing this round measured says the wording misled anyone.
+- The trigger route,
+  which hands a merge over to the service,
+  still declines a branch whose settings name no upstream and one whose tracking ref is absent
+  (`SPEC.md`,
+  the trigger's reason words `upstream-no-branch-name` and `upstream-tracking-ref-missing`).
+  A merge made by real Git in such a worktree is therefore not handed over;
+  the route's own record is where that would change,
+  and this round's task was the destination the plan names,
+  not which commands reach a plan at all.
+- A branch whose `branch.<name>.remote` is `.` stays a skip even under `push.default=upstream`,
+  where Git would push to the same repository.
+  The record says so (`SPEC.md`,
+  the destination's passage),
+  and no fixture of this round needed that state.
+
+## The alpha.57 second pass: a registration that holds a submodule's own repository
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`,
+unapproved and non-final.
+
+A reader of the same vendor as the coordinating session read that release on 2026-11-29,
+so this is a second pass and not an independent review
+(`doc/agent/self-review.md`).
+Its report stood in a scratch folder that expires a day after its last change,
+its findings are not routed yet,
+and it found one High,
+three Medium and four Low.
+This round was briefed on the High alone and answered it,
+so nothing here says anything about the other seven.
+
+### The High, held: an unforced removal destroyed a submodule's own repository
+
+The read said a removal without a force destroys the worktree and then the registration whole,
+and that a registration holding a `modules` folder holds the submodule's own repository,
+which Git refuses to delete without a force
+(`validate_no_submodules`,
+called from `check_clean_worktree` in `builtin/worktree.c`).
+It found the wrapper's proof reading the index entries and the tree of `HEAD` for a
+submodule and nothing on either route reading a `modules` folder,
+and it could not run the end-to-end removal,
+because that needs a ZFS slot or a btrfs subvolume.
+
+The state,
+built here by real Git on both worktrees of one fixture:
+a submodule is added and committed,
+a commit is made in the submodule's own repository,
+and the worktree then goes back with `reset --hard HEAD~1` and its cloned folder is
+removed.
+`git status --porcelain --ignore-submodules=none` prints nothing,
+`git ls-files --stage` names no gitlink,
+`<the registration>/modules/lib` holds a repository whose library remote never saw
+that commit,
+and Git's own removal of the same state answers exit 128 with
+`fatal: working trees containing submodules cannot be moved or removed`.
+The proof answered `Ok(())` on both faces before this round's change,
+which is the finding,
+and the control below failed there once its check was taken out,
+with `a submodule's own repository stops the cheap face: ()`.
+
+What this round changed:
+
+- the proof asks the folder first,
+  on both faces,
+  through one reading
+  (`worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository`),
+  and refuses with the kind "a `modules` folder"
+  (`CleanRefusalKind::SubmoduleRepository`),
+  whose sentence names the folder and says to copy each repository out before the one
+  force that takes it;
+- the btrfs route leaves such a removal to Git,
+  whose own words refuse it,
+  and the pass that resumes one an earlier command cut short,
+  which makes no proof,
+  refuses it itself before anything is destroyed;
+- the step that empties a registration whose files are already gone,
+  which is what a forced removal runs on as when a command killed it,
+  keeps the folder and reports it,
+  refusing `git worktree prune` in the same breath because that command deletes the
+  same folder;
+- the removal's settle asks the folder before the recipe removes its first name,
+  so a refusal there changes nothing at all,
+  and deletes the folder only when the command carried the force Git asks for.
+
+The force count is the record's own and not this round's:
+Git runs its cleanliness proof only while the count is zero
+(`builtin/worktree.c:1464` at `v2.56.1`),
+the owner's answer of 2026-11-28 says one force passes what the removal can answer for
+itself and two pass everything
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"Two force does everything.
+One force - you pick."),
+and `SPEC.md` states that one force goes past Git's own cleanliness refusal.
+So one force deletes the folder with the registration,
+as Git's own forced removal does.
+A resume of a plan carries no force of its own and keeps the folder,
+because a plan records no force count;
+that is this round's choice and it is named here as such.
+
+### The controls, and the red each showed without its line
+
+- `worktree::worktree_clean_a_removals_proof::tests::a_worktree_whose_registration_holds_a_submodule_repository_is_refused`
+  builds the state on both twins,
+  reads stock Git's exit 128 and its sentence,
+  reads both faces' refusal kind and words,
+  and proves the same worktree clean once the folder is gone.
+  Red without the proof's check:
+  `a submodule's own repository stops the cheap face: ()`,
+  `0 passed; 1 failed`.
+- `worktree::worktree_remove::guard_tests::a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force`
+  reads `LeftToGit` for the unforced removal with the worktree,
+  the registration and
+  the repository untouched,
+  stock Git's refusal of the same tree,
+  and a served removal at one force that takes the folder with the registration.
+- `worktree::worktree_remove::guard_tests::a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands`
+  plants the record a cut-short pass leaves and one missing tracked file,
+  which is the
+  state a pass resumes from,
+  and reads the refusal with a file it did not delete still standing.
+  Red without that guard:
+  the pass destroyed the worktree and answered
+  `Incomplete(...)` from the step that empties the registration.
+- `worktree_clone_binding_record::registration_recipe::tests::a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one`
+  reads the refusal with the registration's `HEAD`,
+  its lock and the slot's pointer all
+  standing,
+  and the folder's own commit still there,
+  and reads the run told the force removing both.
+  Red without the recipe's first question:
+  the run removed the pointer and the ref store
+  and then refused with the general words.
+- `worktree::worktree_remove::guard_tests::a_finished_removal_keeps_a_submodules_repository_when_it_carried_no_force`
+  plants the state a killed forced removal leaves and reads one report naming the folder,
+  refusing `git worktree prune`,
+  with the repository and the registration standing.
+  Red without that check:
+  the registration and the repository were emptied and the
+  command reported nothing to do (`left: 0, right: 1`).
+- `worktree_copying::a_worktrees_cleanliness_sentence::tests::every_kind_is_named_by_its_own_words`
+  now reads the new kind against the sentence,
+  so a kind told as another kind's state
+  fails there.
+
+### What this round did not run, and why
+
+- Any ZFS route:
+  no command that changes a pool,
+  nothing that opens `/dev/zfs`,
+  no guest.
+  The clone route's own refusal here is read from the code path
+  (`the_slots_cleanliness` -> `check_clean_for_a_removal_by_content`) and from the
+  sentence `a_worktrees_cleanliness_sentence` builds for the kind;
+  no slot was removed on a pool.
+- A btrfs subvolume:
+  this host's scratch is on ZFS,
+  so the btrfs controls of `worktree::worktree_remove::tests` and
+  `worktree::worktree_slow_route::tests` printed `BTRFS CONTROL NOT RUN` under
+  `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`.
+  The btrfs route's decision is covered on a stand-in for the kernel,
+  which is how every other control of that route runs here.
+- The container gate:
+  a round runs the modules it touched
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+
+### What this round left open
+
+- The read's other seven findings are not routed.
+- A guest control that builds this state at a real ZFS slot and asks the removal to run
+  without a force would settle the clone route end to end;
+  the state it needs is the one the proof's control builds,
+  and `git submodule update` puts the repository below the slot's registration.
+
 ## The round of 2026-11-30 that took the six points the two alpha.55 reads left open
 
 Started 2026-11-29T19:39:50-05:00,
@@ -3651,3 +4139,272 @@ a command whose layout the reader declines shows no notice whatsoever.
   which hangs in a module this package's guide names.
 - No shell prompt of this machine and no editor's own integration was read,
   so which other commands of this machine hand the wrapper a standard error that is a pipe is not measured here.
+
+## The alpha.57 read's four Lows: two record sentences, three controls that would stay green, and a child nobody read the line of
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`.
+Unapproved and non-final:
+only the owner declares work complete.
+
+A second-pass read of that release found one High,
+three Mediums and four Lows
+(`package/git-policy/cli`'s release of `f7c23421e9`),
+and this round took its four Lows.
+Each one is answered below with what the release did,
+what this round did,
+and the run that holds it.
+A read told to find issues returns issues whether or not each is worth acting on,
+so each of the four was checked against a build of this branch
+before anything was changed,
+and the check is named where it was made.
+
+### L1, held: a record sentence named two ways of reaching two of the four states that do not reach them
+
+What the release said:
+"Every one of the four states is reachable at a cloned slot,
+by what a person runs inside the clone:
+`git bisect start`,
+a rebase stopped at an `edit` or an `exec` step,
+`git checkout --orphan`,
+and `git refs migrate --ref-format=reftable` in the repository the slot belongs to."
+Two of those four ways do not reach the state at Git `v2.56.1`:
+
+- `git refs migrate --ref-format=reftable` in a repository that holds a linked worktree answers
+  `error: migrating repositories with worktrees is not supported yet` and status `255`,
+  and the same call answers `0` once the worktree is gone;
+  a slot is a linked worktree,
+  so no slot can be moved to reftable in place.
+  A repository made with `git init --ref-format=reftable` holds a linked worktree,
+  and a `status` in that worktree answers `0`.
+- `git checkout --orphan` inside a worktree leaves `HEAD` unborn and every file staged:
+  `git status --porcelain` printed `A  f`,
+  and an unforced `git worktree remove` refused with status `128` and
+  `contains modified or untracked files, use --force to delete it`.
+  `git worktree add --orphan` writes no index,
+  `git status --porcelain` printed nothing there,
+  and the unforced removal answered `0`.
+  So the way to the unborn state is `git checkout --orphan` and then emptying the index,
+  which is what `SPEC.md` says now and `README.md` says beside it.
+  The proof's own unborn path needs an empty index,
+  which is what the SPEC sentence now says.
+
+Measured with real Git `2.56.1` in a container of this round's own
+(`podman run --network none` on the gate's base image),
+three times:
+the migration refusal and its success after the worktree went,
+the reftable repository with a linked worktree,
+and both orphan shapes.
+
+This round changed `SPEC.md`'s sentence to the ways measured,
+the index emptying included,
+and `README.md`'s passage says the same where a person reads it.
+The states' controls already make a reftable repository,
+with `git init --ref-format=reftable`,
+which is where `worktree_clean_a_removals_proof_tests.rs:518` stood at the release,
+so the record was the only thing wrong.
+
+### L2, held: no record said that an ignored file goes with the removal, silently
+
+Measured with real Git `2.56.1`:
+a worktree holding an ignored `.env` with `SECRET=work-only-here`,
+`git status --porcelain` printed no line and `git status --ignored --porcelain` printed `!! .env`,
+the unforced `git worktree remove` answered `0` with `0` bytes on both streams,
+and the file and the worktree folder were gone.
+Git's own proof is the `git status` run at `builtin/worktree.c:1390` to `:1392`,
+which lists nothing an ignore rule covers,
+and `delete_git_work_tree` at `:1411` to `:1422` deletes the tree recursively.
+
+Neither `SPEC.md`'s removal passage nor `README.md`'s said it.
+Both say it now,
+with the reason this route is the same as Git's there:
+the clone route destroys the clone whole and reads no ignored file.
+No refusal was added:
+the owner's answer of 2026-11-29 covered the nine states issue 6689 measured and no ignore rule,
+so a refusal here would be a new decision and not this round's to make.
+
+### L3, held: three controls would have stayed green
+
+Each edit below is the read's own,
+applied to the release code of this branch,
+run,
+and removed.
+Every other control of the module stayed green against it,
+which is what the read said would happen.
+
+- The push's `simple` target compared the branch with `merge.ends_with(branch)`,
+  which pushes branch `main` to a tracked `release/main`.
+  Against it,
+  `a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed` failed with
+  `left: Pushed` and `right: Skipped`,
+  and the other 46 controls of the three push modules passed.
+  The control makes a branch called `main` tracking `origin/release/main`,
+  commits,
+  and requires a skip,
+  every remote ref unchanged,
+  and a note naming `release/main` and both commands.
+- `by_mode` sent `push.default=simple` to `ToUpstream::Named`,
+  which reads a written `simple` as `upstream`.
+  Against it,
+  `a_differently_named_upstream_under_push_default_simple_is_not_pushed` failed with the same two
+  answers as the control above,
+  and the other 46 controls passed.
+  The control writes the setting down,
+  which no fixture of the release did.
+- `REVERT_HEAD` was added to `MARKS_A_REMOVAL_READS_THROUGH`,
+  which makes the proof read through a revert in progress.
+  Against it,
+  `the_marks_outside_the_four_still_stop_the_proof` failed at its own `expect_err`,
+  and the other 9 controls of the module passed.
+  `REVERT_HEAD` is now one of the marks that control plants,
+  beside `MERGE_HEAD`,
+  `CHERRY_PICK_HEAD`,
+  `index.lock`,
+  and `sequencer`.
+- The stage's two signals were sent by number,
+  `libc::kill(blocker.pid, ASK)` and `libc::kill(blocker.pid, KILL)`,
+  in place of the pin's `signal`.
+  Against it,
+  `a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number` failed on the
+  stage's own record of the pinned task,
+  `left: …Survived` against `right: …ExitedAfterTheAsk`,
+  and the other 14 controls of the module passed.
+  The control runs the stage over a task that ignores the ask,
+  ends and reaps it inside the stage's own wait,
+  starts a task holding its number,
+  and requires the stage to record the pinned task as one that ended and the taker to be alive.
+  It runs in a PID namespace of its own,
+  as `a_pinned_childs_number_is_taken` does,
+  because only a namespace this account's user namespace owns lets a control choose a task's number;
+  and its pinned task is one process and no shell behind it,
+  because the kernel keeps a number out of a new task's reach while a group of that number lives,
+  which a sleep left behind by a shell would be.
+
+### L4, held: the detached child went on to act when its parent never read its line, and `detach` answered "refused"
+
+The release's behaviour:
+`detach` forks,
+the child starts its session,
+changes to `/`,
+ignores `SIGHUP`,
+says one line through the pipe,
+and makes the act;
+`write_all` drops a write that fails and nothing sets a parent-death signal,
+so a parent that died before reading leaves a child that makes the act alone.
+`detach`'s `# Errors` listed that state among its refusals,
+which reads as "no act was made".
+
+The decision,
+from the package's records:
+the project's fifth answer of 2026-11-28
+("The removal detaches itself before it ends its own session")
+has the parent exit and gives up the terminal's output and the exit status,
+and the act it makes ends the session the command was started in,
+so a child that stopped with its command could not make the act at all.
+The design's own record of that answer now says the same,
+beside the progress-file pick it already had.
+Nothing sets a parent-death signal and no handshake was added:
+a handshake narrows the window and cannot close it,
+because the parent can be lost after any acknowledgement,
+and it would hold the act behind a parent the act may remove.
+
+What changed is what a caller is told:
+`detach`'s `# Errors` now separates the two answers no act follows,
+which are a pipe or a fork the system refused,
+and a child that said a call stopped it before it had a request to answer,
+from the two that leave the act running,
+which are a line this build cannot read,
+and a child that ended before it said which session it started,
+and says a caller settles the slot by the receipt and the plan.
+
+The control,
+`a_child_whose_parent_never_reads_its_line_still_makes_the_act`,
+closes the parent's read end of the pipe before the fork,
+runs the child's own path into it,
+and requires the child to end `0`,
+the act's marker to stand,
+and the receipt to say `Done`.
+Read against the posture it rules out,
+a child that says its line and stops there,
+so it failed on the control's own line,
+`the act ran although the parent never read the line the child said before it`,
+with the other 13 controls of its module green.
+
+### The lines that decided
+
+- `SPEC.md`'s "Which states a removal passes without a force":
+  "A removal without a force refuses at least what Git's own removal refuses."
+  That sentence is what makes a divergence a defect at all,
+  and it is why an ignored file's going with the removal is a fact to record and not a refusal to add.
+- The same passage's "Follow Git for four":
+  the owner's answer of 2026-11-29 covers four of the nine states issue 6689 measured,
+  and no state beyond them,
+  so nothing here refuses a file an ignore rule covers.
+- `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The removal detaches itself before it ends its own session",
+  in the owner's words:
+  "the child starts its own session,",
+  "records itself as the requester and makes the act;",
+  "the parent exits."
+  A child that stopped with its parent could not make the act it was asked for,
+  because that act's purpose is to outlive the session it ends,
+  so the child's going on is the answer and not a gap in it.
+
+### The checks this round ran
+
+- Each red above,
+  and each control's green beside the controls of its module:
+  the modules are `push::auto_push`,
+  `push::auto_push_destination` and `push::auto_push_semantics` (47 tests),
+  `worktree::worktree_clean_a_removals_proof` (10),
+  `worktree_clone_forced_removal::blocker_end` (15),
+  and `worktree_clone_forced_removal::the_detached_child` (14).
+- The same controls threaded,
+  one module per run,
+  as `how-to-write-this-packages-code-and-tests.md` asks:
+  `15 passed; 0 failed; 2 ignored` for `blocker_end`,
+  `14 passed` for `the_detached_child`,
+  `10 passed` for the proof,
+  `39 passed` for `auto_push`.
+- The modules of every control that reads a document this round changed:
+  `source_guard` whole (`238 passed; 0 failed`),
+  and the five modules that read `SPEC.md` or `README.md` (66 passed).
+- `mise run //package/git-policy/cli:native:clippy`,
+  `:native:clippy:test-only-switches` and `cargo fmt --check`:
+  no finding and no diff.
+- The repository's linter over the nine files this round changed:
+  no finding on any of the 724 lines it wrote
+  (checked by walking the diff and the linter's own line numbers).
+  The 2,498 findings that run reports stand on lines that were there before this round:
+  2,483 `markdown/semantic-line-breaks-at-no-boundary`,
+  two `markdown/semantic-line-breaks` in this package's records of earlier rounds,
+  twelve `rust/folder-uses-links` errors in three files this round did not open,
+  and one linter failure on `package/git-policy/cli/Cargo.toml`,
+  which is the `rust/avoidable-closure` step's `dylint` build:
+  a build script there reads `RUSTUP_TOOLCHAIN`,
+  and that variable is empty in this round's environment.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5` and read back.
+
+No line of the release code changed.
+Outside the test files this round touched one file of the release tree,
+`worktree_clone_forced_removal/the_detached_child.rs`,
+where `detach`'s own doc and its `# Errors` say what its answers mean,
+and the code they describe is the code the release shipped.
+So what the binary does after this round is what it did at `f7c23421e9`,
+and the records now say it.
+
+### What this round did not run, and why
+
+- The container gate:
+  a round runs the modules it touched and the controls of every sentence it changed
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+- The guest arms and any ZFS route:
+  nothing here opens `/dev/zfs`,
+  mounts or changes a pool.
+- The line the detached child says under a live `detach`:
+  the control runs the child's own path with the parent's read end closed instead of killing a
+  parent between a fork and a read,
+  which no control can do without a race.
+  That the same drop happens under `detach` rests on the code both paths share.

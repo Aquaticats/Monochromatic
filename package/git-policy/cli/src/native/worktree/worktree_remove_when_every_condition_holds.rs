@@ -6,6 +6,7 @@
 //!  the registration the directory belongs to and its lock,
 //!  the record a conversion leaves beside the worktree,
 //!  the volumes below it that this program did not make,
+//!  the `modules` folder a submodule's own repository stands in,
 //!  the proof that it is clean,
 //!  and the last look its caller takes.
 //! Why:
@@ -179,18 +180,32 @@ use crate::worktree_remove_registry::{
 // import { finish } from './worktree_remove_clears_the_registration';
 // ```
 use crate::worktree_remove_clears_the_registration::finish;
+// What:     `use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;`
+//           imports the one reading of the `modules` folder a worktree's own Git
+//           directory may hold.
+// Why:      Git refuses such a worktree before it reads any file, and the proof below
+//           reads files, so the folder is asked for on the pass that makes no proof,
+//           through the same reading the proof uses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { theRegistrationHoldsASubmoduleRepository } from './worktree_clean_a_removals_proof';
+// ```
+use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
 // What:     `use crate::worktree_remove_reports::{...};` imports the words a removal
 //           ends with: one report for a leftover conversion stage and its state, one for
 //           a volume the registration holds, one for the snapshots ahead of an add, one
-//           for the pending deletions, and one for a registration that cannot be walked.
+//           for the pending deletions, one for a registration that cannot be walked, and
+//           one for a submodule's own repository the registration holds.
 // Why:      A refusal is read by the person who asked for the removal, so its words are
 //           one subject of their own and this file only chooses which to say.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { leftoverStageReport, pendingDeletionReport, registrationVolumeReport, snapshotsAheadReport, stageState, unwalkableRegistrationReport } from './worktree_remove_reports';
+// import { aSubmoduleRepositoryReport, leftoverStageReport, pendingDeletionReport, registrationVolumeReport, snapshotsAheadReport, stageState, unwalkableRegistrationReport } from './worktree_remove_reports';
 // ```
 use crate::worktree_remove_reports::{
+    a_submodule_repository_report,
     leftover_stage_report,
     pending_deletion_report,
     registration_volume_report,
@@ -361,6 +376,19 @@ pub fn remove_with(
     if let Err(reason) = confirm(&held, &registration) {
         debug(TAG, format!("{reason}; Git decides").as_str());
         return RemoveOutcome::LeftToGit;
+    }
+    // Git's own removal refuses a worktree whose Git directory holds a `modules` folder before it reads any file
+    // (`validate_no_submodules`, called from `check_clean_worktree` in `builtin/worktree.c` at Git `v2.56.1`), because that
+    //  folder is where `git submodule update` puts each submodule's own repository. The proof above refuses that state on a
+    //  fresh pass, and this route then leaves the removal to Git, whose own words refuse it; a pass that resumes one an
+    //  earlier command cut short makes no proof, and nothing may be destroyed for a worktree Git would not have touched.
+    if !request.plan.force
+        && the_registration_holds_a_submodule_repository(registration.admin.as_path())
+    {
+        let report: String =
+            a_submodule_repository_report(target, registration.admin.join("modules").as_path());
+        warn(TAG, report.as_str());
+        return RemoveOutcome::Refused(report);
     }
     // The volumes below the tree are the removal's own decision, and this is where it is taken:
     // what this program left

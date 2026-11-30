@@ -1,0 +1,15 @@
+{
+  "arm": "inside-b3-16-flex",
+  "run": "1",
+  "size": "b3-16-flex",
+  "jobs": "2",
+  "name": "yb-doc-b1",
+  "wallStartMs": 1796009362880,
+  "wallEndMs": 1796010756232,
+  "createStartMs": 1796009362880,
+  "billedEndMs": 1796010756232,
+  "buildSeconds": 707,
+  "buildPeakKib": 7683332,
+  "armsPassed": true,
+  "regions": "DE1,EU-SOUTH-MIL,EU-WEST-PAR,GRA11,RBX-A,SBG5,UK1,WAW1"
+}
