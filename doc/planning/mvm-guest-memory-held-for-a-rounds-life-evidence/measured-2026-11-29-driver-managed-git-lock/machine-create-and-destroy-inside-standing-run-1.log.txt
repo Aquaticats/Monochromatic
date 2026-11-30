@@ -13,18 +13,6 @@
 [info] [2026-11-30T02:06:37.168Z] [mvm] [ovhDestroy] VM yf-i1 destroyed and gone from the project's listing
 
 == the listing after the destroy
-yr-a1                    active  (2 vCPUs, 8 GiB)  in <region>
-yi-inside-standing-1     active  (2 vCPUs, 8 GiB)  in <region>
-yg-inside-1              active  (2 vCPUs, 8 GiB)  in <region>
-yk-i1                    active  (2 vCPUs, 8 GiB)  in <region>
-yt-control-1             active  (2 vCPUs, 8 GiB)  in <region>
-yz-s1                    active  (2 vCPUs, 8 GiB)  in <region>
-yj-rlp-i1                active  (2 vCPUs, 8 GiB)  in <region>
-yl-i1                    active  (2 vCPUs, 8 GiB)  in <region>
-yc-os1                   active  (2 vCPUs, 8 GiB)  in <region>
-yb-doc-i1b               build  (2 vCPUs, 8 GiB)  in <region>
-ya-cs-outside-1          active  (2 vCPUs, 8 GiB)  in <region>
-qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in <region>
-qt-release-wait          active  (2 vCPUs, 8 GiB)  in <region>
-qr-removal-resume-2026-11-29 active  (2 vCPUs, 8 GiB)  in <region>
-yd-i1                    active  (2 vCPUs, 8 GiB)  in <region>
+machines listed: 15
+lines holding vCPUs: 15
+lines beginning yf-: 0
