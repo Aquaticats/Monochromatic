@@ -15,10 +15,13 @@
 //! ```
 
 /// What:
-/// Imports the lists themselves. A child module reads its parent's private items, so the test iterates the
-/// very lists the parser reads, not a copy.
+/// Imports the lists themselves.
+/// A child module reads its parent's private items,
+/// so the test iterates the very lists the parser reads,
+/// not a copy.
 /// Why:
-/// A check in both directions needs both sides, and only the parent holds the lists.
+/// A check in both directions needs both sides,
+/// and only the parent holds the lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,6 +30,7 @@
 use super::{
     INFORMATIONAL_LONG_FLAGS,
     KNOWN_LONG_FLAGS,
+    PATH_LIST_LONG_FLAGS,
     KNOWN_SHORT_LETTERS,
     STDIN_VALUE_LONG_FLAGS,
     STDIN_VALUE_SHORT_LETTERS,
@@ -46,7 +50,8 @@ use crate::real_binary::find_in_path;
 /// Imports the module that reads an environment variable (PATH).
 use std::env;
 
-/// Imports `Path` (a borrowed read-only path) and `PathBuf` (the owned one, the sibling).
+/// Imports `Path` (a borrowed read-only path) and `PathBuf` (the owned one,
+/// the sibling).
 use std::path::{
     Path,
     PathBuf,
@@ -59,10 +64,12 @@ use std::process::{
 };
 
 /// What:
-/// `const OTHER_TOOLS_FLAG: &str = "--print0"` is the one long flag ripgrep's manual names that is not
-/// ripgrep's: `find`'s `--print0`, quoted in the paragraph about `-0`/`--null`.
+/// `const OTHER_TOOLS_FLAG: &str = "--print0"` is the one long flag the manual names that is not ripgrep's:
+/// `find`'s `--print0`,
+/// quoted in the paragraph about `-0`/`--null`.
 /// Why:
-/// The manual is the vocabulary's owner, but that one paragraph talks about another program,
+/// The manual is the vocabulary's owner,
+/// but that one paragraph talks about another program,
 /// so the mention is left out by name instead of by a pattern nothing can tell apart.
 ///
 /// In TS you'd write (pseudocode):
@@ -86,11 +93,13 @@ const OTHER_TOOLS_FLAG: &str = "--print0";
 const PROSE_ONLY_VALUE_FLAGS: &[&str] = &["--maxdepth"];
 
 /// What:
-/// `fn unescape(manual: &str) -> String` turns the roff escapes of `rg --generate man` into the text a reader
-/// sees: the bold and italic markers go, and `\-` becomes `-`.
+/// `fn unescape(manual: &str) -> String` turns the roff escapes of `rg --generate man` into text:
+/// the bold and italic markers go,
+/// and `\-` becomes `-`.
 /// `String` is the owned text (the sibling `&str` is a borrowed view).
 /// Why:
-/// `--glob\-not` holds its dashes escaped, so no flag name can be read until the escapes are gone.
+/// `--glob\-not` holds its dashes escaped,
+/// so no flag name can be read until the escapes are gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,9 +117,13 @@ fn unescape(manual: &str) -> String {
 
 /// What:
 /// `fn is_name_byte(byte: u8) -> bool` answers whether one byte may stand inside a flag name.
-/// `u8` is one byte (the siblings are `char`, one character, and `usize`, an index).
+/// `u8` is one byte (the siblings are `char`,
+/// one character,
+/// and `usize`,
+/// an index).
 /// Why:
-/// It is `u8` and not `char` because the scan walks the manual's bytes, so no decoding is needed.
+/// It is `u8` and not `char` because the scan walks the manual's bytes,
+/// so no decoding is needed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,13 +135,15 @@ fn is_name_byte(byte: u8) -> bool {
 }
 
 /// What:
-/// `fn long_flags_named_in(manual: &str) -> Vec<&str>` collects every `--name` the given manual text
-/// mentions, once each, with the two dashes, borrowed from that text.
+/// `fn long_flags_named_in(manual: &str) -> Vec<&str>` collects every `--name` the manual mentions,
+/// once each,
+/// with the two dashes,
+/// borrowed from that text.
 /// `Vec<&str>` is an owned list of borrowed texts (the sibling `Vec<String>` would own each name).
 /// Why:
 /// A long flag is known to the shadow when the manual names it anywhere:
-/// the inverted flags such as `--ignore` and `--no-column` appear in a paragraph, not as an option
-/// heading of their own.
+/// the inverted flags such as `--ignore` and `--no-column` appear in a paragraph,
+/// not as an option heading of their own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,7 +211,8 @@ fn documented_synopses(manual: &str) -> Vec<&str> {
 }
 
 /// What:
-/// `fn before_value(part: &str) -> &str` cuts one synopsis piece at its `=`, keeping the flag name.
+/// `fn before_value(part: &str) -> &str` cuts one synopsis piece at its `=`,
+/// keeping the flag name.
 /// Why:
 /// `--glob=GLOB` and `--glob` have to be compared with the list the same way.
 ///
@@ -230,8 +246,8 @@ fn real_ripgrep() -> Option<PathBuf> {
 }
 
 /// What:
-/// `fn manual_or_skip() -> Option<String>` runs the real ripgrep for its own manual, and prints the reason and
-/// returns nothing when no ripgrep is installed or it cannot write one.
+/// `fn manual_or_skip() -> Option<String>` runs the real ripgrep for its own manual,
+/// and prints the reason and returns nothing when no ripgrep is installed or it cannot write one.
 /// Why:
 /// A machine without ripgrep can still check the lists against each other;
 /// the tests that need the manual say out loud that they skipped.
@@ -302,6 +318,12 @@ fn every_narrower_flag_list_lies_inside_the_known_one() {
         assert!(
             long_flag_takes_value(name),
             "{name} reads a file from the pipe but does not take a value"
+        );
+    }
+    for name in PATH_LIST_LONG_FLAGS {
+        assert!(
+            STDIN_VALUE_LONG_FLAGS.contains(name),
+            "{name} lists paths in a file but its `-` value is not read as the pipe"
         );
     }
     for letter in VALUE_SHORT_LETTERS.chars() {

@@ -122,6 +122,7 @@ fn a_plain_search_is_not_wide_and_names_no_path() {
             files_mode: false,
             stdin_marker_named: false,
             unknown_flag_seen: false,
+            paths_from_a_flag: false,
         }
     );
 }
@@ -263,7 +264,8 @@ fn the_standard_input_marker_counts_only_where_a_path_may_stand() {
 /// `-` as the value of `-f` / `--file` / `--in` / `--in0` is ripgrep's standard input as well:
 /// the patterns are read from the pipe there,
 /// or the list of search paths is.
-/// A piped search of that shape runs and prints its match, so the pipe refusal must not fire.
+/// A piped search of that shape runs and prints its match,
+/// so the pipe refusal must not fire.
 #[test]
 fn a_flag_value_of_dash_names_ripgreps_standard_input() {
     for arguments in [
@@ -286,8 +288,12 @@ fn a_flag_value_of_dash_names_ripgreps_standard_input() {
     assert_eq!(piped_rg(&["-f", "patterns.txt"]), None);
 }
 
-/// The value flags ripgrep 16's manual names and the shadow did not (`--max-bytes`, `--glob-not`,
-/// `-G`, `--hostname-bin`, `--in`, `--in0`) each take a value,
+/// The value flags ripgrep 16's manual names and the shadow did not (`--max-bytes`,
+/// `--glob-not`,
+/// `-G`,
+/// `--hostname-bin`,
+/// `--in`,
+/// `--in0`) each take a value,
 /// so that value is not a search path and a piped search of that shape runs.
 #[test]
 fn a_value_flag_from_ripgreps_manual_does_not_name_a_search_path() {
@@ -299,9 +305,6 @@ fn a_value_flag_from_ripgreps_manual_does_not_name_a_search_path() {
         &["-G*.txt", "needle"],
         &["--hostname-bin", "/usr/bin/hostname", "needle"],
         &["--hostname-bin=/usr/bin/hostname", "needle"],
-        &["--in", "paths.txt", "needle"],
-        &["--in0", "paths.txt", "needle"],
-        &["--in=paths.txt", "needle"],
     ] {
         assert_eq!(walk(arguments).path_count, 0, "{arguments:?}");
     }
@@ -314,6 +317,35 @@ fn a_value_flag_from_ripgreps_manual_does_not_name_a_search_path() {
     ] {
         assert_eq!(piped_rg(arguments), None, "{arguments:?} runs for the real ripgrep");
     }
+}
+
+/// `--in` and `--in0` name a file that lists the search paths,
+/// so search paths are named without a word of the command line naming one.
+/// A pipe beside them is dropped exactly as a pipe beside a path is,
+/// and a wide run beside them is bounded.
+#[test]
+fn a_path_list_in_a_file_names_the_search_paths_without_a_word() {
+    for arguments in [
+        &["--in", "paths.txt", "needle"][..],
+        &["--in=paths.txt", "needle"],
+        &["--in0", "paths.txt", "needle"],
+        &["--in0=paths.txt", "needle"],
+    ] {
+        assert!(walk(arguments).paths_from_a_flag, "{arguments:?}");
+        assert_eq!(walk(arguments).path_count, 0, "{arguments:?}");
+        assert!(
+            piped_rg(arguments).is_some(),
+            "{arguments:?} searches the listed paths and drops the pipe"
+        );
+    }
+    // The listed paths are a search path, so a hidden walk beside them is not the whole repository.
+    assert_eq!(
+        unbounded_rg(&["--hidden", "--in", "paths.txt", "needle"]),
+        None
+    );
+    // `-` is the pipe itself instead of a file, so no path is named and the pipe is read.
+    assert!(!walk(&["--in", "-", "needle"]).paths_from_a_flag);
+    assert_eq!(piped_rg(&["--in", "-", "needle"]), None);
 }
 
 /// A hidden walk with a value flag in front of it read that flag's value as a search path and ran over

@@ -75,6 +75,7 @@ use crate::stdin_kind::StdinKind;
 use crate::rg_flags::{
     is_known_long_flag,
     is_known_short_letter,
+    long_flag_lists_paths,
     long_flag_only_prints,
     long_flag_reads_stdin,
     long_flag_takes_value,
@@ -85,7 +86,7 @@ use crate::rg_flags::{
 };
 
 /// What:
-/// `pub struct WalkDescription { ... }` declares a record type with seven public fields (like a TS `type`).
+/// `pub struct WalkDescription { ... }` declares a record type with eight public fields (like a TS `type`).
 /// `usize` is the unsigned integer wide enough to count items on this machine
 /// (the siblings are `u32` / `u64` / `i32`).
 /// `#[derive(Debug, PartialEq)]` is an attribute that asks the compiler to generate printing and `==`
@@ -100,7 +101,7 @@ use crate::rg_flags::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WalkDescription = { widened: boolean; informational: boolean; pathCount: number; shortReplace: boolean; filesMode: boolean; stdinMarkerNamed: boolean; unknownFlagSeen: boolean };
+/// type WalkDescription = { widened: boolean; informational: boolean; pathCount: number; shortReplace: boolean; filesMode: boolean; stdinMarkerNamed: boolean; unknownFlagSeen: boolean; pathsFromAFlag: boolean };
 /// ```
 #[derive(Debug, PartialEq)]
 pub struct WalkDescription {
@@ -117,19 +118,24 @@ pub struct WalkDescription {
     /// which lists files instead of searching,
     /// so no input is read and no pattern is taken.
     pub files_mode: bool,
-    /// Whether ripgrep's standard-input marker `-` is named where ripgrep reads one of its own
-    /// inputs:
+    /// Whether ripgrep's standard-input marker `-` is named where ripgrep reads an own input:
     /// as a search path (`rg PATTERN -`),
     /// or as the value of a flag that reads its file from the pipe (`--file=-` reads the patterns,
     /// `--in -` reads the search paths).
-    /// The pipe refusal does not apply there, because the pipe is read.
+    /// The pipe refusal does not apply there,
+    /// because the pipe is read.
     pub stdin_marker_named: bool,
     /// Whether the argument list holds a word this file cannot place:
-    /// a long flag outside ripgrep's own manual, or a short letter ripgrep does not have.
+    /// a long flag outside ripgrep's own manual,
+    /// or a short letter ripgrep does not have.
     /// Neither refusal may then decide,
     /// because the value of such a flag may be the next word,
     /// so no count of search paths can be trusted.
     pub unknown_flag_seen: bool,
+    /// Whether a file named with `--in` or `--in0` lists the search paths to run over.
+    /// Those paths are search paths although no word of the command line names one,
+    /// so a pipe beside them is dropped and a wide run beside them is bounded.
+    pub paths_from_a_flag: bool,
 }
 
 /// What:
@@ -176,7 +182,8 @@ fn is_stdin_marker(path: &str) -> bool {
 
 /// What:
 /// `fn inline_value(token: &str) -> Option<&str>` declares a private function that returns the borrowed text
-/// after a word's first `=`, or nothing when the word holds no `=`.
+/// after a word's first `=`,
+/// or nothing when the word holds no `=`.
 /// `Option<&str>` is Rust's "a text or nothing" (the TS `string | undefined`).
 /// Why:
 /// `--file=-` states its value inside the word while `--file -` states it in the next one,
@@ -199,10 +206,13 @@ fn inline_value(token: &str) -> Option<&str> {
 
 /// What:
 /// `fn cluster_value_is_stdin_marker(letters: &[char], position: usize) -> bool` declares a private function that
-/// answers whether a one-letter flag's value, spelled inside the same word, is exactly `-`.
+/// answers whether a one-letter flag's value,
+/// spelled inside the same word,
+/// is exactly `-`.
 /// `&[char]` is a borrowed read-only list of characters and `usize` the unsigned index type.
 /// Why:
-/// `-f-` reads the patterns from the pipe, exactly as `-f -` does,
+/// `-f-` reads the patterns from the pipe,
+/// exactly as `-f -` does,
 /// and the value there is the rest of the word.
 ///
 /// In TS you'd write (pseudocode):
@@ -251,6 +261,7 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
     let mut short_replace: bool = false;
     let mut unknown_flag_seen: bool = false;
     let mut stdin_marker_named: bool = false;
+    let mut paths_from_a_flag: bool = false;
     let mut positionals: Vec<String> = Vec::new();
     let mut after_double_dash: bool = false;
     let mut index: usize = 0;
@@ -325,6 +336,9 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
                 };
                 if value == Some("-") {
                     stdin_marker_named = true;
+                } else if value.is_some() && long_flag_lists_paths(name) {
+                    // That file lists the paths to search, so search paths are named without a word naming one.
+                    paths_from_a_flag = true;
                 }
             }
             // A flag that takes a value without `=` consumes the next argument too.
@@ -426,6 +440,7 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
         files_mode,
         stdin_marker_named,
         unknown_flag_seen,
+        paths_from_a_flag,
     };
 }
 
@@ -475,7 +490,7 @@ pub fn rg_refusal(
         && !walk.files_mode
         && !walk.stdin_marker_named
         && !walk.unknown_flag_seen
-        && walk.path_count > 0;
+        && (walk.path_count > 0 || walk.paths_from_a_flag);
     if pipe_would_be_ignored {
         let pipe_message: String = format!(
             "search-shadow: refused `rg {}`. Its standard input is a pipe, and with these arguments ripgrep reads the named search paths and never the pipe, so the piped lines would be dropped. To filter those lines, drop the search path: with no path ripgrep reads its standard input. To search the path, run the same command without a pipe. To read both, name `-` beside the path: ripgrep treats `-` as its standard input. To keep the pipe and still name paths, hand ripgrep a file that is the pipe: `-f -` or `--file=-` reads the patterns from it, and `--in -` or `--in0 -` reads the list of search paths from it.",
@@ -499,7 +514,7 @@ pub fn rg_refusal(
 
     // A word this file cannot place makes the count of search paths a guess, and a guess is not grounds for refusing
     // (`rg_flags.rs`).
-    if walk.informational || !walk.widened || walk.path_count > 0 || walk.unknown_flag_seen {
+    if walk.informational || !walk.widened || walk.path_count > 0 || walk.paths_from_a_flag || walk.unknown_flag_seen {
         return None;
     }
 

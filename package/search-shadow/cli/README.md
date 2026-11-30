@@ -71,12 +71,17 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   `--files`,
   a redirected file,
   a socket and an unpiped run are all left alone.
+  A path list read from a file with `--in PATHLIST` is a named search path as well,
+  because ripgrep searches those paths and none of the pipe,
+  while `--in -` reads that list from the pipe.
   There is no escape hatch.
 - Refuses `rg` with `--hidden` / `--no-ignore*` / `-u` / `-.`,
   no search path and no piped input,
   when run from a git repository root.
   A search path is a word of ripgrep's command line that is neither a flag nor a flag's value,
-  so `rg --hidden --max-bytes 100000 needle` is refused exactly as `rg --hidden needle` is.
+  or a path list named with `--in` / `--in0`,
+  so `rg --hidden --max-bytes 100000 needle` is refused exactly as `rg --hidden needle` is,
+  and `rg --hidden --in PATHLIST PATTERN` is not.
   The exit code is 2,
   and the message names the command and the directory,
   then gives two ways forward:

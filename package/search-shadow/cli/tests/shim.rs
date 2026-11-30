@@ -569,10 +569,18 @@ fn runs_a_piped_search_that_names_no_path() {
     );
 }
 
-/// Every spelling that hands ripgrep the pipe through a flag's value (`-f -`, `--file=-`, `--file -`,
-/// `-f-`, `--in -`, `--in0 -`) and every value flag the shadow once read as a search path
-/// (`-G`, `--glob-not`, `--max-bytes`, `--hostname-bin`) must reach the real tool through a real pipe.
-/// The fake real `rg` prints its arguments, so its own line is the proof that the shadow did not refuse.
+/// Every spelling that hands ripgrep the pipe through a flag's value (`-f -`,
+/// `--file=-`,
+/// `--file -`,
+/// `-f-`,
+/// `--in -`,
+/// `--in0 -`) and every value flag the shadow once read as a search path
+/// (`-G`,
+/// `--glob-not`,
+/// `--max-bytes`,
+/// `--hostname-bin`) must reach the real tool through a real pipe.
+/// The fake real `rg` prints its arguments,
+/// so its own line is the proof that the shadow did not refuse.
 #[test]
 fn runs_every_piped_spelling_that_hands_the_pipe_or_a_value_to_ripgrep() {
     let (root, path_variable) = make_world();
@@ -615,10 +623,10 @@ fn runs_every_piped_spelling_that_hands_the_pipe_or_a_value_to_ripgrep() {
 }
 
 /// A flag the shadow does not know refuses nothing:
-/// the real tool decides, exactly as it would without a shadow.
+/// the real tool decides,
+/// exactly as it would without a shadow.
 #[test]
-fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {
-    let (root, path_variable) = make_world();
+fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {    let (root, path_variable) = make_world();
 
     let output = run_rg_with_piped_stdin(
         root.path(),
@@ -639,7 +647,8 @@ fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {
 }
 
 /// The wide walk behind a value flag:
-/// `100000` is the value of `--max-bytes`, not a search path,
+/// `100000` is the value of `--max-bytes`,
+/// not a search path,
 /// so `rg --hidden --max-bytes 100000 needle` walks the whole repository and is refused.
 #[test]
 fn refuses_a_wide_walk_whose_value_flag_sits_before_the_pattern() {
@@ -661,11 +670,52 @@ fn refuses_a_wide_walk_whose_value_flag_sits_before_the_pattern() {
         &path_variable,
         &[],
     );
+    let listed = run_rg(
+        root.path(),
+        &texts(&["--hidden", "--in", "paths.txt", "needle"]),
+        &repository,
+        &path_variable,
+        &[],
+    );
 
     assert_eq!(refused.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&refused.stderr).contains("refused"));
     assert!(refused.stdout.is_empty(), "the real tool must not have run");
     assert!(String::from_utf8_lossy(&bounded.stdout).contains("REAL --hidden --max-bytes 100000 needle ."));
+    // A path list in a file names the paths, so the walk is bounded there too.
+    assert!(String::from_utf8_lossy(&listed.stdout).contains("REAL --hidden --in paths.txt needle"));
+}
+
+/// A pipe beside a path list that lives in a file is dropped there exactly as it is beside a named path,
+/// so the refusal fires.
+#[test]
+fn refuses_a_pipe_beside_a_path_list_that_lives_in_a_file() {
+    let (root, path_variable) = make_world();
+
+    let output = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--in", "paths.txt", "needle"]),
+        root.path(),
+        &path_variable,
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert_eq!(output.status.code(), Some(2), "{stderr}");
+    assert!(stderr.contains("standard input is a pipe"), "{stderr}");
+    assert!(output.stdout.is_empty(), "the real tool must not have run");
+
+    // `--in -` reads the list from the pipe itself, so it runs.
+    let through = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--in", "-", "needle"]),
+        root.path(),
+        &path_variable,
+    );
+    assert!(
+        String::from_utf8_lossy(&through.stdout).contains("REAL --in - needle"),
+        "{}",
+        String::from_utf8_lossy(&through.stderr)
+    );
 }
 
 /// An unbounded find from a repository root is refused,

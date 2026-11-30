@@ -6,12 +6,13 @@
 //! which only print something,
 //! and which read their file from standard input when that file is `-`.
 //! Why:
-//! The pipe refusal and the wide-walk refusal both rest on how many words of the argument list
-//! are search paths,
+//! Both refusals rest on how many words of the argument list are search paths,
 //! and the value of a flag is not a search path.
 //! A word the shadow cannot place is a guess about that count,
-//! and both refusals decline to decide on a guess (`policy.rs`, "A flag the shadow does not know").
-//! The names are ripgrep 16.0.0's own, read off `rg --generate man`;
+//! and both refusals decline to decide on a guess (`policy.rs`,
+//! "A flag the shadow does not know").
+//! The names are ripgrep 16.0.0's own,
+//! read off `rg --generate man`;
 //! `rg_flags_tests.rs` checks them against the manual of whichever ripgrep is installed.
 //!
 //! In TS you'd write (pseudocode):
@@ -23,13 +24,15 @@
 //! ```
 
 /// What:
-/// `const VALUE_LONG_FLAGS: &[&str] = &[...]` is the list of ripgrep's long flags that take a
-/// value, each written with its two leading dashes.
-/// `&[&str]` is a borrowed read-only list of string slices (the siblings are `Vec<&str>`, which
-/// owns the list, and `[&str; 40]`, which fixes the length in the type).
+/// `const VALUE_LONG_FLAGS: &[&str] = &[...]` lists ripgrep's long flags that take a value,
+/// each written with its two leading dashes.
+/// `&[&str]` is a borrowed read-only list of string slices (the siblings are `Vec<&str>`,
+/// which owns the list,
+/// and `[&str; 40]`,
+/// which fixes the length in the type).
 /// Why:
-/// The parser skips the word after one of these, so a glob or a number is never counted as a
-/// search path.
+/// The parser skips the word after one of these,
+/// so a glob or a number is never counted as a search path.
 /// It is `&[&str]` and not `Vec<&str>` because the list never changes while the program runs.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,13 +83,14 @@ const VALUE_LONG_FLAGS: &[&str] = &[
 ];
 
 /// What:
-/// `const KNOWN_LONG_FLAGS: &[&str] = &[...]` holds every long flag ripgrep 16.0.0's own manual
-/// names, whether it takes a value or not.
-/// It repeats the names of the value list, the widening list and the informational list, and the
-/// tests prove the three are part of it.
+/// `const KNOWN_LONG_FLAGS: &[&str] = &[...]` holds every long flag ripgrep 16.0.0 names,
+/// whether it takes a value or not.
+/// It repeats the names of the value list,
+/// the widening list and the informational list,
+/// and the tests prove the three are part of it.
 /// Why:
-/// A long flag outside this list is one the shadow cannot reason about, so both refusals decline to
-/// decide instead of guessing what its words mean.
+/// A long flag outside this list is one the shadow cannot reason about,
+/// so both refusals decline to decide instead of guessing what its words mean.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,8 +252,7 @@ const KNOWN_LONG_FLAGS: &[&str] = &[
 ];
 
 /// What:
-/// `const WIDE_LONG_FLAGS: &[&str] = &[...]` holds the long flags that widen a walk to hidden or
-/// ignored files.
+/// `const WIDE_LONG_FLAGS: &[&str] = &[...]` holds the long flags that widen a walk to hidden files.
 /// Why:
 /// Such a flag with no search path is the walk the wide-walk refusal exists for.
 ///
@@ -270,8 +273,11 @@ const WIDE_LONG_FLAGS: &[&str] = &[
 ];
 
 /// What:
-/// `const INFORMATIONAL_LONG_FLAGS: &[&str] = &[...]` holds the long flags that only print
-/// something (help, a version, a list, a generated document),
+/// `const INFORMATIONAL_LONG_FLAGS: &[&str] = &[...]` holds the long flags that only print something,
+/// such as help,
+/// a version,
+/// a list,
+/// a generated document),
 /// so the run walks nothing and reads nothing.
 /// Why:
 /// Neither refusal applies to a run that only prints.
@@ -292,7 +298,8 @@ const INFORMATIONAL_LONG_FLAGS: &[&str] = &[
 /// `const STDIN_VALUE_LONG_FLAGS: &[&str] = &[...]` holds the long flags whose file ripgrep reads
 /// from standard input when the value is exactly `-`.
 /// Why:
-/// The pipe is one of ripgrep's own inputs there, so the pipe refusal must not fire.
+/// The pipe is one of ripgrep's own inputs there,
+/// so the pipe refusal must not fire.
 /// `--file` reads the patterns and `--in` / `--in0` read the list of search paths.
 ///
 /// In TS you'd write (pseudocode):
@@ -302,11 +309,24 @@ const INFORMATIONAL_LONG_FLAGS: &[&str] = &[
 const STDIN_VALUE_LONG_FLAGS: &[&str] = &["--file", "--in", "--in0"];
 
 /// What:
-/// `const VALUE_SHORT_LETTERS: &str = "..."` is the text holding the one-letter flags that take a
-/// value (`-g '*.ts'`, `-A3`, `-e pattern`).
+/// `const PATH_LIST_LONG_FLAGS: &[&str] = &[...]` holds the long flags whose file lists the paths.
 /// Why:
-/// Inside a cluster such as `-uA3` the first value letter ends the flags and the rest of the word
-/// is its value.
+/// Those paths are search paths even though no word of the command line names one,
+/// so a piped run beside them loses the pipe and a wide run beside them is bounded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PATH_LIST_LONG_FLAGS: readonly string[] = ['--in', '--in0'];
+/// ```
+const PATH_LIST_LONG_FLAGS: &[&str] = &["--in", "--in0"];
+
+/// What:
+/// `const VALUE_SHORT_LETTERS: &str` holds the one-letter flags that take a value,
+/// such as `-g '*.ts'`,
+/// `-A3`,
+/// `-e pattern`).
+/// Why:
+/// In a cluster such as `-uA3` the first value letter ends the flags and takes the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -318,8 +338,8 @@ const VALUE_SHORT_LETTERS: &str = "ABCEGMTdefgjmrt";
 /// `const KNOWN_SHORT_LETTERS: &str = "..."` is every one-letter flag ripgrep 16.0.0 accepts,
 /// whether it takes a value or not.
 /// Why:
-/// A letter outside this list is one the shadow cannot reason about, so both refusals decline to
-/// decide instead of guessing.
+/// A letter outside this list is one the shadow cannot reason about,
+/// so both refusals decline to decide instead of guessing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -329,7 +349,8 @@ const KNOWN_SHORT_LETTERS: &str = ".0ABCEFGHILMNPSTUVabcdefghijlmnopqrstuvwxz";
 
 /// What:
 /// `const WIDE_SHORT_LETTERS: &str = "u."` holds the one-letter flags that widen a walk:
-/// `-u` (unrestricted, repeatable) and `-.` (hidden).
+/// `-u` (unrestricted,
+/// repeatable) and `-.` (hidden).
 /// Why:
 /// They widen exactly as `--unrestricted` and `--hidden` do.
 ///
@@ -343,7 +364,8 @@ const WIDE_SHORT_LETTERS: &str = "u.";
 /// `const STDIN_VALUE_SHORT_LETTERS: &str = "f"` holds the one-letter flags whose file ripgrep
 /// reads from standard input when the value is exactly `-`.
 /// Why:
-/// `-f -` reads the patterns from the pipe, so the pipe refusal must not fire.
+/// `-f -` reads the patterns from the pipe,
+/// so the pipe refusal must not fire.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -355,8 +377,8 @@ const STDIN_VALUE_SHORT_LETTERS: &str = "f";
 /// `pub fn is_known_long_flag(name: &str) -> bool` declares a public function that answers whether
 /// ripgrep's manual names this long flag at all.
 /// Why:
-/// A `false` tells the caller that the argument list holds a word it cannot place, which is a
-/// different answer from "this flag takes no value".
+/// A `false` tells the caller that the argument list holds a word it cannot place,
+/// which is a different answer from "this flag takes no value".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -367,8 +389,8 @@ pub fn is_known_long_flag(name: &str) -> bool {
 }
 
 /// What:
-/// `pub fn long_flag_takes_value(name: &str) -> bool` answers whether a long flag name (with its
-/// two dashes, and without any `=value`) takes a value.
+/// `pub fn long_flag_takes_value(name: &str) -> bool` answers whether a long flag name takes a value,
+/// given with its two dashes and without any `=value`.
 /// Why:
 /// The caller has to skip that value before counting search paths.
 ///
@@ -395,11 +417,11 @@ pub fn long_flag_widens_walk(name: &str) -> bool {
 }
 
 /// What:
-/// `pub fn long_flag_only_prints(name: &str) -> bool` answers whether this long flag only prints
-/// something, so the run walks nothing.
+/// `pub fn long_flag_only_prints(name: &str) -> bool` answers whether this long flag only prints,
+/// so the run walks nothing.
 /// Why:
-/// Neither refusal applies to a run that only prints, and `rg --help PATTERN PATH` must not be
-/// refused for its leftover words.
+/// Neither refusal applies to a run that only prints,
+/// and `rg --help PATTERN PATH` must not be refused for its leftover words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -413,7 +435,8 @@ pub fn long_flag_only_prints(name: &str) -> bool {
 /// `pub fn long_flag_reads_stdin(name: &str) -> bool` answers whether this long flag reads its file
 /// from standard input when the value is `-`.
 /// Why:
-/// The caller then knows the pipe is ripgrep's own input, so the pipe refusal must not fire.
+/// The caller then knows the pipe is ripgrep's own input,
+/// so the pipe refusal must not fire.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -424,11 +447,29 @@ pub fn long_flag_reads_stdin(name: &str) -> bool {
 }
 
 /// What:
-/// `pub fn is_known_short_letter(letter: char) -> bool` answers whether ripgrep has this
-/// one-letter flag.
-/// `char` is one Unicode character (the siblings are `u8`, one byte, and `&str`, a whole text).
+/// `pub fn long_flag_lists_paths(name: &str) -> bool` answers whether this long flag's file lists
+/// the search paths to run over.
 /// Why:
-/// It is `char` and not `u8` because the cluster is read from a `char` list, so no cast is needed.
+/// The caller then knows search paths are named without a word naming one,
+/// which is what both refusals turn on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function longFlagListsPaths(name: string): boolean { return PATH_LIST_LONG_FLAGS.includes(name); }
+/// ```
+pub fn long_flag_lists_paths(name: &str) -> bool {
+    return PATH_LIST_LONG_FLAGS.contains(&name);
+}
+
+/// What:
+/// `pub fn is_known_short_letter(letter: char) -> bool` answers whether ripgrep has this letter.
+/// `char` is one Unicode character (the siblings are `u8`,
+/// one byte,
+/// and `&str`,
+/// a whole text).
+/// Why:
+/// It is `char` and not `u8` because the cluster is read from a `char` list,
+/// so no cast is needed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -439,10 +480,11 @@ pub fn is_known_short_letter(letter: char) -> bool {
 }
 
 /// What:
-/// `pub fn short_letter_takes_value(letter: char) -> bool` answers whether this one-letter flag
-/// takes a value.
+/// `pub fn short_letter_takes_value(letter: char) -> bool` answers whether the letter takes a value.
 /// Why:
-/// The caller then takes the rest of the cluster, or the next word, as that value.
+/// The caller then takes the rest of the cluster,
+/// or the next word,
+/// as that value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -470,7 +512,8 @@ pub fn short_letter_widens_walk(letter: char) -> bool {
 /// `pub fn short_letter_reads_stdin(letter: char) -> bool` answers whether this one-letter flag
 /// reads its file from standard input when the value is `-`.
 /// Why:
-/// The caller then knows the pipe is ripgrep's own input, so the pipe refusal must not fire.
+/// The caller then knows the pipe is ripgrep's own input,
+/// so the pipe refusal must not fire.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
