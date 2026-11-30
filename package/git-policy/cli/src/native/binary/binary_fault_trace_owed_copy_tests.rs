@@ -1,23 +1,21 @@
 //! What:
-//!  The copy an interrupted `git worktree add` owes,
-//!  stopped at its ceiling between its journal and its first entry,
-//!  and killed at each state-changing call the stop makes.
+//! The copy an interrupted `git worktree add` owes,
+//! stopped at its ceiling between its journal and its first entry,
+//! and killed at each state-changing call the stop makes.
 //! Why:
-//!  The stop removes the copy's journal and its stage,
-//!  and a stage costs as long as the tree it holds:
-//!  a kill anywhere inside that removal,
-//!  or a removal that fails,
-//!  must still leave a record that names the worktree.
+//! The stop removes the copy's journal and its stage,
+//! and a stage costs as long as the tree it holds:
+//! a kill anywhere inside that removal,
+//! or a removal that fails,
+//! must still leave a record that names the worktree.
 //! A copy that installed nothing and left no record cannot be told from a whole one,
-//!  so every later command would say the worktree is fine,
-//!  and the recovery's own summary would call it a copy it recovered.
-//!  Every arm here therefore asks two things of the next command in that worktree:
-//!  it either holds the ignored entry its source ignores,
-//!  or some line names it as unfilled and no line calls a copy into it recovered.
-//!  The stop is reached through the control switch that answers the bound has passed at the check before the
-//!  installation,
-//!  because the release reaches that check only when six minutes pass between the last entry it staged and the
-//!  journal it wrote.
+//! so every later command would say the worktree is fine,
+//! and the recovery's own summary would call it a copy it recovered.
+//! Every arm here therefore asks two things of the next command in that worktree:
+//! it either holds the ignored entry its source ignores,
+//! or some line names it as unfilled and no line calls a copy into it recovered.
+//! The stop is reached through the control switch that answers the bound has passed at the check before the installation,
+//! because the release reaches that check only when six minutes pass between the last entry it staged and the journal it wrote.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,11 +28,12 @@ use super::super::support::{
 };
 use super::*;
 /// What:
-///  The switch this flow arms, and the step it names,
-///  spelled again here from the release's own values so the control fails if either moves.
+/// The switch this flow arms,
+/// and the step it names,
+/// spelled again here from the release's own values so the control fails if either moves.
 /// Why:
-///  A control that read them through a private path could not be written at all,
-///  and one that read them through a published one would publish a switch's names to every caller of the library.
+/// A control that read them through a private path could not be written at all,
+/// and one that read them through a published one would publish a switch's names to every caller of the library.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,9 +42,11 @@ use super::*;
 const BOUND_HAS_PASSED_VARIABLE: &str = "CLI_GIT_TEST_ONLY_COPY_CEILING_AT";
 
 /// What:
-///  The step the switch names, spelled again for the reason above.
+/// The step the switch names,
+/// spelled again for the reason above.
 /// Why:
-///  The copy asks for exactly this word, and a control that armed another would reach the wrong stop.
+/// The copy asks for exactly this word,
+/// and a control that armed another would reach the wrong stop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,11 +59,11 @@ const BEFORE_THE_INSTALLATION: &str = "before-the-installation";
 /// the journal's,
 /// and every call the stage's removal makes.
 /// Why each is listed:
-///  a record is published by a write and a rename,
-///  a stage is removed file by file and directory by directory,
-///  and the journal goes by one `unlink`;
-///  the other calls the wrapper makes are here because the same run makes them,
-///  and a control that names a call its flow never makes fails rather than passing as coverage it has not.
+/// a record is published by a write and a rename,
+/// a stage is removed file by file and directory by directory,
+/// and the journal goes by one `unlink`;
+/// the other calls the wrapper makes are here because the same run makes them,
+/// and a control that names a call its flow never makes fails rather than passing as coverage it has not.
 const OWED_COPY_KILL_CALLS: &[&str] = &[
     "write",
     "pwrite64",
@@ -161,8 +162,7 @@ fn the_worktree_after_the_kill(
 
 /// A worktree whose copy the ceiling stopped,
 /// killed at one call of the stop,
-/// either holds its ignored entry after the next command in it
-/// or is named as unfilled,
+/// either holds its ignored entry after the next command in it or is named as unfilled,
 /// and no command calls it a copy the recovery finished.
 fn owed_copy_recovered(
     fixture: &Fixture,
@@ -195,70 +195,81 @@ fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_write_still_names_its_work
     sweep_wrapper_kill(&owed_copy_flow(), "write");
 }
 
-/// The same, killed at each `pwrite64`.
+/// The same,
+/// killed at each `pwrite64`.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_pwrite64_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "pwrite64");
 }
 
-/// The same, killed at each `fsync`.
+/// The same,
+/// killed at each `fsync`.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_fsync_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "fsync");
 }
 
-/// The same, killed at each `rename`,
+/// The same,
+/// killed at each `rename`,
 /// which is how both the record and the journal are published.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_rename_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "rename");
 }
 
-/// The same, killed at each `unlink`,
+/// The same,
+/// killed at each `unlink`,
 /// which removes the staged files and then the journal.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_unlink_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "unlink");
 }
 
-/// The same, killed at each `rmdir`.
+/// The same,
+/// killed at each `rmdir`.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_rmdir_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "rmdir");
 }
 
-/// The same, killed at each `mkdir`.
+/// The same,
+/// killed at each `mkdir`.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_mkdir_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "mkdir");
 }
 
-/// The same, killed at each `chmod`,
+/// The same,
+/// killed at each `chmod`,
 /// which the stage's removal asks of every directory before it removes one.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_chmod_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "chmod");
 }
 
-/// The same, killed at each `ftruncate`.
+/// The same,
+/// killed at each `ftruncate`.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_ftruncate_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "ftruncate");
 }
 
-/// The same, killed at each `openat`.
+/// The same,
+/// killed at each `openat`.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_openat_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "openat");
 }
 
-/// The same, killed at each `openat2`.
+/// The same,
+/// killed at each `openat2`.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_openat2_still_names_its_worktree() {
     sweep_wrapper_kill(&owed_copy_flow(), "openat2");
 }
 
-/// The same, killed at each `clone3`,
+/// The same,
+/// killed at each `clone3`,
 /// which starts the real Git a command in a worktree asks what is registered.
 #[test]
 fn an_owed_copy_stopped_at_its_ceiling_killed_at_each_clone3_still_names_its_worktree() {

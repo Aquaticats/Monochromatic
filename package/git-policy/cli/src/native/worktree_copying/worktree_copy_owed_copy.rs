@@ -78,7 +78,7 @@ pub(crate) use super::worktree_copy_owed_taking::remove_dead_taking_marks;
 // The sidecar reads this name through `use super::*`, and the making of one copy now lives in
 // `worktree_copy_owed_copy_making_it.rs`, so the name stays here for the test build alone.
 #[cfg(test)]
-pub(super) use crate::worktree_copy_owed_copy_making_it::settle_unfilled;
+pub(super) use crate::worktree_copy_owed_copy_settling::settle_unfilled;
 
 // The sidecar reads this name through `use super::*`, and the making of one copy now lives in
 // `worktree_copy_owed_copy_making_it.rs`, so the name stays here for the test build alone.

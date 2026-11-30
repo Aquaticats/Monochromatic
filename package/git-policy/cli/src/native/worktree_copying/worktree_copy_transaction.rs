@@ -371,7 +371,7 @@ fn install_recorded(
                     // What: the answer an installation that failed records.
                     // Why: the stage was whole before this step ran, so a second attempt would pay for the whole stage
                     // again and stop at the same reason; only a failure while staging is one a later command may retry.
-                    crate::worktree_copy_unfilled_record::AnotherAttempt::Never,
+                    crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
                 )?;
             }
         }

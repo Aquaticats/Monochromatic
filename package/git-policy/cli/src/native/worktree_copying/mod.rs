@@ -281,9 +281,24 @@
 //!   its suffix,
 //!   its five fields,
 //!   and the name the record of one journal takes.
+//! - `worktree_copy_unfilled_record_reading.rs`:
+//!   the records one repository's journal root holds,
+//!   the record one file holds,
+//!   and the damage a crash leaves named instead of refused.
+//! - `worktree_copy_unfilled_record_notices.rs`:
+//!   the line a person reads about one worktree a copy gave up on,
+//!   and the sentence that says whether anything of this release tries that copy again.
+//! - `worktree_copy_unfilled_record_second_attempts.rs`:
+//!   what a record says about a second attempt at the copy it names,
+//!   and what every record of one standing worktree says together.
+//! - `worktree_copy_unfilled_record_where_it_stands.rs`:
+//!   where the worktree one record names stands now,
+//!   and which records still describe a worktree that is there.
 //! - `worktree_copy_unfilled_record.rs`:
 //!   the durable record of a worktree left without part of its source's ignored state,
 //!   reported by every later command until the worktree is gone or replaced.
+//! - `worktree_copy_ceiling_control_switch.rs`:
+//!   the switch a control arms so one copy's last check before its installation answers that its bound has passed.
 //! - `worktree_copy_source_still_being_filled.rs`:
 //!   whether a source worktree is itself the destination of a copy that still runs:
 //!   a copy stages nothing from it and tells the person why.
@@ -333,6 +348,9 @@
 //!   its selection,
 //!   its destination,
 //!   and the identity that proves the worktree there is still that one.
+//! - `worktree_copy_owed_copy_settling.rs`:
+//!   what a copy this pass made says about a second attempt,
+//!   and how an add whose copy cannot be made becomes the durable record of an unfilled worktree.
 //! - `worktree_copy_owed_copy_making_it.rs`:
 //!   how one owed copy is made:
 //!   the checks that still hold,
@@ -669,6 +687,27 @@ pub mod worktree_copy_unfilled_record_words;
 #[cfg(unix)]
 pub mod worktree_copy_unfilled_record;
 
+/// The records one repository's journal root holds,
+/// what one file holds,
+/// and the damage a crash leaves named instead of refused.
+#[cfg(unix)]
+pub mod worktree_copy_unfilled_record_reading;
+
+/// What a record says about a second attempt at the copy it names,
+/// and what every record of one standing worktree says together.
+#[cfg(unix)]
+pub mod worktree_copy_unfilled_record_second_attempts;
+
+/// The line that names one worktree a copy gave up on,
+/// and the sentence that says whether anything of this release tries that copy again.
+#[cfg(unix)]
+pub mod worktree_copy_unfilled_record_notices;
+
+/// Where the worktree one record names stands now,
+/// and which records still describe a worktree that is there.
+#[cfg(unix)]
+pub mod worktree_copy_unfilled_record_where_it_stands;
+
 /// The target a copied symbolic link must hold at its new place,
 /// and the rule that tells two links naming one place.
 /// It is path arithmetic only,
@@ -765,9 +804,14 @@ pub mod worktree_copy_owed_copy_records;
 /// How one owed copy is made:
 /// the checks that still hold,
 /// the staging and installation under the journal,
-/// and the record of an unfilled worktree when it cannot be made.
+/// and what a failure of it is written down as.
 #[cfg(unix)]
 pub mod worktree_copy_owed_copy_making_it;
+
+/// What a copy this pass made says about a second attempt,
+/// and the durable record of an unfilled worktree that settles it.
+#[cfg(unix)]
+pub mod worktree_copy_owed_copy_settling;
 
 /// The ignored-state copy an interrupted `git worktree add` still owes,
 /// made by a command in the worktree it fills.

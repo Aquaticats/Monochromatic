@@ -10,12 +10,12 @@ use crate::test_support::{
 use crate::path_bytes_in_records::hex_of_bytes;
 
 /// What:
-///  The four lists one stage records come back as they were written,
-///  a repository path that is not text included.
+/// The four lists one stage records come back as they were written,
+/// a repository path that is not text included.
 /// Why:
-///   The notice names repository paths,
-///  and a path whose bytes are not text must reach the person as the same path the walk left out;
-///  the record is the only carrier between the command that staged and the command that installs the stage.
+/// The notice names repository paths,
+/// and a path whose bytes are not text must reach the person as the same path the walk left out;
+/// the record is the only carrier between the command that staged and the command that installs the stage.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,13 +62,13 @@ fn the_four_lists_come_back_as_they_were_written() {
 }
 
 /// What:
-///  A stage that holds no left-out record,
-///  or one whose bytes are not this release's,
-///  answers every list empty instead of failing the command that installs it.
+/// A stage that holds no left-out record,
+/// or one whose bytes are not this release's,
+/// answers every list empty instead of failing the command that installs it.
 /// Why:
-///  A stage an earlier release filled holds no such record,
-///  and only a notice rests on it,
-///  so damage here costs four sentences and never the copy.
+/// A stage an earlier release filled holds no such record,
+/// and only a notice rests on it,
+/// so damage here costs four sentences and never the copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

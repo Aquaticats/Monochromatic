@@ -1,26 +1,26 @@
 //! What:
-//!  The repository paths one staged copy left out,
-//!  recorded inside its own stage container beside the payload and the registration it was made for.
+//! The repository paths one staged copy left out,
+//! recorded inside its own stage container beside the payload and the registration it was made for.
 //! Why:
-//!  The staging step knows which ignored entries it could not read,
+//! The staging step knows which ignored entries it could not read,
 //! which no worktree can hold,
 //! which kept changing,
 //! and which stand on another file system;
-//!  the command that staged prints one line about each set,
+//! the command that staged prints one line about each set,
 //! and a copy that a kill cut off is finished by a later command,
 //! which reads the stage the journal names and would otherwise install it without a word.
-//!  The container is private,
-//!  it stands exactly as long as the copy it belongs to,
-//!  and it already holds the registration record for the same reason,
-//!  so nothing new outlives the copy.
-//!  A stage an earlier release filled holds no such record,
-//!  and nothing here fails for that: the resumed copy says nothing about what it left out,
-//!  which is what every release before this one did.
+//! The container is private,
+//! it stands exactly as long as the copy it belongs to,
+//! and it already holds the registration record for the same reason,
+//! so nothing new outlives the copy.
+//! A stage an earlier release filled holds no such record,
+//! and nothing here fails for that:
+//! the resumed copy says nothing about what it left out,
+//! which is what every release before this one did.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! await recordLeftOut(container, snapshot);
-//! const left = await stagedLeftOutOf(container); // every list empty for an older stage
+//! await recordLeftOut(container, snapshot); const left = await stagedLeftOutOf(container); // every list empty for an older stage
 //! ```
 
 use crate::json_record::quote;
@@ -41,11 +41,11 @@ use std::path::{
 };
 
 /// What:
-///  The name of the record inside a stage container.
+/// The name of the record inside a stage container.
 /// Why:
-///   It sits beside the payload,
-///  which installation reads alone,
-///  so a file of the container is never installed into a worktree.
+/// It sits beside the payload,
+/// which installation reads alone,
+/// so a file of the container is never installed into a worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,12 +54,12 @@ use std::path::{
 pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
 
 /// What:
-///  How many bytes of one stage's left-out record are read.
+/// How many bytes of one stage's left-out record are read.
 /// Why:
-///  The record holds four lists of repository paths,
-///  and the lists it stands for are the ones a notice names three of and counts the rest of;
-///  a bound keeps a planted file from being read into this process whole,
-///  and one mebibyte holds far more paths than any checkout ignores.
+/// The record holds four lists of repository paths,
+/// and the lists it stands for are the ones a notice names three of and counts the rest of;
+/// a bound keeps a planted file from being read into this process whole,
+/// and one mebibyte holds far more paths than any checkout ignores.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,10 +68,10 @@ pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
 const LEFT_OUT_RECORD_LIMIT: u64 = 1024 * 1024;
 
 /// What:
-///  The four sets of repository paths one staged copy did not install.
+/// The four sets of repository paths one staged copy did not install.
 /// Why:
-///   Each set has its own reason and its own sentence,
-///  and a resumed copy prints the sentences the command that staged would have printed.
+/// Each set has its own reason and its own sentence,
+/// and a resumed copy prints the sentences the command that staged would have printed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,15 +133,15 @@ impl StagedLeftOut {
 }
 
 /// What:
-///  Writes the sets one staged copy left out into its stage container.
+/// Writes the sets one staged copy left out into its stage container.
 /// Why:
-///   The command that staged prints them,
-///  and the command that finishes a copy a kill cut off reads them from here and prints the same lines,
-///  so a resumed copy is never silent about a file it did not install.
+/// The command that staged prints them,
+/// and the command that finishes a copy a kill cut off reads them from here and prints the same lines,
+/// so a resumed copy is never silent about a file it did not install.
 /// It is published whole by its rename and flushed by nobody,
 /// for the reason `SPEC.md` gives under "The records an add writes for itself":
-///  a power cut that loses it loses a notice,
-///  never a byte of the copy.
+/// a power cut that loses it loses a notice,
+/// never a byte of the copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,17 +170,17 @@ pub(crate) fn record_stage_left_out(
 }
 
 /// What:
-///  The sets one stage's record holds,
-///  every list empty when the stage holds no record or its bytes are not this release's,
-///  and the failure that keeps a record this account may not read.
+/// The sets one stage's record holds,
+/// every list empty when the stage holds no record or its bytes are not this release's,
+/// and the failure that keeps a record this account may not read.
 /// Why:
-///   Only a notice rests on this record,
-///  so damage to it costs the person four sentences and never the copy:
-///  a stage an earlier release filled,
-///  or one whose record a crash cut short,
-///  installs as it would have without this record.
-///  A refusal to read it is different from its absence,
-///  and a reader that took damage for absence would hide a permission problem.
+/// Only a notice rests on this record,
+/// so damage to it costs the person four sentences and never the copy:
+/// a stage an earlier release filled,
+/// or one whose record a crash cut short,
+/// installs as it would have without this record.
+/// A refusal to read it is different from its absence,
+/// and a reader that took damage for absence would hide a permission problem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

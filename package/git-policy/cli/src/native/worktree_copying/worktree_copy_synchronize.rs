@@ -183,7 +183,7 @@ pub fn synchronize_created_worktree_noting(
                 destination_root,
                 source_root,
                 error.0.as_str(),
-                crate::worktree_copy_unfilled_record::another_attempt_of(ceiling),
+                crate::worktree_copy_unfilled_record_second_attempts::another_attempt_of(ceiling),
             )?;
             return Err(error);
         }
@@ -245,7 +245,7 @@ pub fn synchronize_created_worktree_noting(
             destination_root,
             source_root,
             ceiling.stopped_sentence().as_str(),
-            crate::worktree_copy_unfilled_record::AnotherAttempt::Never,
+            crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
         )?;
         crate::worktree_copy_journal_removal::remove_pending_journal(&pending)?;
         return Err(ceiling.stopped_error());

@@ -178,7 +178,7 @@ fn recover_transaction(
         // Why: a journal in the complete phase whose stage removal a kill or a failed removal cut short holds the copy
         // that installed, and one whose copy ended at its ceiling holds a worktree that got nothing; counting the second
         // as a recovered copy would call an unfilled worktree recovered and say nothing about it.
-        let unfilled: bool = crate::worktree_copy_unfilled_record::second_attempt_of(
+        let unfilled: bool = crate::worktree_copy_unfilled_record_second_attempts::second_attempt_of(
             common_dir,
             pending.journal.destination_root.as_path(),
         )?

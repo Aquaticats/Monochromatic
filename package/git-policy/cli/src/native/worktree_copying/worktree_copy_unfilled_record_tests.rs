@@ -15,6 +15,11 @@ use crate::test_support::{
 };
 use crate::worktree_copy_owner::current_copy_owner;
 use crate::worktree_copy_recovery::recover_pending_worktree_copies;
+use crate::worktree_copy_unfilled_record_second_attempts::{
+    SecondAttempt,
+    records_of,
+    second_attempt_of,
+};
 use crate::worktree_copy_unfilled_record_words::{
     Ended,
     encode_unfilled,
@@ -55,12 +60,11 @@ fn worktree(root: &Path) -> (PathBuf, crate::fs_beneath::ObjectId) {
 }
 
 /// What:
-///  The record of an unfilled worktree is published whole and flushes nothing.
+/// The record of an unfilled worktree is published whole and flushes nothing.
 /// Why:
-///   What it guards is a notice a killed copy owes a later command,
+/// What it guards is a notice a killed copy owes a later command,
 /// whose absence costs the notice and never a byte of a person's,
-/// and native Git flushes nothing for the worktree add it serves
-/// (`SPEC.md`,
+/// and native Git flushes nothing for the worktree add it serves (`SPEC.md`,
 /// "The records an add writes for itself").
 /// The control that the recorders see a flush is a durable private file.
 ///
@@ -522,20 +526,18 @@ fn the_pending_check_names_the_worktree() {
 }
 
 /// What:
-///  The three answers a record can give about a second attempt,
-///  and the words each of them makes.
+/// The three answers a record can give about a second attempt,
+/// and the words each of them makes.
 /// Why:
-///   What a person is told and what a command does both turn on this one field:
-///  a record the ceiling stopped names another way and no later attempt,
-///  one this release wrote for any other cause promises the next command tries it;
-///  a record an earlier release wrote promised a finish nothing here makes,
-///  and this control holds the reading that keeps that promise out of the line.
+/// What a person is told and what a command does both turn on this one field:
+/// a record the ceiling stopped names another way and no later attempt,
+/// one this release wrote for any other cause promises the next command tries it;
+/// a record an earlier release wrote promised a finish nothing here makes,
+/// and this control holds the reading that keeps that promise out of the line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(decode('ended=1\nreason=..').ended).toBe('nothing-tries-it-again');
-/// expect(decode('ended=0\nreason=..').ended).toBe('the-next-command-tries-it');
-/// expect(decode('reason=..').ended).toBe('an-earlier-release-wrote-it');
+/// expect(decode('ended=1\nreason=..').ended).toBe('nothing-tries-it-again'); expect(decode('ended=0\nreason=..').ended).toBe('the-next-command-tries-it'); expect(decode('reason=..').ended).toBe('an-earlier-release-wrote-it');
 /// ```
 #[test]
 fn the_records_ended_line_answers_three_ways() {
@@ -563,16 +565,16 @@ fn the_records_ended_line_answers_three_ways() {
 }
 
 /// What:
-///  The answer a record holds survives a write and a read back,
-///  and the line that holds it comes before the reason.
+/// The answer a record holds survives a write and a read back,
+/// and the line that holds it comes before the reason.
 /// Why:
-///   A write a crash cut short loses its tail, so a line after the reason would be the first one lost,
-///  and a record that lost it would read as an earlier release's and never be tried again.
+/// A write a crash cut short loses its tail,
+/// so a line after the reason would be the first one lost,
+/// and a record that lost it would read as an earlier release's and never be tried again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const text = encodeUnfilled(copy); expect(text.indexOf('ended=')).toBeLessThan(text.indexOf('reason='));
-/// expect(decodeUnfilled(text)).toEqual(copy);
+/// const text = encodeUnfilled(copy); expect(text.indexOf('ended=')).toBeLessThan(text.indexOf('reason=')); expect(decodeUnfilled(text)).toEqual(copy);
 /// ```
 #[test]
 fn the_ended_line_is_published_before_the_reason_a_torn_tail_would_lose() {
@@ -599,19 +601,18 @@ fn the_ended_line_is_published_before_the_reason_a_torn_tail_would_lose() {
 }
 
 /// What:
-///  One worktree a copy ended in is named by one line,
-///  whatever count of records that copy left for it,
-///  and a record that says the next command tries it again holds no copy back.
+/// One worktree a copy ended in is named by one line,
+/// whatever count of records that copy left for it,
+/// and a record that says the next command tries it again holds no copy back.
 /// Why:
-///   The installation writes a record named after its journal and the pass that ends a copy another command left writes
-///  one named after its claim;
-///  the person owes one line about the worktree, not one per file,
-///  and only the answer that refuses every second attempt may stop the pass that finishes an owed copy.
+/// The installation writes a record named after its journal and the pass that ends a copy another command left writes one named after its claim;
+/// the person owes one line about the worktree,
+/// not one per file,
+/// and only the answer that refuses every second attempt may stop the pass that finishes an owed copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// rememberUnfilledWith({journal: claimNamed, answer: 'never'}); rememberUnfilledWith({journal: journalNamed, answer: 'never'});
-/// expect(reportUnfilledRecords(common).filter(line => line.includes('holds less than')).length).toBe(1);
+/// rememberUnfilledWith({journal: claimNamed, answer: 'never'}); rememberUnfilledWith({journal: journalNamed, answer: 'never'}); expect(reportUnfilledRecords(common).filter(line => line.includes('holds less than')).length).toBe(1);
 /// ```
 #[test]
 fn one_worktree_is_named_by_one_line_whatever_count_of_records_names_it() {
@@ -686,11 +687,11 @@ fn one_worktree_is_named_by_one_line_whatever_count_of_records_names_it() {
 }
 
 /// What:
-///  A record an earlier release wrote says what it always promised and what this release does not.
+/// A record an earlier release wrote says what it always promised and what this release does not.
 /// Why:
-///  The seven records standing in this account's real repository are alpha.57's,
-///  and every command that names them repeated a promise nothing of this release keeps;
-///  the line must not offer the next command's attempt where none comes.
+/// The seven records standing in this account's real repository are alpha.57's,
+/// and every command that names them repeated a promise nothing of this release keeps;
+/// the line must not offer the next command's attempt where none comes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
