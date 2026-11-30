@@ -145,7 +145,10 @@ export async function provisionInstance({
    The key this walk ensured, and whether it uploaded it: a walk that creates no
    machine deletes the key it uploaded so the project is as it was found.
    */
-  let key: { readonly id: string; readonly uploaded: boolean; } | undefined;
+  let key: {
+    readonly id: string;
+    readonly uploaded: boolean
+  } | undefined;
   for await (const step of walkCreateRegions({
     overrideFlag,
     request,
@@ -195,7 +198,6 @@ export async function provisionInstance({
       /**
        Instance OVHcloud created; from here on a failure has to delete it.
        */
-      // oxlint-disable-next-line no-await-in-loop -- one create per region, taken only when no earlier region could hold it
       const instance = await makePlannedMachine({
         candidate: taken,
         name: fullName,

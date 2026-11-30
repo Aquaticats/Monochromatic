@@ -329,16 +329,16 @@ export type OvhRegionStep =
     readonly resolution: OvhCreateResolution;
     readonly twinsOutOfStock: readonly OvhFlavor[];
   }
-  | {
-    readonly kind: 'refused';
+    | {
+      readonly kind: 'refused';
     /**
      What this region could not give, in one line.
      */
-    readonly line: string;
-    readonly region: string;
-    readonly resolution: OvhCreateResolution;
-    readonly why: 'room' | 'size' | 'stock';
-  };
+      readonly line: string;
+      readonly region: string;
+      readonly resolution: OvhCreateResolution;
+      readonly why: 'room' | 'size' | 'stock';
+    };
 
 /**
  The plan one step that can hold the machine states: the machines it would make,
@@ -372,9 +372,12 @@ export function planOfStep({
       taken,
       ...others,
     ],
-    currency: step.resolution.currency,
-    floors: step.resolution.floors,
-    kind: step.resolution.kind,
+    currency: step.resolution
+      .currency,
+    floors: step.resolution
+      .floors,
+    kind: step.resolution
+      .kind,
     order: step.order,
     region: step.region,
     twinsOutOfStock: step.twinsOutOfStock,
@@ -617,7 +620,7 @@ async function sizedCandidates({
   /**
    The sizes that fit, which the answer above guarantees are not empty.
    */
-  const fit = answer.fit;
+  const {fit} = answer;
   /**
    Refusals the image walk made, in candidate order; the first is reported when
    no candidate could boot one.
@@ -696,13 +699,16 @@ function keepWhatFits({
   /**
    The machines the region's quota can hold, in the order a create tries them.
    */
-  const holds = answer.candidates.filter(function fits(candidate,) {
-    return roomFor({
-      flavor: candidate.flavor,
-      quota,
-      region,
-    }).kind === 'room';
-  },);
+  const holds = answer.candidates
+    .filter(function fits(candidate,) {
+      return roomFor({
+        flavor: candidate.flavor,
+        quota,
+        region,
+      })
+        .kind
+        === 'room';
+    },);
   if (holds.length > 0) {
     return {
       ...answer,
@@ -728,7 +734,8 @@ function keepWhatFits({
   },);
   if (verdict.kind === 'room') {
     throw new Error(
-      `region ${region} kept no machine although its quota holds ${first.flavor.name}, which this build does not expect`,
+      `region ${region} kept no machine although its quota holds ${first.flavor
+        .name}, which this build does not expect`,
     );
   }
   return {
@@ -747,12 +754,12 @@ type FitAnswer =
     readonly fit: FlavorFit;
     readonly kind: 'fit';
   }
-  | {
-    readonly kind: 'refused';
-    readonly line: string;
-    readonly reason: NoSizeFitsError;
-    readonly why: 'size';
-  };
+    | {
+      readonly kind: 'refused';
+      readonly line: string;
+      readonly reason: NoSizeFitsError;
+      readonly why: 'size';
+    };
 
 /**
  The sizes one region can give for a request, or {@link NO_FIT} when it can give
@@ -1002,7 +1009,8 @@ export function refusedRegionLine({
 }: {
   readonly step: Extract<OvhRegionStep, { readonly kind: 'refused'; }>;
 },): string {
-  return step.line.startsWith(`region ${step.region}`,)
+  return step.line
+    .startsWith(`region ${step.region}`,)
     ? step.line
     : `region ${step.region}: ${step.line}`;
 }
@@ -1049,7 +1057,8 @@ export function noRegionCanGiveMessage({
   const quota = onlyRoom
     ? ' The quota is OVHcloud\'s, per region; `mvm --backend ovh update` reports it for every region of the list.'
     : '';
-  return `no region among ${resolution.regions.join(', ',)} can give ${
+  return `no region among ${resolution.regions
+    .join(', ',)} can give ${
     resolution.wanted
   }: ${lacked.join(' | ')}.${quota}`;
 }

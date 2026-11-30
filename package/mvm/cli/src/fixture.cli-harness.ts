@@ -420,7 +420,10 @@ export async function systemdRunCalls(sandbox: Sandbox,): Promise<readonly Syste
  refused rather than driven, so the harness names it for every run instead of leaving the word
  to fifty call sites. A case about an unnamed backend passes its own words.
  */
-export const LOCAL_BACKEND_WORDS: readonly string[] = ['--backend', 'libvirt',];
+export const LOCAL_BACKEND_WORDS: readonly string[] = [
+  '--backend',
+  'libvirt',
+];
 
 /**
  What one run of the built `mvm` produced.

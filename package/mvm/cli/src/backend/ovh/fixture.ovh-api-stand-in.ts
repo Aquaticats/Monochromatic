@@ -518,9 +518,10 @@ export function routedAnswers(
      */
     const queue = queues.get(`${call.method} ${call.path}`,);
     if (
-      (queue === undefined) && (call.method === 'GET')
-      && call.path
-        .endsWith(QUOTA_SUFFIX,)
+      (queue === undefined)
+        && (call.method === 'GET')
+        && call.path
+          .endsWith(QUOTA_SUFFIX,)
     ) {
       return jsonAnswer(defaultQuotas,);
     }

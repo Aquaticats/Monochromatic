@@ -316,7 +316,7 @@ function regionLines({
    Whether this is the region a create would use, which is the first that can hold
    the machine.
    */
-  const taken = (step.kind === 'plan') && !marked;
+  const taken = (step.kind === 'plan') && (!marked);
   if (step.kind === 'refused') {
     return [`- ${refusedRegionLine({ step, },)}`,];
   }
@@ -328,15 +328,17 @@ function regionLines({
    How many sizes a create could take, of which the listing prints the first
    {@link LISTED_SIZES}.
    */
-  const fitting = plan.candidates.length;
+  const fitting = plan.candidates
+    .length;
   /**
    The rows this listing prints: the marked one first, then the cheapest of the
    rest.
    */
-  const rows = plan.candidates.slice(
+  const rows = plan.candidates
+    .slice(
     0,
     LISTED_SIZES,
-  );
+    );
   if (plan.kind === 'named') {
     return [
       `- region ${plan.region}: a create that names a size outright makes it exactly as typed:`,

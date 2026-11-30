@@ -343,7 +343,7 @@ await describe({
         /**
          The refusal's message, which a person reads.
          */
-        const message = (caught as Error).message;
+        const {message} = (caught as Error);
         expect(message,).toContain('nothing in fsn1 on Hetzner can be made with at least 16 vCPUs',);
         expect(message,).toContain('cx43 (8 cores, 16 GB of memory, 160 GB of disk)',);
         expect(message,).toContain('8 fewer cores than asked',);
