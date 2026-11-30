@@ -3512,7 +3512,14 @@ its place is the driver package).
   and the pool's syncs are seconds again under round load
   (0.22 to 3.41 s at 21:19:27),
   so a Qt save under the home dataset waits 0.3 to 3.4 s.
-  Nothing is started on why the syncs are long;
+  A first sample of thirty seconds from 21:39:09:
+  the pool took 3251 MiB of writes,
+  89 percent of them to the build folder's dataset and 11 percent to home,
+  and gave 16322 MiB of reads,
+  76 percent of them from home;
+  its syncs took 0.5 to 3.0 s.
+  So the drive is busy with reads of home that the cache does not hold,
+  and the next step is the cache's hit rate against that read rate;
   the ZFS cache still swings between 1.9 and about 18 GiB.
 - The second merge owner stopped at its cap of ten merges;
   a third,
