@@ -91,7 +91,7 @@ not a deterministic reproducer or a guarantee that retry always succeeds.
 
 ### A harness that reproduces the shape of the refusal and its clearance
 
-Recorded 2026-11-29T22:35:00-05:00,
+Recorded 2026-11-29T22:44:00-05:00,
 run by the round that wrote this section.
 Approved by nobody;
 the owner declares the work complete.
@@ -258,7 +258,7 @@ It does not diagnose or repair an unknown service-side condition.
 
 ## Counts and clearances measured on 2026-11-29
 
-Recorded 2026-11-29T22:35:00-05:00.
+Recorded 2026-11-29T22:44:00-05:00.
 Unapproved and non-final as a record.
 
 This section continues this file's `GH009` sightings with the figures the planning page measured and the
