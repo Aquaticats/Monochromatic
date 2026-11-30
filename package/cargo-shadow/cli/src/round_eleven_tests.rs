@@ -520,7 +520,7 @@ fn a_gone_launcher_with_an_existing_empty_scope_is_settled_by_the_real_recovery_
     );
     assert_eq!(
         asked,
-        format!("--user --no-ask-password stop {}.scope\n", planned.unit()),
+        format!("--user --no-ask-password stop {}\n", planned.unit()),
         "the recovery did not stop the unit its journal names"
     );
     assert_eq!(
