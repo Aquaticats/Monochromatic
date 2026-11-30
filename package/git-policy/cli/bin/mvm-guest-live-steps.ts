@@ -16,6 +16,14 @@
 
  A step is recorded here while this process waits for its command's own end, and forgotten when that wait answers, so an
  entry names a command that is still running and never one that has already ended.
+
+ A step is started before it can be recorded: `spawn` answers only once the kernel has exec'd the command, and this process
+ runs none of its own code until then, so the kernel's own record of the child is the only trace of the command for that
+ stretch. Node ends a process at once, without running a handler, when one of these signals arrives with no listener
+ installed, so a watch installed only after the record would let a signal that arrived while the command was starting end
+ the driver silently with that command still running. The watch is therefore kept from before the start until the wait
+ answers (`keepTheWatchWhileAStepStarts`), so such a signal is queued for this process's handler, which finds the command
+ recorded and stops it.
  */
 import type { ChildProcess, } from 'node:child_process';
 
@@ -38,6 +46,16 @@ const INTERRUPT_SIGNALS: readonly NodeJS.Signals[] = [
  stopped.
  */
 const liveSteps = new Map<ChildProcess, string>();
+
+/**
+ Every step command this process is starting or waiting for, by a token of its own, which is what keeps the watch
+ installed.
+
+ One token covers each half of a step's life: the kernel's own start of the command, and the wait for it. The set is what
+ makes the watch outlast the first half, and a driver that starts or waits for no command keeps the default action of
+ every signal.
+ */
+const stepsKept = new Set<symbol>();
 
 /**
  Stop every step this process still has running, say what was stopped, and end the process as the signal ends it.
@@ -89,6 +107,33 @@ function watchForSignals(): void {
 }
 
 /**
+ Keep the watch for one more step command, installing it for the first.
+
+ @param kept - the token one step command is kept by, which its release names
+ */
+function keepTheWatch({ kept, }: { readonly kept: symbol; },): void {
+  /**
+   Whether this is the first step command of this process, which is what installs the watch.
+   */
+  const first = stepsKept.size === 0;
+  stepsKept.add(kept,);
+  if (first)
+    watchForSignals();
+}
+
+/**
+ Release one step command, removing the watch once nothing of this process's is left to stop.
+
+ @param kept - the token that step command was kept by
+ */
+function releaseTheWatch({ kept, }: { readonly kept: symbol; },): void {
+  if (!stepsKept.delete(kept,))
+    return;
+  if (stepsKept.size === 0)
+    stopWatching();
+}
+
+/**
  Remove the watch, so the next signal has its default action.
  */
 function stopWatching(): void {
@@ -114,6 +159,34 @@ export type LiveStepHeld = {
 };
 
 /**
+ Keep the watch from before a step command is started, so a signal that arrives while the kernel is starting it is queued
+ for this process's handler instead of ending the driver with that command still running.
+
+ A caller keeps the hold with `using` around the start, so the watch lasts until the command is recorded and, where the
+ caller goes on to wait for the command, until that wait answers.
+
+ @returns the hold that releases the watch when the caller's scope ends
+
+ @example
+ ```ts
+ using watching = keepTheWatchWhileAStepStarts();
+ const child = spawn(program, argumentWords, { detached: true });
+ ```
+ */
+export function keepTheWatchWhileAStepStarts(): LiveStepHeld {
+  /**
+   The token this start is kept by, which its release names.
+   */
+  const kept = Symbol('a step command being started');
+  keepTheWatch({ kept, },);
+  return {
+    [Symbol.dispose](): void {
+      releaseTheWatch({ kept, },);
+    },
+  };
+}
+
+/**
  Record one step command this process has started, so a signal that ends the driver stops it too.
 
  @param child - the started command, leading a process group of its own
@@ -134,18 +207,20 @@ export function holdTheLiveStep({
   readonly child: ChildProcess;
   readonly step: string;
 },): LiveStepHeld {
+  /**
+   The token this wait is kept by, which its release names.
+   */
+  const kept = Symbol('a step command being waited for');
   liveSteps.set(
     child,
     step,
   );
-  if (liveSteps.size === 1)
-    watchForSignals();
+  keepTheWatch({ kept, },);
   return {
     [Symbol.dispose](): void {
       if (!liveSteps.delete(child,))
         return;
-      if (liveSteps.size === 0)
-        stopWatching();
+      releaseTheWatch({ kept, },);
     },
   };
 }
