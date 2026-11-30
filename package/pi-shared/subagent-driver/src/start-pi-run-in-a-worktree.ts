@@ -265,6 +265,12 @@ try {
     run: runCommandWithChildProcess,
     sessionPath,
     workingFolder: options.checkoutFolder,
+    waitForAnAnswer: options.waitForTheGitWrapper,
+    // The wait says what it is waiting for, on this launcher's own standard error, because a silent wait cannot be told from a
+    // hang and this is the one line that says where the seconds went while the start has made nothing yet.
+    announce: function sayItToTheOperator(line,) {
+      console.error(`${options.name}: ${line}`,);
+    },
   },)} answers as the policy wrapper`,);
 }
 catch (error) {

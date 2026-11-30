@@ -197,8 +197,10 @@ export {
   gitRunnerOf,
 } from './git-command.ts';
 export {
-  GIT_WRAPPER_PREFLIGHT_TIMEOUT_MILLISECONDS,
+  GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS,
+  GIT_WRAPPER_PREFLIGHT_SILENCE_MILLISECONDS,
   GitWrapperPreflightError,
+  GitWrapperPreflightUnansweredError,
   WRAPPER_COMMAND,
   refuseUnlessTheWrapperAnswersGit,
 } from './git-wrapper-preflight.ts';
