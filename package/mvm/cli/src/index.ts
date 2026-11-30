@@ -309,13 +309,15 @@ export {
  @internal
  */
 export {
-  assertNameIsNotDeleting,
+  assertNameIsFree,
   assertNotDeleting,
   findMvmInstance,
   instanceImageUser,
   instanceLoginUser,
   listMvmInstances,
   mvmInstances,
+  mvmNamedIn,
+  nameHeldMessage,
   publicIpv4,
   runningTimeoutMessage,
   snapshotTimeoutMessage,
