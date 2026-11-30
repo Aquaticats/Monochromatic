@@ -13922,6 +13922,13 @@ on the commit path:
   A session bus that carries no user service manager answers with the remedy for an account without user services,
   not with the bus's own words,
   and a runtime directory that cannot be written loses the operating system's error number and gains that remedy.
+  A session that names a runtime directory and a program of this command's own,
+  where nothing listened and no manager answered,
+  is not shown to be an account without user services:
+  the program a manager would start can be one that cannot load under the limit on open files it is given,
+  which leaves the same state,
+  so the sentence names that program and both limits and offers the account's own way to a manager
+  (`src/native/landing/service_messages_of_no_service_and_no_manager.rs`).
   None of this is a second way to commit:
   the service is the only writer,
   so a command that cannot reach it changes nothing and stops.
@@ -21146,13 +21153,33 @@ and its address is made from the runtime directory (`XDG_RUNTIME_DIR`) and the i
 ### Machines with no way to reach the service
 
 A commit on a machine where no socket answers and no user service manager can be asked to start one
-(no runtime directory,
-no session bus,
-no executable of the wrapper's own to name in a unit)
-changes nothing and ends with exit `1` and a plain message for the platform:
-Linux without user services names `loginctl enable-linger` and the requirement of a systemd user manager,
+changes nothing and ends with exit `1` and a plain message.
+What that message names is the one fact this command established:
+a session that names no runtime directory,
+one whose program is no file to name in a unit,
+and one whose bus answered that no user manager owns its name are established as machines with no way to start a
+service,
+and they take the platform's sentence,
+where Linux without user services names `loginctl enable-linger` and the requirement of a systemd user manager,
 and Windows,
 BSD and other systems say that committing through the wrapper is not supported there yet.
+A session that names a runtime directory and a program,
+where nothing listened and no manager answered,
+is not established as one of those:
+a program that cannot load under the limit on open files it is given never reaches its first line,
+so its manager reports a unit that failed and the address this command waits at stays empty,
+which is the state a session with no manager leaves too
+(measured 2026-11-30 with `RLIMIT_NOFILE=3` on the commit service of a fixture).
+That case names the program a manager would start,
+says that a program which cannot open the files it needs to load never starts,
+names the limit on open files with the command that reads each of the two numbers
+(`ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service),
+and keeps the account's own way to a manager among the ways forward
+(`ClientFailure::NoServiceAndNoManager`,
+`src/native/landing/service_messages_of_no_service_and_no_manager.rs`).
+Neither number reaches the sentence:
+this command starts no service program,
+and the manager reports the state of a unit and never the limit its program met.
 Run outside a repository,
 a commit ends with Git's own words and exit status for that question.
 A socket file nothing listens on and one that takes the connection and answers nothing are told apart,
@@ -24743,6 +24770,11 @@ with `reason` the one word that failure goes by (`src/native/landing/service_mes
 `failure_code`:
 `did-not-start` and `nothing-answered` for the start bound that ran out,
 `no-activation` and `could-not-start` for a service manager that could not be asked,
+and `no-service-and-no-manager` for a session that names a place and a program,
+where nothing listened and no manager answered
+(`src/native/landing/service_messages_of_no_service_and_no_manager.rs`,
+which names the program and the limit on open files instead of the account's manager,
+because a program that cannot load leaves exactly that state),
 `manager-did-not-answer` for an exchange with the manager that ran out of the time it was given,
 which says nothing about whether the manager is there
 (`src/native/landing/service_messages_of_a_manager_that_did_not_answer.rs`),

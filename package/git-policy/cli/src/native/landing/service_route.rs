@@ -245,40 +245,110 @@ pub fn user_unit_dir(
 /// chooseRoute(inputs) // undefined when nothing can reach or start a service
 /// ```
 pub fn choose_route(inputs: &RouteInputs<'_>) -> Option<Route> {
-    let runtime_dir = inputs.runtime_dir?;
+    return choose_route_or_reason(inputs).ok();
+}
+
+/// What:
+///  Why this command has no route to the commit service of a worktree.
+/// Why:
+///   The route's absence has causes with different next steps,
+///  and only one of them is a session that cannot start a service at all:
+/// nothing listened where this worktree's service listens and no manager answered,
+///  which a program that cannot load under the limit on open files it is given leaves too,
+///  so that cause is answered with its own words rather than the platform's
+///  (`service_messages_of_no_service_and_no_manager.rs`).
+///  The other causes keep the platform's sentence,
+///  which is true of them:
+///  no runtime directory,
+///  no program of this command's own to name in a unit,
+///  and a Git directory that cannot be resolved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NoRoute = { kind: 'no-runtime-directory' } | { kind: 'git-directory-unresolvable' }
+///   | { kind: 'no-service-and-no-manager', program: string } | { kind: 'program-is-no-file' };
+/// ```
+#[derive(Debug)]
+pub(crate) enum NoRoute {
+    /// The session names no runtime directory, so a service has no place to listen in and no unit has a place to live.
+    NoRuntimeDirectory,
+    /// The worktree's Git directory cannot be resolved, so no service instance can be named for the worktree.
+    GitDirectoryUnresolvable,
+    /// Nothing listened at the address a service of this worktree would listen at,
+    /// and no service manager could be asked to start one,
+    /// while a program a manager could start is there.
+    NoServiceAndNoManager {
+        /// The program a service manager would start,
+        /// which the person can run themselves to see whether it loads.
+        program: PathBuf,
+    },
+    /// The program a unit would start is not a file this command can name,
+    /// so no unit can be written,
+    /// and the socket is not there either.
+    ProgramIsNoFile,
+}
+
+/// What:
+///  `choose_route` with the cause of an absent route.
+/// Why:
+///   The commit's own stop has to say which absence it met (`NoRoute`),
+///  and a control that only needs a route goes on calling `choose_route`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chooseRouteOrReason(inputs) // { ok: Route } | { err: NoRoute }
+/// ```
+pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, NoRoute> {
+    let Some(runtime_dir) = inputs.runtime_dir else {
+        return Err(NoRoute::NoRuntimeDirectory);
+    };
     // A Git directory that cannot be resolved (a link to a drive that is not mounted) names no instance: no socket path or
     // unit instance is made for it.
-    let instance: String = try_instance_of(inputs.git_dir).ok()?;
+    let instance: String =
+        try_instance_of(inputs.git_dir).map_err(|_unresolvable| NoRoute::GitDirectoryUnresolvable)?;
     let socket: Bind = socket_address_of(runtime_dir, instance.as_str());
     let socket_exists: bool = the_address_is_there(&socket);
+    // The service is a mode of the wrapper's own executable (`service_main.rs`), so a unit names that file; a path that is
+    //  not a file (a deleted executable) is no program for a unit to name.
+    let namable: Option<PathBuf> = inputs
+        .own_executable
+        .filter(|executable| executable.is_file())
+        .map(Path::to_path_buf);
     // A bus socket that is not there is no bus to provision through.
     let bus: PathBuf = match session_bus_path(inputs.bus_address, Some(runtime_dir)) {
         Some(path) if path.exists() => path,
         _ => {
+            let Some(program) = namable else {
+                return if socket_exists {
+                    Ok(Route {
+                        address: socket,
+                        provision: None,
+                    })
+                } else {
+                    Err(NoRoute::ProgramIsNoFile)
+                };
+            };
             return if socket_exists {
-                Some(Route {
+                Ok(Route {
                     address: socket,
                     provision: None,
                 })
             } else {
-                None
+                Err(NoRoute::NoServiceAndNoManager {
+                    program,
+                })
             };
         }
     };
-    // The service is a mode of the wrapper's own executable (`service_main.rs`), so the unit names that file; a path that
-    //  is not a file (a deleted executable) is no program for a unit to name.
-    let service_binary: PathBuf = match inputs.own_executable {
-        Some(executable) if executable.is_file() => executable.to_path_buf(),
-        _ => {
-            return if socket_exists {
-                Some(Route {
-                    address: socket,
-                    provision: None,
-                })
-            } else {
-                None
-            };
-        }
+    let Some(service_binary) = namable else {
+        return if socket_exists {
+            Ok(Route {
+                address: socket,
+                provision: None,
+            })
+        } else {
+            Err(NoRoute::ProgramIsNoFile)
+        };
     };
     let host: ProvisionHost = ProvisionHost {
         runtime_dir: runtime_dir.to_path_buf(),
@@ -290,7 +360,7 @@ pub fn choose_route(inputs: &RouteInputs<'_>) -> Option<Route> {
         git_dir: inputs.git_dir.to_path_buf(),
         retirement_wait: RETIREMENT_WAIT,
     };
-    return Some(Route {
+    return Ok(Route {
         address: socket,
         provision: Some(host),
     });

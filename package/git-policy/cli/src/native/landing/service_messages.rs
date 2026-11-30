@@ -73,6 +73,7 @@ pub use crate::service_messages_the_failures_a_person_can_meet::{
 /// because the rendering of every failure is at its line bound.
 pub use crate::service_messages_what_a_failure_gives_a_person::{
     CHECK_COMMANDS,
+    DEFAULT_OPEN_FILES_COMMAND,
     DENYLIST,
     LINGER_COMMAND,
     LOG_COMMAND,
@@ -84,6 +85,11 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
     STOP_COMMAND,
     path_text,
 };
+
+/// The words for a session that names a place and a program and still starts nothing,
+/// declared beside this file because the rendering of every failure is at its line bound.
+///  They are read by name through their own module (`service_messages_of_no_service_and_no_manager.rs`),
+///  so nothing here re-exports them.
 
 /// What:
 ///  The text for a failure.
@@ -122,6 +128,15 @@ pub fn render(failure: &ClientFailure) -> String {
         ClientFailure::NoActivation(platform) => format!(
             "This computer cannot start the commit service on demand, so this commit was not made. {} {NOTHING_CHANGED}",
             platform_remedy(*platform)
+        ),
+        // What: A session that names a place and a program, where nothing answered and no manager did either, is not
+        //       shown to be an account without user services, and the sentence says so instead.
+        // Why:  A program that cannot load under the limit on open files it is given leaves exactly this state (measured
+        //       2026-11-30), and the platform's own sentence sent that person after a manager they had.
+        ClientFailure::NoServiceAndNoManager {
+            program,
+        } => crate::service_messages_of_no_service_and_no_manager::no_service_and_no_manager(
+            program.as_str(),
         ),
         ClientFailure::ManagerDidNotAnswer {
             waited,

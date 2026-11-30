@@ -293,6 +293,7 @@ fn every_failure_a_command_decides_names_itself() {
         ClientFailure::DidNotStart { unit: Some(String::from("monochromatic-git-policy-cli@0123456789abcdef0123456789abcdef.service")), answer: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::ManagerLastWords::State(String::from("failed")), asked: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::RequestedStart::ResetAndStart },
         ClientFailure::NothingAnswered { address: String::from("an address"), waited: Duration::from_secs(10) },
         ClientFailure::NoActivation(Platform::LinuxWithoutUserServices),
+        ClientFailure::NoServiceAndNoManager { program: String::from("/usr/local/bin/monochromatic-git-policy-cli") },
         ClientFailure::OtherAccount,
         ClientFailure::MayNotHaveLanded,
         ClientFailure::NoCommonVersion,
