@@ -118,20 +118,23 @@ No secret value is ever logged.
  inputLimits).
  The characterization fixture pins those rows so a pi-ai upgrade cannot change
  one silently.
-- Every limit the route serves is Pi's own, read at build time (`OLR`):
- the shared listing core's build step writes the twelve catalog rows and Pi's
- default window and output cap into a file it imports,
+- Every limit the route serves is Pi's own.
+ It is read at build time (`OLR`):
+ the shared listing core's build step writes the twelve catalog rows,
+ and Pi's default window and output cap,
+ into a file it imports,
  and this package supplies the read.
- `src/installed-pi-facts.ts` takes the route's catalog through pi-ai's declared
- `./providers/*` export and asks Pi's own `ModelRuntime` what window and cap it
- gives a model that declares neither,
+ `src/installed-pi-facts.ts` takes the route's catalog,
+ through pi-ai's declared `./providers/*` export,
+ and asks Pi's own `ModelRuntime` what window and cap it gives a model,
+ one that declares neither limit,
  with an in-memory credential store,
  no network refresh and a disposable models file.
  Nothing else imports that module,
- so no line of it reaches this plugin's bundle,
- and a missing install,
- a moved export or a missing generated file fails a build with one line
- naming what to run.
+ so no line of it reaches this plugin's bundle.
+ A missing install,
+ a moved export or a missing generated file fails a build with one line,
+ and that line names what to run.
 - The plugin never writes `models-store.json`,
  `models.json`,
  or `enabledModels`,
