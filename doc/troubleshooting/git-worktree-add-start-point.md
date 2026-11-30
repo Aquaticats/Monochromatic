@@ -445,7 +445,7 @@ To ../remote.git
 Done
 ```
 
-Both blocks are from the harness below,
+Both blocks are from the harness in "The harness",
 with its fixture paths shortened to `../wt` and `../remote.git`,
 run on this machine on 2026-11-29 with Git 2.56.1
 (`/usr/bin/git`,
@@ -974,7 +974,7 @@ because it is a different behaviour with a different answer.
 The channel first.
 `gh api repos/git/git` answers `{"has_issues":false}`,
 so `git/git` takes no GitHub issue and a report would go to Git's mailing list.
-That makes the searches below evidence of two different things:
+That makes the searches that follow evidence of two different things:
 a search under `--repo git/git` can only turn up a mirror-side artifact,
 because the tracker is closed,
 while a search across GitHub finds whether the same finding is already written down anywhere,
@@ -1022,6 +1022,13 @@ with what each returned:
   It is evidence that the trap is understood elsewhere,
   not a thread to join under `git/git`.
 
+The mailing list's own search was not run from this machine.
+`lore.kernel.org` answers an automated fetch with Anubis's proof-of-work page,
+"Making sure you're not a bot!",
+and getting past a check the operators put there against bots is not something this record does.
+A reader with a browser session on the list should run that search before anyone files;
+the tracker search and the GitHub-wide search in this subsection are what this record could run.
+
 `.out-of-scope/` holds eleven files,
 none about Git or version control
 (`bun-install.md` and `cargo-workspace.md` among them),
@@ -1060,7 +1067,7 @@ each with the evidence beside it:
     that sounds overly formal or bloated,
     that looks like AI slop" and asks for content the sender understands and can explain.
     The same file at tag `v2.55.0` places that section a few lines earlier,
-    which is why the start-point decision above quotes a different range.
+    which is why "Upstream filing decision" quotes a different range.
 5.  Will they likely fix it:
     no. No fix is requested here,
     the documented default is `true` and the tracker shows no movement on it,
@@ -1076,7 +1083,7 @@ recorded because every filing decision names it:
 Git's own contribution rules say AI-assisted or AI-looking content is rejected,
 so a filing of this record would put the poster's account in front of maintainers
 who have written that such a report is not wanted;
-the work above is thorough,
+the work recorded here is thorough,
 and that does not make the report welcome.
 Filing is the owner's decision,
 and nothing was filed.
