@@ -328,7 +328,8 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let mut child: Child = command.spawn().expect("a child that never reads");
+    let mut child: Child =
+        crate::test_support::spawn_owned(&mut command).expect("a child that never reads");
     let pipe: Option<ChildStdin> = child.stdin.take();
     let window: Duration = Duration::from_millis(200);
     let writer: InputWriter = feed_standard_input(pipe, vec![b'x'; 1 << 20], window, None)
@@ -634,12 +635,11 @@ fn where_no_thread_can_start_the_input_writer_names_the_limit() {
         "where_no_thread_can_start_the_input_writer_names_the_limit",
         || {
             // The reader is a process of its own, which the refusal refuses as well, so it starts while the limit still allows it.
+            // It is owned like every other helper, which starts no thread of this process.
             crate::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
             let mut reader: Command = shell("sleep 20");
-            let mut reading: Child = reader
-                .stdin(Stdio::piped())
-                .spawn()
+            let mut reading: Child = crate::test_support::spawn_owned(reader.stdin(Stdio::piped()))
                 .expect("the reader starts");
             let pipe: ChildStdin = reading.stdin.take().expect("the input");
             crate::no_threads_child_test_support::refuse_threads_again()

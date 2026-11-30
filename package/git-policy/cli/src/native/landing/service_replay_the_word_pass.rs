@@ -64,23 +64,6 @@ pub fn word_merge_notice(files: &[MergedFile]) -> Option<PolicyEvent> {
 }
 
 /// What:
-///  The last resort for a merge that still conflicts:
-/// the word-level second pass over its conflicted files.
-/// Why:
-///   Git's line merge and the subsumption rules have both had their say;
-/// what is left is conflicts of adjacent lines and
-///  of different words,
-/// which the owner decided (2026-11-03) the wrapper's own merges re-merge by word,
-/// all or none.
-/// The
-///  attributes of the landed tip apply,
-/// because the merge reads no worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// wordPass(site, tip, { tree, conflicts }, paths) // { combined: { tree, files } } | { conflict: paths }
-/// ```
-/// What:
 ///  The top of the worktree Git printed,
 /// with its line break removed and nothing else.
 /// Why:
@@ -103,6 +86,26 @@ pub(crate) fn toplevel_of(stdout: &[u8]) -> PathBuf {
     return PathBuf::from(without_terminator);
 }
 
+/// What:
+///  The last resort for a merge that still conflicts:
+/// the word-level second pass over its conflicted files.
+/// Why:
+///   Git's line merge and the subsumption rules have both had their say;
+/// what is left is conflicts of adjacent lines and of different words,
+/// which the owner decided (2026-11-03) the wrapper's own merges re-merge by word,
+/// all or none.
+/// The attributes of the landed tip apply,
+/// because the merge reads no worktree.
+/// The repository the command line named is resolved once,
+///  from the directory the command ran in,
+/// and every Git of the pass is handed it:
+///  the pass runs at the top of the work tree,
+/// so a selection resolved there would read a relative `--git-dir` a second time and name another repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// wordPass(site, tip, { tree, conflicts }, paths) // { combined: { tree, files } } | { conflict: paths }
+/// ```
 pub(crate) fn word_pass(
     site: &MergeSite<'_>,
     tip: &str,
@@ -111,12 +114,16 @@ pub(crate) fn word_pass(
 ) -> Merged {
     let (tree, conflicts): (&str, &[Conflict]) = merge;
     // The commit may have been run from a subdirectory; the second pass reads paths from the top of the worktree.
-    let mut top_request: GitRequest = GitRequest::new(site.cwd, &["rev-parse", "--show-toplevel"]);
-    top_request.without_prefix = true;
-    top_request.repository_selection = crate::repository_selection::from_global_options(
+    // The repository the command line named, resolved once from the directory the command runs in: Git reads a relative
+    //  `--git-dir` after its last `-C`, so a selection resolved at the top of the work tree would apply that directory
+    //  change a second time and name a repository that does not exist (`repository_selection::from_global_options`).
+    let repository: Vec<OsString> = crate::repository_selection::from_global_options(
         site.cwd,
         site.context.global_prefix.as_slice(),
     );
+    let mut top_request: GitRequest = GitRequest::new(site.cwd, &["rev-parse", "--show-toplevel"]);
+    top_request.without_prefix = true;
+    top_request.repository_selection.clone_from(&repository);
     let top: PathBuf = match run_git_checked(site.context, &top_request) {
         Ok(found) => toplevel_of(found.stdout.as_slice()),
         Err(_) => return Merged::Conflict(paths),
@@ -127,11 +134,8 @@ pub(crate) fn word_pass(
         site.context.overlay.as_slice(),
     );
     // The replay runs at the top of the worktree and keeps none of the caller's other options, so the repository the line named is
-    //  carried here: a Git directory beside the work tree is found only when it is named.
-    let repository: Vec<OsString> = crate::repository_selection::from_global_options(
-        top.as_path(),
-        site.context.global_prefix.as_slice(),
-    );
+    //  carried here: a Git directory beside the work tree is found only when it is named, and this is the same selection the
+    //  top was asked for, resolved before any directory Git discovered was reached.
     let probing: ContextRunner<'_> = ContextRunner {
         context: site.context,
         cwd: top.as_path(),

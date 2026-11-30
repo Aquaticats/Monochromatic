@@ -13,6 +13,9 @@
 //! and the `commondir` rule is the one reader of
 //!  `foundation/common_directory_of_a_git_directory.rs`:
 //! the copy that stood here read the file with a call that waits on a named pipe.
+//!  The pointer file's own rule lives in `foundation/git_directory_of_a_pointer_file.rs`:
+//!  Git removes the line ends at the file's end and keeps every other byte,
+//! so a directory whose name ends in a space is the directory this command works in.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -56,9 +59,12 @@ pub fn git_directory_of(start: &Path) -> Option<PathBuf> {
                 // The pointer is read as a plain file, so a name swapped for a pipe after the look above is refused at once
                 //  rather than waited on (`git_directory_roots_tests`).
                 let bytes: Vec<u8> = read_plain_file(dot_git.as_path(), GIT_FILE_LIMIT).ok()?;
-                let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
-                let named: &str = text.lines().next()?.strip_prefix("gitdir:")?.trim();
-                return Some(directory.join(named));
+                // Git's own rule for the file, so the directory this answers is the one Git uses: the eight bytes
+                //  `gitdir: `, then the rest with only the line ends at the file's end taken off (issue 6411).
+                return crate::git_directory_of_a_pointer_file::directory_named_by(
+                    directory,
+                    bytes.as_slice(),
+                );
             }
         }
         if directory.join("HEAD").is_file() && directory.join("objects").is_dir() {

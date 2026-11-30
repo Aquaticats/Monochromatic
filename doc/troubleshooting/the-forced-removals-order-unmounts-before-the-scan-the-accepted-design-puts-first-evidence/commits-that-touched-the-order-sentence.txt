@@ -1,0 +1,26 @@
+Every commit that added or removed the order sentence, by git log -S on the sentence's own words.
+Captured 2026-11-30 from HEAD b2a3330e14 with plain git.
+
+--- git log -S"before its first unmount request" --format="%h %cI %s"
+1d31d5abea 2026-11-30T07:29:23-05:00 docs(planning): the gate read of the two-force holders page is kept beside it, with the read's own checks
+3ed258550e 2026-11-30T06:23:09-05:00 docs(planning): the two-forces design says where the act is asked
+d61309e6e9 2026-11-30T06:22:21-05:00 docs(git-policy/cli): the records say where the act is asked, and what it reads
+82ae61e6c7 2026-11-30T02:44:10-05:00 docs(planning): this round's paragraph again, after the merge kept main's side of the file
+648bfc72bf 2026-11-30T02:22:43-05:00 docs(planning): the two-forces design's paragraph for the round that gave the act its caller
+168507d865 2026-11-30T02:19:34-05:00 docs(git-policy/cli): the sentences that said the act has no caller, and the published names it now takes
+
+--- git log -S"after the entry wrote the plan" --format="%h %cI %s"
+3ed258550e 2026-11-30T06:23:09-05:00 docs(planning): the two-forces design says where the act is asked
+d61309e6e9 2026-11-30T06:22:21-05:00 docs(git-policy/cli): the records say where the act is asked, and what it reads
+82ae61e6c7 2026-11-30T02:44:10-05:00 docs(planning): this round's paragraph again, after the merge kept main's side of the file
+648bfc72bf 2026-11-30T02:22:43-05:00 docs(planning): the two-forces design's paragraph for the round that gave the act its caller
+168507d865 2026-11-30T02:19:34-05:00 docs(git-policy/cli): the sentences that said the act has no caller, and the published names it now takes
+7b5179e175 2026-11-30T02:19:22-05:00 test(git-policy/cli): the act's controls, and round 2's eight rewritten to what an arm that ends a holder makes true
+d87262453c 2026-11-30T02:19:09-05:00 feat(git-policy/cli): the forced act gets its caller, and a typed two-force removal ends the holders it names
+
+--- git log -S"preflight is read-only and runs over every holder namespace" --format="%h %cI %s"
+add61d06d6 2026-11-25T14:39:53-05:00 feat(git-policy-cli): the forced removal arm's identification, refusals and unvalued waits, behind the removal's cut
+fbbe265fff 2026-11-22T20:03:41-05:00 docs(planning): design the reach out of a shared namespace, the preflight, and the signal
+
+--- git log -S"scans before it moves anything" --format="%h %cI %s"
+9078c15831 2026-11-22T17:39:09-05:00 docs(planning): design the forced arm's holders, their ending, and the caller's session

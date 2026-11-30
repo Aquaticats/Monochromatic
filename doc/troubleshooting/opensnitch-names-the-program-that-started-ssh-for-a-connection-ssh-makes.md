@@ -2,6 +2,10 @@
 
 ## Status
 
+The patch of this record has been installed on the workstation since 2026-11-30T15:36:12-05:00:
+section "Installed on the workstation:
+2026-11-30T15:36:12-05:00".
+
 Incomplete and unapproved;
 non-final.
 The owner declares work complete.
@@ -1424,6 +1428,114 @@ and the prompts for programs that only start connectors (`make`,
 `xargs`,
 the service manager),
 which are the owner's rules to write.
+
+## Installed on the workstation: 2026-11-30T15:36:12-05:00
+
+Unapproved and non-final.
+Done by the coordinating session,
+after the owner chose "Build here,
+show,
+install (Recommended)"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The firewall's patched kernel program goes onto the workstation").
+
+### What was built
+
+The recipe in `/home/user/aur/opensnitch-ebpf-module-git` was changed in place,
+with the recipe as it stood kept beside it as `PKGBUILD.before-the-program-table-patch-of-2026-11-30`:
+
+- `pkgrel` is 2,
+  so the patched build and the build without the patch are two package files side by side.
+- The source is pinned to `a1353848ba1b660320e90cefea782c3fba272c00`,
+  the commit the installed daemon was built from,
+  so a rebuild cannot move the kernel programs to a newer source than the daemon's.
+- The patch of this record is the recipe's `0002`,
+  applied in `prepare()` and checked by its SHA-256,
+  `ccc229a0e0dffaa0d992ce8ef4ed209bb3ab0ce4db9901cbac2adf8c14905efb`.
+
+The first `makepkg` failed before it built anything.
+The session's `PATH` begins with this repository's Git wrapper,
+and the wrapper refused the forced checkout that `makepkg` makes in its own fresh clone
+(`linked-worktree-only/linked-worktree-required`;
+issue 6790).
+The second run had the system's own `PATH` and built
+`opensnitch-ebpf-module-git 1.8.0.r224.a1353848-2` against the headers of kernel `7.3.6-3-cachyos`
+with `clang` and `llc` 22.1.8.
+
+The control for the build is the two kernel programs the patch does not touch:
+both came out byte for byte as the installed ones.
+
+```text
+sha256 of the objects under /usr/lib/opensnitchd/ebpf, installed before and built now
+opensnitch-dns.o    78b14c1390c6c502b7d12988baa7298ff6154fc1830919a154c0d3ef0e12b582  before and built
+opensnitch.o        6e0f5da21973dd25a87e7a8c9d460bba0e9606e9c07b2178838160406a31ec9e  before and built
+opensnitch-procs.o  a1d289a0077d57731a32da223855e460f567d167e0862e8399f2815fa5735c45  before
+opensnitch-procs.o  7172af4708ad02dee55c418a1781f5edaffd7cccf1bdec0ea1a28b31efea3038  built
+```
+
+### What was installed and what it showed
+
+- The package was installed with `sudo pacman --upgrade` and the daemon restarted at 2026-11-30T15:36:12-05:00.
+- Before:
+  `hash  name execMap`,
+  `max_entries 1024`,
+  `memlock 9859456B`.
+  After:
+  `lru_hash  name execMap`,
+  `max_entries 1024`,
+  `memlock 9560960B`,
+  the figure the rented machine gave for the same table type.
+- Five programs were started one after another and each looked up under its process id once it had become its own program:
+  five of five were found.
+  The control was process 1,
+  which started before the daemon did:
+  not found,
+  so the lookup can show a miss.
+- The daemon's log,
+  from the restart to 44 seconds after it,
+  holds ten lines:
+  the signal that ended the old daemon,
+  two warnings of the old daemon's queue closing by timeout,
+  the start of the log,
+  and the UI connecting.
+  No line names a kernel program or an error after the start.
+- A Git listing over https answered,
+  and the daemon added no deny rule in that time.
+
+### What changed beside the package
+
+The watch that restarted the daemon when new programs found no place in the table is stopped.
+It looked a program up under its thread and process id together,
+and the patched table is keyed by the process id alone,
+so the watch would have read every program as without a place and restarted the daemon for nothing.
+A table that drops its least recently used entry refuses no insert,
+which was what the watch existed to catch.
+
+`systemctl` printed,
+at the restart,
+that `opensnitchd.service`'s unit file changed on disk and asked for a reload.
+The package installed here holds no unit file,
+and no reload was run.
+
+### The way back
+
+The build without the patch is the release 1 package file in the same recipe folder.
+Installing it with `sudo pacman --upgrade` and restarting the daemon puts the earlier table back;
+the watch would then be started again from its script.
+
+### What this does not show
+
+- The fault was not provoked on the workstation,
+  with or without the patch:
+  that needs a reject rule on a probe's parent,
+  and the firewall's own rules were left as they are.
+  The counts of the fault and of the patch are the rented machine's.
+- A live program whose entry the table dropped was not observed.
+- The patch lasts until the package is rebuilt from another recipe.
+  An update of the upstream source,
+  or a rebuild after a kernel update made from the unchanged AUR recipe,
+  puts the unpatched program back.
+  A rebuild from this recipe folder keeps it.
 
 ## What does not work
 
