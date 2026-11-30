@@ -346,7 +346,9 @@ a page of a program file read from the pool,
 with 0 to 51 ms of I/O stall charged in each of those seconds,
 and none in `zfs_link`.
 The watcher recorded nothing more in the three minutes after.
-So the files Spectacle names while it opens are under `~/.cache`.
+That does not tell which dataset Spectacle's own files are on:
+a save on the home dataset cost 12 to 26 ms at 20:57,
+and a watcher that samples once a second cannot see a wait that short.
 
 Undo:
 `sudo zfs inherit sync <dataset>` for each.

@@ -3459,6 +3459,36 @@ Open:
   reads and merges rounds as they end;
   the first merged seven.
 
+#### mvm's images and the VM builder's output move to the cache folder, written 2026-11-29T21:17:21-05:00
+
+The owner's two answers and the session's narrowing are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+under "Where mvm's images and the VM builder's output live".
+Two rounds build them,
+`mvm-cli-what-mvm-downloads-and-bakes-lives-in-the-accounts-cache-folder` and
+`vm-builder-cli-build-output-goes-to-the-accounts-cache-folder-from-any-checkout`.
+
+Open:
+
+- Neither round may run a local guest,
+  a rootful container build or the virt-manager Flatpak,
+  so the libvirt path with the new folder,
+  a real builder run and the Flatpak grant stay unexercised until someone runs them.
+  Before the mvm round merges,
+  read whether the loaded `libvirtd` and `virtiofsd` AppArmor profiles (complain mode on 2026-11-29) would refuse the new folder.
+- After the builder round merges,
+  the question of destroying `zpcachyos/nosnap/vm-builder-output` and `zpcachyos/nosnap/libvirt-images` goes to the owner;
+  it waits in `doc/handover/questions-for-the-owner.md`.
+- The image of 2026-03-31 stays in the main checkout's `output/` until then.
+
+The first unit that started the queued batches waited for each batch's launcher unit to end,
+and a launcher stays active for as long as its rounds run,
+so four batches sat behind the first from 21:03 to 21:14.
+The script now waits for each named round's unit or run folder:
+`~/temp/agent/briefs-script-of-2026-11-29/start-batches-one-after-another-each-once-the-one-before-has-its-rounds-running.sh.txt`
+(scratch;
+its place is the driver package).
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:

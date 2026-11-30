@@ -1443,3 +1443,100 @@ that Spectacle's swapped-out memory explained the stall
 (the stall came while its memory was still resident),
 and that the ZFS cache was held between 2 and 4 GiB
 (it swings between its 1.9 GiB floor and about 18 GiB).
+
+## Where mvm's images and the VM builder's output live: the account's cache folder
+
+Recorded 2026-11-29T21:17:21-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+After the session left two datasets at `sync=standard` because their names did not say cache,
+the owner asked:
+"Should mvm put vm-builder output and libvirt in .cache or a designated cache dir?"
+
+What the session read before asking:
+the two datasets are the VM builder's,
+`package/vm-builder/cli`,
+and not mvm's.
+`zpcachyos/nosnap/vm-builder-output` is mounted at `package/vm-builder/cli/output` inside the main checkout
+and holds one disk image dated 2026-03-31;
+`zpcachyos/nosnap/libvirt-images` is mounted at `/var/lib/libvirt/images`,
+the system libvirt's own folder,
+and is empty.
+mvm keeps everything under `~/.local/share/mvm`,
+a path fixed in `package/mvm/cli/src/config.ts`,
+on the home dataset.
+
+### mvm's images
+
+The owner's answer:
+"Standard cache folder (Recommended)".
+The option's text:
+"How:
+mvm resolves its images under `$XDG_CACHE_HOME/mvm/images`,
+which is `~/.cache/mvm/images` when the variable is unset,
+the way ten packages in this repository already place their caches.
+It finds images still in the old place and moves them once.
+`vms/` and the key in `ovh/` stay where they are:
+a running guest's disk and a private key are not caches.
+A Pi round builds it with tests and the README's new paths.
+Stores:
+nothing new on the machine.
+Gives up:
+anything that empties `~/.cache` also removes the templates,
+and the Windows one takes 15 to 30 minutes to bake again (mvm's own figure) after a 5.7 GiB download."
+The options not taken were "A dataset of their own" and "Leave them".
+
+Two things in the question were wrong,
+found after the answer:
+
+- The question called all of the folder's files ones that can be fetched again.
+  About 8.6 GiB of it is what mvm downloads or bakes:
+  the registry's images,
+  the installer ISOs,
+  the WinFsp installer and the `template-*.qcow2` files.
+  About 2.9 GiB is hand-built:
+  `cachyos-7.3.5-1-zfs-2.4.4.qcow2`,
+  its folder of pinned packages with their signatures,
+  and `rawhide.qcow2`.
+  mvm cannot make those again,
+  the README's section "Custom templates" tells people to place such files in that folder,
+  and the wrapper's guest arms name the first by `--image`.
+- "Ten packages" came from a listing cut at ten lines,
+  so the count is at least ten.
+
+What the session does with the answer,
+its own narrowing and open to the owner's veto:
+what mvm downloads and what it bakes move to the cache folder,
+and a hand-built template stays in the data folder's `images/`,
+where mvm keeps looking for a custom name.
+A cache wipe then costs downloads and bakes,
+never a file only a person can make again.
+
+### The VM builder's output
+
+The owner's answer:
+"Output to the cache folder (Recommended)".
+The option's text:
+"How:
+the builder writes its output under `$XDG_CACHE_HOME`,
+in a folder named for the package,
+from any checkout or worktree;
+its copy for libvirt keeps going to libvirt's own folder.
+A Pi round builds it with tests.
+When it has merged,
+the dataset mounted inside the checkout has no use left,
+and I ask you before destroying it or the empty libvirt one.
+Stores:
+nothing new.
+Gives up:
+a cache wipe removes the built image,
+which the builder can make again."
+The options not taken were "Treat both as caches now" and "Leave as is",
+so both datasets keep `sync=standard`.
+
+Destroying either dataset is not decided.
+It would also change the wrapper's list of datasets left out of snapshots,
+`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` lines 133 and 134 with its tests,
+and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
