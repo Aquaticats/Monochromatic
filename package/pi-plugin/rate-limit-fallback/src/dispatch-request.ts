@@ -16,9 +16,18 @@ import {
   poolMembers,
   type Member,
 } from './model-pools.ts';
-import type { PoolObservations, } from './pool-observations.ts';
+import type {
+  PoolObservations,
+  TerminalError,
+} from './pool-observations.ts';
+import {
+  earliestRetryWindow,
+  waitDuration,
+  waitForRetryWindow,
+} from './provider-window-wait.ts';
 import { estimateRequestTokens, } from './request-size.ts';
 import {
+  noEligibleMemberMessage,
   PoolDispatchError,
   type RoutingSession,
 } from './routing-session.ts';
@@ -111,6 +120,7 @@ export async function* dispatchRequest({
    */
   const unavailable: PoolObservations = {
     admissionStops: [],
+    retryWindows: [],
     everyStopTooLarge: true,
   };
   /**
@@ -123,7 +133,10 @@ export async function* dispatchRequest({
   /**
    What this request has done so far, held in one object so no name leaks past its step.
    */
-  const progress = { attempts: 0, };
+  const progress = {
+    attempts: 0,
+    waited: false,
+  };
   /**
    Options to share with request preparation, omitting an absent argument.
    */
@@ -162,44 +175,151 @@ export async function* dispatchRequest({
         return;
     }
   }
+  for (const settled of answerOf({
+    observations: unavailable,
+    requestTokens,
+    poolId: id,
+  },)) {
+    yield settled;
+    return;
+  }
+  // Every member able to hold this request named a time its provider will serve again, and this
+  // request met no refusal of its own to hand back. Pi repeats only the failures it classifies as
+  // transient, so handing it a routing failure ends the run; instead the pool waits for the window
+  // that ends first, bounded by the wait Pi's own retry takes between two tries, and asks that member
+  // once the window has ended. Nothing else is waited for: a member whose window ends later is only
+  // named in the failure, if one is raised.
+  /**
+   Window that ends first among the members this request could not ask for a provider's own timing, as
+   a list of one or none.
+   */
+  const [waiting,] = earliestRetryWindow(unavailable.retryWindows,);
+  if ((progress.attempts === 0) && (waiting !== undefined)) {
+    /**
+     Longest wait Pi's own retry takes between two tries of one request, read when the wait is decided.
+     */
+    const ceilingMs = session.waits
+      .longestRetryWaitMs();
+    /**
+     Time until the window that ends first has ended, measured from now.
+     */
+    const waitMs = Math.max(
+      0,
+      waiting.until - Date.now(),
+    );
+    if (waitMs <= ceilingMs) {
+      rl.info(`${id}: every member able to hold this request is inside a provider-reported window; waiting ${waitDuration(waitMs,)} for ${waiting.label} to be asked again`,);
+      progress.waited = true;
+      await waitForRetryWindow({
+        window: waiting,
+        ...(signal === undefined ? {} : { signal, }),
+      },);
+      if (yield* attemptOf({
+        member: waiting.member,
+        askHeld: false,
+        session,
+        poolId: id,
+        requestTokens,
+        context,
+        observations: unavailable,
+        deferred,
+        progress,
+        ...supplied,
+      },))
+        return;
+      for (const settled of answerOf({
+        observations: unavailable,
+        requestTokens,
+        poolId: id,
+      },)) {
+        yield settled;
+        return;
+      }
+    }
+  }
+  if (unavailable.admissionStops
+    .length
+    > 0)
+    throw new PoolDispatchError(noEligibleMemberMessage({
+      poolId: id,
+      admissionStops: unavailable.admissionStops,
+      retryWindows: unavailable.retryWindows,
+      ceilingMs: session.waits
+        .longestRetryWaitMs(),
+      waited: progress.waited,
+    },),);
+  throw new PoolDispatchError(`No ${id} member is registered in Pi. Check the member model catalogs.`,);
+}
+
+//endregion Request stream
+
+//region What one request can already answer
+
+/**
+ Hand back the answer this request already holds, if it holds one.
+
+ Three failures are answered here and none of them may be replaced by a later one: a policy stop the
+ pool set aside ends the run where it arrived, a request no member's window can hold is raised in the
+ wording Pi reads as an overflow, and otherwise the last refusal is returned exactly as it arrived, so
+ Pi's own retry repeats the status that caused it.
+
+ Yields the one terminal event this request owes, if it owes one, so a caller reads the absence as an
+ empty stream: `AGENTS.md` rule `no-nullish-union` keeps absence out of this package's types.
+
+ @param observations - what this request has recorded so far
+
+ @param requestTokens - input tokens this request is estimated to carry
+
+ @param poolId - selected pool, so a raised failure names it
+
+ @returns whether the request ends on an event yielded here
+
+ @throws RequestTooLargeError when the request's size is the only thing that stood in its way
+
+ @example
+ ```ts
+ for (const settled of answerOf({ observations, requestTokens: 1_000, poolId: 'writer-pool' })) {
+   yield settled;
+   return;
+ }
+ ```
+ */
+function* answerOf({
+  observations,
+  requestTokens,
+  poolId,
+}: {
+  readonly observations: PoolObservations;
+  readonly requestTokens: number;
+  readonly poolId: string;
+},): Generator<TerminalError, boolean> {
   // A stop the pool set aside ends the run here, so Pi's own retry cannot restart at the member that
   // produced it.
-  if (unavailable.policyStop !== undefined) {
-    yield unavailable.policyStop;
-    return;
+  if (observations.policyStop !== undefined) {
+    yield observations.policyStop;
+    return true;
   }
   // Nothing answered and the request's size is why: a member refused it for its size, or no member's
   // window could hold it. Pi answers that by compacting the transcript and asking the turn again, and
   // it reads the event only from the message text, so the pool raises its own failure rather than
   // passing up a member's wording Pi may not know.
   /**
-   Whether the only admissions this request got were members saying they cannot hold its size.
-   */
-  const {
-    admissionStops,
-    everyStopTooLarge,
-  } = unavailable;
-  /**
    Whether every stop this request got was a member saying it cannot hold the request's size.
    */
-  const onlySizeStops = (admissionStops.length > 0) && everyStopTooLarge;
-  if ((unavailable.sizeRefusal !== undefined) || onlySizeStops)
+  const onlySizeStops = (observations.admissionStops
+    .length
+    > 0) && observations.everyStopTooLarge;
+  if ((observations.sizeRefusal !== undefined) || onlySizeStops)
     throw new RequestTooLargeError(requestTooLargeMessage({
       requestTokens,
-      poolId: id,
-      admissionStops: unavailable.admissionStops,
-      ...(unavailable.sizeRefusal === undefined ? {} : { sizeRefusal: unavailable.sizeRefusal, }),
+      poolId,
+      admissionStops: observations.admissionStops,
+      ...(observations.sizeRefusal === undefined ? {} : { sizeRefusal: observations.sizeRefusal, }),
     },),);
-  if (unavailable.lastRefusal !== undefined) {
-    yield unavailable.lastRefusal;
-    return;
-  }
-  if (unavailable.admissionStops
-    .length
-    > 0)
-    throw new PoolDispatchError(`There is no eligible ${id} member: ${unavailable.admissionStops
-      .join('; ',)}.`,);
-  throw new PoolDispatchError(`No ${id} member is registered in Pi. Check the member model catalogs.`,);
+  if (observations.lastRefusal === undefined)
+    return false;
+  yield observations.lastRefusal;
+  return true;
 }
 
-//endregion Request stream
+//endregion What one request can already answer

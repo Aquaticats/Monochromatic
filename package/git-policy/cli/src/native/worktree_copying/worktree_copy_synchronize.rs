@@ -276,6 +276,7 @@ pub fn synchronize_created_worktree_noting(
                     uncopiable: snapshot.uncopiable.clone(),
                     unsettled: snapshot.unsettled.clone(),
                     other_file_system: snapshot.other_file_system.clone(),
+                    mount_table_unreadable: snapshot.mount_table_unreadable.clone(),
                 }
             };
             for line in left_out_notices(source_root, &left) {

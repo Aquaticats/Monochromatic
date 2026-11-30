@@ -456,7 +456,7 @@ fn the_notice_names_both_worktrees_and_how_to_copy_later() {
             UnfinishedCopy::Running
         ),
         String::from(
-            "monochromatic-git-policy-cli: \"/repo/topic\" was made, but it received no ignored-state copy, because \"/repo/source\" is itself being filled by another `git worktree add`, so its ignored files are only partly there. Once that add has finished, `git worktree remove /repo/topic` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
+            "monochromatic-git-policy-cli: \"/repo/topic\" was made, but it received no ignored-state copy, because \"/repo/source\" is itself being filled by another `git worktree add`, so its ignored files are only partly there. Once that add has finished, `git worktree remove \"/repo/topic\"` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
         )
     );
 }
@@ -473,7 +473,7 @@ fn the_notice_of_a_source_a_copy_ended_in_names_the_route_that_settles_it() {
             UnfinishedCopy::LeftUnfilled
         ),
         String::from(
-            "monochromatic-git-policy-cli: \"/repo/topic\" was made, but it received no ignored-state copy, because the ignored-state copy of \"/repo/source\" ended before it was whole, and \"/repo/source\" holds less than its own source ignores until the record of that copy is settled. Once that worktree is whole, `git worktree remove /repo/topic` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
+            "monochromatic-git-policy-cli: \"/repo/topic\" was made, but it received no ignored-state copy, because the ignored-state copy of \"/repo/source\" ended before it was whole, and \"/repo/source\" holds less than its own source ignores until the record of that copy is settled. Once that worktree is whole, `git worktree remove \"/repo/topic\"` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
         )
     );
 }

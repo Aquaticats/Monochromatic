@@ -5,7 +5,8 @@
 //! The staging step knows which ignored entries it could not read,
 //! which no worktree can hold,
 //! which kept changing,
-//! and which stand on another file system;
+//! which stand on another file system,
+//! and which the walk could not place because the mount table could not be read;
 //! the command that staged prints one line about each set,
 //! and a copy that a kill cut off is finished by a later command,
 //! which reads the stage the journal names and would otherwise install it without a word.
@@ -56,8 +57,8 @@ pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
 /// What:
 /// How many bytes of one stage's left-out record are read.
 /// Why:
-/// The record holds four lists of repository paths,
-/// and the lists it stands for are the ones a notice names three of and counts the rest of;
+/// The record holds five lists of repository paths,
+/// and each list is one a notice names three of and counts the rest of;
 /// a bound keeps a planted file from being read into this process whole,
 /// and one mebibyte holds far more paths than any checkout ignores.
 ///
@@ -68,14 +69,14 @@ pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
 const LEFT_OUT_RECORD_LIMIT: u64 = 1024 * 1024;
 
 /// What:
-/// The four sets of repository paths one staged copy did not install.
+/// The five sets of repository paths one staged copy did not install.
 /// Why:
 /// Each set has its own reason and its own sentence,
 /// and a resumed copy prints the sentences the command that staged would have printed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StagedLeftOut = { unreadable: Uint8Array[]; uncopiable: Uint8Array[]; unsettled: Uint8Array[]; otherFileSystem: Uint8Array[] };
+/// type StagedLeftOut = { unreadable: Uint8Array[]; uncopiable: Uint8Array[]; unsettled: Uint8Array[]; otherFileSystem: Uint8Array[]; mountTableUnreadable: Uint8Array[] };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct StagedLeftOut {
@@ -90,6 +91,11 @@ pub(crate) struct StagedLeftOut {
     pub(crate) unsettled: Vec<Vec<u8>>,
     /// Repository paths that stand on a file system other than the source's own.
     pub(crate) other_file_system: Vec<Vec<u8>>,
+    /// Repository paths the walk could not place,
+    /// because the mount table could not be read:
+    /// said as entries the copy could not tell about,
+    /// never as ones it proved foreign.
+    pub(crate) mount_table_unreadable: Vec<Vec<u8>>,
 }
 
 impl StagedLeftOut {
@@ -101,17 +107,18 @@ impl StagedLeftOut {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const nothingLeftOut = (left: StagedLeftOut): boolean => [left.unreadable, left.uncopiable, left.unsettled, left.otherFileSystem].every((list) => list.length === 0);
+    /// const nothingLeftOut = (left: StagedLeftOut): boolean => [left.unreadable, left.uncopiable, left.unsettled, left.otherFileSystem, left.mountTableUnreadable].every((list) => list.length === 0);
     /// ```
     pub(crate) fn is_empty(&self) -> bool {
         return self.unreadable.is_empty()
             && self.uncopiable.is_empty()
             && self.unsettled.is_empty()
-            && self.other_file_system.is_empty();
+            && self.other_file_system.is_empty()
+            && self.mount_table_unreadable.is_empty();
     }
 
     /// What:
-    ///  The four sets as the one JSON object the record holds.
+    ///  The five sets as the one JSON object the record holds.
     /// Why:
     ///   Every list is a list of repository paths,
     ///  which the journal's own helpers write in either their text or their bytes,
@@ -119,10 +126,14 @@ impl StagedLeftOut {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// `{${listFragment('otherFileSystem', left.otherFileSystem)},${listFragment('uncopiable', left.uncopiable)},${listFragment('unreadable', left.unreadable)},${listFragment('unsettled', left.unsettled)}}\n`
+    /// `{${listFragment('mountTableUnreadable', left.mountTableUnreadable)},${listFragment('otherFileSystem', left.otherFileSystem)},${listFragment('uncopiable', left.uncopiable)},${listFragment('unreadable', left.unreadable)},${listFragment('unsettled', left.unsettled)}}\n`
     /// ```
     fn encode(&self) -> String {
         let fields: Vec<String> = vec![
+            list_fragment(
+                "mountTableUnreadable",
+                self.mount_table_unreadable.as_slice(),
+            ),
             list_fragment("otherFileSystem", self.other_file_system.as_slice()),
             list_fragment("uncopiable", self.uncopiable.as_slice()),
             list_fragment("unreadable", self.unreadable.as_slice()),
@@ -156,6 +167,7 @@ pub(crate) fn record_stage_left_out(
         uncopiable: snapshot.uncopiable.clone(),
         unsettled: snapshot.unsettled.clone(),
         other_file_system: snapshot.other_file_system.clone(),
+        mount_table_unreadable: snapshot.mount_table_unreadable.clone(),
     };
     // A copy that left nothing out writes nothing: the record would only say "nothing".
     if left.is_empty() {
@@ -175,7 +187,7 @@ pub(crate) fn record_stage_left_out(
 /// and the failure that keeps a record this account may not read.
 /// Why:
 /// Only a notice rests on this record,
-/// so damage to it costs the person four sentences and never the copy:
+/// so damage to it costs the person its sentences and never the copy:
 /// a stage an earlier release filled,
 /// or one whose record a crash cut short,
 /// installs as it would have without this record.
@@ -215,6 +227,7 @@ pub(crate) fn left_out_of(container: &Path) -> Result<StagedLeftOut, WorktreeCop
         uncopiable: read_path_list(&value, "uncopiable").unwrap_or_default(),
         unsettled: read_path_list(&value, "unsettled").unwrap_or_default(),
         other_file_system: read_path_list(&value, "otherFileSystem").unwrap_or_default(),
+        mount_table_unreadable: read_path_list(&value, "mountTableUnreadable").unwrap_or_default(),
     });
 }
 

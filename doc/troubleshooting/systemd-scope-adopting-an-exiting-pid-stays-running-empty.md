@@ -1533,6 +1533,26 @@ None was run against the host's real user manager.
   so a long-lived adopted process is stopped at the limit (the manager stops the scope's processes),
   the stuck scope still lives for the whole bound,
   and the result is a `failed` unit that needs `CollectMode` to disappear.
+- `RuntimeMaxSec=` on the launcher's own command line was run against this host's user manager and against a
+  guest's on 2026-11-30,
+  which is the user-manager arm the probe above did not have.
+  A scope whose control group had emptied stayed `loaded active running` with no member
+  (the manager's watch on it was missing,
+  so no empty notification reached it),
+  and the manager ended it at the deadline it was given:
+  `Scope reached runtime time limit. Stopping.` and `Failed with result 'timeout'.`,
+  then the unit was unloaded,
+  because `cargo-shadow` passes `--collect` on every scope (`CollectMode=inactive-or-failed`),
+  so no `failed` unit is left to tidy.
+  The deadline is armed when the scope starts and reads no control-group event,
+  which is why it reaches this state at all.
+  What it costs is the property's own tradeoff above:
+  a program left in the scope is stopped at the deadline,
+  and the unit lives for the whole deadline before it.
+  `cargo-shadow` composes the value from the call's bound and the two waits its own stop spends,
+  through `Bound::scope_runtime_max`.
+  The guest record for it is the one the package keeps:
+  `package/cargo-shadow/cli/doc/the-scope-deadline-shown-in-a-guest-under-a-user-manager.md`.
 - handle the bus refusals (`No such process` and `Process with ID N does not exist.`) as "the process is gone" and
   skip the adoption.
   Tradeoff:

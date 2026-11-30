@@ -28,7 +28,7 @@ import type {
   @example
   ```ts
   const profile = factsToPiAiModelProfile({ facts: mapNeuralWattListing({
-    listing: neuralWattListingSnapshot,
+    listing: neuralWattListingRecording,
   })[0]! });
   ```
   */

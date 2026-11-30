@@ -14,6 +14,7 @@ import {
   readFile,
 } from 'node:fs/promises';
 import { errorCodeOf, } from './error-code-of.ts';
+import { StartRefusedError, } from './pi-start-check.ts';
 import {
   fieldsOf,
   isRecord,
@@ -254,4 +255,58 @@ export async function finishedTurnsIn({
     },);
   }
   return finished;
+}
+
+/**
+ The turn cap a start gives its run, and the line that says what a cap sized from finished runs rests on.
+
+ A caller who names a cap gets that cap and no line: nothing was sized, so there is nothing to report. A start whose runs folder holds
+ no finished run of this kind stops here, because a guessed cap would end a working run, and it stops with the sentence every other
+ refusal of a start uses.
+
+ @param runName - the run's name, which says what kind of work this is
+
+ @param runsFolder - the folder the finished runs are read from
+
+ @param turnCap - the cap the caller named, when it named one
+
+ @param report - where the line about a sized cap goes, which the caller prints as its own
+
+ @returns the cap, in turns
+
+ @throws StartRefusedError when no finished run says how many turns this kind of work takes
+
+ @example
+ ```ts
+ const cap = await turnCapOfAStart({ runName: 'copy-route', runsFolder: '/runs', report: console.log },);
+ ```
+ */
+export async function turnCapOfAStart({
+  runName,
+  runsFolder,
+  turnCap,
+  report,
+}: {
+  readonly runName: string;
+  readonly runsFolder: string;
+  readonly turnCap?: number;
+  readonly report: (line: string) => void;
+},): Promise<number> {
+  if (turnCap !== undefined) {
+    return turnCap;
+  }
+  /**
+   What the finished runs say about this kind of work.
+   */
+  const sizing = turnCapSizing({
+    runName,
+    finished: await finishedTurnsIn({ runsFolder, },),
+  },);
+  if (sizing === NO_FINISHED_RUN) {
+    throw new StartRefusedError(
+      `${runName} was not started:\nno finished run in ${runsFolder} says how many turns ${runName} takes, so --turn-cap is required. Read what the finished runs of this kind used, and pass a cap a quarter above their longest.`,
+    );
+  }
+  report(`turn cap: longest of ${String(sizing.sampleRuns,)} finished runs (${sizing.sampleKind}) used ${String(sizing.longestTurns,)}`,);
+  return Math.ceil(sizing.longestTurns * TURN_CAP_MARGIN,);
 }

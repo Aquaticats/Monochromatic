@@ -6,17 +6,26 @@ over `0.6.1-alpha.52`.
 The part about the removal no real pool could finish is the round of 2026-11-28
 over `0.6.1-alpha.53` and `0.6.1-alpha.54`.
 The part before that is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
-The part before the last is the round of 2026-11-29 over `0.6.1-alpha.56`,
-which answered a second pass over that release.
-The part about the alpha.55 points is the round of 2026-11-30,
-and the one about the alpha.57 read is the round of 2026-11-29.
+The round of 2026-11-29 over `0.6.1-alpha.56` answered a second pass over that release.
 The round of 2026-11-30 took the six points the two alpha.55 reads left open.
-Four parts are rounds of 2026-11-30 over `0.6.1-alpha.58`,
-which answered the second pass over that release:
-what the removal prints and records around the forced act,
-and the holder that blocks the unmount;
-the commands a printed line tells a person to paste;
-and what stands after a copy ended before it finished.
+The round of 2026-11-29 over `0.6.1-alpha.57` answered the second pass over that release.
+Seven parts answer the second pass over `0.6.1-alpha.58`,
+and each names in its own heading the findings it took:
+the holder scan's refused links;
+one of its Mediums,
+whose subject is "another file system";
+four of its Mediums,
+which are what the removal prints and records around the forced act and the holder that blocks the unmount;
+the printed lines that tell a person to paste a command;
+its Mediums 4 and 5 and its Lows 11 and 15,
+which are the detached child's claim,
+the answer a later command reads,
+the destroy's name and the stop's socket;
+its ninth and fourteenth findings,
+which are the system unit's phase and a typed two-force removal against a held clone;
+and the record a copy's ceiling stop leaves,
+a copy a person can have it made again,
+and the state this workstation holds.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -4415,6 +4424,752 @@ and the records now say it.
   which no control can do without a race.
   That the same drop happens under `detach` rests on the code both paths share.
 
+## The holder scan's refused links, read and mended on 2026-11-30
+
+Round of 2026-11-30,
+unapproved and non-final;
+the owner declares completion.
+
+It takes one finding of a gate read of a planning page,
+written by a reviewer on Claude Sonnet and labelled unapproved and not final,
+which found it by reading the code and ran nothing.
+Its Finding 4 is the whole of this part,
+and every sentence of that read this round rests on is quoted below,
+copied from the read's own file and checked against it by a script.
+
+### The finding, and the control that showed it
+
+The claim in one sentence:
+under `git worktree remove --force --force`,
+a scan whose account is refused more thread links than its detail bound could not name a single holder,
+including one standing in a mount namespace the account may read.
+
+It held.
+A control floods a fixture with 1,087 refused thread links,
+which is `MAXIMUM_DETAIL_LINES + 63` and the read's own figure for this machine,
+and puts one holder behind them in a namespace the scan may read.
+On the code as it stood it failed,
+in a capped scope:
+
+```text
+assertion `left == right` failed: a holder behind 1087 refused links
+  left: []
+ right: ["mnt:[9999]"]
+```
+
+The sentences the finding is made of,
+quoted from the read:
+
+```text
+`holder_scan.rs:98` sets `MAXIMUM_DETAIL_LINES` to 1,024, and `scan_holders` (`:336` to `:346`) spends that one
+`DetailBudget` on every unreadable thread link before it reads any namespace.
+The listing pushes every refused thread, kernel threads included, with no filter
+(`mount_namespace_tasks.rs:517` to `:600`).
+After 1,024 refused threads the budget is empty:
+`scan_one_namespace` then fails `budget.take()` at the first mount of the clone it meets (`holder_scan.rs:422` to `:425`),
+keeps nothing, and the loop stops (`:350`).
+This machine's refused threads are 1,087 now and 1,064 in the page's own count: both exceed 1,024.
+By that reading (read and inferred, not run) no holder is listed, readable or not, `scan.holders` and `scan.own_mounts` stay empty,
+`the_holder_lines` is empty, and `removal_act_the_order_asks_for.rs:69` to `:72` returns `Ok(())`: "a scan that named none asks nothing".
+The only trace is one `DetailsPastTheBound` incomplete read.
+`holder_scan_tests.rs:596` to `:630` asserts the intended behaviour for a flood of namespaces
+("a holder after the budget is in no list") but none covers a flood of refused links,
+and SPEC's flood case names namespaces, not kernel threads.
+The count in the stop sentence would also be capped near 1,025 (inferred), not the true count the page's Option A promises to print.
+```
+
+and the read's own statement that it ran nothing:
+
+```text
+I ran no test and no build, so Finding 4 (the budget) is read and inferred; a control on a fixture would settle it.
+```
+
+Every sentence held.
+The control above is that fixture.
+
+### What the bound protects, and the mend chosen
+
+The constant's own comment says what the bound is for:
+every finding is one line of the result's text,
+the reader's byte bound is derived from the number,
+and a host that holds the clone ten thousand times must not write a result its own reader refuses.
+So the bound protects the result's size,
+and with it the memory and the time a reader pays,
+and it decides how many lines a person is shown.
+A refused thread link is not a holding and not a namespace:
+it is one thread whose namespace is unknown,
+and on this machine the account is refused more of them at rest than the bound holds.
+So the bound was buying a small result with the scan's whole answer.
+
+The reviewer named three mends and called them suggestions:
+a budget of their own for refused links,
+counting them without listing each,
+or leaving kernel threads out.
+This round took the first two together and refused the third:
+
+- refused links take a budget of their own,
+  which is `MAXIMUM_REFUSED_LINKS_LISTED` in `src/native/clone_holder_scan/holder_scan.rs`,
+  so they never spend a line of the budget that reads and names namespaces;
+- every refused link is counted,
+  and the result adds one `refused-links-past-the-bound` line when the listing bound is passed,
+  which says how many the kernel refused,
+  how many are named,
+  and how many are named by no line;
+- `HolderScan::incomplete_reads` counts threads and tables,
+  not lines,
+  so the number a removal's sentence prints is the number of reads that could not be completed,
+  however few lines stand for them.
+
+The way not taken,
+and its cost:
+leaving kernel threads out would have shrunk the count on this machine by more than half,
+and the kernel's own source refuses that,
+as the next section says.
+
+### What the kernel's own source says of a kernel thread
+
+Settled from the source and from nothing recalled,
+and the pages installed here were read first:
+`proc_pid_status(5)` as installed is Linux man-pages 6.20 of 2026-02-08,
+and it documents no `Kthread:` field at all,
+while this kernel prints one,
+which is what `fs/proc/array.c` writes:
+
+```c
+seq_printf(m, "Kthread:\t%c\n", p->flags & PF_KTHREAD ? '1' : '0');
+```
+
+`p->flags` is set from the creator's own request in `kernel/fork.c`,
+by `p->flags &= ~PF_KTHREAD; if (args->kthread) p->flags |= PF_KTHREAD;`.
+Three creators ask for it.
+
+- `kernel/kthread.c`,
+  `create_kthread`:
+  `kernel_thread(kthread, create, create->full_name, CLONE_FS | CLONE_FILES | SIGCHLD)`.
+  No namespace flag is passed,
+  so `copy_namespaces` shares the creator's,
+  and `kthreadd` itself was made with `CLONE_FS | CLONE_FILES` from the init task,
+  which `init/main.c` writes,
+  so such a thread shares the init task's mount namespace,
+  its root,
+  its working directory and its open files.
+- `kernel/fork.c`,
+  `fork_idle`:
+  `CLONE_VM | CLONE_FS` with `.idle = 1`,
+  and `copy_fs` answers `COPY_FS_IDLE` with `fs = &init_fs`.
+- `kernel/fork.c`,
+  `create_io_thread`:
+  `CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_IO|CLONE_VM|CLONE_UNTRACED`.
+  Again no namespace flag,
+  so an `io_uring` worker is in its submitter's mount namespace,
+  with its submitter's root,
+  working directory and open files together,
+  because `CLONE_VM` makes `copy_namespaces` share the submitter's proxy.
+
+So a kernel thread can hold what the scan looks for:
+one made by `kthreadd` holds the init task's namespace,
+and one made by `create_io_thread` holds its submitter's namespace,
+working directory and open files.
+A `Kthread: 1` line therefore settles nothing about who holds a clone,
+and kernel threads stay in the refused set and in its count.
+
+### What a person reads, with the true count
+
+Each sentence below takes its number from the scan's count of reads it could not complete,
+and each is shown with 1,087 refused links plus the one table the fixture's scan also could not read,
+so 1,088 reads,
+where the result names 1,024 links and one line for the rest:
+
+- the result's own header,
+  `incomplete-reads 1025`,
+  which is the number of lines that follow it and not a count of reads,
+  with the `refused-links-past-the-bound 1088 1024` line under it saying the count,
+  the bound and the 63 links named by no line;
+- the `holder-scan` mode's summary,
+  `... and 1088 incomplete read(s)`,
+  from `src/native/worktree_clone_mount_handler/holder_scan_mode.rs`;
+- the stop a removal takes at a holder without two forces,
+  `1088 further read(s) could not be completed`,
+  from `src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs`;
+- the stop that says a forced act left holders standing again,
+  `1088 further read(s) could not be completed`,
+  from that same file;
+- the report of a removal that went on,
+  `1088 namespace read(s) of the fresh scans could not be completed`,
+  from `src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`;
+- the shutdown pass's held-mount line,
+  `... (1088 read(s) it could not complete)`,
+  from `src/native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_answer.rs`,
+  whose three shapes all print the same count.
+
+Each of those five was a count of lines before this round,
+and would have printed 1,025 for this fixture.
+The count each prints now is the count of reads,
+and the line that explains the difference travels with it in the result.
+
+### The two floods SPEC now names
+
+`SPEC.md` names both,
+under "Every read the scan could not complete":
+
+- the flood of refused thread links,
+  where every link is counted and 1,024 are named,
+  the line names the true count and how many are left out,
+  and every namespace the scan may read is read and named whatever the number of refused links,
+  so a holder behind the flood is in the result exactly as it is without one;
+- the flood of mount namespaces,
+  which is the one the integration pass made,
+  where the scan reads 1,024 namespaces and stops,
+  says `namespaces-past-the-bound`,
+  names a holder made before the flood and none made after it,
+  and is honest and not clear about what it did not read.
+
+### The holder scan's refused links of 2026-11-30
+
+Measured on this machine at 2026-11-30T07:01:58-05:00,
+read only,
+with no signal,
+no unit and no privilege:
+a walk of every `/proc/<pid>/task/<tid>` that reads `ns/mnt`,
+and where that read is refused it reads the `Kthread:` line of `/proc/<pid>/status` too.
+The counts were these:
+
+- 5,682 threads,
+- 1,182 refused thread links,
+- 675 of them kernel threads,
+- 507 of them user-space tasks,
+  of which the account's own share are the ones that made themselves non-dumpable,
+  `kwin_wayland` and `keepassxc` among them,
+  and the rest belong to system units and to other accounts.
+
+`MAXIMUM_REFUSED_LINKS_LISTED` is 1,024,
+because that is the number of lines one result may spend on them beside the detail bound,
+and this measurement is what says the count it leaves out is thousands,
+not one.
+The figures move with the machine's population,
+and the read counted 1,087 refused links a few minutes earlier.
+
+### What this round ran, and what it did not
+
+Red,
+before the mend,
+the flood control alone:
+`clone_holder_scan::holder_scan::tests::a_flood_of_refused_links_does_not_hide_a_holder_that_stands_after_it`,
+with the failure quoted above.
+
+Green,
+after it,
+in one capped scope:
+
+- `clone_holder_scan` and the modules of every sentence whose count changed,
+  which are `worktree_clone_shutdown_unmount_pass::one_mounts`,
+  `worktree_clone_shutdown_unmount_pass::shutdown_unmount_answer`,
+  `worktree_clone_removal_proof_and_plan::removal_stop`,
+  `worktree_clone_removal_proof_and_plan::removal_completion`
+  and `worktree_clone_mount_handler::holder_scan_mode`.
+- The whole `source_guard` module,
+  because the library's published surface gained a constant and a variant's word.
+- `native:clippy` and `cargo fmt --check`.
+- The repository's linter over every file this round changed,
+  from the worktree's root,
+  with no finding on a line this round wrote.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5` and read.
+
+Not run,
+and why:
+
+- The whole container gate,
+  because a round runs the modules it touched and the controls of every sentence it changed.
+- Any ZFS route,
+  any guest arm and any removal,
+  because no worktree here is a ZFS clone,
+  nothing of this round opens `/dev/zfs`,
+  mounts or runs the wrapper's removal,
+  and every control above is a fixture tree of `/proc` and a scripted scan.
+- `native:clippy:windows` and the other targets,
+  because this host holds only the Linux target.
+
+### What this round left open
+
+The removal's use of the count is untouched.
+Whether a removal that destroys may go on after a blind read,
+refuse,
+or hand the unread set to a scan with privilege is the question the planning page asks,
+which is `doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see.md`.
+This round neither answers it nor changes the answer by the way:
+the count it hands over is now true,
+and what the removal does with an incomplete read is what it did before.
+
+## The alpha.58 second pass, F3: "another file system" is a mount and a kind, not a device number
+
+Started 2026-11-30T05:36:12-05:00,
+the time this round's scratch folder was made.
+Unapproved and non-final;
+the owner declares completion.
+Its work is in the branch
+`fix/git-policy-cli-alpha-58-read-another-file-system-is-decided-by-the-mount-and-not-by-a-device-number-alone`,
+in the commits `5cba92ab2a`,
+`a007519553` and the one that carries this section.
+
+What it covers:
+
+the F3 finding of the second-pass read of `0.6.1-alpha.58` (`/home/user/temp/agent/git-policy-cli-alpha-58-release-read-of-the-copy-and-the-alpha-57-fixes-2026-11-30/keep/review.md`,
+which expires a day after its last change),
+the rule that decides whether an ignored entry stands on another file system,
+the states that rule answers for,
+and the line a person reads when an entry is left out.
+
+### The finding, in one sentence of this round
+
+The copy left an ignored entry out when its `st_dev` differed from the source root's,
+and a btrfs subvolume nested in a checkout and a non-directory of an overlay whose layers lie on two file systems
+are the checkout's own files that clone cheaply,
+so the release dropped them and named a reason that is not true of those states.
+
+It held.
+Three facts show it,
+and each is a line or a document this round read:
+
+- The rule compared the numbers alone:
+
+  `worktree_copy_other_file_systems.rs` compared `device_of(root)` with `device_of_entry(&metadata)` in `leaves_out_another_file_system`,
+  and the walk called it once per entry (`worktree_copy_manifest.rs`,
+  the arm that pushes `item.relative_path` into `left_out.other_file_system`).
+  - A nested btrfs subvolume has a device number of its own,
+    and this crate says so:
+  `subvolume/fs_beneath_identity.rs`:
+  "The device of an open file is also how a walk tells the filesystem it started on from a nested subvolume",
+  and its clone rung already answers that a clone crosses subvolumes:
+  `worktree/worktree_clone_domain.rs` keeps two btrfs paths in one clone domain while their mounts name one source,
+  and `subvolume/fs_kind.rs` says a btrfs clone shares data blocks inside one filesystem.
+  - The kernel's overlay document says a non-directory there may report the layer's `st_dev`:
+  "While directories will report an st_dev from the overlay-filesystem,
+  non-directory objects may report an st_dev from the lower filesystem or upper filesystem that is providing the object",
+  and its "Inode properties" table has "Layers not on same fs,
+  xino=off" with "Uniform st_dev" for directories and not for non-directories (`https://docs.kernel.org/filesystems/overlayfs.html`,
+  read on 2026-11-30,
+  the version the installed kernel's family documents).
+
+What showed it as the release's own answer:
+a control run against the release's rule.
+
+With `leaves_out_another_file_system` reduced to the release's one comparison,
+the module's controls answered `7 passed;
+
+5 failed`,
+and the five were the entry of the checkout's own overlay,
+the subvolume nested in it,
+a subvolume mounted at a point of its own,
+and the two arms that state a side the wrapper cannot read.
+
+The transcript is `keep/02-red-the-releases-device-rule-against-the-new-controls.txt` of this round's scratch folder,
+which expires.
+
+### What each interface answers, and for which state
+
+`statx(2)` in the version installed here (`statx 2 2026-02-08`,
+man-pages 6.20) answers four facts this rule could use:
+
+`stx_dev_major` and `stx_dev_minor`,
+the device the inode resides on;
+
+`stx_mnt_id` under `STATX_MNT_ID` since Linux 5.8,
+"the mount ID of the mount containing the file",
+"the same number reported by `name_to_handle_at` and corresponds to the number in the first field in one of the records in `/proc/self/mountinfo`";
+
+`STATX_MNT_ID_UNIQUE` since 6.8,
+which `listmount` and `statmount` answer and which is "guaranteed to not be reused while the system is running";
+
+`STATX_SUBVOL` since 6.10,
+`stx_subvol`,
+"Subvolume number of the current file",
+supported by btrfs and bcachefs;
+
+and `STATX_ATTR_MOUNT_ROOT` since 5.8,
+"The file is the root of a mount".
+
+`proc_pid_mountinfo(5)` answers,
+per mount:
+
+the mount id,
+its parent,
+the `major:minor` "value of `st_dev` for files on this filesystem",
+the root within the filesystem,
+the mount point,
+the per-mount and per-superblock options,
+and the file system type and source.
+
+It also names propagation,
+which says nothing about clone domains.
+
+`btrfs-subvolume(8)` in the version installed here (btrfs-progs 7.3) answers what a subvolume is:
+
+"a part of filesystem with its own independent file/directory hierarchy and inode number namespace",
+that subvolumes "can share file extents",
+and that a directory representing a subvolume has inode 256.
+
+It does not state a device number for a subvolume;
+
+the kernel's own anonymous device per subvolume is what makes the number differ,
+and this crate's `subvolume/fs_beneath_identity.rs` states that consequence.
+
+What those interfaces answer for each state,
+and what the rule built here makes of it:
+
+- A ZFS dataset mounted inside the checkout:
+
+  another mount id,
+  another device,
+  another mount source,
+  and a `statfs` kind of zfs on both sides.
+  Left out:
+  a clone answers `EXDEV` across two datasets,
+  which the record of the mount rule already measured.
+  - A bind mount of the same file system:
+    another mount id and one device.
+  Copied,
+  because the device numbers settle it before the table is read;
+  a reflink crosses a bind mount.
+  - A nested btrfs subvolume:
+  its own device number,
+  and one mount id with the checkout when nobody mounted it at a point.
+  Copied.
+  When it is mounted at a point of its own it is a second mount with one device in the table's `major:minor` column and one mount source;
+  copied through the btrfs arm.
+  `stx_subvol` would name the subvolume but says nothing about the clone boundary,
+  so the rule does not read it.
+  - An overlay whose layers lie on two file systems:
+  the directories report the overlay's own device,
+  the non-directories report the layer's.
+  Copied when the entry's mount is the walk root's mount,
+  which is the whole overlay.
+  This is the arm the release lacked;
+  `statx`'s mount id would answer it too,
+  and the mount table the walk reads for its other arms answers it without a second lookup per entry.
+  - A tmpfs mounted inside the checkout:
+    another mount,
+    another device,
+    another source,
+    kind tmpfs.
+  Left out,
+  and this is measured against a real tmpfs in a container (below).
+  - A symbolic link that points across file systems:
+  an entry of the directory that holds it,
+  so its own device is the directory's.
+  Copied as link text,
+  unchanged from the release:
+  `device_of_entry` reads the `lstat` metadata and no link is followed.
+  - A mount below an ignored directory that is itself on the checkout's file system:
+  the walk compares every child,
+  so the mount is left out whole and its siblings are copied.
+  Measured against a real tmpfs mount in a container (below). - A file system that goes away while the copy runs:
+  an entry whose `lstat` fails after the unmount is ENOENT and leaves the manifest as a vanished entry;
+  an entry whose mount row is gone is placed in its parent's mount,
+  which is the checkout's own,
+  so the walk copies an empty directory rather than naming a reason for a mount that no longer stands.
+  Read from the code and the `proc_pid_mountinfo(5)` grammar,
+  not run.
+
+### The candidates, and why the one built was built
+
+- The device number alone,
+  which is the release's rule.
+  One comparison of two numbers the metadata already holds,
+  and correct for every dataset,
+  tmpfs,
+  disk and other file system mounted inside a checkout.
+  Disqualified by two states it decides wrongly,
+  and by the line it prints for them:
+  a nested btrfs subvolume and an overlay's own non-directory are left out with a reason that is not true.
+  - The mount id alone,
+    from `STATX_MNT_ID` or the table's first column.
+  One syscall per entry,
+  and correct for a nested subvolume nobody mounted apart and for an overlay's own files.
+  Disqualified by the bind mount,
+  which is a mount of its own and one superblock:
+  it would leave out files that clone cheaply,
+  and this machine's `.claude/worktrees` and every container bind mount are made of them.
+  - `STATX_ATTR_MOUNT_ROOT`:
+    leave out whatever is the root of a mount.
+  Disqualified for the same reason,
+  and it cannot tell a mount of another file system from a bind mount of this one.
+  - `STATX_SUBVOL`:
+    decide by the subvolume number.
+    Disqualified because a subvolume is not a clone boundary:
+  subvolumes of one btrfs file system share extents,
+  so it would leave out exactly the state that must be copied.
+  - The attempt itself,
+    a refused `FICLONE` as the answer.
+    Disqualified four ways:
+  the walk must decide before it descends,
+  because a mount point can hold a whole dataset and the release's cost was reading one;
+  a directory cannot be cloned,
+  so the attempt never answers for the entry the selection usually gives;
+  the manifest feeds the comparison walk,
+  where there is no destination to clone into;
+  and every attempt writes a file per entry,
+  then removes it.
+  - The mount table plus the file system kind,
+    which is what was built,
+    and which is the question the clone rung already asks (`worktree/worktree_clone_domain.rs`:
+  one btrfs filesystem is one mount source,
+  one ZFS dataset is one mount source and one device,
+  and every other filesystem shares blocks only with its own device).
+
+Ranking:
+
+the mount table and kind,
+then the device number alone,
+then the mount id,
+then the attempt,
+then `stx_subvol`,
+then the mount-root attribute.
+
+Between the first two:
+
+both are correct for the measured case and for a bind mount,
+and the table is correct for the two states the numbers decide wrongly,
+at the price of one table read for the whole walk and one lookup per entry whose number differs.
+
+Between the device number and the mount id:
+
+the id answers the subvolume and the overlay and is wrong for the bind mount,
+which is common here,
+while the number is right for the bind mount and wrong only for states that need a subvolume or an overlay.
+
+Between the mount id and the attempt:
+
+the attempt cannot answer for a directory at all,
+and the id at least answers every entry.
+
+Between the attempt and `stx_subvol`:
+
+`stx_subvol` is one field and answers a question about subvolumes,
+while the attempt costs a write per entry and answers the wrong question later.
+
+Between `stx_subvol` and the mount-root attribute:
+
+the subvolume number at least distinguishes two subvolumes,
+while the attribute says only that a mount begins here.
+
+### The rule that was built
+
+`worktree_copy_other_file_systems.rs` keeps the reading of an entry's device number and adds:
+
+- `FileSystemReads`,
+  the two questions the rule asks:
+  the mount a path is in,
+  and the kind of file system behind that mount.
+  `ThisMachinesFileSystems` answers them from `/proc/self/mountinfo` through the reader the crate already has (`fs_mount_options.rs`),
+  reading the table on the first question and keeping it for the rest of the walk,
+  and from `statfs` (`fs_kind.rs`).
+  - `Verdict`,
+    which is `Copy`,
+    `AnotherFileSystem` or `MountTableUnreadable`.
+  The third is new,
+  and it is why the line a person reads can be true:
+  a wrapper that could not place an entry may not say the entry is another file system's.
+  - `leaves_out_another_file_system`,
+    which answers `Copy` when either device number cannot be read or both are equal,
+    and otherwise asks the two questions and decides:
+  one mount id keeps the entry;
+  two mounts keep it when both are btrfs and the table names one source;
+  anything else is another file system;
+  a side the wrapper could not read is `MountTableUnreadable`.
+
+`worktree_copy_manifest.rs` calls it with the entry's own path and numbers,
+puts a `MountTableUnreadable` entry in a list of its own (`LeftOut::mount_table_unreadable`),
+and `collect_pruned_manifest` hands in `ThisMachinesFileSystems`,
+so the production walk reads the table lazily.
+
+`worktree_copy_notices.rs` prints the two lines,
+and both now say how to reach what was left:
+
+the noun and the verb follow the count ("1 entry that stands",
+"2 entries that stand"),
+and each line ends "they stay where they are,
+and copying one by hand from <source> is how the new worktree gets it".
+
+The line for an entry the wrapper could not place says what failed:
+
+"this machine's mount table could not be read,
+so the copy could not tell whether it stands on another file system than the checkout's".
+
+`SPEC.md`'s ignored-set passage and `README.md`'s account of the copy say the same three arms,
+the lazy table read,
+and both lines.
+
+`README.md`'s sentence that a linked or bare source copies everything it ignores now says what it leaves out too.
+
+### The controls, red and then green
+
+Each is in `worktree_copy_other_file_systems_tests.rs`,
+`worktree_copy_manifest_tests.rs` or `worktree_copy_notices_tests.rs`,
+and each was shown failing with the arm it holds removed,
+then passing.
+The transcripts are in this round's scratch folder under `keep/`,
+which expires.
+
+- The rule's arms,
+  twelve controls,
+  `12 passed` green.
+  Their mounts are stated through a `FileSystemReads` of a planted `proc_pid_mountinfo(5)` table,
+  because this machine may not have the states and the table is parsed by the reader the machine's own table is parsed by.
+  Red:
+  with the release's one comparison planted,
+  five failed (`keep/02-*`);
+  with the mount arm removed,
+  the overlay control failed (`keep/03-*`);
+  with the btrfs source arm removed,
+  the subvolume mounted at a point of its own failed (`keep/04-*`);
+  with the unreadable side answered `Copy`,
+  the two arms that name an unplaced entry failed (`keep/05-*`).
+  - The walk's own arms,
+    five controls.
+    Red:
+  with the mount arm removed,
+  the walk left out every entry of its own mount (`keep/07-*`:
+  `a_walk_copies_every_entry_of_its_own_mount_though_each_answers_another_device_number` and `a_walk_leaves_out_every_entry_that_stands_on_another_file_system` failed).
+  One of the five runs the production walk with the production reads,
+  so a wiring that read no table keeps no control green.
+  - A real mount,
+    in a container:
+  `a_walk_leaves_out_a_real_mount_below_an_ignored_directory_and_copies_its_siblings` mounts a tmpfs under `cache/mount` of its own fixture and runs the production walk over `cache`.
+  On this host the mount is refused and the control says it did not run;
+  in `docker.io/cachyos/cachyos-v4:latest` as that container's root with `CAP_SYS_ADMIN` and seccomp unconfined,
+  given the crate's own test binary mounted read only,
+  it answered `1 passed` and,
+  with the last arm planted to answer `Copy`,
+  `0 passed; 1 failed` with the walk's manifest holding `cache/mount` and `cache/mount/data` (`keep/09-*`).
+  - The notices,
+    five controls,
+    `5 passed` green.
+    Red:
+  with the line for an unplaced entry replaced by the line that calls it another file system's,
+  that control failed (`keep/08-*`).
+
+### What was measured in a container, and what was not
+
+`keep/01-kernel-states-in-a-container.txt` is the probe that made the states without privilege:
+
+in `docker.io/cachyos/cachyos-v4:latest` with `--cap-add=sys_admin --security-opt seccomp=unconfined`,
+a tmpfs mount,
+a bind mount of the container's own file system,
+a symbolic link across file systems,
+and a second tmpfs mount.
+
+It printed the `major:minor` column of each state and the mount table's rows for them,
+and that is what the planted tables the controls use are shaped after.
+
+Not made,
+and left open:
+
+- A nested btrfs subvolume.
+
+  The image has no `mkfs.btrfs` and no `btrfs`,
+  and a mount of the machine's own btrfs file system from inside a container would change this host's file system,
+  which no record authorizes.
+  What a guest round would run:
+  `mkfs.btrfs` on a file-backed loop device,
+  mount it,
+  make `checkout/cache` a subvolume,
+  put an ignored file in it,
+  and read `st_dev` of the checkout root and of the subvolume,
+  then run the exact control with the production reads.
+  The rule's arm is already a control over stated mounts,
+  so the guest arm confirms the kernel's answer.
+  - An overlay whose layers lie on two file systems.
+  Two tmpfs layers and a tmpfs upper were refused (`wrong fs type, bad option, bad superblock on overlay`,
+  and `special device overlay does not exist` when the layers were separate mounts),
+  which is the uid-mapped overlay restriction the kernel applies to a user namespace that cannot copy up into its upper.
+  An overlay with both layers on one tmpfs mounted,
+  which is the uniform state the device numbers already settle.
+  What a guest round would run:
+  an overlay with `lowerdir` on one file system and `upperdir` on another,
+  mounted where the kernel allows it,
+  then `stat` of the root and of a file of the lower layer,
+  then the exact control.
+  - A file system removed while the copy runs.
+    What is said above is read from the code,
+    not run.
+
+### What this round did not verify
+
+- No real ZFS dataset,
+  no real btrfs,
+  no real overlay,
+  and no unmount mid-copy was run by this round;
+  each state's decision is a control over stated mounts,
+  and the one real mount is the tmpfs in the container.
+  - The rule's cost:
+  the table is read once per walk,
+  and only for a checkout that holds an entry of another device number.
+  This round did not time a copy with and without it;
+  the walk's own instrumented log is the place that measurement would go.
+  - The whole container gate,
+    the guest arms,
+    the mutation campaign and a release build:
+    not run,
+    as the brief says.
+  - The unprivileged overlay restriction's exact condition is reported from the kernel's refusal,
+    not read from its source.
+
+### Every sentence of the read this section rests on, quoted
+
+Each is a paragraph of the review,
+copied as the review writes it.
+
+- The rule's reason is cost:
+
+  a copy that crosses into a dataset that cannot clone pays for every byte (`FICLONE` answers `EXDEV`,
+  `copy_file_range` copies the whole file).
+  That is true for the ZFS datasets on this machine and for any two superblocks.
+
+- The test is not that.
+  `st_dev` differs for things that clone cheaply:
+
+- A Btrfs subvolume nested in a checkout has its own `st_dev`.
+  The crate says so itself:
+  `subvolume/fs_beneath_identity.rs:14`,
+  "The device of an open file is also how a walk tells the filesystem it started on from a nested subvolume".
+  The Btrfs page says reflink inside one file system works,
+  across two mount points of it too from kernel 5.18,
+  and this kernel is far newer.
+  So an ignored `target/` or `node_modules/` kept as a nested subvolume (a common way to keep a cache out of snapshots) is now left out of every worktree,
+  with a line that calls it "another file system",
+  though the copy would have been a reflink.
+
+- An overlay whose layers are not on one file system,
+  without `xino`,
+  gives directories the overlay's `st_dev` and non-directories the `st_dev` of the layer that provides them:
+  the kernel document's "Inode properties" table has "Layers not on same fs,
+  xino=off" with "Uniform st_dev":
+  dir Y,
+  non-dir N,
+  and says "non-directory objects may report an st_dev from the lower filesystem or upper filesystem that is providing the object".
+  In a checkout on such an overlay every file from another layer compares different from the root directory and is left out,
+  and the worktree gets the directory skeleton and the files from one layer only.
+
+- How sure I am:
+  high for what the code compares and for what the two documents say;
+  I did not run either state.
+  A Btrfs run needs a subvolume,
+  an overlay run needs a mount,
+  and the brief says to make neither.
+  The one Btrfs mount here (`/var/mnt/encrypted`) holds no nested subvolume (`evidence/g2-*`:
+  every child has `st_dev` 84 and none has inode 256),
+  so I saw no instance.
+  This workstation's main checkout is on ZFS,
+  whose nested datasets are the intended case,
+  so I do not know of an instance on this machine today.
+
+- What would mend it:
+  decide by what the rule is about,
+  not by the number alone.
+  For example ask whether the clone call between the two actually crosses a superblock that cannot clone,
+  or compare the mount (`statx` is already used in `fs_beneath_identity.rs`) together with `st_dev`.
+  Name the state in the line when it is a subvolume or an overlay.
+
 ## The alpha.58 second pass: what the removal prints and records around the forced act, and the holder that blocks the unmount
 
 Round of 2026-11-30,
@@ -6122,3 +6877,232 @@ because an answer filed here is read by the pass before every forwarded command 
   never against a removal whose act destroys a real clone.
 - Whether `pidfd_open` and the act's own waits behave here as the kernel's pages say is not measured by this round;
   it is not what these four findings are about.
+
+
+## The alpha.58 read's ninth and fourteenth findings: a phase that asks its unmount where the copy stands, and a typed two-force removal against a held clone
+
+Round of 2026-11-30,
+over `0.6.1-alpha.58`
+(release commit `3d083152cc`).
+Unapproved and non-final:
+only the owner declares work complete.
+
+A second-pass read of that release found two High findings,
+nine Mediums and five Lows.
+This round took the Medium it numbered 9 and the Low it numbered 14.
+Each was shown before anything was changed,
+and each is answered below with the claim this round put in its own words,
+whether it held and what showed it,
+what changed and where,
+and the run that holds it.
+A read told to find issues returns issues whether or not each is worth acting on,
+so a finding that had not held would be answered here with the lines that decide it and nothing would be changed for it.
+Both held.
+One of the two is delivered in part,
+and the part it does not reach is named below rather than left to a reader.
+
+The quotations are the read's own sentences,
+copied from its file,
+and a script checked each against that file before this part was committed.
+
+### F9, held: the phase mounted in one namespace and asked its unmount in another, and its control could not fail for the reason it was written for
+
+The claim,
+in this round's words:
+the arm's line `unmount=errno 2 destroy=refused` was produced by the phase's own arrangement
+rather than by the wrapper,
+and the phase's positive control printed the same word for every errno,
+so it could not fail for the reason it was written for.
+
+The read says it in these words:
+
+> What the line is:
+> it is printed by the guest arm's phase 11,
+> which mounts the checkout and the clone in the guest's root namespace
+> (so the system manager's unit can see them),
+> starts a transient system unit there,
+> calls
+> `end_the_holders_the_request_names` itself,
+> and then calls `unmount_the_slot` and `destroy_the_clone` from the phase's
+> own private namespace.
+> It is the arm's stand-in for the removal,
+> not a run of the wrapper.
+> The unit's task ended (`end=exited-after-the-ask unit-after=gone`).
+> `umount2` of the slot answered errno 2,
+> `ENOENT`,
+> from that private namespace,
+> and the destroy was refused,
+> which is what a copy still standing in the root namespace gives.
+> I read the arrangement,
+> not a trace of why the path is absent from the private namespace.
+> The positive control cannot show what it was written to show:
+> `control` prints `refused` for any error (`the_forced_act_guest_arms_tests.rs:1301` to `:1315`),
+> so the line does not say which errno the pre-end unmount answered,
+> and a `ENOENT` there reads the same as the holder's `EBUSY`.
+
+What showed it.
+The lines that decide are `in_a_private_namespace` wrapping the phase at
+`the_forced_act_guest_arms_tests.rs:866` of the release,
+the phase's `nsenter --target 1 --mount` mounts at `:1252` to `:1288`,
+and its `unmount_the_slot` calls at `:1301` to `:1315`,
+each read in the tree this round began from.
+The same read was then shown by a run of the released arm,
+built from `main` at `012c437ae4`,
+which printed
+`FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120`
+and stopped,
+which is the line the read predicted from the code.
+`ENOENT` is what a private namespace's `umount2` of a path it does not hold answers,
+and the destroy was refused because the root namespace still held the copy the phase had mounted there.
+
+What changed,
+and where.
+`the_forced_act_guest_arms_tests.rs` no longer runs that phase in a private namespace:
+it runs in the namespace the guest's own system manager and its units stand in,
+mounts the checkout and the clone there with the same helpers every other phase uses,
+and asks its control unmount,
+its unmount after the end and its head destroy there,
+so the copy and the unmount are in one namespace.
+`the_forced_act_guest_fixture_tests.rs` gained `in_the_namespace_the_units_see`,
+which enters the first process's mount namespace with `setns` in the forked child,
+and the two entry points now share one frame,
+so the fork,
+the report pipe and the wait stay in one place;
+the `nsenter` helper the phase used went with its last caller.
+The phase's line carries two new fields,
+`copy-in=the-namespace-the-units-see` and `unmount-asked-in=the-namespace-the-units-see`,
+and its control now reads `refused-errno-<n>` or `accepted`.
+The arm requires `control=refused-errno-16`,
+which is `EBUSY` and no other error,
+so `accepted` and every unrelated errno are the phase's failure.
+
+What holds it.
+Three runs of the same guest,
+and the first is the red the round began from:
+
+- `main` at `012c437ae4`:
+  `unmount=errno 2 destroy=refused`,
+  the panic at the assertion that the unmount and the destroy follow,
+  no `arm-finished` line,
+  and `test result: FAILED. 0 passed; 1 failed; ... finished in 79.23s`;
+- this branch with the holder taken out of the control,
+  the unit's task working in `/root` instead of the slot:
+  `control=accepted`,
+  and the panic at the control's own assertion,
+  which quotes the phase's line,
+  so the control fails for exactly the reason it names and for no other;
+- this branch as committed:
+  `control=refused-errno-16 ... unmount=accepted destroy=gone`,
+  `FORCEDACT phase=arm-finished phases=12 result=every-phase-held`,
+  and `test result: ok. 1 passed; 0 failed; ... finished in 79.29s`.
+
+The runs,
+their machines and the lines whole are in `package/git-policy/cli/e2e/README.md`,
+section "The system unit's phase,
+its control's red,
+and a typed two-force removal against a held clone,
+2026-11-30T08:04:56-05:00".
+
+What this does not mend.
+The read's own closing sentence for this finding asks for the arm to be run "as a state with a holder whose task is signalable by an unprivileged caller";
+this phase still runs as root in the guest,
+as every phase of this arm does,
+so a holder whose task the account may not signal stays unshown.
+That is the read's seventh finding and not this one,
+and this round named it in its report instead of changing it.
+
+### F14, held: no committed run of the typed command against a held clone
+
+The claim,
+in this round's words:
+every run of the forced removal on record drives the act through an arm that calls the stage itself,
+and no committed run types `git worktree remove --force --force` at a clone that something holds,
+so what a person's own command prints,
+what it ends and what the pool answers were recorded by nothing.
+
+The read says it in these words:
+
+> The guest arms list (`e2e/README.md`,
+> "The forced removal's guest arms") has no arm with a holder;
+> the act's phases call the stage directly.
+> No test forks the detached child from a process with other threads and runs the real rest of the removal in it
+> (`the_detached_child.rs` says the child makes calls `fork(2)` allows only async-signal-safe ones before `execve`).
+> The act's order,
+> its claim,
+> its receipt and its output after a detach have only been run with scripted arms.
+> What would mend it:
+> a guest arm that runs the typed command with one holder of each shape the scan can name,
+> as an unprivileged account,
+> and one detach.
+
+What showed it.
+The arms catalog `e2e/removal-force-guest-arms.ts` held twelve arms before this round,
+and every one of them runs the wrapper's removal at a slot nothing else holds;
+`src/native/worktree_clone_forced_removal/`'s phases call `end_the_holders_the_request_names`,
+`end_the_blockers` or `plan_the_forced_removal` themselves,
+and the wrapper's `removal_command_path.rs` is reached by no arm of that folder.
+A search for a holder in the arms' own scripts found the one bystander job
+(`a_job_of_the_callers_session`) and no holder of a clone.
+
+What changed,
+and where.
+`src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs` is new,
+on the fixture the forced removal's arms already build
+(a file-backed pool,
+a real registration,
+a real clone and the records an add writes),
+and `e2e/removal-force-guest-arms.ts` gained its three arms as `7a`,
+`7b` and `7c`,
+with pools of their own in `e2e/removal-force-guest-arm-scripts.ts`.
+Each arm starts one child of the run and one bystander,
+prints its whole reading before it judges any of it,
+and ends and reaps both children on every path.
+
+What the run showed,
+arm by arm,
+is in the `e2e/README.md` part this finding's runs and the ninth finding's runs share.
+In one sentence each:
+a working directory in the clone and a file of the clone held open are not holders any production code lists,
+so the command's unmount is refused,
+nothing is handed to the act,
+the command exits `1` and nothing is destroyed;
+and a child in a mount namespace of its own,
+whose copy of the slot's mount is the only one left,
+is a holder the scan names,
+the act ends that one `sleep` by its number through its own pin,
+and the removal finishes with `0` and the pool's clone gone.
+
+What holds it.
+The three arms as committed printed the three lines the `e2e/README.md` part quotes,
+each before its own assertion,
+and the driver's own marker check requires each line,
+so an arm that returned without performing its scene fails the run.
+
+What this does not reach of the read's own sentence,
+stated rather than left to a reader:
+
+- an unprivileged account:
+  every arm here ran as `root` in the guest,
+  as the rest of this driver's arms do,
+  so the scan's blindness to another account's namespace and the receipt folder an unprivileged child cannot write
+  (the read's fifth and seventh findings) are outside this run and stay open;
+- one detach:
+  the three shapes' holders are none of the command's own session leader or ancestors,
+  so the act ended them in the command's own process and forked nothing,
+  and the detached child's own path is still held by nothing but controls.
+
+### What this round did not run, and why
+
+- The container gate and the whole library:
+  a round runs the modules it touched and the controls of every sentence it changed,
+  and one gate runs on `main` for each batch of merges.
+  What ran here is named in the round's report.
+- Any ZFS call,
+  mount,
+  unmount or pinned signal on this workstation:
+  every one of them is a guest's,
+  and this machine's pool is untouched.
+- One arm as an unprivileged guest account:
+  the reason each finding's own paragraph gives.
+- One detach:
+  the same.

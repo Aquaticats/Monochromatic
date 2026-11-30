@@ -9,10 +9,6 @@ use super::*;
 /// which this control hands in.
 #[cfg(target_os = "linux")]
 use crate::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-/// The one way a control runs its body in a child of its own,
-/// with an environment of the fixture's naming.
-#[cfg(target_os = "linux")]
-use crate::shell_quote::shell_quote;
 use crate::test_support::dead_copy_owner;
 use crate::test_support::{
     fixture,
@@ -23,6 +19,9 @@ use crate::test_support::{
     repository,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+/// The one way a control runs its body in a child of its own,
+/// with an environment of the fixture's naming.
+#[cfg(target_os = "linux")]
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 /// What is left to do once a created worktree holds its ignored state.
 use crate::worktree_copy_after_lock::AfterLock;
@@ -2332,7 +2331,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
             "monochromatic-git-policy-cli: {} was made, but it received no ignored-state copy, because {} is itself being filled by another `git worktree add`, so its ignored files are only partly there. Once that add has finished, `git worktree remove {}` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n",
             quote(topic.to_string_lossy().as_ref()),
             quote(older_canonical.to_string_lossy().as_ref()),
-            shell_quote(topic.as_os_str().as_encoded_bytes())
+            quote(topic.to_string_lossy().as_ref())
         )
     );
     assert!(live.path.exists(), "the running copy's journal is whole");

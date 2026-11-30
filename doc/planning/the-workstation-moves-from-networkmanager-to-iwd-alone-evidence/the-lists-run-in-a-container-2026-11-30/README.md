@@ -53,8 +53,14 @@ a real service manager and the real package manager.
   the stand-in `nmcli` (the container has no Wi-Fi connection for the real one to read),
   and the drop-in that makes NetworkManager unable to start.
 - `the-runs/`:
-  the whole output of every cell,
-  named for the cell.
+  the whole output of the five cells this folder's record names
+  (`the-runs-kept-of-the-fourth-draft-2026-11-30.md`),
+  one `.txt` per cell,
+  under names this repository's ignore rules do not drop.
+  The cells of the draft that first wrote this folder have no kept output:
+  that draft said theirs was here,
+  and it was not,
+  and a `.log` name is dropped by `.gitignore:130`.
 - `arm-c1.sh`,
   `arm-c2.sh`,
   `arm-c3.sh` and `lib.sh`:
@@ -208,8 +214,11 @@ and the arm then reboots the container's own systemd and waits for the guard.
   ending **E**.
 - `c1-05`,
   all three NetworkManager units masked:
-  the boot started iwd with no configuration,
-  the guard put NetworkManager back.
+  the boot started iwd's unit with no configuration,
+  which failed because the container has no radio,
+  and the guard put NetworkManager back.
+  iwd itself never runs in a container,
+  as "What these runs do not show" says.
   Ending:
   **E**.
 - `c1-06`,
@@ -389,7 +398,7 @@ removes in two stages,
 and reads back.
 
 The copy step names twelve packages in this container
-(a larger set than this machine's five,
+(a larger set than this machine's eight,
 for the reasons the page gives),
 copies them into `/var/cache/iwd-alone-way-back` (12M,
 at the versions installed now),
@@ -437,9 +446,13 @@ The control's removals were refused because NetworkManager was no longer install
 (`:: removing networkmanager breaks dependency ...`),
 so the state it needed was not the state it started from,
 and its two `--packages-only` runs answered 0 by finding NetworkManager already installed.
-The control therefore did not show what it was for,
-and what it was for is cell `c2-10` below,
-which removes one copy and finds the reinstall refusing.
+The control therefore did not show what it was for.
+It is not shown by `c2-10` either,
+which runs the reinstall alone and takes no copy away:
+the design page said twice on 2026-11-30's third draft that `c2-10` held the control,
+and both sentences were withdrawn (the third gate read's finding 3).
+No cell here holds the missing-copy control,
+and the page does not claim one.
 
 ### c2-04: the copies cannot be had at the installed version
 
@@ -526,6 +539,19 @@ and it is the one that ran clean:
 So the offline reinstall works with no network after every package the switch and an orphan clean-up can
 remove is gone,
 which is what both gate reads said it did not do.
+
+## What the record of the fourth draft adds
+
+`the-runs-kept-of-the-fourth-draft-2026-11-30.md`,
+beside this file,
+is the record of the five runs made for the design page's fourth draft:
+the switch's list from the state iwd carries and from the state after the second moment,
+each run twice (the list the fourth draft replaces,
+and the list it prints),
+with a step made to fail and with the real `nmcli`,
+and the stand-in package for `libnm` and `lib32-libnm`.
+Their whole output is in `the-runs/`,
+and `arm-c3.sh` repeats them.
 
 ## What these runs do not show
 

@@ -25,6 +25,7 @@ use super::client_service::{
     edited_repository,
     served,
     service_with_git,
+    service_with_git_and_variables,
 };
 use super::commit::{
     git_text,
@@ -187,13 +188,26 @@ fn landing_stalled_in_git(
     reaction: Reaction,
     stall_at: StallAt,
 ) -> Landing {
+    return landing_stalled_in_git_with_variables(fixture, repo, name, reaction, stall_at, &[]);
+}
+
+/// `landing_stalled_in_git` with the variables a control needs of the service's own environment.
+fn landing_stalled_in_git_with_variables(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
+    reaction: Reaction,
+    stall_at: StallAt,
+    variables: &[(&str, String)],
+) -> Landing {
     let (program, entered, release): (PathBuf, PathBuf, PathBuf) =
         stalling_git(fixture, reaction, stall_at);
-    let service: Held = service_with_git(
+    let service: Held = service_with_git_and_variables(
         fixture,
         name,
         repo.join(".git").as_path(),
         program.as_path(),
+        variables,
     );
     let mut commit: Command = served(
         fixture,
@@ -504,6 +518,137 @@ fn a_git_that_ignores_the_stop_is_killed_after_the_grace_and_within_the_bound() 
         !repo.join(".git/index.lock").exists(),
         "no index lock is left"
     );
+    end_client(&mut landing.client);
+    remove_settled(&fixture);
+}
+
+/// The words of the line a stop writes when its work in flight did not settle inside the bound,
+/// so every control of that line reads one text.
+const STOPPED_WITH_WORK_LEFT: &str = "pieces of work were still unfinished after";
+
+/// What:
+///  A stop that reaches its bound writes the stop line,
+///  gives up the removal of the markers it made ahead inside that removal's own ceiling,
+///  names both,
+///  and ends the service by `SIGTERM` before the last-resort alarm.
+/// Why:
+///  A person whose service was stopped during a branch write reads two lines:
+///  one saying what was left unfinished and that the service ends now,
+///  and one saying which removal it gave up and who removes what it left.
+///  The second is the step after the line that used to hold the end of the service:
+///  a removal that waited in the kernel or on another thread past the grace left it to the alarm,
+///  which the release gate met on 2026-11-15
+///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
+///  "Cause R").
+///  The making of the next markers is held in the step that removal takes,
+///  and never released,
+///  so only the shutdown's own ceiling ends that wait;
+///  the branch write is not signalled,
+///  so the work in flight does not settle either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status.signal).toBe(SIGTERM); expect(log).toMatch(STOPPED_WITH_WORK_LEFT); expect(log).toMatch("the removal of the markers made ahead")
+/// ```
+#[test]
+fn a_stop_that_reaches_its_bound_says_what_it_left_and_ends_by_the_signal_inside_the_grace() {
+    let fixture: Fixture = fixture("stop-says-what-it-left");
+    let repo: PathBuf = edited_repository(&fixture);
+    let name: String = format!("stop-says-what-it-left-{}", std::process::id());
+    let park: PathBuf = fixture.root.join("making-park");
+    let log: PathBuf = fixture.root.join("service.log");
+    let (program, entered, release): (PathBuf, PathBuf, PathBuf) =
+        stalling_git(&fixture, Reaction::EndsAtTerm, StallAt::TheBranchWrite);
+    let service: Held = super::client_service::service_with_git_and_variables_in_log(
+        &fixture,
+        name.as_str(),
+        repo.join(".git").as_path(),
+        program.as_path(),
+        &[(
+            git_policy_cli::landing::service_index_prestage_making_control_window::PARK_VARIABLE,
+            park.to_string_lossy().into_owned(),
+        )],
+        log.as_path(),
+    );
+    let mut commit: Command = served(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--quiet", "-m", "stopped commit", "--", "a.txt"],
+    );
+    let client: Child = commit
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the commit starts");
+    let began: Instant = Instant::now();
+    let git_pid: u32 = loop {
+        if let Some(pid) = pid_written_to(entered.as_path()) {
+            break pid;
+        }
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the landing never reached the branch move"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    // The making of the next batches' markers parks inside the step the removal takes, and the control waits for the
+    //  service's own file rather than for a clock.
+    let mut held: PathBuf = park.clone();
+    held.set_file_name(format!(
+        "{}.held",
+        park.file_name().unwrap_or_default().to_string_lossy()
+    ));
+    let waiting: Instant = Instant::now();
+    while !held.exists() {
+        assert!(
+            waiting.elapsed() < PATIENCE,
+            "the service never held a making in the step: {}",
+            held.display()
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let mut landing: Landing = Landing {
+        service,
+        client,
+        git_pid,
+        release,
+    };
+    let limit: Duration = THE_WHOLE_OF_A_STOP;
+    let (status, took): (std::process::ExitStatus, Duration) = stop_and_wait(&mut landing, limit);
+    let written: String = std::fs::read_to_string(log.as_path()).expect("the service's log");
+    println!("SERVICE LOG (a stop that reached its bound): {written}");
+    assert_eq!(
+        status.signal(),
+        Some(libc::SIGTERM),
+        "the service's own shutdown ended it, not the last-resort alarm: {status:?} after {took:?}"
+    );
+    assert!(
+        took < LAST_RESORT,
+        "the shutdown ended it before the last-resort alarm could: ended after {took:?}"
+    );
+    assert!(
+        written.contains(STOPPED_WITH_WORK_LEFT),
+        "the service says what was left unfinished: {written}"
+    );
+    assert!(
+        written.contains("so the service ends now and leaves them"),
+        "and that it ends now: {written}"
+    );
+    assert!(
+        written.contains("run it again") && written.contains("keeps it on a kept reference"),
+        "and what a person does about the commit it cut: {written}"
+    );
+    assert!(
+        written.contains("the removal of the markers made ahead was still unfinished after"),
+        "and which removal it gave up: {written}"
+    );
+    assert!(
+        written.contains("the next command that takes this index removes them"),
+        "and who removes what it left: {written}"
+    );
+    end_the_process(landing.git_pid);
     end_client(&mut landing.client);
     remove_settled(&fixture);
 }

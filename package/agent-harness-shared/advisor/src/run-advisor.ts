@@ -5,7 +5,10 @@ import type { AssistantMessage, } from '@earendil-works/pi-ai';
 import type { ReadonlyDeep, } from 'type-fest';
 import { assertAdvisorLiveScope, } from './dispatch-scope.ts';
 import type { AdvisorContextCandidate, } from './tool-context-selection.ts';
-import type { AdvisorCollectedReview, } from './operation-types.ts';
+import type {
+  AdvisorCollectedReview,
+  AdvisorAttemptRecord,
+} from './operation-types.ts';
 import type {
   AdvisorOperationCandidate,
   AdvisorDispatch
@@ -163,10 +166,16 @@ export async function runAdvisor(options: ForeignHostCapability<AdvisorRunOption
         .model,
       config: options.config,
       advisorContext: candidate.advisorContext,
+      transcript: options.ctx
+        .transcript,
       projectContext: options.projectContext ?? '',
       operationStartedAtMs: startedAtMs,
       signal: input.signal,
       ...(options.question === undefined ? {} : { question: options.question, }),
+      ...(options.ctx
+        .readsSizeRefusal
+        === undefined ? {} : { readsSizeRefusal: options.ctx
+          .readsSizeRefusal, }),
       onUsage: input.onUsage,
       onDispatch(metadata): void {
         /**
@@ -240,6 +249,14 @@ export async function runAdvisor(options: ForeignHostCapability<AdvisorRunOption
   if (reviewed === undefined)
     throw new Error('advisor: reviewed candidate disappeared',);
   /**
+   Ledger record of the request that produced this review, whose sizes are the ones sent.
+   */
+  const reviewedAttempt = operation.attempts
+    .find(function sameRequest(record: AdvisorAttemptRecord,): boolean {
+      return record.id
+        === first.attemptId;
+    },);
+  /**
    Return all original reviews without paying for or imposing a synthesis.
    */
   const text = (operation.reviews
@@ -271,12 +288,18 @@ export async function runAdvisor(options: ForeignHostCapability<AdvisorRunOption
       durationMs: Date.now() - startedAtMs,
       contextBudgetChars: reviewed.advisorContext
         .maxContextChars,
-      contextChars: reviewed.advisorContext
-        .finalChars,
-      estimatedInputTokens: reviewed.advisorContext
-        .estimatedInputTokens,
-      truncated: reviewed.advisorContext
-        .truncated,
+      contextChars: reviewedAttempt
+        ?.contextChars
+        ?? reviewed.advisorContext
+          .finalChars,
+      estimatedInputTokens: reviewedAttempt
+        ?.estimatedInputTokens
+        ?? reviewed.advisorContext
+          .estimatedInputTokens,
+      truncated: reviewedAttempt
+        ?.truncated
+        ?? reviewed.advisorContext
+          .truncated,
       stopReason: first.lengthLimited ? 'length' : 'stop',
       usage: operation.usage,
       ...(prepared.initial

@@ -1,0 +1,162 @@
+######## rule-as-the-page-carries-it.js sha256=c20e6c379857026cf48d087d35ea76af783d9cb4ed9b1b0f23f40a51719b5834
+rule file: rule-as-the-page-carries-it.js
+policy directory: /usr/share/polkit-1/actions
+rules the file adds: 1
+action ids read: 469
+refused for uid 1000: 26
+left alone for uid 1000: 443
+
+refused ids:
+  org.freedesktop.login1.power-off
+  org.freedesktop.login1.power-off-multiple-sessions
+  org.freedesktop.login1.power-off-ignore-inhibit
+  org.freedesktop.login1.reboot
+  org.freedesktop.login1.reboot-multiple-sessions
+  org.freedesktop.login1.reboot-ignore-inhibit
+  org.freedesktop.login1.halt
+  org.freedesktop.login1.halt-multiple-sessions
+  org.freedesktop.login1.halt-ignore-inhibit
+  org.freedesktop.login1.suspend
+  org.freedesktop.login1.suspend-multiple-sessions
+  org.freedesktop.login1.suspend-ignore-inhibit
+  org.freedesktop.login1.hibernate
+  org.freedesktop.login1.hibernate-multiple-sessions
+  org.freedesktop.login1.hibernate-ignore-inhibit
+  org.freedesktop.login1.set-reboot-parameter
+  org.freedesktop.login1.set-reboot-to-firmware-setup
+  org.freedesktop.login1.set-reboot-to-boot-loader-menu
+  org.freedesktop.login1.set-reboot-to-boot-loader-entry
+  org.freedesktop.policykit.exec
+  org.freedesktop.systemd1.reply-password
+  org.freedesktop.systemd1.manage-units
+  org.freedesktop.systemd1.manage-unit-files
+  org.freedesktop.systemd1.set-environment
+  org.freedesktop.systemd1.reload-daemon
+  org.freedesktop.systemd1.bypass-dump-ratelimit
+######## rule-the-widened-list.js sha256=bd0dec40cf5a411909b299cc63c7f069b90f22274908b71a6452ede4049e265d
+rule file: rule-the-widened-list.js
+policy directory: /usr/share/polkit-1/actions
+rules the file adds: 1
+action ids read: 469
+refused for uid 1000: 118
+left alone for uid 1000: 351
+
+refused ids:
+  org.freedesktop.home1.create-home
+  org.freedesktop.home1.remove-home
+  org.freedesktop.home1.authenticate-home
+  org.freedesktop.home1.update-home
+  org.freedesktop.home1.update-home-by-owner
+  org.freedesktop.home1.resize-home
+  org.freedesktop.home1.passwd-home
+  org.freedesktop.home1.activate-home
+  org.freedesktop.home1.manage-signing-keys
+  org.freedesktop.hostname1.set-hostname
+  org.freedesktop.hostname1.set-static-hostname
+  org.freedesktop.hostname1.set-machine-info
+  org.freedesktop.hostname1.get-product-uuid
+  org.freedesktop.hostname1.get-hardware-serial
+  org.freedesktop.hostname1.get-description
+  org.freedesktop.import1.import
+  org.freedesktop.import1.export
+  org.freedesktop.import1.pull
+  org.freedesktop.import1.cancel
+  org.freedesktop.locale1.set-locale
+  org.freedesktop.locale1.set-keyboard
+  org.freedesktop.login1.set-user-linger
+  org.freedesktop.login1.attach-device
+  org.freedesktop.login1.flush-devices
+  org.freedesktop.login1.power-off
+  org.freedesktop.login1.power-off-multiple-sessions
+  org.freedesktop.login1.power-off-ignore-inhibit
+  org.freedesktop.login1.reboot
+  org.freedesktop.login1.reboot-multiple-sessions
+  org.freedesktop.login1.reboot-ignore-inhibit
+  org.freedesktop.login1.halt
+  org.freedesktop.login1.halt-multiple-sessions
+  org.freedesktop.login1.halt-ignore-inhibit
+  org.freedesktop.login1.suspend
+  org.freedesktop.login1.suspend-multiple-sessions
+  org.freedesktop.login1.suspend-ignore-inhibit
+  org.freedesktop.login1.hibernate
+  org.freedesktop.login1.hibernate-multiple-sessions
+  org.freedesktop.login1.hibernate-ignore-inhibit
+  org.freedesktop.login1.manage
+  org.freedesktop.login1.lock-sessions
+  org.freedesktop.login1.set-reboot-parameter
+  org.freedesktop.login1.set-reboot-to-firmware-setup
+  org.freedesktop.login1.set-reboot-to-boot-loader-menu
+  org.freedesktop.login1.set-reboot-to-boot-loader-entry
+  org.freedesktop.login1.set-wall-message
+  org.freedesktop.machine1.login
+  org.freedesktop.machine1.host-login
+  org.freedesktop.machine1.shell
+  org.freedesktop.machine1.host-shell
+  org.freedesktop.machine1.open-pty
+  org.freedesktop.machine1.host-open-pty
+  org.freedesktop.machine1.manage-machines
+  org.freedesktop.machine1.inspect-machines
+  org.freedesktop.machine1.create-machine
+  org.freedesktop.machine1.register-machine
+  org.freedesktop.machine1.manage-images
+  org.freedesktop.machine1.inspect-images
+  org.freedesktop.network1.set-ntp-servers
+  org.freedesktop.network1.set-dns-servers
+  org.freedesktop.network1.set-domains
+  org.freedesktop.network1.set-default-route
+  org.freedesktop.network1.set-llmnr
+  org.freedesktop.network1.set-mdns
+  org.freedesktop.network1.set-dns-over-tls
+  org.freedesktop.network1.set-dnssec
+  org.freedesktop.network1.set-dnssec-negative-trust-anchors
+  org.freedesktop.network1.revert-ntp
+  org.freedesktop.network1.revert-dns
+  org.freedesktop.network1.forcerenew
+  org.freedesktop.network1.renew
+  org.freedesktop.network1.reload
+  org.freedesktop.network1.reconfigure
+  org.freedesktop.network1.set-persistent-storage
+  org.freedesktop.network1.manage-links
+  org.freedesktop.policykit.exec
+  org.freedesktop.portable1.inspect-images
+  org.freedesktop.portable1.attach-images
+  org.freedesktop.portable1.manage-images
+  org.freedesktop.resolve1.register-service
+  org.freedesktop.resolve1.unregister-service
+  org.freedesktop.resolve1.set-dns-servers
+  org.freedesktop.resolve1.set-domains
+  org.freedesktop.resolve1.set-default-route
+  org.freedesktop.resolve1.set-llmnr
+  org.freedesktop.resolve1.set-mdns
+  org.freedesktop.resolve1.set-dns-over-tls
+  org.freedesktop.resolve1.set-dnssec
+  org.freedesktop.resolve1.set-dnssec-negative-trust-anchors
+  org.freedesktop.resolve1.revert
+  org.freedesktop.resolve1.subscribe-query-results
+  org.freedesktop.resolve1.subscribe-dns-configuration
+  org.freedesktop.resolve1.dump-cache
+  org.freedesktop.resolve1.dump-server-state
+  org.freedesktop.resolve1.dump-statistics
+  org.freedesktop.resolve1.reset-statistics
+  org.freedesktop.resolve1.flush-caches
+  org.freedesktop.resolve1.reset-server-features
+  org.freedesktop.systemd1.reply-password
+  org.freedesktop.systemd1.manage-units
+  org.freedesktop.systemd1.manage-unit-files
+  org.freedesktop.systemd1.set-environment
+  org.freedesktop.systemd1.reload-daemon
+  org.freedesktop.systemd1.bypass-dump-ratelimit
+  org.freedesktop.sysupdate1.check
+  org.freedesktop.sysupdate1.cancel-check
+  org.freedesktop.sysupdate1.update
+  org.freedesktop.sysupdate1.cancel-update
+  org.freedesktop.sysupdate1.update-to-version
+  org.freedesktop.sysupdate1.cancel-update-to-version
+  org.freedesktop.sysupdate1.vacuum
+  org.freedesktop.sysupdate1.cancel-vacuum
+  org.freedesktop.sysupdate1.manage-features
+  org.freedesktop.timedate1.set-time
+  org.freedesktop.timedate1.set-timezone
+  org.freedesktop.timedate1.set-local-rtc
+  org.freedesktop.timedate1.set-ntp
+  org.freedesktop.timesync1.set-runtime-servers

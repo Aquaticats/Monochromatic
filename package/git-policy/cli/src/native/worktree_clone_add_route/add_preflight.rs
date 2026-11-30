@@ -20,10 +20,13 @@
 //!  (`super::add_source_the_restore_cannot_prove`,
 //!  and `SPEC.md`,
 //!  "What this release does not yet do").
-//!  The preflight answers nothing for such a source and the add reaches the
-//!  ladder,
+//!  The preflight declines such a source and the add reaches the ladder,
 //!  which settles its own failed restore and falls back to Git's own
 //!  checkout.
+//!  A decline carries the one line a person reads for it,
+//!  which names the check and what it found (`super::add_route_decline`),
+//!  because a declined add that said nothing left a person with Git's own checkout,
+//!  which is not a clone (issue 6680).
 //!  That answer is judged before the route's own invocation rules,
 //!  so the person's
 //!  `--lock`,
@@ -32,11 +35,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const preflight = preflightTheAdd(route, plan, context, arguments); // null: the ordinary add
+//! const preflight = preflightTheAdd(route, plan, context, arguments); // declined: the ordinary add, with its line
 //! ```
 
 use super::add_git_words::person_lock_word;
 use super::add_plan_stop::refuse_while_a_plan_stands;
+use super::add_route_decline::{
+    Answered,
+    Decline,
+};
 use super::add_route_gate::RouteFacts;
 use super::add_route_steps::StepRefusal;
 use super::add_zfs::{
@@ -104,8 +111,8 @@ pub(super) struct Preflight {
 /// the datasets,
 /// the account's delegation,
 /// the handler's readiness and the destination,
-/// or answer nothing when the source holds a path the fill's restore would
-/// refuse.
+/// or decline the route when the source holds a path,
+/// which the fill's restore would refuse.
 /// The device comes from the caller's own answer,
 /// so a host control proves every step after it without opening this machine's
 /// `/dev/zfs`.
@@ -119,7 +126,7 @@ pub(super) fn preflight_the_add(
     context: &GitContext,
     arguments: &[OsString],
     devices: &dyn TheDeviceOpened,
-) -> Result<Option<Preflight>, StepRefusal> {
+) -> Result<Answered<Preflight>, StepRefusal> {
     let identity: WorktreeIdentity = WorktreeIdentity::MainWorktree {
         common_dir: route.common_dir.clone(),
         git_dir: route.git_dir.clone(),
@@ -174,7 +181,10 @@ pub(super) fn preflight_the_add(
         Ok(reasons) if reasons.is_empty() => {}
         Ok(reasons) => {
             crate::diagnostic_log::debug("addPreflight", format!("the route declines a source its own restore cannot prove ({} reasons, the first {:?})", reasons.len(), reasons.first()).as_str());
-            return Ok(None);
+            // What: `Answered::Declined(..)` hands the runner the decline and the line a person reads for it, ...
+            return Ok(Answered::Declined(
+                Decline::a_source_the_restore_cannot_prove(reasons),
+            ));
         }
         Err(reason) => {
             crate::diagnostic_log::debug(
@@ -182,7 +192,10 @@ pub(super) fn preflight_the_add(
                 format!("the route declines a source whose shapes it could not read ({reason})")
                     .as_str(),
             );
-            return Ok(None);
+            // What: the same decline for a question the proof could not answer, ...
+            return Ok(Answered::Declined(
+                Decline::a_source_the_proof_could_not_read(reason),
+            ));
         }
     }
     // What:
@@ -250,7 +263,8 @@ pub(super) fn preflight_the_add(
         super::add_grants::refuse_without_the_decided_grants(&device, route)?;
     admit_the_handler(route)?;
     let _ = plan;
-    return Ok(Some(Preflight {
+    // What: `Answered::Served(..)` wraps the facts every step after the claim reads, ...
+    return Ok(Answered::Served(Preflight {
         source,
         device,
         checkout_guid: checkout.guid,

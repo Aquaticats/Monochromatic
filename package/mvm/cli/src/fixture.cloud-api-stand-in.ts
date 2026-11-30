@@ -3,30 +3,45 @@
  runs in.
 
  A cloud backend's destroy is what the cases beside this file are about, and its
- answer depends on what the provider's listing says and on what stands under the
- account's `vms` directory. The listing is this module's; the directory is the
- child's own `HOME`. So a case starts the built CLI with
- `NODE_OPTIONS=--import=<this file>`, `HOME` under its sandbox, and
- `MVM_FAKE_CLOUD_API_DIR` naming a state directory, and this module answers every
- request the two backends make for a list or a delete. No request leaves the
- process.
+ answer depends on what the provider's listing says, on what the provider answers
+ to a delete, and on what stands under the account's `vms` directory. The listing
+ and the delete's answer are this module's; the directory is the child's own
+ `HOME`. So a case starts the built CLI with `NODE_OPTIONS=--import=<this file>`,
+ `HOME` under its sandbox, and `MVM_FAKE_CLOUD_API_DIR` naming a state directory,
+ and this module answers every request the two backends make for a list, a delete,
+ or the report of what a delete's action did. No request leaves the process.
 
  Nothing here is a recording or a capture. Every body is written by hand from the
  shape the two backends read: OVHcloud's Public Cloud schema
  (`https://ca.api.ovh.com/v1/cloud.json`, as `backend/ovh/fixture.ovh-api-stand-in.ts`
- also records) and Hetzner Cloud's `/v1/servers` answer with its `meta.pagination`
- envelope. No claim about what either provider really answers rests on these
- shapes.
+ also records), Hetzner Cloud's `/v1/servers` answer with its `meta.pagination`
+ envelope, and Hetzner Cloud's own OpenAPI document
+ (`https://docs.hetzner.cloud/cloud.spec.json`) for the delete and for the action
+ that delete answers. No claim about what either provider really answers rests on
+ these shapes.
 
  The state directory holds `world.json`, which the case writes before the run:
 
- - `instances`: the OVHcloud instances the project holds, each `{ id, name }`.
- - `servers`: the Hetzner servers the project holds, each `{ id, name }`.
+ - `instances`: the OVHcloud instances the project holds, each `{ id, name }`; a
+   `GET .../flavor?region=...` answers an empty list, so a listing prints no size
+   and a case reads the row without one.
+ - `servers`: the Hetzner servers the project holds, each `{ id, name }`, and
+   optionally the `deleteActionId` its delete answers.
+ - `deleteActions`: the statuses one action answers, keyed by action id, each a
+   list of `running`, `success` or `error`; an action a case says nothing about
+   answers `success` at its first read.
  - `calls`: written by this module, one `METHOD path` per line, so a case can show
    which requests the child made.
+ - `finished-actions`: written by this module, one action id per line for every
+   read that answered `success`, which is what takes a server out of the listing
+   a later read gives.
 
- A `DELETE` removes the named entry, so a destroy that waits for the listing to
- let its machine go reads the listing it asked for.
+ A `DELETE` removes the named entry from the OVHcloud listing, so a destroy that
+ waits for the listing to let its machine go reads the listing it asked for. A
+ Hetzner `DELETE` answers the action that reports the server gone, each read of
+ that action answers the next status its list holds (the last one repeating), and
+ a read that answers `success` is the one that takes the server out of the
+ listing.
 
  @module
  */
@@ -69,20 +84,34 @@ const callsPath = join(
 );
 
 /**
+ File holding one action id per answered `success`, in the order they finished.
+ */
+const finishedPath = join(
+  stateDirectory,
+  'finished-actions',
+);
+
+/**
  One machine the stand-in says the project holds.
  */
 type Standing = {
   readonly id: string | number;
   readonly name: string;
   readonly status?: string;
+  /**
+   Identifier of the action a delete of this machine answers, read only for a
+   Hetzner server; a server that names none answers an action with its own id.
+   */
+  readonly deleteActionId?: number;
 };
 
 /**
- The project's machines.
+ The project's machines, and the statuses the actions their deletes answered give.
  */
 type World = {
   readonly instances: readonly Standing[];
   readonly servers: readonly Standing[];
+  readonly deleteActions: Readonly<Record<string, readonly string[]>>;
 };
 
 /**
@@ -109,13 +138,48 @@ function isStandingList(value: unknown,): value is readonly Standing[] {
 }
 
 /**
- Reads the world the case wrote.
+ Whether a parsed value is the map of action statuses a case scripted.
 
- @returns the world, with an empty list wherever the case wrote none
+ @param value - parsed JSON value
+
+ @returns whether every entry is a list of the statuses an action may answer
 
  @example
  ```ts
- const world = await readWorld(); // { instances: [{ id: 'i-1', name: 'mvm-dev' }], servers: [] }
+ isActionScripts({ '9': ['running', 'success'] }); // true
+ ```
+ */
+function isActionScripts(value: unknown,): value is Readonly<Record<string, readonly string[]>> {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && Object.values(value,)
+      .every(function statuses(entry: unknown,): boolean {
+        return Array.isArray(entry,)
+          && entry.every(function actionStatus(entryStatus: unknown,): boolean {
+            return (entryStatus === 'error')
+              || (entryStatus === 'running')
+              || (entryStatus === 'success');
+          },);
+      },);
+}
+
+/**
+ The world a case that wrote none stands for: no machine and no action.
+ */
+const NO_WORLD: World = {
+  deleteActions: {},
+  instances: [],
+  servers: [],
+};
+
+/**
+ Reads the world the case wrote.
+
+ @returns the world, with an empty list and no action wherever the case wrote none
+
+ @example
+ ```ts
+ const world = await readWorld(); // { instances: [{ id: 'i-1', name: 'mvm-dev' }], servers: [], deleteActions: {} }
  ```
  */
 async function readWorld(): Promise<World> {
@@ -132,11 +196,11 @@ async function readWorld(): Promise<World> {
      */
     const parsed: unknown = JSON.parse(text,);
     if (((typeof parsed) !== 'object') || (parsed === null))
-      return {
-        instances: [],
-        servers: [],
-      };
+      return NO_WORLD;
     return {
+      deleteActions: ('deleteActions' in parsed) && isActionScripts(parsed.deleteActions)
+        ? parsed.deleteActions
+        : {},
       instances: ('instances' in parsed) && isStandingList(parsed.instances)
         ? parsed.instances
         : [],
@@ -149,10 +213,7 @@ async function readWorld(): Promise<World> {
     // A case that wrote no world yet and a file this process may not read are the
     // same answer to a listing: the project holds no machine.
     if (Error.isError(error,))
-      return {
-        instances: [],
-        servers: [],
-      };
+      return NO_WORLD;
     throw error;
   }
 }
@@ -164,7 +225,7 @@ async function readWorld(): Promise<World> {
 
  @example
  ```ts
- await writeWorld({ instances: [], servers: [] });
+ await writeWorld({ deleteActions: {}, instances: [], servers: [] });
  ```
  */
 async function writeWorld(world: World,): Promise<void> {
@@ -267,7 +328,138 @@ async function ovhAnswer(path: string,): Promise<unknown> {
   }
   if (path.endsWith('/snapshot',))
     return [];
+  // A region's flavor list is read by `mvm list` for every region an instance
+  // stands in; an empty answer prints no size and names no flavor.
+  if (path.includes('/flavor')) {
+    return [];
+  }
   return undefined;
+}
+
+//region Hetzner actions
+
+/**
+ How many reads each action has answered, so each read gives the next status a
+ case scripted.
+ */
+const actionReads = new Map<string, number>();
+
+/**
+ The body of one action, in the fields Hetzner's OpenAPI document lists for
+ `get_action` and `delete_server` (`https://docs.hetzner.cloud/cloud.spec.json`):
+ `id`, `command`, `status`, `started`, `finished`, `progress`, `resources` and
+ `error`, where `error` is an object only while the status is `error` and `null`
+ otherwise, and `finished` is `null` until the action has finished.
+
+ @param id - identifier the action endpoint is read by
+
+ @param status - status this read answers
+
+ @returns the `action` body, as both endpoints answer it
+
+ @example
+ ```ts
+ actionBody({ id: 70, status: 'running' });
+ ```
+ */
+function actionBody({
+  id,
+  status,
+}: {
+  readonly id: number;
+  readonly status: string;
+},): Record<string, unknown> {
+  return {
+    command: 'delete_server',
+    // A fixed message, so a case can show the provider's own words reaching the
+    // sentence a failed delete throws.
+    error: (status === 'error')
+      ? {
+        code: 'action_failed',
+        message: 'the stand-in says the delete action failed',
+      }
+      : null,
+    finished: (status === 'running') ? null : '2026-11-30T00:00:03Z',
+    id,
+    progress: (status === 'running') ? 0 : 100,
+    resources: [{
+      id,
+      type: 'server',
+    },],
+    started: '2026-11-30T00:00:00Z',
+    status,
+  };
+}
+
+/**
+ The status one read of an action answers, and the count of reads that follow.
+
+ @param id - identifier the action endpoint is read by
+
+ @returns the status this read answers, the last the case scripted repeating
+
+ @example
+ ```ts
+ await nextActionStatus('70');
+ ```
+ */
+async function nextActionStatus(id: string,): Promise<string> {
+  /**
+   The statuses the case scripted for this action; one that answers nothing is a
+   delete already finished.
+   */
+  const scripted = (await readWorld()).deleteActions[id] ?? ['success',];
+  /**
+   Reads of this action before this one.
+   */
+  const before = actionReads.get(id,) ?? 0;
+  actionReads.set(
+    id,
+    before + 1,
+  );
+  return scripted.at(
+    Math.min(
+      before,
+      scripted.length - 1,
+    ),
+  ) ?? 'success';
+}
+
+//endregion Hetzner actions
+
+/**
+ The action ids a read has reported `success`, read from a file so a listing read
+ after a finished delete no longer names its server.
+
+ Hetzner removes the server when the action deleting it finishes, and every
+ request the child makes is answered from this directory, so the record has to
+ outlive the request that wrote it. One short line per action, appended, so two
+ answers that finish at once cannot lose each other's record.
+
+ @returns every finished action id, in the order they finished
+
+ @example
+ ```ts
+ await finishedActions(); // ['70']
+ ```
+ */
+async function finishedActions(): Promise<readonly string[]> {
+  try {
+    return (await readFile(
+      finishedPath,
+      'utf8',
+    )).split('\n',)
+      .filter(function notEmpty(line,) {
+        return line !== '';
+      },);
+  }
+  catch (error) {
+    // No file yet and a file this process may not read are the same answer to a
+    // case asking which deletes have finished: none have.
+    if (Error.isError(error,))
+      return [];
+    throw error;
+  }
 }
 
 /**
@@ -284,11 +476,41 @@ async function ovhAnswer(path: string,): Promise<unknown> {
  ```
  */
 async function hetznerAnswer(path: string,): Promise<unknown> {
+  if (path.startsWith('/v1/actions/',)) {
+    /**
+     Identifier of the action this read is about, its last path segment.
+     */
+    const id = decodeURIComponent(path.slice('/v1/actions/'.length,),);
+    /**
+     The status this read answers.
+     */
+    const status = await nextActionStatus(id,);
+    if (status === 'success') {
+      await appendFile(
+        finishedPath,
+        `${id}\n`,
+      );
+    }
+    return {
+      action: actionBody({
+        id: Number(id,),
+        status,
+      },),
+    };
+  }
   if (path.startsWith('/v1/servers',)) {
     /**
-     The project's servers as the stand-in holds them.
+     The actions whose success has already deleted their server.
+     */
+    const finished = await finishedActions();
+    /**
+     The project's servers as the stand-in holds them, less every server whose
+     delete has finished.
      */
     const servers = (await readWorld()).servers
+      .filter(function notDeleted(server,) {
+        return !finished.includes(String(server.deleteActionId ?? server.id,),);
+      },)
       .map(hetznerServer,);
     return {
       meta: {
@@ -397,31 +619,60 @@ globalThis.fetch = async function standInFetch(
      */
     const id = decodeURIComponent((named ?? ''),);
     /**
-     The project as it stands, with the deleted machine dropped.
+     The project as it stands.
      */
     const world = await readWorld();
-    /**
-     The project's instances with the deleted one dropped.
-     */
-    const instances = world.instances
-      .filter(function kept(instance,) {
-        return String(instance.id,) !== id;
+    if (path.startsWith('/v1/cloud/',)) {
+      /**
+       The project's instances with the deleted one dropped: OVHcloud's delete
+       leaves its listing at once, which is what `backend/ovh/delete-wait.ts`
+       reads.
+       */
+      const instances = world.instances
+        .filter(function kept(instance,) {
+          return String(instance.id,) !== id;
+        },);
+      await writeWorld({
+        deleteActions: world.deleteActions,
+        instances,
+        servers: world.servers,
       },);
+      return new Response(
+        null,
+        { status: 204, },
+      );
+    }
     /**
-     The project's servers with the deleted one dropped.
+     The server the delete names, when the project still holds it.
      */
-    const servers = world.servers
-      .filter(function kept(server,) {
-        return String(server.id,) !== id;
+    const deleted = world.servers
+      .find(function namedServer(server,) {
+        return String(server.id,) === id;
       },);
-    await writeWorld({
-      instances,
-      servers,
+    if (!path.startsWith('/v1/servers/',)) {
+      // Hetzner's `delete_image` answers 204 with no body, as its OpenAPI document's
+      // `responses` for that operation say (`https://docs.hetzner.cloud/cloud.spec.json`).
+      return new Response(
+        null,
+        { status: 204, },
+      );
+    }
+    /**
+     Identifier of the action this delete answers, the server's own recorded
+     one, or its id when the case named none.
+     */
+    const actionId = deleted?.deleteActionId ?? Number(id,);
+    // Hetzner's `delete_server` answers a 200 body holding the action
+    // (`https://docs.hetzner.cloud/cloud.spec.json`), and the server leaves the
+    // listing when a read of that action answers `success`, below.
+    return json({
+      body: {
+        action: actionBody({
+          id: actionId,
+          status: 'running',
+        },),
+      },
     },);
-    return new Response(
-      null,
-      { status: 204, },
-    );
   }
 
   /**

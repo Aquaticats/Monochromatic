@@ -19,6 +19,15 @@ await describe({
       },
     },),
     it({
+      name: 'reads a name from a row that ends in the identifier mvm list prints for a shared name',
+      fn: async () => {
+        expect(holdsGuestName({
+          listing: 'git-policy-lock           active (2 vCPUs, 8 GiB)  in BHS5  instance-dev',
+          name: 'git-policy-lock',
+        },),).toBe(true,);
+      },
+    },),
+    it({
       name: 'reads a name that is one of several guests',
       fn: async () => {
         expect(holdsGuestName({

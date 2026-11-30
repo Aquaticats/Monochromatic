@@ -75,10 +75,13 @@ fn two_copies_of_different_versions_that_each_come_first_for_the_other_end_at_on
         Some(expected_first_line().as_str()),
         "stdout: {stdout}"
     );
-    // The marker names the shadow that started the real tool: the first, never the second copy (which must not have been started).
+    // The marker names the shadow that started the real tool: the first, never the second copy (which must not have been
+    // started). Its two last fields are the number of shadow starts this chain has made (this start is the first, because
+    // the test starts the shadow with an empty environment) and the name of the tool that start looked up
+    // (`src/shadow_identity/arrival_marker.rs`).
     let marker: &str = stdout.lines().nth(1).unwrap_or_default();
     assert!(
-        marker.ends_with(&format!(" {OWN_VERSION}")),
+        marker.ends_with(&format!(" {OWN_VERSION} hop=1 tool={TOOL}")),
         "the real tool was not started by the first shadow alone: {marker}"
     );
 }

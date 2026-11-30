@@ -10,11 +10,24 @@ import { maximumTextCharactersForTokens, } from '@monochromatic-dev/agent-harnes
 import type { StructuredReviewPrompt, } from '@monochromatic-dev/pi-shared-model-review/ts';
 import type { TSchema, } from 'typebox';
 
-import { REVIEW_FRAMING_TOKENS, } from './constants.ts';
 import type {
   GoalReviewEvidence,
   GoalReviewVerdict,
 } from './completion-types.ts';
+import { evidenceTextAfterOmission, } from './review-evidence-omission.ts';
+import {
+  type GoalReviewerEvidenceRoom,
+  shorterEvidenceRooms,
+} from './review-evidence-shortening.ts';
+import {
+  ReviewerContextTooLargeError,
+  ReviewerOutputCapacityError,
+} from './reviewer-budget-errors.ts';
+import type {
+  BudgetedGoalReviewPrompt,
+  FittedGoalReviewPrompt,
+  ReviewerModelBudget,
+} from './review-prompt-types.ts';
 
 //region Rubric, tool, and prompt constants
 
@@ -22,21 +35,6 @@ import type {
  Forced private reviewer tool name.
  */
 const GOAL_REVIEW_TOOL_NAME = 'submit_goal_review';
-
-/**
- Separator between finalized evidence chunks.
- */
-const EVIDENCE_SEPARATOR = '\n\n---\n\n';
-
-/**
- Explicit marker prepended when older post-start evidence is omitted.
- */
-const TRUNCATION_MARKER = '[Older post-start evidence omitted to fit reviewer context.]';
-
-/**
- Marker preceding tail-clipped newest evidence entry.
- */
-const PARTIAL_NEWEST_ENTRY_MARKER = '[Beginning of newest evidence entry omitted.]';
 
 /**
  Private settlement-review system rubric for one session's human-input capability.
@@ -135,82 +133,6 @@ const GOAL_REVIEW_VERDICT_PROPERTY_COUNT = 3;
 
 //endregion Rubric, tool, and prompt constants
 
-//region Prompt contracts
-
-/**
- Candidate reviewer window and output cap read from its own model record.
-
- The output cap is the reserve the review leaves for its verdict, and the same
- cap is the request's output limit, so neither is typed here.
- */
-type ReviewerModelBudget = {
-  /**
-   Candidate context window in tokens.
-   */
-  readonly contextWindow: number;
-  /**
-   Candidate's own published output cap in tokens.
-   */
-  readonly maxTokens: number;
-};
-
-/**
- Candidate cannot be sized: no usable output cap, or no room left beside it.
-
- The cap is the candidate's own published figure, so a record without one is
- passed over rather than given a typed reserve.
-
- @example
- ```ts
- throw new ReviewerOutputCapacityError('model publishes no output cap');
- ```
- */
-class ReviewerOutputCapacityError extends Error {
-  /**
-   Create candidate-specific output-capacity failure.
-   
-   @param message - output capacity diagnostic
-   */
-  constructor(message: string,) {
-    super(message,);
-    this.name = 'ReviewerOutputCapacityError';
-  }
-}
-
-/**
- Candidate reviewer lacks enough context for fixed framing and completion claim.
-
- @example
- ```ts
- throw new ReviewerContextTooLargeError('model context too small');
- ```
- */
-class ReviewerContextTooLargeError extends Error {
-  /**
-   Create candidate-specific context-budget failure.
-   
-   @param message - context budget diagnostic
-   */
-  constructor(message: string,) {
-    super(message,);
-    this.name = 'ReviewerContextTooLargeError';
-  }
-}
-
-/**
- Candidate-specific reviewer prompt and budget metadata.
- */
-type BudgetedGoalReviewPrompt = StructuredReviewPrompt & {
-  readonly transcriptTruncated: boolean;
-  readonly estimatedInputTokens: number;
-  /**
-   Output tokens reserved for the verdict, equal to the candidate's own cap.
-   */
-  readonly maxOutputTokens: number;
-};
-
-//endregion Prompt contracts
-
 //region Verdict parsing
 
 /**
@@ -302,164 +224,197 @@ function parseGoalReviewVerdict(value: unknown,): GoalReviewVerdict {
 
 //endregion Verdict parsing
 
-//region Evidence truncation
+//region Fixed framing and its estimate
 
 /**
- Tail-clip newest entry with explicit structural omission marker.
+ Claim line naming the objective and the evidence that follows it.
  
- @param chunks - ordered evidence chunks
+ The objective is reproduced as an exact JSON string, so it reaches the reviewer
+ unaltered and none of its own newlines or quotes can be read as structure.
  
- @param maximumCharacters - remaining transcript characters
+ @param objective - exact user objective captured by the goal
  
- @returns marked partial newest evidence or empty text
+ @returns claim line the request opens with
  
  @example
  ```ts
- partialNewestEvidence({ chunks: ['long evidence'], maximumCharacters: 32 });
+ goalReviewClaim({ objective: 'Explain why 67 is prime.' });
  ```
  */
-function partialNewestEvidence(
-  {
-    chunks,
-    maximumCharacters,
-  }: {
-    readonly chunks: readonly string[];
-    readonly maximumCharacters: number;
-  },
-): string {
-  if (maximumCharacters <= PARTIAL_NEWEST_ENTRY_MARKER.length)
-    return '';
-  /**
-   Newest finalized evidence chunk.
-   */
-  const newest = chunks.at(-1,);
-  if (newest === undefined)
-    return '';
-  /**
-   Tail characters available after explicit partial-entry marker.
-   */
-  const tailCharacters = maximumCharacters
-    - PARTIAL_NEWEST_ENTRY_MARKER.length
-    - 1;
-  return `${PARTIAL_NEWEST_ENTRY_MARKER}\n${newest.slice(-tailCharacters,)}`;
+function goalReviewClaim({ objective, }: { readonly objective: string; },): string {
+  return `User objective (exact JSON string): ${JSON.stringify(objective,)}\nFinalized post-start active-branch evidence:\n`;
 }
 
 /**
- Retain newest transcript chunks within character budget.
+ Fixed request text this plugin puts around the evidence.
  
- @param chunks - ordered post-start evidence chunks
+ The rubric, the objective and the claim line are never shortened, and the forced
+ verdict tool travels with every request, so all three are what a provider's window
+ must cover beside the verdict and the evidence.
  
- @param maximumCharacters - model-specific transcript budget
+ @param systemPrompt - reviewer rubric this session's capability chose
+
+ @param objective - exact user objective captured by the goal
+
+ @returns rubric, claim line, and forced tool as one counted text
+
+ @example
+ ```ts
+ goalReviewFramingText({ systemPrompt, objective: 'Explain why 67 is prime.' });
+ ```
+ */
+function goalReviewFramingText(
+  {
+    systemPrompt,
+    objective,
+  }: {
+    readonly systemPrompt: string;
+    readonly objective: string;
+  },
+): string {
+  return `${systemPrompt}${goalReviewClaim({ objective, },)}${JSON.stringify([GOAL_REVIEW_TOOL,],)}`;
+}
+
+/**
+ Tokens the fixed request text costs, by the estimator in hand.
  
- @returns transcript and truncation marker status
+ The estimator is the one that will size the request, so no ratio and no typed
+ allowance stands between the framing text and its cost.
+
+ @param systemPrompt - reviewer rubric this session's capability chose
+
+ @param objective - exact user objective captured by the goal
+
+ @param estimateTokens - estimator that sizes the request
+
+ @returns estimated tokens of framing
+
+ @example
+ ```ts
+ goalReviewFramingTokens({ systemPrompt, objective: 'Explain why 67 is prime.', estimateTokens: estimateTextTokens });
+ ```
+ */
+function goalReviewFramingTokens(
+  {
+    systemPrompt,
+    objective,
+    estimateTokens,
+  }: {
+    readonly systemPrompt: string;
+    readonly objective: string;
+    readonly estimateTokens: (text: string) => number;
+  },
+): number {
+  return estimateTokens(goalReviewFramingText({
+    systemPrompt,
+    objective,
+  },),);
+}
+
+/**
+ Fit the reviewer's user message around one evidence room.
  
- @throws when omission marker itself cannot fit
+ @param claim - objective claim line the message opens with
+
+ @param room - evidence entries and characters the request may carry
+ 
+ @returns reviewer user content and whether evidence was cut
  
  @example
  ```ts
- truncateTranscript({ chunks: ['old', 'new'], maximumCharacters: 64 });
+ fitGoalReviewUserContent({ claim, room });
  ```
  */
-function truncateTranscript(
+function fitGoalReviewUserContent(
   {
-    chunks,
-    maximumCharacters,
+    claim,
+    room,
   }: {
-    readonly chunks: readonly string[];
-    readonly maximumCharacters: number;
+    readonly claim: string;
+    readonly room: GoalReviewerEvidenceRoom;
   },
-): {
-  readonly transcript: string;
-  readonly truncated: boolean
-} {
+): FittedGoalReviewPrompt {
   /**
-   Complete transcript before model-specific truncation.
+   Evidence text fitted to the room, disclosing any cut it makes.
    */
-  const complete = chunks.join(EVIDENCE_SEPARATOR,);
-  if (complete.length <= maximumCharacters) {
-    return {
-      transcript: complete,
-      truncated: false,
-    };
-  }
-  if (maximumCharacters < TRUNCATION_MARKER.length) {
-    throw new ReviewerContextTooLargeError(
-      'Reviewer context cannot fit required transcript omission marker',
-    );
-  }
-  /**
-   Characters available after mandatory omission marker and separator.
-   */
-  const retainedBudget = maximumCharacters
-    - TRUNCATION_MARKER.length
-    - EVIDENCE_SEPARATOR.length;
-  /**
-   Newest complete chunks retained immutably from right to left.
-   */
-  const retained = chunks
-    .toReversed()
-    .reduce<{
-      readonly characters: number;
-      readonly chunks: readonly string[];
-    }>(
-    function retainNewest(
-      state,
-      chunk,
-    ) {
-        /**
-         Separator needed before already-retained newer chunks.
-         */
-        /**
-         Newer chunks already retained by reduction.
-         */
-      const { chunks: retainedChunks, } = state;
-        /**
-         Separator characters needed before retained newer chunks.
-         */
-      const separatorCharacters = retainedChunks.length === 0
-        ? 0
-        : EVIDENCE_SEPARATOR.length;
-        /**
-         Characters required for this complete older chunk.
-         */
-      const required = chunk.length + separatorCharacters;
-      if ((state.characters + required) > retainedBudget)
-        return state;
-      return {
-        characters: state.characters + required,
-        chunks: [
-          chunk,
-          ...retainedChunks,
-        ],
-      };
-    },
-    {
-      characters: 0,
-      chunks: [],
-    },
-    );
-  /**
-   Retained newest complete chunks.
-   */
-  const { chunks: retainedChunks, } = retained;
-  /**
-   Retained newest evidence, with marked partial newest chunk fallback.
-   */
-  const retainedText = retainedChunks.length === 0
-    ? partialNewestEvidence({
-      chunks,
-      maximumCharacters: retainedBudget,
-    },)
-    : retainedChunks.join(EVIDENCE_SEPARATOR,);
+  const fitted = evidenceTextAfterOmission({
+    chunks: room.chunks,
+    maximumCharacters: room.evidenceCharacters,
+    olderEntriesDropped: room.olderEntriesDropped,
+  },);
   return {
-    transcript: retainedText === ''
-      ? TRUNCATION_MARKER
-      : `${TRUNCATION_MARKER}${EVIDENCE_SEPARATOR}${retainedText}`,
-    truncated: true,
+    userContent: `${claim}${fitted.transcript}`,
+    transcriptTruncated: fitted.truncated,
   };
 }
 
-//endregion Evidence truncation
+/**
+ Collect a request from its framing and its evidence room.
+ 
+ @param systemPrompt - reviewer rubric this session's capability chose
+
+ @param objective - exact user objective, which no shortening may touch
+
+ @param room - evidence entries and characters the request carries
+
+ @param maxOutputTokens - verdict reserve, equal to the candidate's own cap
+
+ @param framingTokens - tokens the fixed framing spends
+
+ @param estimateTokens - estimator that sizes the request
+ 
+ @returns complete reviewer prompt and the room a refusal may shorten
+ 
+ @example
+ ```ts
+ assembleGoalReviewPrompt({ systemPrompt, objective, room, maxOutputTokens, framingTokens, estimateTokens });
+ ```
+ */
+function assembleGoalReviewPrompt(
+  {
+    systemPrompt,
+    objective,
+    room,
+    maxOutputTokens,
+    framingTokens,
+    estimateTokens,
+  }: {
+    readonly systemPrompt: string;
+    readonly objective: string;
+    readonly room: GoalReviewerEvidenceRoom;
+    readonly maxOutputTokens: number;
+    readonly framingTokens: number;
+    readonly estimateTokens?: (text: string) => number;
+  },
+): BudgetedGoalReviewPrompt {
+  /**
+   Estimator that sizes this request, Pi's own unless the caller named another.
+   */
+  const measure = estimateTokens ?? estimateTextTokens;
+  /**
+   Fitted user message and its disclosed cut.
+   */
+  const fitted = fitGoalReviewUserContent({
+    claim: goalReviewClaim({ objective, },),
+    room,
+  },);
+  return {
+    systemPrompt,
+    objective,
+    framingText: goalReviewFramingText({
+      systemPrompt,
+      objective,
+    },),
+    userContent: fitted.userContent,
+    transcriptTruncated: fitted.transcriptTruncated,
+    estimatedInputTokens: measure(`${systemPrompt}${fitted.userContent}`,),
+    maxOutputTokens,
+    framingTokens,
+    evidenceRoom: room,
+  };
+}
+
+//endregion Fixed framing and its estimate
 
 //region Prompt budgeting and retry
 
@@ -489,6 +444,12 @@ function resolveReviewOutputReserve(model: ReviewerModelBudget,): number {
 /**
  Build model-specific prompt within context and output reserves.
  
+ The evidence room is the candidate's window less its output cap less what the
+ estimator counts for this plugin's own framing. Nothing is reserved for a
+ provider's share of a request: a provider that refuses one for its size is answered
+ by shortening the evidence, which is what {@link buildShortenedGoalReviewPrompt}
+ does.
+
  @param evidence - objective and ordered transcript chunks
  
  @param model - candidate window and its own published output cap
@@ -497,9 +458,9 @@ function resolveReviewOutputReserve(model: ReviewerModelBudget,): number {
  
  @param estimateTokens - token estimator, Pi's own unless a test stands one in
  
- @returns budgeted prompt and estimated token count
+ @returns budgeted prompt, its evidence room, and its estimated token count
  
- @throws when the candidate's cap leaves no room, or the fixed claim cannot fit
+ @throws when the candidate's cap and framing leave no room, or the fixed claim cannot fit
  
  @example
  ```ts
@@ -528,56 +489,91 @@ function buildBudgetedGoalReviewPrompt(
    */
   const maxOutputTokens = resolveReviewOutputReserve(model,);
   /**
-   Candidate input tokens after output and framing reserves.
+   Tokens the fixed rubric and claim line spend of the same window.
    */
-  const inputTokens = model.contextWindow
+  const framingTokens = goalReviewFramingTokens({
+    systemPrompt,
+    objective: evidence.objective,
+    estimateTokens,
+  },);
+  /**
+   Tokens the window leaves for evidence beside the verdict and the framing.
+   */
+  const evidenceTokens = model.contextWindow
     - maxOutputTokens
-    - REVIEW_FRAMING_TOKENS;
-  if (inputTokens <= 0) {
+    - framingTokens;
+  if (evidenceTokens <= 0) {
     throw new ReviewerContextTooLargeError(
-      `Reviewer context of ${String(model.contextWindow,)} tokens leaves no room beside its ${String(maxOutputTokens,)}-token output cap and the ${String(REVIEW_FRAMING_TOKENS,)}-token framing allowance`,
+      `Reviewer context of ${String(model.contextWindow,)} tokens leaves no room beside its ${String(maxOutputTokens,)}-token output cap and its ${String(framingTokens,)}-token framing`,
     );
   }
-  /**
-   Maximum serialized request characters fitted by Pi's own token estimator.
-   */
-  const maximumCharacters = maximumTextCharactersForTokens({
-    estimateTokens,
-    tokens: inputTokens,
-  },);
-  /**
-   Non-truncatable objective framing.
-   */
-  const claim = `User objective (exact JSON string): ${JSON.stringify(evidence.objective,)}\nFinalized post-start active-branch evidence:\n`;
-  /**
-   Transcript characters remaining after system rubric and fixed claim.
-   */
-  const transcriptCharacters = maximumCharacters
-    - systemPrompt.length
-    - claim.length;
-  if (transcriptCharacters < 0)
-    throw new ReviewerContextTooLargeError('Reviewer context cannot fit user objective',);
-  /**
-   Model-specific newest-evidence retention.
-   */
-  const {
-    transcript,
-    truncated,
-  } = truncateTranscript({
-    chunks: evidence.transcriptChunks,
-    maximumCharacters: transcriptCharacters,
-  },);
-  /**
-   Complete reviewer user content.
-   */
-  const userContent = `${claim}${transcript}`;
-  return {
+  return assembleGoalReviewPrompt({
     systemPrompt,
-    userContent,
-    transcriptTruncated: truncated,
-    estimatedInputTokens: estimateTokens(`${systemPrompt}${userContent}`,),
+    objective: evidence.objective,
+    room: {
+      chunks: evidence.transcriptChunks,
+      evidenceCharacters: maximumTextCharactersForTokens({
+        estimateTokens,
+        tokens: evidenceTokens,
+      },),
+      olderEntriesDropped: false,
+    },
     maxOutputTokens,
-  };
+    framingTokens,
+    estimateTokens,
+  },);
+}
+
+/**
+ Propose the smaller rooms one refusal allows for one refused request.
+ 
+ The rooms are read from the refusal's own figures and from the evidence's own
+ entries, and each must fit a smaller request than the one refused: a room that does
+ not is dropped here, so asking again always ends.
+ 
+ @param prompt - request the provider refused
+ 
+ @param figures - counts the refusal named, empty when it named none
+ 
+ @param estimateTokens - estimator the refused request was sized with
+ 
+ @returns rooms a shorter request can carry, in the order worth trying
+ 
+ @example
+ ```ts
+ narrowerEvidenceRooms({ prompt, figures, estimateTokens });
+ ```
+ */
+function narrowerEvidenceRooms(
+  {
+    prompt,
+    figures = [],
+    estimateTokens = estimateTextTokens,
+  }: {
+    readonly prompt: BudgetedGoalReviewPrompt;
+    readonly figures?: readonly number[];
+    readonly estimateTokens?: (text: string) => number;
+  },
+): readonly GoalReviewerEvidenceRoom[] {
+  return shorterEvidenceRooms({
+    room: prompt.evidenceRoom,
+    figures,
+    sentTokens: prompt.estimatedInputTokens,
+    maxOutputTokens: prompt.maxOutputTokens,
+    framingTokens: prompt.framingTokens,
+    estimateTokens,
+  },)
+    .filter(function fitsASmallerRequest(room,) {
+      /**
+       Request the room would be sent as.
+       */
+      const fitted = fitGoalReviewUserContent({
+        claim: goalReviewClaim({ objective: prompt.objective, },),
+        room,
+      },);
+      return estimateTokens(`${prompt.systemPrompt}${fitted.userContent}`,)
+        < prompt.estimatedInputTokens;
+    },);
 }
 
 /**
@@ -612,15 +608,18 @@ function buildGoalJsonRetryPrompt(
 //endregion Prompt budgeting and retry
 
 export {
+  assembleGoalReviewPrompt,
   buildBudgetedGoalReviewPrompt,
   buildGoalJsonRetryPrompt,
   buildGoalReviewSystemPrompt,
+  fitGoalReviewUserContent,
   GOAL_REVIEW_TOOL,
   GOAL_REVIEW_TOOL_NAME,
+  goalReviewClaim,
+  goalReviewFramingText,
+  goalReviewFramingTokens,
+  narrowerEvidenceRooms,
   parseGoalReviewVerdict,
   remainingWorkDescribesReview,
-  ReviewerContextTooLargeError,
-  ReviewerOutputCapacityError,
-  truncateTranscript,
+  resolveReviewOutputReserve,
 };
-export type { BudgetedGoalReviewPrompt, };

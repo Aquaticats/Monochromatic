@@ -464,6 +464,19 @@ and a control that hands the writing code no place of its own writes the person'
 `testing/test_support_tests.rs`'s `the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture`
 starts that code and refuses a place outside the fixture root.
 
+The service's own removal of a whole worktree is the other route,
+and it resolves its Git from the process's environment when no caller hands it a setup:
+`the_service_git` takes `Option<&GitContext>`,
+the release's `delete_subvolume_of` passes `None`,
+and every control of that removal passes `Some(&git_context())` to `delete_subvolume_of_with`.
+`worktree::worktree_remove_hand_over::tests::a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it_was_given`
+runs one removal in a child whose `HOME` and `XDG_CACHE_HOME` are empty fixture folders,
+and fails when the removal writes below either of them or below this account's own cache place.
+`repo_read::repo_read_hook::tests::the_cache_place_a_request_names_wins_over_the_one_this_process_names`
+pins the other half:
+`attempt` builds the environment its scope and its cache place are read from with `environment_with_overlay`,
+so a name the caller's overlay sets wins over this process's own.
+
 ## A fixture commits through the standing Git, in an environment that names no session place
 
 On this machine the `git` a run's own `PATH` finds is the wrapper,
@@ -565,6 +578,19 @@ Start a stand-in in a process group of its own,
 and signal only the process or group the test started and proved,
 never a group or session the test binary belongs to,
 never by name.
+The group is what ends a stand-in on this machine,
+and the parent-death signal `spawn_owned` also asks for does not reach every stand-in here:
+an `exec` that enters an enforced AppArmor profile clears that signal,
+so a child that runs `/bin/sleep` or `git` outlives the test process that was killed outright,
+while a child that runs this crate's test binary or `tail` does not
+(measured 2026-11-30,
+`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`,
+the part "Why `/bin/sleep` outlived the parent-death signal here").
+The measurement is the test that part names:
+`testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal`.
+So no control leans on the parent-death signal for a stand-in that may be a profiled program:
+`ThreadFixtures::drop` kills the group,
+and a child a shipped call starts itself is ended by that call's own `Drop`.
 A child must not keep the test's standard output or error open after the test:
 close or redirect the streams it does not need.
 `lfs::lfs_upload`'s `git-lfs` stand-in,
@@ -576,7 +602,13 @@ never one that ends by itself:
 so a control that reads one passes or fails by how fast this host woke its thread.
 Such a helper waits for its own end:
 `sleep` with a hold the control states,
-or `cat` on a pipe the control holds,
+`cat` on a pipe the control holds,
+or a child the control forked that waits on a pipe whose only writing end is the control's own
+(`start_probe/probe_processes_tests.rs`,
+`a_process_group_is_made_and_its_kill_is_a_signal`).
+The control closes that end after the call that must end the child,
+and the group's number goes to the test thread's owner,
+so a failing assertion still leaves the child ended,
 and the control kills it before it asserts on what a gone number means.
 On 2026-11-27 the record sweep control read the identity of `talk`,
 which printed its usage and exited at once,
@@ -726,6 +758,19 @@ none of them is a repository's.
 A new copy of a fixture repository goes through the helper,
 and a `cp --archive` of one is a defect of the control that writes it.
 
+A control that must see every name below a fixture's Git directory takes
+`test_support::repository_without_automatic_maintenance`.
+That fixture carries `maintenance.auto=false` before its one commit,
+because the commit `repository()` makes starts `git maintenance run --auto` detached,
+and that run takes and gives up `<object database>/maintenance.lock` after the commit has returned
+(`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`).
+The control that asserts the doctor wrote nothing takes that lock itself before the listing it compares,
+and it compares the two listings taken after the run gave the lock up,
+which is `health/doctor_tests.rs`'s control of issue 6351.
+`stale_ref_locks_tests.rs`'s `leftovers` lists every lock below a fixture's Git directory for the same reason.
+A control whose subject is what such a run does keeps `repository()`,
+whose configuration is exactly what a person's Git writes.
+
 ## Every wait has a deadline
 
 A test waits for a condition with a bound and fails at the bound with what it waited for,
@@ -742,6 +787,20 @@ twice the notice's own maximum,
 and failed that way in three threaded `commit::` runs;
 it waits thirty times the notice's own bound now,
 sized from a measured answer of 500.1 to 501.6 ms).
+A wait the release code ends on a timer of its own is not the wait a scope's quota stretches:
+the kernel wakes the caller at the deadline,
+and the thread that wakes costs the scope almost no processor time.
+Measured 2026-11-30 on the control of the review's ceiling
+(`the_runner_stops_waiting_for_a_job_at_its_ceiling`,
+`package/git-policy/cli/src/native/standards_review/standards_review_run_tests.rs`):
+twelve runs in scopes under a `CPUQuota` of 3%,
+1% and 0.2% ended their wait between 600.249 ms and 612.430 ms
+for a ceiling of 600 ms,
+while the process around them took 8.5 s to 9.5 s at 0.2% against 0.61 s unstarved.
+So the multiple such an assertion states over the code's own bound is slack the quota cannot spend,
+and the window that fails on a starved host is the one over work the quota pays for
+(`src/native/standards_review/standards_review_client_tests.rs` records eight of the client's controls
+failing that way at 400 ms).
 A fixture's own pipe is waited for at the pipe,
 not at the thread of this process that reads it
 (issue 6538:
@@ -1107,6 +1166,20 @@ with why each is not moved yet,
 so moving a site means deleting its line there,
 and a new site fails until it is moved or entered with its reason.
 
+The section "Every wait has a deadline" is enforced for test sources the same way:
+`source_guard/every_test_wait_is_bounded_tests.rs` fails on a test source's `.output()`,
+`.status()`,
+`.wait()` or `.wait_with_output()` with no bound on its line or in the window beside it,
+names `real_git_within`,
+`output_of_within_bound`,
+`wait_within` and `passed` in its message,
+and fails too on a ledger line whose site is gone,
+and on an entry of `BOUNDED_BY_THE_HARNESS` whose line waits no more.
+The sites the tree still holds are one line each in `source_guard/test_waits_not_yet_bounded.txt`,
+and the sites `doc/planning/cli-git-no-unbounded-waits.md` item 35 leaves to nextest's five minutes are the entries of
+`BOUNDED_BY_THE_HARNESS` in that control,
+so a fixture helper given no bound of its own needs one of those two lists to pass.
+
 ## A control that reads another module's source follows that file
 
 Some controls read another module's file with `include_str!` and assert on its text,
@@ -1299,10 +1372,9 @@ never descends a link,
 and gives the files in code unit order.
 A fixture folder a script makes itself is not the source tree,
 so a reader of one may list it directly:
-two readers of this package list a folder recursively and each follows a link it meets,
-`e2e/observation-fixture.ts` (a fixture repository's common directory) and
-`perf/fence-size-read-beside-the-check-2026-11-21-control-identical-fence.ts` (the fixture trees it compares),
-and neither fixture holds a link as of 2026-11-27,
+one reader of this package lists a folder recursively and follows a link it meets,
+`e2e/observation-fixture.ts` (a fixture repository's common directory),
+and its fixture holds no link as of 2026-11-27,
 because no script of the package makes one there.
 
 A Rust test that reads this crate's sources walks them through the shared scan of `source_guard`:
@@ -1410,6 +1482,15 @@ The root `rustfmt.toml` sets the layout,
 and this crate was formatted by it in `00b6a940b4` (2026-11-26).
 Run `cargo fmt` in the crate before each commit,
 and end with `cargo fmt --check` printing nothing.
+The package's `format:rust` task is where that runs,
+so no round spells the tool itself:
+`mise run //package/git-policy/cli:format:rust` formats,
+and `mise run //package/git-policy/cli:format:rust -- --check` is the check.
+The root `rustfmt.toml` sets two unstable options,
+so the toolchain is the nightly `rustfmt` that `toolchain.lock.json` pins.
+Nothing but a round's own habit ran that check before this task existed,
+and seventeen files of this crate drifted that way
+(`doc/planning/git-policy-cli-rust-layout-check-in-the-lint-and-the-gate.md`).
 
 ## Run the whole `source_guard` module before you report
 
@@ -1514,3 +1595,304 @@ and a test-only constant that a build with the feature names nowhere
 (`start_probe/probe_deadline_tests.rs`,
 issue 6575),
 and the measurement task was green with nothing to fix.
+
+## One round's check, clippy and tests run on a rented machine
+
+One build of this crate holds 2.6 to 4.8 GiB,
+and on 2026-11-29 up to twenty of them ran at once on the one workstation every round shares,
+which kept that machine's memory full for hours
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Demanding work goes to rented machines,
+the firewall is opened beforehand,
+and paused rounds resume by search").
+Since that day the crate's check,
+its clippy and its tests run on a machine rented on OVHcloud,
+and one task per action is all a round types.
+`bin/native-rented-machine.ts` is that script,
+and the four tasks beside the local ones are `native:rented:check`,
+`native:rented:clippy`,
+`native:rented:test` and `native:rented:destroy`.
+
+A round types these,
+in this order,
+from the repository top level.
+The machine's name is the round's own:
+it begins with the round's letters,
+and no round has used it before,
+because a released branch frees its label,
+and a machine of that name would then be adopted by the next round and destroyed with it.
+
+```sh
+# package/git-policy/cli: the backend and the size the decision fixes, for every call below
+export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
+# package/git-policy/cli: the first call makes the machine, prepares it and builds
+mise run //package/git-policy/cli:native:rented:check -- zh-r1
+mise run //package/git-policy/cli:native:rented:clippy -- zh-r1
+mise run //package/git-policy/cli:native:rented:test -- zh-r1 '<test name filter>'
+# package/git-policy/cli: and this takes the machine away
+mise run //package/git-policy/cli:native:rented:destroy -- zh-r1
+```
+
+The backend is named the way every guest task of this package names it:
+`--backend <kind>` after the action,
+or `MVM_BACKEND` in the environment,
+and a call that names neither is refused before anything reaches a provider.
+The size is the one the decision fixes,
+which is `c3-16-flex`:
+its eight vCPUs built one driver's tests in 267 to 311 seconds,
+where the 2-vCPU size took 910 to 1,111.
+No task here names a backend,
+and no task counts the project's machines:
+the provider's quota in each region is the bound,
+and a round keeps one machine at a time.
+
+### What one call does
+
+The first call makes the machine when no machine of that name is listed,
+through the ZFS guest recipe's own `create`
+(`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`,
+which refuses a name a listing holds,
+and removes a machine its own create could not finish).
+It then prepares the machine,
+pushes this worktree's snapshot and runs the action's cargo line.
+The three cargo lines are the local tasks' own,
+word for word,
+and `bin/native-rented-machine-command.unit.test.ts` holds each of them to its `mise.toml` task:
+
+- `check` runs `cargo check --locked --offline --all-targets`;
+- `clippy` runs `cargo clippy --locked --offline --all-targets -- -D warnings`;
+- `test` runs `cargo nextest run --locked --offline --lib --features test-only-switches`,
+  and then whatever filter words the call gave,
+  each of which reaches `cargo` as one word whatever it holds.
+
+The output is the machine's own,
+streamed to the call's output while it is written,
+and the call ends with the action's exit status.
+`mvm exec` answers only once its command has ended,
+so the action runs detached in the machine,
+and the call reads its log a page at a time.
+
+A second call finds the machine listed and keeps everything the first left:
+the tree is replaced whole from the worktree,
+and the crate's build folder sits outside it,
+so only what changed compiles.
+Measured on 2026-11-30 on one `c3-16-flex` machine this round made for the proof,
+each pair a first call and a second one after one added comment line in `src/native/foundation/iso_time.rs`:
+
+- `check`:
+  287 seconds for the whole first call,
+  which is the create,
+  the preparation and the cold build,
+  whose `cargo` line took 1m 51s;
+  and 93 seconds for the second,
+  which recompiled only `monochromatic-git-policy-cli`,
+  in 17.33 seconds;
+- `clippy`:
+  137 seconds,
+  whose `cargo` line took 1m 02s;
+  and 98 seconds,
+  which recompiled only that crate,
+  in 24.81 seconds;
+- `test` with the filter `foundation::iso_time`:
+  184 seconds,
+  whose build took 1m 48s,
+  and whose run started 7 tests with 11,873 skipped;
+  and 55 seconds,
+  whose build was already up to date,
+  so its 7 tests started 0.13 seconds in.
+
+The highest memory the machine's own `/proc/meminfo` showed in use while each ran,
+which every call prints as its own last line:
+
+- `check`:
+  5,694 MiB,
+  and 3,533 MiB on the second;
+- `clippy`:
+  5,989 MiB,
+  and 4,630 MiB on the second;
+- `test`:
+  7,711 MiB,
+  and 684 MiB on the second.
+
+A call that changes one line pays nearly all of its time before the build:
+those 55 seconds hold the machine check,
+the preparation,
+the snapshot of the worktree,
+the push and the read of the sample file,
+and the build inside them was up to date.
+
+A call that is interrupted says which machine stands,
+and prints the line that deletes it,
+and so does every call that ends,
+so a person never has to remember a name:
+
+```text
+git-policy rented machine: SIGTERM ended this call, so 'zh-r1' stands; delete it with: mvm --backend ovh destroy zh-r1
+```
+
+The machine keeps its build folder until it is destroyed,
+and it bills by the second until then,
+so a round ends with `native:rented:destroy`.
+A machine an interrupted call left behind is deleted by the same task,
+by its name.
+
+### What a rented machine is prepared with
+
+The preparation installs the packages this crate's build and its library controls use,
+and the two releases `toolchain.lock.json` already pins,
+which it reads out of that file rather than typing them into the script:
+
+- `build-essential`,
+  for the C code `ring` compiles and for the linker;
+- `git` and `git-man`,
+  because the hook-event guard reads `/usr/share/man/man5/githooks.5.gz`,
+  which Ubuntu ships in `git-man` rather than in `git`;
+- `git-lfs`,
+  so the upload controls run for real,
+  rather than pass without one;
+- `strace` and `lsof`,
+  for the controls that trace a command,
+  and that list a file's holders;
+- `man-db`,
+  for the `man --where` the same guard runs;
+- `btrfs-progs`,
+  for the fixture filesystem below;
+- `tools.rust.version`'s toolchain with its `clippy` component,
+  and `tools.cargo:cargo-nextest`'s release.
+
+Every call asks whether each piece is there and installs only what is missing,
+so the first call installs and a later call costs a few answers.
+
+Six facts a stock Ubuntu 24.04 image does not have were each found by a whole-library run on the machine,
+read out of the controls' own refusals,
+and added to the preparation.
+Measured on 2026-11-30 on one `c3-16-flex`,
+that first run failed 278 of 11,825 controls,
+and each fact below removed its own share of them:
+
+- **the account and not root.**
+  The action runs as the image's own account,
+  `ubuntu`,
+  because the crate's controls are written for an account,
+  as the container gate's are.
+  The machine's root words start the script,
+  and `runuser` hands it to that account.
+  Measured the same day,
+  running them as root failed the same 278 controls,
+  two of them different ones:
+  this is parity with the gate,
+  not a count that moved.
+- **a btrfs fixture filesystem.**
+  198 controls said the fixture root was not on btrfs.
+  The preparation makes a sparse file of `RENTED_BTRFS_IMAGE_SIZE`,
+  formats it once,
+  mounts it at `RENTED_BTRFS_ROOT` with `user_subvol_rm_allowed`,
+  and the action exports `CLI_GIT_TEST_ROOT` to it.
+  Without that mount option,
+  ten controls answered EPERM to a subvolume destroy.
+- **the user namespace Ubuntu's AppArmor withholds.**
+  53 controls said the host let no unprivileged process make one.
+  The preparation answers `kernel.apparmor_restrict_unprivileged_userns=0`,
+  where the kernel has that knob.
+- **a current Git built and linked over `/usr/bin/git`.**
+  Ubuntu 24.04 ships Git 2.43,
+  and the fixtures ask for `--ref-format=reftable`,
+  which arrived in 2.45,
+  and for `:(attr:...)` pathspec magic,
+  which came later again.
+  The fixtures start `/usr/bin/git` by its absolute path,
+  so a search path is not enough:
+  the release is built from its own tarball,
+  checked against the digest `www.kernel.org` publishes,
+  installed under `/opt/git`,
+  and linked over that path.
+  Its Rust core is left out with `NO_RUST=1`,
+  because that build needs `cargo`,
+  which a fresh machine has not installed yet.
+- **`sh` is bash as it is on the gate's distribution.**
+  Four controls start a holder through `sh -c 'exec 3<>/dev/tcp/...'`,
+  which is bash's own redirection.
+  Ubuntu's `sh` is dash,
+  which has no such path,
+  so the holder never connected.
+  The preparation points `/bin/sh` at bash.
+- **the account's own descriptor bound.**
+  One control walks a path deeper than a chain may keep,
+  and opens one descriptor per component,
+  which the stock soft limit of 1024 refuses.
+  The action raises its soft limit to the machine's own hard limit,
+  so no number is typed here.
+
+What the ZFS guest recipe's own preparation does is left out,
+because no action here opens `/dev/zfs`:
+the OpenZFS userspace and module build,
+`pahole` and the kernel headers under it,
+the autotools and development packages that build OpenZFS,
+and the fixture root and kernel-release assert the recipe makes.
+Node and pnpm,
+which the container gate's image carries,
+are left out too,
+because no library test of this crate starts either.
+
+A read of the provider that fails once is not the machine's answer,
+and a call that meets one refuses with `mvm`'s own words,
+naming the machine:
+running the same command again is what such a refusal asks for,
+and the machine's work is kept.
+
+### What cannot run there
+
+A machine rented for these three actions has no ZFS pool,
+and a kernel that answers no namespace listing,
+so two controls cannot do their work there and fail rather than skip:
+
+- `subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`,
+  which asks for a ZFS fixture root;
+- `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`,
+  whose kernel answers `errno: 25` where a namespace listing is asked for.
+
+A round runs exactly those here,
+on this workstation,
+where they belong:
+
+```sh
+# package/git-policy/cli: the two controls a rented machine cannot run, here
+mise run //package/git-policy/cli:native:test:host -- subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind
+mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id
+```
+
+A whole-library run on the machine is the command a round types with no filter at all.
+Measured on 2026-11-30 on a machine this round made for it,
+with `origin/main` at `863149c964` merged into the branch,
+that call took 377 seconds,
+of which the test build took 1m 14s and the run 230.6 seconds,
+and its highest memory in use was 8,952 MiB.
+It ran 11,829 tests:
+11,821 passed,
+55 were skipped,
+and 8 failed.
+
+Six of those eight are expectations the crate's text has left behind,
+which a run here would show in the same words:
+
+- three in `worktree_copying`,
+  because `0acec2725e` (2026-11-30T06:05:50-05:00) made every printed command quote its paths for a shell,
+  which prints a safe path bare,
+  and the expectation still spells `/repo/topic` in quotes;
+- two in `source_guard`,
+  because `5db5ae6aea` (2026-11-30T15:08:27-05:00) moved the line an excuse names,
+  so the guard reads `testing/fixture_executable.rs:60` and finds no wait there;
+- one in `account_companion`,
+  whose expected sentence lacks the closing clause the code now prints;
+Two controls beside those alternate under a suite this size,
+which is what a control reading the machine's own process table and a control about a folder see when every other
+control runs beside them.
+`worktree::worktree_process_inside::tests::a_real_process_in_a_real_folder_is_found_in_the_hosts_own_table` failed in
+one whole-library run and passed in the two beside it,
+and `worktree::worktree_remove::guard_tests::a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force`
+did the reverse.
+Both passed in the run this section's numbers come from.
+
+Reading those was reading their own text and history.
+A run of the container gate on `main` is what confirms it,
+and the round that opens one sees the same lines.

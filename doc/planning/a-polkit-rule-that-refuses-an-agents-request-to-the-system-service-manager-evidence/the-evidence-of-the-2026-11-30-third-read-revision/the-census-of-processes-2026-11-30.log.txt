@@ -1,0 +1,26 @@
+process entries read: 1346
+counted: 1346
+
+root	664
+	example: /
+a named slice under app.slice (the commit service, one project)	212
+	example: /user.slice/user-1000.slice/user@1000.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@d0e44310e5c05a70eea49c0a8322710e.service
+agent.slice (matched)	199
+	example: /user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-p245916-i21239340.scope
+other	53
+	example: /user.slice/user-1000.slice/user@1000.service/user.slice/podman-pause-54d3078f.scope
+app.slice/launch-batch-*	52
+	example: /user.slice/user-1000.slice/user@1000.service/app.slice/launch-batch-of-2026-11-29-seven-rounds-the-three-answers-of-0725-the-removals-cache-place-and-the-landings-cost.service
+app.slice/app-* (desktop units)	51
+	example: /user.slice/user-1000.slice/user@1000.service/app.slice/app-io.unfinished_works.odytty@58fa6581442f407681f8824a3899e70a.service
+app.slice/pi-* (matched)	45
+	example: /user.slice/user-1000.slice/user@1000.service/app.slice/pi-mvm-cli-ovhcloud-a-destroy-that-answers-done-has-seen-the-machine-gone-or-says-that-it-still-stands.service
+system.slice or init.scope	38
+	example: /init.scope
+other app.slice unit	25
+	example: /user.slice/user-1000.slice/user@1000.service/app.slice/watch-opensnitch-deny-answers-2026-11-30.service
+app.slice/claude-code-bash	4
+	example: /user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash
+session-N.scope	2
+	example: /user.slice/user-1000.slice/session-2.scope
+gone	1

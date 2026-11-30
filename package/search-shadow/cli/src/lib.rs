@@ -49,6 +49,21 @@ pub mod link;
 /// The rules that refuse `rg -r` and repository-wide unrestricted ripgrep walks.
 pub mod policy;
 
+/// What:
+/// `pub mod rg_flags;` declares the module holding ripgrep's own flag vocabulary:
+/// which long flags and which one-letter flags exist,
+/// which take a value,
+/// and which widen a walk.
+/// Why:
+/// The refusals read an argument list,
+/// and a word they cannot place makes the count of search paths a guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './rg-flags.ts';
+/// ```
+pub mod rg_flags;
+
 /// The refusal rule for a recursive `grep` from a repository root,
 /// the home directory or `/`.
 pub mod policy_grep;
@@ -56,7 +71,7 @@ pub mod policy_grep;
 /// The refusal rule for a `find` or `bfs` walk from those places without a small `-maxdepth`.
 pub mod policy_find;
 
-/// The one `unsafe` call:
+/// One of the two `unsafe` calls:
 /// lowering the process's disk priority.
 pub mod priority;
 
