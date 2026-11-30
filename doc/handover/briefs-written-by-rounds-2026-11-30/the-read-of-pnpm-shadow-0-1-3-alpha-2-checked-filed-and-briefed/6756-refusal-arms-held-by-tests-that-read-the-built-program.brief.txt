@@ -1,0 +1,117 @@
+NAME: pnpm-shadow-refusal-arms-are-held-by-tests-that-read-the-built-programs-line-and-status
+KIND: fix
+ISSUES: 6756, 6765
+TITLE: A refused start and the eight-hop stop are held by tests that start the built program and read its bytes and status, and the refusal modules' comments say which state reaches each arm
+PROCESSOR: 800
+MEMORY: 24G
+QUOTE: AGENTS.md :: Tests cover every implementation branch (sync/async, string/object, direct/delegated), not just the happy path; passing tests show completeness only after comparing test names against branches.
+REPORT: for both findings whether they held and what showed it; each new test's name and the branch it holds; the file it lives in; each test shown red by removing the guard it holds, with the failing output and the restored state; which comments changed and to what; what you did not verify
+BODY:
+## What this is
+
+`package/pnpm-shadow/cli` is `pnpm-shadow`, one of the four shadow tools of this repository: a program that stands in front of another on `PATH`.
+Started as `pnpm` it warns on standard error about a workspace manifest whose dependency version is not `catalog:`,
+`catalog:<name>` or `workspace:*`,
+then runs the real `pnpm` with the arguments untouched;
+every other command goes straight to pnpm.
+A `pnpm` that cannot be started, or that was passed over on `PATH`, ends the call with the wrapper's own one line and a status:
+`127` when no real `pnpm` was found,
+`126` when one was found and could not be started,
+and the eight-hop stop reports itself and answers `126` as well.
+Its record is `package/pnpm-shadow/cli/README.md`;
+the package has no `SPEC.md` and no `doc/` folder.
+
+The project decided on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of 2026-11-30 at about 07:40",
+subsection at line 2712):
+"every finding of the two reads is filed as an issue and gets a round,
+and each fix goes out as an alpha with a read" (lines 2725 and 2726).
+
+The two findings are issues 6756 and 6765,
+and they are one piece of work because they are the same thing:
+what holds the refusal arms and what the code beside them says about which state reaches each.
+Each issue body carries the searches, the lines and what was measured.
+Read both before you design,
+then this package's own test harness whole:
+`package/pnpm-shadow/cli/tests/shim.rs`,
+`package/pnpm-shadow/cli/tests/shim/world.rs` and
+`package/pnpm-shadow/cli/tests/shim/launcher_tests.rs`,
+and `.agents/skills/dum-dum-non-ts/SKILL.md` before your first change.
+
+## Your task
+
+One thing: the arms of a refused start, and the eight-hop stop, are held by tests and described correctly.
+
+- **6756**: no test starts the built program into a refused start and reads the line or the status.
+  `package/pnpm-shadow/cli/src/refused_start_tests.rs:30` to `81` builds the expected line by calling the formatter itself,
+  `package/pnpm-shadow/cli/src/shim_tests.rs:72` asserts only `is_err()`,
+  `into_error` (`package/pnpm-shadow/cli/src/refused_start.rs:62`) has no test,
+  the kind it keeps has no reader in production,
+  and no test reaches the hop-limit line (`package/pnpm-shadow/cli/src/shim.rs:299` to `305`).
+- **6765**: a comment in `package/pnpm-shadow/cli/src/refused_start_tests.rs:70` calls a program moved aside "the commonest refusal",
+  but this crate passes such a program over in the lookup and ends at `127`,
+  so that arm is reached only by a failed open of the chosen program;
+  the other arms' comments are unchecked in the same way.
+
+Order the work so each test can be shown on its own.
+A test that reads the words a person sees is worth more than one that reads the formatter:
+the ones to add start the built program, as `tests/shim.rs` already does,
+and compare standard error and the status with text taken from what the program prints in the state under test,
+never from the format string.
+
+Two things this brief does not decide and your report must:
+
+- whether the error kind `into_error` keeps is now read in production or the doc claim that it is kept for arms is corrected.
+  Issue 6753's round decides the arms' content;
+  your tests hold whatever that round leaves, and if the two rounds meet, say which text you pinned and at which commit.
+- what the hop-limit test looks like.
+  A forged `PNPM_SHADOW_GUARD` value is the shortest way in,
+  and it must not need a process that outlives the test.
+
+## What the build has to meet
+
+- **A control shown red first**: each new test is shown failing before its guard exists, in the way `AGENTS.md` asks:
+  remove the guard the test holds (the refusal path, the hop-limit branch, the arm's words),
+  rebuild, run the test, quote the failure,
+  then restore the guard and show it green.
+  A test that stays green when its guard is removed holds nothing; replace it.
+- **A fixture with its own `HOME` and `PATH`**: every run of the built program happens in a world the test makes under the run's scratch folder,
+  with `HOME`, `XDG_RUNTIME_DIR` and `PATH` of its own,
+  no use of the account's real home,
+  and `DBUS_SESSION_BUS_ADDRESS` unset;
+  `tests/shim/world.rs` is where that lives today.
+- **What a person sees afterwards**: unchanged code, so the same lines and statuses;
+  what changes is that a change to any of them now fails a test that says which words and which status are the promise.
+- **The package tasks, once after the last change**: `mise run //package/pnpm-shadow/cli:lint`,
+  `mise run //package/pnpm-shadow/cli:lint:clippy` and `mise run //package/pnpm-shadow/cli:test`.
+  Run no other package's tests and no whole-repository task.
+- **The four crates**: `package/pnpm-shadow/cli/src/refused_start.rs` and its tests are this crate's own,
+  not one of the nine files the four shadows share.
+  If a test you add belongs in `tests/shadow_identity_copies.rs` or another shared file, say so and name all four crates:
+  `cargo-shadow`, `mpm-shadow`, `pnpm-shadow` and `search-shadow`;
+  each package's test task compares its copy.
+
+## What the report must say
+
+For 6756 and 6765: whether each held and what showed it;
+every test you added, its name and the branch it holds;
+the failing output of each test with its guard removed, and the green after restoring it;
+every comment you changed and the state it now names;
+which text you pinned and at which commit, when issue 6753's work met yours;
+what you did not verify, and why;
+and that every process and unit your round started is gone.
+
+**The rules this brief keeps**,
+quoted from `AGENTS.md`:
+
+- `BRQ`: "Briefs and notes carry as requirements only what the user decided, stated as the project's own, citing its record, implying no human owner; own ideas are suggestions; inferred ones: ask first."
+- `DQB`: "Before briefing work on a component, grep `doc/decision/` and `doc/planning/` for its records; state each decision and amendment bearing on the task as the project's own, with path and lines."
+- `DQK`: "Before briefing work on a package, grep that package's own `SPEC.md` and `doc/` for the behaviour the task touches; a brief never contradicts them, and quotes the lines that decide."
+- `NHX`: "Never rush an agent or give it a due date, not even by hint ("asap", "urgent", a release waiting on it); any sense of hurry lowers its work. Briefs ask for the best result."
+- `A1T`: "One agent gets one thing: a brief holds a single task, and a different task goes to a fresh agent, never into a running or resumed one."
+
+This brief leaves out every rule that `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` already carries,
+which you read first.
+Write no commit line that closes an issue, and close no issue:
+the owner declares completion.
