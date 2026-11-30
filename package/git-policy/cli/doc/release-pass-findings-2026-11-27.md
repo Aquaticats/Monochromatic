@@ -4408,14 +4408,14 @@ and the records now say it.
   parent between a fork and a read,
   which no control can do without a race.
   That the same drop happens under `detach` rests on the code both paths share.
-
 ## The alpha.58 second pass: the commands a printed line tells a person to paste
 
 Round of 2026-11-30T06:39:25-05:00,
 unapproved and non-final.
 Only the owner declares work complete.
 
-This part covers one class of line: a line that tells a person to run a command,
+This part covers one class of line:
+a line that tells a person to run a command,
 and formats a path,
 a branch name,
 a remote name or a URL into that command.
@@ -4426,41 +4426,52 @@ and it reports the sites of that class the crate's layout rule kept it from mend
 
 The read of `0.6.1-alpha.58` is a scratch file that expires,
 so its sentences this part rests on are copied here.
-It calls itself "a second-pass read, unapproved and not final".
+It calls itself "a second-pass read,
+unapproved and not final".
 
-Its finding F4 is headed "### F4, Medium: the new advice lines print the paths they tell a person to paste unquoted, and one of them is `rm --recursive`".
+Its finding F4 is headed "### F4,
+Medium:
+the new advice lines print the paths they tell a person to paste unquoted,
+and one of them is `rm --recursive`".
 
 Its body:
 
-> File and lines: `worktree_remove_reports.rs:77` (`git worktree remove --force {target}`),
+> File and lines:
+> `worktree_remove_reports.rs:77` (`git worktree remove --force {target}`),
 > `:109` (`rm --recursive {admin}`),
 > `registration_removals.rs:149` (`git worktree remove --force {slot}`),
 > each with `.display()` and no quoting.
-> The sibling line of the copy round quotes (`worktree_copy_unfilled_record.rs:402`, `shell_quote`),
+> The sibling line of the copy round quotes (`worktree_copy_unfilled_record.rs:402`,
+> `shell_quote`),
 > and the README says of the incomplete-add line that "Every path in those commands is quoted the way a shell reads a word back".
 
-> What is wrong: the line `a_submodule_repository_left_in_the_registration_report` is the one printed when the wrapper has kept a
-> registration that holds a person's only copy of a submodule commit.
+> What is wrong:
+> the line `a_submodule_repository_left_in_the_registration_report` is the one printed when the wrapper has kept a registration that holds a person's only copy of a submodule commit.
 > Its last instruction is `rm --recursive {admin}`.
 
 > With a repository path that holds a space,
-> pasting it removes a different path than the one named
-> (for `<dir>/old repo/.git/worktrees/x`, the first word `<dir>/old` if it exists),
+> pasting it removes a different path than the one named (for `<dir>/old repo/.git/worktrees/x`,
+> the first word `<dir>/old` if it exists),
 > and the same for `git worktree remove --force`.
 
-> Evidence: the format strings and the three `.display()` calls above.
+> Evidence:
+> the format strings and the three `.display()` calls above.
 > I could not print the line (it needs a killed removal on a Btrfs subvolume or a ZFS slot).
 > This workstation's checkout path has no space,
 > so the state is not here today for this repository;
 > I did not look for other checkouts.
 
-> What would mend it: quote each path with the quoter the unfilled line already uses, in all three lines.
+> What would mend it:
+> quote each path with the quoter the unfilled line already uses,
+> in all three lines.
 
 Its Low F6 holds the two word defects this part took,
 in the read's own words:
 
 > The code prints `that stand on another file system than` for every count,
-> including one entry (`worktree_copy_notices.rs:360`; the binary carries the same pieces, [...]);
+> including one entry (`worktree_copy_notices.rs:360`;
+> the binary carries the same pieces,
+> [...]);
 > the README sample reads `left out 1 ignored entry that stands on another file system than` (README 7859).
 > No test names the notice or its words (`git grep "on another file system"` finds it in no test).
 
@@ -4470,8 +4481,8 @@ in the read's own words:
 > SPEC 1225 says it for every source;
 > the README does not.
 
-> What would mend it: make the code and the README say the same word for every count
-> (and pin it with a control that names the line);
+> What would mend it:
+> make the code and the README say the same word for every count (and pin it with a control that names the line);
 > reword README 7834 to say a linked or bare source also leaves out another file system;
 > [...]
 
@@ -4480,27 +4491,51 @@ which have expired and are no evidence of anything now.
 
 ### F4 held, and what showed it
 
-The claim holds, and two things show it.
+The claim holds,
+and two things show it.
 The lines that decide are the format strings the read names,
 each of which printed a `.display()` of a path inside backticks:
 
-- `worktree_remove_reports.rs`, the line `a_submodule_repository_report` prints: `` `git worktree remove --force {target}` ``
-  with `target = target.display()`.
-- The line `a_submodule_repository_left_in_the_registration_report` prints: `` (`rm --recursive {admin}`) ``
-  with `admin = admin.display()`.
-- `worktree_clone_binding_record/registration_removals.rs`, the sentence `RecipeRefusal::SubmoduleRepositoryStands::message`
-  prints: `` `git worktree remove --force {slot}` `` with a slot that was already a displayed path.
+- `worktree_remove_reports.rs`,
+  the line `a_submodule_repository_report` prints,
+  with `target = target.display()`:
+
+```console
+  git worktree remove --force {target}
+```
+
+- the line `a_submodule_repository_left_in_the_registration_report` prints,
+  with `admin = admin.display()`:
+
+```console
+  rm --recursive {admin}
+```
+
+- `worktree_clone_binding_record/registration_removals.rs`,
+  the sentence `RecipeRefusal::SubmoduleRepositoryStands::message` prints,
+  with a slot that was already a displayed path:
+
+```console
+  git worktree remove --force {slot}
+```
 
 And the controls,
 which are red against those lines and green after the change.
 `src/native/worktree/worktree_remove_reports_tests.rs` reads the command each line printed,
 parses it as a shell parses it,
 and compares its words with the path the line was given,
-for a space, a single quote, a double quote, a dollar sign, a line break, a leading dash,
-a semicolon, a glob and a path that is not UTF-8.
-Against the three lines as the release shipped them the control printed, in the round's log:
+for a space,
+a single quote,
+a double quote,
+a dollar sign,
+a line break,
+a leading dash,
+a semicolon,
+a glob and a path that is not UTF-8.
+Against the three lines as the release shipped them the control printed,
+in the round's log:
 
-```
+```console
 the submodule-left line about [97, 32, 112, ...]: the command "rm --recursive a path with a space"
 reads as [[114, 109], [45, 45, 114, 101, 99, 117, 114, 115, 105, 118, 101], [97], [112, 97, 116, 104], ...],
 and the control expected [[114, 109], [45, 45, 114, 101, 99, 117, 114, 115, 105, 118, 101], [97, 32, ...]]
@@ -4509,8 +4544,7 @@ and the control expected [[114, 109], [45, 45, 114, 101, 99, 117, 114, 115, 105,
 so a pasted `rm --recursive a path with a space` is two words short of the path and reaches `a`.
 
 Two of the three lines are mended:
-`a_submodule_repository_report` and `a_submodule_repository_left_in_the_registration_report` now print the worktree
-and the registration through `crate::shell_quote::shell_quote`,
+`a_submodule_repository_report` and `a_submodule_repository_left_in_the_registration_report` now print the worktree and the registration through `crate::shell_quote::shell_quote`,
 taken from the path's own bytes.
 
 The third is not,
@@ -4539,25 +4573,34 @@ and a round does not unpublish a name the release carries.
 ### The count, and the search that found the sites
 
 The search reads every release source under `src/native` (files not ending `_tests.rs`),
-takes each backtick-delimited segment whose first word is a program
-(`git`, `rm`, `chmod`, `chown`, `umount`, `btrfs`, `mount`, `mv`, `ls` and their siblings),
+takes each backtick-delimited segment whose first word is a program (`git`,
+`rm`,
+`chmod`,
+`chown`,
+`umount`,
+`btrfs`,
+`mount`,
+`mv`,
+`ls` and their siblings),
 and keeps the segments that interpolate a value:
 
 - 609 command segments are printed in the crate's release sources;
 - 212 of them interpolate a value;
 - 66 printed commands now take that value through the quoter,
-  in 42 changed files, through 75 calls to `crate::shell_quote::shell_quote`;
+  in 34 changed source files,
+  through 75 calls to `crate::shell_quote::shell_quote`;
 - 34 printed commands that name a path still take it bare,
   all of them in eight folders the layout rule closes (named below).
 
 The rest of the 212 are one of three things,
 and each says why it needs no quoting:
-a literal placeholder such as `<slot>` or `<guid>`, which is text a person replaces and no value of the crate;
+a literal placeholder such as `<slot>` or `<guid>`,
+which is text a person replaces and no value of the crate;
 a command word such as `git {word}`;
 or a value the crate composes itself and that cannot hold a byte a shell reads as syntax,
 a commit id or one of its own reference names.
-A command the crate ran and now quotes back at a person (`git {words}` in a failure) is not a command a person
-pastes, and is left as it was.
+A command the crate ran and now quotes back at a person is not a command a person pastes,
+and is left as it was.
 
 The command texts changed reach these sites:
 `worktree_remove_reports.rs` (four functions),
@@ -4607,7 +4650,8 @@ The README's sample is the one-entry line and now matches the code word for word
 and a control holds the two spellings:
 `worktree_copying/worktree_copy_notices_tests.rs` asserts the whole line the notice makes for one entry and for two,
 so a verb that disagrees with its count fails it.
-No control named any of that notice's words before, which is what the read said.
+No control named any of that notice's words before,
+which is what the read said.
 
 The README sentence about a linked or bare source was stale.
 It now says that such a source also leaves out an ignored entry that stands on another file system than its own root,
@@ -4618,51 +4662,69 @@ because the read found the sentence in the README and the same false sentence st
 
 The repository's layout rule `rust/folder-uses-links` reports,
 for each of eight folders,
-both that the folder has no `uses` link to `src/native/worktree`
-and that the folder and `src/native/worktree` sit inside a loop the allow list tolerates today,
+both that the folder has no `uses` link to `src/native/worktree` and that the folder and `src/native/worktree` sit inside a loop the allow list tolerates today,
 of which "a tolerated loop may only lose uses".
 An allow-list line may not be added.
-The eight are
-`health/doctor_zfs_route`,
+The eight are `health/doctor_zfs_route`,
 `start_probe`,
 `worktree_clone_binding_record`,
 `worktree_clone_managed_lock`,
 `worktree_clone_mount_handler`,
 `worktree_clone_record_settling`,
-`worktree_clone_removal_proof_and_plan`
-and `worktree_clone_slot_state`.
+`worktree_clone_removal_proof_and_plan` and `worktree_clone_slot_state`.
 The round tried four routes and each met the same rule:
 a link from each folder (refused for the loop),
-a re-export of the quoter at the crate root (the use then names the root folder, which has its own tolerated missing links, and still names `worktree`),
+a re-export of the quoter at the crate root (the use then names the root folder,
+which has its own tolerated missing links,
+and still names `worktree`),
 a new leaf folder declared in `lib.rs` (the root folder then uses the new folder and has no link for it),
-and quoting in a folder each of the eight already links to (no such folder of the eight has a lawful
-`worktree` link of its own).
+and quoting in a folder each of the eight already links to (no such folder of the eight has a lawful `worktree` link of its own).
 
 So 34 printed commands that name a path take it bare today,
 one of them the third line F4 names.
-They are, by file and line, the commands this round would have changed:
+They are,
+by file and line,
+the commands this round would have changed:
 
-- `health/doctor_zfs_route/blocked_removal_checks.rs:213`: `git monochromatic-git-policy-cli cancel-worktree-removal {}`
-  with `facts.slot`.
-- `health/doctor_zfs_route/mount_checks.rs:230`: `mount --make-rprivate {path}`.
-- `health/doctor_zfs_route/registration_checks.rs:161`: `git worktree repair {}` with `facts.slot`.
-- `health/doctor_zfs_route/staging_folder_checks.rs:328`: `mount --make-private {path}`.
-- `start_probe/probe_configuration_refusal.rs:157`: `chown root:root {}` and `chmod go-w {}` with `path`.
-- `worktree_clone_binding_record/add_state_commands.rs:376` and `:379`: `git worktree remove {slot}`.
-- `worktree_clone_binding_record/registration_removals.rs:149`: `git worktree remove --force {slot}`.
-- `worktree_clone_binding_record/registration_resume.rs:204`: `git worktree unlock {slot}` and `git worktree remove {slot}`.
-- `worktree_clone_binding_record/registration_resume.rs:304`: `git worktree remove {slot}`.
-- `worktree_clone_managed_lock/lock_state_words.rs:99`: `git worktree unlock {slot}`.
-- `worktree_clone_mount_handler/sweep_configuration_refusal_words.rs:237`: `chown root:root {}` and `chmod go-w {}`.
-- `worktree_clone_record_settling/settling_command.rs:281`: `git worktree remove {slot}`.
-- `worktree_clone_record_settling/settling_refusal_sentences.rs:176`: `git worktree remove --force {}` with `plan.slot`.
-- `worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs:62`, `:78`, `:86` and `:100`:
-  `git worktree remove --force {slot}`, `--force --force {slot}`, `git worktree unlock {slot}`, and
-  `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} ...`.
-- `worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs:241` and `:263`: the settling command with `{slot}`.
+- `health/doctor_zfs_route/blocked_removal_checks.rs:213`:
+  `git monochromatic-git-policy-cli cancel-worktree-removal {}` with `facts.slot`.
+- `health/doctor_zfs_route/mount_checks.rs:230`:
+  `mount --make-rprivate {path}`.
+- `health/doctor_zfs_route/registration_checks.rs:161`:
+  `git worktree repair {}` with `facts.slot`.
+- `health/doctor_zfs_route/staging_folder_checks.rs:328`:
+  `mount --make-private {path}`.
+- `start_probe/probe_configuration_refusal.rs:157`:
+  `chown root:root {}` and `chmod go-w {}` with `path`.
+- `worktree_clone_binding_record/add_state_commands.rs:376` and `:379`:
+  `git worktree remove {slot}`.
+- `worktree_clone_binding_record/registration_removals.rs:149`:
+  `git worktree remove --force {slot}`.
+- `worktree_clone_binding_record/registration_resume.rs:204`:
+  `git worktree unlock {slot}` and `git worktree remove {slot}`.
+- `worktree_clone_binding_record/registration_resume.rs:304`:
+  `git worktree remove {slot}`.
+- `worktree_clone_managed_lock/lock_state_words.rs:99`:
+  `git worktree unlock {slot}`.
+- `worktree_clone_mount_handler/sweep_configuration_refusal_words.rs:237`:
+  `chown root:root {}` and `chmod go-w {}`.
+- `worktree_clone_record_settling/settling_command.rs:281`:
+  `git worktree remove {slot}`.
+- `worktree_clone_record_settling/settling_refusal_sentences.rs:176`:
+  `git worktree remove --force {}` with `plan.slot`.
+- `worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs:62`,
+  `:78`,
+  `:86` and `:100`:
+  `git worktree remove --force {slot}`,
+  `--force --force {slot}`,
+  `git worktree unlock {slot}`,
+  and `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} ...`.
+- `worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs:241` and `:263`:
+  the settling command with `{slot}`.
 - `worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs:143` and `:178`:
   `git worktree remove {slot}` and `git monochromatic-git-policy-cli cancel-worktree-removal {slot}`.
-- `worktree_clone_slot_state/slot_state_next_actions.rs:151`: `git worktree remove {slot}`.
+- `worktree_clone_slot_state/slot_state_next_actions.rs:151`:
+  `git worktree remove {slot}`.
 - `worktree_clone_slot_state/slot_state_next_actions.rs:234` and `:238`:
   `git worktree remove --force {}` and `git monochromatic-git-policy-cli cancel-worktree-removal {}`.
 
@@ -4670,12 +4732,14 @@ What unblocks them is a decision the owner has and this round does not:
 either the eight loops are untangled so each folder may take the link,
 or the quoter moves to a module the layout rule lets every folder reach,
 which is a change to a published path or a new use the allow list must record.
-Both are design work on the crate's folder graph, not on these lines,
+Both are design work on the crate's folder graph,
+not on these lines,
 and neither is a round's to take on its own.
 
 ### What the lines print for a path that is not valid UTF-8
 
-The quoter spells such a byte, so at every site that holds the path,
+The quoter spells such a byte,
+so at every site that holds the path,
 the command prints `$'work-\xff'`,
 and a shell reads that back as the five bytes of the path,
 which is why a person can paste it.
@@ -4698,25 +4762,31 @@ Every control this round added was run against the code as the release shipped i
 and passed after the change.
 
 - `testing/a_printed_command_and_its_words_tests.rs` holds the parser itself:
-  it reads the same words a real `bash` reads for every awkward value
-  (`printf '%s\0' <quoted>`, so the value is never run),
-  it refuses an unquoted `$(id)`, a backquote, `;`, `|`, `&` and `$`,
+  it reads the same words a real `bash` reads for every awkward value (`printf '%s\0' <quoted>`,
+  so the value is never run),
+  it refuses an unquoted `$(id)`,
+  a backquote,
+  `;`,
+  `|`,
+  `&` and `$`,
   and it reads a value with a backquote in it as one word.
-- `worktree/worktree_remove_reports_tests.rs` holds the submodule report, the unfinished-removal report's three
-  commands, the pruning command,
+- `worktree/worktree_remove_reports_tests.rs` holds the submodule report,
+  the unfinished-removal report's three commands,
+  the pruning command,
   and it is the control the read's three lines are red against.
 - `worktree_copying/worktree_copy_notices_tests.rs` holds the notice's words for one entry and for many.
 - `worktree_copying/a_worktrees_cleanliness_sentence_tests.rs` holds every command that sentence prints,
   over all fourteen kinds.
 
-Red, against the shipped lines:
+Red,
+against the shipped lines:
 
-```
+```console
 the unfinished-removal report about [97, 32, ...]: the command "git --git-dir=a path with a space worktree prune"
 reads as [[103, 105, 116], [45, 45, 103, 105, 116, 45, 100, 105, 114, 61, 97], [112, 97, 116, 104], ...]
 ```
 
-```
+```console
 left: "monochromatic-git-policy-cli: left out 1 ignored entry that stand on another file system than \"/src\" does: ..."
 right: "monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than \"/src\" does: ..."
 ```
@@ -4725,33 +4795,50 @@ and the whole module green after it:
 `Summary [   0.215s] 21 tests run: 21 passed, 11721 skipped`.
 
 The controls the round ran after its last change:
-`a_printed_command_and_its_words`, `worktree_remove_reports`, `worktree_copy_notices`,
-`a_worktrees_cleanliness_sentence`, `a_bound_slots_removal_sentences`, `repair_report`, `push_failure_notice_words`,
-`auto_push_destination`, `merge_isolation`, `subvolume_remove`, `stale_ref_lock`, `service_replay`,
-`service_messages` and `doctor_zfs_route` answered
-`Summary [   7.712s] 705 tests run: 705 passed, 11036 skipped`,
+`a_printed_command_and_its_words`,
+`worktree_remove_reports`,
+`worktree_copy_notices`,
+`a_worktrees_cleanliness_sentence`,
+`a_bound_slots_removal_sentences`,
+`repair_report`,
+`push_failure_notice_words`,
+`auto_push_destination`,
+`merge_isolation`,
+`subvolume_remove`,
+`stale_ref_lock`,
+`service_replay`,
+`service_messages` and `doctor_zfs_route` answered `Summary [   7.712s] 705 tests run: 705 passed, 11036 skipped`,
 with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` because this host has no btrfs fixture root,
 and each control that needs one says so and passes.
 
 ### The checks, and what this round did not run
 
-`cargo check --all-targets`, `native:clippy` and `native:clippy:test-only-switches` were green after the last change,
+`cargo check --all-targets`,
+`native:clippy` and `native:clippy:test-only-switches` were green after the last change,
 and `cargo fmt --check` printed nothing.
 The repository's linter was run on every changed file.
-It reports nothing on a line this round wrote, and what it reports is either
-the eight folders above, or findings that stand in files this round did not change:
-`invocation/management.rs`, `invocation/management_arguments.rs`, `invocation/wrapped_command.rs`,
+It reports nothing on a line this round wrote,
+and what it reports is either the eight folders above,
+or findings that stand in files this round did not change:
+`invocation/management.rs`,
+`invocation/management_arguments.rs`,
+`invocation/wrapped_command.rs`,
 `worktree_clone_cancel_and_settle_commands/*` and `README.md` line 2945 and `SPEC.md` line 1234,
 whose `markdown/semantic-line-breaks` findings were there before this round's lines were added.
 Its `rust/avoidable-closure` step did not run at all:
 `cargo dylint` ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`,
 so that one reading is incomplete and the round says so rather than calling the run clean.
 
-Not run, and why:
+Not run,
+and why:
 
-- the whole container gate, which no round runs.
-- The btrfs and ZFS arms: nothing here opens `/dev/zfs` or mounts anything.
-- The third F4 line printed from a real killed removal: the read could not print it either,
+- the whole container gate,
+  which no round runs.
+- The btrfs and ZFS arms:
+  nothing here opens `/dev/zfs` or mounts anything.
+- The third F4 line printed from a real killed removal:
+  the read could not print it either,
   and the two lines beside it stand for the class.
 
-Nothing in this part was reviewed by anyone but this round, so it is unapproved and not final.
+Nothing in this part was reviewed by anyone but this round,
+so it is unapproved and not final.
