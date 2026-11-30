@@ -311,7 +311,7 @@ fn a_refusal_because_a_file_is_being_written_says_what_was_tried_before_giving_u
     };
     let text = message_for(&tried_program, error, retry, 0);
     let tried: String = format!(
-        "The start was tried again {refusals} times over {} ms of waiting",
+        "The start was refused {refusals} times over {} ms of waiting",
         BUSY_FILE_RETRY_BUDGET.as_millis()
     );
     for expected in [

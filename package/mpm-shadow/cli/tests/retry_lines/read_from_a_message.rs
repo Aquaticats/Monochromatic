@@ -1,5 +1,5 @@
 //! What:
-//! The one reader of the sentence a refusal's message prints about the tries it made before giving up:
+//! The one reader of the sentence a refusal's message prints about the refusals it took before giving up:
 //! how many the tool made,
 //! and how long it says it waited.
 //! Why:
@@ -39,8 +39,8 @@ pub fn tries_and_wait_the_message_says(stderr: &str) -> (u32, Duration) {
     //           its message when the sentence is not there at all.
     // Why:      The count and the wait are the two figures the tool measured, and no test can supply them.
     let after: &str = stderr
-        .split_once("was tried again ")
-        .expect("the message says how often the start was tried again")
+        .split_once("was refused ")
+        .expect("the message says how often the start was refused")
         .1;
     // What:     The count is the text up to the first space, and `rest` is what follows it.
     // Why:      The sentence's shape is `<count> times over <wait> ms of waiting`, so each figure sits at a

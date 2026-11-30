@@ -1023,7 +1023,7 @@ with this sentence added to the cause,
 whose own last clause has no full stop to lend it:
 
 ```text
-. The start was tried again <n> times over <ms> ms of waiting (pauses that grow), and the file was still open for writing when that ran out.
+. The start was refused <n> times over <ms> ms of waiting (pauses that grow), and the file was still open for writing when that ran out.
 ```
 
 The advice to run the same command again is then read beside the wait that was already taken.
