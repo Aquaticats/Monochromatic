@@ -2840,3 +2840,420 @@ where a person reading the history still cannot tell the pass finished a merge.
 Its ranking was A > B > C,
 A over B because the spans and blob names are what let a reader check the resolution,
 and B over C because any durable record on the commit beats a line on standard error nobody kept.
+
+## Three answers of 2026-11-30 at about 07:25: the leftover scope, where the TypeScript checks start, and our own reserves
+
+Recorded 2026-11-30T07:29:20-05:00 by the session.
+Each question had been read at a gate by a reviewer on Claude Sonnet that morning,
+and went to the owner in the reviewer's wording,
+with its quotations and figures checked at their records first.
+Each option is the label the owner saw,
+with the sentence that says how it works.
+
+### What clears a scope a `cargo-shadow` run leaves: the deadline, the recovery and the sweep, all three
+
+The question stated the two recorded states that leave a `cargo-shadow-<random>.scope` active with no process in it
+(the shadow and its launcher both killed before the manager attached the launcher;
+the manager losing its "group is empty" notification),
+about 130 KiB of the manager's memory each,
+12 of 11,360 scope starts left in one census on this host,
+and that nothing in the package clears either.
+The owner could choose several.
+
+- "Deadline on the scope (Recommended)":
+  "the launcher adds `RuntimeMaxSec=<the call's own bound plus the stop's wait>` to the `systemd-run --user --scope` it already runs,
+  so the manager itself ends any scope still active then;
+  no `systemctl` call is made."
+  Its text also said that the property was shown ending a stuck scope only in a container's system manager,
+  "so a guest proof against a user manager comes before any release."
+- "Recovery stops journal's unit":
+  "when a later run in the same workspace reads an earlier run's open journal,
+  finds the launcher recorded as gone and the scope empty,
+  it runs `systemctl --user --no-ask-password stop <that unit>` once,
+  bounded at 5 s."
+- "Sweep when a run starts":
+  "before each run asks for its own scope it lists `cargo-shadow-*.scope` units and stops the empty ones older than a grace.
+  Nothing proves such a scope abandoned,
+  so this is an exception to "stop only what you started",
+  and the grace is a guess."
+  Its example was two shells that start in the same second,
+  where the second's sweep stops the first's still-empty scope and the first build fails.
+- "Leave it,
+  document it":
+  nothing runs.
+
+The owner chose the first three together.
+So the package gets all three,
+the sweep with the exception to "stop only what you started" that its text names.
+What the option left as a guess,
+the grace,
+is not decided by this answer:
+its value rests on a measurement written beside it.
+
+The page's other question,
+whether a run's last step also asks the manager to stop the scope it started,
+was to be asked only if this answer held neither the deadline nor the sweep.
+It holds both,
+so "No extra ask" follows,
+adopted by the session and open to a veto.
+
+### Where the wrapper package's TypeScript checks start: "Start with the gate (Recommended)"
+
+The question stated that no step of the batch's container gate runs the package's `lint:types`,
+`lint:oxlint` and `test:unit`;
+that on 2026-11-27 two unit test files and 850 lint errors were found red on `main` with nothing running them;
+that the lint was cleaned that day (issue 6581 closed) and the unit tests fail intermittently inside the suite (issue 6728 open);
+and that the session runs the checks by hand after each batch.
+
+- "Start with the gate (Recommended)":
+  "the command that starts each batch gate (`native:gate:main-tip`) also starts the three checks on the worktree it just moved to `main`'s newest commit,
+  in capped scopes of their own beside the gate;
+  the command that reads the gate's verdict prints their answer too and exits nonzero if any is red."
+  Its text said it was unbuilt and untried.
+- "Hand-run tip check":
+  the session's check after each batch,
+  written into the routine.
+- "Inside the gate":
+  a third check inside the gate's unit.
+
+The owner chose the first.
+What the gate itself runs stays as it is.
+
+### Whether our own reserves count as typed limits: "Yes, derive from the model"
+
+The question stated that the goal reviewer subtracts 16,384 tokens of output room and 256 of framing from a model's window and turns tokens into characters at four per token,
+that the advisor subtracts 32,000 and 256 the same way,
+that no provider publishes how much room a reviewer needs,
+and the two records of where the values came from.
+
+- "No,
+  cite each record (Recommended)":
+  keep the five values and write beside each the record that explains it.
+- "Yes,
+  derive from the model":
+  "take the output reserve from the candidate model's own published output cap,
+  and the token estimate from Pi's own estimator (3.5 characters per token) in place of a typed four."
+  Its text said what it gives up:
+  "evidence room by an amount nobody has measured,
+  because a model's cap is a ceiling and a reviewer's need is far smaller;
+  and the 256-token framing allowance still has no owner to read from."
+  Its example:
+  "a candidate whose output cap is 65,536 reserves 65,536 tokens of its window for a verdict."
+
+The owner chose the second,
+against the session's recommendation.
+So the reserves count under the rule of 2026-11-29:
+the output reserve is the candidate model's own published output cap,
+and the estimate of tokens is Pi's own estimator.
+The 256-token framing allowance is not decided by this answer,
+because the option named no owner for it:
+it is put to the owner with the page's remaining questions.
+
+## Three answers of 2026-11-30 at about 07:40: who points the commit service's link, a line when it moves, and two more shadow crates
+
+Recorded 2026-11-30T07:38:03-05:00 by the session.
+The first two questions went to the owner in the wording of that morning's gate read of
+`doc/planning/cli-git-provisioning-from-a-program-that-is-not-an-installed-wrapper.md`
+(a reviewer on Claude Sonnet,
+a second-pass read),
+which read the refusing options from the code and ran none of them.
+The third came from the release reads of `search-shadow` `0.2.3-alpha.2` and `pnpm-shadow` `0.1.3-alpha.2`,
+after the session had reproduced both serious findings on this machine.
+
+### Who may point the commit service's link: "Keep as it is (Recommended)"
+
+The question stated that every worktree's commit service on the account is started through one shared link in the runtime folder,
+that the link names the program that last asked for a service,
+that any wrapper program may point it at itself and is checked afterwards only by its version text,
+that tests are kept off the link,
+and that six worktrees' `git` links name hand-built `0.6.1-alpha.44` programs that no refusal would stop.
+
+- "Keep as it is (Recommended)":
+  "the running program points the link at itself before it asks the manager,
+  whatever it is;
+  its version text is compared only after the service has started."
+- "Install only,
+  others use":
+  only the installed wrapper points the link,
+  and any other program commits through a service already listening or stops.
+- "Release builds only":
+  a program without the release workflow's marker refuses.
+
+The owner chose the first.
+Nothing changes in who may point the link.
+
+### Whether a program that is not the install says so when it moves the link: "Print one line (Recommended)"
+
+- "Print one line (Recommended)":
+  "the program writes one line on its error output naming the file it runs and the file the link named before,
+  and says that it is not the installed wrapper."
+  Once per change of the link,
+  not once per commit;
+  none for the installed wrapper.
+- "Print nothing":
+  the cause stays in the manager's journal.
+
+The owner chose the first.
+
+### `pnpm-shadow` and `search-shadow` join the packages rounds work: "Add both shadow crates (Recommended)"
+
+The question stated the two serious findings of the read of `search-shadow`,
+both in every release since `0.2.3-alpha.1` of 2026-11-07 and both reproduced on this machine that morning
+(`egrep` and `fgrep` end with status 2 through the shadow;
+`rg -f - <file>` is refused where the real `rg` reads the patterns from the pipe),
+its six lesser findings,
+the four lesser findings of the read of `pnpm-shadow`,
+and that the owner's answer of about 06:00 had kept rounds to five packages that do not include these two.
+
+- "Add both shadow crates (Recommended)":
+  "`pnpm-shadow` and `search-shadow` join the packages rounds work,
+  behind the other five in the merge queue as any package is;
+  every finding of the two reads is filed as an issue and gets a round,
+  and each fix goes out as an alpha with a read,
+  as for `cargo-shadow` and `mpm-shadow`."
+- "Fix the two only":
+  one round each for the two serious findings.
+- "File issues only":
+  no round works on either crate.
+
+The owner chose the first.
+So the answer "Named packages only" of about 06:00 now names seven packages:
+the Git wrapper,
+the Pi driver,
+`mpm-shadow`,
+`cargo-shadow`,
+`mvm`,
+`pnpm-shadow` and `search-shadow`.
+
+## Four answers of 2026-11-30 at about 07:50 on typed limits: Pi's defaults, the Qwen table, the flex limits and the Qwen rows
+
+Recorded 2026-11-30T07:42:04-05:00 by the session.
+The questions are those of
+`doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md`,
+put in the wording of its fourth gate read
+(a reviewer on Claude Sonnet,
+a second-pass read;
+`~/temp/agent/fourth-gate-read-of-the-typed-limits-planning-page-2026-11-30/keep/review.md`,
+scratch that expires),
+which found the page's own wording of two of them wrong and gave a corrected one for each.
+The page's Question 4 was answered at about 07:25.
+
+### Pi's default window and output cap, declared in five places: "Generate at build (Recommended)"
+
+The question stated that Pi gives a model that declares no window 128,000 tokens and an output cap of 16,384,
+that this repository types that pair in five declarations holding six numbers
+(the virtual writer's catalog entry,
+the Neuralwatt plugin,
+the Qwen listing package the DSH plugin shares),
+and that only the writer's copy is checked against Pi.
+
+- "Generate at build (Recommended)":
+  "a build step asks the installed Pi,
+  through its public `ModelRuntime`,
+  what window and cap it gives a model that declares neither,
+  and writes a file the package imports;
+  the file is not checked in."
+  Its text named what it gives up:
+  each of the three packages needs the installed Pi when it builds,
+  and the Qwen listing package gains that dependency.
+- "Keep typed,
+  add checks":
+  each package compares its copy with the installed Pi.
+
+The owner chose the first.
+
+### The Qwen facts table of thirteen rows: "Generate twelve rows (Recommended)"
+
+The question stated that the installed Pi (pi-ai 1.7.0) holds twelve of the table's thirteen rows with both numbers equal,
+has no row for `qwen4-max-preview`,
+holds one row the table lacks (`qwen4-max`),
+and carries the image-input limits the Qwen plugin types by hand.
+
+- "Generate twelve rows (Recommended)":
+  "a build step reads,
+  for the table's own twelve ids,
+  the name,
+  window,
+  output cap,
+  input kinds,
+  reasoning flag and image-input limits from the installed Pi's Qwen catalog,
+  and writes a file the package imports;
+  the file is not checked in.
+  `qwen4-max-preview` stays one typed row that cites the 2026-11-11 audit."
+  Its text named what it gives up:
+  the table follows Pi's catalog and not Alibaba's page,
+  and `qwen4-max` is not picked up unless the owner says so.
+- "Keep typed,
+  test against Pi":
+  a unit test compares the twelve rows.
+
+The owner chose the first.
+
+### The two Neuralwatt flex limits: "Read flex_floor at start (Recommended)"
+
+The question stated that the driver's limit of 20 runs on each flex lane is the owner's "Change flex concurrency to 22-2=20 per model" of 2026-11-11,
+that Neuralwatt's rate-limits endpoint publishes the account's `flex_floor` per model (22 for the DeepSeek model on 2026-11-09,
+the only reading on record),
+and that the number counts requests in flight and not runs.
+
+- "Read flex_floor at start (Recommended)":
+  "before it starts a run,
+  the driver reads the model's `flex_floor` from Neuralwatt's endpoint and sets that lane's limit to it minus 2;
+  the key comes from the Neuralwatt plugin's own credential chain."
+  Its text said the 2 stays typed as the owner's margin,
+  that the driver would use a credential for the first time,
+  and that a start gains a request and a new way to fail,
+  "so a stated fallback is needed".
+- "Keep 20,
+  correct comments":
+  the rows stay at 20.
+
+The owner chose the first.
+The fallback the option left unnamed is not decided by this answer.
+
+### The two rows on the Qwen Token Plan: "Only your word (Recommended)"
+
+The question stated that both rows stand at 5 runs at once,
+that a session lowered the `qwen4-max-preview` row from the owner's 18 to 5 on 2026-11-13 after eighteen quota refusals,
+that endings came in 2 of 297 minutes with five or fewer runs going against 8 of 67 with six or more,
+and that the owner chose "Keep 5" for the DeepSeek row on 2026-11-23.
+
+- "Only your word (Recommended)":
+  "both rows stay at 5 and change only when you say so;
+  a session that sees a quota ending reports it to you,
+  with the runs going counted by hand from the run feeds (no tool counts them)."
+- "A session may lower it":
+  a session lowers a row from endings it measured.
+
+The owner chose the first.
+So no session lowers either row;
+a quota ending is reported.
+
+## Four more answers of 2026-11-30 at about 08:00 on typed limits: the snapshot, the account's own file, numbers copied from documents, and the 256-token allowance
+
+Recorded 2026-11-30T08:03:14-05:00 by the session.
+The first three are the remaining questions of the typed-limits planning page,
+in the wording of its fourth gate read;
+the last is the one the answer of about 07:25 left open.
+With these,
+every question of that page has an answer.
+
+### The Neuralwatt plugin's checked-in recording of the model list: "Both, build and read (Recommended)"
+
+The question stated the recording
+(27 entries fetched on 2026-10-22,
+69 typed numbers),
+the design the owner accepted on 2026-11-07 ("Snapshot first,
+bounded live listing fetch"),
+that the live list holds 24 ids against the recording's 27,
+and what was not measured:
+what a network read at build costs in the containers and CI,
+and that Pi awaits an extension's asynchronous start before it resolves `--model`,
+which was read from Pi 1.7.0's documents and code and not run.
+
+- "Both,
+  build and read (Recommended)":
+  "the recording is generated at build and not checked in,
+  and the plugin reads the live list before Pi resolves a model,
+  serving the generated recording only when that read fails,
+  times out or maps to no models."
+  Its text named what it gives up:
+  every build and test run of the listing package needs the network,
+  a build's output depends on the day it ran,
+  and a start with no network waits up to the 10,000 ms bound before it resolves anything.
+- "Generate at build":
+  the recording is generated and still served first.
+- "Read first,
+  recording after":
+  the live list first,
+  the checked-in recording as the fallback.
+- "Keep as it is":
+  unchanged.
+
+The owner chose the first.
+So the answer of 2026-11-07 is changed by the rule of 2026-11-29:
+no recording is checked in,
+and the live list is read before a model is resolved.
+
+### Whether the rule reaches the overrides in the account's own Pi models file: "No, leave them (Recommended)"
+
+- "No,
+  leave them (Recommended)":
+  "the planning page records the five overrides as outside the rule's scope;
+  a person who changes one reads the provider's own number first,
+  as in code."
+- "Yes,
+  reach them too":
+  each override goes or is replaced by a value a start reads.
+
+The owner chose the first.
+The rule of 2026-11-29 binds the repository's code and not that file.
+
+### Five numbers copied from documents that have no machine form: "Yes, cited note (Recommended)"
+
+The five:
+Ghostty's 256-byte title buffer;
+Node's largest millisecond timer;
+Alibaba's wait of about a minute where a Qwen refusal names no delay;
+Neuralwatt's cap on the delay a refusal may ask for;
+Neuralwatt's poll interval of one second.
+
+- "Yes,
+  cited note (Recommended)":
+  "a comment beside each constant names the document and quotes the sentence."
+- "No,
+  read or remove":
+  read a refusal's own value where one exists,
+  and remove the guard or the wait where none does.
+
+The owner chose the first.
+
+### The 256-token allowance of the goal reviewer and the advisor: "No margin, learn from refusal (Recommended)"
+
+- "No margin,
+  learn from refusal (Recommended)":
+  "each plugin counts its own framing text with Pi's estimator and reserves nothing for the provider's share;
+  when a provider refuses a request for size,
+  the plugin shortens the evidence (by the refusal's own numbers where it gives them) and asks again."
+  Its text said that the shorten-and-retry path is unbuilt,
+  and that it gives up an occasional refused request and its retry.
+- "Keep 256,
+  cited note":
+  both values stay with a comment.
+
+The owner chose the first.
+So neither plugin keeps a typed margin,
+and both gain a path that shortens and asks again after a refusal for size.
+
+## This workstation's identifiers in the public history: "Leave everything"
+
+Recorded 2026-11-30T08:11:27-05:00 by the session.
+On 2026-11-30 at about 08:05 `main` was found to hold this workstation's host name on twenty lines of three documents
+(the oldest committed 2026-11-18),
+its machine id on three lines,
+and its boot id of that day on eleven lines
+(one evidence page and five unit test files of the hardware-error watcher,
+committed 2026-11-29).
+The session replaced all of them with placeholders (`e4acf1739f`),
+added a paragraph to the rules every Pi brief carries,
+and the session that merges rounds counts the three values in every branch's added lines.
+The old values stay readable in `main`'s history.
+
+The owner was asked what should be done about that,
+and could choose several:
+
+- "Replace the machine id (Recommended)":
+  a new machine id at a reboot the owner chooses,
+  so the published one belongs to no machine.
+- "Rename the host":
+  a new host name.
+- "Leave everything":
+  "nothing more than the redaction already made;
+  as you chose for the home-folder listings."
+- "Rewrite main's history":
+  filter the values out of every commit since 2026-11-18 and force-push.
+
+The owner chose "Leave everything",
+against the session's recommendation.
+So the machine id and the host name are not changed,
+and the history is not rewritten.
