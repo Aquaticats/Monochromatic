@@ -23,6 +23,7 @@ export {
   COMMAND_ANSWER_MILLISECONDS,
   FEED_PREVIEW_CHARACTERS,
   IDLE_SECONDS_OF_A_RUN,
+  ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE,
   MODEL_ERROR_RETRY_BASE_SECONDS,
   MODEL_ERROR_RETRY_CAP,
   MODEL_ERROR_RETRY_MAX_DELAY_MILLISECONDS,
@@ -38,6 +39,7 @@ export {
   TEARDOWN_MILLISECONDS,
 } from './driver-constants.ts';
 export type {
+  AskToGoOn,
   CommandAnswer,
   CommandEnding,
   CompactionOfPi,
@@ -54,16 +56,12 @@ export type {
   RunProgress,
   RunSummary,
 } from './driver-types.ts';
-export {
-  continuationPromptOf,
-  driverRetries,
-  isRateLimit,
-  kindOfModelError,
-  type ModelErrorKind,
-  retryDelayMilliseconds,
-  type WaitAskedByProvider,
-  waitAskedByProvider,
-} from './retries-of-a-model-error.ts';
+/**
+ What a model error is, and what the driver does about one: the kinds a failure's text names, the waits and prompts an attempt
+ carries, and the one kind the run's own events decide. Kept in a file of its own so this list stays within the line budget a file
+ is allowed.
+ */
+export * from './index-of-model-errors.ts';
 export {
   DRIVER_USAGE,
   DriverOptionsError,

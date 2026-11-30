@@ -5,9 +5,12 @@ The part about the alpha.52 second pass is the round of 2026-11-28
 over `0.6.1-alpha.52`.
 The part about the removal no real pool could finish is the round of 2026-11-28
 over `0.6.1-alpha.53` and `0.6.1-alpha.54`.
-The part before the last is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
-The last part is the round of 2026-11-29 over `0.6.1-alpha.56`,
+The part before that is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
+The part before the last is the round of 2026-11-29 over `0.6.1-alpha.56`,
 which answered a second pass over that release.
+The two last parts are the round of 2026-11-30 that took the six points the two alpha.55 reads left open,
+and the round of 2026-11-29 over `0.6.1-alpha.57`,
+which answered the second pass over that release.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -3371,6 +3374,166 @@ and the sentence each one failed on is quoted above.
 - The real stage folders on this machine:
   the read was told not to touch them and this round did not either.
 
+## The alpha.57 second pass: a registration that holds a submodule's own repository
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`,
+unapproved and non-final.
+
+A reader of the same vendor as the coordinating session read that release on 2026-11-29,
+so this is a second pass and not an independent review
+(`doc/agent/self-review.md`).
+Its report stood in a scratch folder that expires a day after its last change,
+its findings are not routed yet,
+and it found one High,
+three Medium and four Low.
+This round was briefed on the High alone and answered it,
+so nothing here says anything about the other seven.
+
+### The High, held: an unforced removal destroyed a submodule's own repository
+
+The read said a removal without a force destroys the worktree and then the registration whole,
+and that a registration holding a `modules` folder holds the submodule's own repository,
+which Git refuses to delete without a force
+(`validate_no_submodules`,
+called from `check_clean_worktree` in `builtin/worktree.c`).
+It found the wrapper's proof reading the index entries and the tree of `HEAD` for a
+submodule and nothing on either route reading a `modules` folder,
+and it could not run the end-to-end removal,
+because that needs a ZFS slot or a btrfs subvolume.
+
+The state,
+built here by real Git on both worktrees of one fixture:
+a submodule is added and committed,
+a commit is made in the submodule's own repository,
+and the worktree then goes back with `reset --hard HEAD~1` and its cloned folder is
+removed.
+`git status --porcelain --ignore-submodules=none` prints nothing,
+`git ls-files --stage` names no gitlink,
+`<the registration>/modules/lib` holds a repository whose library remote never saw
+that commit,
+and Git's own removal of the same state answers exit 128 with
+`fatal: working trees containing submodules cannot be moved or removed`.
+The proof answered `Ok(())` on both faces before this round's change,
+which is the finding,
+and the control below failed there once its check was taken out,
+with `a submodule's own repository stops the cheap face: ()`.
+
+What this round changed:
+
+- the proof asks the folder first,
+  on both faces,
+  through one reading
+  (`worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository`),
+  and refuses with the kind "a `modules` folder"
+  (`CleanRefusalKind::SubmoduleRepository`),
+  whose sentence names the folder and says to copy each repository out before the one
+  force that takes it;
+- the btrfs route leaves such a removal to Git,
+  whose own words refuse it,
+  and the pass that resumes one an earlier command cut short,
+  which makes no proof,
+  refuses it itself before anything is destroyed;
+- the step that empties a registration whose files are already gone,
+  which is what a forced removal runs on as when a command killed it,
+  keeps the folder and reports it,
+  refusing `git worktree prune` in the same breath because that command deletes the
+  same folder;
+- the removal's settle asks the folder before the recipe removes its first name,
+  so a refusal there changes nothing at all,
+  and deletes the folder only when the command carried the force Git asks for.
+
+The force count is the record's own and not this round's:
+Git runs its cleanliness proof only while the count is zero
+(`builtin/worktree.c:1464` at `v2.56.1`),
+the owner's answer of 2026-11-28 says one force passes what the removal can answer for
+itself and two pass everything
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"Two force does everything.
+One force - you pick."),
+and `SPEC.md` states that one force goes past Git's own cleanliness refusal.
+So one force deletes the folder with the registration,
+as Git's own forced removal does.
+A resume of a plan carries no force of its own and keeps the folder,
+because a plan records no force count;
+that is this round's choice and it is named here as such.
+
+### The controls, and the red each showed without its line
+
+- `worktree::worktree_clean_a_removals_proof::tests::a_worktree_whose_registration_holds_a_submodule_repository_is_refused`
+  builds the state on both twins,
+  reads stock Git's exit 128 and its sentence,
+  reads both faces' refusal kind and words,
+  and proves the same worktree clean once the folder is gone.
+  Red without the proof's check:
+  `a submodule's own repository stops the cheap face: ()`,
+  `0 passed; 1 failed`.
+- `worktree::worktree_remove::guard_tests::a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force`
+  reads `LeftToGit` for the unforced removal with the worktree,
+  the registration and
+  the repository untouched,
+  stock Git's refusal of the same tree,
+  and a served removal at one force that takes the folder with the registration.
+- `worktree::worktree_remove::guard_tests::a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands`
+  plants the record a cut-short pass leaves and one missing tracked file,
+  which is the
+  state a pass resumes from,
+  and reads the refusal with a file it did not delete still standing.
+  Red without that guard:
+  the pass destroyed the worktree and answered
+  `Incomplete(...)` from the step that empties the registration.
+- `worktree_clone_binding_record::registration_recipe::tests::a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one`
+  reads the refusal with the registration's `HEAD`,
+  its lock and the slot's pointer all
+  standing,
+  and the folder's own commit still there,
+  and reads the run told the force removing both.
+  Red without the recipe's first question:
+  the run removed the pointer and the ref store
+  and then refused with the general words.
+- `worktree::worktree_remove::guard_tests::a_finished_removal_keeps_a_submodules_repository_when_it_carried_no_force`
+  plants the state a killed forced removal leaves and reads one report naming the folder,
+  refusing `git worktree prune`,
+  with the repository and the registration standing.
+  Red without that check:
+  the registration and the repository were emptied and the
+  command reported nothing to do (`left: 0, right: 1`).
+- `worktree_copying::a_worktrees_cleanliness_sentence::tests::every_kind_is_named_by_its_own_words`
+  now reads the new kind against the sentence,
+  so a kind told as another kind's state
+  fails there.
+
+### What this round did not run, and why
+
+- Any ZFS route:
+  no command that changes a pool,
+  nothing that opens `/dev/zfs`,
+  no guest.
+  The clone route's own refusal here is read from the code path
+  (`the_slots_cleanliness` -> `check_clean_for_a_removal_by_content`) and from the
+  sentence `a_worktrees_cleanliness_sentence` builds for the kind;
+  no slot was removed on a pool.
+- A btrfs subvolume:
+  this host's scratch is on ZFS,
+  so the btrfs controls of `worktree::worktree_remove::tests` and
+  `worktree::worktree_slow_route::tests` printed `BTRFS CONTROL NOT RUN` under
+  `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`.
+  The btrfs route's decision is covered on a stand-in for the kernel,
+  which is how every other control of that route runs here.
+- The container gate:
+  a round runs the modules it touched
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+
+### What this round left open
+
+- The read's other seven findings are not routed.
+- A guest control that builds this state at a real ZFS slot and asks the removal to run
+  without a force would settle the clone route end to end;
+  the state it needs is the one the proof's control builds,
+  and `git submodule update` puts the repository below the slot's registration.
+
 ## The round of 2026-11-30 that took the six points the two alpha.55 reads left open
 
 Started 2026-11-29T19:39:50-05:00,
@@ -3470,3 +3633,181 @@ and this line is the correction (`AGENTS.md` rule `GCA`).
   a round runs the modules it touched and the controls of every sentence it changed
   (`doc/how-to-write-this-packages-code-and-tests.md`,
   "A round runs no whole container gate").
+
+## The alpha.57 second pass: the notice a command whose standard error goes nowhere took
+
+Round of 2026-11-29,
+unapproved and non-final.
+The read was written 2026-11-29T20:44:21-05:00 by the clock,
+over release `f7c23421e9` (`0.6.1-alpha.57`).
+Its own report is not in this repository;
+what follows is what this round measured and decided,
+in this file's words.
+
+### Medium 1, as the read stated it
+
+The read's Medium 1 says the commit prints nothing of a refused push;
+that the only word is a notice shown once to the next command;
+and that a command whose standard error nobody reads uses it up.
+What it ran:
+the next command shows the notice once on standard error and exits 0 (`log` and `status`);
+`rev-parse HEAD` does not show it and leaves it for the next;
+`status --short --branch 2>/dev/null` shows nothing and uses the notice up;
+and the plain `status` after it prints nothing.
+
+### The finding held, in the control this round added
+
+The round's own binary control commits through a service of its own;
+the remote's `pre-receive` hook refuses every push;
+the service leaves one notice record in the worktree's own Git directory;
+and a `status --short --branch` whose standard error is `/dev/null` then takes that record.
+The control reads the record count before and after:
+`left: 0` and `right: 1`,
+on the build as this round found it,
+which is what the read's transcript shows on its own build.
+
+### Where the word belongs, from the records
+
+The records decide that the word belongs at the next command a person reads,
+and not at the commit.
+
+- The `SPEC.md` section "Auto-push" holds the rule:
+  "A failed push never fails the commit:
+  the service leaves a notice that the next command in the repository shows."
+- `doc/planning/cli-git-resident-service.md`:
+  "What the person sees:
+  the commit returns without waiting for the network."
+  and "the next wrapped command that is not machine-read prints it once and removes it".
+- The planning record's section "After-commit work" holds the same rule:
+  "What the client sees:
+  the acknowledgement as soon as the branch and index are updated;
+  push and review outcomes are reported later,
+  at the next wrapper command that prints notices".
+
+So nothing is printed at the commit itself.
+The push runs in the service after the command returned,
+and a commit that waited for its push is what the planning record rules out.
+What this round changed is the second half of the rule:
+which command may take the notice.
+
+### What this round changed
+
+- The new file `foundation/standard_error_a_reader_can_read.rs` answers
+  whether the stream a command says its words on can carry them to a reader.
+  The answer is the device number the kernel reports,
+  compared with `/dev/null`'s,
+  and never the name of the file.
+  The null device carries nothing;
+  a stream whose kind cannot be read is answered as able to carry the words.
+  A pipe nobody drains is not this file's subject:
+  the thread that writes the line answers that the line did not reach the stream,
+  and the record stays already.
+  The `SPEC.md` section "Auto-push" says so.
+- The file `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` has the step:
+  it is silent for a command whose standard error is the null device,
+  as it is for a command whose output a program reads.
+  Such a command takes no record.
+- The `SPEC.md` section "Auto-push" now says the rule above,
+  and what a command can tell apart.
+- The `README.md` bullet about the backup push says the same rule,
+  where a person meets it.
+
+### The fixture of this round, and its first fault
+
+The round's own fixture is one repository tracking a bare remote,
+a home and a runtime directory of the fixture's own,
+and a notice record written in the grammar the service's writer uses
+(`record_push_failure` in `push/push_failure_notice.rs`).
+With the fix in place the two calls behave as the rule says.
+The record still stands after the call whose standard error is the null device.
+The next command then prints the refusal and takes the record with it,
+and the words name the branch,
+the abbreviated commit,
+Git's own words and both remedies.
+
+The fixture's first run proved nothing,
+and the reason is worth a reader's time.
+Every wrapped command of it ran with `GIT_CONFIG_GLOBAL=/dev/null`,
+and the layout reader declines such a value:
+`known_git_dir()` answered nothing,
+and `show_push_failures` returned before it read any record at all.
+A global configuration path that is not there,
+which is what the binary controls' own environment gives,
+answered the Git directory and showed the record.
+That is a limit of this wrapper which this round did not change:
+a command whose layout the reader declines shows no notice whatsoever.
+
+### Each control, red and green
+
+- `push_failure::a_command_whose_standard_error_goes_nowhere_leaves_the_notice_for_the_next_one`
+  in `src/native/binary/binary_push_failure_tests.rs`:
+  red with the guarded clause taken out,
+  which is the behaviour of the build as this round found it;
+  the assertion that fails is the record count,
+  `left: 0` and `right: 1`;
+  and green with the clause in place (`1 test run: 1 passed`).
+  The guarded clause is one line,
+  `|| !standard_error_carries_its_words()`,
+  so taking it out is the removal that proves the control guards it.
+- The module `foundation::standard_error_a_reader_can_read::tests` holds two controls.
+  The first says the null device carries no word,
+  while a pipe and a plain file and a pseudo-terminal of the control's own carry them;
+  and the null device is the device the kernel reports,
+  so `/dev/zero` beside it is not.
+  These two are green and cannot be red:
+  they read the new function,
+  which the build as it was found does not hold.
+  What proves the guard is the binary control above.
+
+### What the round left, and why
+
+- The commit still prints nothing,
+  which the records above decide.
+- A command whose standard error is a pipe still shows the notice and takes it,
+  even when a program at the other end discards what it reads.
+  A prompt's own status call is usually such a pipe,
+  so a rule that took a notice only at a terminal would leave every agent's standard error
+  and every harness's standard error without a notice.
+  What the round took instead is the null device,
+  which is the one stream a command can prove carries nothing.
+- The wrapper's notices of other kinds,
+  a kept worktree and a removal that went around a volume,
+  are kept by the same step,
+  and they are kept the same way by this rule.
+- The planning record still says a notice is shown by "the next wrapped command that is not machine-read".
+  `SPEC.md` and `README.md` now say which command that may be,
+  and the planning record stands as the record of the plan it was.
+
+### The checks this round ran
+
+- Each module of a file or a sentence this round changed ran threaded on this host:
+  `push::push_failure_notice` (36 passed);
+  `invocation::wrapped_command` (17 passed);
+  `worktree::worktree_kept_notices` (12 passed);
+  `worktree::worktree_removal_goes_around_a_foreign_volume` (13 passed);
+  `foundation::standard_error` (12 passed);
+  and the whole `source_guard` module (238 passed).
+  Two more modules name btrfs fixtures,
+  `worktree::worktree_landed_removal` and `worktree::worktree_remove_hand_over`,
+  so on this host they pass only with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`;
+  with it they passed 43 and 29.
+- The binary control above,
+  red and green,
+  under `native:test:binary:host`.
+- `cargo fmt --check` printed nothing.
+- `native:clippy` and `native:clippy:test-only-switches` each finished with no finding.
+- The repository linter found nothing on a line this round wrote.
+- Each changed Markdown file was rendered once with `pandoc --from=gfm --to=html5`,
+  and the part this round added was read back from the rendering.
+
+### What this round did not run, and why
+
+- The container gate did not run,
+  and neither did any ZFS route,
+  any btrfs route or any guest.
+  A round runs the modules it touched and the controls of every sentence it changed,
+  and the guide's section "A round runs no whole container gate" says the rest.
+- The whole library on this host,
+  which hangs in a module this package's guide names.
+- No shell prompt of this machine and no editor's own integration was read,
+  so which other commands of this machine hand the wrapper a standard error that is a pipe is not measured here.

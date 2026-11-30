@@ -53,6 +53,7 @@ import {
   POLL_MILLISECONDS,
   POOL_LIMITS_VARIABLE,
   PROCESSES_RECORD_KIND,
+  promptThatSendsTheSessionOn,
   QWEN_PLAN_DEEPSEEK,
   SUMMARY_FILE_NAME,
   START_WITHOUT_A_RUN_FILE_NAME,
@@ -89,11 +90,15 @@ import {
   PI_AUTOMATIC_RETRIES,
   RATE_LIMIT_ERROR_TEXT,
   RECOVERED_REPLY,
+  REFUSAL_FOR_SIZE_TEXT,
   START_FAILURE_ADVICE,
   START_FAILURE_TEXT,
   TRANSIENT_ERROR_TEXT,
 } from './stand-in-pi-records-fixture.ts';
 import {
+  REFUSAL_FOR_SIZE_AGAIN_AFTER_ASKING_SCENARIO,
+  REFUSAL_FOR_SIZE_THEN_A_FAILED_COMPACTION_SCENARIO,
+  REFUSAL_FOR_SIZE_THEN_COMPACTION_SCENARIO,
   RETRY_MEETS_A_TURN_THAT_FAILED_AGAIN_SCENARIO,
   RETRY_MEETS_ITS_OWN_TURN_SCENARIO,
 } from './stand-in-pi-model-error-plays-fixture.ts';
@@ -1774,6 +1779,83 @@ await describe({
         expect(String(run.summary.modelError,),).toContain(PERMANENT_ERROR_TEXT,);
         expect(run.summary.retries,).toBe(0,);
         expect(run.summary.modelErrorAttempts,).toBe(1,);
+        expect(run.feed.some((entry,) => entry.kind === 'retry'),).toBe(false,);
+        expect(run.sentCommands.filter((command,) => command.type === 'prompt',).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'a run whose turn ended on a refusal for size Pi compacted after goes on and reaches its own end',
+      fn: async () => {
+        const run = await runDriver({ scenario: REFUSAL_FOR_SIZE_THEN_COMPACTION_SCENARIO, idleSeconds: 0, },);
+        // The transcript Pi compacted is what the ask answers with, so the run carries on and ends as one that came back.
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.summary.lastAssistantText,).toBe(RECOVERED_REPLY,);
+        expect(run.summary.modelError,).toBeUndefined();
+        // The refusal and the ask it earned, where a reader of the summary finds them.
+        expect(run.summary.asksToGoOn,).toEqual([{
+          problem: REFUSAL_FOR_SIZE_TEXT,
+          compactionReason: 'threshold',
+        },],);
+        expect(run.summary.askToGoOnProblem,).toBeUndefined();
+        expect(run.summary.retries,).toBe(1,);
+        /**
+         The prompts the driver sent Pi, in order: the run's own, and the ask that answered the refusal.
+         */
+        const prompts = run.sentCommands.filter((command,) => command.type === 'prompt',)
+          .map((command,) => String(command.message,),);
+        expect(prompts,).toEqual([
+          'hello',
+          promptThatSendsTheSessionOn({ problem: REFUSAL_FOR_SIZE_TEXT, },),
+        ],);
+        /**
+         What the feed holds of the attempt: no wait, since the transcript was already compacted, and the refusal as its kind.
+         */
+        const retries = run.feed.filter((entry,) => entry.kind === 'retry',);
+        expect(retries.length,).toBe(1,);
+        expect(retries[0]?.attempt,).toBe(1,);
+        expect(retries[0]?.of,).toBe(1,);
+        expect(retries[0]?.delayMilliseconds,).toBe(0,);
+        expect(retries[0]?.errorKind,).toBe('refused-for-size',);
+        expect(retries[0]?.compactionAfterTheRefusal,).toBe('threshold',);
+        expect(run.feed.find((entry,) => entry.kind === 'retry_prompt')?.success,).toBe(true,);
+      },
+    },),
+    it({
+      name: 'a run that meets the same refusal again after it went on ends, and its summary names both attempts',
+      fn: async () => {
+        const run = await runDriver({ scenario: REFUSAL_FOR_SIZE_AGAIN_AFTER_ASKING_SCENARIO, idleSeconds: 0, },);
+        expect(run.status,).toBe(FAILED_STATUS,);
+        expect(run.summary.endReason,).toBe('model-error',);
+        expect(run.summary.modelError,).toBe(REFUSAL_FOR_SIZE_TEXT,);
+        // The turn Pi made, and the ask the driver made after the compaction: two attempts at the refusal.
+        expect(run.summary.modelErrorAttempts,).toBe(2,);
+        expect(run.summary.retries,).toBe(1,);
+        expect(run.summary.asksToGoOn,).toHaveLength(1,);
+        // Why the run ended, in words that name the refusal and the compaction, in the summary and in the line the driver prints.
+        expect(String(run.summary.askToGoOnProblem,),).toContain(REFUSAL_FOR_SIZE_TEXT,);
+        expect(String(run.summary.askToGoOnProblem,),).toContain('threshold',);
+        expect(run.standardError,).toContain('after 2 attempts',);
+        expect(run.standardError,).toContain(REFUSAL_FOR_SIZE_TEXT,);
+        expect(run.feed.some((entry,) => entry.kind === 'retry'),).toBe(true,);
+        // The prompt a driver that asked twice would send is one the stand-in answers as a run that came back, so a second ask
+        // would have ended this run `idle` rather than on the refusal.
+        expect(run.sentCommands.filter((command,) => command.type === 'prompt',).length,).toBe(2,);
+      },
+    },),
+    it({
+      name: 'a refusal for size that no compaction got past keeps the ending it had, with no ask',
+      fn: async () => {
+        const run = await runDriver({ scenario: REFUSAL_FOR_SIZE_THEN_A_FAILED_COMPACTION_SCENARIO, idleSeconds: 0, },);
+        expect(run.status,).toBe(FAILED_STATUS,);
+        expect(run.summary.endReason,).toBe('model-error',);
+        expect(run.summary.modelError,).toBe(REFUSAL_FOR_SIZE_TEXT,);
+        expect(run.summary.modelErrorAttempts,).toBe(1,);
+        expect(run.summary.retries,).toBe(0,);
+        expect(run.summary.asksToGoOn,).toBeUndefined();
+        expect(run.summary.askToGoOnProblem,).toBeUndefined();
+        // The compaction Pi could not finish is what kept the run from going on, and the summary carries it.
+        expect(String(run.summary.compactionProblem,),).toContain('Auto-compaction failed',);
         expect(run.feed.some((entry,) => entry.kind === 'retry'),).toBe(false,);
         expect(run.sentCommands.filter((command,) => command.type === 'prompt',).length,).toBe(1,);
       },

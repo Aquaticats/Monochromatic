@@ -355,22 +355,6 @@ pub fn is_boot_id(text: &str) -> bool {
     return true;
 }
 
-/// What:
-///  Why the identity of the process that writes the request could not be read.
-/// Why:
-///  A property that named a process the kernel does not answer for proves nothing,
-///  and a writer that guessed would hand the handler a number that may name another process
-///  by the time it is read,
-///  so each of the four reads below answers this rather than a made-up value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OwnIdentityRefusal = { kind: 'gone' | 'blind' | 'parent-gone' | 'boot'; pid; errno? };
-/// ```
-#[allow(
-    dead_code,
-    reason = "the child that reads its own identity is the detach's, and no release call reaches the detach yet"
-)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum OwnIdentityRefusal {
     /// The process the request would name has gone.
@@ -437,21 +421,6 @@ impl std::fmt::Display for OwnIdentityRefusal {
     }
 }
 
-/// What:
-///  The boot this machine is in,
-///  as the kernel's own file spells it.
-/// Why:
-///  The caller property carries the boot so a handler on another boot declines the numbers it
-///  reads,
-///  and the child that writes the property is the one process that must read it after the
-///  parent is gone.
-///
-/// # Errors
-/// The kernel's file could not be read.
-#[allow(
-    dead_code,
-    reason = "the child that reads the boot it writes the property in is the detach's, and no release call reaches the detach yet"
-)]
 pub(crate) fn the_boots_own_identifier() -> Result<String, OwnIdentityRefusal> {
     return crate::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
         .map(|text| return text.trim().to_string())
@@ -463,30 +432,6 @@ pub(crate) fn the_boots_own_identifier() -> Result<String, OwnIdentityRefusal> {
         });
 }
 
-/// What:
-///  The identity of one process,
-///  read from the kernel now:
-///  its number,
-///  its start time,
-///  its recorded parent and that parent's
-///  start time.
-/// Why:
-///  The project's fifth answer makes the process that writes the request the requester of record,
-///  and after the detach that process is the child,
-///  not the command,
-///  so the identity is read rather than taken from the command that started the process.
-///  The parent's start time is read while the parent still answers,
-///  which is why a caller reads this before it forks:
-///  a request whose parent has gone proves nothing about who asked.
-///
-/// # Errors
-/// The process has gone,
-/// its record or its parent's could not be read,
-/// or the boot identifier could not be read.
-#[allow(
-    dead_code,
-    reason = "the child that records itself as the requester is the detach's, and no release call reaches the detach yet"
-)]
 pub(crate) fn the_requester_of_this_process(
     nonce: RequestNonce,
     proc_root: &std::path::Path,

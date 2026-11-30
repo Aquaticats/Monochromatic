@@ -34,6 +34,21 @@
 /// ```
 use crate::lean_text::read_small_text;
 /// What:
+/// `use crate::lean_mounts::{Absence, absence_of};` imports the answer to whether a pin file that is not there may be inside a folder
+/// whose file system is not mounted.
+/// Why:
+/// A pin file read as absent retires the nightly it might name,
+/// and an absent file in a folder that holds nothing is no evidence that it pins nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { absenceOf } from '../lean_mounts.ts'
+/// ```
+use crate::lean_mounts::{
+    Absence,
+    absence_of,
+};
+/// What:
 /// `use std::collections::{HashMap, HashSet};` imports the set the pinned names are held in and the map from a name to the files
 /// that named it.
 /// Why:
@@ -261,7 +276,23 @@ pub(super) enum PinText {
 pub(super) fn pin_file_text(path: &Path) -> PinText {
     return match read_small_text(path, pin_file_bytes(path)) {
         Ok(text) => PinText::Text(text),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => PinText::Absent,
+        // What: `absence_of(path)` asks whether a file that is not there may be inside a folder that is not confirmed gone.
+        // Why: a pin file of a checkout, a workspace or a build base on a file system that is not mounted answers `NotFound`, and a
+        // pin file read as absent retires the nightly it names
+        // (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
+        // A file whose folder holds anything is inside a folder on a mounted file system, so it is absent there and the answer is
+        // absence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err(error) if (error.kind === 'NotFound') => { const absence = absenceOf(path); return absence.kind === 'maybe-not-mounted' ? { notRead: whyNotConfirmed(absence) } : { absent: true }; }
+        // ```
+        Err(error) if error.kind() == io::ErrorKind::NotFound => match absence_of(path) {
+            not_confirmed @ Absence::MaybeNotMounted {
+                ..
+            } => PinText::NotRead(not_confirmed.why_not_confirmed().unwrap_or_default()),
+            Absence::Present | Absence::Gone => PinText::Absent,
+        },
         Err(error) => PinText::NotRead(error.to_string()),
     };
 }

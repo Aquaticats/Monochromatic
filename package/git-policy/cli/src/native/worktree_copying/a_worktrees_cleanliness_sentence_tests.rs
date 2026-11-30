@@ -405,7 +405,7 @@ fn a_merge_in_progress_is_named_as_a_merge() {
 ///  so no removal answers with either kind any more.
 #[test]
 fn every_kind_is_named_by_its_own_words() {
-    let named: [(&str, CleanRefusalKind, &str); 17] = [
+    let named: [(&str, CleanRefusalKind, &str); 18] = [
         (
             "a held index lock",
             CleanRefusalKind::OperationInProgress("index.lock"),
@@ -457,6 +457,11 @@ fn every_kind_is_named_by_its_own_words() {
             "assume-unchanged",
         ),
         ("a submodule", CleanRefusalKind::Submodule, "a submodule"),
+        (
+            "a submodule's own repository",
+            CleanRefusalKind::SubmoduleRepository,
+            "`modules` folder",
+        ),
         (
             "an entry of no named kind",
             CleanRefusalKind::NotPlain,
