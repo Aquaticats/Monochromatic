@@ -226,6 +226,11 @@ pub(crate) fn lfs_integrity_refusal(output: &str) -> Option<&str> {
 /// and it is
 ///  retried within `PROTECTED_BRANCH_TRIES`,
 /// so it is not read as final here.
+///   A push whose address holds no repository is final too,
+/// and it is not read here:
+/// that answer needs the address the repository's own configuration gives as well as Git's words,
+/// and it ends the plan through `push_address_that_cannot_be_a_remote`,
+/// so the three causes this function reads stay the three it has always read.
 ///   GitHub's Git LFS integrity refusal is read as a retry for the same shape of reason:
 ///  it is one cause of GitHub's own,
 /// it describes that moment and not the commit,

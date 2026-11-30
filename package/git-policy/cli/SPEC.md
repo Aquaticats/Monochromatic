@@ -11588,12 +11588,16 @@ the notice says that it could not be told and names the commit still.
 The person must act for a conflict,
 for a login the service does not have,
 for a hook on the server that declined the push with neither of those codes,
-and for a protected-branch refusal whose last try the server refused as well
+for a protected-branch refusal whose last try the server refused as well,
+and for a push whose address holds no repository at all
 (owner decisions,
-2026-11-03 and 2026-11-11:
+2026-11-03,
+2026-11-11 and 2026-11-13:
 "Offline is retried,
 but auth and server hook declines stop until your next commit.",
-"Make the wrapper auto retry on GH006"):
+"Make the wrapper auto retry on GH006",
+and "End the plan at once,
+say so once (Recommended)"):
 these stop the retry until the person's next commit,
 and the failure record says in plain words which one it was,
 and for a decline that a push by hand may succeed if the cause has cleared,
@@ -11860,6 +11864,46 @@ a stall,
 an HTTP 5xx answer of the LFS server and a held lock are tried again.
 A rejection by the server with a reason no rule names is tried again,
 and the journal names its line.
+A push whose address holds no repository at all ends its plan at once,
+and the person is told once (`src/native/push/push_address_that_cannot_be_a_remote.rs`):
+no later try reaches such an address,
+so a plan kept for it spends one try every pause for as long as the clone lives.
+The clone rule `APQ` of `AGENTS.md` plants exactly that address,
+and a service retried it from try 5 to 600 s with no end while each later command of the clone printed the retry notice
+again for a commit already on the remote (issue 6320).
+The owner's decision of 2026-11-13 is that such a plan ends on the first refusal with one line,
+while an address that might come back keeps its retries:
+"End the plan at once,
+say so once (Recommended)",
+"an address that might come back (an unmounted drive,
+a host that is down) keeps its retries"
+(`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
+Two facts are asked,
+and both come from the repository:
+the one address the push went to,
+which `git remote get-url --push --all <remote>` answers exactly as Git's own push reads it,
+and Git's own refusal naming that address,
+`'<address>' does not appear to be a git repository`.
+The address's own shape then says whether a later try could reach it:
+a URL or a `host:path` is a computer that may answer later and a path from the root of the filesystem is where a drive
+may be mounted,
+so both keep their retries,
+while a name below the worktree lives on the filesystem the worktree itself is on and no mount and no host can put a
+repository there.
+A push to two addresses proves nothing this way,
+because the working one may have taken the commit,
+and neither does a failure whose words do not name this address,
+which is how a stall,
+a login,
+a lock and a server's answer keep the schedule they have.
+Git's words are pinned to the release they were measured on (Git 2.56.1 of 2026-11-30),
+and a release that words the refusal differently ends no plan:
+the reading answers nothing and the push keeps the retry it has today.
+The plan of a branch whose try failed this way ends,
+and its record says which address it was,
+that no try of it can land,
+that auto-push is off for that clone while the address stands,
+and the two commands that carry the commit to a remote.
 The classification reads Git's own words,
 which are cited beside the rules in `src/native/push/push_retry.rs`.
 The schedule of the plan is owned by the service's work loop alone:
@@ -15801,6 +15845,15 @@ and the upstream a push follows comes from that one read.
   record kept none,
   it is not trying the push again by itself and the person pushes by hand
   (`src/native/push/push_failure_notice_words.rs`).
+  A push whose address holds no repository is worded as a fourth thing,
+  from the address the record keeps on a line of its own (`address: `):
+  the note names that address,
+  says it is a name and no address a computer or a mounted drive answers,
+  that no try of it can land,
+  that auto-push is off for that clone while the address stands,
+  and gives the two commands that carry the commit to a remote.
+  Its own first line (`push no-remote-at-the-address 1`) is what selects that wording,
+  so a hook that prints the same words changes no framing.
   A round says so as it writes the record,
   because it is the round that plans the next try or forgets the
   branch's plan,
