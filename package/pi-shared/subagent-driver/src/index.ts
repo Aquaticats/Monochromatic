@@ -382,6 +382,11 @@ export * from './index-of-reading-a-run.ts';
 export * from './index-of-starting-a-run.ts';
 
 /**
+ The library surface of the built files Pi loads of this repository's plugins, kept in a file of its own for the same reason.
+ */
+export * from './index-of-the-built-files-of-the-pi-plugins.ts';
+
+/**
  The library surface of the review commands, kept in a file of its own for the same reason.
  */
 export * from './index-of-reviewing-a-change.ts';
