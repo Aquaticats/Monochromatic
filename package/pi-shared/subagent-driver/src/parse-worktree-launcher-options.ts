@@ -30,7 +30,7 @@ import {
 export const WORKTREE_LAUNCHER_USAGE: string =
   'start-pi-run-in-a-worktree --name=<run name> --branch=<branch> --prompt=<file> --cpu=<percent> --memory=<size> --tasks=<count> --wall=<seconds> '
     + '[--base=<commit or branch>] [--run=<number>] [--session=<file>] [--provider=<name>] [--model=<name>] [--turn-cap=<n>] '
-    + '[--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>]';
+    + '[--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
 
 /**
  The branch name that tells the launcher to run in the checkout itself, without making a worktree.
@@ -206,6 +206,12 @@ export type WorktreeLauncherOptions = {
    The checkout the run's worktree is made in, and whose `main` its branch starts from.
    */
   readonly checkoutFolder: string;
+
+  /**
+   Whether a preflight that finds the wrapper still silent asks again instead of ending the start. A busy machine is what makes a
+   wrapper slow, and a launcher that refuses such a start spends a provider slot on a round that would have worked.
+   */
+  readonly waitForTheGitWrapper: boolean;
 };
 
 /**
@@ -291,6 +297,7 @@ export function parseWorktreeLauncherOptions({
       ...DEFAULT_RUNS_FOLDER_IN_HOME,
     ),
     checkoutFolder: parsed['checkout-folder'] ?? checkoutFolder,
+    waitForTheGitWrapper: parsed['wait-for-the-git-wrapper'] === true,
   };
 }
 
@@ -342,6 +349,7 @@ type WrittenValues = {
   readonly 'idle-seconds'?: string;
   readonly 'runs-folder'?: string;
   readonly 'checkout-folder'?: string;
+  readonly 'wait-for-the-git-wrapper'?: boolean;
 };
 
 /**
@@ -384,8 +392,11 @@ function writtenValuesIn(commandLine: readonly string[],): WrittenValues {
         'idle-seconds': { type: 'string', },
         'runs-folder': { type: 'string', },
         'checkout-folder': { type: 'string', },
+        'wait-for-the-git-wrapper': { type: 'boolean', },
       },
     },);
+    // `parseArgs` answers a `boolean` option as either `true` or `undefined`, and `WrittenValues` says the same, so a run
+    // whose command line named no switch carries no key here rather than a `false` nothing asked for.
     return values;
   }
   catch (error) {

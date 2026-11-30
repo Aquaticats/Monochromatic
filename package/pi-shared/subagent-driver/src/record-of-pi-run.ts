@@ -5,10 +5,12 @@
  */
 
 import type {
+  AskToGoOn,
   EventObservation,
   PiRecord,
   RecordOfPiRun,
   RetryTaken,
+  RunFailure,
 } from './driver-types.ts';
 import {
   FEED_PREVIEW_CHARACTERS,
@@ -116,6 +118,59 @@ function feedProblemOf(runFeed: Feed,): { readonly feedProblem?: string } {
 }
 
 /**
+ The asks to go on after a refusal for size, as the summary carries them, or nothing when the run asked its session to go on for
+ no refusal.
+
+ @param asks - the asks the run made, in the order they happened
+
+ @returns the summary's field, or nothing
+
+ @example
+ ```ts
+ const field = asksToGoOnOf([{ problem: '400 "Context limit exceeded"', compactionReason: 'threshold', },],);
+ ```
+ */
+function asksToGoOnOf(asks: readonly AskToGoOn[],): { readonly asksToGoOn?: readonly AskToGoOn[] } {
+  return (asks.length === 0) ? {} : { asksToGoOn: asks, };
+}
+
+/**
+ Why a run that asked its session to go on after a refusal for size ended on that same refusal, in words that name the refusal and
+ the compaction, or nothing when no ask explains the end.
+
+ A refusal that stands after the driver asked the session to go on is the refusal that going-on answered, word for word: a reply
+ that succeeded would have cleared it. So the last ask explains the end whenever the failure the run stands on is that ask's own, and
+ a run ended by the stop file or its wall clock says the same, because the refusal still stood then.
+
+ @param asks - the asks the run made, in the order they happened
+
+ @param failure - the model error the run stands on, when it stands on one
+
+ @returns the summary's field, or nothing
+ */
+function askToGoOnProblemOf({
+  asks,
+  failure,
+}: {
+  readonly asks: readonly AskToGoOn[];
+  readonly failure: RunFailure
+},): { readonly askToGoOnProblem?: string } {
+  /**
+   The ask the refusal standing now answered, when one did.
+   */
+  const last = asks.at(-1,);
+  if ((last === undefined) || (!failure.failed)) {
+    return {};
+  }
+  if (failure.problem !== last.problem) {
+    return {};
+  }
+  return {
+    askToGoOnProblem: `the model refused the attempt for the size of its request (${last.problem}), Pi compacted the transcript after that (${last.compactionReason}), the driver asked the session to go on, and the refusal stood when the run ended`,
+  };
+}
+
+/**
  What starting the record of a run needs.
  */
 export type RecordOfPiRunRequest = {
@@ -199,6 +254,11 @@ export function startRecordOfPiRun({
     answers: number;
 
     /**
+     The asks to go on after a refusal for size the run made, in the order they happened.
+     */
+    asksToGoOn: AskToGoOn[];
+
+    /**
      How many model errors named a rate limit or a quota.
      */
     rateLimitErrors: number;
@@ -211,6 +271,7 @@ export function startRecordOfPiRun({
     retries: 0,
     retriesSinceAnswer: 0,
     answers: 0,
+    asksToGoOn: [],
     rateLimitErrors: 0,
     tookPrompt: false,
   };
@@ -290,6 +351,14 @@ export function startRecordOfPiRun({
     retriesTaken: function retriesTaken() {
       return state.retries;
     },
+    asksToGoOnTaken: function asksToGoOnTaken(): number {
+      /**
+       The asks this run made, in the order they happened.
+       */
+      const { asksToGoOn, } = state;
+      return asksToGoOn.length;
+    },
+    compactionAfterTheRefusal: observed.compactionAfterTheRefusal,
     answersTaken: function answersTaken() {
       return state.answers;
     },
@@ -299,6 +368,22 @@ export function startRecordOfPiRun({
       // credited to the failures before it rather than to the ones after it.
       if (state.answers === retry.answersBefore) {
         state.retriesSinceAnswer += 1;
+      }
+      /**
+       What Pi reported of the compaction this attempt answers with, when this attempt is the ask that follows one.
+       */
+      const { compactionAfterTheRefusal, } = retry;
+      /**
+       The asks this run made before this attempt, in the order they happened.
+       */
+      const { asksToGoOn, } = state;
+      // An attempt the run made because Pi compacted the transcript after the refusal is the ask the summary counts apart from
+      // the waits: it answers nothing new, and a reader of the run wants to know it happened.
+      if (compactionAfterTheRefusal !== undefined) {
+        asksToGoOn.push({
+          problem: retry.problem,
+          compactionReason: compactionAfterTheRefusal.reason,
+        },);
       }
       note({
         kind: 'retry',
@@ -310,6 +395,9 @@ export function startRecordOfPiRun({
           value: retry.problem,
           length: FEED_PREVIEW_CHARACTERS.modelError,
         },),
+        ...(compactionAfterTheRefusal === undefined
+          ? {}
+          : { compactionAfterTheRefusal: compactionAfterTheRefusal.reason, }),
       },);
     },
     noteDriverFailure: function noteDriverFailure(failure,) {
@@ -354,6 +442,11 @@ export function startRecordOfPiRun({
         lastAssistantText: observed.lastAssistantText(),
         retries: state.retries,
         rateLimitErrors: state.rateLimitErrors,
+        ...asksToGoOnOf(state.asksToGoOn,),
+        ...askToGoOnProblemOf({
+          asks: state.asksToGoOn,
+          failure: observed.unrecoveredModelError(),
+        },),
         piStartAttempts: piStartAttempts ?? 1,
         ...(piStartFailures === undefined ? {} : { piStartFailures, }),
         ...(piStartStoppedBy === undefined ? {} : { piStartStoppedBy, }),

@@ -117,6 +117,19 @@ pub(crate) fn explain_unclean(
                 ),
             };
         }
+        // A `modules` folder is no index entry, and Git refuses a worktree that holds one, so the sentence names the
+        // folder rather than an entry the person would look for in the index and not find.
+        CleanRefusalKind::SubmoduleRepository => {
+            return SlowRoute {
+                lead: LEAD,
+                word: "not-restorable",
+                detail: reason.to_string(),
+                sentence: format!(
+                    "{subject} keeps a `modules` folder beside its own Git directory, where a submodule's own repository stands ({}). Copy whatever that repository holds out, remove the folder, {THEN_QUICK}.",
+                    plain(reason)
+                ),
+            };
+        }
         CleanRefusalKind::Unreadable => {
             return SlowRoute {
                 lead: LEAD,

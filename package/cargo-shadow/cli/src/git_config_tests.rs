@@ -32,9 +32,12 @@ fn entry(
     // ```ts
     // list.map(f).filter(g)
     // ```
+    // What: `ConfigEntry { name: name.to_string(), value: value.map(str::to_string), origin: None }` builds one variable of a configuration file with no file behind it.
+    // Why: these tests compare what the lexer read, and the file a variable came from is recorded by the reader that read a file.
     return ConfigEntry {
         name: name.to_string(),
         value: value.map(str::to_string),
+        origin: None,
     };
 }
 

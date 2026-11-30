@@ -32,9 +32,13 @@ await describe({
   children: [
     ...['openai-responses', 'openai-completions',].map(function adapter(api,) {
       return it({
-        name: `matches the ${api} 429 fixture without a response hook`,
+        name: `matches the ${api} 429 fixture and exposes the failed response through the hook`,
         fn: async function actualAdapterRefusal() {
           const counts = { fetch: 0, response: 0, };
+          /**
+           Status the adapter handed the response hook, or zero while it handed none.
+           */
+          const seen: { status: number; } = { status: 0, };
           const options = {
             apiKey: MEMBER_KEY,
             maxRetries: 0,
@@ -42,7 +46,10 @@ await describe({
               counts.fetch += 1;
               return Response.json({ error: { message: MESSAGE, }, }, { status: RATE_LIMIT_STATUS, },);
             },
-            onResponse() { counts.response += 1; },
+            onResponse(response: { status: number; }) {
+              counts.response += 1;
+              seen.status = response.status;
+            },
           };
           const isResponses = api === 'openai-responses';
           const physical = isResponses ? OPENAI : QWEN;
@@ -53,7 +60,13 @@ await describe({
             ? streamResponses({ ...model, api: 'openai-responses', }, TRANSCRIPT, options,)
             : streamCompletions({ ...model, api: 'openai-completions', }, TRANSCRIPT, options,);
           const { result, } = await collect(stream,);
-          expect(counts,).toEqual({ fetch: 1, response: 0, },);
+          // Measured against `@earendil-works/pi-ai` 1.7.0: `retryProviderRequest` reports a provider
+          // error that carries a status to `onErrorResponse`
+          // (`dist/utils/provider-retry.js`, the `isProviderError(error) && error.status !== undefined`
+          // branch), and both adapters pass that hook to `options.onResponse`. Pi 1.5.2, which this
+          // package was written against, called the hook for a successful response alone.
+          expect(counts,).toEqual({ fetch: 1, response: 1, },);
+          expect(seen.status,).toBe(RATE_LIMIT_STATUS,);
           expect(result.errorMessage,).toBe(rateLimitRefusal({ model: physical, message: MESSAGE, },),);
         },
       },);

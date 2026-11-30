@@ -1,6 +1,8 @@
 ---
 name: pi-as-subagent
-description: Use when delegating a task to Pi as a subagent over RPC.
+description: >-
+  Use before starting any subagent or fork: writing, investigation, routing and brief-writing go to Pi
+  over RPC; a Claude subagent stays for a Sonnet gate or work only this session's context can do.
 ---
 
 # Pi as a subagent

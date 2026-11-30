@@ -981,8 +981,22 @@ On a host whose libvirt exists only in the Flatpak,
 mvm therefore works without any configuration,
 and so does the MCP server,
 which shares this code.
-The Flatpak must be able to read and write mvm's data directory;
-its default permissions include the home directory.
+The Flatpak must be able to read and write mvm's data directory,
+where a guest's disk is,
+and its images folder under the account's cache,
+where a template is.
+The host this route was worked out on ran mvm with no configuration,
+so the sandbox there could open the data folder
+(`doc/handover/mvm-flatpak-libvirt.md`).
+Whether the permissions a Flatpak runs with hold that folder,
+mvm reads at run time,
+and when they do not,
+it names the `flatpak override` command that grants it.
+See `doc/where-mvm-keeps-images-and-guests.md`,
+"A Flatpak that runs the libvirt tools".
+`--filesystem=xdg-cache` is not that grant,
+because Flatpak points a sandbox's `XDG_CACHE_HOME` at the application's own folder,
+below `~/.var/app`.
 
 ### Command variables
 
@@ -1392,7 +1406,7 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   The file is written when an image's template is baked,
   so a template baked by an earlier mvm keeps the default
   until it is baked again with `mvm update`,
-  or by deleting `~/.local/share/mvm/images/template-ubuntu.qcow2`
+  or by deleting `~/.cache/mvm/images/template-ubuntu.qcow2`
   once no running guest's disk is backed by it.
   `doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md` in the repository root
   holds the readings,
@@ -1432,10 +1446,25 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
    user:
    `Administrator`
 
-Each image is downloaded once and cached in `~/.local/share/mvm/images/`.
-A per-image template with qemu-guest-agent pre-installed is baked on first use
-(e.g. `template-ubuntu.qcow2`,
- `template-fedora.qcow2`).
+Each image is downloaded once and cached in `~/.cache/mvm/images/`,
+which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
+A per-image template with qemu-guest-agent pre-installed is baked on first use,
+beside the image it was made from,
+such as `template-ubuntu.qcow2` and `template-fedora.qcow2`.
+
+These are the files mvm can make again,
+so they sit in the account's cache folder:
+deleting them costs a download and a bake,
+never work of yours.
+`doc/where-mvm-keeps-images-and-guests.md` says which file is where,
+what an earlier mvm's images in the old folder are moved to,
+and what a cache wipe costs.
+
+Any capture of a command's own output from before 2026-11-30 names the old folder,
+`~/.local/share/mvm/images/`,
+because that is where mvm kept these files then.
+It stays as the producer printed it,
+and the file it names is in the cache folder now.
 
 ### Fedora guests and SELinux
 
@@ -1458,7 +1487,7 @@ Bake it again once no running guest's disk is backed by it:
 
 ```sh
 # package/mvm/cli/README.md
-rm ~/.local/share/mvm/images/template-fedora.qcow2
+rm ~/.cache/mvm/images/template-fedora.qcow2
 ```
 
 The next `mvm create --image fedora` bakes it again.
@@ -2006,7 +2035,10 @@ To use an image not in the built-in registry:
    mvm relies on the guest agent for command execution via `mvm exec`
 3. Shut down the guest cleanly
 4. Place the resulting qcow2 disk image in `~/.local/share/mvm/images/` with a descriptive name
-   (e.g. `my-custom.qcow2`)
+   (e.g. `my-custom.qcow2`).
+   A template you made stays in the data folder,
+   beside the guests' disks;
+   only what mvm downloads or bakes lives in the cache folder.
 5. Create VMs from it with `mvm --backend libvirt create --image my-custom dev-01`
 
 A custom template is the local backend's own:
@@ -2054,8 +2086,12 @@ measurement.
 
 ## Architecture
 
-- **Base images** are cached in `~/.local/share/mvm/images/`
+- **Base images** are cached in `~/.cache/mvm/images/`
+  (`$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path)
 - **Per-image templates** are stored alongside base images (e.g. `template-ubuntu.qcow2`)
+- **A template you build by hand** stays in `~/.local/share/mvm/images/`,
+  which is where `--image <name>` looks for it,
+  and `doc/where-mvm-keeps-images-and-guests.md` has the two folders and what a cache wipe costs
 - **Per-VM storage** lives in `~/.local/share/mvm/vms/<name>/`
   and holds `disk.qcow2`,
    `seed.iso`,

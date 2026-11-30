@@ -23,6 +23,7 @@ fn linux() -> Host {
     return Host {
         platform: "linux-x64".to_string(),
         family: Some(OsFamily::Linux),
+    rustup_host: std::cell::RefCell::new(None),
     };
 }
 

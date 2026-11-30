@@ -204,6 +204,17 @@ export const MODEL_ERROR_WITHOUT_TEXT = 'the model reported an error and said no
 export const MODEL_ERROR_RETRY_CAP = 3;
 
 /**
+ How many times one run asks its session to go on after a refusal for size that Pi compacted the transcript after.
+
+ One: the transcript is the whole of what such an ask changes. Pi compacted the session once, and a request built from it reads the
+ entries Pi kept; a session that meets the same refusal again has shown that what Pi kept is still more than the member takes, so a
+ second request built from the same entries earns the same answer. The runs that ended this way on 2026-11-29 ended on a refusal
+ nothing asked them to go on after, so whether a second ask ever earns anything is unmeasured, and it is left out until a run shows
+ it.
+ */
+export const ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE: number = 1;
+
+/**
  Seconds before the first attempt after a model error, doubling with each attempt, chosen to match the `retry.baseDelayMs`
  default Pi's own automatic retry uses (`docs/settings.md` in Pi 1.5.0), so the two layers back off alike. It shapes only the
  errors the driver owns, which a 429 is not.
