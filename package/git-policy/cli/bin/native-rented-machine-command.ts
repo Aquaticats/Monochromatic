@@ -1,12 +1,13 @@
 /**
  The words one rented machine's action is run by, and the guest script around them.
 
- Three actions exist, and each one repeats a task of this package's `mise.toml` word for word: `check` is
- `native:check`, `clippy` is `native:clippy`, and `test` is `native:test:host` plus the filter words a round gives. The
- repetition is held to that file by `native-rented-machine-command.unit.test.ts`, which reads the three tasks out of
- `mise.toml` and compares them with {@link RENTED_ACTION_WORDS}: a round that runs an action on a rented machine runs
- what the local task runs, with the same features and the same flags, and a task that moves fails that control instead of
- drifting apart from the machine in silence.
+ Four actions exist, and each one repeats a task of this package's `mise.toml` word for word: `check` is
+ `native:check`, `clippy` is `native:clippy`, `test` is `native:test:host`, and `test-binary` is
+ `native:test:binary:host`, each plus the filter words a round gives. The repetition is held to that file by
+ `native-rented-machine-command.unit.test.ts`, which reads the four tasks out of `mise.toml` and compares them with
+ {@link RENTED_ACTION_WORDS}: a round that runs an action on a rented machine runs what the local task runs, with the
+ same features and the same flags, and a task that moves fails that control instead of drifting apart from the machine
+ in silence.
 
  Every word is quoted for the machine's own shell, because `mvm` joins the words of one command line with single spaces
  and the machine's shell reads the result again (`package/mvm/cli/README.md`, "The words after `--` become one command
@@ -25,16 +26,21 @@ import {
 
 /**
  The actions a round runs on a rented machine.
+
+ `test` runs the library's tests and `test-binary` the executable's, because the crate has two test targets and a local
+ task for each (`native:test:host` and `native:test:binary:host`). The two are separate actions rather than one word with
+ a switch, so each action's words are one local task's words and nothing else.
  */
-export type RentedAction = 'check' | 'clippy' | 'test';
+export type RentedAction = 'check' | 'clippy' | 'test' | 'test-binary';
 
 /**
  The words each action hands `cargo`, which are the `run` line of its local task without the program's own name.
 
  `native:check` runs `cargo check --locked --offline --all-targets`, `native:clippy` runs
- `cargo clippy --locked --offline --all-targets -- -D warnings`, and `native:test:host` runs
- `cargo nextest run --locked --offline --lib --features test-only-switches`. Written as one word per element so a word
- holding a space (`-D warnings`) stays one word.
+ `cargo clippy --locked --offline --all-targets -- -D warnings`, `native:test:host` runs
+ `cargo nextest run --locked --offline --lib --features test-only-switches`, and `native:test:binary:host` runs
+ `cargo nextest run --locked --offline --test native_binary --features test-only-switches`. Written as one word per
+ element so a word holding a space (`-D warnings`) stays one word.
  */
 export const RENTED_ACTION_WORDS: Readonly<Record<RentedAction, readonly string[]>> = {
   check: [
@@ -61,6 +67,17 @@ export const RENTED_ACTION_WORDS: Readonly<Record<RentedAction, readonly string[
     '--locked',
     '--offline',
     '--lib',
+    '--features',
+    'test-only-switches',
+  ],
+  'test-binary': [
+    'cargo',
+    'nextest',
+    'run',
+    '--locked',
+    '--offline',
+    '--test',
+    'native_binary',
     '--features',
     'test-only-switches',
   ],
