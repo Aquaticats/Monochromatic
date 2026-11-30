@@ -3186,10 +3186,9 @@ fn a_leaked_private_fetch_ref_is_swept_and_a_live_ones_kept() {
         crate::auto_push_reconcile_basics_and_limits::PRIVATE_FETCH_PREFIX
     );
     git(&s.local, &["update-ref", leaked.as_str(), target.as_str()]);
-    let mut living: std::process::Child = std::process::Command::new("sleep")
-        .arg("30")
-        .spawn()
-        .expect("a live process to name");
+    let mut living: std::process::Child =
+        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
+            .expect("a live process to name");
     let live_ref: String = format!(
         "{}{}",
         crate::auto_push_reconcile_basics_and_limits::PRIVATE_FETCH_PREFIX,

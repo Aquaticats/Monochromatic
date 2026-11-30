@@ -63,9 +63,15 @@ const STAGING_DIRECTORY_SUFFIX = '.building';
 
  The name is derived from the output directory alone, so a build that ended before its write
  phase leaves a directory the next build of the same package clears (`buildStart`),
- and no such directory accumulates.
+ and no such directory accumulates. A build whose output directory another config of the same
+ build writes too takes a folder of its own inside it, named by `stagingFolder`, so a config
+ never clears or renames a file another config staged.
 
  @param finalDirectory - Directory the build's files are reachable at when it settles
+
+ @param stagingFolder - Folder this build stages into inside the shared staging directory, for
+ a build that shares its output directory with sibling configs; absent for a build that owns
+ the output directory alone
 
  @returns Sibling staging directory, hidden by its leading dot
 
@@ -73,14 +79,29 @@ const STAGING_DIRECTORY_SUFFIX = '.building';
  ```ts
  stagingDirectoryFor({ finalDirectory: '/repo/package/x/dist/final/node' });
  // '/repo/package/x/dist/final/.node.building'
+ stagingDirectoryFor({ finalDirectory: '/repo/package/x/dist/final/node', stagingFolder: 'src-index' });
+ // '/repo/package/x/dist/final/.node.building/src-index'
  ```
  */
-export function stagingDirectoryFor({ finalDirectory, }: {
+export function stagingDirectoryFor({
+  finalDirectory,
+  stagingFolder,
+}: {
   readonly finalDirectory: string;
+  readonly stagingFolder?: string;
 },): string {
-  return join(
+  /**
+   The output directory's sibling, which every build of that directory stages inside.
+   */
+  const sharedStagingDirectory = join(
     dirname(finalDirectory,),
     `.${basename(finalDirectory,)}${STAGING_DIRECTORY_SUFFIX}`,
+  );
+  if (stagingFolder === undefined)
+    return sharedStagingDirectory;
+  return join(
+    sharedStagingDirectory,
+    stagingFolder,
   );
 }
 
@@ -212,6 +233,29 @@ function isErrnoException(error: unknown,): error is NodeJS.ErrnoException {
 }
 
 /**
+ Whether a caught value is what a `rmdir` of the shared staging directory reports.
+
+ The directory stays when a sibling config is still staging inside it, and is already gone when a
+ sibling took it away first. Neither is this build's failure.
+
+ @param error - Caught value (anything; `try` lifts to `unknown`)
+
+ @returns Whether the directory is left for a sibling or already gone
+
+ @example
+ ```ts
+ isDirectoryStagedInOrGone({ error: Object.assign(new Error('x'), { code: 'ENOTEMPTY' }) }); // true
+ ```
+ */
+function isDirectoryStagedInOrGone({ error, }: {
+  readonly error: unknown;
+},): boolean {
+  if (!isErrnoException(error,))
+    return false;
+  return (error.code === 'ENOTEMPTY') || (error.code === 'ENOENT');
+}
+
+/**
  List one directory's files and directories, recursively, naming each below `prefix`.
 
  @param directory - Directory to read
@@ -338,6 +382,10 @@ async function removeFilesThisBuildDidNotEmit({
  @param removeStaleFiles - Whether files this build did not emit are removed afterwards, which a
  consumer asked for by leaving the output directory cleaning on
 
+ @param stagingFolder - Folder this build stages into inside the shared staging directory, for a
+ build that shares its output directory with sibling configs; absent for a build that owns the
+ output directory alone
+
  @returns Rolldown plugin staging the build's output and renaming it into place
 
  @example
@@ -348,14 +396,25 @@ async function removeFilesThisBuildDidNotEmit({
 export function atomicOutputDirectoryPlugin({
   finalDirectory,
   removeStaleFiles,
+  stagingFolder,
 }: {
   readonly finalDirectory: string;
   readonly removeStaleFiles: boolean;
+  readonly stagingFolder?: string;
 },): Plugin {
+  /**
+   Directory every build of this output directory stages inside: the output directory's sibling.
+   */
+  const sharedStagingDirectory = stagingDirectoryFor({ finalDirectory, },);
   /**
    Directory the bundler writes this build's files into.
    */
-  const stagingDirectory = stagingDirectoryFor({ finalDirectory, },);
+  const stagingDirectory = stagingFolder === undefined
+    ? sharedStagingDirectory
+    : stagingDirectoryFor({
+      finalDirectory,
+      stagingFolder,
+    },);
   return {
     name: ATOMIC_OUTPUT_DIRECTORY_PLUGIN_NAME,
 
@@ -406,6 +465,21 @@ export function atomicOutputDirectoryPlugin({
           force: true,
           recursive: true,
         },);
+        // A build that stages in a folder of its own leaves the shared staging directory behind
+        // empty when it is the last config of the build to settle. Removing it here keeps the
+        // build's end state the one a single-config build has, and the removal is a `rmdir` so
+        // that a sibling config still staging inside it keeps it: its own `writeBundle` takes
+        // that config's folder away when it settles.
+        try {
+          await rmdir(sharedStagingDirectory,);
+        }
+        catch (error) {
+          // A sibling config still staging inside the shared directory keeps it, and one that
+          // removed it first leaves nothing to take away: both leave this build succeeding.
+          if (!isDirectoryStagedInOrGone({ error, },)) {
+            throw error;
+          }
+        }
       },
     },
   };

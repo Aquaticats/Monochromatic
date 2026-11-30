@@ -642,7 +642,7 @@ fn a_program_that_finishes_before_its_ceiling_succeeds() {
 fn a_leader_that_does_not_end_is_handed_to_a_reaper_after_the_budget() {
     let mut command: Command = Command::new("sleep");
     command.arg("30");
-    let child: Child = command.spawn().expect("the leader");
+    let child: Child = crate::test_support::spawn_owned(&mut command).expect("the leader");
     let pid: i32 = i32::try_from(child.id()).expect("a process number");
     let began: Instant = Instant::now();
     assert!(
@@ -670,7 +670,7 @@ fn a_leader_that_does_not_end_is_handed_to_a_reaper_after_the_budget() {
 #[test]
 fn a_leader_that_ends_is_reaped_within_the_budget() {
     let mut command: Command = Command::new("true");
-    let child: Child = command.spawn().expect("the leader");
+    let child: Child = crate::test_support::spawn_owned(&mut command).expect("the leader");
     assert!(
         run_on_runtime(reap_within(child, Duration::from_secs(10)))
             .expect("the runtime runs the reaping")
@@ -902,7 +902,7 @@ fn the_wait_for_a_running_tool_lets_other_tasks_run() {
 fn the_reaping_of_a_leader_that_does_not_end_lets_other_tasks_run() {
     let mut command: Command = Command::new("sleep");
     command.arg("30");
-    let child: Child = command.spawn().expect("the leader");
+    let child: Child = crate::test_support::spawn_owned(&mut command).expect("the leader");
     let pid: i32 = i32::try_from(child.id()).expect("a process number");
     let (reaped, ticks): (bool, u32) = crate::ticker_beside_a_wait::with_a_ticker_beside(
         reap_within(child, Duration::from_millis(300)),
@@ -1276,8 +1276,8 @@ fn a_child_the_run_never_took_is_stopped_with_the_group_it_leads() {
     );
     let mut command: Command = Command::new(program.as_path());
     command.current_dir(&root).stdin(Stdio::null());
-    std::os::unix::process::CommandExt::process_group(&mut command, 0);
-    let started: Child = command.spawn().expect("the fixture starts");
+    let started: Child =
+        crate::test_support::spawn_owned(&mut command).expect("the fixture starts");
     let leader: i32 = i32::try_from(started.id()).expect("a child number");
     let kept: crate::package_repair_start::AChildNotYetTaken =
         crate::package_repair_start::AChildNotYetTaken::new(started);

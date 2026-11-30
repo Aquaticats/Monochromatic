@@ -54,6 +54,26 @@ and the tests use one per wait inside a polling loop.
   so a promise per look would have to be told when to stop,
   which is the deadline the loop already keeps,
   and reading it once would give up on a start that is a second behind.
+- The `git` wrapper preflight's second question
+  (`src/git-wrapper-preflight.ts`):
+  one answer,
+  then the next question.
+  Whether to ask again is what that answer says:
+  an answer that named the wrapper ends the loop,
+  an answer that named another program is a refusal,
+  and only an answer that never came asks again.
+  A promise per question would ask the wrapper several times over while it is slow to answer once,
+  and the count of asks a refusal reports is the number of answers this loop waited for.
+- A test's wait for the child a shell starts
+  (`src/work-the-run-left-running.unit.test.ts`):
+  a look at the process folder,
+  then one wait,
+  then the next look.
+  The kernel lists a child only while it lasts,
+  so a child that a login shell's profile scripts started and lost is one look of its own,
+  and reading the folder once would make the test a sleep in disguise.
+  Both records of one look are read together,
+  because neither answers the other.
 
 - The walk of an entry a removal could not take
   (`src/giving-back-the-owner-bits-of-a-refused-folder.ts`):

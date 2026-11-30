@@ -213,12 +213,13 @@ because a merge can land while the worktree is made.
   bounded by `CLAIM_WAIT_SECONDS`,
   and then goes ahead on the files that are there.
   The claim is an ordering and not a safety property:
-  two refreshes of the same sources write the same bytes.
-  Thirteen of the eighteen plugin packages reach their path by a rename
-  (`package/config/rolldown/src/atomic-output-dir.ts`);
-  the five that build per entry write into the output folder instead,
-  and "The unit that rebuilds them when main moves" names them,
-  so a Pi importing one of those five while a refresh runs can read a short file.
+  every package's rolldown config renames each emitted file into place,
+  whichever of the two config families it builds with
+  (`nodeConfig` into `<parent>/.<name>.building`,
+  `perEntryNodeConfig` into a folder per entry inside it;
+  `package/config/rolldown/src/atomic-output-dir.ts`),
+  so a Pi that loads a plugin while another refresh writes it reads one whole file,
+  and two refreshes of the same sources write the same bytes.
 - Nothing here refuses a start,
   and no state in which a file could not be brought up to date is silent.
   Every such state ends in one line naming what could not be done,
@@ -363,33 +364,28 @@ a working tree of the main checkout holding changes under `package/` that no com
 and dependencies installed in it from anything but its own `pnpm-lock.yaml`.
 Every other line is the refresh's own and names the plugin and the build that mended it by hand.
 
-Two things this unit does not fix,
-and one it owes first:
+Three things about the state this unit runs in:
 
-- A built file that a build writes in place is one a Pi can import while it is being written.
-  Five of this repository's eighteen plugin packages build that way:
-  `ask-user-question`,
-  `model-retirement`,
-  `neuralwatt`,
-  `qwen-token-plan-individual` and `rate-limit-fallback`,
-  each through `perEntryNodeConfig` in its own `rolldown.node.config.ts`,
-  which writes into the output folder rather than renaming into it.
-  The other thirteen reach their path by a rename (`package/config/rolldown/src/atomic-output-dir.ts`).
-  **Install the unit only once those five write by rename too**,
-  which is the order of work the owner set:
-  an unattended rebuild at a move,
-  while a Pi imports one of those five,
-  can hand that Pi a short file,
-  and Pi drops the plugin with `Failed to load extension`.
+- Every plugin's build reaches its emitted file by a rename:
+  `nodeConfig` stages into `.<name>.building` beside the output folder,
+  `perEntryNodeConfig` into a folder per entry inside it,
+  and each renames into place (`package/config/rolldown/src/atomic-output-dir.ts`).
+  This unit was written while five packages,
+  which build per entry,
+  still wrote into the output folder in place,
+  and the owner's order of work was that fix first and this unit after it (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "The plugin that refreshes Pi's built plugin files").
+  That round has merged,
+  so the state this unit was waiting for is the state it runs in.
+- Nothing here reloads a session that started before a move:
+  it keeps the code it loaded,
+  which the owner's answer accepts.
 - The unit names the interpreter it was installed with,
   as this command's own `PATH` named it.
   That survives a toolchain update while the name is a launcher the update rewrites,
   which `node` is in this checkout's `.cache/toolchain-bin`;
   `-- --check` reports an interpreter path that no longer runs,
   and `-- --install` writes the current one.
-- Nothing here reloads a session that started before a move:
-  it keeps the code it loaded,
-  which the owner's answer accepts.
 
 
 
@@ -3928,6 +3924,29 @@ The cost is one build per reader,
 about a second each in this worktree
 (`rolldown` finished 966.24 ms and 1.07 s in the two),
 so `lint` builds twice.
+
+## Where this package's lint stands
+
+`mise run //package/pi-shared/subagent-driver:lint:oxlint` reports no finding,
+and it exits 0 with the line `Found 0 warnings and 0 errors.` and no finding of its own:
+measured 2026-11-30 at `387eb26ac2`,
+over 340 files and 492 rules.
+The same task at `cb598640aa` on the same day reported 10 warnings and 105 errors.
+
+Those came over 81 unnamed return types,
+eight discarded bindings,
+six function-root `let`s,
+four nullish unions,
+two `try`/`finally` blocks,
+two low-information Symbol descriptions,
+two sequential awaits,
+and nine single findings of other rules.
+Two documents hold what the rule set still costs here:
+`doc/lint/sequential-awaits.md` names every loop that must wait for one step before the next,
+which is the one rule this package cannot satisfy by shape,
+and `doc/lint/semantic-evidence-the-readonly-rule-could-not-read.md` names the one file the
+readonly-parameter rule is given no evidence for,
+with what that rule would have asked there and the issue that tracks the bridge it comes from (6268).
 
 ## What is bounded, and what is not
 

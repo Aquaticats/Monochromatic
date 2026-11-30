@@ -51,8 +51,7 @@ pub(super) fn link_unless_claim(
 /// A killed process's marker for batch `seq`:
 /// a holder that is not any running process.
 pub(super) fn gone_marker(seq: u64) -> String {
-    let mut child = std::process::Command::new("true")
-        .spawn()
+    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
         .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");

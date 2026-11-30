@@ -68,31 +68,29 @@ export function startCompactionNeverEnding(): void {
 }
 
 /**
- Reports the failed compaction, once it has run its course.
+ Reports the failed compaction, once it has run its course, and answers nothing.
 
- @param id - command's identifier, which is never answered
+ The prompt the compaction held is never answered, which is the point: the session cannot be summarised, so Pi says nothing more.
  */
-async function failAfterWaiting(id: unknown,): Promise<void> {
+async function failAfterWaiting(): Promise<void> {
   await wait(COMPACTION_MILLISECONDS,);
   emit(failedCompaction({ errorMessage: COMPACTION_FAILURE_TEXT, },),);
-  // Pi says nothing more: the session cannot be summarised, so its prompt is never taken.
-  void id;
 }
 
 /**
  Compacts, fails, and answers nothing more: the session cannot be summarised, so the model window is still overfull when the
  prompt would reach it.
 
- @param id - command's identifier, which is never answered
+ The prompt is never answered, so this play takes no identifier of one: nothing is emitted that an answer would name.
 
  @example
  ```ts
- failCompactionThenStaySilent('c1',);
+ failCompactionThenStaySilent();
  ```
  */
-export function failCompactionThenStaySilent(id: unknown,): void {
+export function failCompactionThenStaySilent(): void {
   emit(compactionStart(),);
-  void failAfterWaiting(id,);
+  void failAfterWaiting();
 }
 
 
