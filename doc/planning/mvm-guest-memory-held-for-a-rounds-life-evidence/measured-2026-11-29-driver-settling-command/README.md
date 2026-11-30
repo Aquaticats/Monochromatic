@@ -580,6 +580,13 @@ provider identifier,
 project,
 account or region.
 
+No listing of the project's machines is kept as evidence.
+Each arm's `listing-counts.txt` opens with the sentence that the listing was filtered to this round's prefix,
+`yl-`,
+and holds two numbers and no machine line;
+the listing taken after the last destroy reads no line of that prefix,
+and five lines in all.
+
 ## What each route stores for good, and what it gives up
 
 This section is about the three routes as the driver would run them every day,
