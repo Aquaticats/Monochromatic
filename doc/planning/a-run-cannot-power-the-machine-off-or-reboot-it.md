@@ -350,12 +350,16 @@ The bus-client stand-ins are last because they close four names and leave the pr
 `package/pi-shared/subagent-driver/src/names-of-the-stand-ins.ts` holds the four names in
 `PROGRAMS_THAT_END_THE_MACHINE` and the folder's whole list in `LINK_NAMES_OF_THE_GUARD`,
 `src/arming-the-stand-ins-of-a-run.ts` makes a link for each and looks for a real tool only behind the two manager clients,
+(renamed as `src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts` on 2026-11-30,
+when every run began to be armed with a copy of the guard in its own folder)
 and `src/refusal-of-a-call-to-the-system-manager.ts` refuses any call of those four whatever its words,
 and any `systemd-run` whose command word is a name the folder stands in front of.
 
 The controls are `src/the-call-a-stand-in-runs.unit.test.ts`,
 `src/refusal-of-a-call-to-the-system-manager.unit.test.ts`
-and `src/arming-the-stand-ins-of-a-run.unit.test.ts`,
+and `src/arming-the-stand-ins-of-a-run.unit.test.ts`
+(which the same change of 2026-11-30 replaced with
+`src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.unit.test.ts`),
 each run against stand-in programs in a folder of the test's own that record what they are handed.
 No control,
 probe or step of this round ran `reboot`,
