@@ -306,11 +306,15 @@ or a Java major line such as `21`).
   which is the listing `rustup target list --installed` filters for
   (`list_targets` in rustup 1.29.3's `src/cli/rustup_mode.rs`),
   so the two questions are one.
-  When the listing itself fails or the question is ended at its deadline,
-  the row is drift too and the line carries the failure's words
+  When that listing fails or is ended at its deadline,
+  the row is drift too and its `drift` line carries the listing's own words
   (`its components and targets could not be read: ...`),
   which is not what the next `install` would add:
   nothing is known about the parts until a listing answers.
+  An ended `rustup which` is not that state:
+  no part of the toolchain was read at all,
+  so the whole command fails with that question's own sentence and prints no report,
+  and each verb's bullet under "Commands" says what it does then.
   Every program a row lists that no component it declares and no profile installs is not in
   the toolchain at all,
   so such a program is named as an unresolved bin on a machine whose rustup keeps no proxy of
@@ -800,17 +804,25 @@ llama-cpu-cli \
   or the command that installs the toolchain when rustup holds none of that channel
   (see "The plan" for that reading and for what each state prints).
   Both of those questions end at a deadline:
-  `rustup which --toolchain <channel> rustc` and `rustup component list --installed --toolchain <channel>` are ended at 0.5 s,
-  and the command fails with a sentence saying the toolchain's parts could not be read:
+  `rustup which --toolchain <channel> rustc`
+  and `rustup component list --installed --toolchain <channel>` are ended at 0.5 s.
+  An ended `rustup which` fails the command with a sentence saying the toolchain's parts could not be read:
 
   ```text
   mpm-shadow: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement on this machine, and a busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than that. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
   ```
 
-  What each command does in that state is under its own bullet:
+  What each command does when that first question is ended is under its own bullet:
   `list` prints no report and exits 1,
   `install` starts no `rustup` and adds nothing for that row,
   and no command writes down that the toolchain holds no parts.
+  An ended `rustup component list --installed` is the other state:
+  the toolchain itself was read,
+  so `list` prints its report,
+  the row is drift,
+  and its `drift` line carries that question's sentence after
+  `its components and targets could not be read: `,
+  which "The plan" describes beside the listing it names.
   The bound rests on a measurement of the two real questions,
   taken on 2026-11-30 in two runs of 300 rounds each:
   the slowest of the 1,200 answers was 34.559 ms,
@@ -867,7 +879,11 @@ llama-cpu-cli \
   a crate that compiles for minutes would be ended,
   and an ended `cargo install` leaves a partial build.
 - `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...`:
-  deletes the cargo tool versions no known lock names
+  deletes the cargo tool versions no known lock names,
+  the version directories the `archive`,
+  `cargo-git`,
+  `go-install` and `android-sdk` routes install directly under the toolchain root
+  and no known lock names,
   and the superseded versions of this repository's release archives (see "Cleanup").
   It removes no component and no target:
   the parts a `rustup-components` row added stay until the toolchain itself goes,
@@ -3594,9 +3610,30 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   the shadow's own directory belongs first and the real `mpm`'s after it,
   and `mpm install` in a launcher's tree writes a record that names a shadow again.
   A shadow that finds `MONOCHROMATIC_SHADOW_STARTED_BY` left for its own process or its direct parent
-  was started by a shadow:
-  it does nothing,
-  prints one line and exits with status 2.
+  was started by a shadow,
+  and the marker says which tool that start looked up and how many shadow starts its chain has made.
+  It stops before doing anything,
+  with one line and exit status 2,
+  in three states:
+  the marker names the tool this shadow runs as,
+  so looking that tool up again would reach this program once more;
+  the chain has made eight shadow starts
+  (`MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`),
+  which is what ends a chain that changes its name at every start;
+  and the marker names no tool,
+  which is the shape a release older than this one wrote.
+  A marker that names another tool and counts fewer than eight starts
+  is a script of the family that handed this shadow another name,
+  as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
+  and this shadow then runs the real tool of the name it runs as.
+  This release's marker ends with two keyed fields,
+  ` hop=<n> tool=<name>`.
+  An installed shadow older than this release reads them as part of the starting shadow's identity text:
+  it still parses the marker and still stops on it,
+  and its one line names the starter as `monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=egrep`.
+  So the script above passes in a chain whose every shadow is this release or newer,
+  and a chain that holds one older shadow stops there,
+  which is what a person on an older release meets.
   The full description,
   the measurement and the cost are in `package/search-shadow/cli/README.md`,
   section "Never starts a shadow",
@@ -3605,9 +3642,11 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   passes the count plus one to the program it starts,
   and refuses to start a program from the fourth level on (exit status 126,
   with a message that says why).
-  Since the identity and arrival rules above a shadow that a shadow started stops at once,
-  so this count now bounds only what they cannot see:
-  indirect recursion through programs the real `mpm` runs.
+  Since the arrival rule above stops the same name at once,
+  this count bounds what it lets through:
+  indirect recursion through programs the real `mpm` runs,
+  and a chain that changes its name at every start,
+  which reaches this count's refusal at its fourth level.
 - Starts the real `mpm` again,
   with pauses that double up to half a second and total at most five seconds,
   when the system refuses the start for lack of processes (`EAGAIN`,

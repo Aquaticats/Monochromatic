@@ -4727,12 +4727,14 @@ and the count of installs kept by a lock that could not be read goes up by one p
 ## The alpha.29 read: a lock behind a folder that cannot be reached and a host tuple that cannot be read remove nothing (read written 2026-11-30T11:03:51Z, this round answered it 2026-11-30T08:28:57-05:00)
 
 First shipped:
-none yet.
-`0.2.7-alpha.29` is the release the pass read,
-and every fix below is this round's own commit on the branch that carries this section
-(`793e622d55`).
-When a release ships them this line names that release,
-as every other section of this file does.
+`0.2.7-alpha.30`,
+whose release commit is `44357ebd70` at 2026-11-30T23:03:24Z by `git log --format=%cI`,
+and every fix below rides on `793e622d55`,
+which `git merge-base --is-ancestor 793e622d55 44357ebd70` confirms is an ancestor of that commit.
+`0.2.7-alpha.29` is the release the pass read.
+This line said "none yet" until the second-pass read of `0.2.7-alpha.30` found it stale after the release,
+which is its L-9,
+answered in `doc/second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md`.
 
 Status:
 **unapproved and non-final**.

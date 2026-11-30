@@ -266,6 +266,114 @@ or on a marker that names no tool) and say what an installed older shadow does w
 Read,
 not run.
 
+What this round did about M-3,
+by one Pi agent on DeepSeek (the same vendor as this file),
+2026-11-30.
+Unapproved and non-final:
+the owner declares completion.
+No code changed.
+
+Confirmed in two of the three passages it names,
+refuted in the third.
+The two false passages are `README.md:3596` to `3599` and `README.md:3608` to `3610` as this read left them.
+The sentence it cites at `README.md:3555` to `3556` holds and was left alone.
+
+What decides each sentence:
+
+- `src/shim.rs` `run_shim` asks `arrival_at_this_process()` and then `arrival_stop` before it looks `mpm` up,
+  and returns `ARRIVAL_EXIT_CODE` (2) when that answers a reason.
+- `src/shadow_identity/arrival_marker.rs` `arrival_stop` answers `NoToolName` when the marker carries no `tool` field,
+  `SameTool` when that field is the name this shadow runs as,
+  and `TooManyHops` when `arrival.hops.unwrap_or(0) >= MAX_ARRIVAL_HOPS`,
+  which is 8;
+  it answers nothing in every other state and the shim runs.
+  `mark_start` writes `hop=<the count it inherited plus one>`
+  and `tool=<the name that start looked up>` at the end of the marker.
+
+The runs that decide the outcome (release build of this branch,
+`mpm-shadow --version` answering `mpm-shadow 0.2.7-alpha.30`;
+the installed shadow is `mpm-shadow 0.2.7-alpha.28`).
+Every arm ran in a throwaway `HOME` with its own `XDG_*` roots and `CARGO_HOME`,
+with a link named `mpm` to the shadow under test first on `PATH` and a stand-in real `mpm` after it
+that prints its own words and the marker it was handed and exits 7.
+Three rounds of every arm gave the same statuses.
+
+- The marker the tool itself writes,
+  captured from the program it starts:
+  `spawn <pid> <birth> monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=mpm`.
+- A marker naming `mpm` at `hop=1`,
+  `spawn`:
+  stopped,
+  exit status 2,
+  "leads back to this shadow under the same name".
+- A marker naming `egrep` at `hop=1`,
+  `exec` (the mode GNU's `/usr/bin/egrep` leaves when its last line is `exec grep`):
+  the shadow ran;
+  the stand-in printed `stand-in real mpm ran with words: xyzzy --some-flag`,
+  was handed `hop=2 tool=mpm`,
+  and the status was 7,
+  the stand-in's own.
+  This is the arm the sentence at `3596` to `3599` forbids and the new text allows.
+- The same marker at `hop=8` and at `hop=9`:
+  stopped,
+  exit status 2,
+  "changed names as many times as one chain of starts may".
+- The marker naming no tool,
+  with no `hop` and no `tool` field:
+  stopped,
+  exit status 2,
+  and the line names the starter as an older release whose marker does not say which name it looked up.
+- An installed `0.2.7-alpha.28` shadow given the `exec` marker naming `egrep` at `hop=1`:
+  stopped,
+  exit status 2,
+  and its one line names the starter `monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=egrep (process <pid>)`.
+  That is what this read's "What alpha.30 does to someone on alpha.29" said from `alpha.29`'s `parse_arrival`;
+  here it is the installed binary's own line.
+  The same shadow given the older shape stops too.
+
+Why the third passage is refuted:
+`README.md:3555` to `3556` says a shadow never starts a shadow of any version as its real tool.
+That is the lookup's and the start's rule,
+not the arrival rule's,
+and this release did not change it:
+`lookup_in_path` (`src/real_binary.rs`) passes over a candidate that carries the identity text
+or a launcher record that leads to one,
+and `vet` (`src/shadow_identity/vetted_program.rs`) refuses the chosen file when it carries that text.
+The `egrep` arm above starts a script,
+not a shadow:
+the `mpm` shim looked its real `mpm` up and started a program without the identity text,
+which then handed the name on.
+So the sentence needed no change.
+
+The control:
+a script of this round's own asks every README and record sentence these two findings decide.
+On the text as this read left it,
+14 of its claims fail,
+every one of them a sentence this round wrote;
+on the text after this round every claim holds.
+With one written sentence taken out of a copy of the README,
+the one claim that sentence answers fails and no other,
+so the control is not satisfied by prose that only looks right.
+
+What changed in `README.md` (the numbers are the file's own after this round,
+and this round's commit is the exact text):
+
+- `README.md:3611` and the lines after it,
+  the passage this read cites at `3596` to `3599`:
+  it now says the shadow stops in three states,
+  names which tool the marker holds and how many starts its chain has made,
+  names the script that hands another name through and the real program that then runs,
+  and says what an installed older release does with the new marker.
+- `README.md:3644` and the lines after it,
+  the passage this read cites at `3608` to `3610`:
+  it now says the arrival rule stops the same name at once,
+  and that the nesting count bounds what that rule lets through,
+  which a chain that changes its name at every start reaches at the count's fourth level.
+- `package/search-shadow/cli/README.md` needed no change:
+  its "Never starts a shadow" section already states this rule,
+  its `egrep` and `fgrep` subsection included,
+  and this round read both against the source above.
+
 #### M-4: the README calls the one state the lock rule cannot close "the state before anyone ran `--global`", and the record says the README names it
 
 Where:
@@ -537,6 +645,113 @@ not run.
 
 Read,
 not run.
+
+What this round did about L-9,
+by one Pi agent on DeepSeek (the same vendor as this file),
+2026-11-30.
+Unapproved and non-final:
+the owner declares completion.
+No code changed.
+All three parts of it are confirmed,
+and each is mended.
+
+First part,
+the verb list.
+`mpm-shadow prune --toolchain --global --dry-run` ran on a throwaway `HOME`
+whose machine-global plan and lock are this worktree's own copies (a pair the same build accepts,
+with no digest refusal),
+with three copies planted under that scope's toolchain root.
+Each is a version no known lock names and each is finished in the shape its own route leaves:
+
+- `<root>/go-honnef.co-go-tools-cmd-staticcheck/2026.1/bin/staticcheck`,
+  the shape `go install` writes;
+- `<root>/zig/0.16.0` with the completion marker `.mpm-shadow-installed` and its program,
+  the shape an `archive` install writes;
+- `<root>/android-sdk/22.0/cmdline-tools/22.0/bin/` holding every program that row declares,
+  the shape an `android-sdk` install writes.
+
+The run printed three lines and exited 0:
+`would delete <root>/android-sdk/22.0`,
+`would delete <root>/go-honnef.co-go-tools-cmd-staticcheck/2026.1`,
+and `would delete <root>/zig/0.16.0`.
+The bullet as this read left it,
+`README.md:870` to `872`,
+names only the cargo versions and this repository's release archives.
+The `toolchain` argument's help in `src/cli.rs` says,
+of `--toolchain`,
+"delete the cargo tool versions no known lock names,
+the version directories of the archive,
+git-build,
+go and Android routes no known lock names,
+and the release-archive versions of this repository's tools that are older than the newest finished one",
+and this round captured it by running `mpm-shadow prune --help` of the same build.
+The bullet is now `README.md:880` and the lines after it,
+and it names the four routes.
+Second part,
+the two questions.
+Two runs of `mpm-shadow list --global` on a throwaway `HOME` with the same plan and lock,
+and a stand-in `rustup` whose answers are this machine's own `rustup 1.29.3` captures
+(`doc/the-answers-of-rustup-1-29-3-that-the-rustup-components-route-reads-2026-11-30.txt`),
+sleeping past the shipped 0.5 s deadline on one of the two questions in each arm.
+
+- `rustup which --toolchain nightly-2026-11-30 rustc` never answering:
+  one sentence on standard error,
+  no report at all on standard output,
+  and exit status 1.
+  The sentence,
+  as the run printed it (a line it wraps in its own terminal):
+
+  ```text
+  mpm-shadow: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. ...
+  ```
+
+- `rustup component list --installed --toolchain nightly-2026-11-30` never answering:
+  the whole report,
+  in which the row about that toolchain reads:
+
+  ```text
+  drift   rust  locked=nightly-2026-11-30  observed=nightly-2026-11-30  (its components and targets could not be read: `rustup component list --installed --toolchain nightly-2026-11-30` gave no answer within 0.5 s of this command starting it, ...)
+  ```
+
+  and exit status 1.
+- Both answering:
+  the same row reads:
+
+  ```text
+  drift   rust  locked=nightly-2026-11-30  observed=nightly-2026-11-30  (the toolchain lacks the declared component rust-src, the toolchain lacks the declared target aarch64-linux-android, the toolchain lacks the declared target x86_64-linux-android)
+  ```
+
+  which is drift for parts the listing names as missing,
+  not for a listing that could not be read.
+
+So both sentences are true of different questions,
+as this read says.
+`README.md:309` and the lines after it now say the drift is the listing's state,
+and that an ended `rustup which` is a different state,
+which prints no report.
+`README.md:806` and the lines after it,
+`README.md:814` and the lines after it,
+and `README.md:818` and the lines after it
+now name which question's ending fails the command
+and which one makes the row drift while the report is printed.
+
+Third part,
+the record.
+The alpha.29 read's `First shipped:` line in
+`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` read `none yet.`
+`git merge-base --is-ancestor 793e622d55 44357ebd70` confirms that round's fix is an ancestor of the release commit
+`44357ebd70`
+(2026-11-30T23:03:24Z by `git log --format=%cI`),
+so `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md:4730` now names `0.2.7-alpha.30` and that commit,
+and says the line read "none yet" until this round.
+Left alone:
+the alpha.28 read's own "First shipped:
+none yet" at line 4208 of the same file,
+which is another section's line and no part of this finding.
+
+The control is the one under M-3:
+the same script is red on the text as this read left it and green after this round,
+and a copy with one written sentence taken out fails the one claim that sentence answers and no other.
 
 ## What the alpha.29 read found, and whether this release answers it
 
