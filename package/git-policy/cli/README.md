@@ -552,10 +552,18 @@ Read-only commands,
 - After a landed commit.
   The wrapper checks the committed bytes again,
    then pushes the branch.
-  A branch without an upstream is pushed to `origin` with `--set-upstream` when that remote exists,
+  A branch whose `branch.<name>.remote` and `branch.<name>.merge` name no upstream at all
+   is pushed to its own name on the push remote and takes that remote branch as its upstream,
    unless a post-commit verdict stops it before the branch's tip:
   that push sends the commit below the refused one,
   and the upstream is set by the first push that can name the branch.
+   The remote is the one Git's own order names (`branch.<name>.pushRemote`,
+   `remote.pushDefault`,
+   then `branch.<name>.remote`),
+   and `origin` when they name none;
+   a repository that holds no `origin` and names no remote is skipped silently,
+   and `push.default=upstream` or `nothing` makes such a branch a skip instead,
+   because those settings push a branch only to the branch it tracks.
   A branch with an upstream is pushed to it,
    and a branch whose upstream has another name is not pushed,
   as Git's own default refuses it:
@@ -571,7 +579,11 @@ Read-only commands,
    A person who wants either for good sets `push.default` to `upstream` or to `current`,
   and `push.default=upstream` is the setting under which the wrapper does push a branch to a differently named upstream.
   The resident service pushes the branch its record names and never reads `HEAD`.
-   It sends the branch only where a plain `git push` of that branch would send it:
+   It sends the branch only where a plain `git push` of that branch would send it,
+   and the upstream it reads is the pair `branch.<name>.remote` and `branch.<name>.merge`,
+   never the remote-tracking ref:
+  a ref a fetch or a prune removed leaves the branch with the upstream its settings name,
+  so it goes where a plain `git push` of it goes and never to a remote nobody named:
    a `remote.<name>.push` refspec is applied to the local refs the way Git applies it
    (an explicit refspec before a pattern,
   the first matching pattern,
