@@ -37,7 +37,6 @@ import {
   projectQwenTokenPlanIndividualModel,
   projectQwenTokenPlanIndividualModels,
   QWEN_TOKEN_PLAN_COST_RATE_ZERO,
-  QWEN_TOKEN_PLAN_INDIVIDUAL_IMAGE_INPUT_LIMITS,
 } from '../dist/final/node/index.mjs';
 
 //region Constants
@@ -308,10 +307,13 @@ await describe({
             const projectedRow = projectQwenTokenPlanIndividualModel({
               facts: resolvedFactsFor(row.id,),
             },);
+            // The limits are Pi's own: the projection copies whichever block
+            // the catalog row states, so the row's own block is the expected
+            // value, and a text-only row carries no block at all.
             if (row.input
               .includes('image'))
               expect(projectedRow.inputLimits,)
-                .toEqual(QWEN_TOKEN_PLAN_INDIVIDUAL_IMAGE_INPUT_LIMITS,);
+                .toEqual(row.inputLimits,);
             else
               expect(Object.hasOwn(projectedRow, 'inputLimits',),)
                 .toBe(false);

@@ -23,6 +23,8 @@ use super::{
     end_here,
 };
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
     ThePlanToReread,
     TheRestOfTheAct,
     TheRestOfTheRemoval,
@@ -41,6 +43,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 };
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_act_that_could_not_end_every_holder;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
@@ -105,6 +108,15 @@ fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
         rest: &A_REST,
         records_root: Path::new("/proc"),
         detached: false,
+        claim: TheClaimTheChildTakesOver {
+            file: common.join("a-slot.claim.1"),
+            prefix: OsStr::new("a-slot.claim").to_os_string(),
+        },
+        trace: TheForcedActsTrace {
+            receipt: Box::leak(common.join("a-clone.forced-act-receipt").into_boxed_path()),
+            lines: Box::leak(common.join("a-clone.forced-act-lines").into_boxed_path()),
+            nonce: "00112233445566778899aabbccddeeff",
+        },
     };
 }
 

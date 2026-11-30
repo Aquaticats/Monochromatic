@@ -91,13 +91,6 @@ pub mod install_argument;
 /// trailing commas and order kept.
 pub mod plan_insert;
 
-/// Where in a plan's text the new entry goes,
-/// read from the parser's positions.
-mod plan_insert_place;
-
-/// Reading the parser's positions of a plan's values and keys in the order it reported them.
-mod plan_insert_spans;
-
 /// Where `cargo-binstall` tools live,
 /// and which version of a repository-published one runs.
 pub mod cargo_installs;
@@ -324,6 +317,10 @@ mod http_tests;
 #[cfg(test)]
 mod runner_tests;
 
+/// The unit tests of what a question this command ended at its deadline does to each place that reads it.
+#[cfg(test)]
+mod the_two_questions_end_at_their_deadline_tests;
+
 /// The unit tests of `list`.
 #[cfg(test)]
 mod status_tests;
@@ -500,6 +497,10 @@ mod launcher_source_tests;
 /// The unit tests of the cleanup of unnamed cargo versions.
 #[cfg(test)]
 mod prune_cargo_tests;
+
+/// The unit tests of the removal of the version directories every other route installs into.
+#[cfg(test)]
+mod the_version_directories_under_the_toolchain_root_tests;
 
 /// The unit tests of the names that become directory names.
 #[cfg(test)]

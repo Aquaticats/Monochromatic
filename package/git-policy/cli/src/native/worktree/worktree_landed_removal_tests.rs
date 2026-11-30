@@ -211,11 +211,14 @@ fn place_of<'a>(
 ///  every control that means "the worktree went" runs its record through that call.
 ///  The call reads the process table of the fixture it is handed,
 ///  so no program this machine runs beside the control decides what its removal does
-///  (issue 6475).
+///  (issue 6475),
+///  and the Git setup of the fixture as well,
+///  so the Git it starts records what it learns under the fixture's cache place and never this account's
+///  (issue 6571).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const letTheServiceFinish = (sweep, landed) => sweep.handedOver.map((one) => deleteSubvolumeOfWith(one.record, anEmptyProcessTable(landed.root)));
+/// const letTheServiceFinish = (sweep, landed) => sweep.handedOver.map((one) => deleteSubvolumeOfWith(gitContext(), one.record, anEmptyProcessTable(landed.root)));
 /// ```
 fn let_the_service_finish(
     sweep: &LandedSweep,
@@ -225,6 +228,7 @@ fn let_the_service_finish(
     let mut verdicts: Vec<Verdict> = Vec::new();
     for one in &sweep.handed_over {
         verdicts.push(crate::worktree_remove_hand_over::delete_subvolume_of_with(
+            Some(&git_context()),
             &one.record,
             table.as_path(),
         ));
@@ -2441,7 +2445,11 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         panic!("the account is clean, so its removal waits for the service: not a handed record")
     };
     assert_eq!(
-        crate::worktree_remove_hand_over::delete_subvolume_of_with(&record, table.as_path()),
+        crate::worktree_remove_hand_over::delete_subvolume_of_with(
+            Some(&git_context()),
+            &record,
+            table.as_path()
+        ),
         Verdict::Done,
         "Git removes the worktree the record names"
     );
@@ -3008,11 +3016,21 @@ fn a_btrfs_landed_worktree(name: &str) -> Option<Landed> {
 ///  about a registration nothing can empty,
 ///  and the pool of snapshots ahead is the one thing below that registration this
 ///  program made.
+///  The sweep removes the worktree in place only where the mount allows the destroy;
+///  on any other mount it hands the removal to the commit service
+///  (`remove_here_or_hand_over`,
+///  `worktree_landed_removal_one_candidate.rs`),
+///  so the pool's own fate there is the service's and not this control's.
 #[test]
 fn btrfs_a_swept_worktree_takes_a_pool_a_killed_clear_left_with_it() {
     let Some(landed) = a_btrfs_landed_worktree("landed-btrfs-pool-left-taken") else {
         return;
     };
+    if !crate::fs_btrfs_test_support::removal_allowed(landed.root.as_path()) {
+        // Nothing on this mount can destroy a subvolume, so the sweep hands the removal over and removes nothing here.
+        remove(landed.root.as_path());
+        return;
+    }
     let admin: PathBuf = landed.common.join("worktrees/worktree");
     let data: PathBuf = admin.join("monochromatic-git-policy-cli");
     let left: PathBuf = data.join("removing-0f0e0d0c-0b0a-4908-8706-050403020100");

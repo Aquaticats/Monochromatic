@@ -226,7 +226,22 @@ fn retry_after_sync(
         let Some(locked) = find_tool(context.tools, &declaration.id) else {
             continue;
         };
-        if failed && manager_route && observe_tool(context, locked).is_none() {
+        // What:
+        // whether the tool a failed lookup named is installed, where a question this command ended counts as not installed.
+        // Why:
+        // The rule below installs what is missing and looks it up again;
+        // a question nobody answered would put a tool into that sync that the answer never said was missing,
+        // so the failure is read here as "not installed" and only decides whether to try the sync at all,
+        // which the sync itself then refuses with the question's own sentence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (failed && managerRoute && observeTool(context, locked) === undefined) candidates.push(index);
+        // ```
+        if failed
+            && manager_route
+            && observe_tool(context, locked).unwrap_or_default().is_none()
+        {
             candidates.push(index);
         }
     }

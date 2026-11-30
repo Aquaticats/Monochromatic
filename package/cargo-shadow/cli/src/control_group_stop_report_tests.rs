@@ -441,10 +441,27 @@ fn empty_the_nested_group(
     // ```ts
     // const emptied = waitUpTo(bound, () => readFileSync(path.join(nested, 'cgroup.procs'), 'utf8').trim() === '')
     // ```
+    // What:     `wait_up_to(bound, ...)` waits for the group below the scope to list no process.
+    // Why:      A group the kernel has already taken away lists nothing either, and that is the state this wait must read as empty:
+    //           `ENOENT` is a name that is gone with the group, and `ENODEV` is what a read of a removed group's file answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const emptied = waitUpTo(bound, () => {
+    //   try { return readFileSync(path.join(nested, 'cgroup.procs'), 'utf8').trim() === '' }
+    //   catch (error) { if (error.code === 'ENOENT' || error.code === 'ENODEV') return true; throw error }
+    // })
+    // ```
     let emptied: bool = wait_up_to(bound, &|| {
-        return fs::read_to_string(nested.join("cgroup.procs")).is_ok_and(|text| {
-            return text.trim().is_empty();
-        });
+        return match fs::read_to_string(nested.join("cgroup.procs")) {
+            Ok(text) => text.trim().is_empty(),
+            // A group the kernel removed lists no process: `ENODEV` is the answer of a removed group's own file,
+            // and `ENOENT` says the directory itself is gone (the race the group's removal runs, recorded in `doc/troubleshooting/`).
+            Err(error) => {
+                error.raw_os_error() == Some(rustix::io::Errno::NODEV.raw_os_error())
+                    || error.kind() == std::io::ErrorKind::NotFound
+            }
+        };
     });
     assert!(
         emptied,
@@ -1488,4 +1505,60 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     // await exited.wait()
     // ```
     exited.wait().expect("reap the member that had exited");
+}
+
+/// What the pending-signal masks of one thread's record decide:
+/// a member is held only when `SIGKILL` is in the thread's own mask (`SigPnd`) or in the process's shared one (`ShdPnd`),
+/// and a mask that is not there or not hexadecimal is an unreadable record and never a stop that is not pending.
+/// Why:
+/// The two facts that tell a member the kernel is holding from one that will act on the stop are the state letter and these
+/// masks,
+/// and only the second can be stated without a stalled disk:
+/// the kernel puts a signal in `ShdPnd` when it is sent to the process and in `SigPnd` when it is sent to the thread.
+/// The two lines below were read from this machine on 2026-11-30,
+/// from a process that blocked `SIGUSR1` (`signal` 10,
+/// bit `0x200`) and sent it to itself,
+/// and then to its own thread:
+/// the process-directed send left `ShdPnd: 0000000000000200` and `SigPnd: 0000000000000000`,
+/// and the thread-directed send left `SigPnd: 0000000000000200` and `ShdPnd: 0000000000000000`
+/// (the same run also printed `State: R (running)` and `SigBlk: 0000000000000200`).
+/// The `SIGKILL` masks below are not a program's output:
+/// they are the same bit arithmetic,
+/// `1 << (9 - 1)`,
+/// which the captured `0x200` for signal 10 fixes.
+#[test]
+fn the_pending_masks_decide_that_the_stop_is_pending_for_a_member() {
+    use crate::control_group_stop::report::members::stop_is_pending;
+    // A stop sent to the process: the kernel queues it for the whole process.
+    assert!(
+        stop_is_pending("Name:\tsleep\nState:\tD (disk sleep)\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000100\n")
+            .expect("a record with both masks"),
+        "a member whose shared mask carries the stop was not read as one it is pending for"
+    );
+    // A stop taken up by one thread of the process.
+    assert!(
+        stop_is_pending("SigPnd:\t0000000000000100\nShdPnd:\t0000000000000000\n")
+            .expect("a record with both masks"),
+        "a member whose thread mask carries the stop was not read as one it is pending for"
+    );
+    // Another signal pending, and no stop: a member in a disk wait that nothing has killed is not one this wait waits for.
+    assert!(
+        !stop_is_pending("SigPnd:\t0000000000000200\nShdPnd:\t0000000000000000\n")
+            .expect("a record with both masks"),
+        "a member with another signal pending was read as one the stop is pending for"
+    );
+    assert!(
+        !stop_is_pending("SigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\n")
+            .expect("a record with both masks"),
+        "a member with nothing pending was read as one the stop is pending for"
+    );
+    // A record with no mask line, and one whose mask is not a number, are unreadable rather than empty.
+    assert!(
+        stop_is_pending("State:\tD (disk sleep)\n").is_err(),
+        "a record with no pending-signal mask was read as a stop that is not pending"
+    );
+    assert!(
+        stop_is_pending("SigPnd:\tnot-a-mask\nShdPnd:\t0000000000000000\n").is_err(),
+        "a mask that is not hexadecimal was read as a mask"
+    );
 }

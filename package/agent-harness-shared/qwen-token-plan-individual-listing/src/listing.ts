@@ -9,9 +9,11 @@
  */
 
 import {
-  QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS,
   QWEN_TOKEN_PLAN_DEFAULT_CONTEXT_WINDOW,
   QWEN_TOKEN_PLAN_DEFAULT_MAX_TOKENS,
+} from './generated/pi-owned-model-facts.generated.ts';
+import {
+  QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS,
   QWEN_TOKEN_PLAN_MEDIA_NAME_MARKERS,
   type QwenTokenPlanModelFacts,
   type QwenTokenPlanResolvedModelFacts,
@@ -23,6 +25,7 @@ import {
   type QwenTokenPlanModelAgeKey,
 } from './model-family.ts';
 import { qwenTokenPlanIndividualFacts, } from './model-facts.data.ts';
+import { isRecord, } from './is-record.ts';
 
 //region Listing entries
 
@@ -37,23 +40,7 @@ export type QwenTokenPlanListingEntry = {
   readonly created?: number;
 };
 
-/**
- Narrow one external value to a plain record, the shape every external read
- starts from; arrays and null describe no object of named fields.
-
-  @param value - value read out of external JSON
-
-  @returns `true` when `value` carries named fields
-
-  @example
-  ```ts
-  const body = isRecord(decoded) ? decoded : {};
-  ```
-  */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return ((typeof value) === 'object') && (value !== null)
-    && (!Array.isArray(value));
-}
+export { isRecord, } from './is-record.ts';
 
 //endregion Listing entries
 
@@ -234,6 +221,9 @@ function resolvedFromRow({
     input: row.input,
     reasoning: row.reasoning,
     ...(efforts === undefined ? {} : { efforts, }),
+    ...(row.imageInputLimits === undefined
+      ? {}
+      : { imageInputLimits: row.imageInputLimits, }),
     compat: {
       ...row.compat,
       supportsReasoningEffort: efforts !== undefined,
@@ -308,6 +298,13 @@ function resolvedFromSiblings({
     ?.reasoning
     ?? true;
   /**
+   Image-input limits the sibling that disclosed the input modalities states,
+   inherited with them: the limits understate nothing, so a model served through
+   the walk resizes as the model it inherited its input from does.
+   */
+  const imageInputLimits = siblings[0]
+    ?.imageInputLimits;
+  /**
    Efforts the first sibling with efforts discloses, else none.
    */
   const efforts = siblings.find(function namesEfforts(row): boolean {
@@ -323,6 +320,7 @@ function resolvedFromSiblings({
     input,
     reasoning,
     ...(efforts === undefined ? {} : { efforts, }),
+    ...(imageInputLimits === undefined ? {} : { imageInputLimits, }),
     compat: {
       ...QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS,
       supportsReasoningEffort: efforts !== undefined,

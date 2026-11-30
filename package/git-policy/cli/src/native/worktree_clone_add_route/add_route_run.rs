@@ -8,7 +8,7 @@
 //!  worktree and hands its trash over.
 //! Why:
 //!  The wrapper's one add path asks this before it builds a ladder,
-//!  and `None` keeps every add on another filesystem,
+//!  and the ordinary path keeps every add on another filesystem,
 //!  another checkout dataset,
 //!  or whose source the fill's own restore would refuse,
 //!  exactly as it was
@@ -18,6 +18,13 @@
 //!  to the ladder until the removal's writing path is reachable:
 //!  its Git settle is plan step 16's,
 //!  and no command of this release reaches it).
+//!  An add the route declines after its gate says so in one line,
+//!  before the ladder serves it,
+//!  naming the check that declined it,
+//!  what that check found,
+//!  and the route the slot takes instead,
+//!  because a decline that said nothing left a person taking Git's own checkout
+//!  for a clone (issue 6680).
 //!  A failed or killed add keeps the claim,
 //!  the slot and the locked
 //!  registration,
@@ -34,13 +41,14 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const finished = runAZfsAdd(realGit, args, overlay, facts); // null: the ordinary add
+//! const finished = runAZfsAdd(realGit, args, overlay, facts); // null: the ordinary add, with the decline's line said
 //! ```
 
 use super::add_preflight::{
     Preflight,
     preflight_the_add,
 };
+use super::add_route_decline::Answered;
 use super::add_route_gate::{
     RouteFacts,
     the_routes_add,
@@ -104,6 +112,11 @@ pub const FILLED_NOTE: &str = "monochromatic-git-policy-cli: made the worktree a
 ///  and every add whose source the fill's own restore
 ///  would refuse until the settle that cleans up after it lands
 ///  (`super::add_source_the_restore_cannot_prove`).
+///  A decline after the gate prints one line first,
+///  naming the check that declined the add,
+///  what it found,
+///  and the route the slot takes instead,
+///  so a person never takes Git's own checkout for a clone.
 pub fn run_a_zfs_add(
     real_git: &std::path::Path,
     arguments: &[OsString],
@@ -146,12 +159,18 @@ pub fn run_a_zfs_add(
         step_record: CurrentStepRecord::nothing(),
     };
     return match run_the_route(&route, plan, &context, real_git, arguments, overlay) {
-        Ok(None) => None,
-        Ok(Some(lines)) => {
+        // What: `Answered::Served(lines)` is the route's own add, and every line it printed goes out here, ...
+        Ok(Answered::Served(lines)) => {
             for line in lines {
                 let _written: std::io::Result<()> = std::io::stderr().write_all(line.as_bytes());
             }
             Some(ForwardedRun::Ran(0))
+        }
+        // What: `Answered::Declined(decline)` says the one line a person reads and answers `None`, ...
+        Ok(Answered::Declined(decline)) => {
+            let line: String = decline.line();
+            let _written: std::io::Result<()> = std::io::stderr().write_all(line.as_bytes());
+            None
         }
         Err(failure) => Some(match failure.message.is_empty() {
             true => ForwardedRun::Ran(failure.code),
@@ -165,13 +184,14 @@ pub fn run_a_zfs_add(
 
 /// What:
 ///  The route's own run,
-///  whose success is the lines the person reads
-///  and whose `None` is the add the route declines.
+///  whose served add is the lines the person reads
+///  and whose decline is the add the route gives up after its gate.
 /// Why:
 ///  The decline is the preflight's,
 ///  and it stands before the claim,
 ///  so a declined add leaves nothing this route would resume and reaches the
-///  ladder with nothing changed.
+///  ladder with nothing changed,
+///  carrying the line the entry point prints for it.
 fn run_the_route(
     route: &RouteFacts,
     plan: &crate::worktree_command_facts::AddPlan,
@@ -179,13 +199,16 @@ fn run_the_route(
     real_git: &std::path::Path,
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
-) -> Result<Option<Vec<String>>, StepRefusal> {
+) -> Result<Answered<Vec<String>>, StepRefusal> {
     let stops: Stops = Stops::from_environment().map_err(StepRefusal::refused)?;
     // The release opens the kernel's device behind the compatibility gate, as it always did.
     let devices: TheLiveDevice = TheLiveDevice;
-    let answered: Option<Preflight> = preflight_the_add(route, plan, context, arguments, &devices)?;
-    let Some(preflight): Option<Preflight> = answered else {
-        return Ok(None);
+    let answered: Answered<Preflight> =
+        preflight_the_add(route, plan, context, arguments, &devices)?;
+    // What: the match hands a served preflight on and returns a decline as it stands, ...
+    let preflight: Preflight = match answered {
+        Answered::Served(preflight) => preflight,
+        Answered::Declined(decline) => return Ok(Answered::Declined(decline)),
     };
     let home: std::fs::File = open_or_create_home(route.common_dir.as_path()).map_err(|error| {
         return StepRefusal::refused(format!(
@@ -300,7 +323,8 @@ fn run_the_route(
     if !plan.quiet {
         lines.push(String::from(FILLED_NOTE));
     }
-    return Ok(Some(lines));
+    // What: `Answered::Served(lines)` hands back every line a served add printed, ...
+    return Ok(Answered::Served(lines));
 }
 
 /// Take the slot's claim,

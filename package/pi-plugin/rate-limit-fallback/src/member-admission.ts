@@ -23,7 +23,7 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
 /**
  What the pool may do with a member at this moment.
 
- Neither field set means the member is dispatched now.
+ A member whose every field leaves it dispatched is asked now.
  */
 export type Admission = {
   /**
@@ -45,6 +45,14 @@ export type Admission = {
    which failure the pool raises.
    */
   readonly tooLarge: boolean;
+  /**
+   Time the provider named for this member's own window, or zero when this member was not stopped by
+   one.
+
+   Only a provider's own statement puts a time here: a local concurrency ceiling, a read that found no
+   capacity, and the request's size name none, so only a window a provider named can be waited for.
+   */
+  readonly retryAt: number;
 };
 
 /**
@@ -120,6 +128,7 @@ export function admissionOf({
       deferMember: false,
       stop: `${label} was not asked: its window is ${String(memberWindow)} tokens and this request is estimated at ${String(requestTokens)} tokens`,
       tooLarge: true,
+      retryAt: 0,
     };
   }
   /**
@@ -142,6 +151,7 @@ export function admissionOf({
       deferMember: false,
       stop: `${label} was not asked: it refused a request of ${String(refusedAtTokens,)} tokens earlier this session and this request is estimated at ${String(requestTokens)} tokens`,
       tooLarge: true,
+      retryAt: 0,
     };
   }
   if (capacity.retryAt > now) {
@@ -150,6 +160,7 @@ export function admissionOf({
       deferMember: false,
       stop: `${label} is held until ${new Date(capacity.retryAt,).toISOString()}`,
       tooLarge: false,
+      retryAt: capacity.retryAt,
     };
   }
   if ((!askHeld) && (capacity.holdUntil > now)) {
@@ -162,6 +173,7 @@ export function admissionOf({
       deferMember: true,
       stop: '',
       tooLarge: false,
+      retryAt: 0,
     };
   }
   /**
@@ -189,6 +201,7 @@ export function admissionOf({
       deferMember: false,
       stop: '',
       tooLarge: false,
+      retryAt: 0,
     };
   if (ceiling === 0) {
     // A reading that reports no capacity excludes the member for the rest of the session, because
@@ -204,6 +217,7 @@ export function admissionOf({
       ? `${label} has a published concurrency ceiling of zero`
       : `${label} is at its local concurrency ceiling (${capacity.active} of ${ceiling} in use)`,
     tooLarge: false,
+    retryAt: 0,
   };
 }
 

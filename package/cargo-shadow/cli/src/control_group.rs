@@ -124,8 +124,10 @@ pub(crate) use crate::control_group_route_discovery::{
 pub(crate) use crate::control_group_records::{
     Membership,
     Record,
+    ScopeState,
     parse_record,
     query,
+    recorded_scope_state,
 };
 
 /// The end of a run's scope unit after its control group is shown empty (split out of this module).
@@ -205,6 +207,85 @@ fn escaped(argument: &std::ffi::OsStr) -> std::ffi::OsString {
     return std::ffi::OsString::from_vec(bytes);
 }
 
+/// The largest deadline the manager's own parser holds for `RuntimeMaxSec=`,
+/// as microseconds.
+/// Why:
+/// The property is text on a command line,
+/// and the manager refuses a span it cannot hold
+/// (probed here on 2026-11-30,
+/// systemd 262.2-1-arch,
+/// with `systemd-run --user --scope --property=RuntimeMaxSec=<value>` and no other change):
+/// `9223372036854775807us` was accepted and `9223372036854775808us` answered
+/// `Failed to parse RuntimeMaxSec= value '9223372036854775808us': Numerical result out of range`,
+/// and `18446744073709s` was refused the same way.
+/// So the ceiling is the largest `i64` count of microseconds,
+/// and a call whose bound plus the stop's wait does not fit is clamped to it here
+/// rather than failing every start it takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LARGEST_RUNTIME_MAX_MICROSECONDS = 9223372036854775807;  // the manager's own parser ceiling
+/// ```
+const LARGEST_RUNTIME_MAX: std::time::Duration =
+    std::time::Duration::from_micros(i64::MAX as u64);
+
+/// What:
+/// `fn runtime_max_property(runtime_max: std::time::Duration) -> String` is the launcher's
+/// `--property=` argument that gives the manager this scope's deadline.
+/// Why:
+/// `RuntimeMaxSec=` is the one scope option that ends a scope the manager would otherwise keep for ever,
+/// and it is armed when the scope starts,
+/// so it reaches a unit whose empty notification was lost as well as one that never held a process.
+/// The text is a span with a unit:
+/// whole seconds as `<n>s`,
+/// and microseconds as the fraction (`1810.500000s`),
+/// both of which this manager's parser took in the probes above (`1810s`,
+/// `1810.000000s`,
+/// `500000us`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runtimeMaxProperty(milliseconds: number): string
+/// ```
+fn runtime_max_property(runtime_max: std::time::Duration) -> String {
+    // What:     `.min(LARGEST_RUNTIME_MAX)` takes the smaller of the wanted deadline and the manager's ceiling.
+    // Why:      A span past the ceiling is refused by the manager, and every start would fail.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed = Math.min(runtimeMax, LARGEST_RUNTIME_MAX);
+    // ```
+    let parsed: std::time::Duration = runtime_max.min(LARGEST_RUNTIME_MAX);
+    // What:     `as_secs()` and `subsec_micros()` split the span into whole seconds and the rest.
+    // Why:      The two halves are written differently below, and the split keeps every microsecond.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Math.floor(parsed / 1000);
+    // const micros = (parsed % 1000) * 1000;
+    // ```
+    let seconds: u64 = parsed.as_secs();
+    let micros: u32 = parsed.subsec_micros();
+    if micros == 0 {
+        // What:     `format!("--property=RuntimeMaxSec={seconds}s")` is the argument for a whole number of seconds.
+        // Why:      Nearly every bound is whole seconds, and `1810s` is what a reader expects in a process listing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `--property=RuntimeMaxSec=${seconds}s`;
+        // ```
+        return format!("--property=RuntimeMaxSec={seconds}s");
+    }
+    // What:     `{micros:06}` pads the fraction to six digits, and the whole is the tail expression.
+    // Why:      `1.5s` and `1.000005s` must not be confused, so the fraction is always six digits wide.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `--property=RuntimeMaxSec=${seconds}.${String(micros).padStart(6, '0')}s`;
+    // ```
+    return format!("--property=RuntimeMaxSec={seconds}.{micros:06}s");
+}
+
 /// The methods of the type above.
 impl ControlGroup {
     /// What:
@@ -275,28 +356,34 @@ impl ControlGroup {
     }
 
     /// What:
-    /// `pub(crate) fn launcher(&self, route: &Route, original: &Command, clean_environment: bool) -> Command` is the command that
+    /// `pub(crate) fn launcher(&self, route: &Route, original: &Command, clean_environment: bool, runtime_max: Duration) -> Command` is the command that
     /// starts `original` in this scope.
     /// Why:
     /// `systemd-run --scope` asks the manager to move its own process into the scope and then becomes the program,
     /// so the program runs in the scope from its first instruction and no thread of this program touches a `cgroup.procs`.
     /// The working directory and the variables of the original are given to the launcher;
-    /// a command that clears the environment runs through `env --ignore-environment`,
-    /// so the manager is still reachable by the launcher and the program sees only the variables it was given.
+    /// a command that clears the environment runs through `env --ignore-environment`.
+    /// So the manager is still reachable by the launcher,
+    /// and the program sees only the variables it was given.
     /// The scope carries the limits of the caller's control group that the route read (`inherited_limits.rs`):
     /// the manager makes the
     /// scope under its own slice,
     /// so without them a capped caller would get an uncapped run.
+    /// It also carries `runtime_max` as `RuntimeMaxSec=`,
+    /// the deadline the manager itself enforces on the scope (`runtime_max_property`),
+    /// because a scope whose last process exits is ended by a notification the manager can lose,
+    /// and one whose launcher never became a member is never ended at all.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// launcher(route: Route, original: Command, cleanEnvironment: boolean): Command
+    /// launcher(route: Route, original: Command, cleanEnvironment: boolean, runtimeMaxMs: number): Command
     /// ```
     pub(crate) fn launcher(
         &self,
         route: &Route,
         original: &Command,
         clean_environment: bool,
+        runtime_max: std::time::Duration,
     ) -> Command {
         let mut launch: Command = Command::new(&route.systemd_run);
         launch.args([
@@ -306,10 +393,12 @@ impl ControlGroup {
             "--collect",
             "--property=Delegate=yes",
         ]);
-        // The scope sits under the manager's slice, so the caller's own limits would not reach it: it carries them (absent stay absent).
+        // The manager's own end for this scope, so an empty unit no notification reached cannot stay active for ever.
+        // It stands after the caller's limits because it is the scope's own property and not one of them.
         for property in route.limits.properties() {
             launch.arg(format!("--property={property}"));
         }
+        launch.arg(runtime_max_property(runtime_max));
         launch.arg(format!("--unit={}", self.name));
         launch.arg(format!("--slice={}", route.slice));
         launch.arg("--");

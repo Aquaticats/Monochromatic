@@ -22,7 +22,10 @@
 //! ```
 
 use crate::clone_holder_scan::held_mounts::HeldMount;
-use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::clone_holder_scan::holder_scan::{
+    HolderScan,
+    MAXIMUM_REFUSED_LINKS_LISTED,
+};
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -403,6 +406,24 @@ pub fn a_scan_with_a_holder() -> HolderScan {
     return a_scan(vec![holder], Vec::new());
 }
 
+/// A scan whose refused links were more than one result names,
+/// built the way the scan builds it:
+/// the bound's worth of named links and one line that counts them all.
+pub fn a_scan_with_more_refused_links_than_a_result_names() -> HolderScan {
+    let mut incomplete: Vec<IncompleteRead> = Vec::with_capacity(MAXIMUM_REFUSED_LINKS_LISTED + 1);
+    for number in 0..MAXIMUM_REFUSED_LINKS_LISTED {
+        incomplete.push(IncompleteRead::NamespaceLinkUnreadable {
+            thread: PathBuf::from(format!("/proc/{}/task/{}", 2000 + number, 2000 + number)),
+            reason: String::from("Permission denied (os error 13)"),
+        });
+    }
+    incomplete.push(IncompleteRead::RefusedLinksPastTheBound {
+        counted: MAXIMUM_REFUSED_LINKS_LISTED + 63,
+        bound: MAXIMUM_REFUSED_LINKS_LISTED,
+    });
+    return a_scan(Vec::new(), incomplete);
+}
+
 /// A scan that read everything it met except one namespace's link.
 pub fn a_scan_with_an_incomplete_read() -> HolderScan {
     let unfinished: IncompleteRead = IncompleteRead::NamespaceLinkUnreadable {
@@ -733,7 +754,7 @@ pub struct AHoldersAnswer {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHoldersAForceAsksAboutOwned = { slot: string; dataset: string; holders: AHoldersAnswer[] };
+/// type TheHoldersAForceAsksAboutOwned = { slot: string; dataset: string; holders: AHoldersAnswer[]; nonce: string; receipt: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TheHoldersAForceAsksAboutOwned {
@@ -743,6 +764,29 @@ pub struct TheHoldersAForceAsksAboutOwned {
     pub dataset: String,
     /// The holders the scan named.
     pub holders: Vec<AHoldersAnswer>,
+    /// What:
+    ///  The request the act was handed to answer,
+    ///  which is the plan's own unmount nonce.
+    /// Why:
+    ///  The next command matches the act's answer against the plan's nonce,
+    ///  so a control reads here whether the order handed the act that one or one of its own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// nonce: string;
+    /// ```
+    pub nonce: String,
+    /// What:
+    ///  The two files the act was told to file its answer and its lines in.
+    /// Why:
+    ///  An account without privilege cannot write the handler's folder,
+    ///  so a control reads whether the order named the account's own record home.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// receipt: string;
+    /// ```
+    pub receipt: std::path::PathBuf,
 }
 
 /// What:
@@ -860,6 +904,8 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
                 slot: String::from(over.slot),
                 dataset: String::from(over.dataset),
                 holders: kept,
+                nonce: String::from(over.trace.nonce),
+                receipt: over.trace.receipt.to_path_buf(),
             });
         if self.detaches {
             return WhereTheActWasMade::InAChildOfItsOwnSession {
