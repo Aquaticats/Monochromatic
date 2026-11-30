@@ -186,6 +186,110 @@ fn the_worktree_list_gives_each_lock_and_names_a_worktree_it_could_not_read() {
     assert!(worktree_lock_files(&failing.runner, &failing.scope.root).is_err());
 }
 
+/// What:
+/// A lock behind a symbolic link whose target is not there, which is a lock that is there and cannot be read
+/// through.
+/// Why:
+/// Reading through the link reports "no such file or directory", which is the answer an absent lock gives too, and
+/// this command deletes directories: a lock that is there may name the version it would delete
+/// (the second-pass read of `0.2.7-alpha.28`, M1).
+#[test]
+fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_nothing() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    finish_install(
+        &version_directory(&root, "fd-find", "1.1.0"),
+        "fd-find",
+        "1.1.0",
+        &["fd"],
+    );
+    fs::write(rig.scope.root.join("toolchain.lock.json"), "{\"tools\":{}}").expect("write");
+    let link: PathBuf = rig.scope.root.join("other-worktree").join("toolchain.lock.json");
+    fs::create_dir_all(link.parent().expect("a parent")).expect("make the other worktree");
+    // The worktree list names both checkouts, so the other one's lock is one this run reads.
+    rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD a\n\nworktree {}\nHEAD b\ndetached\n",
+            rig.scope.root.display(),
+            link.parent().expect("a parent").display()
+        ),
+        0,
+    );
+    let target: PathBuf = rig._directory.path().join("moved-away-lock.json");
+    std::os::unix::fs::symlink(&target, &link).expect("link the lock");
+    let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
+    assert!(
+        error.message.contains(&link.display().to_string())
+            && error.message.contains("symbolic link whose target is not there"),
+        "the refusal names the file and why it cannot be read: {error}"
+    );
+    assert!(
+        error.message.contains("so nothing was deleted;"),
+        "the refusal says nothing happened: {error}"
+    );
+    assert!(
+        version_directory(&root, "fd-find", "1.1.0").is_dir(),
+        "a lock that is there and cannot be read through deletes nothing"
+    );
+    // The control: the same link with its target in place is read, so the lock's silence is its own and the version
+    // it does not name is planned for deletion.
+    fs::write(&target, "{\"tools\":{}}").expect("write the target");
+    let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect("the same link with its target in place is read");
+    assert_eq!(
+        removed,
+        vec![version_directory(&root, "fd-find", "1.1.0")],
+        "a lock whose bytes are readable names nothing, which is its own answer"
+    );
+}
+
+/// What:
+/// A lock path that is a link to a directory, a link loop, and a link through a folder this account cannot search,
+/// each with a lock behind it in the shape it needs.
+/// Why:
+/// Each is a lock that is there and cannot be read through, and none of them may be read as a lock that names
+/// nothing (the second-pass read of `0.2.7-alpha.28`, M1).
+#[test]
+fn a_lock_that_cannot_be_read_through_refuses_the_prune_whatever_the_shape_of_the_link() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    finish_install(
+        &version_directory(&root, "fd-find", "1.1.0"),
+        "fd-find",
+        "1.1.0",
+        &["fd"],
+    );
+    fs::write(rig.scope.root.join("toolchain.lock.json"), "{\"tools\":{}}").expect("write");
+    let directory: PathBuf = rig._directory.path().join("linked-directory");
+    fs::create_dir_all(&directory).expect("make the directory");
+    let link: PathBuf = rig.scope.root.join("other-worktree").join("toolchain.lock.json");
+    fs::create_dir_all(link.parent().expect("a parent")).expect("make the other worktree");
+    rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD a\n\nworktree {}\nHEAD b\ndetached\n",
+            rig.scope.root.display(),
+            link.parent().expect("a parent").display()
+        ),
+        0,
+    );
+    std::os::unix::fs::symlink(&directory, &link).expect("link a directory");
+    let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
+    assert!(
+        error.message.contains(&link.display().to_string()) && error.message.contains("nothing was deleted"),
+        "a link to a directory is a lock that cannot be read: {error}"
+    );
+    fs::remove_file(&link).expect("take the link away");
+    std::os::unix::fs::symlink(&link, &link).expect("link the link to itself");
+    let looping = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
+    assert!(
+        looping.message.contains("nothing was deleted"),
+        "a link loop is a lock that cannot be read: {looping}"
+    );
+    assert!(version_directory(&root, "fd-find", "1.1.0").is_dir());
+}
+
 /// Writes a lock naming `crate_name` at `version` into `directory` and returns its path.
 fn write_lock(
     directory: &PathBuf,

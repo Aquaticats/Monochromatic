@@ -1469,6 +1469,347 @@ fn a_clone_git_does_not_list_is_not_a_known_lock() {
     );
 }
 
+/// What:
+/// A helper that makes the other worktree of a rig a directory whose `toolchain.lock.json` is a symbolic link to
+/// `target`, and answers the worktree list with both.
+/// Why:
+/// A lock behind a link is the state this round's M1 was found in, and each shape of the link (missing target, a
+/// directory, a loop) has to be built the same way for the three controls below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aWorktreeWhoseLockIsALink(rig: Rig, target: string | 'itself'): string
+/// ```
+fn a_worktree_whose_lock_is_a_link(
+    rig: &Rig,
+    target: std::path::PathBuf,
+) -> std::path::PathBuf {
+    let other: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("a-worktree-whose-lock-is-a-link");
+    fs::create_dir_all(&other).expect("make the other worktree");
+    let link: std::path::PathBuf = other.join("toolchain.lock.json");
+    if link.exists() || link.symlink_metadata().is_ok() {
+        fs::remove_file(&link).expect("the link from an earlier control is gone");
+    }
+    std::os::unix::fs::symlink(&target, &link).expect("link the lock");
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\n\nworktree {}\n", rig.scope.root.display(), other.display()),
+        0,
+    );
+    return link;
+}
+
+#[test]
+fn a_lock_behind_a_link_whose_target_is_missing_keeps_every_install_and_names_why() {
+    // M1 of the second-pass read of 0.2.7-alpha.28: reading through a symbolic link whose target is missing reports
+    // "no such file or directory", which the reader took for a lock that is not there; a lock that is there may ask
+    // for any install, so it is a lock that could not be read and every entry it would have judged stays.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(
+        &rig,
+        "npm:gone",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "gone",
+        "1.0.0",
+        &["gone"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let target: std::path::PathBuf = rig._directory.path().join("a-lock-that-was-moved").join("toolchain.lock.json");
+    let link: std::path::PathBuf = a_worktree_whose_lock_is_a_link(&rig, target);
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a lock behind a link is a line, not a failure");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert_eq!(retirement.left.len(), 1, "{retirement:?}");
+    assert!(
+        retirement.left[0].contains(&link.display().to_string())
+            && retirement.left[0].contains("symbolic link whose target is not there")
+            && retirement.left[0].contains("so nothing it might still ask for is removed"),
+        "the line names the file and says why it cannot be read: {}",
+        retirement.left[0]
+    );
+    assert!(
+        installs_on_disk(&rig).contains_key("npm:gone"),
+        "the entry stays, because a lock that is there may name it"
+    );
+}
+
+#[test]
+fn a_lock_that_cannot_be_read_through_keeps_every_install_whatever_the_shape_of_the_link() {
+    // M1: the shapes the read did not build. Each is a lock that is there and cannot be read through, so each keeps
+    // what it may name; none of them may be read as a lock that names nothing.
+    // What: a link to a directory, a link that points at itself, and a link whose target is a file this account
+    //  cannot read.
+    // Why: the first two never reach the reader's "not found" branch (they fail with "is a directory" and "too many
+    //  levels of symbolic links"), and the third fails with "permission denied"; all three are states a person
+    //  repairs, and a deletion on their silence is a deletion a lock never asked for.
+    for shape in ["a-directory", "itself", "unreadable"] {
+        let rig = Rig::new();
+        let entry = an_entry(
+            &rig,
+            "npm:gone",
+            Route::MpmPnpm,
+            Manager::Pnpm,
+            "gone",
+            "1.0.0",
+            &["gone"],
+        );
+        plant_a_record(&rig, std::slice::from_ref(&entry));
+        let target: std::path::PathBuf = match shape {
+            "a-directory" => {
+                let directory: std::path::PathBuf = rig._directory.path().join("a-directory");
+                fs::create_dir_all(&directory).expect("make the directory");
+                directory
+            }
+            "unreadable" => {
+                let unreadable: std::path::PathBuf = rig._directory.path().join("an-unreadable-lock.json");
+                fs::write(&unreadable, a_lock_naming_a_pnpm_package("gone")).expect("write the lock");
+                let mut permissions = fs::metadata(&unreadable).expect("the lock's metadata").permissions();
+                std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o000);
+                fs::set_permissions(&unreadable, permissions).expect("make the lock unreadable");
+                unreadable
+            }
+            _ => rig._directory.path().join("itself"),
+        };
+        let link: std::path::PathBuf = if shape == "itself" {
+            let other: std::path::PathBuf = rig
+                .scope
+                .root
+                .parent()
+                .expect("the scope root has a parent")
+                .join("a-worktree-whose-lock-is-a-link");
+            fs::create_dir_all(&other).expect("make the other worktree");
+            let link: std::path::PathBuf = other.join("toolchain.lock.json");
+            std::os::unix::fs::symlink(&link, &link).expect("link the link to itself");
+            rig.runner.answer(
+                "git -C",
+                &format!("worktree {}\n\nworktree {}\n", rig.scope.root.display(), other.display()),
+                0,
+            );
+            link
+        } else {
+            a_worktree_whose_lock_is_a_link(&rig, target)
+        };
+        let host: Host = Host::current();
+        let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+            .expect("a lock that cannot be read is a line, not a failure");
+        assert!(
+            retirement.removed.is_empty() && retirement.left.len() == 1,
+            "{shape}: {retirement:?}"
+        );
+        assert!(
+            retirement.left[0].contains(&link.display().to_string())
+                && retirement.left[0].contains("cannot be read"),
+            "{shape}: the line names the file and says it cannot be read: {}",
+            retirement.left[0]
+        );
+        assert!(
+            installs_on_disk(&rig).contains_key("npm:gone"),
+            "{shape}: the entry stays"
+        );
+    }
+}
+
+#[test]
+fn the_remedy_a_locked_slot_prints_is_the_one_git_accepts_in_that_state() {
+    // L1 and L2 of the second-pass read of 0.2.7-alpha.28: the line named `git worktree remove <path>` for every
+    // locked state, and git refuses it in three of the four. Each state now names the command a fixture run measured
+    // with plain `git` (the policy wrapper on this account) and with /usr/bin/git:
+    //   a slot holding only the `.git` file:  unlock, then `remove --force`
+    //   an empty directory (a mount point):   unlock, then `prune`
+    //   a checkout whose commit has no lock:  unlock alone, which ends the keep
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:gone",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "gone",
+        "1.0.0",
+        &["gone"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let other: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("a-locked-worktree");
+    // What: the three shapes of a locked worktree whose lock file is not there, built one after another.
+    // Why: one control for each remedy, because the state is the same to git and the commands that clear it are not.
+    for (shape, files) in [
+        ("slot", &[".git"][..]),
+        ("empty", &[][..]),
+        ("checkout", &[".git", "README.md", "src"][..]),
+    ] {
+        if other.exists() {
+            fs::remove_dir_all(&other).expect("the previous shape is gone");
+        }
+        fs::create_dir_all(&other).expect("make the locked worktree");
+        for name in files {
+            fs::write(other.join(name), ".git: gitdir: /nowhere\n").expect("write the shape's file");
+        }
+        let locked: bool = true;
+        rig.runner.answer(
+            "git -C",
+            &format!(
+                "worktree {}\n\nworktree {}\nHEAD abc\ndetached\nlocked managed clone\n",
+                rig.scope.root.display(),
+                other.display()
+            ),
+            0,
+        );
+        assert!(locked, "every shape here is a locked registration");
+        let host: Host = Host::current();
+        let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+            .expect("a line, not a failure");
+        assert!(retirement.removed.is_empty(), "{shape}: {retirement:?}");
+        let line: &String = &retirement.left[0];
+        let expected: (&str, &str) = match shape {
+            "slot" => ("holds only the `.git` file", "`git worktree remove --force"),
+            "empty" => ("holds nothing", "`git worktree prune`"),
+            _ => ("its files are there", "which ends this keep"),
+        };
+        assert!(
+            line.contains(expected.0) && line.contains(expected.1),
+            "{shape}: the line says what the slot holds and names the command git accepts there: {line}"
+        );
+        assert!(
+            line.contains("`git worktree unlock"),
+            "{shape}: every one of them starts with the unlock: {line}"
+        );
+    }
+}
+
+#[test]
+fn the_host_tuple_is_one_question_for_a_run_that_judges_and_removes_a_rustup_entry() {
+    // L5 of the second-pass read of 0.2.7-alpha.28: the README said the tuple costs "one more question" per row, and
+    // the call log showed one `rustup show` for the run, one more per entry asked and one per removal's read-back.
+    // The answer is now asked once and passed along, so a removing `install` makes one `show` and no more.
+    let rig = Rig::new();
+    rig.runner.answer(
+        "rustup show",
+        "Default host: x86_64-unknown-linux-gnu\nrustup home:  /nowhere\n\ninstalled toolchains\n",
+        0,
+    );
+    let entry = an_entry(
+        &rig,
+        "rust",
+        Route::RustupToolchain,
+        Manager::Rustup,
+        "stable",
+        "stable",
+        &["rustc"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner.answer(
+        "rustup toolchain list",
+        &a_rustup_listing_of(&["stable-x86_64-unknown-linux-gnu".to_string()]),
+        0,
+    );
+    rig.runner.answer("rustup toolchain uninstall", "", 0);
+    rig.runner.answer_after(
+        "rustup toolchain uninstall",
+        "rustup toolchain list",
+        &a_rustup_listing_of(&[]),
+        0,
+    );
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a removal");
+    assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
+    let shows: usize = rig
+        .runner
+        .lines()
+        .iter()
+        .filter(|line| return line.as_str() == "rustup show")
+        .count();
+    assert_eq!(
+        shows, 1,
+        "one question answers the plan and the removal's read-back: {:?}",
+        questions_asked(&rig)
+    );
+}
+
+#[test]
+fn a_host_tuple_that_cannot_be_read_is_one_line_and_the_run_falls_back_to_the_channel_text() {
+    // L3 of the second-pass read of 0.2.7-alpha.28: with `rustup show` failing, failing after printing or printing no
+    // first line, the run went back to the release before without a word, and the README stated the matching as a
+    // fact. Each state now prints one line naming what rustup answered.
+    for (name, answer) in [
+        ("fails", None),
+        (
+            "no-first-line",
+            Some("rustup home:  /nowhere\n\ninstalled toolchains\n"),
+        ),
+    ] {
+        let rig = Rig::new();
+        let entry = an_entry(
+            &rig,
+            "rust",
+            Route::RustupToolchain,
+            Manager::Rustup,
+            "stable",
+            "stable",
+            &["rustc"],
+        );
+        plant_a_record(&rig, std::slice::from_ref(&entry));
+        match answer {
+            Some(stdout) => rig.runner.answer("rustup show", stdout, 0),
+            None => rig.runner.fail("rustup show", "error: standin rustup show cannot read its settings"),
+        }
+        rig.runner.answer(
+            "rustup toolchain list",
+            &a_rustup_listing_of(&["stable-x86_64-unknown-linux-gnu".to_string()]),
+            0,
+        );
+        let host: Host = Host::current();
+        let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+            .expect("a line, not a failure");
+        let note: &String = retirement
+            .left
+            .iter()
+            .find(|line| return line.contains("compared every rustup row by its channel text alone"))
+            .unwrap_or_else(|| panic!("{name}: one line says the tuple could not be read: {:?}", retirement.left));
+        assert!(
+            note.contains("could not be read") && note.contains("Default host") || note.contains("exited with status"),
+            "{name}: the line names what rustup answered: {note}"
+        );
+    }
+}
+
+#[test]
+fn a_callers_colour_choice_never_reaches_the_rustup_a_run_reads() {
+    // L3 of the second-pass read of 0.2.7-alpha.28: rustup reads `RUSTUP_TERM_COLOR` (`src/process.rs`,
+    // `color_choice`), and a caller's `always` painted the listing rows and the first line of `show`, which this tool
+    // then could not read: both releases forgot every judged rustup record. Every rustup question now carries
+    // `RUSTUP_TERM_COLOR=never`, so the caller's setting cannot change an answer.
+    let rig = Rig::new();
+    let host: Host = Host::current();
+    let ctx: Context = without_a_lock(&rig, &host);
+    for args in [vec!["show"], vec!["toolchain", "list"]] {
+        let request: super::runner::RunRequest = ctx.rustup_query(&args);
+        let env = request.env.as_ref().expect("a rustup question carries its own environment");
+        assert_eq!(
+            env.get("RUSTUP_TERM_COLOR").map(String::as_str),
+            Some("never"),
+            "rustup {args:?} carries a colour choice of this tool's own"
+        );
+        assert_eq!(
+            env.get("RUSTUP_AUTO_INSTALL").map(String::as_str),
+            Some("0"),
+            "rustup {args:?} still cannot install what it is asked about"
+        );
+    }
+}
+
 #[test]
 fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
     // F1: a state one worktree is in must not fail a night whose installs all succeeded. The lock cannot be read,
