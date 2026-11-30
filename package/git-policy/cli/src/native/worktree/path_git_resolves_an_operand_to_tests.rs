@@ -38,6 +38,58 @@ fn a_path_whose_last_component_is_gone_is_read_from_the_folder_above_it() {
 }
 
 /// What:
+///  A name written with a separator after it resolves only while the folder it names stands,
+///  which is what Git's own real-path reading answers for the two spellings.
+/// Why:
+///  Measured on 2026-11-30 against real Git 2.56.1 (`/usr/bin/git`,
+///  Git's own binary):
+///  `git worktree remove ../wt1/` over a worktree whose folder stands removes it and exits 0,
+///  and the same spelling over a folder moved aside answers
+///  `fatal: '../wt2/' is not a working tree` and exits 128.
+///  A shell's tab completion writes that separator,
+///  so a reader that dropped it would name a slot with a spelling Git refuses,
+///  and the removal of a whole managed clone would run where Git answers that nothing there is a
+///  working tree
+///  (`SPEC.md`,
+///  "Removal of a ZFS worktree clone":
+///  the wrapper serves a removal only where real Git would remove the same directory).
+#[test]
+fn a_trailing_separator_names_the_folder_only_while_it_stands() {
+    let root: PathBuf = fixture("operand-trailing-separator");
+    let canonical_root: PathBuf =
+        std::fs::canonicalize(root.as_path()).expect("the fixture resolves");
+    let standing: PathBuf = root.join("wt1");
+    std::fs::create_dir(standing.as_path()).expect("the folder that stands");
+    // What: The same directory, written with the separator a tab completion adds.
+    // Why:  Git removes this spelling, so the wrapper's reading has to name it too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const spelled = `${standing}/`;
+    // ```
+    let spelled: PathBuf = PathBuf::from(format!("{}/", standing.display()));
+    assert_eq!(
+        path_git_resolves_an_operand_to(spelled.as_path()),
+        Some(canonical_root.join("wt1")),
+        "a separator after a name whose folder stands is the same directory, as Git reads it"
+    );
+    // What: The same spelling over a slot whose folder a person moved aside.
+    // Why:  Git refuses this one with `is not a working tree`, so nothing may name the slot for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nowhere = `${root}/wt2/`;
+    // ```
+    let nowhere: PathBuf = PathBuf::from(format!("{}/wt2/", root.display()));
+    assert_eq!(
+        path_git_resolves_an_operand_to(nowhere.as_path()),
+        None,
+        "a separator over a name whose folder is gone names nothing, as Git answers"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A symbolic link whose target is gone resolves to the path the link names.
 /// Why:
 ///  A person's link to a slot outlives the folder,
