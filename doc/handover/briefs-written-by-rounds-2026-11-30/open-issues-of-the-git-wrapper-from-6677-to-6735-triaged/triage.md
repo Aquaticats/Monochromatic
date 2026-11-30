@@ -2,8 +2,9 @@
 
 Written by the round of 2026-11-30 that took the eleven open issues of `package/git-policy/cli`
 listed in issue 6735 to 6677,
-against `main` at `b70deeb80f` (commit time 2026-11-30T06:28:43-05:00),
-which this branch merged twice after the first reading and whose lines are checked again there,
+against `main` as this branch merged it last (`c2835da31c`),
+whose commit time is 2026-11-30T06:31:55-05:00,
+and whose lines are checked again in this tree,
 in the worktree the round was started in.
 This triage and the briefs beside it are unapproved and not final;
 the owner declares completion.
@@ -181,7 +182,7 @@ Which store a clone uses was answered by the owner on 2026-11-02 with "Set the s
 recorded at `doc/planning/cli-git-main-worktree-ignored-copy.md:1137` to `:1140` and set in `pnpm-workspace.yaml:566` to `:591`
 (`storeDir: ${HOME}/.local/share/pnpm/store` and `virtualStoreType: global`),
 and the design's passage carries the same answer
-(`doc/planning/cli-git-zfs-worktree-design-proposal.md:2432`,
+(`doc/planning/cli-git-zfs-worktree-design-proposal.md:2438`,
 "Keep the pnpm store in home at `${HOME}/.local/share/pnpm/store`").
 What the issue reports is that pnpm refuses that layout on a measured arm,
 so the sentence that decides the work is the issue's own condition,
