@@ -23,7 +23,12 @@
 /// with the user map that makes this run root inside it.
 const UNSHARE: &str = "unshare";
 
-/// The switches `unshare` takes before the program it runs in the namespace.
+/// The switches `unshare` takes before the program it runs in the namespace:
+/// a user namespace of this run's own,
+/// this run mapped to root inside it,
+/// a mount namespace,
+/// and mounts that stay inside that namespace,
+/// which a control of a PID namespace of its own adds `--pid --fork` to.
 const NAMESPACE_SWITCHES: &[&str] = &[
     "--user",
     "--map-root-user",
@@ -87,6 +92,53 @@ pub(crate) fn in_a_root_namespace(
 }
 
 /// What:
+///  Whether this host lets an unprivileged process make a user and mount namespace with the given switches,
+///  asked by running `/bin/true` in one;
+///  a host that refuses the attempt fails the control unless the run states that it has no user namespaces,
+///  and then says which control did not run.
+/// Why:
+///  A control that needs a namespace and quietly returns passes a run in which it never ran,
+///  and the gate's verdict then says nothing about it;
+///  the repository's btrfs controls fail unless the run acknowledges the missing capability,
+///  and this is the same rule for the kernel's namespaces.
+///  The namespace is asked about before a control's own child starts:
+///  a child started on a host that refuses it is an `unshare` whose refusal reaches a control reading a pipe
+///  as nothing at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisHostMakesUserNamespaces(test: string, switches = NAMESPACE_SWITCHES): boolean; // throws unless CLI_GIT_TEST_NO_USER_NAMESPACES is set
+/// ```
+pub(crate) fn this_host_makes_user_namespaces(
+    test: &str,
+    switches: &[&str],
+) -> bool {
+    let probe: std::process::Output = std::process::Command::new(UNSHARE)
+        .args(switches)
+        .arg("/bin/true")
+        .output()
+        .expect("unshare runs");
+    if probe.status.success() {
+        return true;
+    }
+    let said: String = String::from_utf8_lossy(probe.stderr.as_slice())
+        .trim()
+        .to_string();
+    let acknowledged: bool = std::env::var_os(NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE)
+        .is_some_and(|value| {
+            return !value.is_empty();
+        });
+    assert!(
+        acknowledged,
+        "the control {test} needs an unprivileged user namespace, and this host refused one: {said}; set {NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE}=1 to state that this host has none"
+    );
+    eprintln!(
+        "NAMESPACE CONTROL NOT RUN: {test} (this host lets no unprivileged user namespace: {said})"
+    );
+    return false;
+}
+
+/// What:
 ///  `in_a_root_namespace` with `deadline` as the window the child that runs the inner half is given.
 /// Why:
 ///  The child's body is the whole control,
@@ -108,26 +160,7 @@ pub(crate) fn in_a_root_namespace_within(
     if std::env::var_os(variable).is_some() {
         return true;
     }
-    let probe: std::process::Output = std::process::Command::new(UNSHARE)
-        .args(NAMESPACE_SWITCHES)
-        .arg("/bin/true")
-        .output()
-        .expect("unshare runs");
-    if !probe.status.success() {
-        let said: String = String::from_utf8_lossy(probe.stderr.as_slice())
-            .trim()
-            .to_string();
-        let acknowledged: bool = std::env::var_os(NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE)
-            .is_some_and(|value| {
-                return !value.is_empty();
-            });
-        assert!(
-            acknowledged,
-            "the control {test} needs an unprivileged user namespace, and this host refused one: {said}; set {NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE}=1 to state that this host has none"
-        );
-        eprintln!(
-            "NAMESPACE CONTROL NOT RUN: {test} (this host lets no unprivileged user namespace: {said})"
-        );
+    if !this_host_makes_user_namespaces(test, NAMESPACE_SWITCHES) {
         return false;
     }
     let environment: [(&str, &OsStr); 1] = [(variable, OsStr::new("1"))];

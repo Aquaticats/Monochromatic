@@ -285,9 +285,14 @@ fn path_readings(tokens: &[Vec<u8>]) -> Vec<PathBuf> {
 /// `$` is written `$$`,
 /// `#` is written `\#`,
 /// a tab is written as a backslash and a tab,
-/// and a backslash before a space is doubled
-/// (`libcpp/mkdeps.cc:132-189` of GCC 15;
-/// `clang/lib/Frontend/DependencyFile.cpp:332-343` of clang 20).
+/// and every backslash that stands directly before a space or a tab is written twice
+/// (`libcpp/mkdeps.cc:131-186`, `munge`, of GCC at `d2ad1dba8cb9d4f2a6a585bf3abca6502300c393`;
+/// `clang/lib/Basic/MakeSupport.cpp:14-38`, `quoteMakeTarget`, of LLVM at `2768887e5a7482cc8e372ffcbda7a64137076539`,
+/// whose own comment at `:66-82` spells the escaping out: the folder `a\ b` is written `a\\\ b`).
+/// The space after such a run is escaped as well,
+/// so the run a reader of the joined bytes sees holds two backslashes for every backslash of the name,
+/// and a space follows it:
+/// the run is halved and the space stays.
 /// rustc and cargo escape the space alone,
 /// so a path that holds one of those characters is written two ways by the two kinds of producer,
 /// and a reader that understood one of them answered a name no file system holds for the other.
@@ -295,8 +300,7 @@ fn path_readings(tokens: &[Vec<u8>]) -> Vec<PathBuf> {
 /// so a rustc path that really holds `$$` is still named.
 ///
 /// In TS you'd write (pseudocode):
-/// ```ts
-/// const cReadings = (written: Buffer): Buffer[] => { const out: number[] = []; let changed = false; for (let i = 0; i < written.length; i += 1) { const c = written[i]; if (c === 0x24 && written[i + 1] === 0x24) { out.push(0x24); i += 1; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x23) { out.push(0x23); i += 1; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x09) { out.push(0x09); i += 1; changed = true; continue; } out.push(c); } return changed ? [Buffer.from(out)] : []; };
+/// const cReadings = (written: Buffer): Buffer[] => { const out: number[] = []; let changed = false; let i = 0; while (i < written.length) { const c = written[i]; if (c === 0x24 && written[i + 1] === 0x24) { out.push(0x24); i += 2; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x23) { out.push(0x23); i += 2; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x09) { out.push(0x09); i += 2; changed = true; continue; } if (c === 0x5c) { let run = 0; while (written[i + run] === 0x5c) run += 1; if (run % 2 === 0 && written[i + run] === 0x20) { for (let k = 0; k < run / 2; k += 1) out.push(0x5c); out.push(0x20); i += run + 1; changed = true; continue; } } out.push(c); i += 1; } return changed ? [Buffer.from(out)] : []; };
 /// ```
 fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
     let mut reading: Vec<u8> = Vec::with_capacity(written.len());
@@ -320,6 +324,29 @@ fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
                 index += 2;
                 changed = true;
             }
+            // What: a run of an even number of backslashes that a space follows is half as many backslashes and the space.
+            // Why: a C compiler writes each backslash directly before a space twice and then escapes the space, so a folder named
+            // `a\ b` is written `a\\\ b` and the joined reading of those bytes holds two backslashes before the space, while the
+            // path the file system holds has one. The bytes as written stay the first reading.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (c === 0x5c) { let run = 0; while (written[i + run] === 0x5c) run += 1; if (run % 2 === 0 && written[i + run] === 0x20) { push run/2 backslashes and a space; i += run + 1; changed = true; continue; } }
+            // ```
+            _ if byte == b'\\' => {
+                let run: usize = written[index..].iter().take_while(|found| {
+                    return **found == b'\\';
+                }).count();
+                if run % 2 == 0 && written.get(index + run) == Some(&SEPARATOR) {
+                    reading.extend(std::iter::repeat_n(b'\\', run / 2));
+                    reading.push(SEPARATOR);
+                    index += run + 1;
+                    changed = true;
+                    continue;
+                }
+                reading.push(byte);
+                index += 1;
+            }
             _ => {
                 reading.push(byte);
                 index += 1;
@@ -328,3 +355,10 @@ fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
     }
     return if changed { vec![reading] } else { Vec::new() };
 }
+
+/// The tests of the three readings.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "token_readings_tests.rs"]
+mod token_readings_tests;

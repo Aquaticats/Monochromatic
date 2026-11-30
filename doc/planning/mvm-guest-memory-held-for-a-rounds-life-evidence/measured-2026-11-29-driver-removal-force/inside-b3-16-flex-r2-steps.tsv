@@ -1,0 +1,10 @@
+arm	run	size	jobs	step	start	end	seconds	read-from
+inside-b3-16-flex	2	b3-16-flex	4	create	2026-11-30T03:09:45-05:00	2026-11-30T03:11:45-05:00	119.2	host-clock
+inside-b3-16-flex	2	b3-16-flex	4	prepare	2026-11-30T03:12:34-05:00	2026-11-30T03:19:17-05:00	403.0	host-clock
+inside-b3-16-flex	2	b3-16-flex	4	facts	2026-11-30T03:19:17-05:00	2026-11-30T03:19:30-05:00	13.8	host-clock
+inside-b3-16-flex	2	b3-16-flex	4	source-push	2026-11-30T03:19:30-05:00	2026-11-30T03:19:49-05:00	18.7	host-clock
+inside-b3-16-flex	2	b3-16-flex	4	build	2026-11-30T03:19:49-05:00	2026-11-30T03:25:22-05:00	332.5	host-clock
+inside-b3-16-flex	2	b3-16-flex	4	build	2026-11-30T08:20:12+00:00	2026-11-30T08:24:55+00:00	283	guest-log
+inside-b3-16-flex	2	b3-16-flex	4	arms	2026-11-30T03:25:37-05:00	2026-11-30T03:26:35-05:00	58.2	host-clock
+inside-b3-16-flex	2	b3-16-flex	4	arms	2026-11-30T08:25:56+00:00	2026-11-30T08:26:20+00:00	24	guest-log
+inside-b3-16-flex	2	b3-16-flex	4	destroy	2026-11-30T03:27:06-05:00	2026-11-30T03:27:27-05:00	20.8	host-clock

@@ -65,12 +65,7 @@ impl RecordedProcess {
         };
     }
 
-    /// What:
-    ///  Whether a record read now is this recorded process.
-    /// Why:
-    ///  The number alone is not the answer:
-    ///  the kernel gives a gone process's number to another,
-    ///  and a request that compared numbers would end a process nobody asked about.
+    #[cfg(test)]
     pub(crate) fn names(
         self,
         record: &ProcessRecord,
@@ -237,14 +232,7 @@ impl RecordedAncestry {
         });
     }
 
-    /// What:
-    ///  Whether a record read now is one the request recorded.
-    /// Why:
-    ///  The question every signal asks before it is sent,
-    ///  and the answer is a pair and never a number:
-    ///  a number the kernel gave another process is not the recorded process,
-    ///  and the process itself is,
-    ///  even after it changed its session.
+    #[cfg(test)]
     pub(crate) fn names(
         &self,
         record: &ProcessRecord,
@@ -258,12 +246,7 @@ impl RecordedAncestry {
             .any(|ancestor| return ancestor.names(record));
     }
 
-    /// What:
-    ///  Every process the request recorded,
-    ///  the session leader first.
-    /// Why:
-    ///  The act ends the set and the report names it,
-    ///  so one place lists what travels rather than each reader putting the halves together.
+    #[cfg(test)]
     pub(crate) fn processes(&self) -> Vec<RecordedProcess> {
         let mut all: Vec<RecordedProcess> = Vec::with_capacity(self.ancestors.len() + 1);
         all.push(self.session_leader);

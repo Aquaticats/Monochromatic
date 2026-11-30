@@ -1,0 +1,12 @@
+# ya-cs-outside-1-place.log.txt: what the guest held at the crate path after the artifacts were unpacked, and the compiler on that step's PATH
+== what the guest holds at the crate path
+find: unknown predicate `--type'
+find: unknown predicate `--type'
+== the compiler on this step's PATH
+no cargo on this step's PATH
+== the folders the target holds
+/opt/grammar-commands/package/git-policy/cli/target
+/opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu
+/opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release
+/opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build
+DONE=0

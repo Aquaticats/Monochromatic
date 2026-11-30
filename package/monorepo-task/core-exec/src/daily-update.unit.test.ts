@@ -147,6 +147,7 @@ function fakeWorld({
         exitCode: failed ? 1 : 0,
         timedOut: timedOut.includes(command.label,),
         outputTail: failed ? 'the last output line' : '',
+        outputScan: failed ? 'the last output line' : '',
       },);
     },
     dirtyPaths: () => Promise.resolve([...dirty, ...edited,],),

@@ -47,6 +47,11 @@ const GUEST_VARIABLE = 'CLI_GIT_ZFS_FORCED_ACT_GUEST';
 export const ARM_LOG = '/root/forced-act-arm.log';
 
 /**
+ The `release-*` phases' own log inside the guest, which the run pulls back as that step's evidence.
+ */
+export const RELEASE_LOG = '/root/forced-act-release.log';
+
+/**
  The guest's own script: unpack the pushed archive and build this crate's library and its tests.
 
  The dependency build outlives one run, so it is moved out of the tree this run replaces and back again: a second run
@@ -140,6 +145,56 @@ export function armScript({
     `cp ${ARM_LOG} /mnt/shared/forced-act-arm.log`,
     'loginctl disable-linger root',
     // The pool goes even when the arm left it behind, so the guest is ready for another run.
+    `zpool destroy -f ${POOL} 2>/dev/null || true`,
+    `rm --force ${FIXTURE_ROOT}/pool.img 2>/dev/null || true`,
+  ]
+    .join('\n',);
+}
+
+/**
+ The guest's own script for the arm's `release-*` phases alone, which size the destroy's re-ask.
+
+ They are one test of their own, so a phase of the arm that fails on a guest cannot keep them from running: the arm's own
+ test stops at its first failing phase, and the six `release-*` phases are the reading `T_release` is sized from.
+
+ @param name - the guest's name, which the arm's own environment names
+
+ @param markers - the `FORCEDACT` lines the run must find in this log, one per phase
+
+ @returns the script, as the shell lines the guest runs
+
+ @example
+ ```ts
+ await startDetachedGuestScript({ chosen, script: releaseArmScript({ name, markers }), log: 'release.log', nameCheck: 'none' });
+ ```
+ */
+export function releaseArmScript({
+  name,
+  markers,
+}: {
+  readonly name: string;
+  readonly markers: readonly string[];
+},): string {
+  return [
+    'set -eu',
+    `export PATH=${OPENZFS_PATH}:/root/.cargo/bin:$PATH`,
+    `export ${GUEST_VARIABLE}=${name}`,
+    `export CLI_GIT_ZFS_FORCED_ACT_POOL=${POOL}`,
+    `export CLI_GIT_ZFS_FORCED_ACT_PREFIX=${OPENZFS_PREFIX}`,
+    `export CLI_GIT_ZFS_FORCED_ACT_ROOT=${FIXTURE_ROOT}`,
+    `nsenter --target 1 --mount -- umount ${FIXTURE_ROOT}/checkout 2>/dev/null || true`,
+    `zpool destroy -f ${POOL} 2>/dev/null || true`,
+    `cd ${CRATE_DIR}/package/git-policy/cli`,
+    `if cargo nextest run --release --locked --lib --run-ignored all --no-capture --status-level all --filterset "test(the_forced_act_guest_arm_release_tests)" > ${RELEASE_LOG} 2>&1; then status=0; else status=$?; fi`,
+    `tail --lines=60 ${RELEASE_LOG}`,
+    'test "$status" = 0',
+    `if grep --quiet '^SKIPPED' ${RELEASE_LOG}; then echo 'the phase returned without running'; exit 1; fi`,
+    ...markers
+      .map(function releaseMarkerLine(marker: string,): string {
+        return `grep --quiet --fixed-strings ${shellQuote(marker,)} ${RELEASE_LOG}`;
+      },),
+    `cp ${RELEASE_LOG} /mnt/shared/forced-act-release.log`,
+    // The pool goes even when the phase left it behind, so the guest is ready for another run.
     `zpool destroy -f ${POOL} 2>/dev/null || true`,
     `rm --force ${FIXTURE_ROOT}/pool.img 2>/dev/null || true`,
   ]

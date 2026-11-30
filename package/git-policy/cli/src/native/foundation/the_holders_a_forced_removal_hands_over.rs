@@ -90,18 +90,6 @@ pub struct TheEndingsItMade {
     pub lines: Vec<String>,
 }
 
-impl TheEndingsItMade {
-    /// Nothing was ended,
-    /// which is every holder the arm met and no longer found.
-    ///
-    /// Why:
-    ///  A holder's task can go between the scan and this read,
-    ///  and a table asked about a task that has gone would name an ending that ends nothing.
-    pub(crate) fn nothing() -> TheEndingsItMade {
-        return TheEndingsItMade::default();
-    }
-}
-
 /// What:
 ///  Why the arm made no ending,
 ///  in the sentence the person reads.
@@ -124,6 +112,32 @@ pub struct AHolderItCannotEnd {
 }
 
 /// What:
+///  The two numbers the removal's order keeps asking the pool's destroy by:
+///  how long it may keep asking,
+///  and how long it waits between two asks.
+/// Why:
+///  The bound is the forced act's,
+///  so it is set beside the act's other three
+///  (`worktree_clone_forced_removal::forced_arm_numbers`),
+///  and the removal's folder may not name that one;
+///  the arm the crate root builds is already handed to the removal's order,
+///  so it answers these two rather than a second seam being threaded down.
+///  A value a control reads and a release ships is the same value here:
+///  a control that needs another one passes an arm of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheBoundsOnTheDestroysReAsk = { wait: number; pause: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct TheBoundsOnTheDestroysReAsk {
+    /// How long the act keeps asking after the last holder has left.
+    pub wait: std::time::Duration,
+    /// How long it waits between two asks.
+    pub pause: std::time::Duration,
+}
+
+/// What:
 ///  What the removal asks when two forces reach the forced arm.
 /// Why:
 ///  The removal's order and the arm's own act are one seam,
@@ -135,15 +149,171 @@ pub struct AHolderItCannotEnd {
 /// interface TheHoldersAForceEnds { endTheHolders(request: TheHoldersAForceAsksAbout): TheEndingsItMade; }
 /// ```
 pub trait TheHoldersAForceEnds {
-    /// End the holders a two-force removal met,
-    /// or say why this build made no ending.
+    fn before_the_removal_acts(
+        &self,
+        over: &TheActToMake<'_>,
+    ) -> WhereTheActWasMade;
+
+    /// The bound on the destroy's re-ask and the pause between two asks,
+    /// which is this build's own two numbers.
     ///
     /// # Throws
-    /// A holder whose kind this build cannot name,
-    /// or a table with no ending for the kind it named,
-    /// each carried as the sentence a person reads.
-    fn end_the_holders(
-        &self,
-        request: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<TheEndingsItMade, AHolderItCannotEnd>;
+    /// A build that leaves one of them unset,
+    /// naming the constant and admitting no default.
+    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String>;
+}
+
+/// What:
+///  What the removal's order hands the act once,
+///  before its first act.
+/// Why:
+///  The order has the plan it wrote and the plan's file,
+///  the clone it is about,
+///  and the holders one fresh scan saw,
+///  and the arm has the reads that tell a protected holder from one it may end,
+///  so the two facts travel together and neither side re-reads the other's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheActToMake = { slot; dataset; commonDir; datasetGuid; planPath; holders };
+/// ```
+pub struct TheActToMake<'a> {
+    /// The slot the removal is about.
+    pub slot: &'a str,
+    /// The clone's dataset name.
+    pub dataset: &'a str,
+    /// The checkout whose plans folder holds the plan the child rereads.
+    pub common_dir: &'a std::path::Path,
+    /// The clone's GUID,
+    /// which names the plan's file and the receipt's.
+    pub dataset_guid: u64,
+    /// The file the plan was published at.
+    pub plan_path: std::path::PathBuf,
+    /// One entry per holder namespace the scan found.
+    pub holders: &'a [AHolderTheScanNamed],
+    /// The removal's own reader of the plan the detached child rereads,
+    /// which the order supplies because only its folder knows the plan's grammar.
+    pub reread: &'a dyn Fn(&ThePlanToReread<'_>) -> Result<(), String>,
+    /// The rest of this removal,
+    /// which the detached child makes and the command never makes once it has forked.
+    pub rest: &'a dyn TheRestOfTheRemoval,
+    /// The tree the kernel's process records are read under,
+    /// which a release names as `/proc` and a control states.
+    pub records_root: &'a std::path::Path,
+}
+
+/// What:
+///  The place one plan the child rereads stands at.
+/// Why:
+///  The child proves the plan is still the one the order wrote before it ends anything,
+///  and the order's own reader is the only reader of the plan's grammar,
+///  so the place travels in this seam's own words and the reader is the order's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ThePlanToReread = { commonDir; datasetGuid };
+/// ```
+pub struct ThePlanToReread<'a> {
+    /// The checkout whose plans folder holds the file.
+    pub common_dir: &'a std::path::Path,
+    ///  The clone's GUID,
+    ///  which names the plan's file.
+    pub dataset_guid: u64,
+}
+
+/// What:
+///  The rest of one removal,
+///  as the detached child's act reaches it.
+/// Why:
+///  The child is the process the fifth answer makes the act's own caller,
+///  and the unmount and the destroy are the removal's own folder's work,
+///  so the order hands the child a value that makes them in the child
+///  and the command makes them only when no detach happened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const came_to = rest.makeTheRest();
+/// ```
+pub trait TheRestOfTheRemoval {
+    /// What:
+    ///  Make the removal's remaining steps in this process,
+    ///  and say what they came to.
+    /// Why:
+    ///  A step that refuses is the receipt's failed answer,
+    ///  and a step that finished is the receipt's done answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const cameTo: TheRestOfTheAct = { kind: 'done' };
+    /// ```
+    fn make_the_rest(&self) -> TheRestOfTheAct;
+}
+
+/// What:
+///  What the rest of one removal came to,
+///  in the two answers a receipt carries.
+/// Why:
+///  The receipt's grammar names a done answer and a failed one with a word,
+///  and the child files one of the two whatever the rest came to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheRestOfTheAct = { kind: 'done' } | { kind: 'stopped'; said: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum TheRestOfTheAct {
+    /// Every step the child had left finished.
+    Done,
+    /// A step refused,
+    /// with the sentence its stop carries.
+    Stopped {
+        /// The sentence the removal stopped on.
+        said: String,
+    },
+}
+
+/// What:
+///  Where one two-force removal's act is made,
+///  and what the order does with that answer.
+/// Why:
+///  The act runs in the command itself when no holder is one the command may not end,
+///  and in a child of its own session when one is;
+///  a refusal is the arm's own sentence and stops the removal before anything is changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhereTheActWasMade = 'in-this-command' | { kind: 'in-a-child-of-its-own-session'; child } | { kind: 'refused'; said };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum WhereTheActWasMade {
+    ///  In this command,
+    ///  and the removal's order goes on with it.
+    InThisCommand {
+        /// One line per holder this command ended,
+        /// which the removal's report prints.
+        lines: Vec<String>,
+    },
+    /// In a child of its own session,
+    /// which ended the processes this command may not end in place.
+    InAChildOfItsOwnSession {
+        /// The child's process number,
+        /// which is the number of the session and of the group it led.
+        number: i32,
+        /// The session it started.
+        session: i32,
+        /// The group it led.
+        group: i32,
+        /// The receipt the child filed its answer in,
+        /// for a person who reads what happened once the terminal is gone.
+        receipt: std::path::PathBuf,
+        /// What the child answered,
+        /// in the line a person reads.
+        said: String,
+    },
+    /// The act refused whole,
+    /// with the sentence a person reads.
+    Refused {
+        /// The whole sentence.
+        said: String,
+    },
 }

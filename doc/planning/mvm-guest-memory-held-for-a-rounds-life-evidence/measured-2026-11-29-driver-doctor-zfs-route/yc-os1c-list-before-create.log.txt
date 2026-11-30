@@ -1,0 +1,9 @@
+yg-outside-1             active  (2 vCPUs, 8 GiB)  in <region>
+ys-control-r1            active  (2 vCPUs, 8 GiB)  in <region>
+yd-i1                    active  (2 vCPUs, 8 GiB)  in <region>
+ya-cs-big-1              active  (4 vCPUs, 16 GiB)  in <region>
+yf-o1                    active  (2 vCPUs, 8 GiB)  in <region>
+yk-o1                    active  (2 vCPUs, 8 GiB)  in <region>
+qt-release-wait          active  (2 vCPUs, 8 GiB)  in <region>
+qr-removal-resume-2026-11-29 active  (2 vCPUs, 8 GiB)  in <region>
+qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in <region>

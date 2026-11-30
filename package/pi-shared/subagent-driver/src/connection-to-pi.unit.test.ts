@@ -63,9 +63,10 @@ const ANSWER_MILLISECONDS = 60_000;
 /** Milliseconds to wait for an answer that will never come, far below the bound the driver ships. */
 const SHORT_ANSWER_MILLISECONDS = 50;
 /**
- Milliseconds of silence a wait allows in the tests where Pi reports a compaction while the wait runs. It is far above the time
- the stand-in takes to read the command and report the compaction, so a busy host cannot spend it on that read, and far below
- the compaction the scenarios play, so a wait that counted the compaction as silence would end mid-way through it.
+ Milliseconds of silence a wait allows in the tests where Pi reports a compaction while the wait runs. It is far below the
+ compaction the scenarios play, so a wait that counted the compaction as silence would end mid-way through it. These tests hand
+ the connection a clock of their own, so how fast the host carries the stand-in's report no longer decides whether the bound is
+ spent before the report is read.
  */
 const COMPACTION_BOUND_MILLISECONDS = 300;
 /**
@@ -88,6 +89,42 @@ type Heard = {
   readonly unreadable: string[];
   readonly problems: string[];
 };
+
+/**
+ A clock a test owns, so a bound a wait counts is spent at a moment the test decides rather than at one the host's own scheduling
+ decides for it.
+ */
+type TestClock = {
+  /**
+   What the connection reads wherever it would read the machine's clock.
+   */
+  readonly read: () => number;
+
+  /**
+   How much more time the connection is told has passed.
+   */
+  readonly advance: (milliseconds: number,) => void;
+};
+
+/**
+ Makes a clock that stands still until a test moves it.
+
+ @param at - the moment it starts at, which is the machine's own so a deadline a test is not about still lies ahead
+
+ @returns the clock, and the two ways a test moves it
+ */
+function clockTheTestOwns(at: number = Date.now(),): TestClock {
+  /**
+   What the connection reads.
+   */
+  const state: { now: number } = { now: at, };
+  return {
+    read: () => state.now,
+    advance: (milliseconds,) => {
+      state.now += milliseconds;
+    },
+  };
+}
 
 type Opened = {
   readonly connection: ConnectionToPi;
@@ -135,7 +172,43 @@ async function waitForProblem({
 }
 
 /**
- Sends one command under the bound these tests wait with, so a test that is not about the deadline still gets one.
+ Waits until the connection has reported an event of a kind, which it reports as the record arrives.
+
+ @param heard - what the connection reported
+
+ @param type - the record's own type
+
+ @param atLeast - how many reports of that kind to wait for
+ */
+async function waitForEvent({
+  heard,
+  type,
+  atLeast = 1,
+}: {
+  readonly heard: Heard;
+  readonly type: string;
+  readonly atLeast?: number;
+},): Promise<void> {
+  /**
+   When to give up.
+   */
+  const deadline = Date.now() + REPORT_DEADLINE_MILLISECONDS;
+  while (Date.now() <= deadline) {
+    if (heard.events.filter((record,) => record.type === type).length >= atLeast) {
+      return;
+    }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a report arrives on its own schedule, so the test looks again after waiting; see doc/lint/sequential-awaits.md
+    await wait(LOOK_MILLISECONDS,);
+  }
+  throw new Error(
+    `the connection reported ${String(heard.events.filter((record,) => record.type === type).length,)} of the ${String(atLeast,)} ${type} records waited for; what it reported was ${heard.events.map((record,) => String(record.type,)).join(', ')}`,
+  );
+}
+
+/**
+ Sends one command under the bound these tests wait with, so a test that is not about the deadline still gets one. An answer that
+ must arrive gets the whole of that bound as silence, not the bound the driver ships: what a test waits for there is an answer the
+ connection is to carry, and a stand-in's own start-up on a capped processor can spend more than the 30 s a real run allows.
 
  @param connection - the running Pi
 
@@ -153,6 +226,7 @@ async function sendTo(
 ): Promise<CommandAnswer> {
   return await connection.send({
     ...request,
+    answerMilliseconds: request.answerMilliseconds ?? ANSWER_MILLISECONDS,
     deadline: request.deadline ?? (Date.now() + ANSWER_MILLISECONDS),
   },);
 }
@@ -291,6 +365,7 @@ async function openConnection(
     withoutPi = false,
     standardErrorIsPipe = false,
     graceMilliseconds,
+    now,
   }: {
     readonly scenario: string;
     readonly withoutPi?: boolean;
@@ -301,6 +376,12 @@ async function openConnection(
      on its own terms needs: a starved host has to be allowed the same leave a real run would take.
      */
     readonly graceMilliseconds?: number;
+
+    /**
+     The clock every wait for an answer counts its bounds on. Absent, the connection reads the machine's clock, which is what a
+     test whose subject is not a bound wants.
+     */
+    readonly now?: () => number;
   },
 ): Promise<Opened> {
   const folder = await mkdtemp(join(scratchRoot(), 'pi-connection-',),);
@@ -332,6 +413,7 @@ async function openConnection(
     },
     standardErrorFile,
     ...(graceMilliseconds === undefined ? {} : { graceMilliseconds, }),
+    ...(now === undefined ? {} : { now, }),
     listeners: {
       onEvent: (record,) => {
         heard.events.push(record,);
@@ -416,12 +498,19 @@ await describe({
     it({
       name: 'a compaction under way is not silence, so the wait outlives the bound asked for and still takes the answer',
       fn: async () => {
-        await using opened = await openConnection({ scenario: 'compaction-then-answer', },);
+        /**
+         The clock this control owns, so the bound is spent at a moment this test decides.
+         */
+        const clock = clockTheTestOwns();
+        await using opened = await openConnection({
+          scenario: 'compaction-then-answer',
+          now: clock.read,
+        },);
         // One command first, so the stand-in is up before the bound starts: a bound this short would otherwise be spent on
         // the stand-in's own start-up, which is not what this test is about.
         await sendTo(opened.connection, { command: { type: 'get_state', }, },);
-        const started = Date.now();
-        const answer = await sendTo(opened.connection, {
+        const started = clock.read();
+        const answered = sendTo(opened.connection, {
           command: {
             type: 'prompt',
             message: 'hello',
@@ -429,43 +518,78 @@ await describe({
           answerMilliseconds: COMPACTION_BOUND_MILLISECONDS,
           deadline: started + ANSWER_MILLISECONDS,
         },);
+        // The compaction is under way once the connection has read the report of it, which is the report that moves the bound.
+        // What this control needs from the host is a late report, never a timely one: a report that misses the bound still
+        // pauses it, because the clock the connection reads has not moved.
+        await waitForEvent({
+          heard: opened.heard,
+          type: 'compaction_start',
+        },);
+        // A compaction's worth of the clock the connection reads passes while Pi compacts, longer than the bound: a wait that
+        // counted that time as silence would end here, on the bound it asked for.
+        clock.advance(COMPACTION_MILLISECONDS,);
+        // The machine's own time, so a bound already armed comes due and looks at that clock again.
+        await wait(COMPACTION_BOUND_MILLISECONDS + LOOK_MILLISECONDS,);
+        const answer = await answered;
         expect(answer.ending,).toBe('answered',);
         expect(answeredRecord(answer,).success,).toBe(true,);
         // The compaction held the answer past the bound, which is what proves the bound stopped counting while Pi compacted.
-        expect(Date.now() - started,).toBeGreaterThan(COMPACTION_BOUND_MILLISECONDS,);
+        expect(clock.read() - started,).toBeGreaterThan(COMPACTION_BOUND_MILLISECONDS,);
       },
     },),
     it({
       name: 'a compaction that never ends is ended by the deadline, and the answer names the compaction it waited on',
       fn: async () => {
-        await using opened = await openConnection({ scenario: 'compaction-never-ends', },);
+        /**
+         The clock this control owns, so the deadline is spent at a moment this test decides.
+         */
+        const clock = clockTheTestOwns();
+        await using opened = await openConnection({
+          scenario: 'compaction-never-ends',
+          now: clock.read,
+        },);
         // One command first, so the stand-in is up and its compaction is under way before the deadline starts: a deadline this
         // short would otherwise be spent on the stand-in's own start-up, which is not what this test is about.
         await sendTo(opened.connection, { command: { type: 'get_state', }, },);
-        const started = Date.now();
-        const answer = await sendTo(opened.connection, {
+        const started = clock.read();
+        const answered = sendTo(opened.connection, {
           command: {
             type: 'prompt',
             message: 'hello',
           },
           deadline: started + COMPACTION_MILLISECONDS,
         },);
+        // The compaction is under way once the connection has read the report of it, so the deadline is spent knowing that.
+        await waitForEvent({
+          heard: opened.heard,
+          type: 'compaction_start',
+        },);
+        // The wall bound the caller gave passes while Pi compacts, which is the one bound a compaction cannot hold off.
+        clock.advance(COMPACTION_MILLISECONDS,);
+        const answer = await answered;
         expect(answer.ending,).toBe('deadline',);
         expect(problemOf(answer,),).toContain('compacting',);
         expect(compactionProblemOf(answer,),).toContain('compacting',);
         // The wall bound the caller gave is the one that ended it, not the far longer silence bound the driver ships.
-        expect(Date.now() - started,).toBeLessThan(ANSWER_MILLISECONDS / 2,);
+        expect(clock.read() - started,).toBeLessThan(ANSWER_MILLISECONDS / 2,);
       },
     },),
     it({
       name: 'a compaction Pi reports twice is one compaction, so its second report does not spend the bound',
       fn: async () => {
-        await using opened = await openConnection({ scenario: 'compaction-reported-twice', },);
+        /**
+         The clock this control owns, so the bound is spent at a moment this test decides.
+         */
+        const clock = clockTheTestOwns();
+        await using opened = await openConnection({
+          scenario: 'compaction-reported-twice',
+          now: clock.read,
+        },);
         // One command first, so the stand-in is up before the bound starts: a bound this short would otherwise be spent on
         // the stand-in's own start-up, which is not what this test is about.
         await sendTo(opened.connection, { command: { type: 'get_state', }, },);
-        const started = Date.now();
-        const answer = await sendTo(opened.connection, {
+        const started = clock.read();
+        const answered = sendTo(opened.connection, {
           command: {
             type: 'prompt',
             message: 'hello',
@@ -473,21 +597,37 @@ await describe({
           answerMilliseconds: COMPACTION_BOUND_MILLISECONDS,
           deadline: started + ANSWER_MILLISECONDS,
         },);
+        // Both reports of the one compaction, so the bound is spent after the second of them.
+        await waitForEvent({
+          heard: opened.heard,
+          type: 'compaction_start',
+          atLeast: 2,
+        },);
+        // A wait that counted the repeated report as a second start would have armed its bound again, and the bound it armed
+        // there is spent by the clock below: a compaction's worth, which is longer than the bound.
+        clock.advance(COMPACTION_MILLISECONDS,);
+        const answer = await answered;
         expect(answer.ending,).toBe('answered',);
         expect(answeredRecord(answer,).success,).toBe(true,);
-        // A wait that counted the repeated report as a second start would have spent its bound mid-way through the compaction.
-        expect(Date.now() - started,).toBeGreaterThan(COMPACTION_BOUND_MILLISECONDS,);
+        expect(clock.read() - started,).toBeGreaterThan(COMPACTION_BOUND_MILLISECONDS,);
       },
     },),
     it({
       name: 'a failed compaction is named in the answer that stops waiting, and the silence bound still ends that wait',
       fn: async () => {
-        await using opened = await openConnection({ scenario: 'compaction-fails', },);
+        /**
+         The clock this control owns, so the bound is spent at a moment this test decides.
+         */
+        const clock = clockTheTestOwns();
+        await using opened = await openConnection({
+          scenario: 'compaction-fails',
+          now: clock.read,
+        },);
         // One command first, so the stand-in is up before the bound starts: a bound this short would otherwise be spent on
         // the stand-in's own start-up, which is not what this test is about.
         await sendTo(opened.connection, { command: { type: 'get_state', }, },);
-        const started = Date.now();
-        const answer = await sendTo(opened.connection, {
+        const started = clock.read();
+        const answered = sendTo(opened.connection, {
           command: {
             type: 'prompt',
             message: 'hello',
@@ -495,11 +635,20 @@ await describe({
           answerMilliseconds: COMPACTION_BOUND_MILLISECONDS,
           deadline: started + ANSWER_MILLISECONDS,
         },);
+        // The compaction is over, and Pi says nothing more, once the connection has read the record of its end.
+        await waitForEvent({
+          heard: opened.heard,
+          type: 'compaction_end',
+        },);
+        // The compaction that ended took its own length in the clock the connection reads, and the silence bound begins again
+        // there: a wait that counted the bound from the command, not from the compaction's end, would have ended inside it.
+        clock.advance(COMPACTION_MILLISECONDS,);
+        const answer = await answered;
         expect(answer.ending,).toBe('silence',);
         expect(problemOf(answer,),).toBe(`no answer in ${String(COMPACTION_BOUND_MILLISECONDS,)} ms`,);
         expect(compactionProblemOf(answer,),).toContain(COMPACTION_FAILURE_TEXT,);
-        // The bound is measured from the end of the compaction, so the wait outlives the compaction and then some.
-        expect(Date.now() - started,).toBeGreaterThan(COMPACTION_MILLISECONDS,);
+        // The bound is measured from the end of the compaction, so the wait outlived the compaction and then some.
+        expect(clock.read() - started,).toBeGreaterThan(COMPACTION_BOUND_MILLISECONDS,);
       },
     },),
     it({

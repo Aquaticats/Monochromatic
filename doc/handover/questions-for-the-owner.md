@@ -18,6 +18,96 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## To ask again: the cleanup service after the read of `cargo-shadow` `0.1.5-alpha.26` (recorded 2026-11-30T04:04:32-05:00)
+
+Unapproved and non-final.
+The record says the owner is asked again when the third part of the condition does not hold
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"What ends the wait").
+It does not hold for `0.1.5-alpha.26`,
+released 2026-11-30T03:32:57-05:00.
+Until the owner answers,
+the service stays off,
+which is the state the owner chose on the last asking.
+
+What the question must state:
+
+- The second-pass read
+  (`~/temp/agent/cargo-shadow-alpha-26-release-read-2026-11-30/keep/review.md`,
+  scratch;
+  a same-vendor second pass on Claude Sonnet)
+  says every removal the read of alpha.25 named is closed in the states it built,
+  and names two more,
+  each in a state that needs a fault and that this account does not hold today:
+  with the build folder's own file system not mounted,
+  the toolchains pass retires a dated nightly that only a workspace named in a ledger pins,
+  and prints nothing;
+  and a mount point that holds any file makes every path under it read as gone,
+  so trees whose only evidence lies there go at seven days.
+- The dry run of alpha.26 on the real build folder ran from 03:33:10 to 05:03:09 and ended with status 0
+  (log `~/temp/agent/cargo-shadow-alpha-26-lean-dry-run-2026-11-30.log`,
+  scratch).
+  It lists neither named tree.
+  It would remove 216 of 18,246 idle trees (26.69 GiB by disk blocks),
+  2,972 units and 2 incremental directories of older compilers (3.95 GiB),
+  and 13 podman images;
+  it would retire none of the 4 dated nightlies and remove no run record.
+  The reader notes the dry run cannot see two mechanisms this time:
+  retirement was held back by a test worktree's registration,
+  and the age rule has not yet reached its first day.
+- Removal by access time is new in this release.
+  By the reader's count the records answer two of thirteen questions about it,
+  and it can first act after 2026-12-01T22:17:37-05:00.
+  With the timer off it acts only when somebody runs the tool by hand.
+- A round mends the two states and lists the access-time rule's open questions
+  (`cargo-shadow-alpha-26-read-a-base-that-is-not-mounted-and-a-mount-point-holding-a-stray-file-are-not-read-as-gone`,
+  started 04:04).
+
+The options to put,
+ranked:
+stay off until that round's release passes its own dry run and read;
+one pass by hand with alpha.26;
+on now.
+
+## Waiting for a round to merge: the VM builder's two datasets, and mvm's hand-built templates (recorded 2026-11-29T21:17:21-05:00)
+
+Both wait because nothing can act on an answer yet;
+the decision record's section "Where mvm's images and the VM builder's output live" holds the owner's words.
+
+### The two datasets once the builder writes to the cache folder
+
+When the round `vm-builder-cli-build-output-goes-to-the-accounts-cache-folder-from-any-checkout` has merged,
+`zpcachyos/nosnap/vm-builder-output` has no use left,
+and `zpcachyos/nosnap/libvirt-images` is empty and unused by mvm.
+The owner was told they would be asked before either is destroyed.
+What the question must state:
+the first holds one disk image of 2026-03-31 that the builder can make again;
+destroying either changes the wrapper's list of datasets left out of snapshots
+(`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` lines 133 and 134,
+its tests,
+and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`);
+and the system libvirt still expects its folder to exist.
+
+### Veto open: hand-built templates stay in mvm's data folder
+
+The owner chose the cache folder for mvm's images on a question that called every file there one that can be fetched again.
+Three are hand-built.
+The session narrowed the answer:
+what mvm downloads or bakes moves,
+a hand-built template stays under `~/.local/share/mvm/images`.
+The broader reading,
+every image in the cache folder,
+is a different build and waits for the owner's word.
+
+### Both rounds have merged, and the question is ready, written 2026-11-30T02:02:52-05:00
+
+The VM builder's round is on `main` as `8051f5c5a5` and mvm's as `223142e632`,
+both merged on 2026-11-29.
+The question on the two datasets can be put now;
+it is asked when the owner is next present,
+together with the other questions that wait,
+because a question in the question tool stops the session until it is answered.
+
 ## Waiting off the priority path: two things the IPv6 repair unit's round asks (recorded 2026-11-29T18:57:46-05:00)
 
 Unapproved and non-final.

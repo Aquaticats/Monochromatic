@@ -316,6 +316,19 @@ fn stage_into(
             .as_str(),
         );
     }
+    if !left_out.other_file_system.is_empty() {
+        // An entry on another file system is said once, so the person knows the new worktree has no mount point of its own.
+        debug(
+            "worktreeCopyStage",
+            format!(
+                "{} ignored entries on another file system are left out of the copy from {}: {}",
+                left_out.other_file_system.len(),
+                source_root.display(),
+                shown_unreadable(left_out.other_file_system.as_slice())
+            )
+            .as_str(),
+        );
+    }
     let walked: std::time::Duration = started.elapsed();
     let copied_manifest: CopiedManifest =
         copy_manifest_entries_with(source_root, stage_root, entries.as_slice(), clone, ceiling)?;
@@ -364,6 +377,7 @@ fn stage_into(
         unreadable: left_out.unreadable,
         uncopiable,
         unsettled: settled.unsettled,
+        other_file_system: left_out.other_file_system,
     });
 }
 

@@ -15,6 +15,8 @@
 //! export function listCheckouts(start: string): string[]
 //! ```
 
+/// The question whether a path's absence is one a removal may rest on.
+use crate::lean_mounts::confirmed_gone;
 /// Files and paths.
 use std::{
     fs,
@@ -56,9 +58,13 @@ pub fn common_git_directory(checkout: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-/// `pub fn list_checkouts(start: &Path) -> Vec<PathBuf>` lists the main checkout and every registered worktree that exists.
+/// `pub fn list_checkouts(start: &Path) -> Vec<PathBuf>` lists the main checkout and every registered worktree whose directory is
+/// there or may be on a file system that is not mounted.
 /// Why:
-/// A registered worktree whose directory is gone is not a checkout.
+/// A registered worktree whose directory is gone is not a checkout,
+/// and one whose directory is not there because its file system is not mounted is:
+/// its absence is not confirmed, so its pin files are read as files whose content the pass could not see rather than as files that
+/// pin nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,7 +76,7 @@ pub fn list_checkouts(start: &Path) -> Vec<PathBuf> {
         return checkouts;
     };
     if let Some(main) = common.parent()
-        && main.exists()
+        && !confirmed_gone(main)
     {
         checkouts.push(main.to_path_buf());
     }
@@ -83,8 +89,18 @@ pub fn list_checkouts(start: &Path) -> Vec<PathBuf> {
         };
         let dot_git: PathBuf = PathBuf::from(text.trim());
         if let Some(worktree) = dot_git.parent()
-            && worktree.exists()
+            && !confirmed_gone(worktree)
         {
+            // What: `!confirmed_gone(worktree)` keeps a registered worktree whose folder is there and one whose absence is not
+            // confirmed, and leaves out the registration of a folder that is gone.
+            // Why: a worktree on a file system that is not mounted answers `NotFound` for its folder and for every pin file in it,
+            // so leaving it out of the list read its lock as absent and retired the nightly it pins
+            // (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (dotGit) { const worktree = dirname(dotGit); if (!confirmedGone(worktree)) checkouts.push(worktree); }
+            // ```
             checkouts.push(worktree.to_path_buf());
         }
     }

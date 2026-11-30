@@ -1,0 +1,6 @@
+[info] [2026-11-30T06:54:13.078Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T06:54:14.242Z] [mvm] [ovhCreate] the size named outright, made as typed, is c3-16-flex (8 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.307985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is BHS5
+[info] [2026-11-30T06:54:14.242Z] [mvm] [ovhCreate] creating mvm-yt-out-4 (flavor c3-16-flex, image Ubuntu 24.04) in BHS5
+[info] [2026-11-30T06:54:19.947Z] [mvm] [waitUntilRunning] instance yt-out-4 is BUILD
+[info] [2026-11-30T06:55:01.226Z] [mvm] [ovhCreate] instance yt-out-4 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T06:55:21.283Z] [mvm] [ovhCreate] VM yt-out-4 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yt-out-4

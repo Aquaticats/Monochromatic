@@ -21,8 +21,11 @@ use crate::lean_build_trees::{
     TreeKind,
     Workspace,
 };
-/// Imports the check that an entry's absence is confirmed before its record counts as gone.
-use crate::lean_identity::missing;
+/// Imports the question whether an entry's absence is one a removal may rest on.
+use crate::lean_mounts::{
+    Absence,
+    absence_of,
+};
 /// Imports the set of names the retired toolchains are held in.
 use std::collections::HashSet;
 /// What:
@@ -150,10 +153,35 @@ pub(super) fn qualifies(
         // ```
         _ if toolchain_retired => {
             let state: String = match workspace {
-                Workspace::Known(root) if missing(root) => {
-                    format!(" and its workspace {} is gone", root.display())
-                }
-                Workspace::Known(root) => format!(" and its workspace {} exists", root.display()),
+                Workspace::Known(root) => match absence_of(root) {
+                    Absence::Gone => format!(" and its workspace {} is gone", root.display()),
+                    Absence::Present => format!(" and its workspace {} exists", root.display()),
+                    not_confirmed @ Absence::MaybeNotMounted {
+                        ..
+                    } => format!(
+                        " and its workspace {} is not confirmed gone: {}",
+                        root.display(),
+                        not_confirmed.why_not_confirmed().unwrap_or_default()
+                    ),
+                },
+                Workspace::Lead {
+                    source,
+                    ..
+                } => match absence_of(source) {
+                    Absence::Gone => format!(
+                        " and the prerequisite {source:?} its dependency information lists is gone"
+                    ),
+                    Absence::Present => format!(
+                        " and the prerequisite {source:?} its dependency information lists is there"
+                    ),
+                    not_confirmed @ Absence::MaybeNotMounted {
+                        ..
+                    } => format!(
+                        " and the prerequisite {source:?} its dependency information lists is not confirmed gone: {}",
+                        not_confirmed.why_not_confirmed().unwrap_or_default()
+                    ),
+                },
+                Workspace::Unidentified => String::from(" and nothing names its workspace"),
                 _ => String::from(" and its workspace is unknown"),
             };
             (policy.idle_seconds, format!("its toolchain is retired{state}"))
@@ -175,13 +203,17 @@ pub(super) fn qualifies(
             };
             return Err(reason);
         }
-        Workspace::Known(root) if !missing(root) => {
+        Workspace::Known(root) if !matches!(absence_of(root), Absence::Gone) => {
+            let absence: Absence = absence_of(root);
             return Err(KeepReason {
                 cause: KeepCause::WorkspacePresent,
-                why: format!(
-                    "its workspace {} exists or cannot be shown to be gone",
-                    root.display()
-                ),
+                why: match absence.why_not_confirmed() {
+                    Some(why) => format!("its workspace {} exists or cannot be shown to be gone: {why}", root.display()),
+                    None => format!(
+                        "its workspace {} exists or cannot be shown to be gone",
+                        root.display()
+                    ),
+                },
             });
         }
         Workspace::Known(root) => (
@@ -192,12 +224,18 @@ pub(super) fn qualifies(
             source,
             file,
             ..
-        } if !missing(source) => {
+        } if !matches!(absence_of(source), Absence::Gone) => {
+            let absence: Absence = absence_of(source);
             return Err(KeepReason {
                 cause: KeepCause::PrerequisitePresent,
-                why: format!(
-                    "the prerequisite {source:?} that the dependency information in {file:?} lists exists or cannot be shown to be gone"
-                ),
+                why: match absence.why_not_confirmed() {
+                    Some(why) => format!(
+                        "the prerequisite {source:?} that the dependency information in {file:?} lists exists or cannot be shown to be gone: {why}"
+                    ),
+                    None => format!(
+                        "the prerequisite {source:?} that the dependency information in {file:?} lists exists or cannot be shown to be gone"
+                    ),
+                },
             });
         }
         Workspace::Lead {

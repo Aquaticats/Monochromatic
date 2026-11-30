@@ -65,3 +65,33 @@ fn a_directory_that_is_no_checkout_lists_nothing() {
     let root = scratch();
     assert!(list_checkouts(root.path()).is_empty());
 }
+
+/// The call site in `list_checkouts` that keeps a registered worktree whose folder is not confirmed gone.
+/// A revert to `exists` drops that worktree,
+/// and with it every pin file its nightly is named by.
+#[test]
+fn a_registered_worktree_that_is_not_confirmed_gone_stays_in_the_list() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let (main, live, _gone) = repository(root.path());
+    let empty: PathBuf = root.path().join("a-file-system-that-is-away");
+    fs::create_dir_all(&empty).expect("an empty folder");
+    let hidden: PathBuf = empty.join("a-worktree");
+    let own: PathBuf = main.join(".git").join("worktrees").join("hidden");
+    fs::create_dir_all(&own).expect("worktree entry");
+    fs::write(
+        own.join("gitdir"),
+        format!("{}\n", hidden.join(".git").display()),
+    )
+    .expect("gitdir");
+    fs::write(own.join("commondir"), "../..\n").expect("commondir");
+    let listed: Vec<PathBuf> = list_checkouts(&main);
+    assert!(
+        listed.contains(&hidden),
+        "a registered worktree on a file system that is not mounted is still a checkout of this repository: {listed:?}"
+    );
+    assert!(
+        listed.contains(&main) && listed.contains(&live),
+        "the control the answer is read against: the checkouts that are there are listed: {listed:?}"
+    );
+}

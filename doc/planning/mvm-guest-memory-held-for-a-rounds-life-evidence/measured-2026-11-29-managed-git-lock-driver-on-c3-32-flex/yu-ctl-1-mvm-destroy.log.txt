@@ -1,0 +1,4 @@
+[info] [2026-11-30T04:37:50.625Z] [mvm] [ovhDestroy] destroying yu-ctl-1 (id <masked-uuid>)
+[info] [2026-11-30T04:37:50.918Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yu-ctl-1; waiting for the project's listing to let it go
+[info] [2026-11-30T04:37:57.972Z] [mvm] [waitUntilDeleted] instance yu-ctl-1 is DELETING
+[info] [2026-11-30T04:38:07.325Z] [mvm] [ovhDestroy] VM yu-ctl-1 destroyed and gone from the project's listing

@@ -24,6 +24,11 @@ export type CommandOutcome = {
    Last lines of the command's output, for the notification.
    */
   readonly outputTail: string;
+  /**
+   The last part of the command's output kept for reading it, which is longer than the tail a notification shows so a
+   package manager's whole diagnostic block can be read out of it.
+   */
+  readonly outputScan: string;
 };
 
 /**
