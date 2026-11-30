@@ -362,7 +362,8 @@ mod the_stops_answer;
 #[path = "the_forced_act_guest_arms_locked_unit_tests.rs"]
 mod the_forced_act_guest_arms_locked_unit;
 
-/// The guest arm's phase for the stop's fallback, where the manager's stop did not end the unit.
+/// The guest arm's phase for the stop's fallback,
+/// where the manager's stop did not end the unit.
 #[cfg(test)]
 #[path = "the_forced_act_guest_arms_locked_unit_fallback_tests.rs"]
 mod the_forced_act_guest_arms_locked_unit_fallback;
@@ -643,16 +644,14 @@ pub use the_requesters_unit::{
 };
 /// The act's first stage.
 pub use the_structural_stage::make_the_way_ready;
-/// The stop's fallback for a locked holder that is this account's own unit.
-pub use the_units_tasks_ended_where_the_stop_did_not::{
-    THE_FALLBACKS_ENDING,
-    TheFallbackThisCannotRun,
-    TheFallbacksWork,
-    TheStopsFallback,
-    WhyTheStopDidNotEndIt,
-    end_the_units_tasks,
-    the_tasks_file_of,
-    the_tasks_the_unit_holds,
-};
+// What:     the stop's fallback is named by its module path wherever a round reads it, so this folder re-exports none of
+//           its names.
+// Why:      eight more re-export lines here would put this file past the linter's own code-line limit, and the surface
+//           guard reads each name at `the_units_tasks_ended_where_the_stop_did_not`, which is where a caller writes it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { endTheUnitsTasks } from './theUnitsTasksEndedWhereTheStopDidNot.js';
+// ```
 /// The act's second stage.
 pub use the_unmount_stage::take_the_copy_out;

@@ -1,17 +1,14 @@
 //! What:
 //!  Controls for the stop's fallback:
-//!  each of the three states the manager's stop is answered with ends the
-//!  unit's tasks through the signal stage,
+//!  each of the three states the manager's stop is answered with ends the unit's tasks through the signal stage,
 //!  the read of the unit is taken once after the last signal,
 //!  an ending the table gives another kind is refused and nothing is signalled,
 //!  a list past one act's bound is refused whole,
 //!  and the fallback serves the locked row's ending and no other.
 //! Why:
 //!  The fallback is the one place a locked holder's tasks are signalled,
-//!  so a control that showed the stage working for another kind would not show
-//!  this route,
-//!  and a control that showed the stage alone would not show that the row's
-//!  gate admits it.
+//!  so a control that showed the stage working for another kind would not show this route,
+//!  and a control that showed the stage alone would not show that the row's gate admits it.
 //!  Every task here is a child this control started and ends itself
 //!  (`AGENTS.md`,
 //!  "Own every child,
@@ -65,8 +62,7 @@ const CGROUP: &str =
 const NAMESPACE: &str = "mnt:[4026532001]";
 
 /// The bit `SIGTERM` (15) occupies in the kernel's ignored-signal mask,
-/// which a body that installs `trap '' TERM` sets and the kernel keeps across
-/// `exec`.
+/// which a body that installs `trap '' TERM` sets and the kernel keeps across `exec`.
 const ASKS_BIT: u64 = 1 << (15 - 1);
 
 /// A short window these controls run with,
@@ -117,8 +113,7 @@ fn start_a_child(body: &str) -> (Blocker, Child) {
 ///  A stage that signalled the child in the instant after its start would meet the
 ///  kernel's default disposition rather than the one the body set,
 ///  and the control would pass for the wrong reason.
-///  The pause is bounded because a body that never installs it must fail the
-///  control rather than hang it.
+///  The pause is bounded because a body that never installs it must fail the control rather than hang it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,7 +122,8 @@ fn start_a_child(body: &str) -> (Blocker, Child) {
 fn wait_until_the_ask_is_ignored(pid: i32) {
     let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(20);
     loop {
-        let text: String = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
+        let text: String =
+            std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
         let ignores: bool = text
             .lines()
             .find(|line| return line.starts_with("SigIgn:"))
@@ -165,8 +161,8 @@ fn the_units_stop<'a>(
     return TheUnitsStop {
         unit: UNIT,
         cgroup: CGROUP,
-        tasks_cgroup: tasks_cgroup,
-        namespace: namespace,
+        tasks_cgroup,
+        namespace,
         identity: NAMESPACE,
     };
 }
@@ -515,8 +511,7 @@ fn a_task_list_past_one_acts_bound_is_refused_whole() {
     );
 }
 
-/// The fallback serves the ending the table gives a locked holder and no other
-/// row's ending,
+/// The fallback serves the ending the table gives a locked holder and no other row's ending,
 /// which is the gate this round changed.
 #[test]
 fn the_fallback_serves_the_locked_rows_ending_and_no_other() {
@@ -582,8 +577,7 @@ fn a_request_still_refuses_a_locked_holders_task() {
 ///  and answer what the read made of it.
 /// Why:
 ///  A shell's child appears some milliseconds after the shell starts,
-///  and a control that read once would pass or fail by how fast this host woke
-///  the thread.
+///  and a control that read once would pass or fail by how fast this host woke the thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

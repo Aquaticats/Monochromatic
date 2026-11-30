@@ -3,8 +3,7 @@
 //!  a unit whose own stop succeeds takes no fallback,
 //!  and a unit whose stop was refused,
 //!  a unit whose task stayed past the stop,
-//!  and a unit the manager brought back each have their tasks ended through
-//!  the signal stage,
+//!  and a unit the manager brought back each have their tasks ended through the signal stage,
 //!  with the pool read afterwards.
 //! Why:
 //!  The owner's answer ends a unit's processes "only where the stop fails or the
@@ -16,30 +15,24 @@
 //!  "Question 4").
 //!  Each state is made real here by a unit this phase starts itself,
 //!  from the manager's own documents:
-//!  `RefuseManualStop=yes` is answered
-//!  `org.freedesktop.systemd1.OnlyByDependency`
+//!  `RefuseManualStop=yes` is answered `org.freedesktop.systemd1.OnlyByDependency`
 //!  (`systemd.unit(5)`,
 //!  "RefuseManualStop=",
 //!  and `src/core/unit.c`,
 //!  `unit_queue_job_check_and_mangle_type`),
 //!  `KillMode=none` leaves the stopped unit's processes "in their control group
-//!  and the control group continues to exist after stop unless empty"
-//!  (`systemd.kill(5)`,
+//!  and the control group continues to exist after stop unless empty" (`systemd.kill(5)`,
 //!  "KillMode="),
-//!  and a `.timer` whose `OnUnitInactiveSec=` names the unit activates it again a
-//!  second after it was deactivated
+//!  and a `.timer` whose `OnUnitInactiveSec=` names the unit activates it again a second after it was deactivated
 //!  (`systemd.timer(5)`,
 //!  "OnUnitInactiveSec=" and "Automatic Dependencies").
-//!  `Restart=` alone cannot make the third:
-//!  "the service will not be restarted if ... the service is stopped with
-//!  systemctl stop or an equivalent operation"
+//!  `Restart=` alone cannot make the third,
+//!  because a service whose process died as "a result of systemd operation" is not restarted
 //!  (`systemd.service(5)`,
 //!  "Restart=").
 //!  The clone is mounted in the guest's root namespace,
-//!  because a unit the manager starts descends from process 1 and can never see a
-//!  mount this phase made for itself,
-//!  and every command that asks the manager is handed the guest account's own
-//!  runtime directory and bus address,
+//!  because a unit the manager starts descends from process 1 and can never see a mount this phase made for itself,
+//!  and every command that asks the manager is handed the guest account's own runtime directory and bus address,
 //!  because a guest's account is never logged in.
 //!  Never part of the release executable.
 
@@ -107,8 +100,7 @@ const THE_ACCOUNTS_BUS_SOCKET: &str = "/run/user/0/bus";
 /// What it rests on:
 ///  `systemd.unit(5)`,
 ///  "Unit File Load Path",
-///  gives the per-user manager `/run/systemd/user/` for units a program writes at
-///  run time.
+///  gives the per-user manager `/run/systemd/user/` for units a program writes at run time.
 const THE_MANAGERS_UNIT_FOLDER: &str = "/run/systemd/user";
 
 /// The wait a run of this phase gives a stop,
@@ -119,13 +111,11 @@ const A_HARNESSES_STOP_WAIT: Duration = Duration::from_secs(10);
 /// which is the harness's provisional value and not a shipped one.
 const A_HARNESSES_SIGNAL_WAIT: Duration = Duration::from_secs(2);
 
-/// The pause the stage's own kill waits on a task it does not expect to ignore the
-/// ask,
+/// The pause the stage's own kill waits on a task it does not expect to ignore the ask,
 /// which no release hands the stage here.
 const A_HARNESSES_HEARTBEAT: Duration = Duration::from_millis(200);
 
-/// How long the phase waits for the manager to name the task of a unit it
-/// started,
+/// How long the phase waits for the manager to name the task of a unit it started,
 /// bounded,
 /// because a unit that never starts must fail the phase rather than hang it.
 const A_MANAGERS_START_WAIT: Duration = Duration::from_secs(30);
@@ -154,8 +144,7 @@ const SERVICE_SUFFIX: &str = ".service";
 ///  One command run inside the guest's root mount namespace,
 ///  which is the namespace the account's own user manager descends from.
 /// Why:
-///  A mount this phase made for itself is invisible to a unit the manager
-///  starts,
+///  A mount this phase made for itself is invisible to a unit the manager starts,
 ///  so the clone is mounted where the manager's tree can copy it.
 ///
 /// In TS you'd write (pseudocode):
@@ -311,8 +300,7 @@ impl AUnitOfThePhase {
     ///  The unit the manager started,
     ///  read from the task it named.
     /// Why:
-    ///  The unit's name and its control group both come from the task's own
-    ///  control-group line,
+    ///  The unit's name and its control group both come from the task's own control-group line,
     ///  and the namespace identity comes from the task's own namespace,
     ///  so the value is what the kernel printed and not what the phase typed.
     ///
@@ -358,8 +346,7 @@ impl AUnitOfThePhase {
 }
 
 /// What:
-///  Start one unit of the guest account's own manager that holds the slot's
-///  copy,
+///  Start one unit of the guest account's own manager that holds the slot's copy,
 ///  and answer the number of the task it runs.
 /// Why:
 ///  The unit is the shape the owner's answer stops:
@@ -373,22 +360,29 @@ impl AUnitOfThePhase {
 fn start_a_unit(
     fixture: &Fixture,
     name: &str,
-    property: &str,
+    properties: &[&str],
 ) -> i32 {
-    let property_word: String = format!("--property={property}");
-    let (started, said) = a_session_command(
-        fixture,
-        "systemd-run",
-        &[
-            "--user",
-            "--unit",
-            name,
-            "--property=PrivateMounts=yes",
-            property_word.as_str(),
-            "/usr/bin/sleep",
-            "infinity",
-        ],
-    );
+    // What: the words `systemd-run` takes, one per property the unit needs.
+    // Why:  a unit's state of the three is decided by more than one property, and one word per property is how
+    //       `systemd-run` takes them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = ['--user', '--unit', name, '--property=PrivateMounts=yes', ...properties.map((p) => `--property=${p}`)];
+    // ```
+    let mut words: Vec<String> = vec![
+        String::from("--user"),
+        String::from("--unit"),
+        String::from(name),
+        String::from("--property=PrivateMounts=yes"),
+    ];
+    for property in properties {
+        words.push(format!("--property={property}"));
+    }
+    words.push(String::from("/usr/bin/sleep"));
+    words.push(String::from("infinity"));
+    let borrowed: Vec<&str> = words.iter().map(|word| return word.as_str()).collect();
+    let (started, said) = a_session_command(fixture, "systemd-run", borrowed.as_slice());
     assert!(started, "the manager starts the unit {name}: {said}");
     let deadline: std::time::Instant = std::time::Instant::now() + A_MANAGERS_START_WAIT;
     while std::time::Instant::now() < deadline {
@@ -443,8 +437,8 @@ fn the_tasks_ended(stage: &SignalStage) -> String {
 /// Why:
 ///  This is the route's own code in the design's order,
 ///  and the stop's own answer decides whether the fallback runs,
-///  which is what the red shows: a unit whose stop ends it is never
-///  signalled.
+///  which is what the red shows:
+///  a unit whose stop ends it is never signalled.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -518,29 +512,48 @@ fn stop_and_fall_back(
 ///  `Restart=` cannot bring back a unit the manager itself stopped
 ///  (`systemd.service(5)`,
 ///  "Restart="),
-///  and `OnUnitInactiveSec=` is the manager's own way to activate a unit again
-///  once it is down
+///  and `OnUnitInactiveSec=` is the manager's own way to activate a unit again once it is down
 ///  (`systemd.timer(5)`).
 ///  A timer gains only a `Before=` dependency on the unit it activates,
-///  so stopping that unit leaves the timer running, which is what makes the state
-///  real.
+///  so stopping that unit leaves the timer running,
+///  which is what makes the state real.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const took = startTheTimer(fixture);   // /run/systemd/user/forced-act-fallback-returning.timer
 /// ```
 fn start_the_timer(fixture: &Fixture) -> (bool, String) {
-    // What: the timer's own text, with the unit it activates and the one-second delay.
-    // Why:  a timer unit names the unit it activates through `Unit=` and its delay through `OnUnitInactiveSec=`.
+    // What: the timer's own text, with the unit it activates, the one-second delay, an hour's arm that is never
+    //       reached, and the accuracy that makes the one-second arm land inside the stop's own wait.
+    // Why:  a timer whose only value is `OnUnitInactiveSec=` has no elapse at the moment it is started, because the
+    //       unit it names has never been deactivated (`src/core/timer.c`, `timer_enter_waiting`: a unit-inactive value
+    //       whose base is not set is skipped), and the manager then reports the unit as elapsed instead of waiting;
+    //       `OnActiveSec=` gives the timer an elapse of its own, and on each state change of the unit it activates the
+    //       timer recomputes its values (`timer_trigger_notify`), so the one-second arm is the one that fires.
+    //       `AccuracySec=` defaults to a minute, and the manager places the elapse anywhere in a window that long
+    //       (`systemd.timer(5)`,
+    //       "AccuracySec="),
+    //       so a one-second arm is not a one-second arm until the window is narrowed:
+    //       the phase's stop wait is far shorter than a minute, and the unit would stay down instead of coming back.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const text = `[Unit]\nDescription=…\n[Timer]\nOnUnitInactiveSec=1s\nUnit=${THE_RETURNING_UNIT}.service\n`;
+    // const text = `[Unit]\nDescription=…\n[Timer]\nOnActiveSec=1h\nOnUnitInactiveSec=1s\nAccuracySec=1us\nUnit=${THE_RETURNING_UNIT}.service\n`;
     // ```
     let text: String = format!(
-        "[Unit]\nDescription=the forced act's guest arm brings {THE_RETURNING_UNIT} back\n\n[Timer]\nOnUnitInactiveSec=1s\nUnit={THE_RETURNING_UNIT}{SERVICE_SUFFIX}\n"
+        "[Unit]\nDescription=the forced act's guest arm brings {THE_RETURNING_UNIT} back\n\n[Timer]\nOnActiveSec=1h\nOnUnitInactiveSec=1s\nAccuracySec=1us\nUnit={THE_RETURNING_UNIT}{SERVICE_SUFFIX}\n"
     );
     let path: PathBuf = Path::new(THE_MANAGERS_UNIT_FOLDER).join(THE_RETURNING_TIMER);
+    // What: the manager's own unit folder, which the guest's account may not have yet.
+    // Why:  a person's user manager reads `/run/systemd/user/` only when it has a unit file there, and a guest whose
+    //       account was never logged in has not made the folder, so the phase makes the place its own file goes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(THE_MANAGERS_UNIT_FOLDER, { recursive: true });
+    // ```
+    std::fs::create_dir_all(THE_MANAGERS_UNIT_FOLDER)
+        .expect("the manager's own unit folder is made");
     std::fs::write(path.as_path(), text.as_bytes())
         .expect("the manager's own unit folder takes the timer");
     let _reloaded: (bool, String) =
@@ -556,8 +569,7 @@ fn start_the_timer(fixture: &Fixture) -> (bool, String) {
 ///  Stop the timer and remove its file,
 ///  so the unit it activates stays down and the next run starts from no timer.
 /// Why:
-///  A timer left running would activate the unit again after this phase's
-///  fallback ended its task,
+///  A timer left running would activate the unit again after this phase's fallback ended its task,
 ///  and a file left beside it would make the next run's own timer a second one.
 ///
 /// In TS you'd write (pseudocode):
@@ -574,6 +586,36 @@ fn clear_the_timer(fixture: &Fixture) {
     let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
     let _reloaded: (bool, String) =
         a_session_command(fixture, "systemctl", &["--user", "daemon-reload"]);
+}
+
+/// What:
+///  Stop the unit the timer brought back and kill whatever its control group still holds,
+///  so the phase leaves no task of its own running.
+/// Why:
+///  The unit's kill mode is `none`,
+///  which is what let the stop's wait see it come back,
+///  and a task the timer started again after the fallback would outlive the phase.
+///  Both calls name a unit this phase started and no other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// clearTheReturningUnit(fixture);
+/// ```
+fn clear_the_returning_unit(fixture: &Fixture) {
+    let unit: String = format!("{THE_RETURNING_UNIT}{SERVICE_SUFFIX}");
+    let _stopped: (bool, String) =
+        a_session_command(fixture, "systemctl", &["--user", "stop", unit.as_str()]);
+    let _killed: (bool, String) = a_session_command(
+        fixture,
+        "systemctl",
+        &[
+            "--user",
+            "kill",
+            "--signal=SIGKILL",
+            "--kill-whom=cgroup",
+            unit.as_str(),
+        ],
+    );
 }
 
 /// What:
@@ -691,7 +733,7 @@ pub(crate) fn the_stops_fallback_phase(fixture: &Fixture) -> String {
     };
     fields.push((String::from("stop-wait"), refused_wait));
     // The red first: a unit whose own stop ends it is never signalled by the act.
-    let stops_pid: i32 = start_a_unit(fixture, THE_UNIT_THAT_STOPS, "RemainAfterExit=no");
+    let stops_pid: i32 = start_a_unit(fixture, THE_UNIT_THAT_STOPS, &["RemainAfterExit=no"]);
     let stops: AUnitTheFallbackMet = stop_and_fall_back("stops", &AUnitOfThePhase::read(stops_pid));
     fields.push((
         String::from("stops-task"),
@@ -704,10 +746,10 @@ pub(crate) fn the_stops_fallback_phase(fixture: &Fixture) -> String {
         ),
     ));
     // The three states, one unit each.
-    let refused_pid: i32 = start_a_unit(fixture, THE_REFUSED_UNIT, "RefuseManualStop=yes");
+    let refused_pid: i32 = start_a_unit(fixture, THE_REFUSED_UNIT, &["RefuseManualStop=yes"]);
     let refused: AUnitTheFallbackMet =
         stop_and_fall_back("refused", &AUnitOfThePhase::read(refused_pid));
-    let kept_pid: i32 = start_a_unit(fixture, THE_KEPT_UNIT, "KillMode=none");
+    let kept_pid: i32 = start_a_unit(fixture, THE_KEPT_UNIT, &["KillMode=none"]);
     let kept: AUnitTheFallbackMet = stop_and_fall_back("kept", &AUnitOfThePhase::read(kept_pid));
     // What: the timer that activates the returning unit one second after it was deactivated.
     // Why:  the manager does not restart a unit it stopped itself, so this state is a second job of the manager's.
@@ -716,12 +758,29 @@ pub(crate) fn the_stops_fallback_phase(fixture: &Fixture) -> String {
     // ```ts
     // const [took, said] = startTheTimer(fixture);
     // ```
+    // What: the unit the timer brings back, with the kill mode that leaves its own task in place so the stop's wait
+    //       does not read the unit as gone before the timer fires.
+    // Why:  a stop that ends the unit ends the wait at once, so the state this phase makes real needs a unit the manager
+    //       reports running again inside that wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const returningPid = startAUnit(fixture, THE_RETURNING_UNIT, ['KillMode=none']);
+    // ```
+    let returning_pid: i32 = start_a_unit(fixture, THE_RETURNING_UNIT, &["KillMode=none"]);
+    // What: the timer whose value names that unit, started after it so the manager has something to watch.
+    // Why:  a timer started before the unit it triggers is loaded has nothing to watch, and its start job fails with
+    //       "Unit to trigger vanished".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [timerStarted, timerSaid] = startTheTimer(fixture);
+    // ```
     let (timer_started, timer_said) = start_the_timer(fixture);
     assert!(
         timer_started,
         "the manager starts the timer that brings the unit back: {timer_said}"
     );
-    let returning_pid: i32 = start_a_unit(fixture, THE_RETURNING_UNIT, "Restart=always");
     // What: how long the phase waited for the timer to bring the unit back, bounded.
     // Why:  the stop's own wait has to see the unit running again, and a timer that never fires must fail here.
     //
@@ -734,7 +793,12 @@ pub(crate) fn the_stops_fallback_phase(fixture: &Fixture) -> String {
         stop_and_fall_back("returning", &AUnitOfThePhase::read(returning_pid));
     let came_back_in: u128 = started_waiting.elapsed().as_millis();
     clear_the_timer(fixture);
+    clear_the_returning_unit(fixture);
     fields.push((String::from("returning-ms"), came_back_in.to_string()));
+    fields.push((
+        String::from("timer-state"),
+        the_units_state(fixture, THE_RETURNING_TIMER),
+    ));
     fields.push((
         String::from("returning-state"),
         the_units_state(

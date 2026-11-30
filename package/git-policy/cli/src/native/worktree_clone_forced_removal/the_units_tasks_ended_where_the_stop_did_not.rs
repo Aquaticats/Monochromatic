@@ -1,18 +1,15 @@
 //! What:
-//!  The stop's fallback for a locked holder that is a service unit of this
-//!  account's own user manager:
+//!  The stop's fallback for a locked holder that is a service unit of this account's own user manager:
 //!  which of the three states the stop was answered with,
 //!  the unit's tasks ended through the signal stage,
 //!  and the one read of the unit after the last signal.
 //! Why:
 //!  The owner's answer of 2026-11-23 stops such a unit through the person's own
-//!  manager first and ends its processes only where the stop fails or the
-//!  service comes back
+//!  manager first and ends its processes only where the stop fails or the service comes back
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "Two forces end a process of a system unit too",
 //!  where the fourth decision is stated as taken from "Two force does everything.").
-//!  The design's fourth decision carries that into a build and names the three
-//!  states the fallback answers
+//!  The design's fourth decision carries that into a build and names the three states the fallback answers
 //!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
 //!  "Question 4",
 //!  Option A):
@@ -34,11 +31,10 @@
 //!  `Ending::StopTheAccountsOwnUnitThenGoOn`).
 //!  The unit may hold a clone again after it was stopped:
 //!  the answers record settles that state at the design's own pick,
-//!  "one read after the last signal, reported and not acted on"
-//!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+//!  "one read after the last signal,
+//! reported and not acted on" (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "The two-forces design's five open states"),
-//!  so the read is taken once here and travels in the answer rather than
-//!  ending anything further.
+//!  so the read is taken once here and travels in the answer rather than ending anything further.
 //!  Nothing of this build calls the fallback:
 //!  the act's caller is a round of its own,
 //!  and the table's one caller makes no ending.
@@ -76,8 +72,7 @@ use std::path::{
 };
 
 /// What:
-///  The one ending the table gives a holder whose copy is locked and whose
-///  unit is this account's own:
+///  The one ending the table gives a holder whose copy is locked and whose unit is this account's own:
 ///  the manager's stop first,
 ///  and this fallback where the stop did not end the unit.
 /// Why:
@@ -138,7 +133,8 @@ impl WhyTheStopDidNotEndIt {
     }
 
     /// What:
-    ///  The state the stop's own answer names, in these three words.
+    ///  The state the stop's own answer names,
+    ///  in these three words.
     /// Why:
     ///  The stop answers four variants and the design names three states,
     ///  so the place that maps one to the other is one plain function:
@@ -174,8 +170,7 @@ impl WhyTheStopDidNotEndIt {
 ///  the stage's own endings,
 ///  and the one read of the unit after the last signal.
 /// Why:
-///  The act files one journal line per stopped unit and one for a unit whose
-///  tasks it ended,
+///  The act files one journal line per stopped unit and one for a unit whose tasks it ended,
 ///  so the answer has to carry the cause and the evidence together.
 ///
 /// In TS you'd write (pseudocode):
@@ -273,8 +268,7 @@ pub struct TheFallbacksWork<'a, Wait, CallerAlive, ReadTheState> {
 ///  built from the control-group path a task's line printed.
 /// Why:
 ///  A unit's tasks are what the kernel lists in the unit's own control group,
-///  which is the one set that covers a task the unit restarted into as well as the
-///  one it started with,
+///  which is the one set that covers a task the unit restarted into as well as the one it started with,
 ///  and the file is named in one place so no caller spells the path itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -292,8 +286,7 @@ pub fn the_tasks_file_of(cgroup: &str) -> PathBuf {
 ///  each by the number and start time a pin is taken with.
 /// Why:
 ///  The stage signals a task by its pin,
-///  and a unit that was stopped and restarted holds a task the preflight never
-///  saw,
+///  and a unit that was stopped and restarted holds a task the preflight never saw,
 ///  so this read is made after the stop rather than carried from before it.
 ///  A control group that is gone holds no task,
 ///  which is not a blind read;
@@ -370,8 +363,7 @@ pub fn the_tasks_the_unit_holds(
 /// Why:
 ///  This is the second half of the one ending the table gives a locked holder
 ///  that is this account's own unit,
-///  and the design orders it after the manager's own stop has failed in one of
-///  the three ways.
+///  and the design orders it after the manager's own stop has failed in one of the three ways.
 ///  The stage's request entry point is not used:
 ///  it refuses a locked holder's task,
 ///  because a request carries no stop and so cannot prove one was tried.
