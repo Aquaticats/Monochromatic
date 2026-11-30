@@ -64,6 +64,21 @@ const PI_AGENT_FOLDER = join(
 const PI_CREDENTIAL_FILE_NAME = 'auth.json';
 
 /**
+ Longest the store's read may take, from the only cold read of this store on record: the Neuralwatt plugin measured the first read in
+ a fresh process at 1.1 s, and a warm one at 17.6 to 23.4 ms over eleven reads
+ (`package/pi-plugin/neuralwatt/src/constants.ts`, "Credential memory bounds"). Five seconds is four times that cold read, so a
+ store whose sops call stalls closes the lane in a few seconds instead of spending the reader's own 15 s bound on every start.
+
+ A launcher is a fresh process at every start, so its store read is always a cold one.
+ */
+export const NEURALWATT_KEY_READ_MILLISECONDS: number = 5_000;
+
+/**
+ The name a `AbortSignal.timeout` rejection carries, which is how a read that reached its bound is told from another failure.
+ */
+const TIMEOUT_ERROR_NAME = 'TimeoutError';
+
+/**
  The characters that make a credential something Pi resolves rather than a key written out as itself: a reference to an
  environment variable, and a command whose output is the key.
  */
@@ -202,7 +217,7 @@ async function keyInPisCredentialFile({
 
 /**
  Reads the key from the checkout's sops/age-encrypted store, through the reader that owns the store's discovery, its identity
- rules and its sops call.
+ rules and its sops call, bounded.
 
  The store is asked for this one name, with the name taken out of the environment the reader inspects: the reader answers a name
  the environment already holds from the environment and never from the store, and the chain's order puts the store before the
@@ -213,6 +228,8 @@ async function keyInPisCredentialFile({
  @param environment - the environment naming a store path and an identity
 
  @param home - the home folder bounding discovery
+
+ @param milliseconds - the bound of the store's read
 
  @returns the key, that the store holds none, or why the store could not be read
 
@@ -225,10 +242,12 @@ async function keyInTheCheckoutStore({
   checkoutFolder,
   environment,
   home,
+  milliseconds = NEURALWATT_KEY_READ_MILLISECONDS,
 }: {
   readonly checkoutFolder: string;
   readonly environment: EnvironmentOfThisMachine;
   readonly home: string;
+  readonly milliseconds?: number;
 },): Promise<ReadOfOneHome> {
   /**
    The store path the environment names, when it names one.
@@ -254,6 +273,7 @@ async function keyInTheCheckoutStore({
       home,
       env: forTheReader,
       ...(isNonBlank(named,) ? { path: named, } : {}),
+      signal: AbortSignal.timeout(milliseconds,),
     },);
     /**
      The store's own value for the name.
@@ -263,7 +283,11 @@ async function keyInTheCheckoutStore({
   }
   catch (error) {
     // A store that is there and cannot be read is a home this code cannot reach, which is not a store that is not there: the
-    // reader's own errors are built for a reader and hold no value, and another failure is named by its class only.
+    // reader's own errors are built for a reader and hold no value, and another failure is named by its class only. A read that
+    // reached its bound is named as that, so a stalled sops call is told from a store that cannot be decrypted.
+    if ((error instanceof Error) && (error.name === TIMEOUT_ERROR_NAME)) {
+      return { cause: `the store did not answer within ${String(milliseconds,)} ms`, };
+    }
     return { cause: plainCauseOf(error,), };
   }
 }

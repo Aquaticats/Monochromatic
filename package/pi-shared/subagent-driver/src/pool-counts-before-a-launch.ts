@@ -22,6 +22,7 @@ import {
 import {
   type FlexFloorReading,
   flexFloorEndpointOf,
+  flexFloorReadMillisecondsOf,
   readFlexFloorOfAModel,
 } from './flex-floor-of-a-lane.ts';
 import {
@@ -121,6 +122,8 @@ function writeToStandardError(line: string,): void {
 
  @param endpoint - the endpoint the read asks
 
+ @param milliseconds - the bound of the read
+
  @returns what the read answered
 
  @example
@@ -136,10 +139,12 @@ async function readOneLane({
   lane,
   key,
   endpoint,
+  milliseconds,
 }: {
   readonly lane: ProviderPool;
   readonly key: NeuralwattKey;
   readonly endpoint: string;
+  readonly milliseconds: number;
 },): Promise<FlexFloorReading> {
   if ('absent' in key) {
     return { failed: `no key to read it with: ${key.absent}`, };
@@ -148,6 +153,7 @@ async function readOneLane({
     model: lane.model,
     apiKey: key.key,
     endpoint,
+    milliseconds,
   },);
 }
 
@@ -200,6 +206,7 @@ export async function poolsForTheCountsOfAStart({
     readonly lane: ProviderPool;
     readonly key: NeuralwattKey;
     readonly endpoint: string;
+    readonly milliseconds: number;
   },) => Promise<FlexFloorReading>;
   readonly findKey?: typeof resolveNeuralwattKey;
   readonly report?: (line: string,) => void;
@@ -227,6 +234,10 @@ export async function poolsForTheCountsOfAStart({
    The endpoint a reading asks, or the refusal of an endpoint the key would not be sent to.
    */
   const where = flexFloorEndpointOf({ environment, },);
+  /**
+   The bound one read gets, which is the shipped one unless a test names another.
+   */
+  const milliseconds = flexFloorReadMillisecondsOf({ environment, },);
   if ('refused' in where) {
     return await poolsAtTheAccountsFlexFloor({
       lanes,
@@ -253,6 +264,7 @@ export async function poolsForTheCountsOfAStart({
         lane,
         key,
         endpoint: where.endpoint,
+        milliseconds,
       },);
     },
     report,

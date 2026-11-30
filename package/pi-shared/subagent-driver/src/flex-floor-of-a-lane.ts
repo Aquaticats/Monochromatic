@@ -79,6 +79,47 @@ export const FLEX_LANE_MARGIN: number = 2;
  */
 export const FLEX_FLOOR_READ_MILLISECONDS: number = 2_500;
 
+/**
+ The variable that gives one read a bound of the caller's own, in milliseconds, which is the seam a test of a start on a loaded
+ machine uses: a start's code is what a test of the wiring checks, and a four-second stall of the scheduler is the machine and not
+ the wiring. It sits beside the driver's three other seams (`PI_RUNS_PROCESS_FOLDER`, `PI_RUNS_FREE_SPACE_BYTES`,
+ `PI_RUNS_START_UP_ANSWER_MILLISECONDS`), and no launcher sets it for a run of this machine.
+ */
+export const FLEX_FLOOR_READ_MILLISECONDS_VARIABLE = 'PI_RUNS_FLEX_FLOOR_MILLISECONDS';
+
+/**
+ Reads the bound one read gets: the shipped one, or the one the environment names for a test.
+
+ @param environment - the driver's own environment
+
+ @returns the bound, in milliseconds
+
+ @example
+ ```ts
+ const bound = flexFloorReadMillisecondsOf({ environment: process.env, },);
+ ```
+ */
+export function flexFloorReadMillisecondsOf({
+  environment,
+}: {
+  readonly environment: Readonly<NodeJS.ProcessEnv>
+},): number {
+  /**
+   What the environment names, when it names anything.
+   */
+  const named = environment[FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]?.trim();
+  if ((named === undefined) || (named === '')) {
+    return FLEX_FLOOR_READ_MILLISECONDS;
+  }
+  /**
+   The bound as a number, which a word that is no number does not make.
+   */
+  const asked = Number(named,);
+  // A bound that is not a positive, finite number of milliseconds is no bound, so the shipped one stands rather than a read that
+  // could wait forever or not at all.
+  return ((Number.isFinite(asked,)) && (asked > 0)) ? asked : FLEX_FLOOR_READ_MILLISECONDS;
+}
+
 //endregion Constants
 
 //region Which endpoint a start reads
@@ -151,6 +192,57 @@ export type FlexFloorReading =
     };
 
 //endregion Types
+
+//region The bound of one read
+
+/**
+ The name a bound's own rejection carries, both from `AbortSignal.timeout` and from this module's own timer.
+ */
+const TIMEOUT_ERROR_NAME = 'TimeoutError';
+
+/**
+ The read reached its bound before the endpoint answered, which is a failed read like any other and never a floor.
+ */
+export class FlexFloorReadBoundError extends Error {
+  /**
+   The name printed with the message.
+   */
+  override readonly name = 'FlexFloorReadBoundError';
+}
+
+/**
+ A bound that rejects when it passes, and is cleared when the read that holds it ends.
+
+ The timer is one Node keeps, not the unref'd timer `AbortSignal.timeout` owns: a start whose only pending work was that one would
+ end with an unsettled await instead of closing the lane, which is the wrong answer for a lane nothing was read for.
+
+ @param milliseconds - how long the read may last
+
+ @returns the promise the read races, and what clears the timer when the read ends
+
+ @example
+ ```ts
+ {
+   using theBound = aBoundOf({ milliseconds: 2_500 });
+   const answer = await Promise.race([fetch(url), theBound.promise]);
+ }
+ ```
+ */
+function aBoundOf({ milliseconds, }: { readonly milliseconds: number },): {
+  readonly promise: Promise<never>;
+  readonly [Symbol.dispose]: () => void
+} {
+  const bound = Promise.withResolvers<never>();
+  const timer = setTimeout(bound.reject, milliseconds, new FlexFloorReadBoundError(`the read did not answer within ${String(milliseconds,)} ms`),);
+  return {
+    promise: bound.promise,
+    [Symbol.dispose]: function clearTheTimer() {
+      clearTimeout(timer,);
+    },
+  };
+}
+
+//endregion The bound of one read
 
 //region The limit a floor gives
 
@@ -339,21 +431,29 @@ export async function readFlexFloorOfAModel({
     model,
     );
   /**
-   The bound of this read, whose own firing is what tells the bound apart from another failure.
+   The signal the transport is handed, which is what cancels a request that is already open when the bound passes.
    */
   const signal = AbortSignal.timeout(milliseconds,);
   try {
     /**
-     What the endpoint answered.
+     The bound of this read, which ends the read whatever transport it was handed: a transport that ignores the signal would
+     otherwise hold a start open for as long as the endpoint stayed silent.
      */
-    const response = await fetchQuota(
-      url,
-      {
-        headers: { authorization: `Bearer ${apiKey}`, },
-        redirect: 'error',
-        signal,
-      },
-    );
+    using theBound = aBoundOf({ milliseconds, },);
+    /**
+     What the endpoint answered, or the bound's own rejection when it answered nothing in time.
+     */
+    const response = await Promise.race([
+      fetchQuota(
+        url,
+        {
+          headers: { authorization: `Bearer ${apiKey}`, },
+          redirect: 'error',
+          signal,
+        },
+      ),
+      theBound.promise,
+    ],);
     if (!response.ok) {
       await response.body
         ?.cancel();
@@ -390,11 +490,12 @@ export async function readFlexFloorOfAModel({
     return { floor, };
   }
   catch (error) {
-    return {
-      failed: signal.aborted
-        ? `the read did not answer within ${String(milliseconds,)} ms`
-        : kindOfReadFailure(error,),
-    };
+    // The transport rejects with the signal's own reason when the bound passes, which is a `TimeoutError` and not a floor: a read
+    // that reached its bound is named as that, whichever of the two clocks passed first.
+    if ((error instanceof FlexFloorReadBoundError) || (error instanceof Error) && (error.name === TIMEOUT_ERROR_NAME)) {
+      return { failed: `the read did not answer within ${String(milliseconds,)} ms`, };
+    }
+    return { failed: kindOfReadFailure(error,), };
   }
 }
 

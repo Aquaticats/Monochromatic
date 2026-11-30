@@ -108,14 +108,18 @@ export {
   FLEX_FLOOR_ENDPOINT,
   FLEX_FLOOR_ENDPOINT_VARIABLE,
   FLEX_FLOOR_READ_MILLISECONDS,
+  FLEX_FLOOR_READ_MILLISECONDS_VARIABLE,
   FLEX_LANE_MARGIN,
   FLEX_LANE_MODEL_SUFFIX,
   type FlexFloorReading,
+  FlexFloorReadBoundError,
   flexFloorEndpointOf,
+  flexFloorReadMillisecondsOf,
   limitOfAFlexFloor,
   readFlexFloorOfAModel,
 } from './flex-floor-of-a-lane.ts';
 export {
+  NEURALWATT_KEY_READ_MILLISECONDS,
   NEURALWATT_KEY_VARIABLE,
   NEURALWATT_PROVIDER,
   type NeuralwattKey,
