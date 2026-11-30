@@ -1114,3 +1114,142 @@ Gives up:
 on a busy machine a start takes longer instead of failing (an add took about 800 seconds in that crowd),
 a stuck add is noticed only after the silence window,
 and the crowd itself is not thinned."
+
+### Access times are on for the build folder's dataset since 2026-11-29T19:31:16-05:00
+
+Done by the session on the owner's words "Turn on relatime for the dataset.",
+with `sudo zfs set atime=on relatime=on zpcachyos/nosnap/cargo-build`.
+`relatime` only has a meaning while `atime` is on
+(`zfsprops(7)`:
+"Controls the manner in which the access time is updated when atime=on is set"),
+so both were set,
+on that one dataset.
+
+Read before:
+`atime off` and `relatime off`,
+each inherited from the pool,
+and the mount's options `rw,noatime,xattr,posixacl,casesensitive`.
+Read after:
+`atime on local`,
+`relatime on local`,
+and `rw,relatime,xattr,posixacl,casesensitive`;
+the home dataset's mount still reads `noatime`.
+One read shown recorded:
+a file of the build folder whose access time read 2026-11-18T21:47:56 was read once at 19:31:25,
+and its access time then read 2026-11-29T19:31:25.
+
+What it costs,
+which the owner's sentence did not have to say:
+a read of a file in that folder now writes its access time once a day at most,
+where it wrote nothing before.
+Undo:
+`sudo zfs inherit atime zpcachyos/nosnap/cargo-build` and the same for `relatime`.
+
+Every file's access time until this moment is from before the change,
+so the first day after it tells nothing about use:
+removal by age is not switched on by this,
+and the round that builds it says from which moment an access time can be believed.
+
+## Four more parked questions, put to the owner on 2026-11-29 at about 19:30
+
+Recorded 2026-11-29T19:31:58-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+### A push GitHub refuses with GH009: keep trying
+
+The owner's answer:
+"Keep trying (Recommended)".
+The option's text:
+"How:
+a refusal that carries GitHub's GH009 words stops being read as a decline and takes the schedule every unclassified refusal already gets:
+pauses of 10,
+20,
+40,
+80 seconds and on,
+up to ten minutes,
+until the push lands or the branch moves.
+After each failed try,
+your next Git command in that worktree prints the try's number,
+GitHub's lines,
+and that the service is still trying.
+Changes for good:
+this one refusal is retried;
+every other hook decline stays final.
+Gives up:
+a sentence that says "stopped,
+needs you",
+which never comes,
+and one push every ten minutes for as long as the branch stays refused (under one percent of the time at the median push)."
+It amends,
+for this one refusal,
+the decision of 2026-11-03 that a hook's decline is final.
+The follow-up about a last try was for a counted answer and is not asked.
+
+### What a skipped closure rule returns: an exit status by cause, and none of the other three
+
+The question was a multiple choice among four additions that each stand alone.
+The owner chose one:
+"Exit status by cause (Recommended)".
+The option's text:
+"How:
+a run that left the rule out because the Dylint driver is missing ends with a status of its own;
+a package skipped for its own missing prerequisite keeps status 0.
+Changes for good:
+one more public exit status that every caller of the linter must know.
+Gives up:
+"Fetch then warn."
+for this one cause:
+a missing driver stops being only a warning."
+Not chosen,
+so not built:
+the per-cause severity,
+the marker field,
+and the closing count line.
+
+### The cleanup's rule for a whole tree: kept as it ships
+
+The owner's answer:
+"Keep it as it ships (Recommended)".
+The option's text:
+"How:
+a tree goes when its workspace is gone (after seven idle days),
+when its dated nightly is pinned by no checkout (after seven idle days,
+asked first),
+or when nothing identifies it (after twenty-one),
+each under the tree's own locks,
+a fresh read of its last write and a scan for running builds.
+Nothing new is stored.
+Gives up:
+the cached build of a workspace that still exists,
+under a nightly its checkout has left;
+a build that names that old nightly by hand then finds that rustup no longer has it."
+The condition for switching the cleanup service on is not changed by this answer
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+
+### The rule text after the guest-builds correction: `YKZ` tightened, and no new rule
+
+The session offered two complementary edits to `AGENTS.md`:
+rule `YKZ` naming a resource the owner called unconstrained,
+and a new rule ranking a serial plan below its concurrent form.
+The owner's answer:
+"Tighten YKZ only".
+What was written:
+"Before ranking options:
+widen to plausible alternatives (their libraries,
+repo incumbents,
+more of a resource the owner called unconstrained);
+design each until disqualifying problems surface."
+The new rule was not chosen and is not written.
+
+### Not asked: where the wrapper's gate runs
+
+The prepared question offered both at once with the local gate deciding,
+local only,
+hosted first,
+and hosted only.
+It left out a rented machine,
+which is the same omission the owner corrected in the guest-builds question,
+so it was held back by the session and is not answered.
+It is asked once the gate has been measured on rented machines of several sizes.
