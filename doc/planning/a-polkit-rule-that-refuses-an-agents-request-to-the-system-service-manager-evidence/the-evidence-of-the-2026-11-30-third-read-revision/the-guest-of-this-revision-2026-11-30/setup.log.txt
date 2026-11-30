@@ -1,0 +1,25 @@
+SETUP_START 2026-11-30T20:47:13+00:00
+os: Ubuntu 26.04 LTS
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+polkitd: 127-2ubuntu1.1
+systemd: systemd 259 (259.5-0ubuntu3)
+kernel: 7.0.0-28-generic
+pkcheck: /usr/bin/pkcheck
+pkttyagent: /usr/bin/pkttyagent
+varlinkctl: /usr/bin/varlinkctl
+ps: ps from procps-ng 4.0.4
+apparmor-enabled: Y
+auditd: inactive
+za-second uid: 1001
+user manager socket: srw-rw-rw- 1 ubuntu ubuntu 0 Nov 30 20:47 /run/user/1000/bus
+polkit rules dir: drwxr-x--- 2 root polkitd 4096 Apr 10  2026 /etc/polkit-1/rules.d
+existing rules: /etc/polkit-1/rules.d:  /usr/share/polkit-1/rules.d: 10-systemd-logind-root-ignore-inhibitors.rules 10-systemd-logind-root-ignore-inhibitors.rules.example 49-ubuntu-admin.rules 50-default.rules empower.rules org.freedesktop.bolt.rules org.freedesktop.fwupd.rules org.freedesktop.packagekit.rules systemd-networkd.rules 
+pkaction version: pkaction version 127
+action ids: 216
+SETUP_DONE 2026-11-30T20:47:31+00:00
+SETUP_EXIT 0

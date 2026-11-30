@@ -210,19 +210,30 @@ a run's ordinary work is not slowed or refused.
 
 ### A polkit rule keyed on the run's own unit
 
-`doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md` already proposes one,
+`doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md` proposes one,
 with a helper that reads `/proc/<pid>/cgroup` because `subject.system_unit` reports `user@<uid>.service` for every user service alike.
-It returns `NO` for every action of a run's process,
-so it covers every direct route in one place:
+It returns `NO` for a listed set of action ids asked by a process inside a run's control-group path,
+and `NOT_HANDLED` for everything else,
+so it covers every direct route to those actions in one place:
 the four names by absolute path,
-`systemctl` and `loginctl` by any verb,
+`systemctl`,
 `busctl`,
-`gdbus`,
 `dbus-send`,
-`qdbus6`,
+`varlinkctl`,
 and a program the run writes that speaks the bus itself.
-It leaves the desktop's own interface alone,
+The list it refuses is 118 ids:
+the system manager's six,
+`pkexec`'s,
+the login manager's five power verbs with both sibling forms and six more of its own actions,
+the four `set-reboot-*`,
+and the actions of systemd's other eleven services,
+which is what `the-policy-directory-by-answer-2026-11-30.log.txt` in that page's evidence folder prints.
+It leaves the other 351 ids of this machine alone,
+and it leaves the desktop's own interface alone,
 because the requester there is `plasma-shutdown`.
+A `loginctl` call about the account's own session is not in the list either,
+and it could not help if it were:
+that call is answered before polkit is asked at all.
 
 Pros:
 one file covers every direct route,
@@ -420,5 +431,7 @@ the two that decide:
   and says so here rather than widening the change.
 - `loginctl terminate-session` and `terminate-user`,
   which end runs and sessions with the owner's authorization.
-  Closed by the polkit rule,
-  which refuses every action of a run's process.
+  Not closed by the polkit rule,
+  which refuses only the action ids it lists,
+  and `terminate-session` of the account's own session never reaches polkit:
+  the login manager answers the session's own uid before it asks anything.
