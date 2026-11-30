@@ -197,12 +197,11 @@ the owner has not declared it complete.
 The driver now arms a program in every run it starts.
 `package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run.ts`
 puts links named `systemctl` and `systemd-run` first on the run's `PATH`,
-(a file renamed as
-`package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts`
-on 2026-11-30,
-when each run began to be armed with a copy of the guard in its own folder)
 the way the checkout's Git wrapper is the `git` a session reaches,
 so a typed command and a program the run wrote both arrive at the same stand-in.
+That file was renamed to
+`package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts` on 2026-11-30,
+when each run began to be armed with a copy of the guard in its own folder.
 The stand-in reads the call the way the tool's own parser reads it,
 refuses a call that would reach the system manager with the status `77`
 and a sentence that says what it would have asked and what to write instead,
