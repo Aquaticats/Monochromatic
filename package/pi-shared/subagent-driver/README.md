@@ -203,8 +203,8 @@ so that question is asked of the files this start would load.
   what the build answered and the command that mends it by hand.
   A refresh that could not rebuild every plugin records nothing,
   so the next start tries again.
-  A checkout with no `package/pi-plugin` folder is one that owes no built file:
-  nothing is claimed, built or recorded,
+  A checkout with no `package/pi-plugin` folder is one that owes no built file,
+  so nothing is claimed, built or recorded there,
   and the start says nothing about plugins.
   Any other failure of this work,
   a folder or a record the operating system refuses,
