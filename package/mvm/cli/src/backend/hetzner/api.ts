@@ -40,7 +40,7 @@ const PER_PAGE = 50;
 /**
  Delay between action-status polls.
  */
-const POLL_INTERVAL_MS = 1_000;
+export const POLL_INTERVAL_MS = 1_000;
 
 /**
  Maximum time to wait for an action to leave the `running` state. Generous
@@ -321,12 +321,42 @@ export function fetchAllPages<T>(
 //region Action polling
 
 /**
+ Reads one action, as `GET /actions/{id}` answers it.
+
+ Hetzner's own document places the action under an `action` key, with `id`,
+ `command`, `status`, `started`, `finished`, `progress`, `resources` and `error`
+ (`https://docs.hetzner.cloud/cloud.spec.json`, the `get_action` operation), and
+ this backend reads the three of them it needs (`HetznerAction`).
+
+ @param id - action id a mutating response carried
+
+ @returns the action as this read found it
+
+ @throws {@link HetznerApiError} when the provider answered a status that is not ok
+
+ @example
+ ```ts
+ const action = await readAction({ id: 42 });
+ ```
+ */
+export async function readAction({ id, }: { readonly id: number; },): Promise<HetznerAction> {
+  /**
+   The answer's own action, which is the whole body of an `action` key.
+   */
+  const { action, } = await hcloud<{ readonly action: HetznerAction; }>({
+    method: 'GET',
+    path: `/actions/${String(id,)}`,
+  },);
+  return action;
+}
+
+/**
  Polls the generic action endpoint until the action succeeds.
- 
+
  @param id - action id from a mutating response
- 
+
  @throws Error when the action ends in `error` or does not finish before the timeout
- 
+
  @example
  ```ts
  const { action } = await createServer(...);
@@ -343,10 +373,7 @@ export async function waitForAction({ id, }: { readonly id: number; },): Promise
      Latest action state for this id.
      */
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling
-    const { action, } = await hcloud<{ readonly action: HetznerAction; }>({
-      method: 'GET',
-      path: `/actions/${String(id,)}`,
-    },);
+    const action = await readAction({ id, },);
     if (action.status === 'success') {
       return;
     }

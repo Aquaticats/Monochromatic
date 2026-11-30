@@ -737,7 +737,8 @@ export function planHourOf({
   readonly hour: OvhPlanHour;
   readonly storageGb: number;
 },): number {
-  return (hour.instanceRowUnits + hour.addressUnits + (hour.storageUnitsPerGb * storageGb))
+  return (hour.instanceRowUnits + hour.addressUnits
+    + (hour.storageUnitsPerGb * storageGb))
     / PRICE_UNITS_PER_CURRENCY_UNIT;
 }
 
