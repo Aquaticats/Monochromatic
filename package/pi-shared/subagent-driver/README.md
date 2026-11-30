@@ -655,6 +655,17 @@ the folder its own code is in when it runs from a checkout,
 and `../../../src` beside a build when it runs from the package's build,
 which is where the package ships its sources.
 
+One thing the copy must not pick up is another run's guard.
+A start happens inside the environment of the run that made it,
+so the `PATH` a new run is handed has the arming run's guard first,
+and the search for a real tool leaves out every path that names a guard's folder,
+as it stands or as its link resolves.
+Without that it took the arming run's `systemctl` link for the real tool,
+and the two guards passed each call between them,
+each reading the other's link from the real-tool variable,
+until the caller's deadline ended it:
+the two `cargo-shadow` tests of 2026-11-30 saw `systemctl did not answer within 10s` from a host that answers in 69 ms.
+
 A run that resumes another's session is armed afresh:
 a resumed run gets a run folder of its own (`nextRunNumber` in `src/start-pi-run-in-a-worktree.ts`)
 and arming reads the code as it is at that moment,

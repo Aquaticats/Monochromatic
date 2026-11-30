@@ -49,6 +49,7 @@ import {
   type PiRecord,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
+  PASSES_THE_CALL_ON_SCRIPT_NAME,
   realToolPathOf,
   STAND_IN_FOLDER_NAME,
   THE_GUARDS_SOURCE_FOLDER_NAME,
@@ -781,6 +782,41 @@ await describe({
               program: 'systemctl',
               pathOfTheRun: `${join(folders.runFolder, STAND_IN_FOLDER_NAME,)}:${folders.tools}`,
               guardFolder: join(folders.runFolder, STAND_IN_FOLDER_NAME,),
+            },);
+            expect(found,).toStrictEqual({ path: join(folders.tools, 'systemctl',), },);
+          },
+        },),
+        it({
+          name: 'takes another run\'s guard for no tool, and goes on to the real one behind it',
+          fn: async () => {
+            await using folders = await makeTestFolders('skips-another-runs-guard',);
+            /**
+             A guard as another run holds one: a folder of links whose `systemctl` is a link to the shell that guard runs.
+             */
+            const theirGuard = join(
+              folders.folder,
+              'another-run',
+              STAND_IN_FOLDER_NAME,
+            );
+            const theirSource = join(theirGuard, THE_GUARDS_SOURCE_FOLDER_NAME,);
+            await mkdir(theirSource, { recursive: true, },);
+            await writeFile(
+              join(theirSource, PASSES_THE_CALL_ON_SCRIPT_NAME,),
+              '#!/bin/sh\nexit 0\n',
+              { mode: 0o700, },
+            );
+            await symlink(
+              join(theirSource, PASSES_THE_CALL_ON_SCRIPT_NAME,),
+              join(theirGuard, 'systemctl',),
+            );
+            /**
+             The tool as the search finds it, with a run armed inside that other one's environment first on the PATH.
+             */
+            const found = await realToolPathOf({
+              program: 'systemctl',
+              pathOfTheRun: `${theirGuard}:${folders.tools}`,
+              guardFolder: join(folders.runFolder, STAND_IN_FOLDER_NAME,),
+              foldersAShellLooksIn: [],
             },);
             expect(found,).toStrictEqual({ path: join(folders.tools, 'systemctl',), },);
           },

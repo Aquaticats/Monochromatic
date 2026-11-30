@@ -29,12 +29,14 @@ import {
   chmod,
   constants as fileConstants,
   mkdir,
+  realpath,
   rm,
   symlink,
 } from 'node:fs/promises';
 import {
   delimiter,
   join,
+  sep,
 } from 'node:path';
 import {
   CALLS_REFUSED_FILE_NAME,
@@ -52,6 +54,7 @@ import {
   type TheCommitAGuardsCopyWasMadeFrom,
   copyOfTheGuardMadeIn,
 } from './copying-a-runs-own-guard.ts';
+import { THE_GUARDS_SOURCE_FOLDER_NAME, } from './names-of-a-runs-own-guard.ts';
 import { guardsSourceFolderOf, } from './the-folder-a-runs-guard-is-read-from.ts';
 import { writeThePassesTheCallOnScript, } from './the-call-a-stand-in-passes-on.ts';
 
@@ -193,11 +196,54 @@ async function isRunnable(path: string,): Promise<boolean> {
 }
 
 /**
+ Says whether a path is a stand-in of some run's guard rather than a real tool.
+
+ A start that happens inside another run's environment, which is every start this driver makes of a run inside a run, has that run's
+ guard first on the `PATH` it hands on, so the first runnable candidate for `systemctl` is that guard's own link. Taking it would hand
+ the call to the other guard, whose entry reads this run's real-tool variable from the environment this run's guard passes down and
+ answers that same link, so the two guards would pass one call between them until the caller's own deadline ended it: the
+ two `cargo-shadow` tests of 2026-11-30 measured it as `systemctl did not answer within 10s`, and the readiness ask their suite makes
+ before every test that needs a delegated scope never got an answer at all. Every guard of this package keeps its links in a folder
+ named `stand-ins-for-the-system-manager`, beside the folder its entry is copied into, so a path that has either folder in it, as it
+ stands or as its target resolves, is another run's guard.
+
+ @param path - a candidate a shell would try for the tool
+
+ @returns whether it is a guard's stand-in rather than the tool
+
+ @example
+ ```ts
+ const theirs = await isAStandInOfAGuardsFolder('/runs/1/stand-ins-for-the-system-manager/systemctl');
+ ```
+ */
+async function isAStandInOfAGuardsFolder(path: string,): Promise<boolean> {
+  /**
+   Whether a path of this candidate is a guard's folder.
+   */
+  function namesAGuardsFolder(aPath: string,): boolean {
+    const folders = aPath.split(sep,);
+    return folders.includes(STAND_IN_FOLDER_NAME,) || folders.includes(THE_GUARDS_SOURCE_FOLDER_NAME,);
+  }
+
+  if (namesAGuardsFolder(path,)) {
+    return true;
+  }
+  let target = path;
+  try {
+    target = await realpath(path,);
+  }
+  catch {
+    // A link whose target is not there is still a link into a guard's folder, and the path this test already read says so.
+  }
+  return namesAGuardsFolder(target,);
+}
+
+/**
  Finds the real tool a stand-in hands its calls to.
 
  The stand-in's own folder is not searched: a search that reached a link of this guard would hand the call back to the guard. The
- folder of links is left out by name, and each other candidate is taken as the real tool because the run's own `PATH` holds no other
- link this package made.
+ folder of links is left out by name, so is every folder of another run's guard, and each other candidate is taken as the real tool
+ because the run's own `PATH` holds no other link this package made.
 
  @param program - the tool to find
 
@@ -249,9 +295,13 @@ export async function realToolPathOf({
    Each candidate and whether it can be run, in the order a shell would try them.
    */
   const tried = await Promise.all(candidates.map(async function readOne(candidate,): Promise<ACandidateReached> {
+    /**
+     Whether this candidate is a program at all, which a path inside a guard's folder never is.
+     */
+    const running = (await isRunnable(candidate,)) && !(await isAStandInOfAGuardsFolder(candidate,));
     return {
       candidate,
-      running: await isRunnable(candidate,),
+      running,
     };
   },),);
   /**

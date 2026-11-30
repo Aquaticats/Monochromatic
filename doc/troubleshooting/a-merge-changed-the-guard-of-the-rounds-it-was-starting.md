@@ -14,6 +14,15 @@ This is our own defect,
 not an upstream one:
 the program did exactly what the code that replaced it under the running rounds said it should.
 
+A round that met the same window from its own worktree recorded it too,
+as what a round saw
+(`doc/troubleshooting/a-run-armed-before-the-system-manager-guard-became-a-shell-misreads-every-call.md`).
+This record is the other half:
+the refusal logs counted,
+the lines that decided the fault,
+and the fix,
+which is the copy a run is armed with.
+
 ## Symptom
 
 A call a round makes every few minutes was refused,
@@ -150,6 +159,45 @@ in `package/pi-shared/subagent-driver/src/the-old-stand-in-entry-answers-as-main
 the incident's call is refused,
 and every other call of the list is answered as `main` answers it today.
 
+## A start inside another run's environment
+
+Making each run's guard its own copy left one way for a run to meet another guard,
+and the two `cargo-shadow` tests named in the brief found it:
+
+```text
+cargo-shadow tests: not run [quiescence_failure_tests::arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged]: this host cannot give it a delegated control group (the user manager cannot be asked where app.slice is (systemctl did not answer within 10s))
+```
+
+The host can give one:
+the same ask answers in 69 ms by hand,
+and the other test passed.
+What failed was the ask itself.
+
+Every start this driver makes happens inside the environment of the run that made it,
+so the `PATH` a new run is handed holds the *arming* run's guard first.
+`realToolPathOf` skipped only *its own* guard's folder and took the first runnable candidate after it,
+which there is the arming run's `systemctl` link:
+
+```ts
+// package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts, before this round's fix
+  const folders = pathOfTheRun.split(delimiter,)
+    .filter(function named(folder,) {
+      return (folder !== '') && (folder !== guardFolder);
+    },);
+```
+
+Two guards then passed one call between them:
+the inner shell executes the real tool taken from `MONOCHROMATIC_REAL_SYSTEMCTL`,
+this run's guard passes its own variables down to a child,
+and that variable named the outer guard's own link,
+so the call came back.
+The caller's deadline ended it,
+which the test reads as a host that has no user manager.
+
+`realToolPathOf` now leaves out every path that names a guard's folder,
+as it stands or as its target resolves,
+and the two tests pass inside a run armed the new way in 0.35 s.
+
 ## Verification
 
 - The readings above are `rg` against the 24 logs the incident left,
@@ -172,6 +220,15 @@ and every other call of the list is answered as `main` answers it today.
   changes the folder its guard was copied from,
   deletes that folder,
   and asserts that an allowed call and a refused call answer exactly as they did before.
+- `package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.unit.test.ts`
+  has an arm that arms a run inside another run's environment,
+  with that run's guard first on the `PATH`,
+  and asserts the search reaches the real tool behind it.
+  It was written first and failed:
+  it found `another-run/stand-ins-for-the-system-manager/systemctl`.
+- The two `cargo-shadow` tests the round of 2026-11-30 recorded failed,
+  pass inside a run folder armed by `environmentOfARun`:
+  the log is `keep/the-two-cargo-shadow-tests-in-an-armed-run-folder-2026-11-30-try-2.log` under this round's scratch.
 - A merge can no longer do this:
   the links a new run gets point at a shell inside the run's own folder,
   which asks a copy of the guard inside the same folder,
