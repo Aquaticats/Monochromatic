@@ -1316,8 +1316,9 @@ and each needs them for the reason the last one is written down here.
     and the store refuses a file whose version is not the one it writes (`:32`,
     `:82`).
     So the record gains the cause and its version,
-    and a plan an older service wrote is then not read at all:
-    a push waiting for a retry is dropped by the upgrade and waits for the person's next commit,
+    and the reader refuses a plan written under the older version (`:82`),
+    so a push waiting for a retry is dropped by the upgrade,
+    and it waits for the person's next commit,
     which is the cost of this piece and is stated in each answer's "what it gives up".
 4.  `out_of_tries` asking the plan's count and its try number instead of the ended try's words (`push_retry_failure.rs:353`),
     so that the last try ends the plan whatever it came back with.
