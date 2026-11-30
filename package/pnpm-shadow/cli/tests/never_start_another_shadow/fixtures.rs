@@ -35,8 +35,10 @@ pub(crate) const SHADOW_FILE: &str = "pnpm-shadow";
 /// The tool the shadow shadows.
 pub(crate) const TOOL: &str = "pnpm";
 
-/// The arguments of a run that the shadow passes straight to the real tool.
-const PASS_THROUGH_ARGUMENTS: &[&str] = &["run", "task"];
+/// The arguments of a run that the shadow passes straight to the real tool:
+/// a command word that makes no manifest warning and names no version or help word,
+/// so the shadow replaces itself with the real tool (`src/verb.rs`, `src/shim.rs`).
+pub(crate) const PASS_THROUGH_ARGUMENTS: &[&str] = &["run", "task"];
 
 /// The name of the environment variable the arrival marker travels in (`src/shadow_identity.rs`).
 pub(crate) const ARRIVAL_VARIABLE: &str = "MONOCHROMATIC_SHADOW_STARTED_BY";
@@ -103,10 +105,34 @@ pub(crate) fn scratch() -> tempfile::TempDir {
     return tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a scratch directory");
 }
 
-/// The command that starts a shadow link with a bare environment and the given `PATH`.
+/// The command that starts a shadow link with a bare environment and the given `PATH`,
+/// with the arguments of a run that passes straight to the real tool.
 pub(crate) fn command_for(
     link: &Path,
     path_folders: &[&Path],
+) -> Command {
+    // What:     This hands the same two arguments to the builder below, which every rule of the fixture keeps.
+    // Why:      A test that only differs in what pnpm is asked to do reads as one call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return commandWithArguments(link, pathFolders, PASS_THROUGH_ARGUMENTS);
+    // ```
+    return command_with_arguments(link, path_folders, PASS_THROUGH_ARGUMENTS);
+}
+
+/// What:
+/// `pub(crate) fn command_with_arguments(link: &Path, path_folders: &[&Path], arguments: &[&str]) -> Command`
+/// is the command that starts a shadow link under the given arguments,
+/// with an environment that holds nothing but the given `PATH`.
+/// Why:
+/// The route a shadow takes depends on its arguments (`--version` waits for pnpm, every other command line replaces
+/// itself), so a test of both routes needs the arguments as a parameter;
+/// the environment is cleared because a variable the test process inherited could steer the shadow.
+pub(crate) fn command_with_arguments(
+    link: &Path,
+    path_folders: &[&Path],
+    arguments: &[&str],
 ) -> Command {
     let path_variable: String = path_folders
         .iter()
@@ -116,8 +142,10 @@ pub(crate) fn command_for(
         .collect::<Vec<String>>()
         .join(":");
     let mut command: Command = Command::new(link);
-    command.args(PASS_THROUGH_ARGUMENTS);
+    // The arguments the shadow passes on, unchanged, to the program it runs.
+    command.args(arguments);
     command.current_dir(env!("CARGO_TARGET_TMPDIR"));
+    // `env_clear()` removes every variable this test process holds, so only `PATH` is left to the shadow.
     command.env_clear();
     command.env("PATH", path_variable);
     return command;
