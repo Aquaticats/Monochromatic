@@ -16,6 +16,7 @@ import type {
   ActiveGoalState,
   GoalRuntimeEpoch,
 } from './types.ts';
+import type { BudgetedGoalReviewPrompt, } from './review-prompt-types.ts';
 
 //region Reviewer contracts
 
@@ -52,13 +53,11 @@ type GoalReviewEvidence = {
 type GoalReviewerCandidate = {
   readonly model: ForeignBorrowed<Model<Api>>;
   readonly auth: ForeignBorrowed<StructuredReviewAuth>;
-  readonly systemPrompt: string;
-  readonly userContent: string;
-  readonly transcriptTruncated: boolean;
   /**
-   Output tokens reserved for the verdict and requested from the candidate.
+   Prompt this attempt sends and shortens, carrying the candidate's own output cap
+   and the evidence room its window left.
    */
-  readonly maxOutputTokens: number;
+  readonly prompt: BudgetedGoalReviewPrompt;
 };
 
 //endregion Reviewer contracts
