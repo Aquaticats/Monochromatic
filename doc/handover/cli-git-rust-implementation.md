@@ -7565,10 +7565,12 @@ and a copy that ended always leaves its record.
   with the package's own task
   (`mise run //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-account-settings -- --check` reads it,
   `--remove` takes it out).
-  Measured by its round and not what the owner was told when they said yes:
+  Measured by its round:
   on Pi 1.7.0 a reload does not import a rebuilt plugin file again,
   so the session that sets off a rebuild keeps the older code,
   and the next start loads the rebuilt files.
+  Told of that at 2026-11-30T18:06:38-05:00,
+  the owner chose to keep it as installed.
 - **The rebuild unit is not installed.**
   Its task asks the account's service manager to reload,
   and a reload of that manager has a recorded failure on this workstation

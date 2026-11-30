@@ -3832,6 +3832,29 @@ and reloads Pi's extensions through a command of its own that calls `ctx.reload(
 sent once the agent is idle.
 That design is read from Pi 1.7.0's document on extensions and was never run.
 
+It has been run since,
+by the round that built it (merge `921cbda479`),
+and one part of it does not do what the owner was told:
+on Pi 1.7.0 a reload does not import a built plugin file again,
+so the session that sets off a rebuild keeps the older code for its whole life,
+and the next Pi start is what loads the rebuilt files.
+The session is told so in one line.
+Both checks of the answer held
+(the plugin refreshes the checkout it was loaded from,
+and its controls ran with the stand-in plugin under `packages`),
+and the session installed the plugin at 2026-11-30T17:53:17-05:00 with the package's own task.
+At 2026-11-30T18:06:38-05:00,
+told of that limit,
+of the cost measured
+(a Pi start at 1.00 to 1.40 of a control start whose own spread was 1.07,
+and one reload in a session that rebuilt a file,
+which lost no turn in three driven runs against a stand-in model),
+and that the unit of the other route is not installed yet,
+the owner chose "Keep it as installed (Recommended)" over taking the reload out and over taking the plugin out until the unit is in.
+The unit waits for a round that removes the reload of the account's service manager from its install,
+because such a reload has a recorded failure on this workstation
+(`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+
 The order of work:
 the five plugin files written in place are written through a rename first;
 then the plugin's reach,
