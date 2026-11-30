@@ -1482,6 +1482,15 @@ The root `rustfmt.toml` sets the layout,
 and this crate was formatted by it in `00b6a940b4` (2026-11-26).
 Run `cargo fmt` in the crate before each commit,
 and end with `cargo fmt --check` printing nothing.
+The package's `format:rust` task is where that runs,
+so no round spells the tool itself:
+`mise run //package/git-policy/cli:format:rust` formats,
+and `mise run //package/git-policy/cli:format:rust -- --check` is the check.
+The root `rustfmt.toml` sets two unstable options,
+so the toolchain is the nightly `rustfmt` that `toolchain.lock.json` pins.
+Nothing but a round's own habit ran that check before this task existed,
+and seventeen files of this crate drifted that way
+(`doc/planning/git-policy-cli-rust-layout-check-in-the-lint-and-the-gate.md`).
 
 ## Run the whole `source_guard` module before you report
 
