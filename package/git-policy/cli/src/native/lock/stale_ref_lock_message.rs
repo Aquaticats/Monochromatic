@@ -36,9 +36,9 @@ use std::time::{
 const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
 
 /// A path as a shell word that stands for exactly that path.
-///  The one function that decides how a value printed inside a command is quoted is
-///  `crate::shell_quote::shell_quote`,
-///  and this takes the path's bytes to it.
+///  One function decides how a value printed inside a command is quoted:
+///  `crate::shell_quote::shell_quote`.
+///  This takes the path's bytes to it.
 ///  A plain name is written as it is;
 /// names with other printable characters go in single quotes,
 /// with each single
