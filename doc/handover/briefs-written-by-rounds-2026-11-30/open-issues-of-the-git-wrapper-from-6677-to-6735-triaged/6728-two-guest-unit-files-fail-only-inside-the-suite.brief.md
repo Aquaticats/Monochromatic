@@ -1,13 +1,13 @@
 ```text
-  NAME: git-policy-cli-the-two-guest-driver-unit-files-report-green-in-the-package-unit-suite
-  KIND: fix
-  ISSUES: 6728
-  TITLE: The two guest-driver unit files report green in the same `test:unit` run as the rest of the package, with the measured cause of their in-suite failure named in the package's records
+NAME: git-policy-cli-the-two-guest-driver-unit-files-report-green-in-the-package-unit-suite
+KIND: fix
+ISSUES: 6728
+TITLE: The two guest-driver unit files report green in the same `test:unit` run as the rest of the package, with the measured cause of their in-suite failure named in the package's records
   CPU: 400
-  MEMORY: 12G
-  QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise; report the measured cause, never host load.
-  QUOTE: package/git-policy/cli/bin/mvm-guest-detached-script.unit.test.ts :: Milliseconds a case waits for the driver program to end.
-  REPORT: the measured cause and the run shape that made the failure common; each arm's output; what changed and why that removes the cause; the `test:unit` run in which both files reported green, with its counts; what you did not verify, and why
+MEMORY: 12G
+QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise; report the measured cause, never host load.
+QUOTE: package/git-policy/cli/bin/mvm-guest-detached-script.unit.test.ts :: Milliseconds a case waits for the driver program to end.
+REPORT: the measured cause and the run shape that made the failure common; each arm's output; what changed and why that removes the cause; the `test:unit` run in which both files reported green, with its counts; what you did not verify, and why
 ```
 BODY:
 ## What this is

@@ -1,15 +1,15 @@
 ```text
-  NAME: git-policy-cli-the-container-planning-page-stops-listing-the-linters-test-image-as-a-debian-base
-  KIND: docs
-  ISSUES: 6734
-  TITLE: The planning page's "Left open" list stops naming the linter's test image among the files that still start from Debian images, and keeps the two it still names
+NAME: git-policy-cli-the-container-planning-page-stops-listing-the-linters-test-image-as-a-debian-base
+KIND: docs
+ISSUES: 6734
+TITLE: The planning page's "Left open" list stops naming the linter's test image among the files that still start from Debian images, and keeps the two it still names
   CPU: 100
-  MEMORY: 4G
-  QUOTE: doc/planning/git-policy-cli-cachyos-test-containers.md :: `package/linter/monochromatic-lint/test.Containerfile` (base `84f24e75017a...`) still start from Debian images.
-  QUOTE: doc/planning/git-policy-cli-cachyos-test-containers.md :: They are other packages, so this change does not touch them.
-  QUOTE: package/linter/monochromatic-lint/test.Containerfile :: FROM ${CACHYOS_IMAGE}
-  QUOTE: doc/decision/container-base-distro.md :: Base images carry no version tag and no digest; a build an upstream update breaks is a bug to fix at once, never a reason to pin.
-  REPORT: what the list said, what it says now, and the two files it still names; the commit and the line you checked each sentence against; what you did not check, and why
+MEMORY: 4G
+QUOTE: doc/planning/git-policy-cli-cachyos-test-containers.md :: `package/linter/monochromatic-lint/test.Containerfile` (base `84f24e75017a...`) still start from Debian images.
+QUOTE: doc/planning/git-policy-cli-cachyos-test-containers.md :: They are other packages, so this change does not touch them.
+QUOTE: package/linter/monochromatic-lint/test.Containerfile :: FROM ${CACHYOS_IMAGE}
+QUOTE: doc/decision/container-base-distro.md :: Base images carry no version tag and no digest; a build an upstream update breaks is a bug to fix at once, never a reason to pin.
+REPORT: what the list said, what it says now, and the two files it still names; the commit and the line you checked each sentence against; what you did not check, and why
 ```
 BODY:
 ## What this is

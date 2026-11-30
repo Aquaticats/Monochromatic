@@ -1,16 +1,16 @@
 ```text
-  NAME: git-policy-cli-a-zfs-add-the-route-declines-says-which-check-declined-it-and-why-in-one-line
-  KIND: fix
-  ISSUES: 6680
-  TITLE: An add the ZFS clone route declines after its gate says in one line which check declined it and why, so nobody takes Git's own checkout for a clone
+NAME: git-policy-cli-a-zfs-add-the-route-declines-says-which-check-declined-it-and-why-in-one-line
+KIND: fix
+ISSUES: 6680
+TITLE: An add the ZFS clone route declines after its gate says in one line which check declined it and why, so nobody takes Git's own checkout for a clone
   CPU: 400
-  MEMORY: 24G
-  QUOTE: doc/decision/cli-git-zfs-start-probe.md :: when the account helper cannot run its check (a host that refuses user namespaces, denies their permissions, or blocks a setup mount), it prints a line naming the refused call and the add goes ahead.
-  QUOTE: package/git-policy/cli/SPEC.md :: The dataset name is the gate the route has until plan step 19's one-time migration makes it, so no person meets the route before that step.
-  QUOTE: package/git-policy/cli/SPEC.md :: Every other answer refuses that add's managed attach and prints one line:
-  QUOTE: package/git-policy/cli/SPEC.md :: A source holding a path the fill's own restore would refuse makes the whole route decline, so that add takes the ladder, whose own failed restore destroys its stage and finishes with Git's own checkout:
-  QUOTE: package/git-policy/cli/e2e/README.md :: The arms add worktrees on the step 19 design's layout, which the guest makes rather than finds because the owner's migration has not run, and each arm clears the slot it made, so one guest serves the whole run.
-  REPORT: the cause, with the guest that showed it and what the guest answered; the line a person now reads at each way the route declines after its gate; each control red and then green; the guest arm's own result; each record sentence changed and the code line it now matches; what you did not verify, and why
+MEMORY: 24G
+QUOTE: doc/decision/cli-git-zfs-start-probe.md :: when the account helper cannot run its check (a host that refuses user namespaces, denies their permissions, or blocks a setup mount), it prints a line naming the refused call and the add goes ahead.
+QUOTE: package/git-policy/cli/SPEC.md :: The dataset name is the gate the route has until plan step 19's one-time migration makes it, so no person meets the route before that step.
+QUOTE: package/git-policy/cli/SPEC.md :: Every other answer refuses that add's managed attach and prints one line:
+QUOTE: package/git-policy/cli/SPEC.md :: A source holding a path the fill's own restore would refuse makes the whole route decline, so that add takes the ladder, whose own failed restore destroys its stage and finishes with Git's own checkout:
+QUOTE: package/git-policy/cli/e2e/README.md :: The arms add worktrees on the step 19 design's layout, which the guest makes rather than finds because the owner's migration has not run, and each arm clears the slot it made, so one guest serves the whole run.
+REPORT: the cause, with the guest that showed it and what the guest answered; the line a person now reads at each way the route declines after its gate; each control red and then green; the guest arm's own result; each record sentence changed and the code line it now matches; what you did not verify, and why
 ```
 BODY:
 ## What this is

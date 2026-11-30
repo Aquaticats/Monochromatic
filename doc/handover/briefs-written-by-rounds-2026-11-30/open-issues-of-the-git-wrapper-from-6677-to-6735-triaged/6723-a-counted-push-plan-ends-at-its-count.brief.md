@@ -1,15 +1,15 @@
 ```text
-  NAME: git-policy-cli-a-push-plan-given-the-protected-branch-count-is-reported-as-failed-at-that-count
-  KIND: fix
-  ISSUES: 6723
-  TITLE: A push plan the service gave the protected-branch count is reported as failed at that count whatever its last try came back with
+NAME: git-policy-cli-a-push-plan-given-the-protected-branch-count-is-reported-as-failed-at-that-count
+KIND: fix
+ISSUES: 6723
+TITLE: A push plan the service gave the protected-branch count is reported as failed at that count whatever its last try came back with
   CPU: 400
-  MEMORY: 24G
-  QUOTE: package/git-policy/cli/SPEC.md :: so a push answered with it is given `PROTECTED_BRANCH_TRIES` tries in all, which the default first pause spreads over two and a half minutes, and is then reported as failed (owner decision, 2026-11-11: "Make the wrapper auto retry on GH006").
-  QUOTE: package/git-policy/cli/SPEC.md :: A try the push spent on a stall or an offline failure counts too, since the plan names a try and not a cause.
-  QUOTE: doc/planning/cli-git-push-refused-by-the-server-with-gh009.md :: That is a defect against the recorded rule, it is why a `GH006` plan can outlive its count, and it should be filed and repaired whichever answer question 1 gets.
-  QUOTE: package/git-policy/cli/src/native/push/push_retry_failure.rs :: return protected_branch_refusal(output).is_some() && try_number >= PROTECTED_BRANCH_TRIES;
-  REPORT: what the count now does and what a person reads at it, for each kind of last try; the record version and how an older plan is read; each control red and then green; what you left as a question for the owner, quoted from the records; what you did not verify, and why
+MEMORY: 24G
+QUOTE: package/git-policy/cli/SPEC.md :: so a push answered with it is given `PROTECTED_BRANCH_TRIES` tries in all, which the default first pause spreads over two and a half minutes, and is then reported as failed (owner decision, 2026-11-11: "Make the wrapper auto retry on GH006").
+QUOTE: package/git-policy/cli/SPEC.md :: A try the push spent on a stall or an offline failure counts too, since the plan names a try and not a cause.
+QUOTE: doc/planning/cli-git-push-refused-by-the-server-with-gh009.md :: That is a defect against the recorded rule, it is why a `GH006` plan can outlive its count, and it should be filed and repaired whichever answer question 1 gets.
+QUOTE: package/git-policy/cli/src/native/push/push_retry_failure.rs :: return protected_branch_refusal(output).is_some() && try_number >= PROTECTED_BRANCH_TRIES;
+REPORT: what the count now does and what a person reads at it, for each kind of last try; the record version and how an older plan is read; each control red and then green; what you left as a question for the owner, quoted from the records; what you did not verify, and why
 ```
 BODY:
 ## What this is

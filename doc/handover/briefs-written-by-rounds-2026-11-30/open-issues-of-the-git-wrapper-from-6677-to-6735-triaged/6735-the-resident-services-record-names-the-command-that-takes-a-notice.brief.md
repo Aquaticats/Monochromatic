@@ -1,16 +1,16 @@
 ```text
-  NAME: git-policy-cli-the-resident-services-record-names-the-command-that-may-take-a-notice
-  KIND: docs
-  ISSUES: 6735
-  TITLE: The resident service's planning record says which command may take a pushed notice, matching the specification and the README, and its own dated note says when that changed
+NAME: git-policy-cli-the-resident-services-record-names-the-command-that-may-take-a-notice
+KIND: docs
+ISSUES: 6735
+TITLE: The resident service's planning record says which command may take a pushed notice, matching the specification and the README, and its own dated note says when that changed
   CPU: 100
-  MEMORY: 4G
-  QUOTE: doc/planning/cli-git-resident-service.md :: the next wrapped command that is not machine-read prints it once and removes it,
-  QUOTE: package/git-policy/cli/SPEC.md :: A command whose standard error is the null device shows no notice and takes none:
-  QUOTE: package/git-policy/cli/SPEC.md :: A command whose output a program reads settles held pushes and shows no notice,
-  QUOTE: package/git-policy/cli/README.md :: A command a program reads its output from settles the held records and prints no line,
-  QUOTE: doc/planning/cli-git-resident-service.md :: Note 2026-11-04T22:23:58-05:00:
-  REPORT: the sentence before and after, both quoted; the specification's and the README's sentences the new one matches, quoted with their lines; the note you added and where; what you did not verify, and why
+MEMORY: 4G
+QUOTE: doc/planning/cli-git-resident-service.md :: the next wrapped command that is not machine-read prints it once and removes it,
+QUOTE: package/git-policy/cli/SPEC.md :: A command whose standard error is the null device shows no notice and takes none:
+QUOTE: package/git-policy/cli/SPEC.md :: A command whose output a program reads settles held pushes and shows no notice,
+QUOTE: package/git-policy/cli/README.md :: A command a program reads its output from settles the held records and prints no line,
+QUOTE: doc/planning/cli-git-resident-service.md :: Note 2026-11-04T22:23:58-05:00:
+REPORT: the sentence before and after, both quoted; the specification's and the README's sentences the new one matches, quoted with their lines; the note you added and where; what you did not verify, and why
 ```
 BODY:
 ## What this is
