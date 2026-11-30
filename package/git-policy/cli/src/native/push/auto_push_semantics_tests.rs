@@ -194,16 +194,24 @@ fn service_push(rig: &Rig) -> (AutoPushResult, String) {
     return service_push_of(rig, rig.landed.as_str());
 }
 
+/// Run the service's push of `feature` in `repo` and return its result with the terminal text it printed.
+fn service_push_in(
+    repo: &Path,
+    landed: &str,
+) -> (AutoPushResult, String) {
+    let mut err: Vec<u8> = Vec::new();
+    let result = push_once(&push_git(repo), BRANCH_REF, landed, &[], &[], &mut err)
+        .expect("the push runs");
+    return (result, String::from_utf8_lossy(&err).into_owned());
+}
+
 /// `service_push` for the commit `landed`,
 /// which a case that commits again names itself.
 fn service_push_of(
     rig: &Rig,
     landed: &str,
 ) -> (AutoPushResult, String) {
-    let mut err: Vec<u8> = Vec::new();
-    let result = push_once(&push_git(&rig.repo), BRANCH_REF, landed, &[], &[], &mut err)
-        .expect("the push runs");
-    return (result, String::from_utf8_lossy(&err).into_owned());
+    return service_push_in(rig.repo.as_path(), landed);
 }
 
 /// The commit `HEAD` names in `repo`.
@@ -1139,6 +1147,399 @@ fn a_matching_push_goes_to_the_push_url() {
     assert_eq!(
         changed_refs(&before_push_side, &remote_refs(&published)),
         BTreeMap::from([(BRANCH_REF.to_owned(), rig.landed.clone())])
+    );
+    remove(&rig.root);
+}
+
+/// The bare remotes every case below may push to,
+/// one per name,
+/// beside the repository.
+const REMOTE_NAMES: &[&str] = &["origin", "fork", "other"];
+
+/// A repository with one bare remote per name in `REMOTE_NAMES`,
+/// `main` published to each of them,
+/// a `feature` branch made with no upstream
+/// (as `git switch --create <name> --no-track` makes one),
+/// and one commit of `feature` that nothing has published.
+struct ThreeRemotes {
+    /// Fixture root,
+    /// removed when the test ends.
+    root: PathBuf,
+    /// The repository whose branch is pushed.
+    repo: PathBuf,
+    /// The commit of `feature` that is not yet published.
+    landed: String,
+}
+
+/// The bare remote `name` of the fixture.
+fn remote_of(
+    rig: &ThreeRemotes,
+    name: &str,
+) -> PathBuf {
+    return rig.root.join(format!("{name}.git"));
+}
+
+/// Build the repository `three_remotes` describes.
+fn three_remotes(name: &str) -> ThreeRemotes {
+    let root = fixture(name);
+    let repo = root.join("repo");
+    git(&root, &["init", "--quiet", "--initial-branch=main", "repo"]);
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=seed"],
+    );
+    for remote in REMOTE_NAMES {
+        let bare: String = format!("{remote}.git");
+        git(
+            &root,
+            &[
+                "init",
+                "--bare",
+                "--quiet",
+                "--initial-branch=main",
+                bare.as_str(),
+            ],
+        );
+        let path: PathBuf = root.join(bare.as_str());
+        git(
+            &repo,
+            &[
+                "remote",
+                "add",
+                remote,
+                path.to_str().expect("the fixture path is UTF-8"),
+            ],
+        );
+        git(
+            &repo,
+            &["push", "--quiet", remote, "main:main"],
+        );
+    }
+    git(&repo, &["fetch", "--quiet", "origin"]);
+    git(&repo, &["switch", "--quiet", "--create", BRANCH, "--no-track"]);
+    git(
+        &repo,
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=feature work",
+        ],
+    );
+    let landed: String = String::from_utf8_lossy(&git(&repo, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_owned();
+    return ThreeRemotes {
+        root,
+        repo,
+        landed,
+    };
+}
+
+/// Give `feature` the upstream `remote` and `merge` name,
+/// as a person's own `git branch --set-upstream-to` or `git config` writes it.
+fn give_the_branch_an_upstream(
+    rig: &ThreeRemotes,
+    remote: &str,
+    merge: &str,
+) {
+    git(
+        &rig.repo,
+        &["config", &format!("branch.{BRANCH}.remote"), remote],
+    );
+    git(
+        &rig.repo,
+        &["config", &format!("branch.{BRANCH}.merge"), merge],
+    );
+}
+
+/// One `branch.<name>` setting of the fixture,
+/// as the fixture wrote it.
+fn setting_of(
+    rig: &ThreeRemotes,
+    key: &str,
+) -> String {
+    return String::from_utf8_lossy(&git(&rig.repo, &["config", "--get", key]).stdout)
+        .trim()
+        .to_owned();
+}
+
+/// What real Git's own bare `git push` of the checked-out branch would send,
+/// read from `git push --dry-run --porcelain` and never from this crate's code.
+#[derive(Debug)]
+struct BarePushPlan {
+    /// Whether Git refused before updating anything,
+    /// which it does for a branch it will not send without a refspec.
+    refused: bool,
+    /// The remote Git chose,
+    /// named by the bare repository beside the fixture (`origin`, `fork` or `other`),
+    /// or the empty text when it refused.
+    remote: String,
+    /// The remote refs it would update.
+    destinations: BTreeSet<String>,
+}
+
+/// Ask real Git where its own `git push` of `feature` would send the commit,
+/// without sending it.
+fn bare_push_plan(repo: &Path) -> BarePushPlan {
+    let output = git_output(repo, &["push", "--dry-run", "--porcelain"]);
+    let text: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    let mut remote: String = String::new();
+    let mut destinations: BTreeSet<String> = BTreeSet::new();
+    for line in text.lines() {
+        // `To <url>` is the line Git names the remote it chose on,
+        // and the fixture's remotes are bare repositories named `<remote>.git`.
+        if let Some(url) = line.strip_prefix("To ") {
+            let entry: &str = url.rsplit('/').next().unwrap_or(url);
+            remote = entry.strip_suffix(".git").unwrap_or(entry).to_owned();
+        }
+        // A refspec line is `<flag>\t<from>:<to>\t<summary>`,
+        // which is the form Git 2.56.1 prints for every cell below.
+        let fields: Vec<&str> = line.split('\t').collect();
+        if fields.len() < 3 {
+            continue;
+        }
+        let Some((source, destination)) = fields[1].split_once(':') else {
+            continue;
+        };
+        if source == BRANCH_REF || source == "HEAD" {
+            destinations.insert(destination.to_owned());
+        }
+    }
+    return BarePushPlan {
+        refused: !output.status.success(),
+        remote,
+        destinations,
+    };
+}
+
+/// The commit every remote holds in `refs/heads/feature` of the fixture,
+/// or nothing when it holds no such branch.
+fn feature_on(
+    rig: &ThreeRemotes,
+    remote: &str,
+) -> Option<String> {
+    return remote_refs(remote_of(rig, remote).as_path())
+        .get(BRANCH_REF)
+        .cloned();
+}
+
+/// One upstream a case gives `feature`,
+/// and the settings it writes beside it.
+struct UpstreamCase {
+    /// Test-name part.
+    name: &'static str,
+    /// `branch.feature.remote` and `branch.feature.merge`,
+    /// which name an upstream no remote-tracking ref stands for.
+    upstream: (&'static str, &'static str),
+    /// Each `(key, value)` written into the configuration.
+    settings: &'static [(&'static str, &'static str)],
+}
+
+/// A branch with no upstream goes where the person's own settings send it:
+/// `remote.pushDefault` and `branch.<name>.pushRemote` name the remote Git uses,
+/// so the service sends the branch there and leaves every other remote alone.
+/// The upstream it sets is the one place the service differs from Git,
+/// which `push.autoSetupRemote` would have to be set for Git to do
+/// (`SPEC.md`, the destination's passage).
+#[test]
+fn a_branch_with_no_upstream_goes_where_a_plain_push_goes() {
+    let cells: [(&str, &[(&str, &str)], &str); 3] = [
+        (
+            "aps-no-upstream-push-default-fork",
+            &[("remote.pushDefault", "fork")],
+            "fork",
+        ),
+        (
+            "aps-no-upstream-push-remote-fork",
+            &[("branch.feature.pushRemote", "fork")],
+            "fork",
+        ),
+        ("aps-no-upstream-current", &[("push.default", "current")], "origin"),
+    ];
+    for (name, settings, expected_remote) in cells {
+        let rig = three_remotes(name);
+        for (key, value) in settings {
+            git(&rig.repo, &["config", key, value]);
+        }
+        let plan = bare_push_plan(rig.repo.as_path());
+        assert!(!plan.refused, "{name}: Git sends this branch");
+        assert_eq!(
+            plan.remote, expected_remote,
+            "{name}: Git's own push goes to the remote the settings name"
+        );
+        assert_eq!(
+            plan.destinations,
+            BTreeSet::from([BRANCH_REF.to_owned()]),
+            "{name}: Git sends the branch to its own name"
+        );
+        let before: BTreeMap<String, BTreeMap<String, String>> = REMOTE_NAMES
+            .iter()
+            .map(|remote| {
+                return (
+                    (*remote).to_owned(),
+                    remote_refs(remote_of(&rig, remote).as_path()),
+                );
+            })
+            .collect();
+        let (result, err) = service_push_in(rig.repo.as_path(), rig.landed.as_str());
+        assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{name}: {err}");
+        for remote in REMOTE_NAMES {
+            let changed: BTreeMap<String, String> = changed_refs(
+                before.get(*remote).expect("a remote of the fixture"),
+                &remote_refs(remote_of(&rig, remote).as_path()),
+            );
+            let expected: BTreeMap<String, String> = match *remote == expected_remote {
+                true => BTreeMap::from([(BRANCH_REF.to_owned(), rig.landed.clone())]),
+                false => BTreeMap::new(),
+            };
+            assert_eq!(changed, expected, "{name}: {remote} changed by {changed:?}");
+        }
+        assert_eq!(
+            setting_of(&rig, &format!("branch.{BRANCH}.remote")),
+            expected_remote,
+            "{name}: the branch now tracks the remote it was sent to"
+        );
+        assert_eq!(
+            setting_of(&rig, &format!("branch.{BRANCH}.merge")),
+            BRANCH_REF,
+            "{name}: the branch now tracks its own name there"
+        );
+        remove(&rig.root);
+    }
+}
+
+/// A branch whose configured upstream has no remote-tracking ref is still a branch with that upstream:
+/// Git reads `branch.<name>.remote` and `branch.<name>.merge`, so the service sends the branch exactly
+/// where a plain `git push` of it goes,
+/// and never rewrites the settings to `origin` and the branch's own name.
+///
+/// Git 2.56.1 answers, taken from `git push --dry-run --porcelain` in each cell:
+/// a tracked branch of the same name is created on the tracked remote,
+/// one of another name under `simple` is refused ("The upstream branch of your current branch does not
+/// match"),
+/// the same branch in a triangle goes to its own name on the push remote,
+/// `push.default=upstream` recreates the tracked branch,
+/// and a `merge` value that is not a full ref name is refused.
+#[test]
+fn a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name() {
+    let cells: [UpstreamCase; 5] = [
+        UpstreamCase {
+            name: "aps-gone-upstream-same-name",
+            upstream: ("origin", "refs/heads/feature"),
+            settings: &[],
+        },
+        UpstreamCase {
+            name: "aps-gone-upstream-other-name",
+            upstream: ("other", "refs/heads/gone-branch"),
+            settings: &[],
+        },
+        UpstreamCase {
+            name: "aps-gone-upstream-other-name-push-default-fork",
+            upstream: ("origin", "refs/heads/gone-branch"),
+            settings: &[("remote.pushDefault", "fork")],
+        },
+        UpstreamCase {
+            name: "aps-gone-upstream-other-name-upstream-mode",
+            upstream: ("other", "refs/heads/gone-branch"),
+            settings: &[("push.default", "upstream")],
+        },
+        UpstreamCase {
+            name: "aps-gone-upstream-short-merge-name",
+            upstream: ("origin", "main"),
+            settings: &[],
+        },
+    ];
+    for cell in cells {
+        let name: &str = cell.name;
+        let rig = three_remotes(name);
+        give_the_branch_an_upstream(&rig, cell.upstream.0, cell.upstream.1);
+        for (key, value) in cell.settings {
+            git(&rig.repo, &["config", key, value]);
+        }
+        let plan = bare_push_plan(rig.repo.as_path());
+        let before: BTreeMap<String, BTreeMap<String, String>> = REMOTE_NAMES
+            .iter()
+            .map(|remote| {
+                return (
+                    (*remote).to_owned(),
+                    remote_refs(remote_of(&rig, remote).as_path()),
+                );
+            })
+            .collect();
+        let (result, err) = service_push_in(rig.repo.as_path(), rig.landed.as_str());
+        assert_eq!(
+            setting_of(&rig, &format!("branch.{BRANCH}.remote")),
+            cell.upstream.0,
+            "{name}: the remote the person set is left as it was ({err})"
+        );
+        assert_eq!(
+            setting_of(&rig, &format!("branch.{BRANCH}.merge")),
+            cell.upstream.1,
+            "{name}: the branch the person set is left as it was ({err})"
+        );
+        for remote in REMOTE_NAMES {
+            let changed: BTreeMap<String, String> = changed_refs(
+                before.get(*remote).expect("a remote of the fixture"),
+                &remote_refs(remote_of(&rig, remote).as_path()),
+            );
+            let expected: BTreeMap<String, String> = match (plan.refused, *remote == plan.remote) {
+                (true, _) | (false, false) => BTreeMap::new(),
+                (false, true) => plan
+                    .destinations
+                    .iter()
+                    .map(|destination| {
+                        return (destination.clone(), rig.landed.clone());
+                    })
+                    .collect(),
+            };
+            assert_eq!(
+                changed, expected,
+                "{name}: {remote} changed by {changed:?}; Git's own plan was {plan:?}"
+            );
+        }
+        match plan.refused {
+            true => {
+                assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{name}: {err}");
+                assert_ne!(result.shown, "", "{name}: a skip says why: {err}");
+            }
+            false => assert_eq!(
+                result.outcome,
+                AutoPushOutcome::Pushed,
+                "{name}: Git sends it, so the service does too: {err}"
+            ),
+        }
+        remove(&rig.root);
+    }
+}
+
+/// The recorded fallback:
+/// a branch with no upstream in a repository that names no remote still goes to `origin` under its own
+/// name and takes it as its upstream,
+/// where Git itself refuses ("The current branch feature has no upstream branch") unless
+/// `push.autoSetupRemote` is set.
+/// This is the one place the destination is not Git's own,
+/// and it is the owner's answer of 2026-11-16 (`SPEC.md`, the destination's passage).
+#[test]
+fn a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_says() {
+    let rig = three_remotes("aps-no-upstream-nothing-set");
+    let plan = bare_push_plan(rig.repo.as_path());
+    assert!(plan.refused, "Git refuses this branch without a fallback");
+    let (result, err) = service_push_in(rig.repo.as_path(), rig.landed.as_str());
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
+    assert_eq!(
+        feature_on(&rig, "origin"),
+        Some(rig.landed.clone()),
+        "the recorded fallback sends the branch to origin"
+    );
+    assert_eq!(feature_on(&rig, "fork"), None, "no other remote received it");
+    assert_eq!(
+        setting_of(&rig, &format!("branch.{BRANCH}.remote")),
+        "origin"
+    );
+    assert_eq!(
+        setting_of(&rig, &format!("branch.{BRANCH}.merge")),
+        BRANCH_REF
     );
     remove(&rig.root);
 }
