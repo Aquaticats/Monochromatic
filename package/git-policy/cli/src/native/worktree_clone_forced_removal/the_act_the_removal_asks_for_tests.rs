@@ -104,10 +104,12 @@ fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
         common_dir: common,
         dataset_guid: 7,
         holders: &[],
+        blind: &[],
         reread: &a_plan_that_stands,
         rest: &A_REST,
         records_root: Path::new("/proc"),
         detached: false,
+        namespaces: &A_READ_THIS_MODULE_NEVER_ASKS,
         claim: TheClaimTheChildTakesOver {
             file: common.join("a-slot.claim.1"),
             prefix: OsStr::new("a-slot.claim").to_os_string(),
@@ -119,6 +121,64 @@ fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
         },
     };
 }
+
+/// What:
+///  A namespace read a control states,
+///  which the controls of this file never ask.
+/// Why:
+///  The blind read refuses the act before any namespace is read,
+///  and the other controls of this file call `end_here` with holders they
+///  built themselves, so this read must exist and is never used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namespaces = { processes: [], holds: [], cgroupLine: '', locked: false };
+/// ```
+pub(crate) struct AReadThisModuleNeverAsks;
+
+impl crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks
+    for AReadThisModuleNeverAsks
+{
+    fn the_processes_of(
+        &self,
+        _namespace: &str,
+    ) -> Result<Vec<PathBuf>, String> {
+        return Err(String::from("this file's controls never weigh a holder"));
+    }
+
+    fn why_this_task_holds(
+        &self,
+        _task: &Path,
+        _mount_points: &[PathBuf],
+    ) -> crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::TaskHolds {
+        return crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::TaskHolds::DoesNotHold;
+    }
+
+    fn the_namespace_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, String> {
+        return Err(String::from("this file's controls never weigh a holder"));
+    }
+
+    fn the_control_group_line_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, String> {
+        return Err(String::from("this file's controls never weigh a holder"));
+    }
+
+    fn is_locked(
+        &self,
+        _task: &Path,
+    ) -> bool {
+        return false;
+    }
+}
+
+/// One read a control hands the act.
+pub(crate) static A_READ_THIS_MODULE_NEVER_ASKS: AReadThisModuleNeverAsks =
+    AReadThisModuleNeverAsks;
 
 /// A reader that proves a plan a control planted.
 fn a_plan_that_stands(_place: &ThePlanToReread<'_>) -> Result<(), String> {
@@ -166,9 +226,16 @@ fn a_requester_that_has_gone_stops_the_act_before_the_next_signal() {
     let refused = end_here(
         &the_act(common.as_path()),
         &[AHolderTheActWeighed {
-            at: "namespace mnt:[1] holds it at /srv/holder",
+            at: String::from("namespace mnt:[1] holds it at /srv/holder"),
+            namespace: String::from("mnt:[1]"),
+            mounts: Vec::new(),
             proved,
+            command: String::from("sleep"),
+            session: proved.pid,
+            how: crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds::WorkingDirectory,
             protected: false,
+            spared: None,
+            spared_by_group: String::new(),
         }],
         &gone,
         false,
@@ -225,14 +292,34 @@ fn a_holder_that_left_on_its_own_is_named_as_having_left_and_the_ended_one_keeps
         &the_act(common.as_path()),
         &[
             AHolderTheActWeighed {
-                at: "namespace mnt:[4026532001] holds it at /srv/first",
+                at: String::from("namespace mnt:[4026532001] holds it at /srv/first"),
+                namespace: String::from("mnt:[4026532001]"),
+                mounts: vec![crate::foundation::the_holders_a_forced_removal_hands_over::AHeldMount {
+                    mount_id: 1,
+                    mount_point: PathBuf::from("/srv/first"),
+                }],
                 proved: ended_proved,
+                command: String::from("sleep"),
+                session: 1,
+                how: crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds::WorkingDirectory,
                 protected: false,
+                spared: None,
+                spared_by_group: String::new(),
             },
             AHolderTheActWeighed {
-                at: "namespace mnt:[4026532002] holds it at /srv/second",
+                at: String::from("namespace mnt:[4026532002] holds it at /srv/second"),
+                namespace: String::from("mnt:[4026532002]"),
+                mounts: vec![crate::foundation::the_holders_a_forced_removal_hands_over::AHeldMount {
+                    mount_id: 2,
+                    mount_point: PathBuf::from("/srv/second"),
+                }],
                 proved: gone_proved,
+                command: String::from("sleep"),
+                session: 1,
+                how: crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds::WorkingDirectory,
                 protected: false,
+                spared: None,
+                spared_by_group: String::new(),
             },
         ],
         &a_requester(),
@@ -323,12 +410,19 @@ fn a_request_naming_a_kind_the_table_refuses_ends_nothing() {
     let refused = end_here(
         &the_act(common.as_path()),
         &[AHolderTheActWeighed {
-            at: "namespace mnt:[1] holds it at /srv/holder",
+            at: String::from("namespace mnt:[1] holds it at /srv/holder"),
+            namespace: String::from("mnt:[1]"),
+            mounts: Vec::new(),
             proved: AHolderProvedEndable {
                 kind: HolderKind::TasklessNamespace,
                 ..proved
             },
+            command: String::from("sleep"),
+            session: 1,
+            how: crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds::WorkingDirectory,
             protected: false,
+            spared: None,
+            spared_by_group: String::new(),
         }],
         &a_requester(),
         false,
@@ -364,4 +458,33 @@ fn ended_within(child: &mut Child) -> bool {
         std::thread::sleep(Duration::from_millis(5));
     }
     return false;
+}
+
+/// What:
+///  A scan that could not read a namespace it meant to refuses the act.
+/// Why:
+///  The act does not know what stands,
+///  so force has nothing to pass and nothing may be ended;
+///  the released command reached no such refusal at all.
+#[test]
+fn a_blind_read_refuses_the_act_before_any_signal() {
+    let common: PathBuf = fixture("the-act-blind-read");
+    let blind: Vec<String> = vec![String::from(
+        "table-unreadable in mnt:[4026532001] through /proc/11/task/11: Permission denied",
+    )];
+    let mut act: TheActTheArmMakes<'_> = the_act(common.as_path());
+    act.blind = blind.as_slice();
+    let refused =
+        super::make_the_act(&act).expect_err("a blind read refuses the act before any signal");
+    for part in [
+        "could not read every namespace it meant to",
+        "table-unreadable in mnt:[4026532001]",
+        "nothing was ended",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
 }

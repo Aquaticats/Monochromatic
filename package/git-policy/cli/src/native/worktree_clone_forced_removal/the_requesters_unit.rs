@@ -365,6 +365,52 @@ pub fn the_unit_the_line_names(text: &str) -> Result<TheUnitOfTheLine, NoUnitNam
 }
 
 /// What:
+///  The control-group path one `/proc/<pid>/cgroup` text printed in the
+///  unified hierarchy,
+///  whether or not its last component names a unit.
+/// Why:
+///  The tasks of the requester's own unit are one half of the processes a
+///  removal never ends,
+///  and a command whose line names no unit still sits in a control group:
+///  this machine's own harness prints
+///  `.../app.slice/claude-code-bash` for every command of one Bash tool,
+///  which names no unit and is still the group the removal must spare,
+///  so the path is read apart from the unit name the same line may not hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = thePathTheLinePrints('0::/user.slice/user-1000.slice/run-1.scope');
+/// ```
+pub(crate) fn the_path_the_line_prints(text: &str) -> Option<String> {
+    let line: &str = text
+        .lines()
+        .find(|line| return line.starts_with(UNIFIED_HIERARCHY_PREFIX))?;
+    let path: &str = line.strip_prefix(UNIFIED_HIERARCHY_PREFIX).unwrap_or(line);
+    return Some(String::from(path));
+}
+
+/// What:
+///  The control-group path this command's own line printed,
+///  whether or not it names a unit.
+/// Why:
+///  The processes a removal never ends are the command's own group and the
+///  tasks of the unit that group names,
+///  and a command inside a harness's bare group has no unit to take tasks
+///  from,
+///  so the group is read on its own and a read that fails leaves the set
+///  without that half rather than stopping the removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const own = readTheCommandOwnCgroupPath(); // undefined when the read failed
+/// ```
+pub(crate) fn read_the_command_own_cgroup_path() -> Option<String> {
+    let text: String =
+        read_plain_text_at(Path::new(OWN_CONTROL_GROUP_LINE), THE_LINE_LIMIT).ok()?;
+    return the_path_the_line_prints(text.as_str());
+}
+
+/// What:
 ///  The process numbers one `cgroup.procs` text lists,
 ///  and nothing when the text is no such list.
 /// Why:
