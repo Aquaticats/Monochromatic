@@ -378,6 +378,14 @@ mod cargo_git_tests;
 #[cfg(test)]
 mod the_routes_a_failed_install_cannot_read_as_installed_tests;
 
+/// The controls of a `rustup-components` row,
+/// which is read from the toolchain its channel names:
+/// one per state,
+/// the answers that are not component names,
+/// and the install step that adds only a missing part.
+#[cfg(test)]
+mod a_rustup_components_row_is_read_from_the_toolchain_its_channel_names_tests;
+
 /// The unit tests of the record of manager installs,
 /// its retirement and the programs no record names.
 #[cfg(test)]

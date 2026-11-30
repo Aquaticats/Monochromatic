@@ -352,6 +352,37 @@ or a Java major line such as `21`).
   which is why the row declares `rustfmt` (issue 6630).
   The row's `rust-src`,
   `llvm-tools` and `rustc-dev` components put no program in the toolchain's `bin` directory.
+- A `rustup-components` row installs nothing of its own.
+  It names a channel and the components and targets to add to that channel's toolchain,
+  with `rustup component add <name> --toolchain <channel>`,
+  and with `rustup target add <triple> --toolchain <channel>`:
+  the toolchain itself belongs to a `rustup-toolchain` row,
+  or to a person.
+  Nothing is written under `<toolchain root>` for such a row,
+  because the parts live in rustup's own toolchain folder,
+  so `rustup` is the record that `list` reads it from,
+  and one `rustup component list --installed --toolchain <channel>` answers for every part the row asks for:
+  a target is the `rust-std-<triple>` line of that same listing
+  (`list_targets` in rustup 1.29.3's `src/cli/rustup_mode.rs` keeps exactly those components).
+  Every part that answer names makes the row read `ok`,
+  and a component or target the answer misses is drift,
+  named in the `drift` line as the next `install` would add it.
+  When rustup names no toolchain for the channel,
+  the row is drift whose line says the parts could not be read,
+  and names `rustup toolchain install <channel>`.
+  When the question cannot be answered at all,
+  `list` fails with a sentence naming the question it asked,
+  and the command to run,
+  rather than reporting a state nobody read.
+  That question ends at the same 0.5 s deadline as the other read-only `rustup` question,
+  and it runs with `RUSTUP_AUTO_INSTALL=0`,
+  so asking about a channel that is not installed never installs it.
+  `install` asks the same listing,
+  adds only the parts it misses,
+  one sentence in its report for each part it adds,
+  so a complete machine adds nothing and says `unchanged` for the row.
+  The parts a row added stay when the row leaves the plan,
+  and "Cleanup" says what `prune --toolchain` leaves.
 - An unknown field or origin is an error naming its path.
   `version` and `artifacts` are not plan fields:
   only `update` writes them.
@@ -763,6 +794,11 @@ llama-cpu-cli \
   which are not drift.
   It starts `rustup` twice for each `rustup-toolchain` row whose toolchain is at its version
   (see "The plan" for those two questions).
+  A `rustup-components` row starts it once,
+  for the components the toolchain its channel names holds,
+  and its line names the declared part that is missing,
+  or the command that installs the toolchain when rustup holds none of that channel
+  (see "The plan" for that reading and for what each state prints).
   Both of those questions end at a deadline:
   `rustup which --toolchain <channel> rustc` and `rustup component list --installed --toolchain <channel>` are ended at 0.5 s,
   and the command fails with a sentence saying the toolchain's parts could not be read:
@@ -833,6 +869,9 @@ llama-cpu-cli \
 - `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...`:
   deletes the cargo tool versions no known lock names
   and the superseded versions of this repository's release archives (see "Cleanup").
+  It removes no component and no target:
+  the parts a `rustup-components` row added stay until the toolchain itself goes,
+  which the Cleanup section says in the owner's words of 2026-11-30.
   Plain `mpm-shadow prune` is unchanged:
   it cleans cargo's registry.
 - `mpm-shadow prune --managers [--global] [--dry-run] [--lock <file>]...`:
@@ -2558,6 +2597,22 @@ it removes what a package manager installed for a row no known lock asks for,
 which `--toolchain` never looks at (see "What a manager installed and the lock no longer declares").
 Both read the same known locks,
 from one list in the code.
+
+- The parts a `rustup-components` row added outlive the row until the toolchain itself goes.
+  Such a row writes nothing under `<toolchain root>` and installs nothing of its own:
+  it asks that the toolchain its channel names hold some components and targets,
+  and they sit in rustup's own toolchain folder,
+  beside the profile the toolchain was installed with.
+  So `prune --toolchain` removes neither a component nor a target,
+  and `mpm-shadow` never runs `rustup component remove` or `rustup target remove`:
+  taking one away would change what that toolchain builds for every plan that uses it,
+  and the `rustup-toolchain` row that installed the toolchain is what decides whether the toolchain goes.
+  A row that leaves every plan therefore leaves its parts behind,
+  and they stay until the toolchain itself goes.
+  The owner chose this answer on 2026-11-30 over removing what the row added
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  the section "What `prune` leaves of a `rustup-components` row,
+  and two picks the session made itself").
 
 - Known locks are this scope's lock,
   the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,

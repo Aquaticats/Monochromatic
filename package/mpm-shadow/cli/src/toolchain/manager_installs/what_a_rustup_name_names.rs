@@ -322,7 +322,7 @@ fn the_length_of_a_number(
 ///   return ['1.0','1.1','1.2','1.3','1.4','1.5','1.6','1.7','1.8'].includes(channel) ? `${channel}.0` : channel;
 /// }
 /// ```
-pub(super) fn the_channel_rustup_settles_on(channel: &str) -> String {
+pub(crate) fn the_channel_rustup_settles_on(channel: &str) -> String {
     for two_part in [
         "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8",
     ] {
