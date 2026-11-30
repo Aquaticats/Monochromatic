@@ -41,15 +41,17 @@ outright.
 
 ## How a file crosses over
 
-Copied to a temporary name inside the cache folder and then published with one
-`rename`: at every moment each file is whole where `mvm` used to read it or whole
-where it reads it now, and a process killed at any instruction leaves a whole file
-behind in one of the two folders. Nothing is flushed to the disk first, because
-the copy costs a second pass over several gigabytes and because Node refuses
-`fsync` while the permission model is on (`fsync API is disabled when Permission
-Model is enabled`, seen on this host on 2026-12-01); what that leaves is a machine
-that loses power in the same instant, which mvm's own downloads share, since a
-download writes the name it finishes under as it goes. The folders are separate file systems on the
+Copied to a temporary name inside the cache folder, flushed, and then published
+with one `rename`: at every moment each file is whole where `mvm` used to read it
+or whole where it reads it now, and a process killed at any instruction leaves a
+whole file behind in one of the two folders.
+
+The flush is a best effort. Node refuses `fsync` outright when its permission model
+is on (`ERR_ACCESS_DENIED`, `fsync API is disabled when Permission Model is
+enabled`, which is how this package's own test harness runs), and a copy of several
+gigabytes cannot fail because of that: the write goes on unflushed there, and a
+machine that loses power in that instant keeps what mvm's own downloads keep. Every
+other host gets the flush. The folders are separate file systems on the
 machine this was decided on (`~/.local/share` and `~/.cache` are two ZFS datasets),
 so a `rename` of the old path itself fails with `EXDEV` there.
 
@@ -64,6 +66,7 @@ replaced.
 import {
   copyFile,
   mkdir,
+  open,
   readdir,
   readlink,
   rename,
@@ -306,6 +309,10 @@ async function copyIntoPlace({
       from,
       temporary,
     );
+    await flush({
+      path: temporary,
+      rl,
+    },);
     await rename(
       temporary,
       to,
@@ -324,12 +331,57 @@ async function copyIntoPlace({
       { cause: error, },
     );
   }
+  await flush({
+    path: folder,
+    rl,
+  },);
+}
+
+/**
+ Flushes one path to the disk, or says why it could not and goes on.
+
+ Node refuses `fsync` when its permission model is on, and this package's test
+ harness runs with it on, so a copy that could not be flushed is still a copy: what
+ the flush adds is surviving a power loss in the same instant.
+
+ @param path - file or folder whose entries are to be flushed
+
+ @param rl - logger of the copy, which records a refusal it went on without
+
+ @example
+ ```ts
+ await flush({ path: '/home/somebody/.cache/mvm/images/template-ubuntu.qcow2', rl });
+ ```
+ */
+async function flush({
+  path,
+  rl,
+}: {
+  readonly path: string;
+  readonly rl: { readonly debug: (message: string,) => void; };
+},): Promise<void> {
+  /**
+   Descriptor of the file or folder, read only because a directory refuses a
+   writable one, and closed however the flush ends.
+   */
+  await using handle = await open(
+    path,
+    'r',
+  );
+  try {
+    await handle.sync();
+  }
+  catch (error) {
+    rl.debug(`could not flush ${path}: ${caughtValueText(error,)}`,);
+  }
 }
 
 /**
  Replaces the old file with a link to the copy, in one rename.
 
  @param from - path of the file in the data folder, which becomes the link
+
+ @param rl - logger of the pass, which records a flush it went on without
 
  @param to - path of the copy the link points at
 
@@ -338,14 +390,16 @@ async function copyIntoPlace({
 
  @example
  ```ts
- await replaceWithLinkTo({ from: '/home/somebody/.local/share/mvm/images/template-ubuntu.qcow2', to: '/home/somebody/.cache/mvm/images/template-ubuntu.qcow2' });
+ await replaceWithLinkTo({ from: '/home/somebody/.local/share/mvm/images/template-ubuntu.qcow2', rl, to: '/home/somebody/.cache/mvm/images/template-ubuntu.qcow2' });
  ```
  */
 async function replaceWithLinkTo({
   from,
+  rl,
   to,
 }: {
   readonly from: string;
+  readonly rl: { readonly debug: (message: string,) => void; };
   readonly to: string;
 },): Promise<void> {
   /**
@@ -377,6 +431,10 @@ async function replaceWithLinkTo({
     );
     throw error;
   }
+  await flush({
+    path: folder,
+    rl,
+  },);
 }
 
 //endregion One file crossing over
@@ -518,6 +576,7 @@ export async function moveImagesIntoTheCacheFolder({
       // oxlint-disable-next-line no-await-in-loop -- one file at a time, as above
       await replaceWithLinkTo({
         from,
+        rl,
         to,
       },);
       linkedOldNames.push({
