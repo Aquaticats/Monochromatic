@@ -139,11 +139,10 @@ impl FakeRunner {
     /// Answers requests whose line starts with `prefix` as a question this command ended at `waited`.
     /// Why:
     /// The two read-only `rustup` questions end at a deadline,
-    /// and a control has to be able to meet that state without starting a `rustup` that never answers or
-    /// waiting for the bound it is testing.
-    /// The stand-in says nothing on either stream, because an ended question printed no answer,
+    /// and a control has to be able to meet that state without starting a `rustup` that never answers or waiting for the bound it is testing.
+    /// The stand-in says nothing on either stream,
+    /// because an ended question printed no answer,
     /// and its status is the signal a killed program gives.
-    ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function answerAtTheDeadline(prefix: string, waited: number): void { rules.push([prefix, { stdout: '', stderr: '', code: 1, endedAtTheDeadlineAfter: waited }]); }

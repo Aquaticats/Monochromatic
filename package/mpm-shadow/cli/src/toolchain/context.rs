@@ -245,12 +245,14 @@ impl Context<'_> {
         extra_dirs: &[PathBuf],
     ) -> Result<Option<PathBuf>, ToolchainError> {
         // What:
-        // the row this lookup names, or the answer that the plan declares no such tool.
+        // the row this lookup names,
+        // or the answer that the plan declares no such tool.
         // Why:
-        // A manager's own program (`pnpm`, `uv`, `bin`) need not be a row of the plan,
+        // A manager's own program (`pnpm`,
+        // `uv`,
+        // `bin`) need not be a row of the plan,
         // so its absence is an answer and not a failure;
         // only a `rustup` question this command ended at its deadline is a failure here.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // const tool = findTool(this.tools, toolId); if (tool === undefined) return undefined;
@@ -367,17 +369,13 @@ impl Context<'_> {
     /// the toolchain a channel names.
     /// Why:
     /// Every program of a `rustup-toolchain` row is read from the `bin` directory of the toolchain this answers,
-    /// and the owner's answer of 2026-11-30 gives this question a deadline
-    /// (`THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS`),
+    /// and the owner's answer of 2026-11-30 gives this question a deadline (`THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS`),
     /// because a `rustup` that never answers it stops an unattended run and ending it costs no state.
     /// No other request this module builds carries a deadline,
     /// so the bound cannot reach a program whose answer this command has no way to report as unreadable.
-    ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function theToolchainAChannelNames(channel: string): RunRequest {
-    ///   return rustupQuery(['which', '--toolchain', channel, 'rustc']).withDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
-    /// }
+    /// function theToolchainAChannelNames(channel: string): RunRequest { return rustupQuery(['which', '--toolchain', channel, 'rustc']).withDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS); }
     /// ```
     pub fn the_toolchain_a_channel_names(
         &self,
@@ -396,12 +394,9 @@ impl Context<'_> {
     /// The components are the one listing that answers both declared components and declared targets,
     /// and the owner's answer of 2026-11-30 gives this question the same deadline as the first,
     /// so an `install` or a `list` that never got an answer stops instead of waiting for ever.
-    ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function thePartsTheToolchainHolds(channel: string): RunRequest {
-    ///   return rustupQuery(['component', 'list', '--installed', '--toolchain', channel]).withDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
-    /// }
+    /// function thePartsTheToolchainHolds(channel: string): RunRequest { return rustupQuery(['component', 'list', '--installed', '--toolchain', channel]).withDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS); }
     /// ```
     pub fn the_parts_the_toolchain_holds(
         &self,
@@ -445,25 +440,25 @@ impl Context<'_> {
             return Ok(None);
         }
         // What:
-        // the request for the first question, which carries the deadline,
+        // the request for the first question,
+        // which carries the deadline,
         // and the answer this command waits for.
         // Why:
         // The request is kept because the failure sentence names the question a person can run themselves.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const request = this.theToolchainAChannelNames(tool.rustupChannel());
-        // const outcome = this.run(request);
+        // const request = this.theToolchainAChannelNames(tool.rustupChannel()); const outcome = this.run(request);
         // ```
         let request: RunRequest = self.the_toolchain_a_channel_names(tool.rustup_channel());
         let outcome: RunOutcome = self.run(&request);
         // What:
-        // whether a deadline ended the question, which is a failure rather than an answer.
+        // whether a deadline ended the question,
+        // which is a failure rather than an answer.
         // Why:
-        // `rustup which` exits non-zero for a channel that is not installed, which is an answer,
+        // `rustup which` exits non-zero for a channel that is not installed,
+        // which is an answer,
         // while a question this command ended gave no answer at all;
         // reading the second as the first would tell the rest of the run that the toolchain is absent.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // if (outcome.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(request, outcome.endedAtTheDeadlineAfter);
@@ -485,7 +480,6 @@ impl Context<'_> {
         // or `None` for a path with no directory in it.
         // Why:
         // The search adds file names to a directory, so the parent is the value it needs.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // const bin = path.dirname(program);
@@ -498,9 +492,10 @@ impl Context<'_> {
         // `Some(bin.to_path_buf())` is the success variant of `Result` holding the present variant of `Option`:
         // the question was answered and the answer names a directory.
         // Why:
-        // The caller has to tell "answered, and that is where the toolchain is" from "answered, and it is not installed",
+        // The caller has to tell "answered,
+        // and that is where the toolchain is" from "answered,
+        // and it is not installed",
         // and both from the failure above.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // return bin;

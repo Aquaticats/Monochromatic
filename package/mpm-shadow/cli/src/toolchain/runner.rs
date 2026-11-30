@@ -46,7 +46,10 @@ use std::sync::{
     Mutex,
 };
 /// Imports what this module uses from `std::time`:
-/// `Duration`, the length of a wait, and `Instant`, the moment a wait started.
+/// `Duration`,
+/// the length of a wait,
+/// and `Instant`,
+/// the moment a wait started.
 use std::time::{
     Duration,
     Instant,
@@ -190,8 +193,7 @@ pub struct RunOutcome {
     /// or `None` when the program ended of its own accord.
     /// Why:
     /// A question this command ended is not an answer:
-    /// a caller that reads an empty standard output as "the toolchain holds nothing" would record a state the
-    /// program never gave,
+    /// a caller that reads an empty standard output as "the toolchain holds nothing" would record a state the program never gave,
     /// so the fact is a field of its own and both streams are empty when it is set.
     pub ended_at_the_deadline_after: Option<Duration>,
 }
@@ -225,24 +227,21 @@ impl RunOutcome {
 /// so a run that is stuck and a run that is working look alike.
 /// The bound is where that word becomes useful,
 /// and it is not a decision about the wait's end.
-///
 /// What the bound rests on,
 /// and what it does not:
-/// the round that shipped the line measured three arms interleaved in each of 40 rounds on 2026-11-28
-/// (`da10506b07`,
+/// the round that shipped the line measured three arms interleaved in each of 40 rounds on 2026-11-28 (`da10506b07`,
 /// `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`).
 /// Its control,
 /// this machine's `rustup 1.29.3` answering `--version`,
 /// took 4.39 ms at the median and 45.61 ms at its slowest,
 /// and that 45.61 ms is the slowest answer any of the three arms gave.
 /// The two questions were timed there against a stand-in,
-/// whose `which` took 12.85 ms at the median and 26.58 ms at its slowest
-/// and whose `component list --installed` took 12.63 ms and 26.28 ms.
+/// whose `which` took 12.85 ms at the median and 26.58 ms at its slowest and whose `component list --installed` took 12.63 ms and 26.28 ms.
 /// So a real `rustup` was never timed at either question that round,
 /// and the 75 times and 157 times that round wrote here were the stand-in's figures:
 /// 2 s over the stand-in's slowest 26.58 ms and over its two medians' mean 12.74 ms.
-/// Against the one real question figure there was, 2 s is 44 times the slowest answer.
-///
+/// Against the one real question figure there was,
+/// 2 s is 44 times the slowest answer.
 /// This round timed the real questions,
 /// 600 answers of each in two runs of 300 rounds,
 /// each round holding the control,
@@ -255,11 +254,9 @@ impl RunOutcome {
 /// the slowest answer of either question was 34.559 ms,
 /// and the slower question's median 21.081 ms.
 /// The figures are this machine's on 2026-11-30,
-/// in the package's record
-/// `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
+/// in the package's record `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
 /// So 2 s is 58 times the slowest answer of either question and 95 times the slower question's median.
-/// It is above the whole `list` command the README's own measurement took (20 to 116 ms)
-/// and above the spread both rounds showed (a slowest sample 1.45 to 3.26 times its median).
+/// It is above the whole `list` command the README's own measurement took (20 to 116 ms) and above the spread both rounds showed (a slowest sample 1.45 to 3.26 times its median).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,20 +271,17 @@ pub const A_WAIT_LONGER_THAN_ORDINARY: Duration = Duration::from_secs(2);
 /// and `rustup component list --installed --toolchain <channel>`,
 /// which says which parts that toolchain holds.
 /// Why:
-/// The owner's answer of 2026-11-30
-/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-/// "Which of `mpm-shadow`'s waits get a deadline")
-/// chose that these two end at a deadline with a failure saying the toolchain's parts could not be read,
+/// The owner's answer of 2026-11-30 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "Which of `mpm-shadow`'s waits get a deadline") chose that these two end at a deadline with a failure saying the toolchain's parts could not be read,
 /// and that the bound comes from a measurement of the slowest honest answer,
 /// made first.
 /// Every other program this command starts keeps no deadline,
-/// so a download, a compile or an installer is still waited for as long as it needs.
-///
+/// so a download,
+/// a compile or an installer is still waited for as long as it needs.
 /// The measurement,
 /// and how far the bound lies from it:
 /// this round took 600 answers of each question in two runs of 300 rounds on 2026-11-30,
-/// interleaved with the control `rustup --version` in the same rounds
-/// (the record is `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`).
+/// interleaved with the control `rustup --version` in the same rounds (the record is `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`).
 /// The slowest of the 1,200 answers was 34.559 ms,
 /// and the control took 12.928 ms and 12.572 ms at its medians,
 /// so each question's median was 0.42 and 1.65 times the control's in the same round.
@@ -298,7 +292,6 @@ pub const A_WAIT_LONGER_THAN_ORDINARY: Duration = Duration::from_secs(2);
 /// It is also below `A_WAIT_LONGER_THAN_ORDINARY`,
 /// so neither question ever reaches the line that says no deadline ends a wait:
 /// the deadline comes first and ends it.
-///
 /// What it gives up,
 /// which the owner's answer names:
 /// an honest answer slower than 500 ms is reported as unreadable.
@@ -308,9 +301,7 @@ pub const A_WAIT_LONGER_THAN_ORDINARY: Duration = Duration::from_secs(2);
 /// and the command then says it could not read the toolchain's parts instead of waiting.
 /// The way not taken is the 2 s the wait line already uses:
 /// it would tolerate a host 58 times slower than the slowest answer measured,
-/// at the cost of an unattended run hanging four times as long and of a wait line whose sentence
-/// ("no deadline ends that wait") would be false at the same instant as the deadline.
-///
+/// at the cost of an unattended run hanging four times as long and of a wait line whose sentence ("no deadline ends that wait") would be false at the same instant as the deadline.
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS = 500;
@@ -319,15 +310,13 @@ pub const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS: Duration = Duration::from_mi
 
 /// What:
 /// The slowest of the 1,200 ordinary answers the measurement behind the deadline took:
-/// 600 answers of `rustup which --toolchain <channel> rustc`
-/// and 600 of `rustup component list --installed --toolchain <channel>`,
+/// 600 answers of `rustup which --toolchain <channel> rustc` and 600 of `rustup component list --installed --toolchain <channel>`,
 /// interleaved with the control in each of 600 rounds on 2026-11-30.
 /// Why:
 /// The deadline is stated as a multiple of this figure,
 /// so the sentence a person reads and the constant they can read from source hold one derivation,
 /// and a change to either of them without the other fails a control.
 /// Its own record is `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_SLOWEST_HONEST_ANSWER_MEASURED = 34.559;
@@ -347,10 +336,12 @@ pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(3
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theWaitNotice(request: RunRequest, waited: Duration): string {
-///   const tail = request.deadline === undefined
-///     ? 'no deadline ends that wait'
-///     : `this command ends that wait ${seconds(request.deadline)} s after it started it`;
-///   return `mpm-shadow: still waiting for \`${request.line()}\` to answer, ${seconds} s after this command started it; ${tail}`;
+/// const tail = request.
+/// deadline === undefined ?
+/// 'no deadline ends that wait' :
+/// `this command ends that wait ${seconds(request.deadline)} s after it started it`;
+/// return `mpm-shadow: still waiting for \`${request.
+/// line()}\` to answer, ${seconds} s after this command started it; ${tail}`;
 /// }
 /// ```
 fn the_wait_notice(
@@ -364,10 +355,10 @@ fn the_wait_notice(
     // The line says the truth about the request it names:
     // the two read-only `rustup` questions end at their deadline,
     // and every other program is still waited for with no end.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tail = request.deadline === undefined ? 'no deadline ends that wait' : `this command ends that wait at ${request.deadline} s`;
+    // const tail = request.deadline === undefined ? 'no deadline ends that wait' : `this command ends that wait at ${request.
+    // deadline} s`;
     // ```
     let tail: String = match request.deadline {
         Some(deadline) => format!(
@@ -393,7 +384,6 @@ fn the_wait_notice(
 /// The caller builds its outcome from this,
 /// and the deadline has to travel beside the answer so a question this command ended is never read as one the program gave;
 /// a plain `Output` has no room for that fact.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type TheProgramsAnswer = { output: Output; endedAtTheDeadlineAfter?: number };
@@ -418,7 +408,8 @@ pub(crate) struct TheProgramsAnswer {
 /// and it is added once however long the wait lasts.
 /// A request with a deadline is ended and reaped at that deadline instead,
 /// so an unattended run cannot hang on the two read-only `rustup` questions.
-/// `notice_bound`, `say` and `now` are arguments so a control can pass a bound it can wait out,
+/// `notice_bound`,
+/// `say` and `now` are arguments so a control can pass a bound it can wait out,
 /// read what was said,
 /// and decide the deadline from a stand-in clock instead of waiting for the shipped one;
 /// the shipped call passes `A_WAIT_LONGER_THAN_ORDINARY`,
@@ -427,7 +418,18 @@ pub(crate) struct TheProgramsAnswer {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function waitForTheProgram(child: Child, request: RunRequest, noticeBound: number, say: (line: string) => void, now: () => Instant): TheProgramsAnswer
+/// function waitForTheProgram(child:
+/// Child,
+/// request:
+/// RunRequest,
+/// noticeBound:
+/// number,
+/// say:
+/// (line:
+/// string) => void,
+/// now:
+/// () => Instant):
+/// TheProgramsAnswer
 /// ```
 pub(crate) fn wait_for_the_program(
     mut child: Child,
@@ -442,20 +444,19 @@ pub(crate) fn wait_for_the_program(
     // Why:
     // The deadline and the notice are both "this long after the program was started",
     // so one start time answers both without two clocks to keep in step.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const started = now();
     // ```
     let started: Instant = now();
     // What:
-    // the two pipes, taken out of the child before its handle is shared with the readers,
+    // the two pipes,
+    // taken out of the child before its handle is shared with the readers,
     // because `Child::stdout` can only be taken while nothing else borrows the child.
     // Why:
     // The readers must reach the end of each pipe while the main thread owns the child:
     // reading them inside `wait_with_output` would put the child in the reader's hands,
     // and the thread that has to end it could not reach it.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const stdoutPipe = child.stdout; const stderrPipe = child.stderr;
@@ -477,20 +478,11 @@ pub(crate) fn wait_for_the_program(
     // A reader is the only one that knows a pipe ended,
     // so a condition beats a poll loop: the waiting side wakes as soon as the answer is in,
     // and no ordinary answer is slowed by a bound's grain.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const ended = { readers: 0 };
-    // const woke = new Condvar();
+    // const ended = { readers: 0 }; const woke = new Condvar();
     // ```
-    // What:
-    // how many of the two readers have reached the end of their pipe,
-    // and the wake-up they give the wait,
-    // in a form two threads and this one can share.
-    // Why:
-    // The readers are threads of their own rather than threads the wait must wait for,
-    // because a program this command ended can leave a child of its own holding the pipe open:
-    // the wait has to be able to leave that state behind, and a thread it must join would keep it there.
+    // What: how many of the two readers have reached the end of their pipe, and the wake-up they give the wait, in a form two threads and this one can share. Why: The readers are threads of their own rather than threads the wait must wait for, because a program this command ended can leave a child of its own holding the pipe open: the wait has to be able to leave that state behind, and a thread it must join would keep it there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -506,7 +498,6 @@ pub(crate) fn wait_for_the_program(
         // Why:
         // Both pipes must be drained while the program runs or a full pipe stops it,
         // and each reader is the one signal the wait below wakes on.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // spawn(() => { const bytes = readToTheEnd(stdoutPipe); countAndWake(); return bytes; });
@@ -546,7 +537,6 @@ pub(crate) fn wait_for_the_program(
 /// Why:
 /// The readers are started in one place and this asks what became of the program,
 /// so the wait itself names nothing it did not receive.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function waitWithBothReaders(child, request, noticeBound, say, now, started, ended, woke, readingOut, readingErr): TheProgramsAnswer
@@ -571,7 +561,6 @@ fn wait_with_both_readers(
         // Why:
         // Whichever comes first is the only thing that can happen before an ordinary answer,
         // and with the shipped figures it is the deadline for the two questions and the notice for every other program.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // const first = request.deadline !== undefined && request.deadline < noticeBound ? request.deadline : noticeBound;
@@ -583,9 +572,9 @@ fn wait_with_both_readers(
         // What:
         // whether both pipes ended before the first moment above.
         // Why:
-        // An ordinary answer ends them at once, and a program this command keeps no deadline for may end them after any
-        // length of time, so the two waits below cover both.
-        //
+        // An ordinary answer ends them at once,
+        // and a program this command keeps no deadline for may end them after any length of time,
+        // so the two waits below cover both.
         // In TS you'd write (pseudocode):
         // ```ts
         // const answered = waitUntilThePipesEnded(ended, woke, first);
@@ -601,7 +590,11 @@ fn wait_with_both_readers(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (theDeadlinePassed(request, started, now())) return endTheProgramAtItsDeadline(child, started, now);
+        // if (theDeadlinePassed(request,
+        // started,
+        // now())) return endTheProgramAtItsDeadline(child,
+        // started,
+        // now);
         // ```
         if the_deadline_passed(request, started, now()) {
             return end_the_program_at_its_deadline(child, started, now);
@@ -612,9 +605,9 @@ fn wait_with_both_readers(
             // how much of the deadline is left once the notice has been said,
             // or `None` for a request whose wait has no deadline.
             // Why:
-            // The second wait has one moment left to honour, and a program with no deadline has none,
+            // The second wait has one moment left to honour,
+            // and a program with no deadline has none,
             // so it is waited for however long it needs.
-            //
             // In TS you'd write (pseudocode):
             // ```ts
             // const left = request.deadline?.minus(elapsed(now(), started));
@@ -635,7 +628,6 @@ fn wait_with_both_readers(
         // and a program can close its streams before it exits;
         // the first ask answers at once for every ordinary program,
         // so the pause below only costs anything for one that closed its pipes early.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // let status = child.tryWait(); while (status === undefined) { if (deadlinePassed()) return endedAtTheDeadline(); sleep(1); status = child.tryWait(); }
@@ -650,11 +642,11 @@ fn wait_with_both_readers(
             std::thread::sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
         };
         // What:
-        // the bytes each reader collected, joined from the two threads.
+        // the bytes each reader collected,
+        // joined from the two threads.
         // Why:
         // A reader that panicked proves nothing about what the program printed,
         // so its join is read as an empty stream rather than ending the command.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // const stdout = readingOut.join() ?? []; const stderr = readingErr.join() ?? [];
@@ -676,7 +668,6 @@ fn wait_with_both_readers(
 /// Why:
 /// Only a program that closed both streams before it exits reaches this pause,
 /// so a shorter one buys nothing and a longer one delays only that state.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES = 1;
@@ -690,7 +681,6 @@ const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES: Duration = Duration::from_mi
 /// A read that failed leaves the bytes already read,
 /// which are what the program printed before the failure,
 /// and a reader that stopped the whole command for its own error would turn a program's answer into this command's fault.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function readToTheEnd(pipe: Readable): number[] { const bytes = []; try { pipe.readAll(bytes); } catch {} return bytes; }
@@ -707,7 +697,6 @@ fn read_to_the_end(mut pipe: impl Read) -> Vec<u8> {
 /// Each reader is one pipe's end,
 /// and the wait is over when both have counted themselves,
 /// so the second one is what takes the waiting side on.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function countAFinishedReader(ended: {readers: number}, woke: Condvar): void { ended.readers += 1; woke.notifyAll(); }
@@ -731,12 +720,9 @@ fn count_a_finished_reader(
 /// The rule about a late answer is stated in one place,
 /// so the wait's two moments and the pause after a program closed its pipes all decide it the same way;
 /// a request with no deadline never has passed it.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theDeadlinePassed(request: RunRequest, started: Instant, now: Instant): boolean {
-///   return request.deadline !== undefined && now - started >= request.deadline;
-/// }
+/// function theDeadlinePassed(request: RunRequest, started: Instant, now: Instant): boolean { return request.deadline !== undefined && now - started >= request.deadline; }
 /// ```
 fn the_deadline_passed(
     request: &RunRequest,
@@ -759,14 +745,9 @@ fn the_deadline_passed(
 /// so both streams are left empty and the caller says the parts could not be read.
 /// The wait is what leaves no zombie behind,
 /// and the deadline ends the one program this command started and nothing else.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function endTheProgramAtItsDeadline(child, started, now): TheProgramsAnswer {
-///   try { child.kill(); } catch {}
-///   const status = child.wait();
-///   return { output: { status, stdout: [], stderr: [] }, endedAtTheDeadlineAfter: now() - started };
-/// }
+/// function endTheProgramAtItsDeadline(child, started, now): TheProgramsAnswer { try { child.kill(); } catch {} const status = child.wait(); return { output: { status, stdout: [], stderr: [] }, endedAtTheDeadlineAfter: now() - started }; }
 /// ```
 fn end_the_program_at_its_deadline(
     child: &mut Child,
@@ -774,11 +755,12 @@ fn end_the_program_at_its_deadline(
     now: &dyn Fn() -> Instant,
 ) -> std::io::Result<TheProgramsAnswer> {
     // What:
-    // the attempt to end the program, whose refusal is dropped.
+    // the attempt to end the program,
+    // whose refusal is dropped.
     // Why:
     // A program that ended between the deadline and this line answers a refusal here,
-    // and that is not a failure of this command: the wait below reads the status it already gave.
-    //
+    // and that is not a failure of this command:
+    // the wait below reads the status it already gave.
     // In TS you'd write (pseudocode):
     // ```ts
     // try { child.kill(); } catch { /* it ended first; its status is read below */ }
@@ -789,19 +771,18 @@ fn end_the_program_at_its_deadline(
     // which is what reaps it and leaves no zombie behind.
     // Why:
     // The child must be reaped or it stands in the process table until this command ends.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const status = child.wait();
     // ```
     let status: ExitStatus = child.wait()?;
     // What:
-    // how long the wait lasted, read from the clock handed in,
+    // how long the wait lasted,
+    // read from the clock handed in,
     // which is what the failure sentence says to a person.
     // Why:
     // The bound is what the code asked for and the wait is what happened,
     // and the sentence has to give the second.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const waited = now() - started;
@@ -828,7 +809,14 @@ fn end_the_program_at_its_deadline(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function waitUntilThePipesEnded(ended: { readers: number }, woke: Condvar, bound?: number): boolean
+/// function waitUntilThePipesEnded(ended:
+/// { readers:
+/// number },
+/// woke:
+/// Condvar,
+/// bound?:
+/// number):
+/// boolean
 /// ```
 fn wait_until_the_pipes_ended(
     ended: &Mutex<u8>,
@@ -836,11 +824,12 @@ fn wait_until_the_pipes_ended(
     bound: Option<Duration>,
 ) -> bool {
     // What:
-    // the two pipes' readers, counted, held by the wait until both have counted themselves.
+    // the two pipes' readers,
+    // counted,
+    // held by the wait until both have counted themselves.
     // Why:
     // The count is the condition the wake-up names,
     // so it is read under the same lock the readers count under.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const readers = ended.lock();
@@ -850,10 +839,11 @@ fn wait_until_the_pipes_ended(
         .unwrap_or_else(|poisoned| return poisoned.into_inner());
     if let Some(bounded) = bound {
         // What:
-        // the count after waiting at most `bounded`, either because both readers ended or because the bound passed.
+        // the count after waiting at most `bounded`,
+        // either because both readers ended or because the bound passed.
         // Why:
-        // The two outcomes are told apart by the count itself, which is what the caller decides on.
-        //
+        // The two outcomes are told apart by the count itself,
+        // which is what the caller decides on.
         // In TS you'd write (pseudocode):
         // ```ts
         // const after = woke.waitTimeoutWhile(readers, bounded, (count) => count < 2);
@@ -864,10 +854,10 @@ fn wait_until_the_pipes_ended(
         return *after >= 2;
     }
     // What:
-    // the count once both readers have ended, which is the wait no deadline ends.
+    // the count once both readers have ended,
+    // which is the wait no deadline ends.
     // Why:
     // A program the caller keeps no deadline for is waited for however long it needs.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const after = woke.waitWhile(readers, (count) => count < 2);
@@ -965,7 +955,8 @@ impl Runner for ProcessRunner {
                     stdout: String::new(),
                     stderr: format!("cannot start {}: {error}", request.command),
                     code: 1,
-                    // A program that never started was never waited for, so no deadline ended it.
+                    // A program that never started was never waited for,
+                    // so no deadline ended it.
                     ended_at_the_deadline_after: None,
                 };
             }
@@ -978,16 +969,15 @@ impl Runner for ProcessRunner {
             &Instant::now,
         ) {
             // What:
-            // the answer, or the fact that this command ended the program at its deadline.
+            // the answer,
+            // or the fact that this command ended the program at its deadline.
             // Why:
             // The two are different results for the caller:
             // an ended program has no status and no streams to read,
             // and only the field saying how long the wait lasted says so.
-            //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const answer = waitForTheProgram(...);
-            // return { stdout: decode(answer.output.stdout), stderr: decode(answer.output.stderr), code: answer.output.status?.code ?? 1, endedAtTheDeadlineAfter: answer.endedAtTheDeadlineAfter };
+            // const answer = waitForTheProgram(...); return { stdout: decode(answer.output.stdout), stderr: decode(answer.output.stderr), code: answer.output.status?.code ?? 1, endedAtTheDeadlineAfter: answer.endedAtTheDeadlineAfter };
             // ```
             Ok(answer) => RunOutcome {
                 stdout: String::from_utf8_lossy(&answer.output.stdout).to_string(),

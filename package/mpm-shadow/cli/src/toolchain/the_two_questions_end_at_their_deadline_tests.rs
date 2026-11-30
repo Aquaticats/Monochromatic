@@ -1,20 +1,19 @@
 //! What:
-//! What a question this command ended at its deadline does to each place that reads one of the two
-//! read-only `rustup` answers:
+//! What a question this command ended at its deadline does to each place that reads one of the two read-only `rustup` answers:
 //! `list`,
 //! `install`,
 //! the farm links,
 //! the Rust parts reconciler,
 //! and the manager's listing a removal asks for.
 //! Why:
-//! The owner's answer of 2026-11-30 gives `rustup which --toolchain <channel> rustc`
-//! and `rustup component list --installed --toolchain <channel>` a deadline,
+//! The owner's answer of 2026-11-30 gives `rustup which --toolchain <channel> rustc` and `rustup component list --installed --toolchain <channel>` a deadline,
 //! and the state it creates must never read as an answer:
 //! a question nobody answered says nothing about whether a toolchain is installed or which parts it holds,
-//! so each place below fails or keeps everything instead of installing, removing or writing down a state.
+//! so each place below fails or keeps everything instead of installing,
+//! removing or writing down a state.
 //! Every stand-in here is the recording fake,
-//! which answers a question as this command ending it, and no real `rustup` is started.
-//!
+//! which answers a question as this command ending it,
+//! and no real `rustup` is started.
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! test('a which question ended at its deadline is not an absent toolchain', () => { ... });
@@ -66,7 +65,6 @@ const THE_PARTS_QUESTION: &str = "rustup component list --installed --toolchain 
 /// Why:
 /// A control meets the state without starting a `rustup` that never answers or sleeping for the shipped bound;
 /// the figure is one a clock would have given on a machine far slower than this one.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_WAIT_THIS_CONTROL_SAYS = 4_000;
@@ -85,7 +83,6 @@ fn the_rust_tool(rig: &Rig) -> LockedTool {
 /// Why:
 /// Those four facts are what a person needs to judge the failure,
 /// and a control that checked only for a non-empty message would pass for a sentence that reads as an answer.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function saysThePartsCouldNotBeRead(message: string, question: string): boolean
@@ -103,7 +100,8 @@ fn says_the_parts_could_not_be_read(
         ));
 }
 
-//region The two questions carry the deadline, and nothing else does
+// region The two questions carry the deadline,
+// and nothing else does
 
 /// What:
 /// The two read-only questions carry the deadline,
@@ -112,8 +110,7 @@ fn says_the_parts_could_not_be_read(
 /// and pnpm carry none.
 /// Why:
 /// The owner's answer gives a deadline to those two questions alone;
-/// a deadline on a request whose answer this command has no way to report as unreadable
-/// would end a download or a compile and report it as a failure of the wrong kind.
+/// a deadline on a request whose answer this command has no way to report as unreadable would end a download or a compile and report it as a failure of the wrong kind.
 #[test]
 fn the_two_questions_carry_the_deadline_and_no_other_request_does() {
     let rig = Rig::new();
@@ -157,8 +154,8 @@ fn the_two_questions_carry_the_deadline_and_no_other_request_does() {
 /// below the bound at which the wait line would print,
 /// and far above what any of those answers took.
 /// Why:
-/// The bound is a shipped limit, so it has to rest on a figure rather than on a round number
-/// (`AGENTS.md` rule `LQM`);
+/// The bound is a shipped limit,
+/// so it has to rest on a figure rather than on a round number (`AGENTS.md` rule `LQM`);
 /// a deadline at or above the wait line's bound would print a line saying no deadline ends a wait that has one.
 #[test]
 fn the_shipped_deadline_rests_on_the_measured_slowest_honest_answer() {
@@ -185,9 +182,10 @@ fn the_shipped_deadline_rests_on_the_measured_slowest_honest_answer() {
     );
 }
 
-//endregion
+// endregion
 
-//region The first question: which toolchain a channel names
+// region The first question:
+// which toolchain a channel names
 
 /// What:
 /// The first question answered by this command ending it is a failure,
@@ -195,7 +193,8 @@ fn the_shipped_deadline_rests_on_the_measured_slowest_honest_answer() {
 /// Why:
 /// `rustup which` exits non-zero both for a channel that is not installed and for a settings file it cannot read,
 /// so a caller that read the ended question as the first would install the toolchain,
-/// or report it absent, on an answer nobody gave.
+/// or report it absent,
+/// on an answer nobody gave.
 #[test]
 fn a_which_question_ended_at_its_deadline_is_not_an_absent_toolchain() {
     let rig = Rig::new();
@@ -372,9 +371,10 @@ fn the_farm_links_nothing_for_a_toolchain_whose_parts_could_not_be_read() {
     );
 }
 
-//endregion
+// endregion
 
-//region The second question: which parts a toolchain holds
+// region The second question:
+// which parts a toolchain holds
 
 /// What:
 /// The reconciler adds nothing when the parts question was ended,
@@ -447,7 +447,8 @@ fn list_does_not_count_a_toolchain_as_holding_no_parts_when_the_parts_question_e
 /// An empty parts listing is still read as a toolchain that holds no parts.
 /// Why:
 /// The control above has to be able to tell the two states apart:
-/// a listing that came back empty is an answer, and only a question that ended is not.
+/// a listing that came back empty is an answer,
+/// and only a question that ended is not.
 #[test]
 fn an_empty_parts_listing_is_an_answer_that_the_toolchain_holds_no_parts() {
     let rig = Rig::new();
@@ -463,9 +464,9 @@ fn an_empty_parts_listing_is_an_answer_that_the_toolchain_holds_no_parts() {
     );
 }
 
-//endregion
+// endregion
 
-//region A manager listing a removal asks for
+// region A manager listing a removal asks for
 
 /// What:
 /// A removal of a recorded rustup install asks the manager whose listing it reads,
@@ -481,11 +482,12 @@ fn a_removal_asks_the_manager_and_keeps_the_install_when_the_question_ended() {
     rig.runner
         .answer_at_the_deadline(THE_WHICH_QUESTION, THE_WAIT_THIS_CONTROL_SAYS);
     // What:
-    // the sample lock's rows with one more: a `rustup` row, whose id is the program the removal asks for.
+    // the sample lock's rows with one more:
+    // a `rustup` row,
+    // whose id is the program the removal asks for.
     // Why:
     // The removal looks the manager's program up by its own name,
     // and only a row with that id is found through the question.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const tools = [...lock.tools, { ...theRustRow, declaration: { ...theRustRow.declaration, id: 'rustup', bins: ['rustup'] } }];
@@ -525,9 +527,9 @@ fn a_removal_asks_the_manager_and_keeps_the_install_when_the_question_ended() {
     );
 }
 
-//endregion
+// endregion
 
-//region A copy a prune judges asks neither question
+// region A copy a prune judges asks neither question
 
 /// What:
 /// No row the old-copy retention judges can ask either question:

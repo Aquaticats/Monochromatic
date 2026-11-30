@@ -190,7 +190,6 @@ fn wait_for_a_shell(
 /// Why:
 /// The controls differ in what the script does and in which clock and bound they pass,
 /// so the start itself is one function.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function startAShell(script: string): Child { return spawn('sh', ['-c', script], { stdio: ['ignore', 'pipe', 'pipe'] }); }
@@ -211,20 +210,18 @@ fn start_a_shell(script: &str) -> std::process::Child {
 /// so a control can say "this question took longer than the bound" without waiting for it.
 /// Why:
 /// The wait asks the clock once at the start and then again whenever the process has a figure to name,
-/// so a clock that advances per reading is what makes the second reading outside the bound while the
-/// process itself is instant.
-///
+/// so a clock that advances per reading is what makes the second reading outside the bound while the process itself is instant.
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function aClockThatJumpsBy(by: number): () => Instant { let elapsed = 0; const base = Instant.now(); return () => { elapsed += by; return base.add(elapsed); }; }
 /// ```
 fn a_clock_that_jumps_by(by: std::time::Duration) -> impl Fn() -> std::time::Instant {
     // What:
-    // the moment this clock began, and how far it has moved since.
+    // the moment this clock began,
+    // and how far it has moved since.
     // Why:
     // Every reading has to be later than the one before it,
     // and `Instant` cannot be built from a number on this machine's standard library.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const base = Instant.now(); let elapsed = 0;
@@ -569,11 +566,13 @@ fn the_shipped_runner_is_silent_for_a_program_that_answers_inside_the_bound() {
     );
 }
 
-//region A question with a deadline is ended at it
+// region A question with a deadline is ended at it
 
 /// What:
 /// A question whose answer comes before the deadline is read as the answer:
-/// no stream is dropped, nothing is ended, and nothing is said about waiting.
+/// no stream is dropped,
+/// nothing is ended,
+/// and nothing is said about waiting.
 /// Why:
 /// The deadline exists for an answer that never comes;
 /// a command that ended an ordinary answer would report an honest `rustup` as unreadable,
@@ -624,7 +623,8 @@ fn an_answer_just_outside_the_deadline_is_ended_and_carries_no_stream() {
 /// A program that printed its answer and then stayed is ended,
 /// and the answer it printed is not read.
 /// Why:
-/// The bound is on the question's end, not on its first line:
+/// The bound is on the question's end,
+/// not on its first line:
 /// a program still running after the deadline has not finished answering,
 /// and this is the state where a partly read stream would look most like an answer.
 #[test]
@@ -654,11 +654,11 @@ fn a_program_that_never_answers_is_ended_at_the_deadline_and_reaped() {
         RunRequest::new("sh", &["-c", "exec sleep 300"]).with_deadline(Duration::from_millis(20));
     let child: std::process::Child = start_a_shell("exec sleep 300");
     // What:
-    // the program's own number, taken before the handle is given to the wait.
+    // the program's own number,
+    // taken before the handle is given to the wait.
     // Why:
     // The control has to ask about that one process afterwards,
     // and the handle does not outlive the wait.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const pid = child.pid;
@@ -684,11 +684,11 @@ fn a_program_that_never_answers_is_ended_at_the_deadline_and_reaped() {
     );
     // What:
     // the entry the kernel keeps for a process number,
-    // which is there for a living process and for an unreaped one, and gone once it is reaped.
+    // which is there for a living process and for an unreaped one,
+    // and gone once it is reaped.
     // Why:
     // The entry is what tells "ended and reaped" from "ended and left standing",
     // and the wait's own promise is the first.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // expect(existsSync(`/proc/${pid}`)).toBe(false);
@@ -711,10 +711,11 @@ fn a_program_that_never_answers_is_ended_at_the_deadline_and_reaped() {
 #[test]
 fn the_deadline_ends_the_program_it_was_given_and_no_other() {
     // What:
-    // a program this command started for its own reasons, held by its own handle, which nothing should end.
+    // a program this command started for its own reasons,
+    // held by its own handle,
+    // which nothing should end.
     // Why:
     // The control needs a live child of the same process that the wait does not own.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // let bystander = spawn('sh', ['-c', 'exec sleep 300']);
@@ -778,17 +779,15 @@ fn the_wait_a_question_ended_is_the_clock_it_was_given() {
     )
     .expect("the wait answers even when the program does not");
     // What:
-    // the wait the answer names, which is a whole number of the clock's own movements.
+    // the wait the answer names,
+    // which is a whole number of the clock's own movements.
     // Why:
     // The wait reads the clock once at the start and again at each moment it has a figure to give,
     // so a wait taken from that clock is a multiple of one movement;
     // the count itself is the code's business and the control holds only that the figure is the clock's.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const waited = answer.endedAtTheDeadlineAfter;
-    // expect(waited % jumpsBy).toBe(0);
-    // expect(waited).toBeGreaterThanOrEqual(jumpsBy);
+    // const waited = answer.endedAtTheDeadlineAfter; expect(waited % jumpsBy).toBe(0); expect(waited).toBeGreaterThanOrEqual(jumpsBy);
     // ```
     let waited: Duration = answer
         .ended_at_the_deadline_after
@@ -806,8 +805,8 @@ fn the_wait_a_question_ended_is_the_clock_it_was_given() {
 }
 
 /// What:
-/// A program whose answer comes after this command's notice bound but inside its deadline
-/// is named once by the wait line, and is not ended.
+/// A program whose answer comes after this command's notice bound but inside its deadline is named once by the wait line,
+/// and is not ended.
 /// Why:
 /// A deadline longer than the notice keeps the line's own purpose:
 /// the person learns what is outstanding while the command still waits,
@@ -839,7 +838,7 @@ fn a_wait_past_the_notice_inside_the_deadline_is_named_and_then_answered() {
     );
 }
 
-//endregion
+// endregion
 
 /// What:
 /// The fixture's own assertions,

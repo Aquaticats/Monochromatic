@@ -42,7 +42,8 @@ use super::model::{
     LockedTool,
 };
 /// Imports what this module uses from `super::runner`,
-/// including the slowest honest answer the deadline rests on, which the sentence quotes as a ratio.
+/// including the slowest honest answer the deadline rests on,
+/// which the sentence quotes as a ratio.
 use super::runner::{
     RunOutcome,
     RunRequest,
@@ -155,13 +156,12 @@ pub fn run_checked(
     // the program this command ended at its deadline,
     // and one that failed on its own.
     // Why:
-    // An ended program's status is a signal's, not the refusal its caller would read,
+    // An ended program's status is a signal's,
+    // not the refusal its caller would read,
     // so it has to be reported as the deadline's own failure rather than as what the program said.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (outcome.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(request, outcome.endedAtTheDeadlineAfter);
-    // if (!outcome.succeeded()) throw failedStep(what, toolId, outcome);
+    // if (outcome.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(request, outcome.endedAtTheDeadlineAfter); if (!outcome.succeeded()) throw failedStep(what, toolId, outcome);
     // ```
     if let Some(waited) = outcome.ended_at_the_deadline_after {
         return Err(the_deadline_failure(request, waited));
@@ -183,12 +183,10 @@ pub fn run_checked(
 /// and the sentence has to keep their ending apart from an answer:
 /// a reader who took it for "the toolchain holds nothing" would believe a state nobody observed,
 /// and a reader who did not know the bound came from ordinary answers would take a slow machine for a missing toolchain.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theDeadlineFailure(request: RunRequest, waited: Duration): ToolchainError {
-///   return failure(`\`${request.line()}\` was still running ${seconds(waited)} s after this command started it, ...`);
-/// }
+/// function theDeadlineFailure(request: RunRequest, waited: Duration): ToolchainError { return failure(`\`${request.line()}\` was still running ${seconds(waited)} s after this command started it,
+/// ...`); }
 /// ```
 pub fn the_deadline_failure(
     request: &RunRequest,
@@ -199,8 +197,8 @@ pub fn the_deadline_failure(
     // which is the length of the wait a person has to compare their machine against.
     // Why:
     // The command waits exactly the bound and then stops,
-    // so the bound is the wait, and a second figure would only say how long ending the program took.
-    //
+    // so the bound is the wait,
+    // and a second figure would only say how long ending the program took.
     // In TS you'd write (pseudocode):
     // ```ts
     // const bound = request.deadline ?? waited;
@@ -212,7 +210,6 @@ pub fn the_deadline_failure(
     // Why:
     // A stranger reading "0.5 s" has no way to know whether that is generous or tight,
     // and the ratio is what makes the figure judgeable against their own machine.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const times = Math.round(bound / THE_SLOWEST_HONEST_ANSWER_MEASURED);
