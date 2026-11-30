@@ -20,6 +20,25 @@ const NINE = '9';
 export const HTTP_RATE_LIMIT_STATUS = 429;
 
 /**
+ The plain internal server error, a failure of the member's own serving.
+
+ Alibaba Cloud's error table answers a 500 `InternalError` with "Please try again later", and
+ NeuralWatt's guide names "500/502" a "transient server error"
+ (https://docs.neuralwatt.com/guides/rate-limits.md, "Handling Rate Limits").
+ */
+const HTTP_INTERNAL_SERVER_ERROR_STATUS = 500;
+
+/**
+ A gateway's report that the member behind it answered with something it could not use.
+ */
+const HTTP_BAD_GATEWAY_STATUS = 502;
+
+/**
+ A gateway's report that the member behind it did not answer in time.
+ */
+const HTTP_GATEWAY_TIMEOUT_STATUS = 504;
+
+/**
  Server error statuses a member may answer a request with, apart from the capacity statuses below.
 
  502 and 504 are the two gateway failures and 500 is the plain internal server error: each says the
@@ -38,7 +57,11 @@ export const HTTP_RATE_LIMIT_STATUS = 429;
  the request's own fault is not one of these: a 400, 401, 403, 404, 413 or 422 is the member's answer
  and ends the request there.
  */
-const SERVER_ERROR_STATUSES: readonly number[] = [500, 502, 504];
+const SERVER_ERROR_STATUSES: ReadonlySet<number> = new Set([
+  HTTP_INTERNAL_SERVER_ERROR_STATUS,
+  HTTP_BAD_GATEWAY_STATUS,
+  HTTP_GATEWAY_TIMEOUT_STATUS,
+]);
 
 /**
  HTTP status a provider uses for capacity it cannot serve now.
@@ -168,7 +191,7 @@ function numberAt({
  ```
  */
 export function isServerErrorStatus(status: number,): boolean {
-  return SERVER_ERROR_STATUSES.includes(status,);
+  return SERVER_ERROR_STATUSES.has(status,);
 }
 
 /**

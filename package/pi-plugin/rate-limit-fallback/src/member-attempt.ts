@@ -27,7 +27,10 @@ import {
 import type { Member, } from './model-pools.ts';
 import type { PoolObservations, } from './pool-observations.ts';
 import { policyStopMessage, } from './policy-stop-message.ts';
-import { NO_SERVER_ERROR_STATUS, NO_TRANSPORT_CODE, } from './provider-wire-text.ts';
+import {
+  NO_SERVER_ERROR_STATUS,
+  NO_TRANSPORT_CODE,
+} from './provider-wire-text.ts';
 import {
   hasOpenAiPolicyOpening,
   headerReset,
