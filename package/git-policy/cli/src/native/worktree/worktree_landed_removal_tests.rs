@@ -211,11 +211,14 @@ fn place_of<'a>(
 ///  every control that means "the worktree went" runs its record through that call.
 ///  The call reads the process table of the fixture it is handed,
 ///  so no program this machine runs beside the control decides what its removal does
-///  (issue 6475).
+///  (issue 6475),
+///  and the Git setup of the fixture as well,
+///  so the Git it starts records what it learns under the fixture's cache place and never this account's
+///  (issue 6571).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const letTheServiceFinish = (sweep, landed) => sweep.handedOver.map((one) => deleteSubvolumeOfWith(one.record, anEmptyProcessTable(landed.root)));
+/// const letTheServiceFinish = (sweep, landed) => sweep.handedOver.map((one) => deleteSubvolumeOfWith(gitContext(), one.record, anEmptyProcessTable(landed.root)));
 /// ```
 fn let_the_service_finish(
     sweep: &LandedSweep,
@@ -225,6 +228,7 @@ fn let_the_service_finish(
     let mut verdicts: Vec<Verdict> = Vec::new();
     for one in &sweep.handed_over {
         verdicts.push(crate::worktree_remove_hand_over::delete_subvolume_of_with(
+            Some(&git_context()),
             &one.record,
             table.as_path(),
         ));
@@ -2441,7 +2445,11 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         panic!("the account is clean, so its removal waits for the service: not a handed record")
     };
     assert_eq!(
-        crate::worktree_remove_hand_over::delete_subvolume_of_with(&record, table.as_path()),
+        crate::worktree_remove_hand_over::delete_subvolume_of_with(
+            Some(&git_context()),
+            &record,
+            table.as_path()
+        ),
         Verdict::Done,
         "Git removes the worktree the record names"
     );
