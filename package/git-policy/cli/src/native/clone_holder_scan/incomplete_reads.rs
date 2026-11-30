@@ -2,6 +2,7 @@
 //!  Every read a holder scan could not complete:
 //!  the `/proc` root it could not list,
 //!  a thread whose namespace link it may not read,
+//!  the bound of the listing of those links,
 //!  a task that ended before its table was read,
 //!  a table it may not open,
 //!  a namespace no live task was left to read through,
@@ -43,6 +44,8 @@ pub const TABLE_UNREADABLE_WORD: &str = "table-unreadable";
 pub const NO_LIVE_MEMBER_WORD: &str = "no-live-member";
 /// The word a namespace link this reader may not read is written as.
 pub const NAMESPACE_LINK_UNREADABLE_WORD: &str = "namespace-link-unreadable";
+/// The word the bound of the refused links' listing is written as.
+pub const REFUSED_LINKS_PAST_THE_BOUND_WORD: &str = "refused-links-past-the-bound";
 /// The word a namespace with no thread at its own root is written as.
 pub const NO_TASK_AT_THE_NAMESPACE_ROOT_WORD: &str = "no-task-at-the-namespace-root";
 /// The word the namespace bound is written as.
@@ -64,6 +67,8 @@ pub const MOUNTS_PAST_THE_BOUND_WORD: &str = "mounts-past-the-bound";
 /// ```ts
 /// type IncompleteRead =
 ///   | { kind: 'listing'; procRoot: string; reason: string }
+///   | { kind: 'namespace-link-unreadable'; thread: string; reason: string }
+///   | { kind: 'refused-links-past-the-bound'; counted: number; bound: number }
 ///   | { kind: 'task-ended' | 'table-unreadable'; namespace: string; task: string; reason: string }
 ///   | { kind: 'no-live-member'; namespace: string; tasksTried: number; reason: string }
 ///   | { kind: 'namespaces-past-the-bound' | 'details-past-the-bound'; bound: number };
@@ -85,6 +90,15 @@ pub enum IncompleteRead {
         thread: PathBuf,
         /// What the read answered.
         reason: String,
+    },
+    /// The kernel refused more thread links than one result lists,
+    /// so the ones past that bound are counted and named by no line.
+    RefusedLinksPastTheBound {
+        /// How many thread links the kernel refused,
+        /// which is the true number whether or not each of them is listed.
+        counted: usize,
+        /// How many of them this result lists.
+        bound: usize,
     },
     /// A task ended between the listing and its table read.
     TaskEnded {
@@ -151,6 +165,9 @@ impl IncompleteRead {
             IncompleteRead::NamespaceLinkUnreadable {
                 ..
             } => NAMESPACE_LINK_UNREADABLE_WORD,
+            IncompleteRead::RefusedLinksPastTheBound {
+                ..
+            } => REFUSED_LINKS_PAST_THE_BOUND_WORD,
             IncompleteRead::TaskEnded {
                 ..
             } => TASK_ENDED_WORD,
@@ -201,6 +218,9 @@ impl IncompleteRead {
             IncompleteRead::NamespaceLinkUnreadable {
                 ..
             }
+            | IncompleteRead::RefusedLinksPastTheBound {
+                ..
+            }
             | IncompleteRead::Listing {
                 ..
             }
@@ -234,6 +254,9 @@ impl IncompleteRead {
             }
             | IncompleteRead::NoLiveMember {
                 ..
+            }
+            | IncompleteRead::RefusedLinksPastTheBound {
+                ..
             } => None,
             IncompleteRead::NamespacesPastTheBound {
                 ..
@@ -256,6 +279,13 @@ impl IncompleteRead {
     /// and what a reader may not conclude from it.
     pub fn message(&self) -> String {
         return match self {
+            IncompleteRead::RefusedLinksPastTheBound {
+                counted,
+                bound,
+            } => format!(
+                "the kernel refused the mount namespace link of {counted} thread(s), and this report lists the first {bound} of them, so {left_out} more are named by no line. Ways forward: none is required of a person: this is the result's own bound and not a fact about the clone, every namespace the scan may read was read whatever the number of these links, and each of them is a thread the scan's rights do not reach, which the handler's unit decides.",
+                left_out = counted.saturating_sub(*bound)
+            ),
             IncompleteRead::Listing {
                 proc_root,
                 reason,

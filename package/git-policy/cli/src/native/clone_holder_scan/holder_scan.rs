@@ -95,7 +95,31 @@ pub const MAXIMUM_MOUNT_NAMESPACES: usize = 1024;
 ///  its own reader refuses.
 ///  A scan that stops here is not clear either,
 ///  and it says so as one more incomplete read.
+///  The findings this bounds are the ones read from a namespace's mount table,
+///  one per namespace cause and one per mount of the clone,
+///  and never a thread's refused namespace link:
+///  those are counted and listed under `MAXIMUM_REFUSED_LINKS_LISTED`,
+///  because a machine refuses thousands of them,
+///  and they say nothing about the namespaces the scan may read.
 pub const MAXIMUM_DETAIL_LINES: usize = 1024;
+
+/// How many refused thread links one result lists.
+/// Why:
+///  A refused link is a thread whose namespace is unknown,
+///  and a machine refuses more of them than this at rest:
+///  on 2026-11-30 this machine's account was refused 1,182 of them,
+///  675 of them kernel threads,
+///  counted by the command `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`
+///  records under "The holder scan's refused links of 2026-11-30".
+///  The number of threads the kernel refuses is therefore never bounded,
+///  while the lines that name them are,
+///  because a result that named every kernel thread would decide its own size
+///  with a fact that says nothing about who holds the clone.
+///  A scan that passes this bound counts every refused link,
+///  and it adds one `RefusedLinksPastTheBound`,
+///  which says how many are named and how many are not;
+///  the count of them is never cut.
+pub const MAXIMUM_REFUSED_LINKS_LISTED: usize = 1024;
 
 /// How many mounts of one dataset one report lists for one namespace.
 /// Why:
@@ -224,9 +248,34 @@ impl HolderScan {
             .sum();
     }
 
-    /// How many reads the scan could not complete.
+    /// How many reads the scan could not complete,
+    /// counting every thread link the kernel refused,
+    /// including the ones its report names by no line.
+    /// Why:
+    ///  A person and a refusal read this number as how much of the machine was not read,
+    ///  so it counts reads rather than the lines one result may spend on them:
+    ///  the line a passed bound adds stands for every link the kernel refused,
+    ///  and the links it lists are those same links.
+    ///  A scan writes either the listed links alone or those links with one line that counts them all,
+    ///  so the larger of the two numbers is the count in both shapes,
+    ///  and a value a control built with more of each reads as the larger count.
     pub fn incomplete_reads(&self) -> usize {
-        return self.incomplete.len();
+        let mut listed_links: usize = 0;
+        let mut counted_links: usize = 0;
+        let mut others: usize = 0;
+        for read in &self.incomplete {
+            match read {
+                IncompleteRead::NamespaceLinkUnreadable {
+                    ..
+                } => listed_links += 1,
+                IncompleteRead::RefusedLinksPastTheBound {
+                    counted,
+                    ..
+                } => counted_links = counted_links.max(*counted),
+                _ => others += 1,
+            }
+        }
+        return counted_links.max(listed_links) + others;
     }
 }
 
@@ -334,14 +383,33 @@ pub fn scan_holders(request: &HolderScanRequest<'_>) -> HolderScan {
         }
     };
     let mut budget: DetailBudget = DetailBudget::new(MAXIMUM_DETAIL_LINES);
+    // What: the budget the refused links' own lines come from, and the count of them.
+    // Why:  a refused link is a thread whose namespace is unknown and not a namespace, so it must not spend the budget
+    //  that reads and names namespaces, and the number of them is counted whatever the number of lines they get.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let listed: DetailBudget = new DetailBudget(MAXIMUM_REFUSED_LINKS_LISTED);
+    // let refused: number = 0;
+    // ```
+    let mut listed: DetailBudget = DetailBudget::new(MAXIMUM_REFUSED_LINKS_LISTED);
+    let mut refused: usize = 0;
     for link in &listing.unreadable {
-        if !budget.take() {
-            break;
+        refused += 1;
+        if !listed.take() {
+            continue;
         }
         scan.incomplete
             .push(IncompleteRead::NamespaceLinkUnreadable {
                 thread: link.thread.clone(),
                 reason: bounded_reason(link.reason.as_str()),
+            });
+    }
+    if listed.exceeded {
+        scan.incomplete
+            .push(IncompleteRead::RefusedLinksPastTheBound {
+                counted: refused,
+                bound: MAXIMUM_REFUSED_LINKS_LISTED,
             });
     }
     let more_namespaces_than_the_bound: bool = listing.namespaces.len() > MAXIMUM_MOUNT_NAMESPACES;
