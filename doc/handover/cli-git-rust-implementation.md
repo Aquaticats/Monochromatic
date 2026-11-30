@@ -4510,10 +4510,11 @@ the session wrote it.
   (the section "No round started from 07:45:44 to 08:38 on 2026-11-30").
   They were handed out again at 08:39.
   One of the seven rents a machine (prefix `zd`).
-  Not started:
-  the round that removes the 256-token allowance and adds shorten-and-retry after a refusal for size,
-  which waits for the round on the reserves to merge,
-  since both change the same files.
+  The round on the reserves merged at 08:43:25 (`4f90cb0a10`),
+  so the answer on the 256-token allowance was briefed as two rounds,
+  one for the goal reviewer and one for the advisor,
+  and handed out at 08:47
+  (batch `two-rounds-neither-plugin-keeps-a-typed-framing-margin-and-a-refusal-for-size-shortens-and-asks-again`).
 - **One pick the session took** (open to a veto):
   a flex lane whose `flex_floor` cannot be read at a start takes no new run at that start,
   and a run that names no lane goes to the next pool
@@ -4618,7 +4619,9 @@ the session wrote it.
   2026-11-30").
   Thirty-two starts between 08:07 and 08:23 each left a run folder holding the note alone,
   and twenty-five more rounds were never handed out.
-- **Why it went unseen for half an hour.**
+- **Why it went unseen for a quarter of an hour.**
+  The first refused start left its note at 08:09:05,
+  and the session saw the refusals at 08:23:49.
   The session's starter script took a new run folder as a start,
   and the launcher now makes that folder itself,
   so it printed "0 failed to start" for all thirty-two.
@@ -4637,6 +4640,21 @@ the session wrote it.
   (`~/temp/agent/briefs-script-of-2026-11-29/start-batches-in-turn-and-say-which-rounds-did-not-start.sh.txt`;
   the version that misread is kept beside it),
   and the resume script reads a folder holding only the note as no run.
+- **What was checked after the fix**,
+  added 2026-11-30T08:47:29-05:00.
+  The round started again at 08:38 ran,
+  but its refresh had nothing to say,
+  so its folder held no note and it did not exercise the fix.
+  The start that did is the resumed cargo-shadow scope round:
+  its refresh rebuilt `package/pi-plugin/advisor` and `package/pi-plugin/goal` for `4f90cb0a10`,
+  the launcher wrote the note at 08:43:54,
+  and the driver went on to start Pi in that folder
+  (a feed of thirty-seven lines a minute later,
+  its unit active).
+  The driver package's whole `test:unit` ran once at `4f90cb0a10`:
+  exit 0,
+  no line marked failed,
+  the summary's suite among those marked passed.
 - **What runs now.**
   One round was started again at 08:38 and ran.
   Sixty rounds in ten batches were handed out from 08:39 by the unit
