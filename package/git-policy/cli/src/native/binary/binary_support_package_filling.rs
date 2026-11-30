@@ -24,15 +24,14 @@
 //! ```
 
 /// What:
-///  The states of the work directory a look reads,
-///  in the order a record moves through them,
-///  imported so the look and the controls that plant a move read one order.
+///  The states a look reads,
+///  in the order this reader reads them,
+///  and the step a control plants a move through.
 /// Why:
-///  A look that named the states itself could read them in one order while the table that says why they are in that order
-///  named another.
+///  The look names the order once and calls the seam before each of its reads,
+///  so a control can move a record between two of them.
 use crate::support_a_fillings_record_moves::{
     STATES_A_LOOK_READS_IN_THE_ORDER_A_RECORD_MOVES_THROUGH,
-    TheRecordsMoves,
     before_a_state_read,
 };
 /// What:
@@ -40,32 +39,6 @@ use crate::support_a_fillings_record_moves::{
 /// Why:
 ///  The reader quotes those words in the sentence it answers, so it needs the fixture and not only the queue.
 use crate::support_fixture_service::Fixture;
-/// What:
-///  The state names the reader answers with and the two that settle a filling.
-/// Why:
-///  A record in `done` is a filling that ran, one in `failed` is a filling the service gave up on, and the other four are
-///  work that may yet run.
-use git_policy_cli::work_item::{
-    DONE,
-    FAILED,
-};
-/// What:
-///  The place names the queue and the worktree are given by.
-/// Why:
-///  A reader reads one work directory for one worktree.
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// What:
-///  The pause between two looks of the wait and the moment it began,
-///  as a `Duration` and an `Instant`.
-/// Why:
-///  A wait that keeps a patience needs the length of a pause and the moment its patience started.
-use std::time::{
-    Duration,
-    Instant,
-};
 
 /// What:
 ///  The ending a filling's clean is given,
@@ -115,19 +88,7 @@ pub const A_SLOW_FILLS_CLEAN_SECONDS: u32 = 8;
 /// Five seconds is far past a copy the machine is not stalled in,
 ///  and a wait that ends without the line still says
 /// what the record came to.
-pub const A_FILLINGS_WORDS_PATIENCE: Duration = Duration::from_secs(5);
-
-/// What:
-///  The pause between two looks of the wait the reader keeps.
-/// Why:
-///  A look that found nothing is a look that saw the queue move,
-/// so the next look comes after a pause that keeps a queue moving under a reader from costing this process a core.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const LOOK_PAUSE = 20; // ms
-/// ```
-const LOOK_PAUSE: Duration = Duration::from_millis(20);
+pub const A_FILLINGS_WORDS_PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// What:
 ///  The sentence a control fails with when the worktree's filling did not run to its end,
@@ -144,21 +105,11 @@ const LOOK_PAUSE: Duration = Duration::from_millis(20);
 ///  So a record the queue still holds is waited for,
 ///  within `SERVICE_WORK_PATIENCE`,
 /// because the states that mean "still to come" are not the three the commit cases wait on:
-/// a producer holds a record in `held` until it approves it,
-/// a claim stands in `recovering` and then in `claimed` while the drain runs it,
+/// a filling the drain holds stands in `held` while it runs,
 /// and a control that counted only `pending`,
-///  `claimed` and `recovering` read an empty folder in the window a record moves between two of them.
+///  `claimed` and `recovering` read an empty folder in that window.
 /// The sentence then names where the record stands and quotes the service's words about this worktree,
 /// which is the whole of what a reader needs to know why nothing is there.
-///  A look that found the record in no state is no answer:
-/// a record stands in exactly one state at every moment,
-/// and a rename is atomic,
-/// so such a look saw the record move rather than a queue without it,
-/// and the wait looks again unless the watch it keeps proves that nothing moved while it read.
-/// Only the settled state,
-/// a state the queue gave up on,
-/// or a state the wait named ends it before its patience runs out,
-/// and a wait that runs out says the record is still open rather than give a verdict it did not see.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,8 +117,8 @@ const LOOK_PAUSE: Duration = Duration::from_millis(20);
 /// ```
 pub fn a_filling_that_did_not_run_to_its_end(
     fixture: &Fixture,
-    git_dir: &Path,
-    worktree: &Path,
+    git_dir: &std::path::Path,
+    worktree: &std::path::Path,
 ) -> Option<String> {
     return a_filling_that_did_not_run_to_its_end_within(
         fixture,
@@ -190,61 +141,46 @@ pub fn a_filling_that_did_not_run_to_its_end(
 /// ```
 pub fn a_filling_that_did_not_run_to_its_end_within(
     fixture: &Fixture,
-    git_dir: &Path,
-    worktree: &Path,
-    patience: Duration,
+    git_dir: &std::path::Path,
+    worktree: &std::path::Path,
+    patience: std::time::Duration,
 ) -> Option<String> {
-    let work: PathBuf = git_policy_cli::service_work::work_directory(git_dir);
-    let standing: Standing = the_standing_the_wait_found(work.as_path(), worktree, patience);
+    let work: std::path::PathBuf = git_policy_cli::service_work::work_directory(git_dir);
+    let began: std::time::Instant = std::time::Instant::now();
+    // A record the queue still holds is a filling that may yet run: it is waited for, and a wait that ends with the record
+    //  still open says so instead of claiming a verdict it did not see.
+    let standing: Standing = loop {
+        let standing: Standing = where_the_filling_stands(work.as_path(), worktree);
+        if !matches!(standing, Standing::Open(_)) || began.elapsed() >= patience {
+            break standing;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    };
     if matches!(standing, Standing::Done) {
         return None;
     }
-    // What: where the record stood when the wait answered, and whether the filling's end is still open.
-    // Why:  a record the wait still saw open is reported as open, and only a record the queue settled is reported as the
-    //       verdict it stands in.
-    let (where_it_stands, still_open): (String, bool) = match standing {
-        Standing::Done => (String::from(DONE), false),
-        Standing::GivenUp(state) => (format!("{state} of {}", work.display()), false),
-        Standing::Open(state) => (
-            format!(
-                "{state} of {}, where it was still to come when the wait ran out",
-                work.display()
-            ),
-            true,
-        ),
-        Standing::Nowhere => (
-            format!("no state of {} at any look the wait made", work.display()),
-            false,
-        ),
-        Standing::StillOpen => (
-            format!(
-                "no state the last look of {} read: the queue moved a record under every look of the wait",
-                work.display()
-            ),
-            true,
-        ),
-    };
-    let ended: &str = match still_open {
-        true => {
-            "did not run to its end within the wait for it, so whether it ran is still open, and no byte of it can be read yet"
+    let where_it_stands: String = match standing {
+        Standing::Done => String::from(git_policy_cli::work_item::DONE),
+        Standing::GivenUp(state) => String::from(state),
+        Standing::Open(state) => {
+            format!("{state}, where it was still to come after the wait for its filling")
         }
-        false => "did not run to its end",
+        Standing::Nowhere => String::from(NAMED_NOWHERE),
     };
     let said: String = match the_services_words(fixture, worktree) {
         Some(words) => format!("the service said: {words}"),
         None => String::from("the service wrote nothing about it in its log"),
     };
     return Some(format!(
-        "the filling of {} {ended}: its record stands in {where_it_stands}, whose queue holds {}, and {said}. The build directory the filling publishes was left as it was carried, and the next add fills it",
+        "the filling of {} did not run to its end, so no byte was ever displaced for this control to read: its record stands in {where_it_stands} of {}, whose queue holds {}, and {said}. The build directory the filling publishes was left as it was carried, and the next add fills it",
         worktree.display(),
+        work.display(),
         crate::support_observation::work_listing(work.as_path()),
     ));
 }
 
 /// What:
-///  Where one worktree's filling stands in its queue,
-///  and whether the wait saw it end at all.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+///  Where one worktree's filling stands in its queue.
 pub enum Standing {
     /// Its record settled in `done`:
     /// the service ran the filling to its end.
@@ -255,100 +191,45 @@ pub enum Standing {
     /// Its record stands in a state that may yet run,
     /// named.
     Open(&'static str),
-    /// No state held its record at any moment of every look the wait made:
-    /// the add handed nothing over.
+    /// No record of this worktree's filling is in the queue at all.
     Nowhere,
-    /// The wait ran out while the queue kept moving records under its looks,
-    /// so which state holds this one is still open.
-    StillOpen,
 }
 
-/// What:
-///  The state the wait found this worktree's filling in,
-///  or that it ran out before any look could name one.
-/// Why:
-///   Every look reads the states in the order a record moves through them,
-/// and the move that carries a record out of a state this look has already read is caught by the watch:
-/// a record cannot pass between two states without a rename in one of the folders the watch holds,
-/// so a look whose watch saw nothing read every state while the record stood in one the whole time.
-///  A record in a state that may yet run is waited for,
-/// and its move is what ends the wait,
-/// so the wait ends on the queue's own event and never on a guess about how long a filling takes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const standing = theStandingTheWaitFound(workDirectory, worktree, patience);
-/// ```
-fn the_standing_the_wait_found(
-    work: &Path,
-    worktree: &Path,
-    patience: Duration,
-) -> Standing {
-    let mut moves: TheRecordsMoves = TheRecordsMoves::watching(work);
-    let began: Instant = Instant::now();
-    loop {
-        let standing: Standing = where_the_filling_stands(&mut moves, work, worktree);
-        // A state the queue settled closes the question, and so does one it gave up on.
-        if matches!(standing, Standing::Done | Standing::GivenUp(_)) {
-            return standing;
-        }
-        // What: a record the queue still holds, which may yet run.
-        // Why:  the wait ends when its move reaches the watch, or at the patience, where the state it stands in is what a
-        //       person is told.
-        if let Standing::Open(state) = standing {
-            let left: Duration = patience.saturating_sub(began.elapsed());
-            if left.is_zero() {
-                return Standing::Open(state);
-            }
-            moves.a_move_within(left);
-            continue;
-        }
-        // What: a look that found the record in no state, which is an answer only a look nothing moved under may give.
-        // Why:  a record stands in one state at every moment, so a look that found none saw the record move unless the
-        //       watch it armed proves that nothing moved while it read.
-        if moves.nothing_moved_since_the_look() {
-            return Standing::Nowhere;
-        }
-        if began.elapsed() >= patience {
-            return Standing::StillOpen;
-        }
-        std::thread::sleep(LOOK_PAUSE);
-    }
-}
+/// The word a filling's record is given when no state of the work directory holds it.
+/// It is not a state of the queue:
+/// no record there means the add handed nothing over,
+/// which is its own answer.
+const NAMED_NOWHERE: &str = "no state of the work directory";
 
 /// What:
-///  The state of the work directory that holds this worktree's prewarm record in one look,
-///  read in the order a record moves through the states.
+///  The state of the work directory that holds this worktree's prewarm record now.
 /// Why:
-///   A record the queue holds in `held`,
-///  `pending`,
-///  `recovering` or `claimed` is work that may yet run,
+///   A record the queue holds in `pending`,
+///  `claimed`,
+///  `recovering` or `held` is work that may yet run,
+/// and `held` is where a filling the drain is running stands,
 /// so a reader that wants to know how a filling ended waits while any of them holds it.
-/// A record in `failed` is the consumer's answer that the work was given up.
-///  The moves are drained before the first read and the watch is armed before that,
-/// so an answer of `Nowhere` from this look is an answer about the moment the look read,
-/// and the caller asks the watch whether the record could have moved under it.
+/// A record in `failed` is the consumer's answer that the work was given up,
+/// and one that no state holds was never handed over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const standing = statesInTheOrderARecordMoves.find((state) => standsIn(work, state, worktree)) ?? 'nowhere';
+/// const standing = states.find((state) => standsIn(work, state, worktree)) ?? 'nowhere';
 /// ```
 fn where_the_filling_stands(
-    moves: &mut TheRecordsMoves,
-    work: &Path,
-    worktree: &Path,
+    work: &std::path::Path,
+    worktree: &std::path::Path,
 ) -> Standing {
-    moves.arm_and_drain();
     for &state in STATES_A_LOOK_READS_IN_THE_ORDER_A_RECORD_MOVES_THROUGH {
         before_a_state_read(state);
         if !stands_in(work, state, worktree) {
             continue;
         }
-        if state == DONE {
+        if state == git_policy_cli::work_item::DONE {
             return Standing::Done;
         }
-        if state == FAILED {
-            return Standing::GivenUp(FAILED);
+        if state == git_policy_cli::work_item::FAILED {
+            return Standing::GivenUp(git_policy_cli::work_item::FAILED);
         }
         return Standing::Open(state);
     }
@@ -368,11 +249,11 @@ fn where_the_filling_stands(
 /// const stands = readdir(stateDir).some((name) => { const item = decode(readFile(name)); return item.kind === 'prewarm' && item.repository === worktree; });
 /// ```
 fn stands_in(
-    work: &Path,
+    work: &std::path::Path,
     state: &str,
-    worktree: &Path,
+    worktree: &std::path::Path,
 ) -> bool {
-    let directory: PathBuf = git_policy_cli::work_item::state_directory(work, state);
+    let directory: std::path::PathBuf = git_policy_cli::work_item::state_directory(work, state);
     let Ok(entries) = std::fs::read_dir(directory) else {
         return false;
     };
@@ -408,10 +289,10 @@ fn stands_in(
 /// ```
 fn the_services_words(
     fixture: &Fixture,
-    worktree: &Path,
+    worktree: &std::path::Path,
 ) -> Option<String> {
     let needle: String = worktree.display().to_string();
-    let began: Instant = Instant::now();
+    let began: std::time::Instant = std::time::Instant::now();
     loop {
         let log: String = crate::support_fixture_service_log::service_log(fixture.root.as_path());
         let found: Option<String> = log
@@ -424,7 +305,7 @@ fn the_services_words(
         if found.is_some() || began.elapsed() >= A_FILLINGS_WORDS_PATIENCE {
             return found;
         }
-        std::thread::sleep(Duration::from_millis(20));
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
 }
 
@@ -472,13 +353,13 @@ pub fn end_the_fills_clean_within(
     ending: Option<&str>,
 ) {
     let Some(asked) = ending else { return };
-    let link: PathBuf = fixture.root.join("bin/cargo");
-    let real: PathBuf = std::fs::read_link(link.as_path()).unwrap_or_else(|error| {
+    let link: std::path::PathBuf = fixture.root.join("bin/cargo");
+    let real: std::path::PathBuf = std::fs::read_link(link.as_path()).unwrap_or_else(|error| {
         panic!("the fixture's Cargo link at {} cannot be replaced, so the control asked for an ending of a filling's clean it never prepared: {error}", link.display());
     });
-    let marker: PathBuf = fixture.root.join("filling-clean-ended");
+    let marker: std::path::PathBuf = fixture.root.join("filling-clean-ended");
     // A single quote in a path ends the quoted text, is written as itself, and starts it again.
-    let quote = |path: &Path| -> String {
+    let quote = |path: &std::path::Path| -> String {
         return path.display().to_string().replace('\'', "'\\''");
     };
     // What the filling's own clean does, and what the resolution after it does, which is nothing unless the clean was ended
