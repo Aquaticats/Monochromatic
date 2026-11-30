@@ -44,6 +44,19 @@ pub(crate) mod source_tree_files;
 mod source_tree_files_tests;
 
 /// What:
+/// `mod probe_test_in_a_child;` declares the re-run that reads a log line the way a person does:
+/// one test of this binary started again with its standard error captured.
+/// Why:
+/// The crate says several things on the process's own standard error,
+/// and a test cannot read that from inside the process that wrote it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-scratch/probe-test-in-a-child, imported by the tests that check a log line
+/// ```
+pub(crate) mod probe_test_in_a_child;
+
+/// What:
 /// `mod fixture_root_taking_any_name;` declares the question whether this fixture root takes a name that is not UTF-8,
 /// and the re-execution that mounts a tmpfs there when it does not.
 /// Why:
