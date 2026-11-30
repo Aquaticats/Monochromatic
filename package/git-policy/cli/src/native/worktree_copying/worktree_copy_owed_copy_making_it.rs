@@ -56,7 +56,7 @@ use crate::worktree_copy_registry::{
 use crate::worktree_copy_source_still_being_filled::source_is_still_being_filled;
 use crate::worktree_copy_stage_claim::StageClaim;
 use crate::worktree_copy_synchronize::synchronize_created_worktree_noting;
-use crate::worktree_copy_unfilled_record::remember_unfilled_with;
+use crate::worktree_copy_unfilled_record::remember_unfilled_with_answer;
 use std::io::Write;
 use std::path::{
     Path,
@@ -93,10 +93,10 @@ pub(super) fn finish_one_owed_copy(
         );
         return Ok(None);
     }
-    // A copy into this worktree already ended, and it ends the same way again: the record it left names the worktree, what
-    // ended that copy and the two commands that settle it, so nothing is staged for it a second time. The claim goes with
-    // it, because the copy it named is over; the record stays and every command names the worktree until it is removed or
-    // replaced.
+    // A copy into this worktree already ended for a cause no second attempt escapes: the record it left names the
+    // worktree, what ended that copy and the way that loses nothing, so nothing is staged for it a second time. The claim
+    // goes with it, because the copy it named is over; the record stays and every command names the worktree until it is
+    // removed or replaced.
     if crate::worktree_copy_unfilled_record::ended_copy_of(common_dir, add.destination.as_path())?
         .is_some()
     {
@@ -207,6 +207,7 @@ pub(super) fn finish_one_owed_copy(
                 return settle_unfilled(
                     add,
                     source_is_no_worktree_reason(add.owed.source.as_path()).as_str(),
+                    crate::worktree_copy_unfilled_record::AnotherAttempt::Never,
                 );
             }
             return Ok(None);
@@ -220,6 +221,7 @@ pub(super) fn finish_one_owed_copy(
         return settle_unfilled(
             add,
             source_is_no_worktree_reason(add.owed.source.as_path()).as_str(),
+            crate::worktree_copy_unfilled_record::AnotherAttempt::Never,
         );
     }
     // A source that is itself being filled holds part of its ignored state; the record stays and a later command asks again.
@@ -307,8 +309,26 @@ pub(super) fn finish_one_owed_copy(
             add.owed.source.as_path(),
             copied,
         ))),
-        Err(failure) => settle_unfilled(add, failure.0.as_str()),
+        // What: the record of the failure, with the answer the ceiling decides.
+        // Why: a copy the bound stopped is not tried again by any command, and one that failed for anything else is.
+        Err(failure) => settle_unfilled(add, failure.0.as_str(), ending_of(ceiling)),
     };
+}
+
+/// What:
+///  What a copy this pass made says about a second attempt:
+///  never, when the bound it ran under stopped it, and by the next command otherwise.
+/// Why:
+///   The two causes differ in cost:
+///  a copy stopped at its bound would pay the same bound again on every command of that worktree,
+///  and every other cause may be the person's to mend.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ending = ceiling.reached() ? AnotherAttempt.Never : AnotherAttempt.ByTheNextCommand;
+/// ```
+fn ending_of(ceiling: &CopyCeiling) -> crate::worktree_copy_unfilled_record::AnotherAttempt {
+    return crate::worktree_copy_unfilled_record::another_attempt_of(ceiling);
 }
 
 /// What:
@@ -328,11 +348,12 @@ pub(super) fn finish_one_owed_copy(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notice = await settleUnfilled(add, reason); // undefined when the record says it
+/// const notice = await settleUnfilled(add, reason, ending); // undefined when the record says it
 /// ```
 pub(super) fn settle_unfilled(
     add: &OwedAdd,
     reason: &str,
+    another_attempt: crate::worktree_copy_unfilled_record::AnotherAttempt,
 ) -> Result<Option<String>, WorktreeCopyError> {
     let identity: Option<crate::fs_beneath::ObjectId> = path_identity(add.destination.as_path());
     // The record comes before the claim is settled, so a command killed between the two leaves the record
@@ -340,20 +361,26 @@ pub(super) fn settle_unfilled(
     // unfilled. The other order left a kill between the two with nothing at all on disk, and no later
     // command could tell that worktree from a whole one.
     if let Some(found) = identity {
-        remember_unfilled_with(
+        remember_unfilled_with_answer(
             add.claim.as_path(),
             add.destination.as_path(),
             found,
             add.owed.source.as_path(),
             None,
             reason,
+            another_attempt,
         )?;
     }
-    if let Some(settle) = StageClaim::adopted(
-        add.claim.as_path(),
-        add.container.as_path(),
-        Some(add.record.as_path()),
-    ) {
+    // What: the claim stays when the next command may try the same copy again.
+    // Why: the claim is what holds the selection and the registration the copy is made for, so settling it would leave
+    // the record's promise of another attempt with nothing to make it; a copy nothing tries again settles it now.
+    if another_attempt == crate::worktree_copy_unfilled_record::AnotherAttempt::Never
+        && let Some(settle) = StageClaim::adopted(
+            add.claim.as_path(),
+            add.container.as_path(),
+            Some(add.record.as_path()),
+        )
+    {
         settle.settle()?;
     }
     // A destination whose identity cannot be read gets no record, so this pass's own line is the only one

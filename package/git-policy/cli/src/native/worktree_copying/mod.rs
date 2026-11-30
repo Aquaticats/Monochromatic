@@ -136,6 +136,9 @@
 //! - `worktree_copy_stage_binding.rs`:
 //!   the registration one staged copy is bound to,
 //!   recorded beside its payload and checked before every write into a worktree.
+//! - `worktree_copy_stage_left_out.rs`:
+//!   the repository paths one staged copy left out,
+//!   recorded beside its payload so a copy a kill cut off says the same lines the command that staged it would have.
 //! - `worktree_copy_stage_snapshot_origin.rs`:
 //!   what the filesystem says about the snapshot a command recorded before making it:
 //!   the source it is taken from,
@@ -652,6 +655,11 @@ pub mod worktree_copy_swapped_add_settlement;
 #[cfg(unix)]
 pub mod worktree_copy_stage_binding;
 
+/// The repository paths one staged copy left out,
+/// recorded beside its payload so the command that finishes a copy a kill cut off prints them too.
+#[cfg(unix)]
+pub mod worktree_copy_stage_left_out;
+
 /// The words one unfilled-copy record holds.
 #[cfg(unix)]
 pub mod worktree_copy_unfilled_record_words;
@@ -718,6 +726,10 @@ pub mod worktree_copy_registration_naming;
 /// and the words a copy stopped at that bound is reported with.
 #[cfg(unix)]
 pub mod worktree_copy_ceiling;
+
+/// The switch a control arms so one copy's last check before its installation answers that its bound has passed.
+#[cfg(unix)]
+pub mod worktree_copy_ceiling_control_switch;
 
 /// The checkout an interrupted `git worktree add` never finished,
 /// finished by a command in the worktree Git registered for it.

@@ -375,7 +375,11 @@ fn an_unfilled_record_that_cannot_be_written_keeps_the_claim_that_names_the_work
         crate::worktree_copy_unfilled_record::unfilled_path_of(claim_path.as_path());
     std::fs::create_dir(record.as_path()).expect("a record name a write cannot take");
     let refused: Result<Option<String>, crate::worktree_copy_error::WorktreeCopyError> =
-        settle_unfilled(&add, "the source is gone");
+        settle_unfilled(
+            &add,
+            "the source is gone",
+            crate::worktree_copy_unfilled_record::AnotherAttempt::Never,
+        );
     assert!(
         refused.is_err(),
         "the record that cannot be written is a failure this pass reports: {refused:?}"
@@ -419,7 +423,12 @@ fn a_settled_unfilled_copy_writes_the_record_before_it_settles_the_claim() {
     let add = owed_add_of(claim_path.as_path(), container.as_path()).expect("the add's own state");
     let record: PathBuf =
         crate::worktree_copy_unfilled_record::unfilled_path_of(claim_path.as_path());
-    let notice: Option<String> = settle_unfilled(&add, "the source is gone").expect("settled");
+    let notice: Option<String> = settle_unfilled(
+        &add,
+        "the source is gone",
+        crate::worktree_copy_unfilled_record::AnotherAttempt::Never,
+    )
+    .expect("settled");
     assert!(
         notice.is_none(),
         "the record's own line is what names the worktree: {notice:?}"

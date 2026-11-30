@@ -361,13 +361,14 @@ fn install_recorded(
                 crate::worktree_copy_unfilled_record::forget_unfilled(state.pending.path.as_path())?
             }
             Err(failure) => {
-                crate::worktree_copy_unfilled_record::remember_unfilled_with(
+                crate::worktree_copy_unfilled_record::remember_unfilled_with_answer(
                     state.pending.path.as_path(),
                     destination.as_path(),
                     identity,
                     state.pending.journal.source_root.as_path(),
                     state.pending.owner_token().as_deref(),
                     failure.0.as_str(),
+                    crate::worktree_copy_unfilled_record::another_attempt_of(ceiling),
                 )?;
             }
         }

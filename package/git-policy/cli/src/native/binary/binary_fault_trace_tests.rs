@@ -938,6 +938,11 @@ fn a_filesystem_with_neither_no_replace_rename_nor_links_does_not_stop_a_commit(
 #[path = "binary_fault_trace_lock_without_links_tests.rs"]
 mod lock_without_links;
 
+/// The copy an interrupted add owes, stopped at its ceiling and killed at each call the stop makes,
+/// so a kill inside the removal of its journal and its stage still leaves a record that names the worktree.
+#[path = "binary_fault_trace_owed_copy_tests.rs"]
+mod owed_copy;
+
 /// The wrapper under a tracer that injects `fault`,
 /// for the flow in `repo`.
 fn traced_wrapper(
@@ -947,6 +952,7 @@ fn traced_wrapper(
     trace: &Path,
     syscall: &str,
     fault: Option<&Injection>,
+    environment: &[(&str, &str)],
 ) -> Command {
     let words: Vec<OsString> = tracer(trace, syscall, fault, false);
     let mut command: Command = Command::new(&words[0]);
@@ -961,6 +967,9 @@ fn traced_wrapper(
     );
     if let Some(runtime) = service_runtime(fixture) {
         command.env("XDG_RUNTIME_DIR", runtime);
+    }
+    for (name, value) in environment {
+        command.env(name, value);
     }
     command.current_dir(directory);
     return command;
@@ -992,6 +1001,9 @@ struct Flow {
     /// Runs the next commands and requires that the repository recovered;
     /// the command line's first run is `killed`.
     recovered: fn(&Fixture, &Path, &Output) -> Result<(), String>,
+    /// The variables the flow's own command runs with,
+    /// each a control's switch that reaches a state a release reaches only after minutes or not at all.
+    environment: &'static [(&'static str, &'static str)],
 }
 
 /// How many calls of `syscall` the wrapper makes in a flow with no fault.
@@ -1011,6 +1023,7 @@ fn flow_call_count(
             trace.as_path(),
             syscall,
             None,
+            flow.environment,
         ),
     );
     assert_eq!(
@@ -1102,6 +1115,7 @@ fn sweep_wrapper_kill(
             trace.as_path(),
             syscall,
             Some(&fault),
+            flow.environment,
         );
         let output: Output = spawn_watched(&fixture, &mut command).finish_after_stragglers();
         if took_effect(std::fs::read_to_string(&trace).unwrap_or_default().as_str()) {
@@ -1273,6 +1287,7 @@ fn merge_flow() -> Flow {
         killed_at: MERGE_KILL_CALLS,
         decided_by_the_file_system: &[],
         recovered: merge_recovered,
+        environment: &[],
     };
 }
 
@@ -1678,6 +1693,7 @@ fn copy_flow() -> Flow {
         killed_at: COPY_KILL_CALLS,
         decided_by_the_file_system: &[("ioctl", may_clone)],
         recovered: copy_recovered,
+        environment: &[],
     };
 }
 
