@@ -6010,7 +6010,9 @@ and the round that carries it.
 A round is named by its branch name,
 which is the round's name in this repository,
 and the state is the one this page's last check found,
-on `origin/main` at `d24d6d3a22` (2026-11-30T08:51:33-05:00).
+on `origin/main` at `b17145d1d6` (2026-11-30T09:29:53-05:00),
+where none of the rounds below holds a commit of its own and the one round that has landed
+is the one this section names as merged.
 Two states appear:
 a round whose branch holds a commit of its own,
 and a round whose branch exists and points at a `main` commit,
@@ -6201,10 +6203,13 @@ and no round here changes it.
 No question waits.
 The rounds named in "What becomes of each entry now,
 and which round does it" carry the answers,
-and three of them have to be routed first because this page found no round for them:
+and five pieces of work have no round found by this page,
+so the coordinating session has to route them:
 the Neuralwatt plugin's two schema-default constants,
-the driver's tier sentence,
-and the truncate and retry copies Pi exports.
+the fallback a failed `flex_floor` read needs,
+the driver's comment that misstates the Qwen plan's largest tier,
+the truncate ceilings and the driver's retry counts Pi exports,
+and the 272,000 that the model-retirement verification restates.
 Two readings still wait,
 and neither is the owner's choice:
 a current reading of this account's Neuralwatt numbers,
