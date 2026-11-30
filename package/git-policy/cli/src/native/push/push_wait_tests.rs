@@ -338,15 +338,18 @@ fn a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again() {
         "the stall window, not the connected one"
     );
     assert_eq!(report.limit, STALL_WINDOW);
-    assert!(
-        closed.elapsed() >= STALL_WINDOW,
-        "a full window after the close, not before: {:?}",
-        closed.elapsed()
-    );
+    // What this control is for, and the assertion a shorter pause between looks cannot hide: the window began at the close
+    //  or after it, so a clock that kept spending a window it started while the connection was open is refused however
+    //  near the close its last look fell.
     assert!(
         began >= closed,
         "the window begins at the close, not before: it began {:?} before it",
         closed.saturating_duration_since(began)
+    );
+    assert!(
+        closed.elapsed() >= STALL_WINDOW,
+        "a full window after the close, not before: {:?}",
+        closed.elapsed()
     );
 }
 
