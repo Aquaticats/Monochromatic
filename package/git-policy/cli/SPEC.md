@@ -6021,12 +6021,14 @@ and a kill leaves a line saying a removal was running.
 The line is the wrapper's own notice,
 so a terminal that refuses it does not keep the removal from running,
 and neither does a terminal that stopped reading it:
-the line is written on a thread of its own,
-waited for no longer than the notice ceiling `WARNING_WRITE_CEILING`,
-which is 250 ms,
+the release hands the call the crate's own stream of standard error,
+which writes each line on a thread of its own,
+waits for it no longer than that queue's notice ceiling of 250 ms,
+and answers an error when the reader took none of it,
 so a reader that takes none of it costs the person that line and never the removal.
-It goes to this process's standard error descriptor and never through `std::io::stderr`,
-whose one lock a write left behind at that ceiling would hold for every later line.
+That stream writes this process's standard error descriptor and never `std::io::stderr`,
+whose one lock a write left behind at that ceiling would hold for every later line,
+and both a refused line and one a stopped reader took nothing of are dropped.
 
 Two commands on one slot meet that claim rather than each other's writes:
 a second removal of the slot is refused while the first holds it,

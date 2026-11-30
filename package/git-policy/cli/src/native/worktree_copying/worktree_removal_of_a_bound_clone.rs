@@ -412,9 +412,20 @@ pub fn the_removal_with(
     }
     return match &readings.reads {
         RemovalReads::Live => {
+            // What: The crate's own stream of this process's standard error, which writes a line on a thread of its own
+            //       and gives up at its ceiling rather than hold this call.
+            // Why:  A terminal whose reader stopped draining must cost the person the line and never the removal.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const notices = new StandardErrorOffTheCallingThread();
+            // ```
+            let mut notices: crate::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
+                crate::standard_error_off_the_calling_thread::StandardErrorHand,
+            > = crate::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
             let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
                 said: stderr.as_str(),
-                said_to: Box::new(crate::standard_error_descriptor::StandardErrorDescriptor),
+                said_to: &mut notices,
                 the_removal: &|| {
                     return complete_the_bound_clones_removal(
                         request.common_dir,

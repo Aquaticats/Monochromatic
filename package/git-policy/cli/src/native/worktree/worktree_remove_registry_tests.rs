@@ -408,14 +408,16 @@ fn another_registrations_named_pipe_does_not_block_the_removal() {
 ///  The spelling Git refuses names no worktree here,
 ///  while the two spellings Git removes name the slot.
 /// Why:
-///  Measured on 2026-11-30 against real Git 2.56.1: with a slot's folder moved aside,
+///  Measured on 2026-11-30 against real Git 2.56.1:
+///  with a slot's folder moved aside,
 ///  `git worktree remove ../slot` removes the registration and exits 0,
 ///  and `git worktree remove ../slot/` answers `fatal: '../slot/' is not a working tree`
 ///  and exits 128,
 ///  because Git's real-path reading refuses the separator when no folder stands after it.
 ///  A shell's tab completion writes that separator,
 ///  so the wrapper has to leave that spelling to Git rather than run a whole clone's removal for it
-///  (`SPEC.md`, "Removal of a ZFS worktree clone").
+///  (`SPEC.md`,
+///  "Removal of a ZFS worktree clone").
 #[test]
 fn a_trailing_separator_over_a_folder_that_is_gone_names_no_worktree() {
     let root: PathBuf = fixture("registry-trailing-separator");

@@ -53,11 +53,11 @@ const THE_REPORT: &str = "the clone, its snapshots and its records are destroyed
 #[test]
 fn the_line_is_out_before_the_removal_runs() {
     let sink: SharedSink = SharedSink::default();
-    let said_to: SharedSink = sink.clone();
+    let mut said_to: SharedSink = sink.clone();
     let seen_at_the_removal: RefCell<String> = RefCell::new(String::new());
     let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
         said: THE_LINE,
-        said_to: Box::new(said_to),
+        said_to: &mut said_to,
         the_removal: &|| {
             *seen_at_the_removal.borrow_mut() = sink.text();
             return TheRemovalAnswer {
@@ -91,11 +91,11 @@ fn the_line_is_out_before_the_removal_runs() {
 ///  which is the rule every notice of this crate follows.
 #[test]
 fn a_terminal_that_refuses_the_line_still_lets_the_removal_run() {
-    let refusing: AStreamThatRefusesEveryByte = AStreamThatRefusesEveryByte;
+    let mut refusing: AStreamThatRefusesEveryByte = AStreamThatRefusesEveryByte;
     let ran: RefCell<bool> = RefCell::new(false);
     let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
         said: THE_LINE,
-        said_to: Box::new(refusing),
+        said_to: &mut refusing,
         the_removal: &|| {
             *ran.borrow_mut() = true;
             return TheRemovalAnswer {
@@ -307,10 +307,10 @@ fn a_full_pipe_nobody_reads() -> (std::os::fd::OwnedFd, std::os::fd::OwnedFd) {
 /// What:
 ///  The body of the control above,
 ///  run only in a child of its own:
-///  its standard error is the release's own descriptor,
-///  and this child's standard error is a pipe full of bytes nobody reads,
-///  so the removal it hands in runs and answers only if the line is not written on this
-///  thread.
+///  the stream is the crate's own notice stream of this process's standard error,
+///  which is a pipe full of bytes nobody reads in this child,
+///  so the removal it hands in runs and answers only if the wall that write meets is the
+///  stream's own ceiling and not a write on this thread.
 /// Why:
 ///  A pipe full to its capacity is the shape a person's stalled terminal has,
 ///  and a blocking write into it waits until a reader appears,
@@ -319,9 +319,19 @@ fn a_full_pipe_nobody_reads() -> (std::os::fd::OwnedFd, std::os::fd::OwnedFd) {
 #[ignore = "child process of a_reader_that_stopped_draining_keeps_no_removal_from_running"]
 fn a_reader_that_stopped_draining_still_lets_the_removal_run() {
     let ran: RefCell<bool> = RefCell::new(false);
+    // What: The crate's own stream of this process's standard error, whose lines a thread of its own writes.
+    // Why:  It is what the release hands the call, so the control hands the same thing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const notices = new StandardErrorOffTheCallingThread();
+    // ```
+    let mut notices: crate::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
+        crate::standard_error_off_the_calling_thread::StandardErrorHand,
+    > = crate::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
     let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
         said: THE_LINE,
-        said_to: Box::new(crate::standard_error_descriptor::StandardErrorDescriptor),
+        said_to: &mut notices,
         the_removal: &|| {
             *ran.borrow_mut() = true;
             return TheRemovalAnswer {

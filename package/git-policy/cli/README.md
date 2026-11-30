@@ -2631,7 +2631,8 @@ so a person waiting at a terminal can tell a removal that runs from one that hun
 and a kill leaves a line saying a removal was running.
 A terminal that refuses the line does not keep the removal from running,
 and neither does one that stopped reading it:
-the line goes to a thread of its own and is waited for no longer than a notice's ceiling of 250 ms,
+the line goes to the crate's own stream of standard error,
+which writes it on a thread of its own and waits for it no longer than a notice's ceiling of 250 ms,
 so a reader that takes none of it costs the person that line and never the removal.
 The removal then takes the slot's per-slot claim,
 proves the lineage,

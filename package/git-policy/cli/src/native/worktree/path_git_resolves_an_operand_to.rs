@@ -24,14 +24,13 @@
 //!  that folder stands:
 //!  Git's own component reader takes the separator as one more component,
 //!  so a folder that stands resolves to itself and a name whose folder is gone refuses the path.
-//!  Measured 2026-11-30 against real Git 2.56.1: a worktree whose folder stands is removed by
-//!  `git worktree remove ../wt1/` with exit 0,
+//!  Measured 2026-11-30 against real Git 2.56.1:
+//!  `git worktree remove ../wt1/` removes a worktree whose folder stands and exits 0,
 //!  and the same spelling over a folder moved aside answers
 //!  `fatal: '../wt1/' is not a working tree` with exit 128.
 //!  A shell's tab completion writes that separator,
 //!  so a reading that dropped it would name a slot with a spelling Git refuses,
-//!  and the removal of a whole clone would run where Git answers that nothing there is a working
-//!  tree
+//!  and the removal of a whole clone would run where Git answers that nothing there is a working tree
 //!  (`SPEC.md`,
 //!  "Removal of a ZFS worktree clone":
 //!  the wrapper serves a removal only where real Git would remove the same directory).

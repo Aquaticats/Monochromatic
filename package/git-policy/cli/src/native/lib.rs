@@ -788,13 +788,14 @@ pub use repair::*;
 pub mod health;
 
 /// Every fact of this machine the ZFS route's `doctor` checks read.
-///  The folder names modules this crate compiles only on Linux
-///  (`health::doctor_zfs_route`, `worktree_clone_mount`,
-///  `worktree_clone_mount_protocol`, `worktree_clone_add_route::add_grants` and
-///  `zfs_compatibility_gate`),
-///  so its own declaration carries the same gate:
-///  without it a build for another target names a module that target never had, and nothing here
-///  reports that
+///  The folder names modules this crate compiles only on Linux:
+///  `health::doctor_zfs_route`,
+///  `worktree_clone_mount`,
+///  `worktree_clone_mount_protocol`,
+///  `worktree_clone_add_route::add_grants` and `zfs_compatibility_gate`.
+///  So its own declaration carries the same gate,
+///  because without it a build for another target names a module that target never had,
+///  and nothing here reports that
 ///  (`doc/how-to-write-this-packages-code-and-tests.md`,
 ///  "A split keeps each item's reach and its platform gate").
 #[cfg(target_os = "linux")]

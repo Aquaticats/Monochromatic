@@ -41,7 +41,8 @@ fn a_path_whose_last_component_is_gone_is_read_from_the_folder_above_it() {
 ///  A name written with a separator after it resolves only while the folder it names stands,
 ///  which is what Git's own real-path reading answers for the two spellings.
 /// Why:
-///  Measured on 2026-11-30 against real Git 2.56.1 (`/usr/bin/git`, Git's own binary):
+///  Measured on 2026-11-30 against real Git 2.56.1 (`/usr/bin/git`,
+///  Git's own binary):
 ///  `git worktree remove ../wt1/` over a worktree whose folder stands removes it and exits 0,
 ///  and the same spelling over a folder moved aside answers
 ///  `fatal: '../wt2/' is not a working tree` and exits 128.
@@ -49,7 +50,8 @@ fn a_path_whose_last_component_is_gone_is_read_from_the_folder_above_it() {
 ///  so a reader that dropped it would name a slot with a spelling Git refuses,
 ///  and the removal of a whole managed clone would run where Git answers that nothing there is a
 ///  working tree
-///  (`SPEC.md`, "Removal of a ZFS worktree clone":
+///  (`SPEC.md`,
+///  "Removal of a ZFS worktree clone":
 ///  the wrapper serves a removal only where real Git would remove the same directory).
 #[test]
 fn a_trailing_separator_names_the_folder_only_while_it_stands() {
