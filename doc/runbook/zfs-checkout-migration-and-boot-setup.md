@@ -86,12 +86,18 @@ Every Claude Code and Pi session works inside the checkout this page moves.
 
     The `findmnt` output is the inventory of every mount under the checkout path,
     whatever its ZFS ancestry.
-    This host has one,
-    `zpcachyos/nosnap/vm-builder-output` at
-    `package/vm-builder/cli/output`,
-    and the round that read the host listed it.
-    That dataset stays under `nosnap` in the ZFS tree and only its mount point is inside the checkout:
-    never copy its contents into the checkout and never write through its mount point during the move.
+    The round that read this host for the design listed one there,
+    `zpcachyos/nosnap/vm-builder-output` at `package/vm-builder/cli/output`,
+    and the owner destroyed that dataset on 2026-11-30.
+    A read at 2026-11-30T05:48:48-05:00 of the same command prints no row,
+    while the same read of `/home` lists the five datasets mounted there.
+    So this host holds no nested mount today,
+    and one the inventory finds is a dataset somebody mounted under the checkout
+    after this page was written.
+    Such a dataset stays under its own parent in the ZFS tree,
+    and only its mount point is inside the checkout:
+    never copy its contents into the checkout,
+    and never write through its mount point during the move.
 
 3.  Measure the copy's own size,
     which is the source filesystem's logical bytes with the nested mounts excluded:
@@ -428,10 +434,15 @@ attached clone.
 
 Each nested dataset also carries `canmount=noauto`,
 which is the owner's act on an existing dataset
-and what keeps `zfs mount -a` from mounting it before the gate proved the checkout:
+and what keeps `zfs mount -a` from mounting it before the gate proved the checkout.
+The one this page was written for,
+`zpcachyos/nosnap/vm-builder-output`,
+was destroyed by the owner on 2026-11-30,
+so the command is the step for a nested dataset the inventory finds,
+and this host has none to run it on:
 
 ```bash
-sudo zfs set canmount=noauto zpcachyos/nosnap/vm-builder-output
+sudo zfs set canmount=noauto <the nested dataset the inventory found>
 ```
 
 Where no program writes the plan yet,
