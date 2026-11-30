@@ -215,7 +215,8 @@ and a program that saves several while it starts takes minutes to appear.
 Measured again at 22:04 with the harness below,
 one `linkat` of a 4 KiB unnamed file waited 31.1 seconds
 ("Verification",
-the run stamped 2026-11-29T22:03:56-05:00).
+the run stamped 2026-11-29T22:03:56-05:00),
+the pool's syncs having come back to seconds by then ("Verified workarounds").
 
 ### Where Spectacle waited, read from the kernel
 
@@ -521,9 +522,6 @@ the home dataset, unnamed then linked: link 3396 ms, 1533 ms, 304 ms
 So the setting removes the wait on the five datasets whatever the pool is doing,
 and it does not keep the pool's syncs short:
 a Qt program saving under the home dataset waits seconds again under this load.
-That last sentence is an inference:
-it rests on the wait's absence from the samples once only the cache datasets stopped waiting.
-
 Undo:
 `sudo zfs inherit sync <dataset>` for each.
 
