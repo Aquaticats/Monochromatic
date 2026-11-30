@@ -1,12 +1,21 @@
-# OpenZFS 2.4.4, as every release since 0.7.0, makes `linkat` of an unnamed temporary file wait for a whole transaction-group sync, so Qt 6 programs stall when they save a file on a busy pool
+# OpenZFS 2.4.4 makes `linkat` of an unnamed temporary file wait for a whole transaction-group sync, so a Qt 6 program that saves through `QSaveFile` stalls on a busy pool
 
 Unapproved and non-final.
 Written 2026-11-29T20:59:14-05:00 by the coordinating session,
 from measurements it made on this machine on 2026-11-29 between 20:32 and 20:58 (-05:00).
 The upstream part,
 the six constraints and the answers to what the first version left open
-were added on 2026-11-29 between 21:20 and 23:02 (-05:00) by a second round,
+were added on 2026-11-29 between 21:20 and 22:35 (-05:00) by a second round,
 whose measurements are the block stamped 2026-11-29T22:03:56-05:00.
+The wait is not new in 2.4.4:
+it arrived with `O_TMPFILE` in 0.7.0 and stands in every release and branch this round read,
+namely 0.7.0,
+0.8.6,
+2.0.7,
+2.1.0,
+`zfs-2.2-release`,
+2.3.9,
+2.4.4 and `master`.
 The owner has not declared it complete.
 Open:
 a prototype of the fix,
@@ -21,7 +30,7 @@ and LumineCapture took its keys.
 Traced at about 21:19,
 LumineCapture saves with a plain `O_CREAT|O_EXCL` open and no `linkat`,
 so its saves do not wait here;
-every Qt program still does.
+every Qt program that saves through `QSaveFile` still does.
 What was done:
 section "Spectacle removed:
 LumineCapture for screenshots,
@@ -182,7 +191,11 @@ and the same condition stands in the release branches `zfs-2.2-release`
 `zfs-2.3.9` ([lines 3701 to 3702][zfs-2.3.9-wait]),
 `zfs-2.4.4`,
 and `master` ([commit `a45cdc032be8e084b31d4a046fa60c179f6870cb`, lines 3792 to 3802][zfs-master-wait]).
-Nothing in any release changed it (see "Whether newer releases changed the wait").
+No release removed the wait;
+the condition around it changed once,
+when the `sync=disabled` escape was added,
+and later commits changed the error handling and the suspend flag
+(see "Whether newer releases changed the wait").
 
 ### What one sync costs on this pool
 
@@ -220,15 +233,15 @@ the pool's syncs having come back to seconds by then ("Verified workarounds").
 
 ### Where Spectacle waited, read from the kernel
 
-A watcher sampled the running Spectacle once a second while the owner opened it,
-from 20:49:47 to 20:50:52,
+A watcher ran from 20:49:08 to 20:50:52 while the owner opened a Spectacle that had been running for 1497 s,
 and wrote sixty records,
-one for every second in which the process's cgroup gained more than 200 ms of I/O stall
+one for every second between 20:49:47 and 20:50:52 in which the process's cgroup gained more than 200 ms
+of I/O stall or held a thread in uninterruptible wait.
 or held a thread in uninterruptible wait.
 Fifty-seven of the sixty records held one thread in that wait,
 one record held three,
 and two held none,
-which is sixty thread-slots for the sixty seconds the watcher ran.
+which is sixty thread-slots over those sixty-five seconds.
 Of the fifty-eight thread stacks it could read:
 
 - fifty-three were in `cv_wait_common < txg_wait_synced_flags < zfs_link < zpl_link < vfs_link < filename_linkat`,
@@ -529,14 +542,18 @@ Trade-offs:
 
 - On those five datasets `fsync` means nothing any more.
   After a power cut or a kernel crash,
-  whatever the last seconds wrote is gone,
+  whatever was written and not yet committed is gone,
   even where a program asked for it to be on disk,
   because ZFS then commits transactions only periodically.
-  The number of seconds is the pool's commit interval,
+  The manual names no bound,
+  and this pool's transaction groups closed between 0.01 and 26.15 seconds apart
+  (both listings above),
+  so the exposure is up to the commit interval in force at the time,
+  whose tunable,
   `zfs_txg_timeout`,
-  which the earlier reading of this pool recorded as 5.
+  the earlier reading recorded as 5.
   ZFS stays consistent;
-  what is lost is those seconds.
+  what is lost is what had not been committed.
   All five hold data that can be made again.
 - The home dataset keeps `sync=standard` by the owner's choice,
   so a Qt program saving settings under `~/.config` or a picture under `~/Pictures` still waits one sync per file.
@@ -847,7 +864,7 @@ and its documentation describes it (the note quoted under "Root cause").
   the last two reviews,
   on 2026-10-19 and 2026-11-20,
   are `APPROVED` from `tigerblue77`,
-  who reports ZeroFS test-suite runs and dm-log-writes crash-state runs of their own.
+  who reports ZTS test-suite runs and dm-log-writes crash-state runs of their own.
   Its body discloses that much of the code,
   tests and write-up was generated with Claude Code.
   Its mergeable state is `blocked`.
@@ -969,7 +986,8 @@ work is under way.
 #13446 stayed open through four years,
 then in 2026 it drew a contributor who opened #19203 with benchmarks and tests
 and answered another reporter that the fix is "probably remedial for you".
-No maintainer has declined it.
+No maintainer has declined it in what was read,
+which is the issue's comments and the pull request's reviews.
 The mergeable state is `blocked`,
 which means review,
 not refusal,
@@ -1082,9 +1100,9 @@ same folder, the unnamed-then-linked arm and a named-then-renamed arm:
     unnamed, then linked: link 31073 ms | named, then renamed: 0.1 ms
     unnamed, then linked: link   128 ms | named, then renamed: 0.2 ms
 
-Neither arm calls `fsync`. The link is one transaction-group sync, and the pool's syncs at that
-moment ran up to 26 s (its `txgs` kstat: `txg 306267 ... sync 26.15`, 392 MiB). Spectacle's own
-startup, watched through `/proc/<pid>/task/<tid>/stack` once a second for 65 s, held a thread in
+Neither arm calls `fsync`. The link is one transaction-group sync; the pool's syncs that evening ran
+up to 26 s (its `txgs` kstat read at 20:50:33: `txg 306267 ... sync 26.15`, 392 MiB). Spectacle,
+watched while the owner opened it, held a thread in
 `cv_wait_common < txg_wait_synced_flags < zfs_link < zpl_link < vfs_link < filename_linkat` in 53 of
 58 readable stacks, with `io.pressure` charging its cgroup 365 s of stall in 512 s of life.
 
@@ -1108,8 +1126,14 @@ Constraint 1 puts the defect in OpenZFS.
 Qt's alternative would be an opt-out from unnamed temporary files,
 which is a design change to a documented behavior,
 taken deliberately in QTBUG-34562 and used by every Linux `QSaveFile` caller.
-Nothing in this record shows a Qt-side defect,
-and the workaround a Qt change would buy is the same one a dataset property buys today.
+Nothing in this record shows a Qt-side defect.
+A Qt change could dodge the wait by not using an unnamed temporary file,
+and the harness above measures that way at 0.0 to 10.9 ms:
+it keeps synchronous writes,
+where `sync=disabled` throws them away,
+and it gives up the atomic publish a save to an existing file needs.
+That trade is Qt's to make,
+and nothing here asks it to.
 So no Qt artifact is kept.
 
 ### Readiness check before anyone files
@@ -1118,7 +1142,8 @@ Each item with the date it was done and what was observed,
 as the round of 2026-11-29 left it.
 
 1. Reproduce on the latest release and on every maintained line.
-   Done on 2026-11-29 at 22:03 for `2.4.4`,
+   Partly done:
+   reproduced on 2026-11-29 at 22:03 for `2.4.4`,
    which is the newest release;
    `2.2-release`,
    `2.3.9`,
@@ -1146,7 +1171,7 @@ as the round of 2026-11-29 left it.
    Done at 22:00:
    `stale.yml` marks an issue stale after 365 days of inactivity and closes it after 90 more,
    `no-response.yml` closes an issue 31 days after a request for information if none comes,
-   and `labels.yml` labels pull requests only.
+   and `labels.yml` labels pull requests and runs its other jobs over issues only when they are closed or reopened.
    A comment keeps the stale clock at zero and needs no other action.
 5. Re-run the duplicate search,
    the work-in-progress check and the trust search on the day.
@@ -1157,7 +1182,7 @@ as the round of 2026-11-29 left it.
    Not done for the draft's three-line quotation:
    the numbers are copied from the run of 22:03 whose command is the harness above,
    and the draft does not print that command.
-   Anyone re-running it needs the four-line harness,
+   Anyone re-running it needs the twenty-four-line harness,
    and a draft that omits it asks a reader to take the numbers on trust.
    **That is a gap in the draft,
    not in the measurement.**
@@ -1182,7 +1207,7 @@ Answered under "Whether newer releases changed the wait";
 `2.4.4` is the newest release and carries the wait,
 `master` carries it,
 and the only change in flight is openzfs/zfs#19203,
-open since 2026-09-28 with two approving reviews on 2026-11-20 and a `blocked` merge state.
+open since 2026-09-28 with approvals on 2026-10-19 and 2026-11-20 and a `blocked` merge state.
 
 ### Whether KDE's settings code or Qt offers a way to save without an unnamed file
 
