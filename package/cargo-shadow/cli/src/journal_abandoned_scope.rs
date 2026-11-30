@@ -17,7 +17,8 @@
 //! which is the gate before any of them is settled:
 //! until then a member of the earlier run may still be writing,
 //! and an empty scope may be one the manager has not filled yet.
-//! A stop that does not answer holds the recovery for its bound, once for each scope the journal names.
+//! A stop that does not answer holds the recovery for its bound,
+//! once for each scope the journal names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -330,30 +331,45 @@ fn the_launcher_is_recorded_gone(
 /// function unitName(scopeDirectory: string): string | undefined
 /// ```
 fn unit_name(directory: &Path) -> Option<String> {
-    // What:     `to_str()` answers the name only when it is text of the socket's kind (UTF-8), and `None` otherwise; the sibling
-    //           `to_string_lossy()` would put replacement characters where the bytes were, and that is a name no unit has.
-    // Why:      A name that is not text names no unit the manager could load, and asking for it would be a request for a unit
-    //           this package did not start.
+    // What:     `to_str()` answers the last part of the path only when its bytes are text (UTF-8), and the `?` leaves this function
+    //           with `None` when the path has no last part or that part is not text. The sibling `to_string_lossy()` would put
+    //           replacement characters where the bytes were, and that is a name no unit has.
+    // Why:      Neither a path with no last part nor a name that is not text names a unit the manager could load, so no request is
+    //           made for one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const name = directory.fileName()   // a string, or undefined when the path names a directory itself
+    // const name = directory.fileName()
+    // if (name === undefined) return undefined
     // ```
-    let name: &str = match directory.file_name().and_then(std::ffi::OsStr::to_str) {
-        Some(found) => found,
-        None => return None,
-    };
-    // The two affixes of a name this package gives a scope, with something between them.
+    let name: &str = directory.file_name().and_then(std::ffi::OsStr::to_str)?;
+    // What:     `strip_prefix(...)` and `strip_suffix(...)` remove the two affixes of a name this package gives a scope, and
+    //           `unwrap_or("")` answers an empty token for a name that lacks either one.
+    // Why:      What is left is the token between them, and only a name with one is a scope of this package.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const token = name.startsWith('cargo-shadow-') && name.endsWith('.scope')
+    //   ? name.slice('cargo-shadow-'.length, -'.scope'.length)
+    //   : ''
+    // ```
     let token: &str = name
         .strip_prefix("cargo-shadow-")
         .and_then(|rest| {
             return rest.strip_suffix(".scope");
         })
         .unwrap_or("");
-    return match token.is_empty() {
-        true => None,
-        false => Some(name.to_string()),
-    };
+    if token.is_empty() {
+        return None;
+    }
+    // What:     `Some(name.to_string())` wraps an owned copy of the name, which is the borrow's owner from here on.
+    // Why:      The caller passes the name to the stop request, which takes an owned value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return name
+    // ```
+    return Some(name.to_string());
 }
 
 /// What:

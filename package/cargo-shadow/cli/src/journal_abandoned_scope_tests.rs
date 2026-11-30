@@ -504,8 +504,9 @@ fn a_manager_that_is_not_installed_is_one_warning() {
 /// a path that names no scope of this package,
 /// and a name whose bytes are not text,
 /// each answer no unit.
-/// The second cannot be made on this host's file system (a directory named with a byte that is no text cannot be created here,
-/// `EILSEQ`), so it is made on a path value and nothing is created.
+/// The second cannot be made on this host's file system,
+/// because a directory named with a byte that is no text cannot be created here (`EILSEQ`),
+/// so it is made on a path value and nothing is created.
 #[test]
 fn a_name_that_is_not_text_or_names_no_scope_answers_no_unit() {
     let mut bytes: Vec<u8> = b"cargo-shadow-".to_vec();
@@ -593,6 +594,139 @@ fn a_scope_whose_directory_is_gone_is_not_stopped() {
         "the manager was asked about a scope it has already freed"
     );
     assert_eq!(messages, Vec::<String>::new(), "nothing was said");
+}
+
+/// A control of the view the journal recorded:
+/// a scope recorded as seen through another mount and inode than the one it is under now may lead somewhere else,
+/// so it is not read as empty and nothing is asked.
+#[test]
+fn a_scope_seen_through_another_view_is_not_stopped() {
+    let directory = scratch();
+    let root = repository();
+    let (program, log) = recording_systemctl(directory.path(), "exit 0");
+    use_program_for_test(Some(program));
+    let scope: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-elsewhere.scope",
+        "populated 0\n",
+    );
+    let record: Record = Record::Scope {
+        namespace: namespace_id().expect("this cgroup namespace"),
+        parent_view: crate::control_group::View {
+            mount: 1,
+            inode: 2,
+        },
+        path: scope.clone(),
+    };
+    let launcher: Record = a_launcher_that_is_gone(&scope);
+    let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
+    let mut messages: Vec<String> = Vec::new();
+
+    stop_abandoned_scopes(&journal, &mut messages);
+    use_program_for_test(None);
+
+    assert_eq!(
+        calls(&log),
+        Vec::<String>::new(),
+        "a scope seen through another mount and inode was stopped over"
+    );
+    assert_eq!(messages, Vec::<String>::new(), "nothing was said");
+}
+
+/// A control of the loop:
+/// two scopes are named,
+/// the manager refuses the first stop and carries the second out,
+/// and each answer gets its own line,
+/// so one refusal does not end the step.
+#[test]
+fn a_refused_stop_of_one_scope_does_not_stop_the_next_one_being_asked() {
+    let directory = scratch();
+    let root = repository();
+    let first: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-first.scope",
+        "populated 0\n",
+    );
+    let second: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-second.scope",
+        "populated 0\n",
+    );
+    // A stand-in that refuses while its log holds one line and carries the stop out afterwards.
+    let program: PathBuf = directory.path().join("refuse-once-systemctl");
+    let log: PathBuf = directory.path().join("systemctl-calls");
+    let text: String = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nif [ \"$(wc -l < '{log}')\" -le 1 ]; then echo 'the first is refused' >&2; exit 1; fi\nexit 0\n",
+        log = log.display()
+    );
+    fs::write(&program, text).expect("write the stand-in");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("make it executable");
+    use_program_for_test(Some(program.display().to_string()));
+    let mut records: String = String::new();
+    for scope in [&first, &second] {
+        records.push_str(&format!(
+            "{}\n{}\n",
+            the_record_of(scope),
+            a_launcher_that_is_gone(scope)
+        ));
+    }
+    let journal: PathBuf = journal_with_records(root.path(), &records);
+    let mut messages: Vec<String> = Vec::new();
+
+    stop_abandoned_scopes(&journal, &mut messages);
+    use_program_for_test(None);
+
+    assert_eq!(
+        calls(&log).len(),
+        2,
+        "the second scope was not asked about after the first was refused: {messages:?}"
+    );
+    assert_eq!(
+        messages.len(),
+        2,
+        "each scope's answer is one line: {messages:?}"
+    );
+    assert!(
+        messages[0].contains("is not shown to have happened") && messages[0].contains("the first is refused"),
+        "the refused stop is not the first line: {messages:?}"
+    );
+    assert!(
+        messages[1].contains("so it was stopped"),
+        "the carried-out stop is not the second line: {messages:?}"
+    );
+}
+
+/// A control of a record written twice:
+/// a journal that lists one scope on two lines names one unit,
+/// and the stop is asked once.
+#[test]
+fn a_scope_the_journal_lists_twice_is_asked_about_once() {
+    let directory = scratch();
+    let root = repository();
+    let (program, log) = recording_systemctl(directory.path(), "exit 0");
+    use_program_for_test(Some(program));
+    let scope: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-twice.scope",
+        "populated 0\n",
+    );
+    let record: Record = the_record_of(&scope);
+    let launcher: Record = a_launcher_that_is_gone(&scope);
+    let journal: PathBuf = journal_with_records(
+        root.path(),
+        &format!("{record}\n{launcher}\n{record}\n{launcher}\n"),
+    );
+    let mut messages: Vec<String> = Vec::new();
+
+    stop_abandoned_scopes(&journal, &mut messages);
+    use_program_for_test(None);
+
+    assert_eq!(
+        calls(&log).len(),
+        1,
+        "one scope listed twice was asked about twice: {messages:?}"
+    );
+    assert_eq!(messages.len(), 1, "one scope is one line: {messages:?}");
 }
 
 /// An eighth control:
