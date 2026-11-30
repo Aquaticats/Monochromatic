@@ -261,7 +261,9 @@ and the outside arm ran `probe-dataset` with `--no-build` before its arms and pa
 None.
 No create of this round was refused for room.
 Three creates met a region whose quota could not hold a machine and moved on inside the same create:
-the first read of `mvm-create.log.txt` in `arm-logs/inside-b3-16-flex-run-1/` and in `arm-logs/outside-standing-run-2/` names the region that had no room and the one the machine was made in.
+the first lines of `mvm-create.log.txt` in `arm-logs/inside-b3-16-flex-run-1/` and in `arm-logs/outside-standing-run-2/` say a region had no room and name the one the machine was made in;
+the copies here mask every region name,
+so a reader sees `<region>` in both places.
 Those are the provider's own words in the create's log,
 not a wait,
 and a create that moves on costs the seconds its log shows,
