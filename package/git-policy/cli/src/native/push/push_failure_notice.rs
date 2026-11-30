@@ -66,6 +66,7 @@ pub(crate) use super::push_failure_notice_record_text::{
 use super::push_failure_notice_record_text::{
     LOST_MAGIC,
     RECORD_MAGIC,
+    REFUSED_WITH_RETRY_MAGIC,
     RecordKind,
     SKIPPED_MAGIC,
     UNFINISHED_MAGIC,
@@ -216,6 +217,7 @@ pub fn record_push_failure(
     let path: PathBuf = directory.join(record_name(branch_ref, commit));
     let magic: &str = match outcome {
         PushOutcome::Refused => RECORD_MAGIC,
+        PushOutcome::RefusedWithRetry => REFUSED_WITH_RETRY_MAGIC,
         PushOutcome::Unfinished => UNFINISHED_MAGIC,
         PushOutcome::UnfinishedWithNoRetry => UNFINISHED_NO_RETRY_MAGIC,
     };
@@ -408,6 +410,12 @@ fn word_records_at(
             branch,
             abbreviate.name_of(commit).as_str(),
             PushOutcome::Refused,
+            reason,
+        ),
+        Some((branch, commit, RecordKind::RefusedWithRetry(reason))) => worded(
+            branch,
+            abbreviate.name_of(commit).as_str(),
+            PushOutcome::RefusedWithRetry,
             reason,
         ),
         Some((branch, commit, RecordKind::Unfinished(reason))) => worded(

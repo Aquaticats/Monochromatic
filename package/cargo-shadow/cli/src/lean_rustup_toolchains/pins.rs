@@ -154,6 +154,7 @@ mod pin_sources;
 use self::pin_sources::{
     pins_in,
     pins_in_ancestors_of,
+    pins_in_member_directories,
     pins_in_workspaces_of,
     pins_of_settings,
 };
@@ -568,6 +569,17 @@ pub fn pinned_by(
     let mut pins: Pins = Pins::from_names(&HashSet::new());
     for checkout in checkouts {
         pins_in(checkout, &mut pins);
+        // What: `pins_in_member_directories(checkout, &mut pins)` reads the pin files of every member directory of a registered
+        // checkout.
+        // Why: a build of a member runs in the member's directory, where rustup reads a pin file, and the pass reached that
+        // directory only through a keyed folder's ledger, so a registered checkout with no keyed folder had its member's pin
+        // unread and its nightly retired (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // pinsInMemberDirectories(checkout, pins);
+        // ```
+        pins_in_member_directories(checkout, &mut pins);
     }
     // What: `base` is where the keyed folders are, and it is read for the workspaces their ledgers name.
     // Why: rustup's walk starts at the directory the build runs in, which for a tree of the base is the workspace its ledger
