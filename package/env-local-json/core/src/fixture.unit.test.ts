@@ -133,11 +133,6 @@ const FLOOD_PADDING_BYTES = (2 ** 10) * (2 ** 10);
  deliberately open pipes close.
  */
 const TEST_DEADLINE_MS = 500;
-/**
- The ceiling a test gives a call whose window it names, wide enough that the window
- is what ends the call.
- */
-const TEST_CEILING_MS = 4 * TEST_DEADLINE_MS;
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
@@ -654,7 +649,7 @@ await describe({
           },);
           const message = await commandFailureMessage({
             args: STAND_IN_ARGS,
-            ceilingMilliseconds: TEST_CEILING_MS,
+            ceilingMilliseconds: FIXTURE_COMMAND_CEILING_MS,
             command,
             quietMilliseconds: TEST_DEADLINE_MS,
           },);
@@ -678,7 +673,7 @@ await describe({
         },);
         const message = await commandFailureMessage({
           args: STAND_IN_ARGS,
-          ceilingMilliseconds: TEST_CEILING_MS,
+          ceilingMilliseconds: FIXTURE_COMMAND_CEILING_MS,
           command,
           quietMilliseconds: TEST_DEADLINE_MS,
         },);
@@ -711,7 +706,7 @@ await describe({
         },);
         const message = await commandFailureMessage({
           args: [],
-          ceilingMilliseconds: TEST_CEILING_MS,
+          ceilingMilliseconds: FIXTURE_COMMAND_CEILING_MS,
           command,
           quietMilliseconds: TEST_DEADLINE_MS,
         },);
