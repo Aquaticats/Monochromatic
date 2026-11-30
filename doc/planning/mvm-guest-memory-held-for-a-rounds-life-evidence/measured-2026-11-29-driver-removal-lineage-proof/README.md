@@ -807,6 +807,13 @@ and every region but the first held the sizes this round named.
   the count of all its lines and the count of lines beginning with this round's own prefix,
   beside a first line saying that no listing's lines are kept;
 
+The identifiers a log collected on the way are masked:
+artifact checksums to their first eight digits,
+and nextest run ids,
+unit invocation ids,
+container ids and one filesystem UUID to a placeholder,
+so the folder carries what the machines did without a value nobody needs.
+
 Every log in this folder is named `.log.txt`,
 because this repository's `.gitignore` ignores `*.log`,
 and a log that ends that way would never be committed.
