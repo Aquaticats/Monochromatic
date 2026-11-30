@@ -354,16 +354,65 @@ pub(crate) fn named_by_all(
                 )));
             }
             Err(error) => {
+                // What: the refusal for a lock whose bytes this run may not read, with the remedy that fits its state.
+                // Why: a folder where the lock belongs, a loop of links and a file this account may not read ask three
+                //  different things of a person, and a refusal that named none of them left its reader with nothing to
+                //  do (F4 of the second-pass read of `0.2.7-alpha.29`).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // throw new Error(`cannot read the lock ${file}: ${error}; nothing was deleted; ${theRemedyForALockThatCannotBeRead(error)}`);
+                // ```
                 return Err(ToolchainError::failure(format!(
-                    "cannot read the lock {}: {error}; nothing was deleted",
-                    file.display()
+                    "cannot read the lock {}: {error}; nothing was deleted; {}",
+                    file.display(),
+                    super::super::manager_installs::the_remedy_for_a_lock_that_cannot_be_read(&error)
                 )));
             }
         };
-        for (crate_name, versions) in named_versions(&text, &file.display().to_string())? {
+        // What: the crate versions this lock's text names, or the refusal a text this release cannot read earns.
+        // Why: a lock caught between create and write, a folder where the file belongs and a text of merge markers are
+        //  all states a person repairs, and a refusal that named none of them left its reader with a sentence that said
+        //  nothing was deleted and no way to mend it (F4 of the second-pass read of `0.2.7-alpha.29`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let versions; try { versions = namedVersions(text, file); } catch (error) { throw new Error(`${error.message}; nothing was deleted; ${theRemedyForALockThatIsNotALock(file)}`); }
+        // ```
+        let versions_of_each_crate: BTreeMap<String, BTreeSet<String>> =
+            match named_versions(&text, &file.display().to_string()) {
+                Ok(versions) => versions,
+                Err(error) => {
+                    return Err(ToolchainError::failure(format!(
+                        "{}; nothing was deleted; {}",
+                        error.message,
+                        super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(file)
+                    )));
+                }
+            };
+        for (crate_name, versions) in versions_of_each_crate {
             named.entry(crate_name).or_default().extend(versions);
         }
-        for (id, archive) in named_archives(&text, &file.display().to_string())? {
+        // What: the release archives this lock's text names, with the same refusal and remedy for a text that is not a
+        //  lock.
+        // Why: the same file is read by the same command, so one state earns the same words.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let namedArchiveTools; try { namedArchiveTools = namedArchives(text, file); } catch (error) { throw new Error(`${error.message}; nothing was deleted; ${remedy}`); }
+        // ```
+        let named_archive_tools: BTreeMap<String, NamedArchive> =
+            match named_archives(&text, &file.display().to_string()) {
+                Ok(found) => found,
+                Err(error) => {
+                    return Err(ToolchainError::failure(format!(
+                        "{}; nothing was deleted; {}",
+                        error.message,
+                        super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(file)
+                    )));
+                }
+            };
+        for (id, archive) in named_archive_tools {
             let slot: &mut NamedArchive = archives.entry(id).or_default();
             slot.versions.extend(archive.versions);
             slot.first_bin = archive.first_bin;

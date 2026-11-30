@@ -194,6 +194,19 @@ fn run_the_managers(
     }
     return match retire_with(&context, dry_run, None, extra_locks) {
         Ok(retirement) => {
+            // What: every notice about a question this run could not answer, before any line about an install.
+            // Why: a notice explains what a removal would have decided, and a person who reads it after the removal
+            //  reads an explanation of a decision already printed (F2 of the second-pass read of
+            //  `0.2.7-alpha.29`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const line of retirement.notices) reached = reached.andTheLineAfter(reportLine(`toolchain prune: ${line}`));
+            // ```
+            for line in &retirement.notices {
+                reached = reached
+                    .and_the_line_after(crate::notices::report_line(&format!("toolchain prune: {line}")));
+            }
             for line in retirement
                 .forgotten
                 .iter()
@@ -209,6 +222,7 @@ fn run_the_managers(
             if retirement.removed.is_empty()
                 && retirement.left.is_empty()
                 && retirement.forgotten.is_empty()
+                && retirement.notices.is_empty()
                 && retirement.failed.is_empty()
             {
                 reached = crate::notices::report_line(&format!(

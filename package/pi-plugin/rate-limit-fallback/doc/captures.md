@@ -203,13 +203,17 @@ each line was
 read at `@earendil-works/pi-coding-agent` 1.5.2 and `@earendil-works/pi-ai` 1.5.2 in this worktree's
 `node_modules`.
 
-- The pool's provisional window and output limit,
-  128000 and 16384
-  (`src/stand-in-pi-fixture.ts`,
-  `src/model-pools.ts`):
+- The pool's provisional window and output limit
+  (`src/model-pools.ts`):
   Pi's own fallback for a model that declares
   no window,
   `dist/core/provider-composer.js` `modelFromJson`.
+  No file in this package states it as a literal since 2026-11-30.
+  The build asks the installed release for the pair,
+  and writes it into `src/pi-fallback-limits.generated.ts`,
+  which Git ignores (`doc/pi-fallback-limits.md`).
+  The two numbers this line used to list were read at Pi 1.5.2.
+  The build that wrote the pair for this package's last check read them at 1.7.0.
 - The `<provider> API error (<status>): <body>` and `<status>: <body>` refusal shapes,
   and the `unknown: <body>` form a failure with no status takes
   (`src/stand-in-pi-fixture.ts` `rateLimitRefusal`,
