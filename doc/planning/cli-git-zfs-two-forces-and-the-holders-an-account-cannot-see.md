@@ -579,7 +579,8 @@ a sentence naming the pool's word,
 and the list of the clone's own snapshots that no longer exist.
 The built path is the cancellation,
 which the release's command path always hands the removal
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs:75-95`,
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs:10-14`,
+and the function that asks it at `:75-95`,
 `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion_head_present.rs:203-217`).
 
 ### The request's authority ends with the command that asked
