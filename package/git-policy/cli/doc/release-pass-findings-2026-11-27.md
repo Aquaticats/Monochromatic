@@ -4414,6 +4414,282 @@ and the records now say it.
   which no control can do without a race.
   That the same drop happens under `detach` rests on the code both paths share.
 
+## The holder scan's refused links, read and mended on 2026-11-30
+
+Round of 2026-11-30,
+unapproved and non-final;
+the owner declares completion.
+
+It takes one finding of a gate read of a planning page,
+written by a reviewer on Claude Sonnet and labelled unapproved and not final,
+which found it by reading the code and ran nothing.
+Its Finding 4 is the whole of this part,
+and every sentence of that read this round rests on is quoted below,
+copied from the read's own file and checked against it by a script.
+
+### The finding, and the control that showed it
+
+The claim in one sentence:
+under `git worktree remove --force --force`,
+a scan whose account is refused more thread links than its detail bound could not name a single holder,
+including one standing in a mount namespace the account may read.
+
+It held.
+A control floods a fixture with 1,087 refused thread links,
+which is `MAXIMUM_DETAIL_LINES + 63` and the read's own figure for this machine,
+and puts one holder behind them in a namespace the scan may read.
+On the code as it stood it failed,
+in a capped scope:
+
+```text
+assertion `left == right` failed: a holder behind 1087 refused links
+  left: []
+ right: ["mnt:[9999]"]
+```
+
+The sentences the finding is made of,
+quoted from the read:
+
+```text
+`holder_scan.rs:98` sets `MAXIMUM_DETAIL_LINES` to 1,024, and `scan_holders` (`:336` to `:346`) spends that one
+`DetailBudget` on every unreadable thread link before it reads any namespace.
+The listing pushes every refused thread, kernel threads included, with no filter
+(`mount_namespace_tasks.rs:517` to `:600`).
+After 1,024 refused threads the budget is empty:
+`scan_one_namespace` then fails `budget.take()` at the first mount of the clone it meets (`holder_scan.rs:422` to `:425`),
+keeps nothing, and the loop stops (`:350`).
+This machine's refused threads are 1,087 now and 1,064 in the page's own count: both exceed 1,024.
+By that reading (read and inferred, not run) no holder is listed, readable or not, `scan.holders` and `scan.own_mounts` stay empty,
+`the_holder_lines` is empty, and `removal_act_the_order_asks_for.rs:69` to `:72` returns `Ok(())`: "a scan that named none asks nothing".
+The only trace is one `DetailsPastTheBound` incomplete read.
+`holder_scan_tests.rs:596` to `:630` asserts the intended behaviour for a flood of namespaces
+("a holder after the budget is in no list") but none covers a flood of refused links,
+and SPEC's flood case names namespaces, not kernel threads.
+The count in the stop sentence would also be capped near 1,025 (inferred), not the true count the page's Option A promises to print.
+```
+
+and the read's own statement that it ran nothing:
+
+```text
+I ran no test and no build, so Finding 4 (the budget) is read and inferred; a control on a fixture would settle it.
+```
+
+Every sentence held.
+The control above is that fixture.
+
+### What the bound protects, and the mend chosen
+
+The constant's own comment says what the bound is for:
+every finding is one line of the result's text,
+the reader's byte bound is derived from the number,
+and a host that holds the clone ten thousand times must not write a result its own reader refuses.
+So the bound protects the result's size,
+and with it the memory and the time a reader pays,
+and it decides how many lines a person is shown.
+A refused thread link is not a holding and not a namespace:
+it is one thread whose namespace is unknown,
+and on this machine the account is refused more of them at rest than the bound holds.
+So the bound was buying a small result with the scan's whole answer.
+
+The reviewer named three mends and called them suggestions:
+a budget of their own for refused links,
+counting them without listing each,
+or leaving kernel threads out.
+This round took the first two together and refused the third:
+
+- refused links take a budget of their own,
+  which is `MAXIMUM_REFUSED_LINKS_LISTED` in `src/native/clone_holder_scan/holder_scan.rs`,
+  so they never spend a line of the budget that reads and names namespaces;
+- every refused link is counted,
+  and the result adds one `refused-links-past-the-bound` line when the listing bound is passed,
+  which says how many the kernel refused,
+  how many are named,
+  and how many are named by no line;
+- `HolderScan::incomplete_reads` counts threads and tables,
+  not lines,
+  so the number a removal's sentence prints is the number of reads that could not be completed,
+  however few lines stand for them.
+
+The way not taken,
+and its cost:
+leaving kernel threads out would have shrunk the count on this machine by more than half,
+and the kernel's own source refuses that,
+as the next section says.
+
+### What the kernel's own source says of a kernel thread
+
+Settled from the source and from nothing recalled,
+and the pages installed here were read first:
+`proc_pid_status(5)` as installed is Linux man-pages 6.20 of 2026-02-08,
+and it documents no `Kthread:` field at all,
+while this kernel prints one,
+which is what `fs/proc/array.c` writes:
+
+```c
+seq_printf(m, "Kthread:\t%c\n", p->flags & PF_KTHREAD ? '1' : '0');
+```
+
+`p->flags` is set from the creator's own request in `kernel/fork.c`,
+by `p->flags &= ~PF_KTHREAD; if (args->kthread) p->flags |= PF_KTHREAD;`.
+Three creators ask for it.
+
+- `kernel/kthread.c`,
+  `create_kthread`:
+  `kernel_thread(kthread, create, create->full_name, CLONE_FS | CLONE_FILES | SIGCHLD)`.
+  No namespace flag is passed,
+  so `copy_namespaces` shares the creator's,
+  and `kthreadd` itself was made with `CLONE_FS | CLONE_FILES` from the init task,
+  which `init/main.c` writes,
+  so such a thread shares the init task's mount namespace,
+  its root,
+  its working directory and its open files.
+- `kernel/fork.c`,
+  `fork_idle`:
+  `CLONE_VM | CLONE_FS` with `.idle = 1`,
+  and `copy_fs` answers `COPY_FS_IDLE` with `fs = &init_fs`.
+- `kernel/fork.c`,
+  `create_io_thread`:
+  `CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_IO|CLONE_VM|CLONE_UNTRACED`.
+  Again no namespace flag,
+  so an `io_uring` worker is in its submitter's mount namespace,
+  with its submitter's root,
+  working directory and open files together,
+  because `CLONE_VM` makes `copy_namespaces` share the submitter's proxy.
+
+So a kernel thread can hold what the scan looks for:
+one made by `kthreadd` holds the init task's namespace,
+and one made by `create_io_thread` holds its submitter's namespace,
+working directory and open files.
+A `Kthread: 1` line therefore settles nothing about who holds a clone,
+and kernel threads stay in the refused set and in its count.
+
+### What a person reads, with the true count
+
+Each sentence below takes its number from the scan's count of reads it could not complete,
+and each is shown with 1,087 refused links plus the one table the fixture's scan also could not read,
+so 1,088 reads,
+where the result names 1,024 links and one line for the rest:
+
+- the result's own header,
+  `incomplete-reads 1025`,
+  which is the number of lines that follow it and not a count of reads,
+  with the `refused-links-past-the-bound 1088 1024` line under it saying the count,
+  the bound and the 63 links named by no line;
+- the `holder-scan` mode's summary,
+  `... and 1088 incomplete read(s)`,
+  from `src/native/worktree_clone_mount_handler/holder_scan_mode.rs`;
+- the stop a removal takes at a holder without two forces,
+  `1088 further read(s) could not be completed`,
+  from `src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs`;
+- the stop that says a forced act left holders standing again,
+  `1088 further read(s) could not be completed`,
+  from that same file;
+- the report of a removal that went on,
+  `1088 namespace read(s) of the fresh scans could not be completed`,
+  from `src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`;
+- the shutdown pass's held-mount line,
+  `... (1088 read(s) it could not complete)`,
+  from `src/native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_answer.rs`,
+  whose three shapes all print the same count.
+
+Each of those five was a count of lines before this round,
+and would have printed 1,025 for this fixture.
+The count each prints now is the count of reads,
+and the line that explains the difference travels with it in the result.
+
+### The two floods SPEC now names
+
+`SPEC.md` names both,
+under "Every read the scan could not complete":
+
+- the flood of refused thread links,
+  where every link is counted and 1,024 are named,
+  the line names the true count and how many are left out,
+  and every namespace the scan may read is read and named whatever the number of refused links,
+  so a holder behind the flood is in the result exactly as it is without one;
+- the flood of mount namespaces,
+  which is the one the integration pass made,
+  where the scan reads 1,024 namespaces and stops,
+  says `namespaces-past-the-bound`,
+  names a holder made before the flood and none made after it,
+  and is honest and not clear about what it did not read.
+
+### The holder scan's refused links of 2026-11-30
+
+Measured on this machine at 2026-11-30T07:01:58-05:00,
+read only,
+with no signal,
+no unit and no privilege:
+a walk of every `/proc/<pid>/task/<tid>` that reads `ns/mnt`,
+and where that read is refused it reads the `Kthread:` line of `/proc/<pid>/status` too.
+The counts were these:
+
+- 5,682 threads,
+- 1,182 refused thread links,
+- 675 of them kernel threads,
+- 507 of them user-space tasks,
+  of which the account's own share are the ones that made themselves non-dumpable,
+  `kwin_wayland` and `keepassxc` among them,
+  and the rest belong to system units and to other accounts.
+
+`MAXIMUM_REFUSED_LINKS_LISTED` is 1,024,
+because that is the number of lines one result may spend on them beside the detail bound,
+and this measurement is what says the count it leaves out is thousands,
+not one.
+The figures move with the machine's population,
+and the read counted 1,087 refused links a few minutes earlier.
+
+### What this round ran, and what it did not
+
+Red,
+before the mend,
+the flood control alone:
+`clone_holder_scan::holder_scan::tests::a_flood_of_refused_links_does_not_hide_a_holder_that_stands_after_it`,
+with the failure quoted above.
+
+Green,
+after it,
+in one capped scope:
+
+- `clone_holder_scan` and the modules of every sentence whose count changed,
+  which are `worktree_clone_shutdown_unmount_pass::one_mounts`,
+  `worktree_clone_shutdown_unmount_pass::shutdown_unmount_answer`,
+  `worktree_clone_removal_proof_and_plan::removal_stop`,
+  `worktree_clone_removal_proof_and_plan::removal_completion`
+  and `worktree_clone_mount_handler::holder_scan_mode`.
+- The whole `source_guard` module,
+  because the library's published surface gained a constant and a variant's word.
+- `native:clippy` and `cargo fmt --check`.
+- The repository's linter over every file this round changed,
+  from the worktree's root,
+  with no finding on a line this round wrote.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5` and read.
+
+Not run,
+and why:
+
+- The whole container gate,
+  because a round runs the modules it touched and the controls of every sentence it changed.
+- Any ZFS route,
+  any guest arm and any removal,
+  because no worktree here is a ZFS clone,
+  nothing of this round opens `/dev/zfs`,
+  mounts or runs the wrapper's removal,
+  and every control above is a fixture tree of `/proc` and a scripted scan.
+- `native:clippy:windows` and the other targets,
+  because this host holds only the Linux target.
+
+### What this round left open
+
+The removal's use of the count is untouched.
+Whether a removal that destroys may go on after a blind read,
+refuse,
+or hand the unread set to a scan with privilege is the question the planning page asks,
+which is `doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see.md`.
+This round neither answers it nor changes the answer by the way:
+the count it hands over is now true,
+and what the removal does with an incomplete read is what it did before.
+
 ## The alpha.58 second pass, F3: "another file system" is a mount and a kind, not a device number
 
 Started 2026-11-30T05:36:12-05:00,

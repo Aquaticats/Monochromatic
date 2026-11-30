@@ -17,6 +17,7 @@
 //! expect(stop.message()).toMatch(/Nothing was destroyed/);
 //! ```
 
+use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_removal_proof_and_plan::plan_refusal::{
     PlanRefusal,
@@ -140,6 +141,31 @@ fn stops() -> Vec<RemovalStop> {
             history: RemovalHistory::NothingDestroyed,
         },
     ];
+}
+
+/// The two stops a scan's holders take print the count of every refused link,
+/// every refused thread link among them,
+/// and not the number of lines its result names them with.
+#[test]
+fn a_holder_stop_prints_every_refused_link() {
+    let counted: usize = MAXIMUM_REFUSED_LINKS_LISTED + 63;
+    let holders: Vec<String> = vec![String::from("namespace mnt:[9] holds it at /srv/holder")];
+    for stop in [
+        RemovalStop::HoldersSeeTheClone {
+            holders: holders.clone(),
+            incomplete: counted,
+        },
+        RemovalStop::TheForcedActEndedTheHoldersFirst {
+            holders: holders.clone(),
+            incomplete: counted,
+        },
+    ] {
+        let message: String = stop.message();
+        assert!(
+            message.contains(format!("{counted} further read(s) could not be completed").as_str()),
+            "the count is the scan's, and this sentence says {message}"
+        );
+    }
 }
 
 #[test]
