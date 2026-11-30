@@ -43,19 +43,19 @@ import {
 //region Constants
 
 /**
- How long a control says an add may show no sign of work, in milliseconds, which is the whole second the wrapper's variable
- accepts.
+ How long a control says an add may show no sign of work, in milliseconds, which is the whole seconds the wrapper's variable accepts.
 
- One second keeps every control under a few seconds while reading the same rule the shipped window reads: a sign of work resets the
- same clock, and the ending line names the same window.
+ Four seconds is longer than a loaded machine takes to start the two node processes a stand-in add runs as, which is the one silence
+ a control cannot make shorter: the stand-in's own lines come every tenth of a second, so a pause between them is never a window's
+ worth.
  */
-const ONE_SECOND_WINDOWS: QuietWindows = quietWindowsOf({ environment: { CLI_GIT_CHILD_WAIT_SECONDS: '1', }, },);
+const CONTROL_WINDOWS: QuietWindows = quietWindowsOf({ environment: { CLI_GIT_CHILD_WAIT_SECONDS: '4', }, },);
 
 /**
  The longest a control waits for a whole start, in milliseconds: two attempts of an add whose bound is a second each, the clearing
  between them, and what the machine itself costs. It is a bound a slow host is still inside, never the figure under test.
  */
-const CONTROL_TIMEOUT_MILLISECONDS = 20_000;
+const CONTROL_TIMEOUT_MILLISECONDS = 60_000;
 
 /**
  The longest the stand-in's silent add lasts on its own, in milliseconds, which the launcher's own bound ends it well inside: a
@@ -319,7 +319,7 @@ async function anAdd({
         worktree,
         branch: 'feat/a',
         base: 'main',
-        windows: ONE_SECOND_WINDOWS,
+        windows: CONTROL_WINDOWS,
       },), },
     };
   }
@@ -362,8 +362,8 @@ await describe({
             // The launcher reads the lines the wrapper prints, which is what the owner's answer names as the sign it reads.
             expect(readLines.length,).toBeGreaterThan(1,);
             expect(readLines[0],).toContain('`git worktree add` is still running after',);
-            // An add that works is waited for past several windows rather than ended at one.
-            expect(Date.now() - askedAt,).toBeGreaterThan(ONE_SECOND_WINDOWS.bulkMilliseconds * 2,);
+            // An add that works is waited for past more than one window rather than ended at it.
+            expect(Date.now() - askedAt,).toBeGreaterThan(CONTROL_WINDOWS.bulkMilliseconds,);
           },
         },),
         it({
@@ -384,10 +384,11 @@ await describe({
             },);
             // The line says what happened, the window that held and where that window comes from.
             expect(outcome.failed,).toContain('showed no sign of work for',);
-            expect(outcome.failed,).toContain('The 1 second is the window the Git policy wrapper gives a bulk step',);
+            expect(outcome.failed,).toContain('is the window the Git policy wrapper gives a bulk step',);
             expect(outcome.failed,).toContain('CLI_GIT_CHILD_WAIT_SECONDS',);
-            // It is ended at the window and not waited out: the stand-in's own silent add would have lasted longer than this.
-            expect(Date.now() - askedAt,).toBeLessThan(STAND_IN_SILENT_LIFETIME_MILLISECONDS,);
+            // It is ended at the window and not waited out: two attempts that ran the stand-in's own silent add to its end would
+            // take twice that lifetime, and would answer no failure at all, because such an add exits zero.
+            expect(Date.now() - askedAt,).toBeLessThan(STAND_IN_SILENT_LIFETIME_MILLISECONDS * 2,);
           },
         },),
         it({

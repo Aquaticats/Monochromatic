@@ -51,13 +51,16 @@ const EXIT_CODE_OF_A_STAND_IN_THAT_KNOWS_NO_SCENARIO = 2;
 
 /**
  Milliseconds the stand-in waits between two of its lines, and between two of its file writes.
+
+ It is well under the shortest window a control gives an add, so a machine that holds a line back for a moment is still no silence the
+ launcher reads as the add's end.
  */
-const STEP_MILLISECONDS = 150;
+const STEP_MILLISECONDS = 100;
 
 /**
  Milliseconds the silent window of the `silent-then-work` scenario lasts, which a control makes shorter than its own window.
  */
-const SILENT_START_MILLISECONDS = 400;
+const SILENT_START_MILLISECONDS = 1_500;
 
 /**
  The head of every line this stand-in prints, quoted from the wrapper's standing notice.
@@ -97,20 +100,16 @@ const SILENT_MILLISECONDS = 15_000;
 const BYTES_PER_BLOCK = 65_536;
 
 /**
- How many blocks one write of the `copying` scenario puts on the disk, which is one file of a checkout's ignored state: two
- megabytes is a file big enough that the kernel writes it out instead of holding it in a cache.
+ How many blocks one write of the `copying` scenario puts on the disk, which is one file of a checkout's ignored state: two blocks,
+ synced, is a write the kernel takes to the disk rather than one it holds in a cache alone, and small enough that a control's copy
+ costs the machine little.
  */
-const COPIED_BLOCKS_PER_WRITE = 32;
+const COPIED_BLOCKS_PER_WRITE = 2;
 
 /**
- How many writes the `copying` scenario makes, which outlasts several windows of a control.
+ How many steps a scenario names, which outlasts several windows of a control.
  */
-const COPIED_WRITES = 14;
-
-/**
- How many steps a working scenario enters, which outlasts several windows of a control.
- */
-const WORKING_LINES = 14;
+const STEP_LINES = 50;
 
 /**
  One scenario this stand-in plays.
@@ -243,17 +242,23 @@ async function play(): Promise<void> {
   }
   if (named === 'timer-only') {
     for (;;) {
-      // One step, one rising figure: what the clock prints while nothing moves.
-      // oxlint-disable-next-line eslint/no-await-in-loop -- a notice repeats at a cadence, which is the whole of this scenario
-      await wait(STEP_MILLISECONDS,);
+      // One step, one rising figure: what the clock prints while nothing moves. The first line comes at once, so the clock the
+      // launcher starts at the process is never what this scenario measures.
       say({ line: noticeLine({
         waited: Date.now() - beganAt,
         step: COPYING_STEP,
       },), });
+      // oxlint-disable-next-line eslint/no-await-in-loop -- a notice repeats at a cadence, which is the whole of this scenario
+      await wait(STEP_MILLISECONDS,);
     }
   }
   if (named === 'silent-then-work') {
-    // Nothing for a while, then the add moves again: a control makes its own window longer than this silence.
+    // A line at once, so the silence this scenario plays is the add's and not the machine's start-up, then nothing for a while,
+    // then the add moves again: a control makes its window longer than this silence.
+    say({ line: noticeLine({
+      waited: Date.now() - beganAt,
+      step: WORKING_STEPS[0] ?? COPYING_STEP,
+    },), });
     await wait(SILENT_START_MILLISECONDS,);
   }
   if (named === 'copying') {
@@ -269,7 +274,7 @@ async function play(): Promise<void> {
       folder,
       'stand-in-copied-file',
     );
-    for (let written = 0; written < COPIED_WRITES; written += 1) {
+    for (let written = 0; written < STEP_LINES; written += 1) {
       /* oxlint-disable eslint/no-await-in-loop -- one copy after another is what this scenario plays; see
          doc/lint/sequential-awaits.md */
       // The bytes reach the disk and not a cache alone, because the launcher's bound counts the bytes a process moves there and a
@@ -285,7 +290,7 @@ async function play(): Promise<void> {
     }
     return;
   }
-  for (let line = 0; line < WORKING_LINES; line += 1) {
+  for (let line = 0; line < STEP_LINES; line += 1) {
     /* oxlint-disable eslint/no-await-in-loop -- one step follows another, which is what this scenario plays; see
        doc/lint/sequential-awaits.md */
     await wait(STEP_MILLISECONDS,);
