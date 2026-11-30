@@ -431,7 +431,9 @@ each one a control:
   `rebase-apply` or `sequencer`
    stands in its administrative directory;
 - `worktree_process_inside.rs` `process_working_inside` finds no process whose working folder is it or below it,
-  and no process of this account that hides its working folder and started after the worktree was made;
+  and no process of this account that hides its working folder,
+  that stands in this command's mount namespace,
+  and that started after the worktree was made;
 - every ignored file and link it holds is also in the worktree this merge ran in,
   by kind,
   mode and bytes (the paragraph below).
@@ -459,7 +461,44 @@ The cost is a worktree kept while a young hidden program runs elsewhere on the m
 safe,
 and readable in the notice rather than silent.
 
-Amendment, owner decision of 2026-11-15T19:16:23-05:00 ("Accept the gap"):
+Amendment,
+measured 2026-11-30 (`worktree_process_mount_namespace.rs`,
+issue 6321):
+the sentence "the kernel answers nothing else about one" was wrong about one file.
+For a process that is not dumpable,
+`cwd`,
+`root`,
+`exe`,
+`fd` and every `ns/` link answer `EACCES`,
+while `/proc/<pid>/mountinfo`,
+`stat`,
+`status`,
+`comm` and `cmdline` are answered
+(measured for a process this account made non-dumpable,
+and again from a second process of the account,
+which is refused the same reads:
+the refusal is the process's own state and not the reader's relation to it).
+`proc_pid_mountinfo(5)` gives a mount's number as "a unique ID for the mount (may be reused after `umount(2)`)",
+so two processes whose tables share no number stand in mount namespaces of their own,
+where the folder at this worktree's path is not this worktree.
+That is a positive fact,
+and it is the one the rule now reads before the age of the process:
+a hidden process whose mount table shares no mount with the command's is outside,
+and the removal goes on past it.
+A hidden process with no mount namespace of its own is still decided by the age rule above,
+because the desktop programs that hide their folders share this account's mounts
+(measured the same day:
+`systemd --user`,
+`(sd-pam)`,
+`kwin_wayland`,
+`polkit-kde-authentication-agent-1` and `keepassxc`),
+which is the miss this record still leaves open.
+The notice about a process that is kept now names the program as well as the number,
+says which files the kernel refused,
+and gives the way on.
+
+Amendment,
+owner decision of 2026-11-15T19:16:23-05:00 ("Accept the gap"):
 the sentence "a process older than the worktree directory cannot be inside it" holds for the working folder a process had when the worktree was made,
 and for nothing a process does afterwards.
 A hidden process older than the worktree can open a file in it later,
@@ -467,7 +506,8 @@ or change its working folder into it,
 and the removal does not see either.
 Two reviews of 2026-11-15 reproduced that with a made process table.
 The gap is accepted:
-the other rule, keeping every worktree while any hidden process of this account exists,
+the other rule,
+keeping every worktree while any hidden process of this account exists,
 removes none on a desktop whose login services hide their tables.
 The rule stays as written here,
 and the docs and the notice say the gap in these words instead of calling such a process outside.

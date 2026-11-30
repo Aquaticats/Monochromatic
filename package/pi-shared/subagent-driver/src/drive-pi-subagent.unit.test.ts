@@ -61,6 +61,7 @@ import {
   recordsIn,
   type RunSummary,
   SCRATCH_ROOT_VARIABLE,
+  scratchFolderLineOf,
   START_ATTEMPTS,
   TEMPORARY_FOLDER_LINKS_NAME,
   TEMPORARY_FOLDER_MODE,
@@ -410,6 +411,11 @@ type Finished = {
   readonly temporaryFolder: string;
 
   /**
+   The scratch folder the launcher named, which this run's first prompt holds above the brief.
+   */
+  readonly scratchFolder: string;
+
+  /**
    What the path the stand-in's own `os.tmpdir()` named resolved to while the run's folder was still there, which is the folder
    inside the run folder the files land in. Empty when the path named nothing.
    */
@@ -487,6 +493,11 @@ type RunRequest = {
    */
   readonly promptText?: string;
   readonly withoutPrompt?: boolean;
+
+  /**
+   Whether the launcher named this run a scratch folder, which is the folder the driver puts above the brief in the first prompt.
+   */
+  readonly withAScratchFolder?: boolean;
 
   /**
    Folders added to the driver's PATH after the stand-in's own, which a test of the store reader needs for sops.
@@ -928,6 +939,7 @@ async function runDriver(
     model = 'stand-in-model',
     promptText = 'hello',
     withoutPrompt = false,
+    withAScratchFolder = false,
     extraPathEntries = [],
     wallSeconds = RUN_WALL_SECONDS,
     idleSeconds = IDLE_SECONDS,
@@ -939,6 +951,14 @@ async function runDriver(
   await using folder = await makeFolder();
   const runFolder = join(folder.path, 'run',);
   const promptFile = join(folder.path, 'prompt.md',);
+
+  /**
+   The scratch folder a launcher names, made here so the path is one the test owns rather than one of the account's own.
+   */
+  const scratchFolder = join(folder.path, 'scratch',);
+  if (withAScratchFolder) {
+    await mkdir(scratchFolder, { recursive: true, },);
+  }
   const log = join(folder.path, 'commands.log',);
   /**
    Where a stand-in counts the starts of this run, which the separate processes of one run share.
@@ -966,6 +986,7 @@ async function runDriver(
     `--run-folder=${runFolder}`,
     `--working-folder=${folder.path}`,
     `--prompt-file=${promptFile}`,
+    ...(withAScratchFolder ? [`--scratch-folder=${scratchFolder}`,] : []),
     `--provider=${provider}`,
     `--model=${model}`,
     `--wall-seconds=${String(wallSeconds,)}`,
@@ -1012,6 +1033,7 @@ async function runDriver(
   return {
     status,
     standardError,
+    scratchFolder,
     summary: await readSummary(join(runFolder, 'summary.json',),),
     feed: (await readLines(join(runFolder, 'feed.jsonl',),)).map((line,) => JSON.parse(line,) as Record<string, unknown>),
     commands: sentCommands.map((command,) => String(command.type,),),
@@ -1102,6 +1124,40 @@ await describe({
         expect(run.summary.turns,).toBe(1,);
         expect(run.summary.piExit?.code,).toBe(0,);
         expect(run.commands,).toContain('get_session_stats',);
+      },
+    },),
+    it({
+      name: 'says on its feed which scratch folder its launcher made, and sends that folder\'s path above the brief',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: 'normal',
+          idleSeconds: 0,
+          withAScratchFolder: true,
+        },);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        /**
+         The feed's own line about the folder, which is where a reader of a run that left a build folder behind looks.
+         */
+        const noted = run.feed.find((entry,) => entry.kind === 'scratch-folder',);
+        expect(noted?.folder,).toBe(run.scratchFolder,);
+        /**
+         The first prompt Pi was sent.
+         */
+        const first = run.sentCommands.find((command,) => command.type === 'prompt',);
+        expect(first?.message,).toBe(`${scratchFolderLineOf({ folder: run.scratchFolder },)}\n\nhello`,);
+      },
+    },),
+    it({
+      name: 'sends the brief alone and says nothing about a scratch folder when no launcher named one',
+      fn: async () => {
+        const run = await runDriver({ scenario: 'normal', idleSeconds: 0, },);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.feed.find((entry,) => entry.kind === 'scratch-folder',),).toBeUndefined();
+        /**
+         The first prompt Pi was sent.
+         */
+        const first = run.sentCommands.find((command,) => command.type === 'prompt',);
+        expect(first?.message,).toBe('hello',);
       },
     },),
     it({

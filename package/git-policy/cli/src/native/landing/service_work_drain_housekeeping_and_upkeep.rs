@@ -123,6 +123,14 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
                 Verdict::Failed(reason) | Verdict::Retry(reason) => {
                     crate::service_warn!("automatic maintenance did not run: {reason}")
                 }
+                // Only a push answers this, and the upkeep of this kind keeps no record; the address it names is said in the
+                //  journal beside the line that the upkeep ran.
+                Verdict::NoRemoteAtTheAddress {
+                    address,
+                    said,
+                } => crate::service_warn!(
+                    "automatic maintenance ran and answered as a push whose address `{address}` holds no repository did: {said}"
+                ),
                 // Only a push answers `Delivered`, and the upkeep of this kind keeps no record; what it said would be a line about
                 //  work that was not a push, so it is said in the journal beside the line that the upkeep ran.
                 Verdict::Delivered {

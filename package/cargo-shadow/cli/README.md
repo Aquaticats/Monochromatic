@@ -758,12 +758,17 @@ and an HTTP 429 is retried after its `Retry-After`.
   around each spawn,
   and rounds 5 and 6 a process group and a subreaper,
   which failed to show that every process had stopped):
-  the program is started as `systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect -- <program>`,
+  the program is started as
+  `systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect --property=RuntimeMaxSec=<deadline> -- <program>`,
   so the user manager,
   not a thread of this program,
   moves it into a scope of its own before it runs,
   and the wrapper never changes
   its own group.
+  The deadline is the manager's own end for that scope
+  (guarantee A5 of `doc/planning/cargo-shadow-guarantees.md`):
+  the call's bound plus the waits the end of that call spends (`Bound::scope_runtime_max`),
+  which no run has to ask the manager about and which no other run's scope is touched by.
   The name carries a 128-bit random token and the manager is asked where its slice is (`systemctl --user show app.slice`),
   once per
   process.
@@ -1057,9 +1062,20 @@ and an HTTP 429 is retried after its `Retry-After`.
   with no record read from it,
   so that run's scope is out of the recovery's reach;
   a scoped call made outside a journal records nothing for a later run to name;
-  and a workspace nobody runs again keeps its leftover unit until the manager is reloaded,
+  and a workspace nobody runs again keeps its leftover unit until its own deadline,
+  which the manager enforces (guarantee A5),
+  or until the manager is reloaded,
   re-executed or restarted,
-  or the machine reboots.
+  or the machine reboots,
+  whichever comes first.
+  So a leftover scope is now a unit nobody will use again,
+  with no member in it and no process of its own:
+  it holds its name and about 130 KiB of the manager's memory,
+  it shows in `systemctl --user list-units --all` as `loaded active running` beside the description of the program it
+  ran,
+  and it lives until the deadline its launcher gave it,
+  at most the call's bound plus `REAP_BOUND` and `QUIESCE_BOUND`,
+  which is 1810 s for a cargo call while those two are five seconds each.
   `systemd-run` reads the command it starts as a unit's command line (it turns two dollar signs into one and replaces a braced
   variable name),
   so every argument is encoded for that before it is handed over,
@@ -1111,6 +1127,28 @@ and an HTTP 429 is retried after its `Retry-After`.
   the run's processes do not leave the scope and do not arrange workspace writes through a service outside
   it;
   a same-user process that does is outside what any wrapper can stop.
+  The scope also carries a deadline of its own,
+  which the manager enforces rather than this program
+  (`--property=RuntimeMaxSec=`,
+  built by `runtime_max_property` in `src/control_group.rs` from `Bound::scope_runtime_max`).
+  Its value is the call's own bound and the two waits the end of that call already spends:
+  `REAP_BOUND` for the killed child and `QUIESCE_BOUND` for the group to become empty,
+  so no number is typed for it and a healthy run ends at its own bound first.
+  A cargo call's bound is 1800 s today,
+  so its scope's deadline is 1810 s.
+  At the deadline the manager ends the scope and puts it into a failed state with `Result=timeout`,
+  and the `--collect` every run already passes unloads it,
+  so the failed unit does not stay in the manager's table either;
+  the manager's own words for that are `Scope reached runtime time limit. Stopping.` and
+  `Failed with result 'timeout'.`,
+  and a guest that made the state the "Limits" heading describes showed both
+  (`doc/the-scope-deadline-shown-in-a-guest-under-a-user-manager.md`).
+  A span the manager's parser cannot hold is clamped to the largest it takes,
+  so a call with no finite bound of its own still gets a deadline rather than none.
+  A program left in a scope whose shadow was killed alone keeps running there,
+  as the control group is meant to keep its members,
+  and the deadline is what ends it:
+  that is the one behaviour this changes for such a run.
   Where no scope can be had (no `systemd-run`,
   no reachable user manager,
   no cgroup v2 mount,

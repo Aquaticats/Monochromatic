@@ -19,8 +19,8 @@
 //! function toolsRecord(source: string, label: string): ToolsRecord  // throws
 //! ```
 
-/// Imports `ToolchainError` from `super::error`.
-use super::error::ToolchainError;
+/// Imports `ToolchainError` from `super::super::error`.
+use super::super::error::ToolchainError;
 /// Imports what this module uses from `super::plan_insert_spans`.
 use super::plan_insert_spans::{
     SpanWalk,

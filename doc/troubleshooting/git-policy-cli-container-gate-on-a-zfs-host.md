@@ -622,6 +622,8 @@ One more control has this shape and an issue of its own:
 "native Git /usr/bin/timeout --signal=KILL 60 /usr/bin/git rev-list --count --merges HEAD … was ended at its 60 s bound:
 the control was waiting for Git to answer".
 It is issue 6397.
+Cause Q below names what that control's query carried and what a kill at that call leaves,
+and the control that keeps the query's window in view.
 This document's cause N changes the wait for the commit service's after-commit work,
 and that control never calls it:
 `binary_fault_trace_tests.rs` starts the wrapper under `strace` and asks Git through `support::git`,
@@ -4456,3 +4458,190 @@ and `a_push_that_sent_its_pack_and_holds_its_connection_is_waiting_not_stalled` 
 No whole container gate of this branch ran,
 so what holds this cause in a gate is that control and its red arms above,
 and a whole gate on `main` after the merge is what tells whether it holds there.
+
+## Cause Q: a fault sweep's Git query after a kill carried the fixture's write bound (issue 6397)
+
+Found 2026-11-30T10:38:14-05:00.
+
+### The symptom this document held
+
+Cause G above names this control and leaves it there.
+`fault_trace::a_merge_killed_at_each_pwrite64_leaves_a_recoverable_checkout`
+failed in the gate of 2026-11-23T04:12:00-05:00 (run `native-uN7Nqs`) after 78.850 s.
+Its one line was
+
+```text
+native Git /usr/bin/timeout --signal=KILL 60 /usr/bin/git rev-list --count --merges HEAD … was ended at its 60 s bound:
+the control was waiting for Git to answer
+```
+
+### What a killed merge leaves, and what each part can make a later query wait on
+
+From the lines,
+a kill at a `pwrite64` of the merge can leave five things:
+
+- the intent record `.git/monochromatic-git-policy-cli-merges/<id>.json`,
+  written before Git starts so that recovery can finish or discard the merge
+  (`merge/merge_isolation_journal.rs` and its `intent_path`);
+- a private name beside each path the merge writes,
+  `.cli-git-carry-…` and `.cli-git-recovery-…` beside the paths they belong to
+  (`merge/merge_isolation_take_aside_names.rs:61` and `:51`);
+- a kept copy's record in `.git/monochromatic-git-policy-cli-kept-copies/`
+  (`merge/merge_isolation_kept_copies.rs:51`);
+- the side ref `refs/cli-git/carried/…` that keeps a captured object from `git gc`
+  (`merge/merge_isolation_carry_ref.rs:45`);
+- and whatever Git's own child held when it died,
+  which is `.git/index.lock`.
+
+None of them is something the query waits on.
+Every command through the wrapper settles the records before it forwards anything
+(`invocation/startup_gate.rs:257` runs `recover_interrupted_merges`).
+The recovery check runs `status` before it asks its query.
+So the checkout the query reads is the settled one.
+The query takes no lock and writes nothing.
+Measured 2026-11-30 with
+
+```sh
+strace --follow-forks --trace=openat,openat2,flock,fcntl,clone --quiet \
+  --output=<trace> env PATH=/usr/bin:/bin git rev-list --count HEAD
+```
+
+over a checkout of this repository,
+the forty-three lines of the trace open only regular files:
+`$HOME/.gitconfig`,
+the `.git` file,
+`HEAD`,
+`commondir`,
+`config`,
+`config.worktree`,
+`objects/info/alternates`,
+`packed-refs`,
+the `refs/` directory,
+`info/grafts`,
+`shallow`,
+`objects/info/commit-graph`,
+`commit-graphs/commit-graph-chain` and its `.graph` files,
+the C library,
+the regular-expression library,
+the compression library,
+the locale archive
+and Git's message catalogues.
+No line names a lock file.
+No `flock` or `fcntl` call is made.
+
+### What the probe measured
+
+A temporary probe of the sweep's own shape,
+run one position at a time,
+on 2026-11-30 from 10:35-05:00,
+with its fixture root on the home pool,
+four processors
+and a load average of 226 to 260:
+
+- one merge of that fixture makes 38 `pwrite64` calls,
+  and the sweep kills twelve positions of them:
+
+```text
+1 4 7 11 14 17 21 24 27 31 34 38
+```
+- eleven of the twelve kills left nothing:
+  no `.git/index.lock`,
+  no `MERGE_HEAD`,
+  no `MERGE_MSG`,
+  no file in `.git/monochromatic-git-policy-cli-merges/`,
+  no kept copy
+  and no private name in the worktree;
+- one kill left one intent record,
+  `2e77adc0-e323-40e1-8aff-a248e317fd38.json`,
+  and the next command settled it before the query ran;
+- the query took **3.05 ms to 62.4 ms** across the twelve positions,
+  the slowest at position 14,
+  against 3.61 ms,
+  4.35 ms and 3.84 ms in three rounds on a checkout no kill touched;
+- the same query after the next command took 2.5 ms to 11.1 ms;
+- `git fsck --strict --no-dangling` took 6.9 ms to 51.4 ms and said nothing;
+- the merge asked for again took 29.9 ms to 200.7 ms;
+- an `.git/index.lock` planted where a command after a kill would meet it cost the query nothing:
+  2.90 ms;
+- a pipe at `.git/info/grafts` with no writer filling it held the query for exactly its bound:
+  10.006 s and no answer.
+
+So a killed merge is not what slowed the query.
+The tree the merge grew is not either.
+The one state of this fixture that stops the query is a file Git opens and nothing fills,
+which is what the last arm is.
+On this host the query answered inside 62.4 ms in the very state the kill left,
+under a load average higher than a gate runs at.
+
+### The window the query carries
+
+The fixture's shared bound is sixty seconds.
+Its own record says what that is for:
+more than ten times the 4.74 s the longest disk stall one `fsync` of a trivial command showed here
+(`native-binary-tests-hit-the-shared-bound-under-host-load.md`).
+That is a window for a command that writes its bytes and waits for a flush.
+A recovery's query flushes nothing,
+so it carries a window of its own:
+`RECOVERY_QUERY_BOUND_SECONDS` in `src/native/binary/binary_support_program_names_and_time_bound.rs`.
+Ten seconds is a hundred and sixty times the slowest of the twelve queries measured above.
+It is a sixth of the fixture's window.
+A query that hangs now fails in its own window.
+That sixth is what keeps the sweep's own end from looking like the bound's:
+the failing gate's 78.850 s reads as the fixture's 60 s window plus about 18.85 s of sweep,
+which is an inference from the one number the line kept,
+and the same failure inside the new window costs ten seconds rather than sixty.
+
+Every fixture command that does write keeps the shared sixty.
+So do the three recovery reads that had no bound at all before this cause,
+because each reads a whole database or a whole tree:
+
+- the two `git fsck` runs of the recovery checks;
+- the copy flow's `ls-files` listing through `real_git_text`.
+
+Those three carry the shared bound now instead of running unbounded.
+Unbounded,
+a Git that stopped answering held its control until the test runner ended the run,
+and named nothing.
+
+### The control that holds it
+
+`fault_trace_a_query_after_a_kill::a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries`
+plants a pipe at `.git/info/grafts` and runs the recovery query.
+It requires three things of what a person reads:
+
+- the words name the bounded command line;
+- the wait arrives sooner than the fixture's own window takes;
+- the wait arrives inside four of the query's own windows.
+
+Measured 2026-11-30T12:29:49-05:00 with the window planted back at the fixture's sixty seconds,
+the control failed after 62.79 s with
+
+```text
+the query must fail sooner than the fixture's own 60 s window takes,
+so that a wait it spends is the query's and not the fixture's:
+it took 60.475712508s with the window 60 s
+```
+
+With the ten-second window it passes,
+and the line it prints says what a person sees:
+
+```text
+native Git /usr/bin/timeout --signal=KILL 10 /usr/bin/git rev-list --count --merges HEAD in
+<fixture>/repo was ended at its 10 s bound: the control was waiting for Git to answer,
+so no field of what it would have answered can be compared,
+and the run fails here naming it instead of holding the run
+```
+
+### What this cause does not claim
+
+It does not claim what stopped the query in that gate.
+The query cannot be stopped by anything the kill leaves in the checkout.
+This round did not reproduce a 60 s wait:
+the same query answered in 3.05 ms to 62.4 ms under a load average of 226 to 260.
+What this cause records is the window that made the failure unattributable,
+the reads of a recovery check that had no window at all,
+and the control that keeps both in view.
+The gate's own container was not run in this round,
+so its fixture root on a tmpfs,
+its four-processor bound
+and its 4 GB memory bound stay unexercised here.

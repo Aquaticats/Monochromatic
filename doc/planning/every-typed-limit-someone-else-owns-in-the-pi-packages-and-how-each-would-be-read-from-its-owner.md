@@ -6254,3 +6254,31 @@ the four reads' findings,
 the answers with their record,
 and each entry's disposition.
 It asks nothing more.
+
+## What the two Neuralwatt answers changed, and what is left (2026-11-30T09:41:15-05:00)
+
+Recorded by the implementation round on branch `fix/neuralwatt-listing-no-recording-of-the-model-list-is-checked-in-and-the-live-list-is-read-before-pi-resolves-a-model`.
+Unapproved and non-final as a record.
+
+The owner's answer to Question 6,
+generation and reading at build,
+and to Question 1,
+generate at build,
+are recorded in [`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md).
+What landed on this branch:
+
+- The Neuralwatt recording's 69 literals are gone from the tree:
+  `package/agent-harness-shared/neuralwatt-listing/src/listing-recording-writer.ts` reads the live listing at build and writes the recording modules under `src/generated/`,
+  which Git ignores.
+- The pi plugin's typed default pair is gone:
+  `package/pi-plugin/neuralwatt/src/mise.generate-pi-default-limits.ts` reads it from the installed Pi through `ModelRuntime` at build.
+- The claim this page's Question 6 marked unmeasured was measured;
+  the sections of [`doc/planning/neuralwatt-pi-plugin.md`](neuralwatt-pi-plugin.md) dated 2026-11-30T09:41:15-05:00 record the fixture and its outputs.
+- Both packages' build and type-check tasks now name the generating task in their `depends`,
+  so a build or a type check on a checkout without the generated files fails with one line naming the task,
+  never with a missing-import trace.
+
+Still open on this page:
+the Qwen table of Question 3,
+the router's provisional pair in `package/pi-plugin/rate-limit-fallback/src/model-pools.ts`,
+and the flex concurrency read of Question 4.
