@@ -283,9 +283,19 @@ not the command's session:
 ```
 
 The manager,
-the first process and anything above the requester's own unit are never ended by any count,
-and a holder in the set is what makes the act fork,
+the first process and anything above the requester's own unit are never ended by any count.
+That set is the design's preflight's,
+and shape 1 uses it,
+because shape 1 is that preflight.
+
+The set the act weighs today is the other one:
+`the_command_may_not_end`
+(`the_acts_shapes_and_endings.rs:403-417`) spares the command itself,
+its session leader and every ancestor of the command,
+and a holder in it is what makes the act fork,
 because a command cannot end the session it prints into.
+Its own documentation says a later round replaces it with the requester's unit's tasks,
+and until then a shell in another terminal is outside it and is ended like any other task.
 
 The **detached child**
 (`the_childs_act.rs`,
@@ -364,16 +374,22 @@ each opened at the source before this page used it:
   Held as a contradiction,
   and it is one of the reasons shape 7 exists.
 
-Its findings that did not hold,
-or that this page corrects:
+Other findings of it,
+weighed again:
 
-- It calls the never-end set "the caller's session or its ancestors".
-  The built set is the requester's own unit's tasks
-  (`the_never_end_set.rs`,
-  quoted above),
-  and the sixth decision replaced the session and the ancestors with it.
-  A shell in another terminal is therefore not in the set,
-  and a removal run from that terminal may end it in place.
+- It calls the never-end set "the caller's session or its ancestors",
+  and that held for the set the act weighs with:
+  `the_command_may_not_end` spares the command itself,
+  its session leader and every ancestor
+  (`the_acts_shapes_and_endings.rs:403-417`).
+  The unit's set is the design's preflight's (`the_never_end_set.rs`),
+  which no command reaches,
+  and the act's own note says a later round puts that set in the act's place.
+  So a shell in another terminal is ended in place either way,
+  and the shell whose session the removal runs in is the one both sets spare.
+  The second pass therefore named the act's set and not the preflight's,
+  and this page's second revision recorded the finding as one that did not hold,
+  which was wrong.
 - It says "for the caller's own shell both need the fork before the plan",
   which is right,
   but it does not notice that the receipt cannot distinguish the busy roll-back from a pre-bind refusal,
@@ -742,7 +758,9 @@ Its steps:
     with a measured two-second ceiling over 1,000 processes and 54,500 descriptors),
     then `exe`,
     `map_files` and `root`.
-3.  It weighs them against the never-end set.
+3.  It weighs them against the set this command may not end:
+    its own process,
+    its session leader and its ancestors.
 4.  With no holder in the set:
     each holder is pinned,
     asked with `SIGTERM`,
@@ -896,7 +914,7 @@ and what stands:
 
 What the person sees:
 as shape 2's fork case,
-for every holder and not only the one in the never-end set.
+for every holder and not only the command's session leader and its ancestors.
 What cannot be undone:
 the ended jobs,
 the terminal output and the exit status.
@@ -1102,7 +1120,7 @@ It ends nothing and it finishes nothing,
 which is why the two-forces design ranked its option D below the one that ends what holds the clone
 (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:2075-2076`).
 
-### Shape 7: end the path holders in place and refuse the holder of the removal's own unit
+### Shape 7: end the path holders in place and refuse the holder of the removal's own session
 
 This is the smallest shape that makes today's false sentence true,
 and the one a build could finish first.
@@ -1113,11 +1131,11 @@ Its steps:
     proof,
     staging folder.
 2.  The account's read of shape 2's step 2 over the command's own namespace.
-3.  Each holder outside the never-end set is pinned,
+3.  Each holder outside that set is pinned,
     asked,
     waited for and killed,
     in place.
-4.  A holder inside the set refuses `caller-protected-holds` here,
+4.  A holder inside the set refuses here,
     with the clone at its slot and no plan.
 5.  The unmount runs as built,
     then the plan,
@@ -1141,7 +1159,7 @@ What the person sees:
   with a sentence that names the process and gives the two ways out:
 
   ```text
-  two forces were given, and the only thing that holds the clone of `<slot>` is a task of this command's own unit (`<the shell's line>`), so this command may not end it: the shell that started this removal stands in the clone. Nothing was unmounted, nothing was destroyed and no destruction plan was written. Ways forward: leave that folder, or run the removal from a terminal that does not stand in the clone, and run it again.
+  two forces were given, and the only thing that holds the clone of `<slot>` is the session leader of this command's own session, or one of its ancestors (`<the shell's line>`), so this command may not end it: the shell that started this removal stands in the clone. Nothing was unmounted, nothing was destroyed and no destruction plan was written. Ways forward: leave that folder, or run the removal from a terminal that does not stand in the clone, and run it again.
   ```
 
 - An ancestor:
@@ -1174,7 +1192,7 @@ which is the state the 2026-11-30 answer was given to end.
 - Shape 6 detaches the copy,
   ends nothing,
   and is disqualified by the pool.
-- Shape 7 ends the other terminals' holders in place and refuses the removal's own.
+- Shape 7 ends the other terminals' holders in place and refuses the removal's own session leader and ancestors.
 
 ## The refusals the design still makes
 
@@ -1185,11 +1203,12 @@ What it still refuses,
 where,
 and what each sentence would read.
 
-**A holder the read proves and no count may end**,
-refused after the refused unmount and before any signal:
+**A holder the preflight proves and no count may end**,
+refused before the bind by shape 1's read once it exists,
+and refused by no read until then:
 
 ```text
-two forces were given, and the holder at <the holder's line> is the manager, the first process, or a task above this command's own unit, so no force count ends it: the clone stands at its slot again and nothing was destroyed. Ways forward: release what holds the clone, and run the removal again.
+two forces were given, and the holder at <the holder's line> is the manager, the first process, or a task above this command's own unit, which no count of this removal ends: the clone stands at its slot again and nothing was destroyed. Ways forward: release what holds the clone, and run the removal again.
 ```
 
 **An `EBUSY` with no holder the read found**,
@@ -1276,8 +1295,8 @@ and ask again.**
   mapped files and roots of this account's own processes in its own mount namespace,
   ends those no count spares,
   and asks the unmount a second time.
-  A holder that belongs to the removal's own unit,
-  such as the shell the removal was started from,
+  A holder that is the command's own session leader or one of its ancestors,
+  such as the shell the removal was started from in a terminal,
   is ended by the child the removal already detaches;
   the parent exits and the child asks the second unmount and writes the plan.
 - What it changes for good:
@@ -1367,10 +1386,10 @@ end the other terminals' holders in place and refuse the removal's own.**
 
 - How it works:
   before asking the unmount,
-  the removal reads the same holders as Option A and ends the ones outside its own unit,
+  the removal reads the same holders as Option A and ends the ones outside its own session and ancestry,
   in place,
   with no fork and no second request;
-  a holder inside its own unit refuses before the unmount.
+  a holder that is its session leader or an ancestor refuses before the unmount.
 - What it changes for good:
   nothing;
   the read and the endings are the only change,
@@ -1493,7 +1512,7 @@ and then it pairs with Question 1's B or C shape rather than with A.
   the account's holder read,
   the endings,
   the second request,
-  and the fork for the holder in the never-end set.
+  and the fork for a holder that is the command's session leader or an ancestor.
   One build round,
   and the sentence at `removal_stop_sentences.rs:305` is replaced by the report's own lines.
 - Question 1,
@@ -1642,6 +1661,16 @@ No machine stood when the round began either.
 - Second revision,
   after the merge of `origin/main` at `16d3943026`,
   moved two citation ranges in the 2026-11-29 answers record,
-  and corrected what the page says about the gate read's finding on the never-end set,
-  the receipt's missing cause word,
+  and corrected what the page says about the receipt's missing cause word
   and the plan's first write under the detach shape.
+- Third revision,
+  after the first commit and before the round ended:
+  the page named the act's spared set as the requester's own unit's tasks,
+  and the act spares the command itself,
+  its session leader and its ancestors
+  (`the_acts_shapes_and_endings.rs:403-417`);
+  the unit's set is the design's preflight's,
+  which shape 1 uses.
+  Every shape's weighing,
+  every refusal's subject and the options' words were corrected to the two sets,
+  and the gate read's finding about the set was restored as one that held.
