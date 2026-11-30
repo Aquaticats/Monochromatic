@@ -164,7 +164,7 @@ export async function ovhCreate({
     override: flavorOverride(serverType,),
     overrideOptions: overrideWords({
       environmentVariable: FLAVOR_ENV,
-      flag: overrideFlag,
+      ...((overrideFlag === undefined) ? {} : { flag: overrideFlag, }),
     },),
     request,
   },);
@@ -181,7 +181,7 @@ export async function ovhCreate({
     rl,
     ...((image === undefined) ? {} : { image, }),
     ...((location === undefined) ? {} : { location, }),
-    overrideFlag,
+    ...((overrideFlag === undefined) ? {} : { overrideFlag, }),
     ...((serverType === undefined) ? {} : { serverType, }),
   },);
   /**
@@ -263,26 +263,28 @@ export async function ovhSizes({
    */
   const lines: string[] = [];
   /**
-   Whether the size a create would take has been marked, so the first region that
-   can hold one is the only one marked.
+   Every region this walk has answered so far, in order, whose plan is the one a
+   create would take and so the only one marked.
    */
-  let marked = false;
+  const seen: OvhRegionStep[] = [];
   /**
    Every region of this walk, read without making any of it.
    */
   for await (const step of walkCreateRegions({
-    overrideFlag,
     request,
     rl,
     ...((image === undefined) ? {} : { image, }),
     ...((location === undefined) ? {} : { location, }),
+    ...((overrideFlag === undefined) ? {} : { overrideFlag, }),
     ...((serverType === undefined) ? {} : { serverType, }),
   },)) {
     lines.push(...regionLines({
-      marked,
+      marked: seen.some(function holdsAMachine(earlier,) {
+        return earlier.kind === 'plan';
+      },),
       step,
     },),);
-    marked ||= step.kind === 'plan';
+    seen.push(step,);
   }
   if (lines.length === 0) {
     throw new Error('the region walk yielded no region to report, which this build does not expect',);
@@ -316,7 +318,7 @@ function regionLines({
    Whether this is the region a create would use, which is the first that can hold
    the machine.
    */
-  const taken = (step.kind === 'plan') && !marked;
+  const taken = (step.kind === 'plan') && (!marked);
   if (step.kind === 'refused') {
     return [`- ${refusedRegionLine({ step, },)}`,];
   }
@@ -328,15 +330,17 @@ function regionLines({
    How many sizes a create could take, of which the listing prints the first
    {@link LISTED_SIZES}.
    */
-  const fitting = plan.candidates.length;
+  const fitting = plan.candidates
+    .length;
   /**
    The rows this listing prints: the marked one first, then the cheapest of the
    rest.
    */
-  const rows = plan.candidates.slice(
+  const rows = plan.candidates
+    .slice(
     0,
     LISTED_SIZES,
-  );
+    );
   if (plan.kind === 'named') {
     return [
       `- region ${plan.region}: a create that names a size outright makes it exactly as typed:`,
@@ -408,8 +412,8 @@ export async function ovhClone({
   // Refused before the source is read, so a clone that cannot honour a size never
   // snapshots anything that would bill for it.
   refuseNamedSizeOnClone({
-    serverType,
     words: OVH_CLONE_OVERRIDE_OPTIONS,
+    ...((serverType === undefined) ? {} : { serverType, }),
   },);
   validateOvhName(destination,);
   /**
@@ -463,11 +467,15 @@ export async function ovhClone({
    its source at all: a clone boots the snapshot the source's own region holds, so
    no other region can hold it.
    */
+  const quotaOfSource = roomsByRegion({ quotas: await listQuotas(), },)
+    .get(src.region,);
+  /**
+   Whether that quota can hold the clone, or the line naming what it is short of.
+   */
   const room = roomFor({
     flavor,
-    quota: roomsByRegion({ quotas: await listQuotas(), },)
-      .get(src.region,),
     region: src.region,
+    ...((quotaOfSource === undefined) ? {} : { quota: quotaOfSource, }),
   },);
   if (room.kind === 'short') {
     throw new Error(

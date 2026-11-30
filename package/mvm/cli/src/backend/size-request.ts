@@ -444,7 +444,7 @@ export function refuseSizeAndOverride({
  
  @param environmentVariable - the variable this backend reads a size named outright from
  
- @param flag - the option the calling command parses, or `undefined` when it parses none
+ @param flag - the option the calling command parses, omitted when it parses none
  
  @returns the ways, joined with `or`
  
@@ -461,7 +461,7 @@ export function overrideWords({
   flag,
 }: {
   readonly environmentVariable: string;
-  readonly flag: string | undefined;
+  readonly flag?: string;
 },): string {
   return (flag === undefined) ? environmentVariable : `${flag} or ${environmentVariable}`;
 }
@@ -479,7 +479,7 @@ export function overrideWords({
  prevents; a clone's size is named the one way this backend offers, which the
  refusal spells out.
  
- @param serverType - the size named for the clone, or `undefined` when none was named
+ @param serverType - the size named for the clone, omitted when none was named
  
  @param words - how a person names a clone's size on this backend
  
@@ -494,7 +494,7 @@ export function refuseNamedSizeOnClone({
   serverType,
   words,
 }: {
-  readonly serverType: string | undefined;
+  readonly serverType?: string;
   readonly words: string;
 },): void {
   if (serverType === undefined) {

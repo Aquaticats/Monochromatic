@@ -242,15 +242,23 @@ export {
   flexTwinOf,
   hourlyPriceFor,
   largestFlavor,
-  nearestSizes,
-  NoFlavorInStockError,
   orderFlavors,
-  resolveFlavor,
-  resolveFlavorsThatFit,
-  selectFlavor,
   sizeTaken,
   type PriceChoice,
   type TakenSize,
+} from './backend/ovh/flavors-a-request-may-use.ts';
+/**
+ What a region's list answers a create with, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export {
+  nearestSizes,
+  NoFlavorInStockError,
+  resolveFlavor,
+  resolveFlavorsThatFit,
+  selectFlavor,
 } from './backend/ovh/flavors.ts';
 /**
  The words an OVHcloud size is described in, exposed for built-artifact
@@ -268,7 +276,7 @@ export {
   flexibleTwinName,
   NO_FLAVOR,
 } from './backend/ovh/size-words.ts';
-export type { FlexTwin, } from './backend/ovh/flavors.ts';
+export type { FlexTwin, } from './backend/ovh/flavors-a-request-may-use.ts';
 /**
  The shape every size listing shares, exposed for built-artifact verification.
 

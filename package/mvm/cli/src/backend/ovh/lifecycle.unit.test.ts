@@ -1540,7 +1540,7 @@ await describe({
         // The listing that let the machine go is the project's own, read without a
         // region named, so a machine in any region is found by its recorded name.
         expect(standIn.calls.filter(function listingReads(call,) {
-          return call.method === 'GET' && call.path === cloudPath('/instance',);
+          return (call.method === 'GET') && (call.path === cloudPath('/instance',));
         },),).toHaveLength(2,);
       },
     },),
@@ -1777,7 +1777,6 @@ await describe({
         const steps: OvhRegionStep[] = [];
         for await (const step of walkCreateRegions({
           location: 'bhs5,gra9',
-          overrideFlag: undefined,
           request: { memoryGiB: 8, vcpus: 4, },
           rl: recordingLogger(said,),
         },)) {
@@ -1792,8 +1791,8 @@ await describe({
         /**
          The line the full region was walked past with.
          */
-        const firstStep = steps[0];
-        expect(firstStep !== undefined && firstStep.kind === 'refused' ? firstStep.line : '',)
+        const [firstStep,] = steps;
+        expect((firstStep !== undefined) && (firstStep.kind === 'refused') ? firstStep.line : '',)
           .toBe('region bhs5 has no room for another instance: instances: 3 of 3 used',);
         expect(steps[1],).toMatchObject({
           kind: 'plan',
@@ -1851,7 +1850,12 @@ await describe({
           path: cloudPath('/instance',),
         },);
         expect(created,).toHaveLength(1,);
-        expect((created[0]?.body as { readonly region: string; } | undefined)?.region,).toBe('gra9',);
+        /**
+         The body the create sent, which is an object this fixture can read the
+         region off.
+         */
+        const body = created[0]?.body;
+        expect((typeof body) === 'object' ? body : {},).toMatchObject({ region: 'gra9', },);
         // The full region's own lists were never read, so nothing was resolved to
         // make there and nothing was made there.
         expect(matching({
@@ -2153,7 +2157,7 @@ await describe({
         // One read of the project's listing answers for both regions, and each
         // region's own flavor list is read once.
         expect(standIn.calls.filter(function listingReads(call,) {
-          return call.method === 'GET' && call.path === cloudPath('/instance',);
+          return (call.method === 'GET') && (call.path === cloudPath('/instance',));
         },),).toHaveLength(1,);
         expect(matching({
           calls: standIn.calls,
