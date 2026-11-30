@@ -1772,12 +1772,13 @@ const GITHUB_PROTECTED_BRANCH_LINE: &str =
 ///  and `! [remote rejected] main -> main (pre-receive hook declined)`.
 /// Citation:
 ///  `doc/troubleshooting/github-lfs-integrity-rejection.md`,
-///  the section "A refused push of `main` on 2026-11-27T17:43:56-05:00, cleared by a push by hand".
+///  the section "A refused push of `main` on 2026-11-27T17:43:56-05:00,
+///  cleared by a push by hand".
 const GITHUB_LFS_INTEGRITY_LINE: &str =
     "error: GH009: Git LFS object integrity could not be checked. Please contact GitHub support.";
 
 /// What:
-///  A plan an earlier round kept for a push GitHub refused with `GH009` is not the end of the branch:
+///  A push GitHub refused with `GH009` is not the end of a plan the service already keeps:
 ///  the next try is planned,
 ///  the person is told the server refused the push,
 ///  which line the server said,
@@ -1796,8 +1797,11 @@ const GITHUB_LFS_INTEGRITY_LINE: &str =
 ///   A record of such a try said the push `did not finish, so the remote may or may not have taken that commit`,
 ///  which is untrue of a refusal:
 /// the server refused the push and said so.
-/// The plan is planted as the one such a refusal left,
-/// so this control is the second and every later try of a plan that already exists.
+///   The plan is the one the service itself began,
+/// because its first try met a server nothing answers at,
+///  which is a failure no reading calls a decline,
+///  so this control states the try that arrives second and every later one,
+///  which is where a readable refusal used to end a plan at once.
 #[test]
 fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
     let stage: Stage = stage("push-retry-gh009-keeps-coming-back");
@@ -1811,20 +1815,31 @@ fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
         .expect("hook is executable");
     let git_dir: PathBuf = stage.repo.join(".git");
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
-    // The plan a `GH009` refusal of this push left in an earlier round, its next try due at once.
-    crate::push_retry_store::save(
-        plans.as_path(),
-        &crate::push_retry_store::StoredPlan {
-            git_dir: git_dir.clone(),
-            item: stage.item.clone(),
-            attempt: 1,
-        },
-    )
-    .expect("the plan an earlier round kept");
-    let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
-    let mut retries: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
-    let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
+    // The first try meets a server nothing answers at, so the plan this control runs its second try of is one the service
+    //  began by itself.
+    let reachable: String = git_text(stage.repo.as_path(), &["remote", "get-url", "origin"])
+        .trim()
+        .to_owned();
+    point_remote_at(&stage, "http://127.0.0.1:1/r.git");
+    let mut retries: PushRetries = PushRetries::restored(PAUSE, plans.as_path());
+    let first: Option<Duration> = round_with_real_git(&stage, &mut retries);
+    assert!(
+        first.is_some(),
+        "a failure no reading calls a decline is planned again"
+    );
+    assert_eq!(
+        crate::push_retry_store::load(plans.as_path()).len(),
+        1,
+        "the plan the service began is in its journal"
+    );
+    assert!(
+        !notice_text(&stage).contains("was refused by the server"),
+        "the service cannot say the server refused a push it never reached"
+    );
+    // The server answers the next try with GitHub's Git LFS refusal.
+    point_remote_at(&stage, reachable.as_str());
+    std::thread::sleep(first.expect("the pause the plan asks for"));
+    let _second: Option<Duration> = round_with_real_git(&stage, &mut retries);
     assert_ne!(
         remote_tip(&stage),
         stage.landed,
