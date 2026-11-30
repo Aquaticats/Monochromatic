@@ -5,12 +5,17 @@
  The arm's own run ends with the checkout's dataset still mounted at that folder and a run killed part-way also leaves
  the clone it attached at the slot inside it, so the script's own `rm` meets a mount point unless the script unmounts
  what stands first.
+
+ The script's builder is handed the backend, so this file loads and passes with no backend named in its environment,
+ which is what a unit file beside a guest driver owes.
  */
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+
+import { GUEST_BACKENDS, } from '../../bin/mvm-guest-backend.ts';
 
 import { scanCheckout, } from './adoption-fixture.ts';
 import { holderScanScript, } from './holder-scan-arm-script-fixture.ts';
@@ -31,6 +36,12 @@ const LOG = 'holder-scan-arm.log';
 const REMOVE = `rm --recursive --force ${scanCheckout}`;
 
 /**
+ The backend the script is built for, which this guard names rather than reading from its environment: the local guest's
+ answer is the name the run gave it, and no line this guard reads depends on which backend it is.
+ */
+const BACKEND = GUEST_BACKENDS.libvirt;
+
+/**
  The script the arm runs inside the guest.
 
  @returns the whole script, as the arm hands it to the guest
@@ -42,6 +53,7 @@ function script(): string {
       logDir: 'target/holder-scan-script-fixture-logs',
     },
     log: LOG,
+    backend: BACKEND,
   },);
 }
 

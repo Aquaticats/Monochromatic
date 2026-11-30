@@ -993,3 +993,393 @@ The code `NHW` was checked unused in `AGENTS.md`,
 the skills,
 the package documents and both forbidden-strings appendixes.
 `CLAUDE.md` was regenerated with `file-enforcer write` and committed as written.
+
+## Four parked questions put to the owner on 2026-11-29 at about 19:20: guest builds, the cleanup's day, copied trees, and a slow worktree add
+
+Recorded 2026-11-29T19:25:38-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+The questions were made ready by a fork of the coordinating session
+(`~/temp/agent/owner-questions-made-ready-2026-11-29/keep/questions.md`,
+scratch that expires)
+and asked through the question tool with each option's mechanism,
+what it stores and what it gives up.
+
+### Where a guest round's test binaries are built: not answered, and corrected
+
+The question offered four ways:
+one driver at a time moved to a container build on this machine (recommended),
+every driver now with its own build,
+every driver through one wide build,
+and building inside the rented machine as today.
+
+The owner's answer,
+typed in place of a pick:
+"What gives?
+You didn't even try allocating bigger machines on OVH,
+and "fewest total minutes ... features" implied penalizing non-concurrency."
+
+What that says,
+restated:
+the options left out a bigger rented machine,
+which the owner's rule already allows
+("Budget on OVH Cloud is no constraint.");
+and the recommended way moves drivers one after another,
+which the owner's rule
+("Wherever results in fewest total minutes overall to build and release features.")
+counts against.
+So nothing was chosen.
+What follows from it,
+taken by the session and open to the owner's veto:
+bigger machines are measured,
+every driver is measured at once and not in turn,
+and the ways are ranked again on those measurements with a wait counted as a cost.
+The standing size for a guest round
+("Cheapest that fits (Recommended)",
+`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`)
+is not changed by this:
+a measurement round names the bigger sizes it measures,
+and no GPU size is ever named.
+
+### Which time the cleanup's "day" reads: access time, with `relatime` on the build folder's dataset
+
+The question offered cargo's `mtime-on-use` experiment (recommended) and the time of the last compile.
+
+The owner's answer,
+typed in place of a pick:
+"Turn on relatime for the dataset."
+
+What it is,
+measured the same hour:
+cargo's shared build folder is a dataset of its own,
+`zpcachyos/nosnap/cargo-build`,
+mounted at `~/.cargo/build` with `noatime`
+(`findmnt --target ~/.cargo/build`).
+With access times on,
+the file system itself records that a file was read,
+whoever read it,
+so a build that only reuses a unit leaves a mark without any cargo setting,
+and builds that go around the shadow and container builds leave it too.
+
+What `relatime` gives up,
+which the option the owner replaced did not have to say:
+by the installed manual (`zfsprops(7)`),
+an access time is then updated only when it is earlier than the file's modify or change time,
+or when it "hasn't been updated within the past 24 hours".
+So a read is recorded at most once a day,
+and a unit whose access time is between one and two days old may have been read an hour ago.
+Only an access time older than two days proves that nothing read the unit within the last day.
+The session takes that as the rule's bar,
+open to the owner's veto:
+"not used for a day" is read as an access time more than two days old,
+which never removes a unit used within the last day and keeps some units up to a day longer.
+
+### Whether a copied tree's units count as fresh: the newer of the two times
+
+The owner's answer:
+"Newer of the two (Recommended)".
+The option's text:
+"How:
+for each unit the reader takes whichever is later,
+the time the previous question chose or the file's status-change time.
+Changes for good:
+a copied tree's units count as fresh for a day after the copy,
+and the same floor applies to the cleanup's two existing rules.
+Gives up:
+the plain reading that old is old:
+any change to a file's metadata,
+such as a `chmod`,
+makes its unit read fresh,
+and how often that happens here was not measured.
+It does not see a ZFS snapshot or clone,
+which keeps the original's status-change time."
+With the answer before it,
+"the time the previous question chose" is the access time.
+
+### How a slow `git worktree add` is judged: a bound on silence
+
+The owner's answer:
+"Bound on silence (Recommended)".
+The option's text:
+"How:
+the launcher ends an add only after it has shown no sign of work for a window,
+reading the progress lines the wrapper already prints.
+It is the rule the wrapper applies to every Git process it starts:
+60 seconds of silence for a quick step,
+300 for a bulk one.
+Changes for good:
+the add's bound is progress and no longer a clock.
+Gives up:
+on a busy machine a start takes longer instead of failing (an add took about 800 seconds in that crowd),
+a stuck add is noticed only after the silence window,
+and the crowd itself is not thinned."
+
+### Access times are on for the build folder's dataset since 2026-11-29T19:31:16-05:00
+
+Done by the session on the owner's words "Turn on relatime for the dataset.",
+with `sudo zfs set atime=on relatime=on zpcachyos/nosnap/cargo-build`.
+`relatime` only has a meaning while `atime` is on
+(`zfsprops(7)`:
+"Controls the manner in which the access time is updated when atime=on is set"),
+so both were set,
+on that one dataset.
+
+Read before:
+`atime off` and `relatime off`,
+each inherited from the pool,
+and the mount's options `rw,noatime,xattr,posixacl,casesensitive`.
+Read after:
+`atime on local`,
+`relatime on local`,
+and `rw,relatime,xattr,posixacl,casesensitive`;
+the home dataset's mount still reads `noatime`.
+One read shown recorded:
+a file of the build folder whose access time read 2026-11-18T21:47:56 was read once at 19:31:25,
+and its access time then read 2026-11-29T19:31:25.
+
+What it costs,
+which the owner's sentence did not have to say:
+a read of a file in that folder now writes its access time once a day at most,
+where it wrote nothing before.
+Undo:
+`sudo zfs inherit atime zpcachyos/nosnap/cargo-build` and the same for `relatime`.
+
+Every file's access time until this moment is from before the change,
+so the first day after it tells nothing about use:
+removal by age is not switched on by this,
+and the round that builds it says from which moment an access time can be believed.
+
+## Four more parked questions, put to the owner on 2026-11-29 at about 19:30
+
+Recorded 2026-11-29T19:31:58-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+### A push GitHub refuses with GH009: keep trying
+
+The owner's answer:
+"Keep trying (Recommended)".
+The option's text:
+"How:
+a refusal that carries GitHub's GH009 words stops being read as a decline and takes the schedule every unclassified refusal already gets:
+pauses of 10,
+20,
+40,
+80 seconds and on,
+up to ten minutes,
+until the push lands or the branch moves.
+After each failed try,
+your next Git command in that worktree prints the try's number,
+GitHub's lines,
+and that the service is still trying.
+Changes for good:
+this one refusal is retried;
+every other hook decline stays final.
+Gives up:
+a sentence that says "stopped,
+needs you",
+which never comes,
+and one push every ten minutes for as long as the branch stays refused (under one percent of the time at the median push)."
+It amends,
+for this one refusal,
+the decision of 2026-11-03 that a hook's decline is final.
+The follow-up about a last try was for a counted answer and is not asked.
+
+### What a skipped closure rule returns: an exit status by cause, and none of the other three
+
+The question was a multiple choice among four additions that each stand alone.
+The owner chose one:
+"Exit status by cause (Recommended)".
+The option's text:
+"How:
+a run that left the rule out because the Dylint driver is missing ends with a status of its own;
+a package skipped for its own missing prerequisite keeps status 0.
+Changes for good:
+one more public exit status that every caller of the linter must know.
+Gives up:
+"Fetch then warn."
+for this one cause:
+a missing driver stops being only a warning."
+Not chosen,
+so not built:
+the per-cause severity,
+the marker field,
+and the closing count line.
+
+### The cleanup's rule for a whole tree: kept as it ships
+
+The owner's answer:
+"Keep it as it ships (Recommended)".
+The option's text:
+"How:
+a tree goes when its workspace is gone (after seven idle days),
+when its dated nightly is pinned by no checkout (after seven idle days,
+asked first),
+or when nothing identifies it (after twenty-one),
+each under the tree's own locks,
+a fresh read of its last write and a scan for running builds.
+Nothing new is stored.
+Gives up:
+the cached build of a workspace that still exists,
+under a nightly its checkout has left;
+a build that names that old nightly by hand then finds that rustup no longer has it."
+The condition for switching the cleanup service on is not changed by this answer
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+
+### The rule text after the guest-builds correction: `YKZ` tightened, and no new rule
+
+The session offered two complementary edits to `AGENTS.md`:
+rule `YKZ` naming a resource the owner called unconstrained,
+and a new rule ranking a serial plan below its concurrent form.
+The owner's answer:
+"Tighten YKZ only".
+What was written:
+"Before ranking options:
+widen to plausible alternatives (their libraries,
+repo incumbents,
+more of a resource the owner called unconstrained);
+design each until disqualifying problems surface."
+The new rule was not chosen and is not written.
+
+### Not asked: where the wrapper's gate runs
+
+The prepared question offered both at once with the local gate deciding,
+local only,
+hosted first,
+and hosted only.
+It left out a rented machine,
+which is the same omission the owner corrected in the guest-builds question,
+so it was held back by the session and is not answered.
+It is asked once the gate has been measured on rented machines of several sizes.
+
+## The network stack, the library fix, owed troubleshooting records and Pi: the owner's words of 2026-11-29 from about 19:35 to 20:08
+
+Recorded 2026-11-29T20:11:12-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+### "Would switching to iwd be better?" and "Should we eliminate NetworkManager?"
+
+The session asked which fix closes the IPv6 wait at boot
+(`doc/troubleshooting/networkmanager-router-solicitation-refused-by-apparmor-for-libndps-unset-address-family.md`),
+and every option it offered kept NetworkManager as the sender.
+The owner answered with a question,
+"Would switching to iwd be better?",
+and then typed
+"Should we eliminate NetworkManager?".
+The session's question was wrongly narrow:
+it held the sender fixed in every option.
+
+What the session then read and ran is in that record,
+under "Three sends under each network daemon's profile" and
+"Another program configures the addresses:
+read from source and imitated,
+never run".
+Its answer to both questions was no for this defect,
+and it put the direction to the owner,
+ranked:
+keep NetworkManager,
+systemd-networkd in its place,
+iwd configuring behind NetworkManager,
+iwd alone.
+
+The owner's answer:
+"iwd alone".
+The option's text:
+"How:
+iwd handles Wi-Fi and addresses;
+no NetworkManager and no systemd-networkd.
+Control is iwctl in a terminal;
+no graphical front end for it is installed.
+Gives up:
+everything the systemd-networkd option gives up,
+the address as in the option before this one,
+and nothing then stands behind the target four services wait on for the network."
+The question said what a yes covers:
+"A yes to a replacement picks the direction only:
+nothing has run one,
+so its rehearsal and its switch are designed and put to you before anything on the machine changes."
+So the direction is decided,
+and nothing on the machine has changed for it.
+A round writes the design:
+the rehearsal,
+the switch,
+what puts NetworkManager back if the link does not come up,
+how the Wi-Fi secret moves,
+and what each loss the option names comes to.
+A second model reads it,
+and it is put to the owner before any change.
+
+### The IPv6 wait until then: the library fix
+
+The owner's answer:
+"Install the library fix (Recommended)".
+The option's text:
+"How:
+a round prepares the distribution's own libndp recipe with the one line (`sin6.sin6_family = AF_INET6;`) and builds it in a container;
+I install it with pacman over libndp 1.9-1.1 and keep the old package file for rollback.
+It takes effect when NetworkManager next starts,
+at the next boot:
+NetworkManager is not restarted now,
+since a restart drops the link every running round uses.
+Stores for good:
+one locally built system library.
+Gives up:
+the distribution's next libndp replaces it,
+with or without the line,
+and nothing says which until the wait is seen again."
+
+### "IVPN is OSS. Also I beleive you are oweing many many /troubleshooting-doc ."
+
+Typed by the owner while the session was reading what depends on NetworkManager.
+
+On IVPN:
+an earlier record says "the owner handles IVPN's side",
+which the session had read as leaving IVPN's code alone.
+The owner's sentence says its source is there to read and change.
+A round was already tracing the IPv6 half of the defect in IVPN's source,
+with a prototype of the fix,
+for `doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md`.
+Filing anything upstream stays the owner's decision.
+
+On the records:
+the session had put findings about tools this repository does not own into decision records,
+the handover and planning pages.
+An audit on Claude Sonnet builds the ledger of what is owed,
+and rounds write the records.
+The rule text the owner chose,
+"Tighten DL3 (Recommended)":
+"Bug reports,
+and an external tool's diagnosed defects,
+quirks and workarounds,
+go into the most relevant `doc/troubleshooting/<topic>.md` that turn,
+never their own family or another record alone."
+
+### "Can we parallelize better?", asked again, and "Use /pi-as-subagent more."
+
+Both typed by the owner while the session was writing a record by hand and starting Claude forks.
+What changed:
+one fork reads and merges every round as it ends,
+so merges no longer queue behind the session's other work;
+and investigation,
+record-writing,
+brief-writing and routing go to Pi rounds,
+with a Claude fork kept for what needs the session's own context:
+merges with their scans,
+releases,
+the owner's words.
+
+The session offered a tightening of rule `XVW` and a new rule.
+The owner's answer:
+"No rule change",
+with the note
+"Update the skill's description instead."
+The description of `.agents/skills/pi-as-subagent/SKILL.md` now reads:
+"Use before starting any subagent or fork:
+writing,
+investigation,
+routing and brief-writing go to Pi over RPC;
+a Claude subagent stays for a Sonnet gate or work only this session's context can do."
