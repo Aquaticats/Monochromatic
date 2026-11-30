@@ -82,18 +82,17 @@ AP5:
   a consumer that sets `cleanDir: false` keeps that removal off,
   which is how a second config writing into a shared output directory leaves its sibling's
   files alone.
-- `perEntryNodeConfig` builds one config per entry,
-  and every config of one output directory stages into a folder of its own inside the shared
-  staging directory
-  (`<parent>/.node.building/<chunk name>`),
+- `perEntryNodeConfig` builds one config per entry.
+  Every config of one output directory stages into a folder of its own,
+  inside the shared staging directory (`<parent>/.node.building/<chunk name>`),
   then renames each emitted file into place.
   A folder per config is what keeps that safe:
   a config clears its folder in `buildStart` and moves its files out in `writeBundle`,
   so a shared folder would let one config delete files another staged.
   The shared staging directory itself is removed by the last config to settle,
   and a config that finds it still holding a sibling's folder leaves it.
-  Raw rolldown's `output.cleanDir` stays off there because it is per-config and not
-  watch-safe:
+  Raw rolldown's `output.cleanDir` stays off there,
+  because it is per-config and not watch-safe:
   a config cleaning the shared output directory would delete its siblings' files.
   Nothing removes a file an earlier build emitted and this one does not,
   so a stale bundle stays until something deletes it.
