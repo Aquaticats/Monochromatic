@@ -280,7 +280,7 @@ Run it again after installing or removing a tool.
 
 A link names the toolchain's `current/search-shadow` path when that path leads to this very program,
 and the program's own path otherwise
-(a copy of the binary outside an install, for one).
+(a copy of the binary outside an install is one).
 The toolchain keeps `current` beside the version folders and points it at the newest one,
 and each version folder holds a `search-shadow` link of its own,
 so `current/search-shadow` names this program whichever version `current` names.
@@ -297,8 +297,7 @@ with none of the refusals (issue 6772).
 ### After an install or an upgrade
 
 `mise run toolchain:install` installs the release archive of the locked version,
-and its postinstall runs `search-shadow link .cache/search-shadow-bin`
-in the checkout that ran it,
+and its postinstall runs `search-shadow link .cache/search-shadow-bin` in the checkout that ran it,
 so that checkout's links are made or repaired by the install itself.
 Every other checkout keeps its own link folder,
 and nothing in it runs on its own.

@@ -292,7 +292,8 @@ fn leaves_a_dangling_link_to_another_program_alone() {
 /// so the test must build the layout the toolchain's install leaves
 /// (`package/mpm-shadow/cli/src/toolchain/install_archive.rs`,
 /// `link_stable_programs`),
-/// and it hands back the program's own path, the one `env::current_exe()` would answer.
+/// and it hands back the program's own path,
+/// the one `env::current_exe()` would answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

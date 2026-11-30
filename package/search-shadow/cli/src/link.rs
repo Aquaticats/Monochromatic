@@ -18,8 +18,7 @@
 //! and is never deleted.
 //! A link names a version folder when it is written from one,
 //! and every install removes the version folders that came before it:
-//! so the path chosen here decides whether the next upgrade leaves every other
-//! checkout's links dangling,
+//! so the path chosen here decides whether the next upgrade leaves every other checkout's links dangling,
 //! where a search runs the next tool on PATH with none of the shadow's refusals
 //! (issue 6772).
 //!

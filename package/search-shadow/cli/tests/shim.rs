@@ -57,7 +57,7 @@ use std::os::unix::ffi::OsStringExt;
 /// ```
 use std::path::Path;
 
-/// `PathBuf` is the owned path (`&Path` is the borrowed sibling, `Path` alone the unsized one).
+/// `PathBuf` is the owned path (`&Path` is the borrowed sibling and `Path` alone the unsized one).
 use std::path::PathBuf;
 
 /// Imports `Command` (start a program) and `Output` (its result)
@@ -694,7 +694,8 @@ const PROGRAM_NAME: &str = "search-shadow";
 /// ```
 const OLDER_VERSION: &str = "0.2.3-alpha.1";
 const NEWER_VERSION: &str = "0.2.3-alpha.2";
-/// The version a second upgrade installs, which leaves the newer one removed.
+/// The version a second upgrade installs.
+/// It is the one whose install leaves the newer version removed.
 const NEWEST_VERSION: &str = "0.2.3-alpha.3";
 
 /// What:
@@ -736,7 +737,8 @@ fn install_one_version(
 
 /// What:
 ///     `fn point_current_at(tool_directory: &Path, version: &str)` writes the tool's `current` link beside its version
-///     folders, naming `version`.
+///     folders,
+///     naming `version`.
 /// Why:
 ///     This is the step the toolchain's install makes after it unpacks an archive
 ///     (`package/mpm-shadow/cli/src/toolchain/published_archive.rs`,
@@ -786,7 +788,8 @@ fn remove_one_version(
 ///     with a PATH holding only this fixture.
 /// Why:
 ///     This is the command `.config`'s plan runs after an install
-///     (`toolchain.plan.jsonc`, the `cargo:monochromatic-search-shadow` row),
+///     (`toolchain.plan.jsonc`,
+///     the `cargo:monochromatic-search-shadow` row),
 ///     and it runs the program through the one name of it that survives.
 ///
 /// In TS you'd write (pseudocode):
