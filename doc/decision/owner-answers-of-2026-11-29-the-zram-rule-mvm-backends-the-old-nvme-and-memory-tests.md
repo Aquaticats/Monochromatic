@@ -57,6 +57,135 @@ and the built command with no backend answered
 and ended 1.
 The round's whole suite was not run again on the merged tree.
 
+### Carried from the questions file on 2026-11-30: `mvm`'s refusal of a command that names no backend
+
+The heading "Mvm refuses a command that names no backend" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this section answers it.
+What the round reported is kept here;
+the image cache it rebuilt,
+and the guest it started,
+stand in that file under the report of a round that rebuilt the cache by accident.
+
+Round:
+`mvm-cli-a-command-that-names-no-backend-is-refused-and-names-both-ways-of-naming-one`,
+ended 2026-11-28T23:23:35-05:00.
+
+What its red demonstration did,
+by the round's own report:
+it restored `main`'s `package/mcp/mvm/src/backend.ts` over the branch's,
+and ran the MCP suites;
+`package/mcp/mvm/src/tool-handlers.unit.test.ts` replaced one registry entry,
+`hetzner`,
+so the new case "list_vms refuses a call that names no backend" resolved the default,
+reached the real `libvirt` backend,
+and `update_templates`' own new case ran a real `update()` in the real home.
+Between 22:51 and 23:02 local on 2026-11-28 it deleted and downloaded again every registered image:
+`nocloud_alpine-3.23.3-x86_64-bios-cloudinit-r0.qcow2` at 22:51:54,
+`template-alpine.qcow2` at 22:52:31,
+`Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2` at 22:55:52,
+`template-fedora.qcow2` at 22:56:10,
+`noble-server-cloudimg-amd64.img` at 22:56:23,
+`template-ubuntu.qcow2` at 22:56:56,
+`winfsp.msi` at 22:56:57,
+`windows-server-2025-eval.iso` at 23:01:34,
+and `virtio-win.iso` at 23:02:41.
+It then defined and started a real `libvirt` guest named `template-setup`,
+and was waiting for its guest agent when the scope's `RuntimeMaxSec` ended it at 23:02.
+The ~8.7 GB of image files it left stand as the owner's cache;
+the section "mvm's images" of this record says what may move.
+
+The remedy,
+and the only `libvirt` commands that round ran:
+
+```text
+mise run //package/mvm/cli:run -- --backend libvirt list
+template-setup           running
+mise run //package/mvm/cli:run -- --backend libvirt destroy template-setup
+[info] [2026-11-29T04:06:58.114Z] [mvm] [destroy] VM template-setup destroyed
+mise run //package/mvm/cli:run -- --backend libvirt list
+no VMs found
+```
+
+Earlier,
+in the first CLI red run,
+`create` and `run` downloaded 443 MiB of the Ubuntu image into the test's own `HOME` under
+`~/.cache/mochromatic-dev/test-scratch/mvm-no-backend-home`,
+before the probe's 20 s bound ended them.
+That folder (717 MB with the partial template) was deleted,
+and the tests were then changed to hand refused runs a home under `/dev/null`:
+a file,
+so a command that regressed stops at its first write instead of downloading.
+
+Fixed so that no branch can repeat it:
+`tool-handlers.unit.test.ts` replaces every registered kind with its inert stand-in,
+and a case holds that each loads it (commit `73400bff81`);
+`package/mcp/mvm/README.md` records why.
+The incident's own log is the round's `keep/main-source-mcp-suite-run.log`,
+whose last lines are `mvm`'s `ensureVirtioWin saved to .../virtio-win.iso`,
+`ensureWindowsTemplate creating empty disk for Windows installation`,
+and `waitForGuestAgent waiting for guest agent on template-setup`.
+
+One separate slip of that round:
+two `monochromatic-lint` logs were written to `/tmp` in one command,
+and they were deleted with `rm -f /tmp/lint-cli.log /tmp/lint-mcp.log`.
+
+The eight choices its brief did not decide,
+each with the way not taken and its cost:
+
+- `DEFAULT_BACKEND_KIND` is deleted,
+  and the ZFS check's claim was rewritten to what is now true.
+  Way not taken:
+  keep the constant unused,
+  which leaves a value a later call site could reach for while every test still passed.
+  Cost:
+  the ZFS check and two READMEs had to change in the same round.
+- On the MCP path nothing fills an absent backend:
+  the argument is the only thing that may name one,
+  so a call that names none is an error naming the argument.
+  Way not taken:
+  let `MVM_BACKEND` fill in an absent argument,
+  which would keep such a call working,
+  and would make it succeed while naming no backend.
+  Cost:
+  a client that relied on the server's environment now has to send `backend`,
+  documented in the package README.
+- The kinds are listed alphabetically (`hetzner, libvirt, ovh`),
+  so no list ranks any of them.
+  Way not taken:
+  registry order (which puts `libvirt` last),
+  or the help's old `libvirt` first.
+  Cost:
+  the help footer's order changed.
+- The flag word lives in `BACKEND_FLAG` in `registry.ts`,
+  imported by `cli.ts`,
+  so the refusal and the parser cannot spell `--backend` two ways.
+  Way not taken:
+  the literal twice.
+  Cost:
+  an edit in `cli.ts`;
+  the merge of `origin/main` conflicted nowhere.
+- The 48 CLI test call sites name `libvirt` through a harness that prepends `LOCAL_BACKEND_WORDS`,
+  and a case passes `backendWords: []` to name none.
+  Way not taken:
+  the word at each call site,
+  48 edits that would each restate the same decision.
+  Cost:
+  a reader of one test file must look in the harness to see the word.
+- The flag word in the CLI unit tests is spelled as a person types it rather than imported,
+  so a suite about the words of a refusal reports a missing claim instead of failing to load.
+  Cost:
+  the literal appears in two test files.
+- The MCP suites' stand-ins were widened to every kind,
+  which the brief did not ask for,
+  because the incident proved the gap;
+  the alternative was to leave the hazard and only report it.
+- `cli-session-daemon.unit.test.ts`'s timing was left alone,
+  being outside the files that brief scoped to the refusal.
+  A later round derives the expected count of refused starts in the deadline from
+  `RETRY_START_TIMEOUT_MS` (`STARTS_IN_THE_DEADLINE`),
+  so the four failures in six full-suite runs are closed.
 ## The old NVMe's Btrfs file system is discarded: "Discard it, no need to even preserve old boot parts."
 
 Asked and answered in the same call.

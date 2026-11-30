@@ -2120,6 +2120,88 @@ neither decided by this answer:
   That is evidence for the open decision of the sizes proposal,
   what a create without the numbers gets.
 
+### Carried from the questions file on 2026-11-30: the guest recipe's backend word
+
+The heading "The guest recipe refuses to start when no backend is named" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this section answers it.
+
+Round:
+`guest-recipe-refuses-to-start-when-no-backend-is-named`,
+branch `fix/git-policy-cli-guest-recipe-refuses-to-start-when-no-backend-is-named`.
+Its tip `ab2ae85657` is an ancestor of the branch tip this record was read on,
+by `git merge-base --is-ancestor ab2ae85657 HEAD`,
+which answered 0 on 2026-11-30.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- How a driver names its backend:
+  `guestBackend()` reads the process's own `--backend` word as well as `MVM_BACKEND`,
+  so the refusal's "or `--backend`" is true for a driver,
+  and a run can name another machine without an exported variable.
+  Way not taken:
+  18 drivers each parsing the word and passing it to `guestBackend({ raw })`,
+  which makes the seam explicit per file and needs no argv read inside a resolver.
+  Cost of the choice:
+  18 edits and one more place per driver that can disagree with the others.
+- Which backend a task names,
+  and that it shadows an exported variable:
+  every guest task names `libvirt` in its own command (`env MVM_BACKEND=libvirt ...`),
+  because each one's description names the local guest;
+  a run on another machine names `--backend ovh` on the driver's own command line,
+  which wins.
+  Cost,
+  stated in both READMEs:
+  a `MVM_BACKEND` exported beside such a task no longer reaches the driver,
+  so the older documented form `MVM_BACKEND=ovh mise run ...` now drives a local guest.
+  Ways not taken:
+  a small task-level program that refuses a caller's exported variable instead of shadowing it,
+  which is one program plus its control and 14 task lines,
+  and removes the silent case at the price of a new file and of a person retyping the word;
+  and leaving the tasks naming nothing,
+  which fails the brief's own fourth item.
+- `DEFAULT_GUEST_BACKEND_KIND` was removed from both resolvers,
+  since the default it named is gone,
+  and the ZFS check now reads `mvm`'s own declaration instead of a copy of it.
+  Way not taken:
+  keeping it as a record of `mvm`'s fallback,
+  which leaves an exported constant nothing answers with.
+- Doc examples of task runs:
+  every step of the ZFS "Running it" fence and every hand-run driver command shows the word,
+  so a copied line names its machine even beside the task's own word.
+  Way not taken:
+  stating it once in the section and leaving the fence bare,
+  which is shorter but leaves 21 copyable lines that name nothing.
+
+What it asked the owner,
+and what closed each:
+
+- The shadowing is documented,
+  not prevented:
+  a round that exports `MVM_BACKEND=ovh` beside a guest task gets a local guest.
+  That stays as it is and is stated in both READMEs.
+- The MCP tools (`package/mcp/mvm`) then still resolved through `mvm`'s default,
+  which this answer did not reach.
+  The answer "`mvm` itself refuses a command that names no backend" of this record closed it:
+  every MCP tool call names a backend in its required `backend` argument.
+
+What it left for a later round,
+and what became of each:
+
+- `package/git-policy/cli/e2e/propagation-step-guest.ts` still spelled a literal at its own call site,
+  `'--backend', 'libvirt'`,
+  which a run on `ovh` would send to a machine that does not exist there.
+  Read on 2026-11-30:
+  no such literal stands in that file.
+- `package/mvm/cli/src/backend/registry.ts:43` kept this line,
+  `export const DEFAULT_BACKEND_KIND: BackendKind = 'libvirt';`,
+  `resolveBackendKind` fell back to it when `--backend` and `MVM_BACKEND` both named nothing,
+  and `package/mvm/cli/src/cli.ts` told a person "defaults to libvirt".
+  Read on 2026-11-30:
+  the constant and that sentence are gone,
+  and the merged refusal is why.
 ## Two forces destroy the origin snapshot of a clone the wrapper could not prove: "Destroy it too"
 
 Recorded 2026-11-28T21:13:29-05:00.
@@ -2176,6 +2258,109 @@ The owner chose the other option:
   The owner was asked and answered at 2026-11-28T21:46:55-05:00:
   section "Two forces destroy the origin snapshot wherever it stands" of this record.
 
+### Carried from the questions file on 2026-11-30: the round that destroys that snapshot
+
+The heading "The snapshot a destroyed unproved clone was made from" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this section answers it.
+
+Round:
+`zfs-two-forces-destroy-the-origin-snapshot-of-a-clone-the-wrapper-could-not-prove`,
+ended 2026-11-28T22:36:18-05:00,
+branch `feat/git-policy-cli-zfs-two-forces-destroy-the-origin-snapshot-of-a-clone-the-wrapper-could-not-prove`,
+merge into `main` `86dc0cb62d`.
+
+Between the two answers the coordinating session bounded this round to a snapshot of the checkout's own dataset,
+and lifted the bound the same evening,
+so **no bound is built**:
+the removal asks for that one snapshot on any dataset of the pool.
+
+The act is `removal_origin_of_an_unproved_clone::the_origin_of_a_clone_the_pool_did_not_prove`,
+called from `the_head_present_path` where the build used to print "no origin cleanup was attempted",
+right after the clone's head destroy:
+
+- one request naming one snapshot,
+  no `defer` key,
+  nothing recursive,
+  and no other snapshot of the checkout;
+- a snapshot another clone is still made from is not asked for,
+  and the report names it and the count that pins it;
+- a request the pool refuses leaves it standing,
+  and the report names the pool's refusal;
+- either way the removal ends as a removal of the slot,
+  with the registration,
+  the underlay and the records gone;
+- no origin cleanup record is written for it,
+  because that record is the add's own word about a snapshot it made.
+
+The picks the answer left open,
+each with the way not taken and its cost:
+
+- A snapshot another clone depends on:
+  the report names the snapshot and the count,
+  not the dependants.
+  Way not taken:
+  read each dependant's name from the `clones` property of every checkout snapshot.
+  Cost:
+  a pool-wide read per removal and other people's dataset names in a report,
+  while the kernel's own count is what decides.
+- A bookmark made from that snapshot stays:
+  the one request names the snapshot alone,
+  and a bookmark holds its own object set.
+  Way not taken:
+  refuse when a bookmark exists.
+  Cost:
+  a snapshot the owner said to destroy would stand,
+  because of an object the destroy does not touch.
+- The checkout's other snapshots are untouched:
+  one name,
+  one request.
+  Way not taken:
+  a recursive destroy.
+  Cost:
+  it would take snapshots the answer never named.
+- Nothing waits for a second attempt:
+  no origin cleanup record is written here,
+  so a kill between the head destroy and this act leaves the snapshot standing with no retry.
+  Way not taken:
+  publish a record keyed by the snapshot's own name,
+  so a later worktree command tries again.
+  Cost:
+  the record grammar is keyed by the add's own prefix,
+  and the record would promise a retry of a destroy nothing proved the wrapper made.
+- A marked origin never reaches this act:
+  the removal's own deferred-origin check refuses a marked origin before its first snapshot request,
+  so the mark is not read here.
+  Way not taken:
+  read the mark again in this act.
+  Cost:
+  a second read of one field the removal already refused on,
+  and a branch no whole-removal control can reach.
+- The act's line rides a stop:
+  a removal that destroys the snapshot and then stops at its settle or its records carries that line in its sentence
+  (`TheActsOfForceBeforeTheStop`).
+  Way not taken:
+  leave the line to the finished report alone.
+  Cost:
+  the shape issue 6672 fixed for the GUID line,
+  lost for the snapshot.
+
+What the round chose beyond its brief:
+
+- The report's own words for a refused request and for an unproved reply reuse the origin cleanup's
+  `BlockReason::clause()`,
+  and the destruction sentence is the origin cleanup's own `line_of_a_destruction`.
+  Way not taken:
+  a second vocabulary for this act.
+  Cost:
+  two sentences a person has to learn for one outcome.
+- `OriginCleanupDone::NoRecord` stays for the paths that still have no record,
+  which is the proved clone with no standing record,
+  so the corrected sentence is a new variant rather than a rewritten one.
+- The wider answer's cost is printed in `SPEC.md` and `README.md` in the owner's own words,
+  not in the running report:
+  a report line about who might have made a snapshot would be a guess about other people's work.
 ## The cleanup service stays off until the tool reads every dependency file: "Fix the cap first (Recommended)"
 
 Recorded 2026-11-28T21:26:58-05:00.
@@ -2275,9 +2460,63 @@ and chose the second:
 > at that price.
 
 The round was told at once that the bound is lifted.
-What stays as the first answer left it:
-a snapshot another clone depends on is not destroyed.
 
+### Carried from the questions file on 2026-11-30: the round that goes past an unreadable plan
+
+The heading "A forced ZFS removal past an unreadable plan and over a reused name" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this section and the one before it answer what it asked.
+
+Round:
+`zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`,
+branch `fix/git-policy-cli-zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`,
+merge into `main` `c5e631b502`.
+
+What it chose that its brief did not decide,
+each with the way not taken:
+
+- The plan's identity for a forced proof is the live one.
+  Way not taken:
+  keep the record's origin identity in the plan,
+  and let the deferred-origin check skip the clone's origin for a forced run.
+  Chosen because the check stays exactly as strict and the plan records one object consistently.
+- A forced run over a clone it could not prove attempts no origin cleanup,
+  and leaves the checkout's other snapshots standing.
+  Way not taken:
+  destroy the origin snapshot the plan names,
+  which for a reused name is the snapshot that clone was made from and not the add's,
+  and so would destroy a snapshot the owner's answers do not name.
+  This round destroys strictly less,
+  and says so in the report line `no origin cleanup record was attempted (...)`.
+  The answers on the origin snapshot recorded here are what the round after this one built.
+- The records' end removes the binding when the clone was destroyed without a proof.
+  Way not taken:
+  leave the binding and the slot's records standing for a person to settle,
+  which would leave a slot whose clone is gone,
+  and whose record names a GUID the pool has already reused again,
+  and every later command would stop on it.
+  The slot's own claim is what proves the binding is this run's.
+- The settle's proof names the binding's clone when the pool answered another GUID.
+  Way not taken:
+  skip the managed lock's release.
+  The lock belongs to the add,
+  the absence check proves nothing answers the name,
+  and a settle that skips it leaves a lock nobody can attribute.
+- A stop after an act of force names that act.
+  Way not taken:
+  print the line as soon as the destroy happens,
+  which would give the removal a second writer of its report,
+  not on the seam the command path owns.
+- `PlanUnreadable` states which use of a plan refused instead of gaining a second stop variant.
+  Way not taken:
+  two more `RemovalStop` variants.
+  The three cases are one sentence's worth of difference,
+  and one enum says it.
+
+What it measured and left to the semantic-line-breaks rounds:
+`markdown/semantic-line-breaks-at-no-boundary` warned on 21,779 lines of the package after the merges,
+and this round fixed only the lines it wrote.
 ## Where the wrapper's test binaries are built: the owner's rule, in the owner's own words
 
 Recorded 2026-11-28T21:46:55-05:00.
