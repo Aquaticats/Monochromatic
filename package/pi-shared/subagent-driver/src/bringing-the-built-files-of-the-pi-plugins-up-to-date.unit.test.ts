@@ -83,6 +83,32 @@ const PLUGIN_NAME = `package/pi-plugin/${PLUGIN_FOLDER_NAME}`;
  */
 const BUILT_TEXT = 'stand-in-version: second\n';
 
+/**
+ The file a package declares its tasks in, named as mise names an entry's source and as the refresh looks a package up.
+ */
+const MISE_FILE_NAME = 'mise.toml';
+
+/**
+ The task a package's bundle is, whose `depends` the refresh reads as the steps a package runs before it bundles.
+ */
+const BUNDLING_TASK = 'build:js:node';
+
+/**
+ The task a package's whole build is, whose `depends` the refresh also reads.
+ */
+const BUILD_TASK = 'build';
+
+/**
+ A step a fixture package declares before it bundles, named as this repository names the task that writes a generated module.
+ */
+const STEP_THAT_WRITES_THE_MODULE = 'generate:stand-in-facts';
+
+/**
+ What the stand-in step says when it fails, which is the shape a generator's own throw takes: a line on the standard error and a
+ status of 1.
+ */
+const STEP_COMPLAINT = 'Error: the listing answered 503\n';
+
 //endregion Constants
 
 //region The fixture
@@ -125,6 +151,26 @@ type Fixture = {
    Every command the refresh ran, in the order it ran them, which is how a case says what it did not do.
    */
   readonly commands: string[];
+
+  /**
+   The task names the fixture package declares as what runs before its bundle, in the `depends` of its bundling task.
+   */
+  stepsBeforeTheBundle: readonly string[];
+
+  /**
+   The task names the fixture package declares in the `depends` of its whole `build` task, which mise runs before the bundle too.
+   */
+  stepsBeforeTheBuild: readonly string[];
+
+  /**
+   The step that answers 1 instead of writing what it was asked for, absent when every declared step succeeds.
+   */
+  failingStep?: string;
+
+  /**
+   Makes the `mise tasks` answer a text that is not a listing, which is a package whose steps cannot be read.
+   */
+  taskListingIsBroken: boolean;
 };
 
 /**
@@ -171,6 +217,9 @@ async function makeFixture({
     buildLeavesNoFile: false,
     changedInTheWorkingTree: [],
     commands: [],
+    stepsBeforeTheBundle: [],
+    stepsBeforeTheBuild: [],
+    taskListingIsBroken: false,
     [Symbol.asyncDispose]: async function removeTheCheckout(): Promise<void> {
       /**
        The same folder, named on its own so the disposal does not read what the fixture still holds.
@@ -211,7 +260,36 @@ async function aFolderWhoseModeIsGivenBack({ folder, mode, }: {
 }
 
 /**
- The command runner a case gives the refresh, which answers git's two questions from the fixture and makes the build's file itself.
+ The task listing mise prints for the fixture's package, in the shape mise prints it: one entry per task, each naming the
+ configuration file that declared it and the tasks it depends on.
+
+ The names and the `depends` are copied from what `mise tasks --hidden --json` answered in this repository on 2026-11-30 for
+ `package/pi-plugin/neuralwatt` (`{ "name": "//package/pi-plugin/neuralwatt:build:js:node", "depends": [...], "source":
+ ".../mise.toml" }`); the folder, the task names and the step names are the fixture's own.
+
+ @param fixture - the checkout whose package declares the steps
+
+ @returns the listing as one text, which is what `mise tasks --hidden --json` prints
+
+ @example
+ ```ts
+ const listing = taskListingOf({ fixture, });
+ ```
+ */
+function taskListingOf({ fixture, }: { readonly fixture: Fixture },): string {
+  /**
+   The file the fixture package declares its tasks in, which is the source mise names for each of them.
+   */
+  const source = join(fixture.mainCheckout, 'package', 'pi-plugin', PLUGIN_FOLDER_NAME, MISE_FILE_NAME,);
+  return JSON.stringify([
+    { name: `//${PLUGIN_NAME}:${BUILD_TASK}`, depends: fixture.stepsBeforeTheBuild, source, },
+    { name: `//${PLUGIN_NAME}:${BUNDLING_TASK}`, depends: fixture.stepsBeforeTheBundle, source, },
+  ],);
+}
+
+/**
+ The command runner a case gives the refresh, which answers git's two questions from the fixture, answers mise's two questions from
+ the steps a package declares, and makes the build's file itself.
 
  @param fixture - the checkout the answers come from
 
@@ -256,6 +334,36 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
         stderr: '',
       };
     }
+    if ((request.command === 'mise') && (request.words.at(0,) === 'tasks')) {
+      return fixture.taskListingIsBroken
+        ? {
+          status: 0,
+          stdout: 'not a listing\n',
+          stderr: '',
+        }
+        : {
+          status: 0,
+          stdout: taskListingOf({ fixture, },),
+          stderr: '',
+        };
+    }
+    if ((request.command === 'mise') && (request.words.at(0,) === 'run')) {
+      /**
+       The step mise was asked to run, which is the word after `run`.
+       */
+      const step = request.words.at(1,);
+      return step === fixture.failingStep
+        ? {
+          status: 1,
+          stdout: '',
+          stderr: STEP_COMPLAINT,
+        }
+        : {
+          status: 0,
+          stdout: '',
+          stderr: '',
+        };
+    }
     if (fixture.buildFails) {
       return {
         status: 1,
@@ -293,6 +401,9 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
  How many commands a fixture's runner was asked to run that were builds, which is what a case counts to say a file was not built
  again.
 
+ Only the bundler counts: mise is asked about the tasks a package declares and runs each of them through the same runner, and a case
+ about a build says nothing about those.
+
  @param fixture - the checkout whose commands are counted
 
  @returns how many of them were the bundler's
@@ -303,9 +414,31 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
  ```
  */
 function buildCountOf({ fixture, }: { readonly fixture: Fixture },): number {
-  return fixture.commands.filter(function isNotGit(command: string,): boolean {
-    return !command.startsWith('git ',);
+  return fixture.commands.filter(function isABundler(build: string,): boolean {
+    return build.startsWith(`${process.execPath} `,);
   },).length;
+}
+
+/**
+ The steps mise was asked to run, in the order it was asked, which is how a case says which steps ran and in what order.
+
+ @param fixture - the checkout whose commands are read
+
+ @returns the task name of each `mise run`, in the order they were asked for
+
+ @example
+ ```ts
+ const steps = stepsRunOf({ fixture, });
+ ```
+ */
+function stepsRunOf({ fixture, }: { readonly fixture: Fixture },): readonly string[] {
+  return fixture.commands
+    .filter(function isAStepRun(command: string,): boolean {
+      return command.startsWith('mise run ',);
+    },)
+    .map(function stepOf(command: string,): string {
+      return command.slice('mise run '.length,);
+    },);
 }
 
 /**
@@ -356,6 +489,150 @@ await describe({
             expect(record.stamp?.files[PLUGIN_NAME],).toHaveLength(64,);
           },
         },),
+        //region What a package declares before it bundles
+
+        it({
+          name: 'bundles a package that declares no step before its bundle, without asking mise to run one',
+          fn: async () => {
+            await using fixture = await makeFixture();
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            // The package's own `mise.toml` declares nothing before its bundle, so the bundle is the whole of building it.
+            expect(stepsRunOf({ fixture, },),).toStrictEqual([],);
+            expect(buildCountOf({ fixture, },),).toBe(1,);
+            expect(refresh.rebuilt,).toStrictEqual([PLUGIN_NAME,],);
+            // The declaration is still read: what a package runs before it bundles is read for every package, and a package that
+            // declares none is a listing with no steps in it rather than a package skipped.
+            expect(fixture.commands,).toContain('mise tasks --hidden --json',);
+          },
+        },),
+        it({
+          name: 'runs the step a package declares before it bundles, before the bundler rather than after it',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            fixture.stepsBeforeTheBundle = [STEP_THAT_WRITES_THE_MODULE,];
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(stepsRunOf({ fixture, },),).toStrictEqual([STEP_THAT_WRITES_THE_MODULE,],);
+            // The step's bundle imports what the step writes, which is why the order is the design: a bundler called first would fail
+            // on the import, which is the fault this refresh ends (issue 6792).
+            expect(fixture.commands.indexOf(`mise run ${STEP_THAT_WRITES_THE_MODULE}`,),)
+              .toBeLessThan(fixture.commands.findIndex(function isTheBundler(command: string,): boolean {
+                return command.startsWith(`${process.execPath} `,);
+              },),);
+            expect(refresh.rebuilt,).toStrictEqual([PLUGIN_NAME,],);
+            expect(refresh.current,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'names the step that failed, keeps the file from before it, and builds the plugin beside it',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            fixture.stepsBeforeTheBundle = [STEP_THAT_WRITES_THE_MODULE,];
+            fixture.failingStep = STEP_THAT_WRITES_THE_MODULE;
+            /**
+             The file built before this start, which a step that failed must leave exactly as it was.
+             */
+            const builtFile = join(
+              fixture.mainCheckout,
+              'package',
+              'pi-plugin',
+              PLUGIN_FOLDER_NAME,
+              'dist',
+              'final',
+              'node',
+              'index.mjs',
+            );
+            await mkdir(join(
+              fixture.mainCheckout,
+              'package',
+              'pi-plugin',
+              PLUGIN_FOLDER_NAME,
+              'dist',
+              'final',
+              'node',
+            ), { recursive: true, },);
+            await writeFile(builtFile, 'built before this start\n', 'utf8',);
+            /**
+             The folder of a second plugin, which declares no step and must be built whatever the first one answered.
+             */
+            const besideFolder = join(
+              fixture.mainCheckout,
+              'package',
+              'pi-plugin',
+              'stand-in-beside-it',
+            );
+            await mkdir(besideFolder, { recursive: true, },);
+            await writeFile(join(besideFolder, 'package.json',), MANIFEST, 'utf8',);
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(refresh.failed,).toStrictEqual([PLUGIN_NAME,],);
+            // The line names the step in the words a person acts on: which step, what it said, and the package's own build command.
+            expect(linesOf({ refresh, },),).toContain(`the step "${STEP_THAT_WRITES_THE_MODULE}"`,);
+            expect(linesOf({ refresh, },),).toContain(STEP_COMPLAINT.trim(),);
+            expect(linesOf({ refresh, },),).toContain(`mise run //${PLUGIN_NAME}:build`,);
+            // The bundler never ran for the package whose step failed, and the file this start loads is the one from before it.
+            expect(buildCountOf({ fixture, },),).toBe(1,);
+            expect(await readFile(builtFile, 'utf8',),).toBe('built before this start\n',);
+            expect(refresh.rebuilt,).toStrictEqual(['package/pi-plugin/stand-in-beside-it',],);
+            expect(refresh.current,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'reports nothing rebuilt when the step writes the bytes the bundle already holds, and records the commit',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            const run = runnerFor({ fixture, },);
+            await bringTheBuiltFilesOfThePiPluginsUpToDate({ mainCheckout: fixture.mainCheckout, run, },);
+            fixture.stepsBeforeTheBundle = [STEP_THAT_WRITES_THE_MODULE,];
+            // A merge lands, so the refresh builds again; the step writes the module, and the module is the one the bundle was made
+            // from, so the bundle's bytes are the ones already there.
+            fixture.head = SECOND_HEAD;
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({ mainCheckout: fixture.mainCheckout, run, },);
+
+            expect(stepsRunOf({ fixture, },),).toStrictEqual([STEP_THAT_WRITES_THE_MODULE,],);
+            expect(buildCountOf({ fixture, },),).toBe(2,);
+            // A file that changed nothing is one the merge did not touch: no line, and the record names the newer commit.
+            expect(refresh.lines,).toStrictEqual([],);
+            expect(refresh.current,).toBe(true,);
+            const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
+            expect(record.stamp?.head,).toBe(SECOND_HEAD,);
+          },
+        },),
+        it({
+          name: 'names the task listing it cannot read rather than bundling without the step the package declares',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            fixture.taskListingIsBroken = true;
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(linesOf({ refresh, },),).toContain('could not read the tasks',);
+            expect(linesOf({ refresh, },),).toContain('not a listing',);
+            // Nothing is bundled: a bundle made without the step cannot be told from one made after it, and the safe direction is the
+            // file from before this start.
+            expect(buildCountOf({ fixture, },),).toBe(0,);
+            expect(refresh.current,).toBe(false,);
+          },
+        },),
+
+        //endregion What a package declares before it bundles
         it({
           name: 'builds nothing and says nothing when the record already names the commit the checkout stands at',
           fn: async () => {
