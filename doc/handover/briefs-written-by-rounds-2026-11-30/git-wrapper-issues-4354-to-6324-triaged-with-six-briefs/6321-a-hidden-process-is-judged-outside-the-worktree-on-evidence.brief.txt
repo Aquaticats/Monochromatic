@@ -2,7 +2,7 @@ NAME: git-policy-cli-a-landed-worktree-removal-goes-on-past-a-process-this-accou
 KIND: fix
 ISSUES: 6321
 TITLE: A landed worktree is removed past a process that hides its folder when something else shows the process works outside it
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/src/native/worktree/worktree_process_inside.rs :: "process {} belongs to this account, hides its working folder, and nothing shows it started before this worktree was made, so nothing proves it is outside it",
 QUOTE: doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md :: and no process of this account that hides its working folder and started after the worktree was made

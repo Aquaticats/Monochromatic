@@ -3,7 +3,7 @@ NAME: git-policy-cli-the-conflicted-file-saving-code-and-its-pages-are-gone
 KIND: refactor
 ISSUES: 6430
 TITLE: The copy-saving code no production path calls is removed with its controls, its ledger line and the sentences that describe it
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md :: It does not mean that the wrapper saves a copy of everything and lets the command run.
 QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: Before you delete one as unused, search every branch on origin for its name (`git grep <name> $(git for-each-ref --format='%(refname)' refs/remotes/origin)`).

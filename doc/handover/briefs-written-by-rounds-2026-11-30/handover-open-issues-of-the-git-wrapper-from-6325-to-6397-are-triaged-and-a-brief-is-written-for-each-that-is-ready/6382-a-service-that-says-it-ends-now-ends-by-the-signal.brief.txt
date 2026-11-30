@@ -3,7 +3,7 @@ NAME: git-policy-cli-a-service-that-says-it-ends-now-ends-by-the-signal-that-sto
 KIND: fix
 ISSUES: 6382
 TITLE: A service whose stop wait reaches its bound ends by the stopping signal, however long the step after that line takes.
-CPU: 400
+PROCESSOR: 400
 MEMORY: 24G
 QUOTE: package/git-policy/cli/SPEC.md :: a standard error that is a full pipe or stream loses the line, and the service still ends by the signal.
 QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise; report the measured cause, never host load.

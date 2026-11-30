@@ -17,6 +17,7 @@
 //! ```
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -57,6 +58,7 @@ use crate::journal::{
     begin,
     recover,
 };
+use crate::journal_abandoned_scope::use_program_for_test;
 use crate::journal_recover::survivor_note;
 use crate::journal_support::{
     journal_dirs,
@@ -490,13 +492,36 @@ fn a_gone_launcher_with_an_existing_empty_scope_is_settled_by_the_real_recovery_
     held.end();
     fs::create_dir(planned.directory()).expect("the control group exists and is empty");
     let still_there: bool = planned.directory().is_dir();
+    // The scope is empty, its launcher is gone and its directory is still there, so the recovery of this journal also stops the
+    // unit the record names (round 22): a stand-in for the manager records that one request, and this machine's manager is asked
+    // nothing about a unit no manager ever loaded.
+    let stand_in = scratch();
+    let recorder: PathBuf = stand_in.path().join("recording-systemctl");
+    let log: PathBuf = stand_in.path().join("systemctl-calls");
+    fs::write(
+        &recorder,
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nexit 5\n",
+            log = log.display()
+        ),
+    )
+    .expect("write the stand-in");
+    fs::set_permissions(&recorder, fs::Permissions::from_mode(0o755)).expect("make it executable");
+    use_program_for_test(Some(recorder.display().to_string()));
 
     let recovered: Vec<String> = recover(root.path(), &refusing);
 
+    use_program_for_test(None);
+    let asked: String = fs::read_to_string(&log).unwrap_or_default();
     let _ = fs::remove_dir(planned.directory());
     assert!(
         still_there,
         "the empty scope was not there when the recovery ran, so the schedule was not built"
+    );
+    assert_eq!(
+        asked,
+        format!("--user --no-ask-password stop {}\n", planned.unit()),
+        "the recovery did not stop the unit its journal names"
     );
     assert_eq!(
         live_lock(root.path()),

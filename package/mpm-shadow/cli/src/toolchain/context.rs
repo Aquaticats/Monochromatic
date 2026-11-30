@@ -30,6 +30,9 @@ use std::path::{
 use super::error::ToolchainError;
 /// Imports `HttpGet` from `super::http`.
 use super::http::HttpGet;
+/// Imports `the_deadline_failure` from `super::install_support`,
+/// the sentence a question this command ended becomes.
+use super::install_support::the_deadline_failure;
 /// Imports what this module uses from `super::layout`.
 use super::layout::{
     current_family,
@@ -47,6 +50,7 @@ use super::runner::{
     RunOutcome,
     RunRequest,
     Runner,
+    THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS,
     pnpm_env,
     toolchain_path_env,
 };
@@ -232,22 +236,39 @@ impl Context<'_> {
 
     /// The executable `name` of the tool `tool_id`,
     /// searched where that tool's route installs it,
-    /// or `None`.
+    /// or `None`,
+    /// with the failure of a `rustup` question this command ended kept apart from "not installed".
     pub fn find_bin_of(
         &self,
         tool_id: &str,
         name: &str,
         extra_dirs: &[PathBuf],
-    ) -> Option<PathBuf> {
-        let tool: &LockedTool = self.tool(tool_id).ok()?;
+    ) -> Result<Option<PathBuf>, ToolchainError> {
+        // What:
+        // the row this lookup names,
+        // or the answer that the plan declares no such tool.
+        // Why:
+        // A manager's own program (`pnpm`,
+        // `uv`,
+        // `bin`) need not be a row of the plan,
+        // so its absence is an answer and not a failure;
+        // only a `rustup` question this command ended at its deadline is a failure here.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const tool = findTool(this.tools, toolId); if (tool === undefined) return undefined;
+        // ```
+        let tool: &LockedTool = match self.tool(tool_id) {
+            Ok(tool) => tool,
+            Err(_) => return Ok(None),
+        };
         // What:
         // the toolchain `rustup` says this row's channel is, which is `None` for every route but
         // `rustup-toolchain`, so a manager's lookup starts nothing.
         // Why:
         // A `rustup-toolchain` row's programs are read from that one directory and no other,
         // and a caller asking for one program pays one question.
-        let the_toolchains_bin: Option<PathBuf> = self.the_toolchains_bin_dir(tool);
-        return self.find_bin_of_in(tool, name, extra_dirs, the_toolchains_bin.as_deref());
+        let the_toolchains_bin: Option<PathBuf> = self.the_toolchains_bin_dir(tool)?;
+        return Ok(self.find_bin_of_in(tool, name, extra_dirs, the_toolchains_bin.as_deref()));
     }
 
     /// What:
@@ -343,11 +364,56 @@ impl Context<'_> {
     }
 
     /// What:
+    /// The first of the two questions that say what a `rustup` toolchain holds:
+    /// `rustup which --toolchain <channel> rustc`,
+    /// the toolchain a channel names.
+    /// Why:
+    /// Every program of a `rustup-toolchain` row is read from the `bin` directory of the toolchain this answers,
+    /// and the owner's answer of 2026-11-30 gives this question a deadline (`THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS`),
+    /// because a `rustup` that never answers it stops an unattended run and ending it costs no state.
+    /// No other request this module builds carries a deadline,
+    /// so the bound cannot reach a program whose answer this command has no way to report as unreadable.
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function theToolchainAChannelNames(channel: string): RunRequest { return rustupQuery(['which', '--toolchain', channel, 'rustc']).withDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS); }
+    /// ```
+    pub fn the_toolchain_a_channel_names(
+        &self,
+        channel: &str,
+    ) -> RunRequest {
+        return self
+            .rustup_query(&["which", "--toolchain", channel, "rustc"])
+            .with_deadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
+    }
+
+    /// What:
+    /// The second of the two questions that say what a `rustup` toolchain holds:
+    /// `rustup component list --installed --toolchain <channel>`,
+    /// the parts that toolchain holds.
+    /// Why:
+    /// The components are the one listing that answers both declared components and declared targets,
+    /// and the owner's answer of 2026-11-30 gives this question the same deadline as the first,
+    /// so an `install` or a `list` that never got an answer stops instead of waiting for ever.
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function thePartsTheToolchainHolds(channel: string): RunRequest { return rustupQuery(['component', 'list', '--installed', '--toolchain', channel]).withDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS); }
+    /// ```
+    pub fn the_parts_the_toolchain_holds(
+        &self,
+        channel: &str,
+    ) -> RunRequest {
+        return self
+            .rustup_query(&["component", "list", "--installed", "--toolchain", channel])
+            .with_deadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
+    }
+
+    /// What:
     /// The `bin` directory of the toolchain `rustup` says `channel` is,
     /// from `rustup which --toolchain <channel> rustc`,
     /// or `None` for a row of another route,
     /// a channel `rustup` does not resolve,
-    /// and an answer that names no path.
+    /// and an answer that names no path,
+    /// with the question this command ended at its deadline reported as a failure.
     /// Why:
     /// Which installed toolchain a channel is belongs to `rustup` alone,
     /// and the two answers it is read from are in its own source:
@@ -368,29 +434,73 @@ impl Context<'_> {
     pub fn the_toolchains_bin_dir(
         &self,
         tool: &LockedTool,
-    ) -> Option<PathBuf> {
+    ) -> Result<Option<PathBuf>, ToolchainError> {
         // A row of another route has no toolchain `rustup` would name, so no question is asked for it.
         if tool.declaration.route != Route::RustupToolchain {
-            return None;
+            return Ok(None);
         }
-        let outcome: RunOutcome =
-            self.run(&self.rustup_query(&["which", "--toolchain", tool.rustup_channel(), "rustc"]));
+        // What:
+        // the request for the first question,
+        // which carries the deadline,
+        // and the answer this command waits for.
+        // Why:
+        // The request is kept because the failure sentence names the question a person can run themselves.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const request = this.theToolchainAChannelNames(tool.rustupChannel()); const outcome = this.run(request);
+        // ```
+        let request: RunRequest = self.the_toolchain_a_channel_names(tool.rustup_channel());
+        let outcome: RunOutcome = self.run(&request);
+        // What:
+        // whether a deadline ended the question,
+        // which is a failure rather than an answer.
+        // Why:
+        // `rustup which` exits non-zero for a channel that is not installed,
+        // which is an answer,
+        // while a question this command ended gave no answer at all;
+        // reading the second as the first would tell the rest of the run that the toolchain is absent.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (outcome.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(request, outcome.endedAtTheDeadlineAfter);
+        // ```
+        if let Some(waited) = outcome.ended_at_the_deadline_after {
+            return Err(the_deadline_failure(&request, waited));
+        }
         // A question that failed or printed no path proves nothing about where the toolchain is.
         if !outcome.succeeded() {
-            return None;
+            return Ok(None);
         }
         let printed: &str = outcome.stdout.trim();
         if printed.is_empty() {
-            return None;
+            return Ok(None);
         }
         let program: PathBuf = PathBuf::from(printed);
         // What:
         // `program.parent()` is the directory holding the program, which is the toolchain's `bin`,
-        // or `None` for a path with no directory in it; the `?` returns `None` for that case.
+        // or `None` for a path with no directory in it.
         // Why:
         // The search adds file names to a directory, so the parent is the value it needs.
-        let bin: &std::path::Path = program.parent()?;
-        return Some(bin.to_path_buf());
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bin = path.dirname(program);
+        // ```
+        let bin: &std::path::Path = match program.parent() {
+            Some(directory) => directory,
+            None => return Ok(None),
+        };
+        // What:
+        // `Some(bin.to_path_buf())` is the success variant of `Result` holding the present variant of `Option`:
+        // the question was answered and the answer names a directory.
+        // Why:
+        // The caller has to tell "answered,
+        // and that is where the toolchain is" from "answered,
+        // and it is not installed",
+        // and both from the failure above.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return bin;
+        // ```
+        return Ok(Some(bin.to_path_buf()));
     }
 
     /// Runs a request.
