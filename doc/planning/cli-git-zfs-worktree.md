@@ -864,6 +864,12 @@ the design as a whole is not yet accepted.
   measured),
   and each carries
   `com.sun:auto-snapshot=false` (to be added on `varcache`).
+  The owner destroyed `zpcachyos/nosnap/vm-builder-output` on 2026-11-30,
+  so the list holds seven exclusions now,
+  and every later mention of it in this record names a dataset this machine no longer holds
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Four answers of 2026-11-30 at about 05:22",
+  its subsection on that dataset).
   Home's entry becomes recursive;
   worktree clones and the
   pnpm store stay snapshotted.

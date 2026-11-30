@@ -1,0 +1,59 @@
+#!/bin/sh
+# /root/iwd-alone/the-second-moment
+# Removing NetworkManager's packages once iwd alone has held.
+#
+# Run as root, in one shell, some days after the first boot under iwd alone.  Step 2 is the copy that
+# makes every step after it recoverable with no network; it refuses when it cannot keep what a reinstall
+# needs, and it comes before the first removal, so a refusal leaves the machine as it was.
+set -eu
+
+# 1. The machine must be the one this moment is for: iwd carried the last boot, NetworkManager is the
+#    masked one, iwd has its network file, and the link is up now (the copy step needs it).
+[ "$(systemctl is-enabled iwd.service)" = enabled ] ||
+	{ echo "iwd.service is not enabled, so the switch is not the state this machine is in" >&2; exit 1; }
+[ "$(systemctl is-enabled NetworkManager.service)" = masked ] ||
+	{ echo "NetworkManager.service is not masked, so the machine has not been switched" >&2; exit 1; }
+[ -n "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit)" ] ||
+	{ echo "iwd has no network file" >&2; exit 1; }
+device=
+for link in /sys/class/net/*; do
+	[ -e "$link/phy80211" ] && device=${link##*/}
+done
+[ -n "$device" ] || { echo "no wireless device in /sys/class/net" >&2; exit 1; }
+ip -4 route show default dev "$device" | grep -q . ||
+	{ echo "the wireless device $device has no IPv4 default route now, and the copy step needs one" >&2
+		exit 1; }
+
+# 2. Everything an offline reinstall needs, at the versions installed now, in
+#    /var/cache/iwd-alone-way-back, which is the only place the way back reads.
+/root/iwd-alone/the-copies
+
+# 3. The applet, its framework and the two plugins nothing requires, which cannot give a link anyway.
+#    The list does not ask a question: what it removes is printed at step 2's copies and in the removal's
+#    own summary, and a list that stops to ask cannot be finished by a shell.
+pacman --remove --noconfirm plasma-nm networkmanager-qt networkmanager-openvpn \
+	networkmanager-vpn-plugin-openvpn libnma-gtk4 libnma-common
+
+# 4. The daemon and the supplicant only it used.  After this line the copies are the only way back.
+pacman --remove --noconfirm networkmanager wpa_supplicant
+
+# 5. Read back: the daemon's programs are gone and the copies are still the whole set.
+if command -v NetworkManager >/dev/null 2>&1; then
+	echo "NetworkManager is still installed" >&2
+	exit 1
+fi
+if command -v wpa_supplicant >/dev/null 2>&1; then
+	echo "wpa_supplicant is still installed" >&2
+	exit 1
+fi
+while IFS= read -r name; do
+	installed=$(sed -n "s/^$name //p" /root/iwd-alone/the-copies-installed)
+	found=
+	for candidate in /var/cache/iwd-alone-way-back/"$name"-"$installed"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && found=$candidate
+	done
+	[ -n "$found" ] || { echo "the copies no longer hold $name" >&2; exit 1; }
+done </root/iwd-alone/the-copy-names
+
+echo "NetworkManager's packages are gone and the copies are the whole set a reinstall needs."
+echo "Nothing removes /var/cache/iwd-alone-way-back: it is the way back."

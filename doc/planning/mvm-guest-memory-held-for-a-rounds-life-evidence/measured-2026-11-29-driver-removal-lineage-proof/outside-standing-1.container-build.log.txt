@@ -1,0 +1,42 @@
+#container-build	started	2026-11-30T01:57:11-05:00	started-epoch-ms	1796021448058	ended-epoch-ms	1796021831221	seconds	383.163	status	0
+#image	localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29
+#jobs	4
+#memory-peak-bytes	10651504640	from	/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-<container id, not recorded>.scope/container/memory.peak
+--- stdout ---
+== the image and its glibc
+CachyOS
+ldd (GNU libc) 2.44
+4
+               total        used        free      shared  buff/cache   available
+Mem:        64667832    49410828    11726168      913380     8128532    15257004
+Swap:      198885368    36009492   162875876
+== the artifacts
+/opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6734c9c38e710939/out/native_candidates-6734c9c38e710939
+/opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/69085ee050f22b27/out/monochromatic_git_policy_cli-69085ee050f22b27
+/opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f32d47792de36767/out/git_policy_cli-f32d47792de36767
+/opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f35d8dfe5c36c25a/out/native_binary-f35d8dfe5c36c25a
+/opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+-rwxr-xr-x 1 root root 8591912 2026-11-30 06:54:26.564338073 +0000 /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6734c9c38e710939/out/native_candidates-6734c9c38e710939
+7076760b<masked>  /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6734c9c38e710939/out/native_candidates-6734c9c38e710939
+GLIBC_2.39
+-rwxr-xr-x 1 root root 873032 2026-11-30 06:54:26.357339535 +0000 /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/69085ee050f22b27/out/monochromatic_git_policy_cli-69085ee050f22b27
+330c16f5<masked>  /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/69085ee050f22b27/out/monochromatic_git_policy_cli-69085ee050f22b27
+GLIBC_2.39
+-rwxr-xr-x 1 root root 92796320 2026-11-30 06:57:04.030289676 +0000 /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f32d47792de36767/out/git_policy_cli-f32d47792de36767
+66fcb10a<masked>  /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f32d47792de36767/out/git_policy_cli-f32d47792de36767
+GLIBC_2.39
+-rwxr-xr-x 1 root root 18367360 2026-11-30 06:55:32.838882045 +0000 /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f35d8dfe5c36c25a/out/native_binary-f35d8dfe5c36c25a
+914271d6<masked>  /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f35d8dfe5c36c25a/out/native_binary-f35d8dfe5c36c25a
+GLIBC_2.39
+-rwxr-xr-x 2 root root 32543600 2026-11-30 06:54:26.564338073 +0000 /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+2a6af380<masked>  /opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+GLIBC_2.39
+-rw-r--r-- 1 root root 57252507 2026-11-30 06:57:09.915252703 +0000 /work/artifacts.tar.gz
+
+--- stderr ---
+Running as unit: run-p1387004-i9807778.scope; invocation ID <a unit invocation, not recorded>
+
+
+#executables	lib	/opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f32d47792de36767/out/git_policy_cli-f32d47792de36767	native_binary	/opt/removal-lineage-proof/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f35d8dfe5c36c25a/out/native_binary-f35d8dfe5c36c25a
+
+#artifacts-tarball	0	5 files

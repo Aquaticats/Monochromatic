@@ -251,7 +251,6 @@ fn mount_properties(
         "nosnap/cargo-registry" => Some(format!("{root}/home/.cargo/registry")),
         "nosnap/npm" => Some(format!("{root}/home/.npm")),
         "nosnap/user-cache" => Some(format!("{root}/home/.cache")),
-        "nosnap/vm-builder-output" => Some(format!("{root}/home/vm-output")),
         "nosnap/libvirt-images" => Some(format!("{root}/var/lib/libvirt/images")),
         other => panic!("the layout gives {other} no mount point"),
     };
@@ -328,14 +327,13 @@ fn build_subtree(
             &[format!("mountpoint={root}/home/scratch")],
         );
     }
-    let leaves: [&str; 9] = [
+    let leaves: [&str; 8] = [
         "ROOT/cos/varcache",
         "nosnap",
         "nosnap/cargo-build",
         "nosnap/cargo-registry",
         "nosnap/npm",
         "nosnap/user-cache",
-        "nosnap/vm-builder-output",
         "nosnap/libvirt-images",
         "nosnap/git-worktree-probe",
     ];
@@ -623,7 +621,7 @@ fn coverage_passes(pool: &Pool) {
 }
 
 /// Sanoid 2.3.0 snapshots the ancestor and its covered child,
-/// and none of the nine exclusions.
+/// and none of the eight exclusions.
 fn measured_covers_home_only(pool: &Pool) {
     let decision: CoverageDecision = decision_for(pool, "decided", false);
     let root: String = format!("{}/decided", pool.fixture);

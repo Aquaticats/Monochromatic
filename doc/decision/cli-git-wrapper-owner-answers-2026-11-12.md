@@ -252,6 +252,13 @@ Each pick is quoted as the owner gave it.
   the Pi driver packages)
   may be bumped and published without asking;
   anything that is not an alpha is asked first.
+- Widened on 2026-11-30 (written 2026-11-30T06:39:53-05:00):
+  the owner chose "Release both,
+  add them (Recommended)",
+  so this standing answer covers alphas of all four shadow tools,
+  `pnpm-shadow` and `search-shadow` beside `cargo-shadow` and `mpm-shadow`
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  the section "Four parked questions answered on 2026-11-30 at about 06:25").
 
 #### Adopted from recorded decisions, not asked, open to veto
 
