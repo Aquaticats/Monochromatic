@@ -208,7 +208,7 @@ fn the_pointer_names(
     slot: &Path,
     bytes: &[u8],
 ) -> Option<PathBuf> {
-    let rest: &[u8] = bytes.strip_prefix(POINTER_PREFIX)?;
+    let rest: &[u8] = bytes.strip_prefix(POINTER_PREFIX.as_bytes())?;
     let mut end: usize = rest.len();
     while end > 0 && (rest[end - 1] == b'\r' || rest[end - 1] == b'\n') {
         end -= 1;
