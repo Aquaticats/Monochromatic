@@ -983,18 +983,22 @@ fn commit_from_inside_the_namespace() {
          /proc/sys/kernel/random/boot_id: {identity:?}"
     );
     // What: the repository and the service's runtime directory the outer half named, one per line.
-    // Why: a line that is not there is a value that half did not write, which the read refuses rather than guesses.
-    let written: String = std::fs::read_to_string(
+    // Why: the lines are read as bytes, because a path need not be text,
+    //  and a line that is not there is a value that half did not write, which this read refuses rather than guesses.
+    use std::os::unix::ffi::OsStrExt;
+    let written: Vec<u8> = std::fs::read(
         std::env::var_os(THE_WORK_VARIABLE).expect("the outer half names the file it worked in"),
     )
     .expect("the work file the outer half wrote reads");
-    let mut lines = written.lines();
-    let repo: PathBuf = PathBuf::from(lines.next().expect("the first line is the repository"));
-    let runtime: PathBuf = PathBuf::from(
-        lines
-            .next()
-            .expect("the second line is the runtime directory"),
-    );
+    let mut lines = written.split(|byte| {
+        return *byte == b'\n';
+    });
+    let first: &[u8] = lines.next().expect("the first line is the repository");
+    let second: &[u8] = lines
+        .next()
+        .expect("the second line is the runtime directory");
+    let repo: PathBuf = PathBuf::from(OsStr::from_bytes(first));
+    let runtime: PathBuf = PathBuf::from(OsStr::from_bytes(second));
     // What: the fixture this half's wrapper link and environment come from.
     // Why: the outer half's fixture is named for the process that made it,
     //  so this half makes its own under its own name and never writes the outer half's tree.
@@ -1097,18 +1101,17 @@ fn a_commit_from_a_pid_namespace_lands() {
     std::fs::write(repo.join("a.txt"), "base\nnamespaced\n").expect("edit");
     let name: String = format!("pidns-{}", std::process::id());
     // What: the file the inner half reads its two lines from.
-    // Why: a repository's or a runtime directory's text need not be UTF-8,
+    // Why: a repository's or a runtime directory's bytes need not be UTF-8,
     //  and a fixture's path is this half's to name, so neither travels as a variable's value.
+    use std::os::unix::ffi::OsStrExt;
+    let runtime: PathBuf = runtime_for(name.as_str());
+    let mut written: Vec<u8> = Vec::new();
+    for line in [repo.as_os_str().as_bytes(), runtime.as_os_str().as_bytes()] {
+        written.extend_from_slice(line);
+        written.push(b'\n');
+    }
     let work: PathBuf = fixture.root.join("pid-namespace-work");
-    std::fs::write(
-        work.as_path(),
-        format!(
-            "{}\n{}\n",
-            repo.display(),
-            runtime_for(name.as_str()).display()
-        ),
-    )
-    .expect("the work file this half writes");
+    std::fs::write(work.as_path(), written.as_slice()).expect("the work file this half writes");
     // The service runs here, outside the namespace the commit is made in, until this half ends it.
     let mut service: Running = start(&fixture, name.as_str());
     let entered: bool = entered_a_pid_namespace(work.as_path());
