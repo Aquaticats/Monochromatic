@@ -19623,6 +19623,8 @@ as Git resolves them
 Every Git of the commit keeps that selection:
 the capture's own reports,
 each private-index start,
+the replay's word-level second pass
+(see "Word-level second merge pass"),
 and the landing,
 which names the Git directory and work tree the request or the journal record holds.
 A commit therefore lands in the repository the command named,

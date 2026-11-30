@@ -26,7 +26,7 @@ use crate::test_support::{
     fixture,
     git,
     remove,
-    repository,
+    repository_without_automatic_maintenance,
 };
 /// `PathBuf` is an owned filesystem path,
 /// and not the borrowed `Path`.
@@ -114,7 +114,11 @@ pub fn stage(
     lockfile_pid: bool,
 ) -> Stage {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = repository(root.as_path(), "repo");
+    // The fixture is made with automatic maintenance off, because a control that lists every lock below this Git
+    //  directory (`stale_ref_locks_tests.rs`, `leftovers`) would otherwise meet `<object database>/maintenance.lock`,
+    //  which a commit's own maintenance run takes and gives up after the commit has returned
+    //  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`).
+    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "repo");
     let remote: PathBuf = root.join("remote.git");
     git(
         root.as_path(),

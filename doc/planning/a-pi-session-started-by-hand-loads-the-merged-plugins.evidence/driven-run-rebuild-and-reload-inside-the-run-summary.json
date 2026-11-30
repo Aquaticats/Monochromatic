@@ -1,0 +1,40 @@
+{
+  "endReason": "idle",
+  "piExit": {
+    "code": 0
+  },
+  "totalMilliseconds": 16968,
+  "turns": 2,
+  "settled": 1,
+  "toolHistogram": {
+    "bash": 1
+  },
+  "toolErrors": [],
+  "dialogs": [],
+  "sessionStats": {
+    "sessionFile": "/home/user/temp/agent/pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt-scratch/control/home/.pi/agent/sessions/--home-user-temp-agent-pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt-scratch-control-checkout--/2026-11-30T21-15-44-437Z_01a22e50-4db4-77ef-bd7a-281f733d1704.jsonl",
+    "sessionId": "01a22e50-4db4-77ef-bd7a-281f733d1704",
+    "userMessages": 1,
+    "assistantMessages": 2,
+    "toolCalls": 1,
+    "toolResults": 1,
+    "totalMessages": 5,
+    "tokens": {
+      "input": 20,
+      "output": 10,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 30
+    },
+    "cost": 0,
+    "contextUsage": {
+      "tokens": 15,
+      "contextWindow": 200000,
+      "percent": 0.0075
+    }
+  },
+  "lastAssistantText": "standin answer: one turn done",
+  "retries": 0,
+  "rateLimitErrors": 0,
+  "piStartAttempts": 1
+}
