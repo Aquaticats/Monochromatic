@@ -61,9 +61,8 @@ const GATE = new URL('start-pi-run-when-a-pool-has-room.ts', import.meta.url,).p
  Bytes of a stand-in's record that reach the log in its first append here, read from the two appends the launcher's unit command
  left in `keep/gate-file-alone-2026-11-30T0919.writes` of the round of 2026-11-30: 1,024 bytes, then 173.
 
- A record reaches the log in as many appends as the log's own `st_blksize` makes of it, so a folder that answers 512 bytes cuts a
- unit command five times while a folder that answers 8192 cuts it once. The control below cuts a record where this machine's
- fixture log cuts one, and at no other place.
+ The control below cuts a record where this machine's fixture log cuts one, and at no other place: a record of any length reaches
+ the log whole or absent under the lock, so the fixture needs no number of its own.
  */
 const FIRST_APPEND_BYTES = 1_024;
 
@@ -265,11 +264,12 @@ async function makeBareFolder({
 
  A record that reaches the log as more than one append has a moment between those appends, and the gate, the launcher and the
  launcher's wait start several stand-ins in that moment: an append of another program's record inside it cuts the first one in two,
- so the words after the cut are missing from the log while the words before it are there. What decides how many appends a record
- takes is the log's own `st_blksize`, because a write to a file is cut at that many bytes (`kernel_write` in `kernel/sys.c`): a
- folder under `/home/user/.cache` on this machine answers 512 bytes, and a folder under `/home/user/temp/agent` answers 8192. So a
- 2,400-byte unit command is one append at one of them and five at the other, and a test that passes on one host can fail on the
- other while the case is about a pool that never moved. The lock makes the record whole or absent, whatever the append size is.
+ so the words after the cut are missing from the log while the words before it are there. How many appends a record takes is the
+ file system's answer and not this fixture's: on 2026-11-30 the same stand-in wrote a 26,262-byte record as 8,192-byte appends in a
+ folder under `${HOME}/temp/agent`, where that log answered a block size of 26,624 bytes, and the launcher's own unit command as
+ 1,024 bytes and then 173 more in this suite's fixture folder, where the log answered 512. So a record is one append on one
+ host and several on another, and a case about a pool reads a cut record on the second while the pool never moved. The lock makes
+ the record whole or absent, whatever the append size is.
 
  @param folder - the folder the programs live in
 
