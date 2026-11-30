@@ -1,3 +1,4 @@
+<!-- monochromatic-lint-disable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's header is read by a script, one field each on one line -->
 NAME: git-policy-cli-a-service-that-says-it-ends-now-ends-by-the-signal-that-stopped-it
 KIND: fix
 ISSUES: 6382
@@ -9,6 +10,7 @@ QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a content
 QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail: commit it, remove the guard, rebuild, run, restore; restoring discards uncommitted work on that file.
 REPORT: whether the failure stood on today's `main` and what you ran; which step after the line did not return, from the lines and the measurement; the plant and its red run; the order the shutdown now uses and the bound it adds; the branch `e353f89140` and what of it you took or left; each task you ran and what it answered; what you did not verify, and why.
 BODY:
+<!-- monochromatic-lint-enable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's prose follows -->
 ## What this is
 
 `package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.

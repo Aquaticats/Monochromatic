@@ -1,3 +1,4 @@
+<!-- monochromatic-lint-disable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's header is read by a script, one field each on one line -->
 NAME: git-policy-cli-the-clock-ticks-a-service-used-never-go-down-when-a-thread-ends
 KIND: test
 ISSUES: 6333
@@ -8,6 +9,7 @@ QUOTE: package/git-policy/cli/src/native/binary/binary_support_process_cpu_count
 QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail: commit it, remove the guard, rebuild, run, restore; restoring discards uncommitted work on that file.
 REPORT: whether the defect held and what showed it; which reading you built and what it counts; the plant and its red run; what the control does now at a value that falls; whether any shipped code reads the same sum; each task you ran and what it answered; what you did not verify, and why.
 BODY:
+<!-- monochromatic-lint-enable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's prose follows -->
 ## What this is
 
 `package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.

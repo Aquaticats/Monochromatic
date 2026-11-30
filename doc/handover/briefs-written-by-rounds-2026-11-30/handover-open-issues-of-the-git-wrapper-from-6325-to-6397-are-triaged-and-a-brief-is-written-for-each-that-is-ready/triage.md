@@ -302,10 +302,11 @@ on this folder.
   which the instruction that writes them requires.
   The scanner has no path scoping and no per-rule allowlist,
   which `forbidden-strings.append.txt` itself states,
-  so no change of the field's value lets it pass.
+  so no change of the field's value lets it pass,
+  and the round beside this one carries the same finding on its own briefs.
   This round kept the field,
   because a script reads it,
-  and made its commit with `--no-enforce-security/forbidden-strings`;
+  and staged and committed with `--no-enforce-security/forbidden-strings`;
   those eight lines are the whole of what that skip covered.
   The project settles it one of two ways:
   name the field something the rule does not reserve,
@@ -317,10 +318,11 @@ on this folder.
   then objects to the break between two fields.
   No arrangement of a `KEY: value` line satisfies both,
   and each key has to begin a line for a script to read it.
-  Every line below `BODY:` of the eight briefs,
-  and every line of this page,
-  is at zero findings;
-  the findings the run reports are all in those header lines.
+  Each brief now turns both rules off for its header alone,
+  with one `monochromatic-lint-disable` comment above the first field and the
+  matching `monochromatic-lint-enable` on the line after `BODY:`,
+  which is the shape the round beside this one found and used.
+  The lint of this whole folder answers no finding.
 
 ## What this round did not verify, and why
 

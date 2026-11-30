@@ -1,3 +1,4 @@
+<!-- monochromatic-lint-disable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's header is read by a script, one field each on one line -->
 NAME: git-policy-cli-a-worktree-that-wrote-an-ignored-path-itself-is-not-named-on-every-command-forever
 KIND: fix
 ISSUES: 6339
@@ -8,6 +9,7 @@ QUOTE: package/git-policy/cli/SPEC.md :: Never overwrite or remove a differing d
 QUOTE: package/git-policy/cli/src/native/worktree_copying/worktree_copy_unfilled_record.rs :: Nothing in that worktree was changed by this command, and the files it did not receive are still in {source}.
 REPORT: whether the permanent notice still reproduces and what showed it; the state the worktree and its record are in, from the lines; the shapes weighed and why the one you built ranks where it does; the control that shows the entry tolerated, red and then green; the line a person reads now; what you did not verify, and why.
 BODY:
+<!-- monochromatic-lint-enable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's prose follows -->
 ## What this is
 
 `package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.

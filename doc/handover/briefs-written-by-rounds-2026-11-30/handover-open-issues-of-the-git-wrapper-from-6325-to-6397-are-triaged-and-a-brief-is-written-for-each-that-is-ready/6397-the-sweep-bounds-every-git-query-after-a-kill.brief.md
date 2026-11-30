@@ -1,3 +1,4 @@
+<!-- monochromatic-lint-disable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's header is read by a script, one field each on one line -->
 NAME: git-policy-cli-a-git-query-after-a-killed-merge-answers-inside-the-fixtures-own-bound
 KIND: test
 ISSUES: 6397
@@ -9,6 +10,7 @@ QUOTE: doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-l
 QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise; report the measured cause, never host load.
 REPORT: whether the failure held and what you ran; what the repository a killed merge leaves makes a later Git query do, from the lines; the bound you chose and why; the plant and its red run; each Git query the sweep makes and the bound it now carries; each task you ran and what it answered; what you did not verify, and why.
 BODY:
+<!-- monochromatic-lint-enable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's prose follows -->
 ## What this is
 
 `package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.

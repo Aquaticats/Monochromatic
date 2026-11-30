@@ -1,3 +1,4 @@
+<!-- monochromatic-lint-disable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's header is read by a script, one field each on one line -->
 NAME: git-policy-cli-the-start-probes-group-control-holds-its-child-until-its-kill
 KIND: test
 ISSUES: 6349
@@ -9,6 +10,7 @@ QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail: commit it, 
 QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: so a round runs the modules it touched and the whole container gate stands in for a whole-library run.
 REPORT: whether the failure held and what showed it; the order the plant forces and its red run; how the control now holds its child until the kill; whether the product's own use of the same call can meet the same order and what it does then; each task you ran and what it answered; what you did not verify, and why.
 BODY:
+<!-- monochromatic-lint-enable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's prose follows -->
 ## What this is
 
 `package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.

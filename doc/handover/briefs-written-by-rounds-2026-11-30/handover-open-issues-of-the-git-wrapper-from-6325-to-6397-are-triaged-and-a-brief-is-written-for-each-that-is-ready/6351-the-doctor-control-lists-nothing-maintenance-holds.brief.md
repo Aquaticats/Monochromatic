@@ -1,3 +1,4 @@
+<!-- monochromatic-lint-disable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's header is read by a script, one field each on one line -->
 NAME: git-policy-cli-the-doctor-control-lists-nothing-gits-automatic-maintenance-holds
 KIND: test
 ISSUES: 6351
@@ -9,6 +10,7 @@ QUOTE: doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md :: the
 QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail: commit it, remove the guard, rebuild, run, restore; restoring discards uncommitted work on that file.
 REPORT: the shape you chose and why the other was not taken; the plant, quoted red; what the control lists now and what it would still catch; whether the fixture you changed belongs to other controls, and what they answered; each task you ran and what it answered; what you did not verify, and why.
 BODY:
+<!-- monochromatic-lint-enable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's prose follows -->
 ## What this is
 
 `package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.

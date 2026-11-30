@@ -1,3 +1,4 @@
+<!-- monochromatic-lint-disable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's header is read by a script, one field each on one line -->
 NAME: git-policy-cli-a-reader-that-waits-for-a-filling-sees-every-state-it-moves-through
 KIND: test
 ISSUES: 6348
@@ -8,6 +9,7 @@ QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a content
 QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail: commit it, remove the guard, rebuild, run, restore; restoring discards uncommitted work on that file.
 REPORT: whether the failure held and what showed it; the plant that produces the message on demand and its red run; the order the reader now uses and each state it names the record in; the tree's own count of schedules or samples, if you take one; what you did not verify, and why.
 BODY:
+<!-- monochromatic-lint-enable markdown/semantic-line-breaks,markdown/semantic-line-breaks-at-no-boundary -- the brief's prose follows -->
 ## What this is
 
 `package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.
