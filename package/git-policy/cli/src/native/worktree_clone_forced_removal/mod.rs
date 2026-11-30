@@ -100,6 +100,11 @@
 //!   `SIGTERM` through a pin,
 //!   a wait,
 //!   then `SIGKILL` to the survivors while the caller still lives.
+//! - `the_units_tasks_ended_where_the_stop_did_not.rs`:
+//!   the stop's fallback for a locked holder that is this account's own unit:
+//!   which of the three states the manager's stop was answered with,
+//!   the unit's tasks ended through the signal stage,
+//!   and the one read of the unit after the last signal.
 //! - `namespace_owner.rs`:
 //!   the user namespace that owns a mount namespace,
 //!   and the read that tells a locked holder.
@@ -262,6 +267,9 @@ pub mod holder_preflight;
 /// The signal stage.
 pub mod blocker_end;
 
+/// The stop's fallback for a locked holder that is this account's own unit.
+pub mod the_units_tasks_ended_where_the_stop_did_not;
+
 /// The user namespace that owns a mount namespace.
 pub mod namespace_owner;
 
@@ -352,24 +360,14 @@ pub mod the_act_the_removal_asks_for;
 /// The holders a two-force removal reaches this folder by.
 pub mod the_holders_a_force_ends;
 
+/// The forced removal's test modules:
+/// the guest arms' fixture,
+/// what the stop's own answer becomes,
+/// the phases a locked holder's unit gets,
+/// and the arms themselves.
 #[cfg(test)]
-#[path = "the_forced_act_guest_fixture_tests.rs"]
-mod the_forced_act_guest_fixture;
-
-/// What the stop's own answer becomes in this folder's words.
-#[cfg(test)]
-#[path = "the_stops_answer_tests.rs"]
-mod the_stops_answer;
-
-/// The guest arm's phase for a locked holder that is a unit of the account's own manager.
-#[cfg(test)]
-#[path = "the_forced_act_guest_arms_locked_unit_tests.rs"]
-mod the_forced_act_guest_arms_locked_unit;
-
-/// The guest arm that proves every kernel call of the act in a throwaway guest.
-#[cfg(test)]
-#[path = "the_forced_act_guest_arms_tests.rs"]
-mod the_forced_act_guest_arms;
+#[path = "the_test_modules_of_the_forced_removals_arm.rs"]
+mod the_test_modules_of_the_forced_removals_arm;
 
 /// The signal stage.
 pub use blocker_end::{
@@ -551,6 +549,7 @@ pub use the_acts_journal_lines::{
     ARefusedNamespace,
     AStoppedUnit,
     AStructuralRefusal,
+    AUnitsTasksEnded,
     LINE_PREFIX,
     TheActsJournal,
     as_a_block,
@@ -648,5 +647,14 @@ pub use the_requesters_unit::{
 };
 /// The act's first stage.
 pub use the_structural_stage::make_the_way_ready;
+// What:     the stop's fallback is named by its module path wherever a round reads it, so this folder re-exports none of
+//           its names.
+// Why:      eight more re-export lines here would put this file past the linter's own code-line limit, and the surface
+//           guard reads each name at `the_units_tasks_ended_where_the_stop_did_not`, which is where a caller writes it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { endTheUnitsTasks } from './theUnitsTasksEndedWhereTheStopDidNot.js';
+// ```
 /// The act's second stage.
 pub use the_unmount_stage::take_the_copy_out;

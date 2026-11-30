@@ -4,6 +4,8 @@
 //!  every value is quoted so a space cannot split it,
 //!  the record names the blocker and its end,
 //!  the structural refusal says no copy moved,
+//!  the unit whose tasks the act ended carries the state its stop met and the
+//!  read after the last signal,
 //!  and the closing line counts what the design asks.
 //! Why:
 //!  The journal is the only record of who a forced removal ended,
@@ -23,6 +25,7 @@ use super::{
     ARefusedNamespace,
     AStoppedUnit,
     AStructuralRefusal,
+    AUnitsTasksEnded,
     TheActsJournal,
     as_a_block,
     dataset_word,
@@ -202,6 +205,38 @@ fn the_other_lines_carry_their_own_facts() {
         refused.contains("word='holder-blind'"),
         "and it reads {refused}"
     );
+    // What: the line a unit whose tasks the act ended leaves, with two tasks and one read afterwards.
+    // Why:  the state the stop met and the read that may explain a restart both have to reach the record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = journal.unitsTasksEnded({ unit, cgroup, namespace, why, ended, after, said });
+    // ```
+    let ended: String = journal.units_tasks_ended(&AUnitsTasksEnded {
+        unit: "watcher.service",
+        cgroup: "/user.slice/watcher.service",
+        namespace: "mnt:[4]",
+        why: "the-unit-stayed",
+        ended: &[
+            (4242, EndResult::ExitedAfterTheAsk),
+            (4243, EndResult::Killed),
+        ],
+        after: "the-unit-is-active-again",
+        said: "active",
+    });
+    assert!(ended.contains("units-tasks-ended"), "it reads {ended}");
+    assert!(ended.contains("unit='watcher.service'"), "{ended}");
+    assert!(ended.contains("why='the-unit-stayed'"), "{ended}");
+    assert!(
+        ended.contains("ended='4242:exited-after-the-ask,4243:killed'"),
+        "each task and its end stay one value: {ended}"
+    );
+    assert!(
+        ended.contains("after='the-unit-is-active-again'"),
+        "{ended}"
+    );
+    assert!(ended.contains("said='active'"), "{ended}");
+    assert!(ended.contains("again=start-the-unit"), "{ended}");
 }
 
 #[test]
