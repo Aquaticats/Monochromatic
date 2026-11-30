@@ -1477,6 +1477,35 @@ for the declarations,
 and `lint:types` exited 0 in all eight from a tree with no built copy of the package and from a tree whose copy was older than its
 sources,
 as the two remedies above ask.
+Five of those packages read their own built copy through their own name,
+not through a `dist` path in an import statement:
+`package/config/lfs-r2-worker`,
+`package/css/cli`,
+`package/llm/image-diff`,
+`package/mcp/stdio`,
+and `package/or-throw/core`,
+whose unit test files import that package name,
+and whose exports map resolves it to `dist/final/node/index.d.mts`
+or `dist/final/neutral/index.d.mts`.
+With no `dist` present,
+each package's `lint:types` named that one package name and no other module:
+`TS2307` where the name resolved nowhere,
+and `TS2305` for `package/css/cli` and `package/llm/image-diff`,
+whose node_modules walk climbed out of the worktree to the main checkout's copy,
+which is older than the branch.
+Each of the five now declares `depends` on the task that writes its folder,
+`build:js:node`,
+or `build:js:browser` for a neutral bundle,
+on `lint:types`,
+`lint:oxlint`,
+and `format:oxlint`,
+`depends = ["build"]` on `test:unit`,
+and two readers one after the other in `lint`;
+each carries a guard test that asks `mise tasks info --json` for those declarations,
+and `package/config/lfs-r2-worker` also stops reading another package's copy,
+since four of its test files now name `@monochromatic-dev/logger-core/ts`,
+that package's TypeScript source,
+rather than its built bundle.
 
 ### What does not work
 
