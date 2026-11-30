@@ -1490,6 +1490,199 @@ Those draws are no steadier:
   so the plant could not be separated from the load it was measured under,
   and this record draws no conclusion from those four runs.
 
+## The pool gate's provider case read a record that two programs cut in two, caught in the suite on 2026-11-30
+
+This section answers issue 6393 and covers one case of one file,
+`starts the run through the launcher, whose unit names the pool the gate chose, and whose folder is a new number`
+in `package/pi-shared/subagent-driver/src/start-pi-run-when-a-pool-has-room.unit.test.ts`,
+whose `--provider=` assertion at line 645 the issue quotes.
+It states the failing output the round of 2026-11-30 kept
+(from 2026-11-30T09:05:45-05:00), the cause measured from it,
+the fixture fix, and two controls.
+It is unapproved and non-final:
+the owner declares completion.
+
+### What the failing run printed
+
+One whole run of the package's suite,
+`mise run //package/pi-shared/subagent-driver:test:unit`,
+started 2026-11-30T09:05:45-05:00 and ended 09:12:47-05:00 at a load average of 270.76,
+in its own `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota=250%`,
+`MemoryMax=10G`,
+`TasksMax=3072`,
+`IOWeight=1` and `RuntimeMaxSec=3600`,
+exited 1 after 397.23 s with 268 `[PASS]` lines and 7 `[FAIL]` lines.
+The case failed like this:
+
+```text
+[error] [2026-11-30T14:08:37.381Z] [start-pi-run-when-a-pool-has-room] [starts the run through the launcher, whose unit names the pool the gate chose, and whose folder is a new number] [FAIL] (39.5s) AssertionError: expected 'systemd-run --user --wait --unit=pi-c…' to include '--provider=qwen-token-plan-individual'  @start-pi-run-when-a-pool-has-room.unit.test.ts:645 expect(unit,).toContain(`--provider=${chosen.provider}`,); at fn (file://package/pi-shared/subagent-driver/src/start-pi-run-when-a-pool-has-room.unit.test.ts:645:23)
+```
+
+The harness prints a long `actual` cut for the line,
+and the failing run's own value is what names the cause.
+It reads, from the launcher's `--run-folder=` on:
+
+```text
+--run-folder=/home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/runs/copy-route-2
+--working-folder=/home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/.claude/worktrees/pi-copy-route
+--prompt-file=/home/user/.cache/monochromsystemctl --user show pi-copy-route.service --property=ActiveState --value
+```
+
+The line the case read as the unit command is 1,098 bytes long and holds two programs' records:
+the launcher's unit command stops inside the `--prompt-file=` value at byte 1,024,
+and `systemctl --user show pi-copy-route.service --property=ActiveState --value`,
+which the launcher's wait for that unit asks a moment after starting it,
+begins at that byte with no newline between them.
+The words the case then looked for,
+`--provider=`, `--model=` and `--turn-cap=50`,
+are the rest of the record,
+and they stand on the lines after it.
+The pool the gate chose was never in question:
+the gate's own line,
+`slot free: … copy-route goes on qwen-plan-deepseek`,
+passed the assertion above it in the same case.
+
+### The cause, measured
+
+Every stand-in program of that folder appends the record of its own call to one log,
+`printf '%s %s\n' '<name>' "$*" >> "$FAKE_LOG"`,
+and a record reaches a file in as many appends as the file system takes for it.
+That the unit command is two appends on this machine's fixture folder,
+and one append elsewhere,
+was read from the kernel's own calls:
+
+- `strace -f -y -e trace=write` on one run of the file alone
+  (started 2026-11-30T09:20:13-05:00, `CPUQuota=300%`) recorded the launcher's stand-in writing its record as
+  `write(1</home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-vqhghS/commands.log>, …, 1024) = 1024`
+  and then `write(1<…>, …, 173) = 173`, from process 3146565;
+- the same stand-in writing a 26,262-byte record into a log under `${HOME}/temp/agent`
+  recorded 8,192 bytes three times and 1,686 once,
+  and `stat` answered a block size of 26,624 bytes for that log against 512 for the fixture folder's own.
+  So the fixture's answer is its folder's and not the code's:
+  the same stand-in is one append on one dataset and two on the other;
+- `flock` excludes and a record is in the log before the lock is given up,
+  which is what a fix has to rest on: in one scope one writer held the lock and a second waited 0.85 s for it,
+  and a writer that closed its descriptor before its own pause had its 3,106 bytes in the log while it still ran.
+
+The failing run's cause is therefore the fixture and not the gate:
+two stand-ins wrote into one log,
+the kernel wrote the unit command as more than one append,
+and the launcher's wait for the unit put its own record between two of them.
+The cut is where the words after it are missing, which is why the case reported a missing `--provider=` rather than a wrong one.
+
+The natural rate of that meeting was not measured:
+this round's own scratch folder is on the dataset whose appends are 8,192 bytes,
+so the same pair of stand-ins writing at once never cut a record there
+(96 of 96 whole, 16 pairs at a time, six rounds of one scope at `CPUQuota=50%`, each pair's two stand-ins started together),
+and a probe cannot be pointed at the suite's own folder without writing outside the round's scratch.
+What is measured is the cut itself, its byte counts, and the shape that reproduces it on purpose.
+
+### What changed
+
+- `writeProgram` writes every stand-in so that its record reaches the log under an exclusive `flock` on that log,
+  held for that one line and given up before the body runs:
+  `exec 9>>"$FAKE_LOG"; flock 9; printf … >&9; exec 9>&-`.
+  A record is then whole or absent, whatever append size the host gives.
+- `programsAsked` reads the log through `recordsAskedOf`,
+  which refuses a line that carries another program's record after its own,
+  and a line that begins with no program of the folder at all,
+  and stops the case with the state:
+  `the record of what the stand-ins were asked holds no whole line at line 1 of 2`,
+  the line's byte count, the program whose record cut it,
+  `which is a fixture that let two writers into one log and not a word the pool gate left out`,
+  and the head and tail of the line.
+  A case that fails this way now names the fixture instead of a word the gate never wrote.
+
+### The controls, red and then green
+
+Two controls are committed in the file,
+each in a suite of its own.
+
+The first,
+`reads one call per line, and names the state rather than the missing word when another program's write cut a record in two`,
+holds the diagnosis:
+it writes a whole log and a cut one,
+and asserts that the cut one is refused with the state above.
+Its red is a run of the file at `CPUQuota=300%` with `recordsAskedOf` made to return the log unread,
+started 2026-11-30T10:30:44-05:00 and kept as
+`keep/red-check-the-reader-removed-2026-11-30T1036.log`:
+the file exited 1 after 118.07 s and this control failed with
+`AssertionError: expected undefined to be an instance of Error`,
+which is a case reading a cut record as a call.
+Its green is the same file with the reader's check in place.
+An earlier form of it caught the cut line but not the rest of the record standing on the line after,
+and a run of 2026-11-30T09:48:06-05:00 failed it for that reason:
+the reader now refuses both shapes.
+
+The second,
+`keeps two programs' records apart when the second one writes while the first is still appending its own`,
+holds the lock:
+the unit command's stand-in writes its record in the two appends this machine's fixture log leaves it,
+with a pause where the second append goes,
+and the test starts the wait's stand-in once the log has shown the first append.
+Its two arms are one run each at `CPUQuota=300%`,
+kept as `keep/red-check-the-lock-removed-run-2-2026-11-30T1145.log` and
+`keep/green-check-the-lock-back-2026-11-30T1157.log`:
+
+- the fixture's record with the lock taken out of `writeProgram`,
+  exit 1,
+  `Finished in 141.13s`,
+  the control failing with
+  `Error: the record of what the stand-ins were asked holds no whole line at line 1 of 2:`
+  `it is 1098 bytes long,`
+  `begins with systemd-run, and carries systemctl after its own words, so two programs wrote into this log at once and the words after the cut are missing from it,`
+  and the line it quotes ends
+  `…mmmmmmmmmmmmsystemctl --user show pi-copy-route.service --property=ActiveState --value`,
+  which is the failing suite run's own shape;
+- the same with the lock in place,
+  exit 0,
+  `Finished in 79.16s`,
+  all ten cases green,
+  the control among them at `(2.6s)`.
+
+That control's own first red was lost to a race of the control and not of the fixture:
+it read the log before any stand-in had made it,
+and it now writes the empty log before it starts one.
+This host's clock disagreed with its own elapsed times while these arms ran
+(the wall clock between two `date` calls was 231 s where the task printed `Finished in 154.83s`),
+so a reader comparing two runs should take each run's time from its own kept log.
+
+### The suite, before and after
+
+- Before the change,
+  the file alone passed at `CPUQuota=300%`
+  (started 2026-11-30T09:20:13-05:00, exit 0, `Finished in 154.83s`, all eight cases),
+  which is what the issue says of the case: it passes alone.
+- After the change,
+  the file alone passed three times at `CPUQuota=300%`
+  (started 09:52:10-05:00, exit 0, `Finished in 73.42s`, ten cases; started 09:55:34-05:00, exit 0, `Finished in 31.16s`;
+  started 10:14:28-05:00, exit 0, `Finished in 79.16s`),
+  and the whole suite at `CPUQuota=250%`
+  (started 2026-11-30T10:20:53-05:00, exited 1 after 399.37 s with 267 `[PASS]` lines and 21 `[FAIL]` lines)
+  passed this case and both controls at `(10.4s)`.
+  Its 21 failures were none of this case:
+  4 were `sops --encrypt` calls meeting the 15,000 ms fixture deadline in
+  `every name a store declares is armed from every place it holds a value`
+  and three cases of `the values of this machine`,
+  which is the deadline the section above on the fixture's own bound sizes,
+  and 14 were `mise run <task> -- --help` calls that did not answer within 120 s in
+  `a task of this package`,
+  which is this host at a load average of 160.
+
+### What this section does not prove, and what stays open
+
+- It does not give the rate at which two stand-ins meet inside one record, on a host whose appends cut it.
+  One suite run produced it once, and no loop was run to count it.
+- It does not name why the kernel answers 1,024 bytes for one dataset's log and 8,192 for another's.
+  What the record rests on is the appends themselves and the block sizes `stat` answered,
+  not a rule about block sizes.
+- It does not change anything the gate or the launcher ships:
+  the defect was in the fixture, and no pool, count or word of the commands changed.
+- `src/batch-run-as-a-unit.unit.test.ts` writes its stand-ins' records inside each body and shares one log between them,
+  so it can be cut the same way.
+  Nothing in it asserts a word a cut would remove, so no failure of it has been seen or is explained here;
+  it is left as it is and named as open.
+
 ## Limits of this record
 
 - The failing test name from the original report was never kept,
