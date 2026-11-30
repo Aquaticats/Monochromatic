@@ -167,7 +167,7 @@ pub fn state_the_times(
     path: &Path,
     times: FileTimes,
 ) {
-    crate::failpoints::age_times::state_the_times(path, times);
+    crate::lean_identity::age_times::state_the_times(path, times);
 }
 
 /// What:
@@ -181,7 +181,7 @@ pub fn state_the_times(
 /// export function forgetStatedTimes(): void
 /// ```
 pub fn forget_stated_times() {
-    crate::failpoints::age_times::forget_stated_times();
+    crate::lean_identity::age_times::forget_stated_times();
 }
 
 /// What:

@@ -1888,7 +1888,7 @@ their records and their ages.
 Removal by age is behaviour now,
 in the units pass of the shared build folder only,
 and its rule and evidence are in
-[`doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md`](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md);
+[doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md);
 the page that proposed it is
 `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
 and its text predates the two owner answers that shaped this build.
@@ -1970,7 +1970,7 @@ and no cargo setting and no shadow run has to keep it
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
 The rule,
 its evidence and what it cannot see are recorded beside this file in
-[`doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md`](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md).
+[doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md).
 
 What a person needs from this section:
 
@@ -2022,10 +2022,12 @@ What a person needs from this section:
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,
 and that is worth knowing before a copy:
-a tree copied with `cp --archive`, or placed the way the wrapper clones one,
+a tree copied with `cp --archive`,
+or placed the way the wrapper clones one,
 keeps the origin's modification times and carries a status-change time of the copy,
 so its units read as fresh to the older-compiler sweep and to the size caps for the grace period
-(`GRACE_SECONDS`, seven days) after the copy.
+(`GRACE_SECONDS`,
+seven days) after the copy.
 The sweep therefore keeps units of an older compiler that it used to remove at the first pass,
 and a copied profile directory that is over its cap loses nothing until that grace period passes.
 

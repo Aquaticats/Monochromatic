@@ -39,7 +39,9 @@ pub const RELATIME_WINDOW_SECONDS: i64 = DAY_SECONDS;
 /// two days,
 /// the day the owner named plus the window in which `relatime` may hide a read
 /// (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-/// "Suspend, propose it in lean (Recommended)": "once it was not built for a day";
+/// "Suspend,
+/// propose it in lean (Recommended)":
+/// "once it was not built for a day";
 /// and `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 /// "Whether a copied tree's units count as fresh",
 /// where the session took "an access time more than two days old" as the bar,

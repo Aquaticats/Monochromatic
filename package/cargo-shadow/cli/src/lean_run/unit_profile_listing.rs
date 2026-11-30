@@ -31,7 +31,7 @@ use std::path::{
 };
 
 /// What:
-/// `pub(crate) enum ProfilePlace` says where in the world a profile directory sits:
+/// `pub enum ProfilePlace` says where in the world a profile directory sits:
 /// in the shared build folder the owner's words name,
 /// or in a checkout's own `target/` directory.
 /// Why:
@@ -45,7 +45,7 @@ use std::path::{
 /// type ProfilePlace = 'shared-build-folder' | 'checkout-target'
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum ProfilePlace {
+pub enum ProfilePlace {
     /// A profile directory under the shared build folder.
     Shared,
     /// A profile directory under a checkout's own `target/`.
@@ -53,7 +53,7 @@ pub(crate) enum ProfilePlace {
 }
 
 /// What:
-/// `pub(crate) type ListedProfile` is one profile directory with the cap that applies to it and the place it sits.
+/// `pub type ListedProfile` is one profile directory with the cap that applies to it and the place it sits.
 /// Why:
 /// The three travel together from the listing to the pass.
 ///
@@ -61,9 +61,9 @@ pub(crate) enum ProfilePlace {
 /// ```ts
 /// type ListedProfile = { profile: string; capBytes: number; place: ProfilePlace };
 /// ```
-pub(crate) type ListedProfile = (PathBuf, u64, ProfilePlace);
+pub type ListedProfile = (PathBuf, u64, ProfilePlace);
 /// What:
-/// `pub(crate) fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf]) -> Vec<ListedProfile>` lists every profile directory the sweep and the size caps reach,
+/// `pub fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf]) -> Vec<ListedProfile>` lists every profile directory the sweep and the size caps reach,
 /// each with the cap that applies to it and where it sits.
 /// Why:
 /// Mechanisms B and E read the same directories with the same caps,
@@ -74,7 +74,7 @@ pub(crate) type ListedProfile = (PathBuf, u64, ProfilePlace);
 /// ```ts
 /// function unitProfiles(base: string | undefined, checkouts: string[]): ListedProfile[]
 /// ```
-pub(crate) fn unit_profiles(
+pub fn unit_profiles(
     base: Option<&Path>,
     checkouts: &[PathBuf],
 ) -> Vec<ListedProfile> {

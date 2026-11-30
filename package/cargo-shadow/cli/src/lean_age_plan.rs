@@ -63,7 +63,8 @@ use crate::lean_unit_removal::{
 pub enum AgeStanding {
     /// The bar has passed since access times were first seen recorded here.
     Ready,
-    /// Reads are recorded here, but this tool has seen that for less than the bar.
+    /// Reads are recorded here,
+    /// but this tool has seen that for less than the bar.
     Waiting {
         /// How much of the bar is left before an old access time proves anything.
         seconds_left: i64,
@@ -153,7 +154,8 @@ fn judging_names(use_file: &LastUse) -> (i64, &'static str, i64, &'static str) {
 /// how old that time read,
 /// and what would have kept the unit.
 /// Why:
-/// "User-facing diagnostics: name the affected input and calls plainly" (`AGENTS.md`):
+/// "User-facing diagnostics:
+/// name the affected input and calls plainly" (`AGENTS.md`):
 /// a person reading the journal needs the unit,
 /// the file,
 /// the deciding time,

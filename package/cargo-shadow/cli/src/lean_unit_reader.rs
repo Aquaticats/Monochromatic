@@ -90,9 +90,11 @@ pub struct Unit {
 pub struct LastUse {
     /// The file of the unit that a reusing build reads.
     pub path: PathBuf,
-    /// When something last read that file, in seconds from the epoch.
+    /// When something last read that file,
+    /// in seconds from the epoch.
     pub accessed: i64,
-    /// When that file last changed, in seconds from the epoch.
+    /// When that file last changed,
+    /// in seconds from the epoch.
     pub changed: i64,
 }
 

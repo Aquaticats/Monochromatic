@@ -359,5 +359,14 @@ fn the_bar_is_the_owners_day_plus_the_window_relatime_may_hide_a_read_behind() {
         UNIT_AGE_BAR_SECONDS,
         DAY_SECONDS + crate::lean_policy::RELATIME_WINDOW_SECONDS
     );
-    assert!(UNIT_AGE_BAR_SECONDS > DAY_SECONDS);
+    // What: `const { assert!(..) }` checks a fact of two constants once, when the test binary is compiled.
+    // Why: the bar has to be longer than the day it protects, and a runtime assertion about two constants is only a slower copy of that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!(UNIT_AGE_BAR_SECONDS > DAY_SECONDS)) throw new Error('the bar is shorter than the day');
+    // ```
+    const {
+        assert!(UNIT_AGE_BAR_SECONDS > DAY_SECONDS);
+    }
 }

@@ -553,6 +553,13 @@ pub mod lean_unit_reader;
 /// The removal of units under the shared protocol.
 pub mod lean_unit_removal;
 
+/// The decision a planner hands that protocol.
+pub mod lean_removal_decision;
+
+/// The claiming of a decision's paths into the trash,
+/// under the locks.
+pub mod lean_removal_claiming;
+
 /// The decision of the sweep of older compilers.
 pub mod lean_sweep_plan;
 

@@ -620,19 +620,3 @@ pub(crate) mod retire_reads;
 /// ```
 #[path = "failpoints_idle_tree_reads.rs"]
 pub(crate) mod idle_tree_reads;
-
-/// What:
-/// `#[path = "failpoints_age_times.rs"] pub(crate) mod age_times;` declares the switch that states a file's three times from the file
-/// beside this one.
-/// Why:
-/// This file has no code line left (`rust/max-lines`,
-/// 300),
-/// and no fixture can give a file an old status-change time,
-/// so the age rule's cases are stated rather than made.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // age-times.failpoints.ts, imported by the module that declares this one
-/// ```
-#[path = "failpoints_age_times.rs"]
-pub(crate) mod age_times;

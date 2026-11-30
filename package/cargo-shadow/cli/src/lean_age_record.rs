@@ -7,7 +7,8 @@
 //! a mount that records no access time at all (`noatime`),
 //! and a file system whose access times were off until a moment ago,
 //! because every access time written before that moment is a leftover.
-//! Nothing asks the pool: the mount's own options are read from `/proc/self/mountinfo`,
+//! Nothing asks the pool:
+//! the mount's own options are read from `/proc/self/mountinfo`,
 //! and the moment is kept in this tool's state directory,
 //! so the answer outlives a run and a reboot.
 //!
@@ -55,7 +56,8 @@ const RECORDED_TAG: &str = "recorded";
 const NOT_RECORDED_TAG: &str = "noatime";
 
 /// How many bytes of the record are read:
-/// a mount point, a tag and a number fit far inside this,
+/// a mount point,
+/// a tag and a number fit far inside this,
 /// and a file of another kind at the name is not read past it.
 const ACCESS_RECORD_BYTES: usize = 8 * 1024;
 
@@ -71,7 +73,8 @@ const ACCESS_RECORD_BYTES: usize = 8 * 1024;
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ReadRecording {
-    /// A read of a file updates its access time, at most once in the manual's window.
+    /// A read of a file updates its access time,
+    /// at most once in the manual's window.
     Recorded,
     /// No read updates any access time on this mount.
     NotRecorded,
@@ -144,10 +147,10 @@ pub fn mount_recording(
         // ```ts
         // if (best !== undefined && mount.length <= best[0].length) continue;
         // ```
-        if let Some((found, _recording)) = &best {
-            if mount.as_os_str().len() <= found.as_os_str().len() {
-                continue;
-            }
+        if let Some((found, _recording)) = &best
+            && mount.as_os_str().len() <= found.as_os_str().len()
+        {
+            continue;
         }
         let recording: ReadRecording = if fields[5].split(',').any(|option| return option == "noatime") {
             ReadRecording::NotRecorded
@@ -223,10 +226,10 @@ pub fn parse_record(text: &str) -> Option<AccessRecord> {
     // ```ts
     // const since = record.since ?? undefined;
     // ```
-    let since: Option<i64> = since.flatten();
+    let read_since: Option<i64> = since.flatten();
     return Some(AccessRecord {
         mount: mount?,
-        since,
+        since: read_since,
     });
 }
 
@@ -374,13 +377,13 @@ pub fn record_for(
     let (record, changed) = next_record(previous.as_ref(), &mount, recording, now);
     let mut lines: Vec<String> = Vec::new();
     if let Some(found) = directory {
-        if changed {
-            if let Err(error) = save_record(found, &record) {
-                lines.push(format!(
-                    "age by access time: the moment reads were first seen recorded could not be kept in {}: {error}, so the wait starts again next pass",
-                    found.display()
-                ));
-            }
+        if changed
+            && let Err(error) = save_record(found, &record)
+        {
+            lines.push(format!(
+                "age by access time: the moment reads were first seen recorded could not be kept in {}: {error}, so the wait starts again next pass",
+                found.display()
+            ));
         }
     } else {
         lines.push(String::from(
@@ -393,8 +396,16 @@ pub fn record_for(
             mount.display(),
             base.display()
         )),
-        ReadRecording::Recorded => match record.since {
-            Some(since) => {
+        ReadRecording::Recorded => {
+            // What: `if let Some(since) = record.since` reads the moment reads were first seen recorded here,
+            // and does nothing when there is none.
+            // Why: a record with no moment is the mount that records nothing, which the other arm already said.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (record.since !== undefined) { const waited = now - record.since; if (waited < BAR) lines.push(`...`); }
+            // ```
+            if let Some(since) = record.since {
                 let waited: i64 = now.saturating_sub(since);
                 if waited < UNIT_AGE_BAR_SECONDS {
                     lines.push(format!(
@@ -406,8 +417,7 @@ pub fn record_for(
                     ));
                 }
             }
-            None => {}
-        },
+        }
     }
     return (Some(record), lines);
 }

@@ -17,6 +17,13 @@ use std::{
 
 /// The age rule's bar.
 use crate::lean_policy::UNIT_AGE_BAR_SECONDS;
+/// A profile directory of a checkout with one unit nothing read for longer than the bar.
+use crate::lean_identity::FileTimes;
+use crate::lean_test_support::{
+    add_old_unit,
+    make_profile,
+    state_the_times,
+};
 /// Where a listed profile directory sits.
 use crate::lean_run::unit_profile_listing::ProfilePlace;
 /// The pass,
@@ -197,6 +204,72 @@ fn no_shared_build_folder_means_no_unit_is_judged_by_age() {
         joined.contains("no shared build folder was found, so nothing was judged by age"),
         "{joined}"
     );
+}
+
+#[test]
+fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
+    // What: the owner's words name cargo's build folder,
+    // so a profile directory inside a checkout's own `target/` keeps the sweep and its cap and no age rule.
+    // Why: a deletion by age inside a working tree is a decision nobody took,
+    // and a pass that reached it would look the same as one that did not unless a control says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = passOver(checkoutProfile, ProfilePlace::Checkout, someBuildFolderWithAPassedBar);
+    // expect(checkoutUnits.every(exists)).toBe(true);
+    // ```
+    let root = scratch();
+    let state: PathBuf = root.path().join("state");
+    let build: PathBuf = root.path().join("build");
+    std::fs::create_dir_all(&build).expect("a build folder");
+    let (mount, _recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds it");
+    crate::lean_age_record::save_record(
+        &state,
+        &crate::lean_age_record::AccessRecord {
+            mount,
+            since: Some(now_seconds() - 10 * UNIT_AGE_BAR_SECONDS),
+        },
+    )
+    .expect("save the record");
+    let checkout_profile: PathBuf = make_profile(root.path(), "target-debug");
+    let paths: Vec<PathBuf> = add_old_unit(
+        &checkout_profile,
+        "in-a-checkout",
+        "0000000000000121",
+        111,
+        now_seconds() - 30 * DAY,
+    );
+    state_the_times(
+        &checkout_profile
+            .join(".fingerprint")
+            .join("in-a-checkout-0000000000000121")
+            .join("lib-in-a-checkout"),
+        FileTimes {
+            accessed: now_seconds() - 30 * DAY,
+            modified: now_seconds() - 30 * DAY,
+            changed: now_seconds() - 30 * DAY,
+        },
+    );
+    // What: the cap is out of the way, so only the age rule could take this unit.
+    // Why: a cap of nothing would remove the unit and the arm would prove nothing about the age rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const profiles: ListedProfile[] = [[checkoutProfile, Number.MAX_SAFE_INTEGER, 'checkout-target']];
+    // ```
+    let profiles: Vec<(PathBuf, u64, ProfilePlace)> =
+        vec![(checkout_profile, u64::MAX, ProfilePlace::Checkout)];
+    let pass = sweep_and_cap(
+        &profiles,
+        Some(&build),
+        Some(&state),
+        false,
+        &crate::lean_identity::Deadline::after(std::time::Duration::from_secs(60)),
+        &real_environment(),
+    );
+    assert!(paths.iter().all(|path| return path.exists()), "{paths:?}");
+    let joined: String = pass.lines.join("\n");
+    assert!(joined.contains("age by access time: removed 0 units"), "{joined}");
 }
 
 #[test]

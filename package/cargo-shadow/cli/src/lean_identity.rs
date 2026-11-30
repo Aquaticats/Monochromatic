@@ -106,6 +106,22 @@ pub fn modified_seconds(path: &Path) -> io::Result<i64> {
     return Ok(fs::symlink_metadata(path)?.mtime());
 }
 
+/// What:
+/// `#[path = "failpoints_age_times.rs"] #[cfg(test)] pub(crate) mod age_times;` declares the switch that states a file's three times,
+/// from the file beside this one.
+/// Why:
+/// No fixture can give a file an old status-change time,
+/// so the age rule's cases are stated rather than made,
+/// and the module that reads the times is the one that declares the switch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // age-times.failpoints.ts, imported by this module
+/// ```
+#[cfg(test)]
+#[path = "failpoints_age_times.rs"]
+pub(crate) mod age_times;
+
 /// The wall-clock time now in seconds,
 /// the single place the tools read the clock so tests can pass their own.
 pub fn now_seconds() -> i64 {
@@ -171,11 +187,14 @@ impl Deadline {
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FileTimes {
-    /// The access time: when something last read this file.
+    /// The access time:
+    /// when something last read this file.
     pub accessed: i64,
-    /// The modification time: when the file's contents last changed.
+    /// The modification time:
+    /// when the file's contents last changed.
     pub modified: i64,
-    /// The status-change time: when the file's metadata or contents last changed.
+    /// The status-change time:
+    /// when the file's metadata or contents last changed.
     pub changed: i64,
 }
 
@@ -211,7 +230,7 @@ pub fn file_times(path: &Path) -> io::Result<FileTimes> {
 /// const statedOrRealTimes = (path: string): FileTimes | undefined => statedTimes(path) ?? fileTimes(path);
 /// ```
 pub fn stated_or_real_times(path: &Path) -> Option<FileTimes> {
-    // What: `crate::failpoints::age_times::stated_times(path)` is the times a control stated for exactly this path.
+    // What: `crate::lean_identity::age_times::stated_times(path)` is the times a control stated for exactly this path.
     // Why: the status-change time is written only by the kernel, so a control that needs an old one has to state it.
     //
     // In TS you'd write (pseudocode):
@@ -220,10 +239,10 @@ pub fn stated_or_real_times(path: &Path) -> Option<FileTimes> {
     // if (stated !== undefined) return stated;
     // ```
     #[cfg(test)]
-    if fs::symlink_metadata(path).is_ok() {
-        if let Some(stated) = crate::failpoints::age_times::stated_times(path) {
-            return Some(stated);
-        }
+    if fs::symlink_metadata(path).is_ok()
+        && let Some(stated) = crate::lean_identity::age_times::stated_times(path)
+    {
+        return Some(stated);
     }
     return file_times(path).ok();
 }

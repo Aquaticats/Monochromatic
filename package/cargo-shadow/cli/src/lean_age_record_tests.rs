@@ -22,6 +22,7 @@ use crate::lean_age_record::{
     read_record,
 };
 use crate::lean_policy::UNIT_AGE_BAR_SECONDS;
+use crate::lean_policy::DAY_SECONDS;
 use crate::lean_test_support::{
     DAY,
     HOUR,
@@ -173,5 +174,14 @@ fn the_bar_is_longer_than_the_day_the_owner_named() {
     // ```ts
     // expect(UNIT_AGE_BAR_SECONDS).toBeGreaterThan(DAY);
     // ```
-    assert!(UNIT_AGE_BAR_SECONDS > DAY);
+    // What: `const { assert!(..) }` checks a fact of two constants once, when the test binary is compiled.
+    // Why: a runtime assertion about two constants is a slower copy of the same check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!(UNIT_AGE_BAR_SECONDS > DAY)) throw new Error('the bar is shorter than the day');
+    // ```
+    const {
+        assert!(UNIT_AGE_BAR_SECONDS > DAY_SECONDS);
+    }
 }

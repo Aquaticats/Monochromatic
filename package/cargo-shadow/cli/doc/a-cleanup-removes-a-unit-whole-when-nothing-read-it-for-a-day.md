@@ -12,12 +12,16 @@ and each thing it cannot see.
 It is not a proposal:
 the owner asked for the removal
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"Suspend, propose it in lean (Recommended)"),
+"Suspend,
+propose it in lean (Recommended)"),
 chose what the day reads,
 and chose what floors that reading
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"Which time the cleanup's \"day\" reads: access time, with `relatime` on the build folder's dataset"
-and "Whether a copied tree's units count as fresh: the newer of the two times").
+"Which time the cleanup's \"day\" reads:
+access time,
+with `relatime` on the build folder's dataset",
+and "Whether a copied tree's units count as fresh:
+the newer of the two times").
 The page that proposed the design,
 `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
 is left as it stood,
@@ -66,13 +70,17 @@ the extensionless file beside the fingerprint JSON,
 `lib-zerovec` beside `lib-zerovec.json`,
 `bin-toy-app` beside `bin-toy-app.json`.
 
-Why that file, and not the JSON the tool already reads:
+Why that file,
+and not the JSON the tool already reads:
 
 - A build that finds a unit fresh reads it.
   Measured with real `cargo` on a fixture workspace under a scratch folder,
   from the open and read calls of a second build that found every unit fresh
   (`strace -f -e trace=openat,read`;
-  the fixture had one registry dependency, one path dependency, one path dependency with a build script, and one proc-macro):
+  the fixture had one registry dependency,
+  one path dependency,
+  one path dependency with a build script,
+  and one proc-macro):
   each of the seven units of the fixture was opened at exactly four or five files of its own,
   and the fingerprint hash file is one of them in every one:
   the dep-info file (`dep-lib-path_dep`),
@@ -80,18 +88,32 @@ Why that file, and not the JSON the tool already reads:
   the message cache (`output-lib-path_dep`),
   and the fingerprint JSON.
   The run's own units:
-  `cfg-if` (a registry dependency) `dep-lib-cfg_if`, `lib-cfg_if`, `output-lib-cfg_if`;
-  `path-dep` (a path dependency) `dep-lib-path_dep`, `lib-path_dep`, `output-lib-path_dep`, `lib-path_dep.json`;
-  `build-scripted`'s compile unit `dep-build-script-build-script-build`, `build-script-build-script-build`,
-  `output-build-script-build-script-build`, `build-script-build-script-build.json`;
+  `cfg-if` (a registry dependency) `dep-lib-cfg_if`,
+  `lib-cfg_if`,
+  `output-lib-cfg_if`;
+  `path-dep` (a path dependency) `dep-lib-path_dep`,
+  `lib-path_dep`,
+  `output-lib-path_dep`,
+  `lib-path_dep.json`;
+  `build-scripted`'s compile unit `dep-build-script-build-script-build`,
+  `build-script-build-script-build`,
+  `output-build-script-build-script-build`,
+  `build-script-build-script-build.json`;
   its run unit `run-build-script-build-script-build` and the two files of `run/`;
-  `macros` (a proc-macro) `dep-lib-macros`, `lib-macros`, `output-lib-macros`, `lib-macros.json`;
-  `app` (the binary) `dep-bin-app`, `bin-app`, `output-bin-app`, `bin-app.json`.
+  `macros` (a proc-macro) `dep-lib-macros`,
+  `lib-macros`,
+  `output-lib-macros`,
+  `lib-macros.json`;
+  `app` (the binary) `dep-bin-app`,
+  `bin-app`,
+  `output-bin-app`,
+  `bin-app.json`.
   The log is `trace-reuse-new.log` in that round's scratch,
   which expires a day after its last change,
   so what stands here is the count and the file names,
   and no later reader is asked to trust a path that is gone.
-- The JSON is what a build reads last, and what this tool already reads,
+- The JSON is what a build reads last,
+  and what this tool already reads,
   so its access time would carry this tool's own mark.
   The hash file is read by no pass:
   the units pass reads the `*.json` head,
@@ -132,7 +154,8 @@ so nothing restates it as a bare number.
 
 ## The two facts about this machine's dataset
 
-- The build folder's dataset is `zpcachyos/nosnap/cargo-build`, mounted at `~/.cargo/build`,
+- The build folder's dataset is `zpcachyos/nosnap/cargo-build`,
+  mounted at `~/.cargo/build`,
   and its mount reads `rw,relatime,xattr,posixacl,casesensitive` on 2026-11-29
   (`findmnt --target ~/.cargo/build`).
   The home dataset above it still reads `rw,noatime,...`,
@@ -170,7 +193,8 @@ so nothing restates it as a bare number.
 
 ## What a pass prints
 
-One line per unit, on the real pass and on a dry run,
+One line per unit,
+on the real pass and on a dry run,
 and one summary line per pass.
 
 - The real pass writes its removal line with the note:
@@ -181,9 +205,12 @@ and one summary line per pass.
   `age by access time: <removed|would remove> <n> units (<size>) in the shared build folder; <standing>; kept <n> units that no reusing build reads a file of, and <n> this pass left unjudged`,
   and `<standing>` is one of:
   every unit was judged by the newer of its access time and its status-change time;
-  nothing was judged by age yet, because the bar has so much left to run since this tool first saw reads recorded here;
-  nothing was judged by age, because the mount records no read at all and an old access time there proves nothing;
-  no shared build folder was found, so nothing was judged by age.
+  nothing was judged by age yet,
+  because the bar has so much left to run since this tool first saw reads recorded here;
+  nothing was judged by age,
+  because the mount records no read at all and an old access time there proves nothing;
+  no shared build folder was found,
+  so nothing was judged by age.
 
 ## What the floor does to the two rules that already read a time
 
@@ -214,7 +241,8 @@ which carries the origin's status-change time with it.
   A read is recorded at most once a day,
   so an access time a day and a half old may hide a read an hour ago.
   That is why the bar is two days and not one.
-- **A read of a snapshot, or of a clone that keeps the origin's inodes.**
+- **A read of a snapshot,
+  or of a clone that keeps the origin's inodes.**
   A ZFS snapshot or clone keeps the origin's status-change time,
   so the floor does not make such a copy read fresh.
 - **A read by anything with the file's permissions opened without recording it.**
@@ -236,7 +264,8 @@ which carries the origin's status-change time with it.
 
 - The file a reusing build reads:
   a real `cargo` invocation on a fixture workspace,
-  traced by `strace`, for the new layout only.
+  traced by `strace`,
+  for the new layout only.
 - The manual's sentence:
   copied from `man zfsprops` and checked against it.
 - The mount's options and the moment access times came on:
@@ -245,7 +274,8 @@ which carries the origin's status-change time with it.
   a control that states the three times of the judged file,
   because no fixture can give a file an old status-change time.
   One arm reads real files to show the reader takes the file system's own status-change time.
-- The mount reading, the record and the wait:
+- The mount reading,
+  the record and the wait:
   a mount table written in the test,
   the record written to a scratch directory,
   and the pass run over no profile directory.
@@ -255,11 +285,16 @@ which carries the origin's status-change time with it.
 `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md` is left as it stood.
 These of its sentences no longer describe the tool:
 
-- "Age-based removal is a proposal under decision ..., not behaviour, and this tool builds none of it"
-  (the README's own sentence, now corrected there);
+- "Age-based removal is a proposal under decision ...,
+  not behaviour,
+  and this tool builds none of it"
+  (the README's own sentence,
+  now corrected there);
   the units pass now carries the rule.
-- "What it does not have: any planner that removes by an age alone, any option that names a bar, and any record of a pass that
-  outlives the journal entry"
+- "What it does not have:
+  any planner that removes by an age alone,
+  any option that names a bar,
+  and any record of a pass that outlives the journal entry"
   (section "What the cleaner already has"):
   the first two are false now,
   and the third is still true.
@@ -268,7 +303,8 @@ These of its sentences no longer describe the tool:
   and the records above answer both without either option's text.
   The build reads the access time with the status-change floor,
   which is neither of decision 5's options and all of decision 6's option B.
-- Decision 3's option A says "The two calls it would sit beside are in the loop's body, the sweep first and the cap second";
+- Decision 3's option A says "The two calls it would sit beside are in the loop's body,
+  the sweep first and the cap second";
   the loop now makes three calls.
 - Decision 4's option A says the checkouts' own `target/` directories keep the sweep and their cap "as today";
   that holds,
@@ -276,7 +312,8 @@ These of its sentences no longer describe the tool:
 - Decision 10's option A describes the lock protocol as shipped;
   the age planner uses it unchanged,
   but its own removal lines carry a longer note than the sweep's.
-- "What a removal takes with it" and "What a bar's removals, measured" rest on figures of the three samples,
+- "What a removal takes with it" and "What a bar's removals,
+  measured" rest on figures of the three samples,
   which this build did not re-measure;
   nothing here contradicts them,
   and nothing here confirms them either.
