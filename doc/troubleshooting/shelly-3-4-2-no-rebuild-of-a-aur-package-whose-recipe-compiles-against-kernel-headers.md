@@ -24,9 +24,13 @@ Rebuild and restart, and this looks like a defect in the aur helper for not auto
 
 `shelly 3.4.2-1` is the helper installed on this machine.
 What a person sees with it is nothing at all:
-`shelly list-updates aur` prints no line for the package,
-`shelly upgrade aur` says all AUR packages are up to date,
-and `shelly list aur` counts the hand-built package among the AUR packages.
+no line for the package in any listing of updates,
+`All AUR packages are up to date.` from the upgrade check,
+and the hand-built package counted among the AUR packages by `shelly list aur`.
+The listing line was measured in the container below;
+on this machine it rests on the installed package's version being identical to the AUR's
+(`1.8.0.r224.a1353848-1` on both sides) and on the comparison the code makes,
+because no update command of the helper was run on the host.
 The installed object keeps naming the kernel it was compiled against,
 `7.3.5-1-cachyos` and then `7.3.6-1-cachyos` after one hand rebuild,
 while the machine runs `7.3.6-3-cachyos`.
