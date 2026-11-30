@@ -111,7 +111,7 @@ pub(crate) fn start_shutdown_after_a_stop_or_exit() {
 /// alarm (the release gate of 2026-11-15,
 /// two controls of `binary_service_stop_ends_its_gits` read signal 14 where they expect 15;
 /// `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
-/// "Cause P").
+/// "Cause R").
 ///  A line it writes never holds the end of the service either:
 /// it goes to a thread of its own and is waited for no longer than `WARNING_WRITE_CEILING`,
 /// and a line that cannot be written in that time is lost,
@@ -167,7 +167,7 @@ async fn shut_down_after_a_stop() {
 ///  and a write to a file can wait in the kernel through a filesystem's own writeback:
 ///  on 2026-11-30 a stop at the gate's two-GiB cap wrote its line and was ended by the alarm 3.7 s later,
 ///  with the raise that follows it never run
-///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`, "Cause P").
+///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`, "Cause R").
 ///  A line is not worth that wait:
 /// the thread is left behind at the ceiling,
 ///  the line is lost,

@@ -1282,7 +1282,7 @@ pub const REPORT_SCAN_CEILING: Duration = Duration::from_secs(5);
 ///  `a_stop_during_a_hung_branch_write_ends_the_service_within_the_bound_and_keeps_the_commit_on_its_side_ref`,
 ///  whose service was ended by signal 14 instead of 15;
 ///  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
-///  "Cause P").
+///  "Cause R").
 ///  Measured on this host,
 ///  2026-11-16,
 ///  over a sweep with work in it

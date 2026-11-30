@@ -43,6 +43,7 @@ use crate::clone_holder_scan::holder_scan::{
     MAXIMUM_DETAIL_LINES,
     MAXIMUM_MOUNT_NAMESPACES,
     MAXIMUM_MOUNTS_PER_NAMESPACE,
+    MAXIMUM_REFUSED_LINKS_LISTED,
 };
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
@@ -203,9 +204,13 @@ const fn header_bytes() -> usize {
 ///  and then a result the writer wrote is one the reader refuses.
 ///  Derived this way every result the writer builds fits,
 ///  and a control proves a result round-trips.
+///  The refused links' lines are a term of their own,
+///  because their bound is their own,
+///  and the one line that bound adds is the +1 beside it.
 pub const MAXIMUM_RESULT_BYTES: usize = header_bytes()
     + MAXIMUM_DETAIL_LINES * held_line_bytes()
     + (MAXIMUM_DETAIL_LINES + MAXIMUM_MOUNT_NAMESPACES + 2) * incomplete_line_bytes()
+    + (MAXIMUM_REFUSED_LINKS_LISTED + 1) * incomplete_line_bytes()
     + 2 * own_mount_line_bytes();
 
 /// What:
@@ -364,6 +369,10 @@ fn incomplete_line(read: &IncompleteRead) -> String {
                 printable_reason(reason.as_str())
             )
         }
+        IncompleteRead::RefusedLinksPastTheBound {
+            counted,
+            bound,
+        } => format!("{INCOMPLETE_KEY} {kind} {counted} {bound}"),
         IncompleteRead::TaskEnded {
             reason,
             ..

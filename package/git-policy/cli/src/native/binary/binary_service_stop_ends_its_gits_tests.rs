@@ -539,7 +539,7 @@ const STOPPED_WITH_WORK_LEFT: &str = "pieces of work were still unfinished after
 ///  a removal that waited in the kernel or on another thread past the grace left it to the alarm,
 ///  which the release gate met on 2026-11-15
 ///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
-///  "Cause P").
+///  "Cause R").
 ///  The making of the next markers is held in the step that removal takes,
 ///  and never released, so only the shutdown's own ceiling ends that wait;
 ///  the branch write is not signalled, so the work in flight does not settle either.

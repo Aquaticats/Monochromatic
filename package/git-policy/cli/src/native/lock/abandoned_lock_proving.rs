@@ -10,8 +10,27 @@
 //!  no live process may have the number the PID file names,
 //!  and every record of this repository naming that number must be a process of this boot,
 //!  this PID namespace and this machine that has ended.
-//!  What each way the three facts can disagree does here:
+//!  The PID file is bound to this lock by one of two readings,
+//!  and nothing weaker (`evidence_of_the_pid_file`):
+//!  born strictly after the lock,
+//!  which is Git's own order,
+//!  or carrying the lock's own birth stamp beside a record of this repository naming that number.
+//!  One stamp is the state this volume gives two files one Git writes microseconds apart,
+//!  so it is what a kill leaves here,
+//!  and the two times alone prove nothing there:
+//!  an equal time is never read as "later",
+//!  which is what the reference-lock judgement does with it as well
+//!  (`stale_ref_lock_judge.rs`,
+//! `pid_file_standing`,
+//!  and a review of `d189162e3e`).
+//!  What decides the equal stamp is the same record the third fact reads,
+//!  so a lock no record explains keeps the caution the equal stamp is for.
+//!  A file system that records no birth time proves no order at all and keeps the lock.
+//!  What each way the facts can disagree does here:
 //!
+//!  - a lock whose PID file carries its own birth stamp and which no record explains:
+//!    nothing shows the file was written for this lock,
+//!    so it stays.
 //!  - a number used again:
 //!    a live process has it,
 //!    so the lock stays.
@@ -118,8 +137,9 @@ use crate::index_lock_holders::{
 /// another account owns the process whose descriptors the kernel refused.
 #[cfg(not(target_os = "linux"))]
 use crate::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
-/// The proof a record of this repository gives about the writer of a PID file.
-use crate::lock_holder_record_reads::proved_gone_writer;
+/// The proof a record of this repository gives about the writer of a PID file,
+/// and the one read of every record of the repository a pass judges its locks against.
+use crate::lock_holder_record_reads::RecordedHolders;
 /// The proof that no program can write into a file,
 /// from the kernel where it offers leases and from the scan elsewhere.
 use crate::merge_isolation_take_asides_proof::{
@@ -202,19 +222,28 @@ pub struct Clearance {
 ///  The evidence a removal acted on,
 ///  in the terms the person reads.
 /// Why:
-///   A lock's PID file is one fact and the commit service's marker is another:
+///   A lock's PID file is one fact,
+///  the same file at the same birth stamp as the lock is another,
+///  and the commit service's marker is a third:
 ///  the line must say which of them named the holder,
 ///  or it describes a file that does not exist.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Evidence = 'pid-file' | 'service-marker';
+/// type Evidence = 'pid-file' | 'pid-file-at-the-lock-s-stamp' | 'service-marker';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Evidence {
     /// The lock's own PID file,
-    ///  written because `core.lockfilePid` is on.
+    ///  written because `core.lockfilePid` is on,
+    ///  and born strictly after the lock,
+    ///  so its order names this lock's holder.
     PidFile,
+    /// The lock's own PID file at the lock's own birth stamp,
+    ///  so the two times prove no order,
+    ///  and the record of this repository's commands is what proves the number's
+    ///  process gone.
+    PidFileAtTheLocksStamp,
     /// The commit service's marker,
     ///  which the service itself wrote into the lock.
     ServiceMarker,
@@ -235,6 +264,28 @@ pub enum Evidence {
 pub fn clear_one(
     lock: &Path,
     common_dir: &Path,
+) -> Option<Clearance> {
+    return clear_one_against(lock, &RecordedHolders::read(common_dir));
+}
+
+/// What:
+///  `clear_one` for a pass that has already read the records of `common_dir`.
+/// Why:
+///  One pass judges every lock file of a Git directory,
+///  so reading the folder of records once per lock costs whatever the folder holds for each of them
+///  (`abandoned_locks.rs`,
+///  `clear_abandoned_locks`),
+///  and a start that costs more the more files a repository holds is the defect the reading exists to remove.
+///  Whether the number is free is asked of the process table per lock,
+///  so one pass cannot prove one number free and another lock's holder alive from one stale answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearOneAgainst(lock, records): Clearance | undefined;
+/// ```
+pub(crate) fn clear_one_against(
+    lock: &Path,
+    records: &RecordedHolders,
 ) -> Option<Clearance> {
     // Judged by its metadata alone: this process holds no descriptor on the file while the scan looks for a holder, so a
     //  second command's own look is not mistaken for a live writer holding the lock.
@@ -261,12 +312,12 @@ pub fn clear_one(
         };
     }
     let born: Option<std::time::SystemTime> = born_of(lock);
-    // Only a PID file Git wrote for this very lock names its holder: one born before the lock belongs to an earlier holder.
-    let crate::stale_ref_lock_found::PidFile::Names(pid) = Judge::pid_file_state(lock, born) else {
-        return None;
-    };
+    // A first PID file equal to the lock's own stamp is this lock's holder as well: an earlier holder's file is strictly
+    //  earlier than a lock a later holder made, and nothing but a Git killed between its lock and its PID file leaves the two
+    //  the same file's two births apart (see `evidence_of_the_pid_file`).
+    let (pid, evidence): (i64, Evidence) = evidence_of_the_pid_file(lock, born, records)?;
     // The writer of this PID file must be proved gone. A number a live process has now is no proof of anything.
-    proved_gone_writer(common_dir, pid)?;
+    records.proved_gone(pid)?;
     // Nothing may be able to write into the file when its name goes:
     //  the kernel's read lease is refused while any program has it open for writing,
     //  and the scan of a platform without leases is the whole answer there.
@@ -326,8 +377,68 @@ pub fn clear_one(
     return Some(Clearance {
         lock: lock.to_path_buf(),
         pid,
-        evidence: Evidence::PidFile,
+        evidence,
     });
+}
+
+/// What:
+///  The number the PID file beside `lock` names,
+///  and the evidence that names it,
+///  where this lock's own holder is what it names.
+/// Why:
+///  Two readings of one file bind a number to a lock,
+///  and only these two do:
+///
+///  - **born strictly after the lock.**
+///    Git creates its PID file after it took the lock,
+///    so a file born later is this lock's,
+///    and one born strictly earlier is an earlier holder's
+///    (`Judge::pid_file_state`,
+///    `PidFile::Names`,
+///    `PidFile::Older`).
+///  - **the same birth stamp as the lock, under a record of this repository's own commands.**
+///    A file system may record births in ticks coarse enough that the two files one Git writes microseconds apart
+///    share one,
+///    and this volume is one of them: measured 2026-11-30,
+///    eight files made one after another carry one birth stamp,
+///    and a Git killed while it holds a lock leaves its lock and its PID file equal.
+///    From the two times alone that state proves nothing,
+///    because an editor's live commit and a killed Git's leftover look the same there,
+///    which is what the equal-birth caution exists for (a review of `d189162e3e`).
+///    The record settles it:
+///    a command of this repository writes down every Git it starts and the birth identity it started,
+///    before that Git can take a lock,
+///    and its own line names the process that replaced it when it handed itself to real Git
+///    (`lock_holder_records.rs`).
+///    So a record naming this number proves the PID file beside this lock was written for it,
+///    and a lock no such record explains keeps the old caution and stays.
+///    An earlier holder's file cannot carry a lock's own stamp,
+///    because a lock born later than that file is later than it by the whole life of the lock it held.
+///
+///  A time the file system does not record proves neither order,
+///  and so does a lock that could not be looked at,
+///  and both name nobody here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// evidenceOfThePidFile(lock, born, records) // [pid, 'pid-file'] | [pid, 'pid-file-at-the-locks-stamp'] | undefined
+/// ```
+fn evidence_of_the_pid_file(
+    lock: &Path,
+    born: Option<std::time::SystemTime>,
+    records: &RecordedHolders,
+) -> Option<(i64, Evidence)> {
+    return match Judge::pid_file_state(lock, born) {
+        crate::stale_ref_lock_found::PidFile::Names(pid) => Some((pid, Evidence::PidFile)),
+        crate::stale_ref_lock_found::PidFile::Unproven(pid)
+            if born.is_some()
+                && born_of(pid_file_beside(lock).as_path()) == born
+                && !records.identities_of(pid).is_empty() =>
+        {
+            Some((pid, Evidence::PidFileAtTheLocksStamp))
+        }
+        _ => None,
+    };
 }
 
 /// What:

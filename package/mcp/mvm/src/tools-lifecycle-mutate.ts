@@ -135,9 +135,8 @@ export const createTool: ToolEntry = defineTool({
          CLI prints for the same create. A clone keeps its source's size and made no
          size choice of its own, so it names none.
          */
-        let sizeLine = '';
-        if (from === undefined) {
-          sizeLine = (await backend.create({
+        const { sizeLine, } = (from === undefined)
+          ? await backend.create({
             name,
             ...(image !== undefined ? { image, } : {}),
             ...(serverType !== undefined ? { serverType, } : {}),
@@ -145,9 +144,9 @@ export const createTool: ToolEntry = defineTool({
             ...(vcpus !== undefined ? { vcpus, } : {}),
             ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
             overrideFlag: '`server_type`',
-          },)).sizeLine;
-        }
-        else {
+          },)
+          : { sizeLine: '', };
+        if (from !== undefined) {
           await backend.clone({
             destination: name,
             source: from,

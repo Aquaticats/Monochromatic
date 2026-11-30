@@ -398,7 +398,7 @@ await describe({
         /**
          The three forms `systemd-run` reads as a grammar of its own, each a whole word of the daemon command.
          */
-        const forms = ['${NAME}', '$NAME', '$$',];
+        const forms = [`\${NAME}`, '$NAME', '$',];
         const result = await runCli({
           args: ['list',],
           env: {

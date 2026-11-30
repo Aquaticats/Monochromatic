@@ -66,13 +66,20 @@ pub fn start_fixture_service_in(runtime: PathBuf) -> FixtureService {
 impl FixtureService {
     /// What:
     ///  Starts the service of the worktree whose own Git directory is `git_dir`,
-    /// listening at the address the wrapper looks for,
+    ///  and hands back once that service has answered a client with its greeting,
     ///  unless it already runs.
     /// Why:
     ///   In production the manager starts one instance per worktree on its first connection;
     /// the fixture has no manager,
-    /// so
-    ///  it starts the instance itself and waits until it listens.
+    /// so it starts the instance itself and waits until it greets.
+    ///  A listener is not a started service:
+    ///  the kernel accepts a connection as soon as the socket is bound,
+    ///  and every thread or process the service cannot serve without is started after that,
+    ///  so a control that changed the service at the point the kernel accepted could end it at once with status 4
+    ///  (`a_listener_that_accepts_a_connection_and_says_nothing_is_not_a_service_that_is_serving`).
+    ///  The wait for a greeting is the order this start keeps,
+    ///  and `the_fixture_hands_back_a_service_only_after_it_has_greeted` holds it to that order with a stand-in that
+    ///  listens first and greets later.
     /// The address is the one `socket_address_of` gives this runtime directory,
     /// which is a socket file where a path fits one socket address and an abstract name where it does not,
     ///  and the service is given the one or the other on its command line.
