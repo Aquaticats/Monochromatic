@@ -1,0 +1,113 @@
+NAME: git-policy-cli-no-test-writes-a-relative-add-route-file-or-the-writer-is-named
+KIND: test
+ISSUES: 6649
+TITLE: The four runs the issue names are made in a clean worktree, and the report says which run, if any, writes `add_route` into the package folder.
+ CPU: 400
+MEMORY: 24G
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: Never write a fixed path outside the fixture root
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: A filtered run counts only when it ran the tests you meant
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: A test takes its folder from `testing/test_support.rs`.
+REPORT: for each of the four runs, its filter, its test result line and the untracked files under the package folder after it, and whether any run makes `add_route`
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`, and its tests
+run as threads of one `cargo test` process on this host
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+"Tests hold as threads of one process").
+A test that writes a path relative to its working directory leaves a file in the package folder of
+whatever checkout runs it, and two threads that do so share one path.
+
+The issue, filed on 2026-11-28 by the round that admitted `cancel-worktree-removal` and
+`settle-worktree-clone-record` into the management grammar, says:
+
+> after runs of the package's library tests and of its `native_binary` target,
+> `package/git-policy/cli/add_route` existed, 17 bytes, holding `==== invocation-` and a newline. The
+> round removed it and reported that no test of its own writes a relative path. The writer was not
+> found.
+>
+> What is not known: whether a test wrote it or a shell line of that round did. The contents read like
+> the head of a line cut at 16 characters, and `add_route` is the tail of the module name
+> `worktree_clone_add_route`, so a redirect inside a command that listed module names is as likely as a
+> test.
+
+And what it asks for:
+
+> in a clean worktree, run the library's modules `invocation`, `worktree_clone_add_route` and
+> `worktree_clone_binding_record` and the `native_binary` target's `management` module, each with the
+> package guide's flags, and list the untracked files under `package/git-policy/cli` after each; say
+> which run, if any, makes the file. If none does, say so here and close this as a shell slip of that
+> round.
+
+A search is not that run.
+A `rg -n 'add_route' --glob '!target' .` from the package folder finds the module
+`worktree_clone_add_route`, `source_guard/add_route_issues_no_destroy_tests.rs`, `add_route_plan`,
+and one comment naming `add_route_gate.rs`;
+no source writes a file named `add_route`,
+and `ls add_route` in this worktree's package folder answers
+`No such file or directory`.
+That says the file is not here now and that no source spells a write of that name,
+and it does not say that no run makes it.
+
+The rule the issue is filed by is the guide's:
+"Never write a fixed path outside the fixture root (no `/tmp`, no shared name under the build folder)."
+The guide also gives every test its own folder through `test_support::fixture`
+("A test takes its folder from `testing/test_support.rs`.").
+
+## Your task
+
+One thing: the four runs, and what each leaves behind.
+
+1.  In this worktree, with nothing of yours added, take the untracked files under
+   `package/git-policy/cli` before the first run
+   (`git status --short --untracked-files=all -- package/git-policy/cli`,
+   and `ls` of the package folder).
+   A file that is already there is named in the report before any run, so the first run is not blamed
+   for it.
+2.  Run each of the four the issue names, one at a time, with the guide's flags
+   (`--locked --offline --lib --features test-only-switches <module> -- --skip guest --skip _arm_tests`,
+   default threads), and after each run list the package folder again and write down every untracked
+   file and its first bytes where one is small.
+   The four are the library modules `invocation`, `worktree_clone_add_route` and
+   `worktree_clone_binding_record`, and the `native_binary` target's `management` module
+   (`mise run //package/git-policy/cli:native:test:binary:host` with its own filter is that target's
+   route; read its `mise.toml` task before you run it).
+   A run whose `test result` line names zero passed proves nothing
+   ("A filtered run counts only when it ran the tests you meant"), so give the line for each.
+3.  If a run makes a file, find the writer with the lines that decide it:
+   the module and the test whose body writes a relative path, and the line.
+   If no run makes it, say so, with the four `test result` lines and the listing after each, and stop:
+   the writer is then no test of these modules, and the report says so plainly.
+
+## What the build must meet
+
+- You change no code and no test unless the writer is found, and then the change is the writer's own:
+  a test's relative write becomes the fixture folder `test_support` gives every test,
+  and it is shown red first, against a run that leaves the file, and green after
+  (`AGENTS.md`'s `GFP`).
+- A person sees nothing: no printed line, no exit status and no `SPEC.md` sentence changes.
+  A command of yours issues no deletion of the file it finds unless the file is inside this worktree and
+  names no path another session made;
+  write every deletion path literally.
+- Nothing outside this worktree and the round's scratch folder is written.
+  A run of the binary target may start the commit service: the guide's section "A fixture commits
+  through the standing Git, in an environment that names no session place" is what keeps it off this
+  account's manager, and you give each fixture its own `HOME` and `XDG_RUNTIME_DIR` where the harness
+  does not.
+- Run the four filters once each after your last change where you changed anything, and the module of
+  the file you changed.
+  No task is needed where you change nothing.
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`;
+  read it whole before any change to a test.
+  The section "One fixture folder per test" is this task's own subject.
+  `.agents/skills/dum-dum-non-ts/SKILL.md` is the code's own skill, and you read it before a change to
+  Rust.
+
+## What the report must say
+
+The listing before the first run;
+for each of the four runs, the exact command, its `test result` line, and the listing after it;
+whether `add_route` appeared, and if it did, the test and line that wrote it, with the red and green
+runs;
+and what you did not run, and why.

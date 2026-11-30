@@ -328,11 +328,9 @@ pub(crate) async fn write_steps_awaiting<W: std::io::Write + ?Sized>(
                 format!(
                     "monochromatic-git-policy-cli: {path} holds bytes nothing proves are the ones Git's update wrote, so this merge \
                      wrote nothing there and left the file as it is; the bytes this merge carries for it are kept at {}, and nothing of \
-                     the person's was removed. `mv -- {} {path}` puts them back over what is there, `rm -- {}` drops the copy, and a later \
-                     command removes the copy by itself once {path} holds its bytes again.\n",
+                     the person's was removed. {}, and a later command removes the copy by itself once {path} holds its bytes again.\n",
                     aside.display(),
-                    aside.display(),
-                    aside.display()
+                    commands_that_end_the_copy(aside.as_path(), step.path.as_slice())
                 )
                 .as_bytes(),
             );

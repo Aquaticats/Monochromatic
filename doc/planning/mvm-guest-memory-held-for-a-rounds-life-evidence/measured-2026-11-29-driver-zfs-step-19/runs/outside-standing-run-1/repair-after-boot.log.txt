@@ -1,0 +1,15 @@
+guest script step19-repair-after-boot.sh sha256 eeef58536464c6e6f9d4cb79b274c92f96ac1a86fd55a3967f48403388f7cb30
+pushed /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/guest/step19-repair-after-boot.sh -> /mnt/shared/step19-repair-after-boot.sh in VM yp-z19-o1
+STEP19-REPAIR spl-loaded=2.2.2-0ubuntu9.4 zfs-loaded=none
+zfsstep19	ONLINE
+zfsstep19	no
+zfsstep19/ROOT	no
+zfsstep19/ROOT/home	no
+zfsstep19/ROOT/home/monochromatic-git-checkout	yes
+zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets	no
+zfsstep19/ROOT/home/vm-builder-output	no
+zfsstep19/nosnap	no
+zfsstep19/nosnap/git-worktree-probe	no
+zfsstep19/store	yes
+/var/lib/monochromatic-git-policy-cli                    zfsstep19/store
+/home/zfs-step19-fixture/home/monochromatic-git-checkout zfsstep19/ROOT/home/monochromatic-git-checkout

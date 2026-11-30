@@ -1,0 +1,126 @@
+NAME: git-policy-cli-a-service-that-cannot-load-under-a-low-descriptor-limit-is-not-called-a-missing-manager
+KIND: fix
+ISSUES: 6437
+TITLE: A commit service whose program cannot load under a low descriptor limit is named with the program and the limit, not as an account without a user service manager.
+ CPU: 400
+MEMORY: 24G
+QUOTE: package/git-policy/cli/src/native/service/service_provision_host_and_manager.rs :: The platform whose remedy applies when no user service manager answers.
+QUOTE: package/git-policy/cli/src/native/landing/service_messages_of_a_platform.rs :: This account has no user service manager. Turn it on with
+QUOTE: package/git-policy/cli/src/native/binary/binary_support_resource_limits.rs :: Open descriptors (`RLIMIT_NOFILE`).
+QUOTE: AGENTS.md :: User-facing diagnostics: name the affected input and calls plainly
+REPORT: the control's red and then green, the line a person now reads beside the old one, where the load failure is seen, the module and the target's test result lines, and what you did not verify
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.
+A commit is made by a per-repository commit service that this account's user manager starts,
+and when the wrapper cannot get one, it tells the person what to do about the manager it believes is
+missing.
+
+The issue says, of a measurement an author made on 2026-11-14:
+
+> with the descriptor limit lowered to `RLIMIT_NOFILE=3` the Git wrapper answers "This account has no
+> user service manager", which the author said misnames the cause.
+>
+> ... The title [of the fresh run queued for it] is the only statement of the real cause (the program
+> the wrapper starts could not load under the limit); it was not shown in the draft this issue comes
+> from.
+
+On `main` the sentence is still produced for every Linux that fails to get a manager:
+`src/native/service/service_provision_host_and_manager.rs:207` is
+`platform_without_manager`,
+"The platform whose remedy applies when no user service manager answers.",
+and its Linux arm answers `Platform::LinuxWithoutUserServices`;
+`src/native/landing/service_messages_of_a_platform.rs:40` turns that into
+"This account has no user service manager. Turn it on with `{LINGER_COMMAND}` (the system must run
+systemd), or commit from a system that does."
+No separate answer exists: a search for `cannot load` and `could not load` in `src/native` finds the
+rules-file loaders and the configuration, and a search for `RLIMIT_NOFILE` finds the controls'
+resource-limit helpers and a merge corpus, never a service program.
+
+What the issue asks for is a control and an answer:
+
+> A control that runs the wrapper under a low `RLIMIT_NOFILE` and shows the answer names the failing
+> load (the program, the limit) and not the missing manager, failing before the change and passing
+> after.
+
+The fixture for it exists on `main`:
+`src/native/binary/binary_support_resource_limits.rs` sets a limit between `fork` and `exec` with no
+privilege (its `LimitKind::OpenFiles` is "Open descriptors (`RLIMIT_NOFILE`)."),
+and `src/native/binary/binary_fault_limits_tests.rs` is the control family that runs the wrapper and
+the service under such limits and requires the limit to be raised again afterwards.
+`AGENTS.md`'s `DGT` is the rule the new sentence has to keep:
+"User-facing diagnostics: name the affected input and calls plainly".
+
+The cause the issue states is not the same as knowing where the failure is seen:
+whether the load of the service program fails in the manager's start, in the program's own loader, or
+in the wrapper's first call is what your control's red tells you,
+and nothing here establishes it.
+
+## Your task
+
+One thing: the answer for a service program that cannot load under a descriptor limit.
+
+1.  Reproduce it first, with a control in `src/native/binary/binary_fault_limits_tests.rs`'s family:
+   run a commit through the built wrapper with the wrapper's or the service's `RLIMIT_NOFILE` low
+   enough that the service's program cannot load,
+   and quote what the person reads.
+   The limit the fixture sets is found by sweeping, as the family already does, not by typing a number.
+2.  Read where the failure is seen, with the lines:
+   the manager's answer to the start
+   (`src/native/service/service_provision*.rs`, its refusals and its waits),
+   the service program's own start and its error,
+   and the place that chooses the platform's remedy
+   (`platform_without_manager`).
+   Then make the answer name the failing load for that case:
+   the program that could not load, and the limit it met,
+   and one way forward for a person.
+   `AGENTS.md`'s `DGT` wants the affected input and every valid remediation path named plainly, and
+   `DNL` wants neutral terms.
+3.  Keep the manager's sentence for the case it is true of:
+   no user manager answered and the program did.
+   Where the code cannot tell the two apart, say so in the report and put the choice to the owner
+   rather than guessing in the sentence.
+4.  The control goes red first against the code as it stands, with the old sentence quoted in the
+   failure, and green after, with the new one quoted
+   (`AGENTS.md`'s `GFP`).
+5.  Every `SPEC.md` and `README.md` sentence about a service that cannot start, and about the manager's
+   remedy, checked against the code after your change.
+
+## What the build must meet
+
+- A person sees, under a limit that keeps the service's program from loading:
+  a sentence that names the program and the limit, and what to do, instead of a manager they have.
+  Quote it whole in the report, with the sentence it replaces.
+  For a genuinely missing manager, the sentence must still be the one a person reads today.
+- The control restores what it changed:
+  the limit is raised again in place or the service restarted by the manager, and the next ordinary
+  command succeeds with nothing left behind, as the family's `verify_recovery` requires.
+  No service of this account's is started or stopped by the control: the fixture service is the
+  binary target's own.
+- Run once after your last change:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  the binary target's own task with a filter that names these controls
+  (`mise run //package/git-policy/cli:native:test:binary:host`),
+  the library module of every sentence you changed,
+  and the whole `source_guard` module because you change Rust under `src/native`.
+- Nothing of yours changes this machine outside the repository: no `sudo`, no unit of this account's
+  manager, no mount, and no ZFS verb.
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+  The guide's sections "Own every child, end it on every path" and
+  "A control that wants a namespace of its own holds in the gate's container" bear on a control that
+  starts the wrapper under a limit.
+
+## What the report must say
+
+The control's red output with the old sentence, and its green with the new one;
+the limit the sweep found and how it was found;
+where the load failure is seen, with the lines;
+whether the manager's sentence can still be told apart, and how;
+each `SPEC.md` and `README.md` sentence you changed, with the code line it now matches;
+the modules' `test result` lines;
+and what you did not verify.

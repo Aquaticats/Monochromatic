@@ -1,0 +1,21 @@
+    Finished `release` profile [optimized] target(s) in 0.14s
+     Running unittests src/native/lib.rs (target/release/build/monochromatic-git-policy-cli/d438576194b65cbf/out/git_policy_cli-d438576194b65cbf)
+
+running 1 test
+STEP19-BOOT read expect=healthy gate=failed Result=exit-code nested-unit=ActiveState=inactive nested-mounted=false underlay-folder=false
+
+thread 'checkout_boot_units::guest_tests::reboot_tests::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest' (1140) panicked at src/native/checkout_boot_units/boot_unit_reboot_guest_tests.rs:281:9:
+assertion `left == right` failed: the gate ran and stayed up: Result=exit-code
+  left: "failed"
+ right: "active"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test checkout_boot_units::guest_tests::reboot_tests::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest ... FAILED
+
+failures:
+
+failures:
+    checkout_boot_units::guest_tests::reboot_tests::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `--lib`
