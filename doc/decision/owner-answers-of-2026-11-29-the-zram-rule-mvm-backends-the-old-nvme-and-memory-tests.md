@@ -2842,3 +2842,99 @@ and that the owner chose "Keep 5" for the DeepSeek row on 2026-11-23.
 The owner chose the first.
 So no session lowers either row;
 a quota ending is reported.
+
+## Four more answers of 2026-11-30 at about 08:00 on typed limits: the snapshot, the account's own file, numbers copied from documents, and the 256-token allowance
+
+Recorded 2026-11-30T08:03:14-05:00 by the session.
+The first three are the remaining questions of the typed-limits planning page,
+in the wording of its fourth gate read;
+the last is the one the answer of about 07:25 left open.
+With these,
+every question of that page has an answer.
+
+### The Neuralwatt plugin's checked-in recording of the model list: "Both, build and read (Recommended)"
+
+The question stated the recording
+(27 entries fetched on 2026-10-22,
+69 typed numbers),
+the design the owner accepted on 2026-11-07 ("Snapshot first,
+bounded live listing fetch"),
+that the live list holds 24 ids against the recording's 27,
+and what was not measured:
+what a network read at build costs in the containers and CI,
+and that Pi awaits an extension's asynchronous start before it resolves `--model`,
+which was read from Pi 1.7.0's documents and code and not run.
+
+- "Both,
+  build and read (Recommended)":
+  "the recording is generated at build and not checked in,
+  and the plugin reads the live list before Pi resolves a model,
+  serving the generated recording only when that read fails,
+  times out or maps to no models."
+  Its text named what it gives up:
+  every build and test run of the listing package needs the network,
+  a build's output depends on the day it ran,
+  and a start with no network waits up to the 10,000 ms bound before it resolves anything.
+- "Generate at build":
+  the recording is generated and still served first.
+- "Read first,
+  recording after":
+  the live list first,
+  the checked-in recording as the fallback.
+- "Keep as it is":
+  unchanged.
+
+The owner chose the first.
+So the answer of 2026-11-07 is changed by the rule of 2026-11-29:
+no recording is checked in,
+and the live list is read before a model is resolved.
+
+### Whether the rule reaches the overrides in the account's own Pi models file: "No, leave them (Recommended)"
+
+- "No,
+  leave them (Recommended)":
+  "the planning page records the five overrides as outside the rule's scope;
+  a person who changes one reads the provider's own number first,
+  as in code."
+- "Yes,
+  reach them too":
+  each override goes or is replaced by a value a start reads.
+
+The owner chose the first.
+The rule of 2026-11-29 binds the repository's code and not that file.
+
+### Five numbers copied from documents that have no machine form: "Yes, cited note (Recommended)"
+
+The five:
+Ghostty's 256-byte title buffer;
+Node's largest millisecond timer;
+Alibaba's wait of about a minute where a Qwen refusal names no delay;
+Neuralwatt's cap on the delay a refusal may ask for;
+Neuralwatt's poll interval of one second.
+
+- "Yes,
+  cited note (Recommended)":
+  "a comment beside each constant names the document and quotes the sentence."
+- "No,
+  read or remove":
+  read a refusal's own value where one exists,
+  and remove the guard or the wait where none does.
+
+The owner chose the first.
+
+### The 256-token allowance of the goal reviewer and the advisor: "No margin, learn from refusal (Recommended)"
+
+- "No margin,
+  learn from refusal (Recommended)":
+  "each plugin counts its own framing text with Pi's estimator and reserves nothing for the provider's share;
+  when a provider refuses a request for size,
+  the plugin shortens the evidence (by the refusal's own numbers where it gives them) and asks again."
+  Its text said that the shorten-and-retry path is unbuilt,
+  and that it gives up an occasional refused request and its retry.
+- "Keep 256,
+  cited note":
+  both values stay with a comment.
+
+The owner chose the first.
+So neither plugin keeps a typed margin,
+and both gain a path that shortens and asks again after a refusal for size.

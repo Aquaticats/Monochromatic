@@ -9,7 +9,7 @@ import {
 } from '@earendil-works/pi-ai';
 import { streamSimple as streamCompletions, } from '@earendil-works/pi-ai/api/openai-completions';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
-import extension, { UNREACHABLE_MEMBER_HOLD_MS, } from '../dist/final/node/index.mjs';
+import extension, { FAILED_REQUEST_HOLD_MS, } from '../dist/final/node/index.mjs';
 import { labelOf, WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   assistant,
@@ -180,7 +180,7 @@ await describe({
         const first = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         expect(first.result.provider,).toBe(SECOND.provider,);
         // The next request arrives inside the hold, so the head is not asked again.
-        clock.now += UNREACHABLE_MEMBER_HOLD_MS / 2;
+        clock.now += FAILED_REQUEST_HOLD_MS / 2;
         const second = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
@@ -189,7 +189,7 @@ await describe({
         ],);
         expect(second.result.provider,).toBe(SECOND.provider,);
         // The hold is not a demotion: once it passes, the head is asked again.
-        clock.now += UNREACHABLE_MEMBER_HOLD_MS;
+        clock.now += FAILED_REQUEST_HOLD_MS;
         await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           labelOf(HEAD,),
@@ -226,7 +226,7 @@ await describe({
         expect(line,).toContain(labelOf(HEAD,),);
         // The wording separates an unreachable member from a member that refused a request.
         expect(line,).toContain(EXHAUSTED_FAILURE.code,);
-        expect(line,).toContain(String(UNREACHABLE_MEMBER_HOLD_MS,),);
+        expect(line,).toContain(String(FAILED_REQUEST_HOLD_MS,),);
         expect(line,).not.toContain('429',);
       },
     },),
@@ -246,7 +246,7 @@ await describe({
         expect(first.result.errorMessage,).toBe(EXHAUSTED_FAILURE.text,);
         expect(first.result.provider,).toBe(WRITER_TARGETS.at(-1,)
           ?.provider,);
-        clock.now += UNREACHABLE_MEMBER_HOLD_MS / 2;
+        clock.now += FAILED_REQUEST_HOLD_MS / 2;
         const second = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         expect(second.result.errorMessage,).toBe(EXHAUSTED_FAILURE.text,);
         // Every registered member, in the pool's order, on each request: the count comes from the fixture, not from a
