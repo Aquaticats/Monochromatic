@@ -72,9 +72,11 @@ pub use super::service_work_kinds_and_a_wake::{
     SLOW_KINDS,
     Wake,
 };
-/// The words and the plan of a push that is tried again.
+/// The words and the plan of a push that is tried again,
+/// and what such a push came to.
 pub(crate) use super::service_work_planned_retry::{
     PlannedRetry,
+    outcome_of,
     planned_retry,
 };
 /// The plans of a repository the file system proves gone,

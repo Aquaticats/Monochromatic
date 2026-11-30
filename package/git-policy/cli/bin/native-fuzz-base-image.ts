@@ -16,7 +16,11 @@ import {
   resolveBaseImage,
 } from '@monochromatic-dev/test-harness-core-matrix/ts';
 
-import { NativeVerificationError, runCommand } from './native-verification-process.ts';
+import {
+  CommandStoppedAtItsDeadlineError,
+  NativeVerificationError,
+  runCommand,
+} from './native-verification-process.ts';
 
 //region Shapes
 
@@ -202,28 +206,302 @@ export function refusePinnedContainerfile({
 
 //endregion Naming rules
 
+//region Deadlines
+
+/**
+ Milliseconds the pull of the base image may take before it and everything it started are stopped.
+
+ Measured as both campaigns run it, on 2026-11-29, with `podman pull --quiet --policy=newer
+ docker.io/cachyos/cachyos-v4:latest`, the reference this host's CPU resolves to: into a store that held nothing the pull
+ took 12,222 ms and downloaded the one layer the registry's manifest names (423,793,231 bytes), and with the registry's
+ current copy already on the host it took 449 ms and downloaded nothing, because the digest it read there matched the
+ copy's own config digest `f13681d171c4`.
+
+ Ten times that cold pull leaves room for a link ten times slower than this host's, and the bound stays under the
+ campaign's own fuzzing allowance: the git-policy campaign asks for 30 s on each of its 16 targets (480 s) and the
+ linter's for 30 s on each of its 6 (180 s), so a pull its deadline ends cannot outlast the fuzzing the campaign asked
+ for. It is deliberately no share of that allowance: the allowance counts fuzzing seconds, never the registry's time.
+ */
+export const baseImagePullDeadlineMilliseconds = 120_000;
+
+/**
+ Milliseconds the read of the pulled copy's ID may take before it is stopped.
+
+ Measured the same day as the pull, with `podman image inspect docker.io/cachyos/cachyos-v4:latest --format '{{.Id}}'`:
+ 25 ms with this host's store and 26 ms with the store the cold pull had just filled, and it downloads nothing either
+ way.
+
+ The bound is no multiple of that read, because the read has no work of its own to be slow at: it reads the store's own
+ files, which answer in a millisecond or two, and the one thing that can hold it is a store another session is writing,
+ which is why the gate spends a minute on its own `podman` query. A campaign whose ID read is ended stops instead of
+ naming a copy it never read.
+ */
+export const baseImageInspectDeadlineMilliseconds = 60_000;
+
+//endregion Deadlines
+
 //region Resolution
+
+/**
+ How the pull of the base image ended: what it answered, or that its deadline ended it.
+
+ `status` is absent when a signal ended the pull and present when it exited by itself, as `CommandOutcome` says.
+ */
+type BaseImagePull = {
+  /**
+   Whether the pull's own deadline ended it, which is no verdict on the registry and leaves nothing the pull said.
+   */
+  readonly endedAtItsDeadline: boolean;
+  readonly status?: number;
+  readonly stderr: string;
+};
+
+/**
+ How reading the ID of the copy the host holds ended: the ID it printed, which is empty when it holds no copy, or that
+ its deadline ended the read.
+ */
+type BaseImageIdRead = {
+  /**
+   Whether the read's own deadline ended it, so no ID was read at all.
+   */
+  readonly endedAtItsDeadline: boolean;
+  readonly id: string;
+};
+
+/**
+ Prefix `podman image inspect` prints before an image ID's digits, which is no part of the hash.
+ */
+const imageIdPrefix = 'sha256:';
+
+/**
+ The digits of an image ID, without the prefix the client prints.
+
+ @param printed - what a `podman image inspect` line holds, trimmed
+
+ @returns the digits a record keeps, or the text unchanged when it carries no prefix
+
+ @example
+ ```ts
+ const digits = imageIdDigitsOf({ printed: 'sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78' });
+ ```
+ */
+function imageIdDigitsOf({ printed }: { readonly printed: string; },): string {
+  return printed.startsWith(imageIdPrefix,)
+    ? printed.slice(imageIdPrefix.length,)
+    : printed;
+}
+
+/**
+ Pull the resolved base image, under {@link baseImagePullDeadlineMilliseconds}.
+
+ The pull runs as both campaigns run it: `--quiet` keeps its words to the ID, and `--policy=newer` asks the registry for
+ the tag's digest and downloads only a copy the host does not hold. A pull the deadline ends is reported as that and never
+ as a registry's refusal, so the caller can say which of the two it is looking at.
+
+ @param image - the reference the resolver chose
+
+ @param environment - environment the client runs in
+
+ @returns how the pull ended, and what it said when it answered
+
+ @throws NativeVerificationError when `podman` could not start or its output could not be read
+
+ @example
+ ```ts
+ const pulled = await pullBaseImage({ image: 'docker.io/cachyos/cachyos-v4:latest', environment: process.env });
+ ```
+ */
+async function pullBaseImage({
+  image,
+  environment,
+}: {
+  readonly image: string;
+  readonly environment: NodeJS.ProcessEnv;
+},): Promise<BaseImagePull> {
+  try {
+    /**
+     The pull, captured so its words reach the sentence a person reads and not only the terminal.
+     */
+    const outcome = await runCommand({
+      command: 'podman',
+      args: [
+        'pull',
+        '--quiet',
+        '--policy=newer',
+        image,
+      ],
+      capture: true,
+      allowFailure: true,
+      deadlineMilliseconds: baseImagePullDeadlineMilliseconds,
+      env: environment,
+    },);
+    return {
+      endedAtItsDeadline: false,
+      ...(outcome.status === undefined ? {} : { status: outcome.status, }),
+      stderr: outcome.stderr,
+    };
+  }
+  catch (error) {
+    // Only the bound this caller gave the pull answers this way: a command that could not start is no deadline's doing,
+    // and it still fails the campaign.
+    if (error instanceof CommandStoppedAtItsDeadlineError)
+      return {
+        endedAtItsDeadline: true,
+        stderr: '',
+      };
+    throw error;
+  }
+}
+
+/**
+ Read the ID of the copy the host holds, under {@link baseImageInspectDeadlineMilliseconds}.
+
+ @param image - the reference the resolver chose
+
+ @param environment - environment the client runs in
+
+ @returns the ID it printed, which is empty when the host holds no copy, or that its deadline ended the read
+
+ @throws NativeVerificationError when `podman` could not start or its output could not be read
+
+ @example
+ ```ts
+ const idRead = await readBaseImageId({ image: 'docker.io/cachyos/cachyos-v4:latest', environment: process.env });
+ ```
+ */
+async function readBaseImageId({
+  image,
+  environment,
+}: {
+  readonly image: string;
+  readonly environment: NodeJS.ProcessEnv;
+},): Promise<BaseImageIdRead> {
+  try {
+    /**
+     What `podman image inspect` printed, captured so a missing copy's refusal is read and never printed.
+     */
+    const outcome = await runCommand({
+      command: 'podman',
+      args: [
+        'image',
+        'inspect',
+        image,
+        '--format',
+        '{{.Id}}',
+      ],
+      capture: true,
+      allowFailure: true,
+      deadlineMilliseconds: baseImageInspectDeadlineMilliseconds,
+      env: environment,
+    },);
+    /**
+     What the client printed, without the newline it ends the line with.
+     */
+    const printed = outcome.stdout
+      .trim();
+    return {
+      endedAtItsDeadline: false,
+      id: imageIdDigitsOf({ printed, },),
+    };
+  }
+  catch (error) {
+    // The read's own bound, told apart from a start that was refused, so the campaign names which one stopped it.
+    if (error instanceof CommandStoppedAtItsDeadlineError)
+      return {
+        endedAtItsDeadline: true,
+        id: '',
+      };
+    throw error;
+  }
+}
+
+/**
+ The sentence a campaign stops with when the host holds no copy of its base image.
+
+ @param image - the reference the resolver chose
+
+ @param pulled - how the pull ended
+
+ @returns the sentence the refusal carries, which says whether a deadline or the registry ended the pull
+
+ @example
+ ```ts
+ const sentence = noCopySentence({ image: 'docker.io/cachyos/cachyos-v4:latest', pulled });
+ ```
+ */
+function noCopySentence({
+  image,
+  pulled,
+}: {
+  readonly image: string;
+  readonly pulled: BaseImagePull;
+},): string {
+  if (pulled.endedAtItsDeadline)
+    return `Pulling ${image} was ended at its ${String(baseImagePullDeadlineMilliseconds)} ms deadline, and the host holds no copy to continue from.`;
+  return `Pulling ${image} failed (status ${String(pulled.status ?? 'none')}) and the host holds no copy. ${pulled.stderr}`;
+}
+
+/**
+ The warning that says a campaign goes on from the copy the host holds, naming the image, that copy's ID and the deadline a
+ pull ran into.
+
+ @param image - the reference the resolver chose
+
+ @param id - the ID of the copy the host holds
+
+ @param pulled - how the pull ended
+
+ @returns the warning a person reads before the campaign's containers start
+
+ @example
+ ```ts
+ console.warn(continuedOnTheHostCopySentence({ image: 'docker.io/cachyos/cachyos-v4:latest', id, pulled }));
+ ```
+ */
+function continuedOnTheHostCopySentence({
+  image,
+  id,
+  pulled,
+}: {
+  readonly image: string;
+  readonly id: string;
+  readonly pulled: BaseImagePull;
+},): string {
+  if (pulled.endedAtItsDeadline)
+    return `Pulling ${image} was ended at its ${String(baseImagePullDeadlineMilliseconds)} ms deadline, so the campaign continues from the copy the host holds (${id}), which may not be the registry's latest.`;
+  return `Pulling ${image} failed (status ${String(pulled.status ?? 'none')}); continuing with the copy the host holds, which may not be the registry's latest. ${pulled.stderr}`;
+}
 
 /**
  The image a fuzz campaign starts from: the CachyOS image this host's CPU runs, on its `latest` tag, pulled so the
  Containerfile's `FROM` finds it.
 
- A registry that cannot be reached is not a verdict on the copy this host already holds, so the campaign continues on
- that copy and says so; only a host that holds no copy at all is refused.
+ A registry that cannot be reached, or a pull its own deadline ends, is not a verdict on the copy this host already
+ holds, so the campaign continues on that copy and says so; only a host that holds no copy at all is refused.
 
  @param imageName - image the resolver's refusal names, so a host without a usable CachyOS image names the sidecar
 
+ @param environment - environment both `podman` calls run in, which defaults to this process's and which a control hands
+ a stand-in's own search path in
+
  @returns the reference, the ID of the local copy, and the build arguments that hand it to a Containerfile
 
- @throws NativeVerificationError when the host has no CachyOS image, the resolver answers something the record forbids, or
-   the host holds no copy after the pull
+ @throws NativeVerificationError when the host has no CachyOS image, the resolver answers something the record forbids, a
+ pull or an ID read its own deadline ended and the host holds no copy to go on from, or the pull failed and the host holds
+ no copy
 
  @example
  ```ts
  const base = await fuzzBaseImage({ imageName: 'git-policy-cli-fuzz' });
  ```
  */
-export async function fuzzBaseImage({ imageName }: { readonly imageName: string; }): Promise<FuzzBaseImage> {
+export async function fuzzBaseImage({
+  imageName,
+  environment = process.env,
+}: {
+  readonly imageName: string;
+  readonly environment?: NodeJS.ProcessEnv;
+},): Promise<FuzzBaseImage> {
   /**
    What the resolver chose for this host's CPU level.
    */
@@ -238,43 +516,37 @@ export async function fuzzBaseImage({ imageName }: { readonly imageName: string;
   if (problem !== undefined)
     throw new NativeVerificationError(`The base image resolved for ${imageName} cannot be used: ${problem}.`);
   /**
-   Result of the pull, which asks the registry for the tag's digest and downloads only a different image.
+   Result of the pull, which asks the registry for the tag's digest and downloads only a different image, under the bound
+   its own measurement sizes.
    */
-  const pulled = await runCommand({
-    command: 'podman',
-    args: [
-      'pull',
-      '--quiet',
-      '--policy=newer',
-      resolution.image,
-    ],
-    capture: true,
-    allowFailure: true,
-  });
+  const pulled = await pullBaseImage({
+    image: resolution.image,
+    environment,
+  },);
+  /**
+   How reading the ID of the copy the host holds ended, under a bound of its own.
+   */
+  const idRead = await readBaseImageId({
+    image: resolution.image,
+    environment,
+  },);
+  if (idRead.endedAtItsDeadline)
+    throw new NativeVerificationError(`Reading the ID of ${resolution.image} was ended at its ${String(baseImageInspectDeadlineMilliseconds)} ms deadline, so the campaign holds no ID to record for the base image it starts from.`);
   /**
    The ID of the copy the host holds after the pull, which is empty when it holds none.
    */
-  const id = (await runCommand({
-    command: 'podman',
-    args: [
-      'image',
-      'inspect',
-      resolution.image,
-      '--format',
-      '{{.Id}}',
-    ],
-    capture: true,
-    allowFailure: true,
-  })).stdout
-    .trim()
-    .replace(
-      /^sha256:/u,
-      '',
-    );
+  const { id, } = idRead;
   if (id === '')
-    throw new NativeVerificationError(`Pulling ${resolution.image} failed (status ${String(pulled.status ?? 'none')}) and the host holds no copy. ${pulled.stderr}`);
-  if (pulled.status !== 0)
-    console.warn(`Pulling ${resolution.image} failed (status ${String(pulled.status ?? 'none')}); continuing with the copy the host holds, which may not be the registry's latest. ${pulled.stderr}`);
+    throw new NativeVerificationError(noCopySentence({
+      image: resolution.image,
+      pulled,
+    },));
+  if (pulled.endedAtItsDeadline || (pulled.status !== 0))
+    console.warn(continuedOnTheHostCopySentence({
+      image: resolution.image,
+      id,
+      pulled,
+    },));
   console.log(`Base image ${resolution.image} (${id}): ${resolution.reason}`);
   return {
     image: resolution.image,

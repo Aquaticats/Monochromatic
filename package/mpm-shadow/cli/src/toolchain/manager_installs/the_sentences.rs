@@ -506,6 +506,31 @@ pub(super) fn the_unreadable_lock_sentence(
 }
 
 /// What:
+/// The line a run prints when it needed rustup's host tuple and could not read it,
+/// naming what rustup answered and what this run compared instead.
+/// Why:
+/// Without the tuple every rustup entry is compared by its channel text alone,
+/// so a channel installed for another target reads as the same toolchain and the newer matching cannot happen;
+/// a run that said nothing about that made a person read the release's description of the matching as what
+/// happened (the second-pass read of `0.2.7-alpha.28`,
+/// L3).
+/// It is one line per run and not one per entry,
+/// because the question is asked once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theHostTupleCouldNotBeReadSentence(why: string): string {
+///   return `compared every rustup row by its channel text alone, because the host tuple could not be read: ${why}`;
+/// }
+/// ```
+pub(super) fn the_host_tuple_could_not_be_read_sentence(why: &str) -> String {
+    return format!(
+        "compared every rustup row by its channel text alone, because the host tuple `rustup toolchain uninstall` \
+         resolves a channel with could not be read: {why}"
+    );
+}
+
+/// What:
 /// One line per known lock the run could not read,
 /// naming the file,
 /// what is wrong with it and the remedy that works for it.
