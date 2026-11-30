@@ -357,31 +357,14 @@ pub(crate) mod the_line_the_child_says_its_session_in;
 )]
 pub(crate) mod the_detached_child;
 
-/// The fixture the forced act's guest arm runs in.
+/// The forced removal's test modules:
+/// the guest arms' fixture,
+/// what the stop's own answer becomes,
+/// the phases a locked holder's unit gets,
+/// and the arms themselves.
 #[cfg(test)]
-#[path = "the_forced_act_guest_fixture_tests.rs"]
-mod the_forced_act_guest_fixture;
-
-/// What the stop's own answer becomes in this folder's words.
-#[cfg(test)]
-#[path = "the_stops_answer_tests.rs"]
-mod the_stops_answer;
-
-/// The guest arm's phase for a locked holder that is a unit of the account's own manager.
-#[cfg(test)]
-#[path = "the_forced_act_guest_arms_locked_unit_tests.rs"]
-mod the_forced_act_guest_arms_locked_unit;
-
-/// The guest arm's phase for the stop's fallback,
-/// where the manager's stop did not end the unit.
-#[cfg(test)]
-#[path = "the_forced_act_guest_arms_locked_unit_fallback_tests.rs"]
-mod the_forced_act_guest_arms_locked_unit_fallback;
-
-/// The guest arm that proves every kernel call of the act in a throwaway guest.
-#[cfg(test)]
-#[path = "the_forced_act_guest_arms_tests.rs"]
-mod the_forced_act_guest_arms;
+#[path = "the_test_modules_of_the_forced_removals_arm.rs"]
+mod the_test_modules_of_the_forced_removals_arm;
 
 /// The signal stage.
 pub use blocker_end::{
