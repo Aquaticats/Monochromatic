@@ -129,7 +129,9 @@ impl APlanAndItsFolder {
         let plan: DestructionPlan =
             crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan_at(
                 plan_path.as_path(),
-                plan_path.file_name().and_then(|filed_under| return filed_under.to_str()),
+                plan_path
+                    .file_name()
+                    .and_then(|filed_under| return filed_under.to_str()),
             )
             .expect("the planted plan reads back");
         return APlanAndItsFolder {
@@ -424,8 +426,10 @@ fn a_file_that_is_not_a_receipt_is_said_to_be_so() {
 #[test]
 fn no_receipts_folder_prints_nothing() {
     let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("no-receipts-folder-line");
-    let absent: ReceiptsFolder =
-        ReceiptsFolder::at(fixture.root.join("receipts-never-made"), an_account(fixture.root.as_path()));
+    let absent: ReceiptsFolder = ReceiptsFolder::at(
+        fixture.root.join("receipts-never-made"),
+        an_account(fixture.root.as_path()),
+    );
     assert_eq!(
         the_failed_acts_line(&fixture.plan, &absent),
         None,

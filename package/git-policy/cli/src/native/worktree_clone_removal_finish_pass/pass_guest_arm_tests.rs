@@ -319,8 +319,7 @@ fn the_removal_finish_pass_guest_arms() {
         );
     let lines: Vec<String> =
         crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans(
-            &pass,
-            &receipts,
+            &pass, &receipts,
         );
     assert!(
         !lines.is_empty(),
