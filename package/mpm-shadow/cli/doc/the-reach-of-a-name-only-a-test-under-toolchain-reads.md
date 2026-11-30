@@ -138,7 +138,7 @@ No file outside `src/toolchain/` reads any of those eleven names.
 ## The names that stay `pub(crate)`
 
 Nothing else was narrowed.
-After the change the script counts `211` `pub(crate)` declarations under `src/toolchain/`,
+After the change this round's own search counts `211` `pub(crate)` declarations under `src/toolchain/`,
 of which `99` carry `#[cfg(test)]` and `112` exist in every build.
 Of those `112`,
 `79` declare an item or a field and `33` are `pub(crate) use` re-exports.
@@ -276,7 +276,7 @@ The control-planting guards the brief names are all in that group:
 - No test outside this package reads any narrowed name,
   which the crate's own build shows,
   because a test in `tests/` that read one would not compile.
-- The classifier decides "compiled only for tests" from the attributes on the file,
+- The search decides "compiled only for tests" from the attributes on the file,
   module or item.
   A reference from inside a macro invocation that expands to production code would be classified by the text around it,
   and no such reference to a narrowed name exists.
