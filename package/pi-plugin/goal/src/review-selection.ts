@@ -27,6 +27,7 @@ import {
   ReviewerContextTooLargeError,
   ReviewerOutputCapacityError,
 } from './review-contract.ts';
+import type { BudgetedGoalReviewPrompt, } from './review-prompt-types.ts';
 
 //region Pool contracts
 
@@ -36,11 +37,7 @@ import {
 type PromptedReviewer = {
   readonly model: ForeignBorrowed<Model<Api>>;
   readonly canonicalSlug: string;
-  readonly systemPrompt: string;
-  readonly userContent: string;
-  readonly transcriptTruncated: boolean;
-  readonly estimatedInputTokens: number;
-  readonly maxOutputTokens: number;
+  readonly prompt: BudgetedGoalReviewPrompt;
 };
 
 /**
@@ -172,7 +169,7 @@ async function promptedReviewers(
           prompted: {
             model: entry.model,
             canonicalSlug: entry.canonicalSlug,
-            ...prompt,
+            prompt,
           },
         };
       }
@@ -230,8 +227,8 @@ function rankPromptedReviewers(
         model: candidate.model,
         canonicalSlug: candidate.canonicalSlug,
       },
-      estimatedInputTokens: candidate.estimatedInputTokens,
-      maxOutputTokens: candidate.maxOutputTokens,
+      estimatedInputTokens: candidate.prompt.estimatedInputTokens,
+      maxOutputTokens: candidate.prompt.maxOutputTokens,
     },);
   },);
   return scores
@@ -310,10 +307,7 @@ async function authenticateReviewers(
             ...(auth.apiKey === undefined ? {} : { apiKey: auth.apiKey, }),
             ...(auth.headers === undefined ? {} : { headers: auth.headers, }),
           },
-          systemPrompt: candidate.systemPrompt,
-          userContent: candidate.userContent,
-          transcriptTruncated: candidate.transcriptTruncated,
-          maxOutputTokens: candidate.maxOutputTokens,
+          prompt: candidate.prompt,
         },
       };
     }
