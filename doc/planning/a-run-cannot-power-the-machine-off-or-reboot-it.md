@@ -306,6 +306,27 @@ each run against stand-in programs in a folder of the test's own that record wha
 No control, probe or step of this round ran `reboot`, `poweroff`, `halt`, `shutdown` or a power verb of `systemctl`,
 and none called the login manager or the system service manager on any bus.
 
+## What it costs a run's start and its ordinary commands
+
+Measured on this machine on 2026-11-30,
+in one `systemd-run --user --scope --slice=agent-work.slice` of the round's own,
+three arms interleaved over 20 rounds.
+The whole figure is in the round's report;
+the two that decide:
+
+- Making the guard's links to all six names took a median 1.68 times as long as making the two the guard held before
+  (range 1.44 to 2.95 over the 20 pairs),
+  with the control arm,
+  the two-name step measured twice in the same round,
+  at 1.01 (0.86 to 1.15).
+  Per start that is 0.44 ms against 0.26 ms,
+  so the four names add about 0.18 ms to a start whose whole arming step measures 0.43 ms.
+- A shell resolving `git` with the guard's folder first on its `PATH` took 1.03 times as long with six links in that folder as with two
+  (range 0.86 to 1.29),
+  which is its own control's answer (1.05, 0.90 to 1.20).
+  A positive control of 500 links moved nothing either (0.98, 0.83 to 1.30),
+  which says a name that is not in the folder costs one `stat` however many names the folder holds.
+
 ## What is still open, and what would close it
 
 - An absolute path: `/usr/bin/reboot`, `/usr/bin/systemctl suspend`, `/bin/systemctl poweroff`.

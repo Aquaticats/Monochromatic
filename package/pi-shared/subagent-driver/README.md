@@ -478,9 +478,11 @@ where the Git wrapper is Rust for the same reason.
 The four names this folder gained on 2026-11-30 cost a start four more links and nothing else:
 no real tool is looked for behind them,
 because no call of theirs is handed on,
-and a name that is not in the folder costs a lookup the one failed `stat` it cost before.
-The round's measurement of that is in
-`doc/planning/a-run-cannot-power-the-machine-off-or-reboot-it.md`.
+and a name that is not in the folder costs the one failed `stat` it cost before.
+Measured over 20 interleaved rounds on 2026-11-30,
+the four links add 0.18 ms to a start whose whole arming step is 0.43 ms,
+and a shell resolving `git` with this folder first on its `PATH` answers the same with six links in it as with two,
+with a positive control of 500 links moving nothing either.
 
 ### The provider pools
 
