@@ -2526,3 +2526,192 @@ and the nightly a workspace's own pin named behind a ledger nothing could read (
 No nightly this round's build retires is one the release keeps,
 and the states that keep every dated nightly in both do so for the same reason,
 the freeze the line names.
+
+## The alpha.25 read: a file system that is not mounted, GCC's doubled backslash, and the trees pass's words and counts
+
+Recorded 2026-11-29T22:10:44-05:00.
+This is the section of the round that took Medium 2,
+Low 1,
+Low 5 and the parts of Low 4 about the trees pass of the second-pass read of `0.1.5-alpha.25`
+(`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`,
+and the read itself at `/home/user/temp/agent/cargo-shadow-alpha-25-release-read-2026-11-29/keep/review.md`,
+which is scratch and expires).
+It is unapproved and non-final:
+only the owner declares work complete.
+The read's other findings are other rounds' work.
+
+What each finding became,
+and what holds it here.
+
+- **Medium 2,
+  a path on a file system that is not mounted read as confirmed gone:
+  held and fixed.**
+  `src/lean_mounts.rs` reads `/proc/self/mountinfo` and `/etc/fstab` once per process and answers one of three states for a path:
+  `Present`,
+  `Gone`,
+  or `MaybeNotMounted`,
+  which carries the empty folder that held the path and whether a register names a file system there.
+  A path is `Gone` when no entry answers and the nearest existing folder either holds anything or is a mount point of the mount table;
+  it is `MaybeNotMounted` when that folder holds nothing and no mount table names it.
+  The trees pass reads the workspace of a ledger,
+  the source of a lead and the workspace a record guards through it,
+  and a tree in that state is kept with a line that names the folder,
+  says which two readings it cannot choose between,
+  and says what a person does.
+  `list_checkouts` keeps a registered worktree whose folder is not confirmed gone,
+  and the pin files of a checkout whose folder is in that state are files the pass could not read,
+  so every dated nightly is kept and the freeze line names the folder.
+  Red,
+  on the release binary and on this round's build before the fix:
+  a workspace a ledger names under an empty folder that is not a mount point read as `its workspace <path> is gone` and its tree was
+  removed at ten days (`keep/evidence/summary-r1-*.txt`,
+  case a),
+  and an escaped-space lead under such a folder did the same (case d);
+  a registered worktree whose mount point was there and empty left the list without a word and its nightly was retired
+  (`keep/evidence/summary-r2-*.txt`).
+  Green,
+  with the controls:
+  the tree now reads `its workspace <path> exists or cannot be shown to be gone: no entry answers at it, and the folder <path> that held it
+  is empty and is no mount point of a mounted file system, so a file system that is not mounted there answers as this does: mount it and
+  run again, or delete what this line keeps if nothing will be mounted there again`;
+  the nightly is kept with `no dated nightly is retired until that file is read`,
+  naming `<volume>/wt-empty/toolchain.lock.json`;
+  and a workspace or registration that is simply gone still reads as gone and its nightly is still retired
+  (`summary-r1-*` case b,
+  `summary-r2b-*`),
+  so the state does not keep every dated nightly for good.
+  A mount point that is not there at all reads as gone in both (case c):
+  that state cannot be told from a folder that was deleted.
+  `ConditionPathIsMountPoint=` and `RequiresMountsFor=` (`systemd.unit(5)`,
+  `[Unit] Section Options`) are what a unit can require for the state the pass cannot tell;
+  the unit this tool writes (`src/lean_service_units.rs`) names no mount,
+  and this round did not change it.
+  The build folder itself not being mounted was built too (`summary-r7-*`):
+  see the paragraph below.
+- **Low 1,
+  a C compiler's doubled backslash before a space:
+  held and fixed.**
+  GCC's `munge` writes every backslash that stands directly before a space or a tab twice and then escapes the space
+  (`libcpp/mkdeps.cc:131-186` at `d2ad1dba8cb9d4f2a6a585bf3abca6502300c393`,
+  the run counted in `slashes` and flushed at `:159-179`),
+  and clang's `quoteMakeTarget` does the same
+  (`clang/lib/Basic/MakeSupport.cpp:14-38` at `2768887e5a7482cc8e372ffcbda7a64137076539`,
+  whose comment at `:66-82` gives the same folder `a\ b` written `a\\\ b`).
+  `c_readings` (`src/lean_build_trees/token_readings.rs`) now halves a run of an even number of backslashes that a space follows,
+  and the bytes as written stay the first reading.
+  Red:
+  the folder named `a\ b` written `a\\\ b` was removed at ten days while the rustc form of the same folder was kept
+  (`keep/evidence/summary-r3-rel.txt`);
+  green:
+  both are kept,
+  and the rustc form is the same answer as before.
+- **Low 4,
+  three sentences of the README:
+  each is now true of the code.**
+  The token a rule broke into is a lead where something is there at it,
+  which the test `!confirmed_gone` makes a file,
+  a folder,
+  a link that names nothing or a path whose absence cannot be read;
+  the retired arm's line names the state of the workspace the tree knows,
+  which for a tree whose files list only a gone or a live lead is a sentence of its own rather than `and its workspace is unknown`
+  (`keep/evidence/summary-r5-*.txt`,
+  where the line now reads `its toolchain is retired and the prerequisite <path> its dependency information lists is gone`);
+  and the sentence that a tree the pass could not judge is not removed on a retirement now says what it is true of,
+  a ledger that could not be read,
+  beside the state it was read as denying,
+  a dependency file or a folder that could not be read under a toolchain nothing pins,
+  which still goes
+  (`keep/evidence/summary-r6-*.txt`,
+  both binaries).
+- **Low 5,
+  the count under a freeze:
+  held and fixed.**
+  A tree kept only because a pin file or a ledger could not be read switched retirement off is counted under
+  `retirement-frozen`,
+  `its toolchain would be retired, and a pin file or a ledger this pass could not read may name it`,
+  instead of `its workspace is there, or cannot be shown to be gone`.
+  The nightlies that state holds back are `Retirement::would_be_names` in `src/lean_run/retired_toolchains.rs`,
+  which is what the retired set would be if nothing had gone unread.
+  Red:
+  `kept by reason: 2 its workspace is there, or cannot be shown to be gone` on a base whose one unreadable lock kept two trees
+  (`keep/evidence/summary-r4-rel.txt`);
+  green:
+  `kept by reason: 2 its toolchain would be retired, and a pin file or a ledger this pass could not read may name it`,
+  and the `--why-tree` line of each says the same.
+
+### The build folder itself not mounted
+
+The read never built this state.
+Built here with the release binary as an empty folder where the configuration names the base,
+and the same trees and ledgers under
+the path the base has when its file system is there (`keep/evidence/summary-r7-rel.txt`):
+
+- `lean run` reads no ledger at all,
+  judges no tree,
+  and removes nothing:
+  `idle trees: 0 of 0 trees judged`.
+- The toolchains pass retires every dated nightly whose pin only a ledger led to:
+  `nightly-2026-10-99` is retired with `no pin file this pass reads names it, no process names or uses it`,
+  while `nightly-2026-10-98`,
+  whose pin is the registered checkout's own lock on the mounted file system,
+  is kept.
+- Nothing says the base holds nothing.
+
+This round's build does the same,
+and says so:
+a folder that the configuration names and that holds nothing is `MaybeNotMounted`,
+and the base check in `pins_in_workspaces_of` keeps every dated nightly only when a register names a file system at the base.
+On this machine no register does:
+`/etc/fstab` holds `/boot` and `none`
+(`awk '$1 !~ /^#/ && NF >= 2 {print $2}' /etc/fstab`,
+2026-11-29),
+while `findmnt --target ~/.cargo/build` shows that folder is a `zfs` mount point of its own.
+So this state is **held and left open**:
+closing it needs a register of the mounts this machine declares,
+which this round did not build because no file it may read says what ZFS mounts at that path.
+
+### Which states the pass tells apart, and which it does not
+
+Measured with `lean_mounts::absence_of` and with the release and this build over one fixture each
+(`keep/evidence/summary-r1-*.txt`,
+`summary-r2-*.txt`,
+`summary-r2b-*.txt`):
+
+- Told apart:
+  an absent path whose nearest existing folder holds anything is gone.
+- Told apart:
+  an absent path whose nearest existing folder is a mount point of the mount table now is gone.
+- Told apart:
+  a registered worktree whose folder is missing and whose parent holds other worktrees is gone.
+- Not told apart:
+  an empty folder that is an unmounted mount point from an empty folder on a mounted file system,
+  so both keep.
+- Not told apart:
+  a mount point that is not there at all from a folder that was deleted and never pruned,
+  so both read as gone.
+- Not told apart:
+  a build base that holds nothing and that no register names from a base nothing was built in yet,
+  so both read as a base with nothing in it.
+
+### What this round chose, and what it did not
+
+- The register is `/etc/fstab` alone.
+  The mount units the user manager knows and ZFS's own list are the other two sources the read named;
+  neither is read:
+  the first needs the user bus on every pass,
+  and the second is `/dev/zfs`,
+  which no round on this host opens.
+  Cost:
+  a ZFS dataset mounted by a generated unit and not by `fstab` is not named in the line,
+  though the empty folder still keeps what it holds.
+- The rule is about the folder,
+  not the file:
+  a pin file that is absent inside a folder that holds anything is absent.
+  Taking the rule to files froze retirement on any empty workspace folder,
+  which two of this crate's own controls met (an empty folder stands for a workspace with no pin).
+- `systemd-run` and `findmnt` are not read by the pass:
+  the two files are,
+  so a pass costs two reads and no process.
+- The unit is unchanged:
+  `RequiresMountsFor=` would need the build base at install time,
+  which `render_service` is not given.
