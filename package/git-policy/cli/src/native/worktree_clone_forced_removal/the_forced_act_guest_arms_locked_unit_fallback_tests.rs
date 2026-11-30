@@ -365,6 +365,10 @@ fn start_a_unit(
     // What: the words `systemd-run` takes, one per property the unit needs.
     // Why:  a unit's state of the three is decided by more than one property, and one word per property is how
     //       `systemd-run` takes them.
+    //       The unit is not collected when it ends (`--collect` would set `CollectMode=inactive-or-failed`,
+    //       `systemd-run(1)`),
+    //       because the timer brings this unit back by its own name,
+    //       and a collected transient unit has no fragment left to load.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -605,6 +609,21 @@ fn clear_the_returning_unit(fixture: &Fixture) {
     let unit: String = format!("{THE_RETURNING_UNIT}{SERVICE_SUFFIX}");
     let _stopped: (bool, String) =
         a_session_command(fixture, "systemctl", &["--user", "stop", unit.as_str()]);
+    // What: every process of the unit, ended through the manager, which is what unloads the unit afterwards.
+    // Why:  `--kill-whom=` takes `main`, `control`, `all` or `mixed` and no control-group word
+    //       (`systemctl(1)`,
+    //       "kill"),
+    //       so the phase's own `cgroup` spelling was refused and left the task running;
+    //       ending all of them empties the unit's control group, and the manager collects the unit,
+    //       where the loaded name would refuse the next run's start
+    //       (`src/core/unit.c`,
+    //       `manager_setup_transient_unit`:
+    //       "Unit ... was already loaded or has a fragment file.").
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // systemctl('--user', 'kill', '--signal=SIGKILL', '--kill-whom=all', unit);
+    // ```
     let _killed: (bool, String) = a_session_command(
         fixture,
         "systemctl",
@@ -612,9 +631,23 @@ fn clear_the_returning_unit(fixture: &Fixture) {
             "--user",
             "kill",
             "--signal=SIGKILL",
-            "--kill-whom=cgroup",
+            "--kill-whom=all",
             unit.as_str(),
         ],
+    );
+    // What: the failure the killed unit carries, reset so nothing of this phase's own names stays loaded.
+    // Why:  a unit the kill left failed stays loaded until its failure is reset,
+    //       and a reset of a unit the manager already collected answers that it holds no such unit,
+    //       which is the answer this call expects and ignores.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // systemctl('--user', 'reset-failed', unit);
+    // ```
+    let _reset: (bool, String) = a_session_command(
+        fixture,
+        "systemctl",
+        &["--user", "reset-failed", unit.as_str()],
     );
 }
 

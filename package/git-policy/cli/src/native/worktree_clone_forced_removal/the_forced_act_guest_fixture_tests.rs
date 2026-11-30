@@ -69,6 +69,8 @@ const POOL_IMAGE_SIZE: &str = "2G";
 pub(crate) const SLOT: &str = "one";
 /// The most bytes one phase's line may take.
 const MAXIMUM_PHASE_LINE_BYTES: usize = 8192;
+/// The most characters a panicking phase's own sentence adds to its line.
+const A_PANICS_SAYING_LIMIT: usize = 600;
 /// What:
 ///  The guest's name,
 ///  its pool and the paths its commands come from.
@@ -359,10 +361,29 @@ pub(crate) fn in_a_private_namespace(
                 write_the_line(write_end, line.as_str());
                 end_now(0);
             }
-            Err(_payload) => {
+            Err(payload) => {
+                // What: the panic's own sentence, cut to a length the phase's one line holds.
+                // Why:  a phase that ends on a panic is the arm's whole evidence,
+                //       and `failed=panic` alone sends a reader back to the guest for a sentence the child had in hand.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const said = String(payload).slice(0, A_PANICS_SAYING_LIMIT);
+                // ```
+                let said: String = payload
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .or_else(|| {
+                        return payload
+                            .downcast_ref::<&str>()
+                            .map(|text| return text.to_string());
+                    })
+                    .unwrap_or_else(|| return String::from("a panic that said nothing"));
+                let cut: String = said.chars().take(A_PANICS_SAYING_LIMIT).collect();
                 write_the_line(
                     write_end,
-                    phase_line(phase, &[("failed", "panic")]).as_str(),
+                    phase_line(phase, &[("failed", "panic"), ("panic-said", cut.as_str())])
+                        .as_str(),
                 );
                 end_now(1);
             }
