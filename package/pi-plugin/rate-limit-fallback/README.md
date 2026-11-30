@@ -206,6 +206,50 @@ A status that arrives after output was exposed
 ends the request at that member,
 like a 429.
 
+A member's server error before any output moves the request on the same way,
+and the member that answered it is then asked last for a while.
+The statuses are HTTP 500,
+502 and 504:
+the plain internal server error and the two gateway failures,
+each saying that the provider itself could not serve this request,
+which a repeat at another member may clear.
+NeuralWatt's retry example names "500/502" a "transient server error",
+in "Handling Rate Limits" of [its rate-limit guide][nw-rates],
+Alibaba Cloud's error table answers a 500 `InternalError` and a 504 with "Please try again later"
+([its error table][qwen-errors]),
+and Pi's own retry classifier repeats every one of them at the same member,
+in its status list `429|500|502|503|504|520|524|525`
+(`@earendil-works/pi-ai` `dist/utils/retry.js`).
+That list is why the move belongs to the pool:
+a 500 the pool returns ends the request at that member,
+Pi's own retry then makes a new request,
+the pool starts at its head,
+and a head that keeps answering 500 is asked again until Pi's attempts run out.
+Three rounds ended that way on 2026-11-30,
+with 101,
+144 and 159 entries of one member's recorded 500
+(`doc/troubleshooting/pi-virtual-writer-a-members-server-error-before-output-ended-three-rounds.md`).
+
+A status a provider documents as the request's own fault is not one of these:
+a 400,
+a 401,
+a 403,
+a 404,
+a 413 and a 422 are the member's answer,
+so the request ends there and nothing is asked again.
+The owner's words of 2026-11-29 cover the case that is not:
+"What model error?
+Shouldn't the virtual model deal with it automatically?"
+([the answer record][owner-2026-11-29],
+"Context limits are never typed as a number").
+The coordinating session of that round read those words,
+with the choice of 2026-11-19 that covers 503,
+as this rule,
+picked it on 2026-11-30 and recorded the pick in the round's handover;
+nobody was asked again.
+The pick stays open to the owner's veto,
+and an owner's no puts a 500 back among the statuses that end a request at the member that answered it.
+
 A member's refusal for the size of the request follows the same pre-output rule,
 and the member's own number becomes a size it is not asked again:
 "What the router knows of a request's size",
@@ -321,7 +365,8 @@ there is no 429 and no transient provider status,
 and they never move a request
 on:
 such a stop ends it.
-A 503 or Cloudflare body carrying only those words
+A 503,
+a Cloudflare status or a server error whose body carries only those words
 therefore moves the request on like any other transient refusal;
 one that also
 carries OpenAI's opening ends the request at that member,
@@ -586,17 +631,20 @@ it can be retried on the next request.
 The plugin neither
 sleeps on a refused member nor permanently demotes it.
 
-A member whose request could not be delivered is the one case where the pool
-sets the time itself,
-because that failure names none:
-it holds the member for a minute
-(`UNREACHABLE_MEMBER_HOLD_MS` in `src/rate-limit-evidence.ts`).
-A minute outlasts the transport's own ten-second connect limit,
+Two failures name no time of their own,
+and the pool sets the hold itself for both:
+a request that never reached the member,
+and a member that answered a server error before any output.
+It holds that member for a minute
+(`FAILED_REQUEST_HOLD_MS` in `src/rate-limit-evidence.ts`).
+The minute rests on the three rounds of 2026-11-30:
+after a 500 the very next request came back to the same member within 3.41 s,
+3.58 s and 4.71 s in the three sessions,
+and Pi's own backoff gaps in those same sessions reach 62 and 64 s,
+so a minute covers the whole ladder one failing request climbs,
+and no retry of that request re-asks the member that failed it.
+It also outlasts the transport's own ten-second connect limit,
 which the live failure of 2026-11-26 reports as `timeout: 10000ms`,
-and Pi's own agent retry,
-which repeats after two seconds and doubles to eight
-(`@earendil-works/pi-coding-agent` `dist/core/settings-defaults.js`,
-`baseDelayMs` 2000 with three retries),
 so a request that follows a failed one does not repay the same wall.
 It is also the longest delay a refusal body may name,
 so a hold this pool sets never outlives one a provider could.
@@ -946,6 +994,19 @@ a member's own non-size error still ends the turn at that member either way.
   the edge where the input fits and the output limit does not,
   and the output limit clamped at the small member;
   `src/request-size.unit.test.ts` pins the size the router compares with a window.
+  `src/member-server-error.unit.test.ts` holds a member's 500,
+  502 and 504 before any output:
+  the recorded 500 in the quoted form the three sessions hold,
+  the Completions form,
+  a status the adapter exposed while the text named none,
+  a body that names a transport code,
+  a 400 a provider documents as the request's own fault,
+  a 500 after output was exposed,
+  every member answering 500,
+  the hold that makes the next request ask the member after that one,
+  and that asks the first again once it passes,
+  and the warning that names the member,
+  the status and the hold.
   `src/size-refusal.unit.test.ts` holds a member's refusal for size:
   the recorded wording and one Pi's list already knows,
   a wording neither reads,
@@ -984,6 +1045,7 @@ a member's own non-size error still ends the turn at that member either way.
   it
   checks that the selection stays `rate-limit-fallback/writer`,
   that a 429,
+  a member's recorded 500,
   a 503,
   a Cloudflare 523
   and the recorded refusal for size each move the request on inside one turn with no
@@ -1017,6 +1079,8 @@ a member's own non-size error still ends the turn at that member either way.
 [openai-admin]: https://developers.openai.com/api/reference/resources/admin/subresources/organization
 [openai-codex]: https://developers.openai.com/codex/app-server
 [qwen]: https://www.alibabacloud.com/help/en/model-studio/token-plan-faq
+[qwen-errors]: https://www.alibabacloud.com/help/en/model-studio/error-code
+[owner-2026-11-29]: ../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md
 [go]: https://opencode.ai/docs/console/go.md
 [go-models]: https://opencode.ai/docs/console/api/models
 [synthetic-schema]: ../../../doc/troubleshooting/synthetic-quota-weekly-block-renamed.md

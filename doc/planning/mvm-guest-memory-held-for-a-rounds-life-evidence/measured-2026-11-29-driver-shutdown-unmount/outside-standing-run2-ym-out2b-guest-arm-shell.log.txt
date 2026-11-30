@@ -1,0 +1,25 @@
+GUEST-ARM-START 2026-11-30T11:15:21+00:00
+b8948457028c418436b49b8b198eb5549406f6df8d6f3c7f341799b8f947ff57  /opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/98825069f16eec59/out/native_binary-98825069f16eec59
+cargo=absent
+
+running 1 test
+test zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm ... SHUTDOWN-UNMOUNT layout=two-mounts
+SHUTDOWN-UNMOUNT readiness=published
+SHUTDOWN-UNMOUNT pass-line: shutdown-unmount in boot <uuid>: readiness for boot <uuid> was withdrawn before any mount was touched; 2 mount(s) of this boot's clone container stood at a slot, 1 unmounted, 1 held, 0 left, and no durable intent was changed
+SHUTDOWN-UNMOUNT pass-line: shutdown-unmount: unmounted slot `one` at /home/shutdown-unmount/checkout/.claude/worktrees/one of `zfsshutdownunmount/step8/monochromatic-git-worktree-clone-datasets/one`, which was mount 58
+SHUTDOWN-UNMOUNT pass-line: shutdown-unmount: held slot `two` at /home/shutdown-unmount/checkout/.claude/worktrees/two of `zfsshutdownunmount/step8/monochromatic-git-worktree-clone-datasets/two`, which is mount 59 and stays exactly as it was; the kernel answered `Device or resource busy (os error 16)`, and the all-namespace scan found 1 mount(s) of it in this process's own mount namespace and no other namespace holding one, and 0 read(s) of it could not be completed. Nothing was forced and nothing was detached
+SHUTDOWN-UNMOUNT idle=unmounted
+SHUTDOWN-UNMOUNT busy=held
+SHUTDOWN-UNMOUNT holder=named
+SHUTDOWN-UNMOUNT readiness=withdrawn
+SHUTDOWN-UNMOUNT intent=unchanged
+SHUTDOWN-UNMOUNT second-line: shutdown-unmount in boot <uuid>: this boot had published no readiness record; this boot published no readiness record, so nothing here says it verified the pool and the checkout, so no mount was unmounted and no durable intent was changed
+SHUTDOWN-UNMOUNT second-pass=proves-nothing
+umount: /home/shutdown-unmount/checkout/.claude/worktrees/two: target is busy.
+SHUTDOWN-UNMOUNT done
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 0.19s
+
+GUEST-ARM-END 2026-11-30T11:15:21+00:00
+DONE=0

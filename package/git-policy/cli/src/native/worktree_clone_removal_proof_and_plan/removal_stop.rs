@@ -150,6 +150,18 @@ pub enum RemovalStop {
         pid: i64,
         /// The claim file that names the owner.
         path: PathBuf,
+        /// What:
+        ///  The moment the owner took the claim over as a forced removal's detached child,
+        ///  and nothing when the owner is a command's own removal.
+        /// Why:
+        ///  A second command on the slot is told that a forced act is in flight and since when,
+        ///  which is a different wait from another command's own removal.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// forcedActSince?: string;
+        /// ```
+        forced_act_since: Option<String>,
     },
     /// The per-slot claim could not be taken.
     TheClaimCannotBeTaken {
