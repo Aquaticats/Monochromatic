@@ -127,7 +127,7 @@ Pi had just compacted,
 so another attempt would have been asked with a small transcript.
 
 What the driver does now,
-since commit `41e87033c7`:
+since commits `41e87033c7` and `01ac83e2dc`:
 a refusal for size is the kind `refused-for-size`,
 read before the status the text starts with,
 and the driver reads the run's own events beside it.
@@ -136,7 +136,8 @@ a compaction that started after it and finished with a result,
 and nothing asked since,
 is a refusal for size Pi compacted the transcript after,
 and the driver asks the session to go on once with a prompt that says what happened and asks for nothing new
-(`askToGoOnAfterARefusal` and `promptThatSendsTheSessionOn` in that file,
+(`askToGoOnAfterARefusal` and `promptThatSendsTheSessionOn` in
+`package/pi-shared/subagent-driver/src/asking-a-session-to-go-on-after-a-refusal.ts`,
 and `package/pi-shared/subagent-driver/README.md`,
 "The driver's ask after a refusal for size").
 A compaction that failed,
@@ -145,7 +146,7 @@ or never came keeps the ending above,
 because the request a new attempt builds is the one that was refused.
 A session that meets the same refusal again ends the run,
 and its `summary.json` names the refusal and the compaction in `asksToGoOn` and `askToGoOnProblem`.
-The router's part and Pi's own overflow list are untouched by that commit.
+The router's part and Pi's own overflow list are untouched by those commits.
 
 ## Verification
 
