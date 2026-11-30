@@ -6654,7 +6654,17 @@ takes one of two routes on its kind of holder:
   (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 - Every other locked holder,
   a bubblewrap sandbox or a rootless container started by hand,
-  has no manager to stop it through and refuses `holder-locked`.
+  has no manager to stop it through,
+  so its tasks are what frees the copy:
+  the preflight hands the act every task of that namespace the endability read proved endable,
+  the signal stage below ends them through their pins,
+  and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
+  A locked namespace whose tasks the endability read proved none of still refuses `holder-locked`,
+  because nothing else frees its copy.
+  That ending rests on a host control over a child this account started in a user namespace and a mount namespace of its own
+  (`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
+  `a_request_ends_a_locked_namespaces_tasks`),
+  and the guest phase that shows a real sandbox's copy go with its tasks is round 10's to run.
 
 Measured on 2026-11-27 in a throwaway Ubuntu 24.04 guest of systemd 255 and kernel
 `6.8.0-147-generic`,
@@ -6719,9 +6729,13 @@ one for each kind
 (`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
 `a_request_ends_a_task_of_another_account`,
 and `a_request_kills_a_task_of_a_unit_that_ignores_the_ask`),
-and a third shows the pin's own rule,
+a third shows the pin's own rule,
 where the kernel has given a pinned child's ended number to another task
-(`the_pin_names_the_process_and_not_its_number`).
+(`the_pin_names_the_process_and_not_its_number`),
+and two more show a locked namespace's tasks ending the same way,
+over a child of this account in a user namespace and a mount namespace of its own
+(`a_request_ends_a_locked_namespaces_tasks` and
+`a_request_kills_a_locked_namespaces_task_that_ignores_the_ask`).
 Those children are stand-ins.
 A real task of another account and a real task of a system unit are what the guest arm's
 `other-account-task-ended` and `system-unit-task-ended` phases end,
@@ -6807,11 +6821,15 @@ The read the detached child makes hands the same holder to the act,
 and passes no other refusal of that list:
 a blind read,
 a namespace the act cannot enter,
-a locked holder that is no unit of this account's own,
+and a locked namespace whose tasks the endability read proved none of,
 a parent that is not the checkout's,
 a structure the design refuses,
 and a holder the endability read proved cannot be ended,
 all still refuse.
+One route is not the detach's:
+a locked namespace that is no service unit of this account's own manager whose tasks the endability read proved
+is handed to the act by the command's own read as well,
+because the copy it holds is freed by ending those tasks and by nothing else.
 What a person's two-force command reaches is therefore the arm's sentence and nothing else:
 nothing of this release starts a child,
 detaches one,

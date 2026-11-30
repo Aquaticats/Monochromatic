@@ -2888,20 +2888,32 @@ and `SIGTERM`,
 the wait and `SIGKILL` through that descriptor alone
 (`src/native/worktree_clone_forced_removal/blocker_end.rs`).
 Two host controls show it over children this account started in place of such tasks,
+and two more show a locked namespace's tasks ending the same way,
+over a child this account started in a user namespace and a mount namespace of its own,
 so each row says a stand-in showed its ending and names the guest arm still owed.
 No command reaches that mechanism,
 so no holder is ended in this release,
 and no sentence of this release offers `--force`.
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
-is stopped through the account's own user manager when it is a service unit of that manager,
-and refuses `holder-locked` when it is not.
+takes one of two routes,
+and the account's own manager decides which:
+a locked holder that is a service unit of that manager is stopped through it,
+and every other locked namespace has its tasks ended instead.
+No unmount reaches a copy the kernel locked,
+so the tasks of its namespace are what frees it:
+the preflight hands the act each task of that namespace the endability read proved endable,
+the signal stage ends them through their pins,
+and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
+A locked namespace that holds no task the act may end still refuses `holder-locked`,
+and its sentence names the act a person can take instead.
 The stop is built and was measured in a guest on 2026-11-27
 (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
 `e2e/forced-act-guest.ts`),
 but nothing arms a stop yet:
 the wait a stop is given has a value and no caller spends it,
-so a locked holder still refuses.
+and no command reaches the signal stage either,
+so a locked holder of either kind is met by no command of this release.
 
 
 Before a `git worktree prune` the wrapper compares each managed clone's pointer with the bytes the add recorded,

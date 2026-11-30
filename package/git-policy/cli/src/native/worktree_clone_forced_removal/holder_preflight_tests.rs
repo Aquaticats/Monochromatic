@@ -2,7 +2,8 @@
 //!  a clean read set leaves a route,
 //!  the protected set refuses before anything else,
 //!  a blind read refuses,
-//!  a locked holder refuses before any signal,
+//!  a locked namespace whose tasks this act may end is routed rather than refused,
+//!  the same one whose tasks it may not end refuses before any signal,
 //!  a structural refusal names its namespace and reason,
 //!  the route falls to way 7 where way 8 does not fit,
 //!  the plan carries the holders the endability read proved,
@@ -168,11 +169,22 @@ fn the_protected_set_refuses_first() {
     );
 }
 
-/// A locked holder that is a service unit of this account's own user manager is
-/// carried to the structural stage as the unit to stop,
-/// and one that is not such a unit still refuses.
+/// What:
+///  A locked holder that is a service unit of this account's own user manager is
+///  carried to the structural stage as the unit to stop,
+///  and one that is no such unit is routed to the signal stage instead.
+/// Why:
+///  The owner's answers give the two kinds two endings:
+///  the person's own manager stops its unit,
+///  and every other locked namespace's tasks are ended because no unmount reaches
+///  its copy.
+///  The control that would fail if the preflight refused the second kind again is
+///  this one:
+///  it holds that the plan is made,
+///  that it names the namespace whose copy those tasks free,
+///  and that it carries the tasks themselves to the signal stage.
 #[test]
-fn a_locked_holder_of_our_own_unit_is_stopped_and_another_is_refused() {
+fn a_locked_holder_of_our_own_unit_is_stopped_and_another_is_routed_to_the_act() {
     let fixture: Fixture = Fixture::new();
     let mut reads: PreflightReads<'_> = fixture.reads();
     let ours: [ALockedHoldersUnit; 1] = [ALockedHoldersUnit {
@@ -185,21 +197,52 @@ fn a_locked_holder_of_our_own_unit_is_stopped_and_another_is_refused() {
     let plan: ForcedPlan = plan_the_forced_removal(&reads)
         .expect("a locked holder that is this account's own unit is stopped");
     assert_eq!(plan.units_to_stop, ours.to_vec());
-    // The same set with a locked holder that is no such unit still refuses, whatever else it carries.
-    let not_ours: [(String, String); 1] = [(
-        String::from("mnt:other"),
-        String::from("a sandbox of its own"),
-    )];
+    assert!(
+        plan.locked_namespaces_the_act_ends.is_empty(),
+        "a unit the manager stops is no namespace the act ends tasks in: {:?}",
+        plan.locked_namespaces_the_act_ends
+    );
+    // The same set with a locked namespace that is no such unit is a route, and the tasks of it go to the signal stage.
+    let others: [AHolderProvedEndable; 1] = [AHolderProvedEndable {
+        kind: HolderKind::OtherAccountTask,
+        pid: 4241,
+        started: 90_001,
+    }];
+    let tasks: [AHolderProvedEndable; 2] = [
+        AHolderProvedEndable {
+            kind: HolderKind::LockedHolder,
+            pid: 4243,
+            started: 90_003,
+        },
+        AHolderProvedEndable {
+            kind: HolderKind::LockedHolder,
+            pid: 4244,
+            started: 90_004,
+        },
+    ];
+    let not_ours: [ALockedNamespaceTheActEnds; 1] = [ALockedNamespaceTheActEnds {
+        namespace: String::from("mnt:other"),
+        holder: String::from("a sandbox of its own"),
+        tasks: tasks.to_vec(),
+    }];
     reads.locked = &not_ours;
-    let refused: ForcedRefusal =
-        plan_the_forced_removal(&reads).expect_err("a locked holder that is no such unit refuses");
-    assert_eq!(refused.word(), RefusalWord::HolderLocked);
+    reads.proved_endable = &others;
+    let plan: ForcedPlan = plan_the_forced_removal(&reads)
+        .expect("a locked holder that is no such unit is a route and not a refusal");
     assert_eq!(
-        refused,
-        ForcedRefusal::Locked {
-            namespace: String::from("mnt:other"),
-            holder: String::from("a sandbox of its own"),
-        }
+        plan.locked_namespaces_the_act_ends,
+        vec![String::from("mnt:other")],
+        "the plan names the namespace whose copy the tasks free"
+    );
+    assert_eq!(
+        plan.holders_the_act_ends,
+        vec![others[0], tasks[0], tasks[1]],
+        "the tasks the read proved and the locked namespace's own travel to the signal stage in one list"
+    );
+    assert_eq!(
+        plan.route,
+        Route::InPlaceByTheHandle,
+        "the route is the mounts' answer and not the locked read's"
     );
 }
 
@@ -225,14 +268,25 @@ fn a_blind_read_refuses() {
     assert!(named[0].contains("no live thread"), "{named:?}");
 }
 
-/// A locked holder refuses with its own word before any signal,
-/// and the report names the holder and the namespace.
+/// What:
+///  A locked namespace whose tasks the endability read proved none of refuses with
+///  its own word before any signal,
+///  and the report names the holder and the namespace.
+/// Why:
+///  No unmount reaches a copy the kernel locked,
+///  so a namespace holding a task this act may not end has no way out,
+///  and a plan for it would be a plan for an unmount the kernel refuses.
+///  The control that would fail if the preflight routed this state is this one:
+///  the read set carries the namespace and names no task of it.
 #[test]
 fn a_locked_holder_refuses_before_any_signal() {
     let fixture: Fixture = Fixture::new();
     let mut reads: PreflightReads<'_> = fixture.reads();
-    let locked: [(String, String); 1] =
-        [(String::from("mnt:u"), String::from("unit watcher.service"))];
+    let locked: [ALockedNamespaceTheActEnds; 1] = [ALockedNamespaceTheActEnds {
+        namespace: String::from("mnt:u"),
+        holder: String::from("task 4244 is in state `D`, which this act does not end"),
+        tasks: Vec::new(),
+    }];
     reads.locked = &locked;
     let refused: ForcedRefusal =
         plan_the_forced_removal(&reads).expect_err("a locked holder refuses");
@@ -241,7 +295,7 @@ fn a_locked_holder_refuses_before_any_signal() {
         refused,
         ForcedRefusal::Locked {
             namespace: String::from("mnt:u"),
-            holder: String::from("unit watcher.service")
+            holder: String::from("task 4244 is in state `D`, which this act does not end")
         }
     );
 }
@@ -390,7 +444,7 @@ fn the_detached_child_hands_the_protected_holder_to_the_act() {
 /// Why:
 ///  Detaching passes the protected set and nothing else,
 ///  so a read the act cannot make,
-///  a holder the kernel locked,
+///  a locked namespace whose tasks it may not end,
 ///  a namespace it cannot enter,
 ///  a parent that is not the checkout's,
 ///  a structure it refuses and a holder it cannot end are all
@@ -400,8 +454,11 @@ fn the_detached_child_hands_the_protected_holder_to_the_act() {
 fn detaching_passes_no_other_refusal() {
     let blind: [String; 1] = [String::from("a namespace could not be read")];
     let unenterable: [String; 1] = [String::from("mnt:gone")];
-    let locked: [(String, String); 1] =
-        [(String::from("mnt:u"), String::from("a sandbox of its own"))];
+    let locked: [ALockedNamespaceTheActEnds; 1] = [ALockedNamespaceTheActEnds {
+        namespace: String::from("mnt:u"),
+        holder: String::from("a sandbox of its own"),
+        tasks: Vec::new(),
+    }];
     let elsewhere: [String; 1] = [String::from("mnt:u")];
     let structural: [(String, &'static str); 1] =
         [(String::from("mnt:u"), "a mount under the copy")];
@@ -409,7 +466,7 @@ fn detaching_passes_no_other_refusal() {
     let cases: [(
         &str,
         &[String],
-        &[(String, String)],
+        &[ALockedNamespaceTheActEnds],
         &[String],
         &[(String, &'static str)],
         &[(i32, String)],
@@ -434,7 +491,7 @@ fn detaching_passes_no_other_refusal() {
             RefusalWord::HolderUnendable,
         ),
         (
-            "a locked holder that is no unit of ours",
+            "a locked namespace whose tasks the act may not end",
             &[],
             &locked,
             &[],

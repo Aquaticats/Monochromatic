@@ -441,6 +441,8 @@ pub use holder_endings::{
     HolderKind,
     IN_PLACE_SHOWN_BY,
     KindEvidence,
+    LOCKED_NO_UNITS_TASKS_OWED,
+    LOCKED_NO_UNITS_TASKS_SHOWN_BY,
     LOCKED_UNIT_SHOWN_BY,
     MOVE_SHOWN_BY,
     MissingKind,
@@ -454,6 +456,7 @@ pub use holder_endings::{
 /// The reads before the first act,
 /// and their refusals.
 pub use holder_preflight::{
+    ALockedNamespaceTheActEnds,
     ForcedPlan,
     ForcedRefusal,
     PreflightReads,
