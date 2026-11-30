@@ -18173,13 +18173,21 @@ The step:
   (`src/native/push/push_without_its_transport.rs`).
   A merge's,
   a cherry-pick's or a pull's own push is written as a record before the wake that carries its values,
-  so a round that claims the record in that moment runs the push with the service's own list,
-  and a push whose command chose a transport stops with those words rather than speaking another one.
-  A commit's own push is not exposed:
+  and the record names the command whose programs it still waits for:
+  a round leaves it where it is while that command lives and this service holds nothing for it,
+  takes it as it always did once the values arrive,
+  and takes it too once that command is proven gone,
+  so a command killed between its record and its wake loses the push nothing.
+  The field holds a process identity and no value of any environment,
+  so nothing a push searches or speaks through reaches a file
+  (`src/native/landing/push_record_waiting_for_its_programs.rs`).
+  A commit's own push carries no such field:
   the service writes that record as it lands the commit and holds its values in the same step,
   so no round can claim the record before them.
-  That window is issue 6332,
-  which carries the ranked shapes of a fix and waits for its own round
+  The window those two rules close is issue 6332,
+  and a record of an earlier release,
+  a record a service restarted after,
+  and one whose command died still leave the push to the service's own list or to the stop that names the command
   (`doc/troubleshooting/git-policy-cli-commit-service-cannot-find-the-shells-programs.md`).
   The refusal names the program,
   every folder of the list it searched,
@@ -19598,6 +19606,10 @@ where the queue keeps a push that was made,
 because the person's own `git push` may have made it after the record was left
 (`held_push_commit_on_the_remote.rs`).
 A record younger than `PUSH_QUEUED_AFTER` (15 seconds) is a push in flight and is not named;
+a record that waits for the programs of a command that still lives is named as waiting for them instead,
+with that command's process and what the push does when it ends,
+because a round leaves such a record on purpose and waking the service would ask for a look that cannot change the answer
+(`push_record_waiting_for_its_programs.rs`);
 the wait measured on this host at 2026-11-09T16:40-05:00 from a landing to the claim of its push record
 was 15 ms to 3.9 s with the service idle between commits and up to 10.7 s with commits made back to back
 (debug build,
