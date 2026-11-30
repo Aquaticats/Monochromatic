@@ -34,10 +34,12 @@ pub const REAL_GIT: &str = "/usr/bin/git";
 pub const NATIVE_GIT_BOUND_SECONDS: &str = "60";
 
 /// What:
-///  The wall-clock bound, in seconds as the text `timeout` takes,
-///  of one Git query a control makes while it checks that a killed or failed run left the repository recoverable.
-///  The text is a borrowed slice (`&str`, not an owned `String`): `timeout` reads it once as an argument
-///  and needs no buffer of its own.
+///  The bound of one Git query,
+///  in seconds as the text `timeout` takes,
+///  where the query is one a control makes while it checks that a killed or failed run left the repository
+///  recoverable.
+///  The text is a borrowed slice of bytes (`&str` rather than an owned `String`):
+/// `timeout` reads it once as an argument and needs no buffer of its own.
 /// Why ten:
 ///  the twelve queries one sweep of
 ///  `fault_trace::a_merge_killed_at_each_pwrite64_leaves_a_recoverable_checkout` made took 3.05 ms to 62.4 ms,
@@ -52,7 +54,7 @@ pub const NATIVE_GIT_BOUND_SECONDS: &str = "60";
 ///  a sixth of the shared window keeps every fixture command that does write on the shared bound,
 ///  and a query that hangs fails in a window of its own,
 ///  which names the query instead of the fixture's window
-///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`, cause P).
+///  (cause P of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

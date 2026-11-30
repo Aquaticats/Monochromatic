@@ -1372,7 +1372,7 @@ fn names_in(directory: &Path) -> Vec<String> {
 /// which is what a walk of a checkout's ignored entries needs.
 ///  A read of a checkout that a killed copy left carried no bound before,
 ///  so a Git waiting there held the control until the test runner ended the run
-///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`, cause P).
+///  (cause P of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
 ///  It keeps the fixture's shared bound rather than the shorter one a recovery's query carries:
 ///  it lists a whole checkout,
 ///  and no measurement of this round sized a window of its own.

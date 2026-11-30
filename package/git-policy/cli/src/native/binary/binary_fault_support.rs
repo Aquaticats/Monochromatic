@@ -257,7 +257,8 @@ pub(super) fn run_injected_with_environment(
 
 /// Whether a panic payload is a message,
 /// and the message.
-///  The reader of both spellings a `panic!` leaves, for every control that judges what a failed read said,
+///  The reader of both spellings a `panic!` leaves,
+/// for every control that judges what a failed read said,
 ///  and for the control that holds the recovery query's bound.
 pub(super) fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
     if let Some(text) = payload.downcast_ref::<String>() {
@@ -314,11 +315,12 @@ fn names_in_git_directory(repo: &Path) -> String {
 ///  while the fixture's shared sixty is sized for a command that flushes its bytes:
 ///  a query that hangs fails in its own window and says so,
 ///  instead of spending the fixture's and failing under the fixture's name
-///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`, cause P).
+///  (cause P of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
 /// # Panics
 ///  When the query did not answer inside `RECOVERY_QUERY_BOUND_SECONDS`:
 ///  the failure is `native_git_output`'s,
-///  and it names the bounded command line, the checkout and the bound.
+///  and it names the bounded command line,
+/// the checkout and the bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -336,7 +338,8 @@ pub(super) fn recovery_query_text(
 /// What:
 ///  What one `git fsck` of a checkout a fault left says,
 ///  run under the fixture's own bound rather than with no bound at all.
-/// Why a bound, and why this one:
+/// Why a bound,
+/// and why this one:
 ///  it was the one Git of a recovery check that carried no bound,
 ///  so a Git that stopped answering held its control until the test runner ended the run and named nothing;
 ///  it reads every object and every ref,
@@ -349,7 +352,8 @@ pub(super) fn recovery_query_text(
 ///  (`native_git_bound` and `native_git_output`).
 /// # Panics
 ///  When `fsck` did not answer inside `NATIVE_GIT_BOUND_SECONDS`:
-///  the failure names the bounded command line, the checkout and the bound.
+///  the failure names the bounded command line,
+/// the checkout and the bound.
 ///  A `fsck` that answers with a failure is returned as it answered,
 ///  so its caller reports that beside the state it read.
 ///
