@@ -19,8 +19,8 @@
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "Four answers of 2026-11-30 at about 05:22",
 //!  its subsection on that dataset),
-//!  so no section names that dataset and a machine that holds none is not
-//!  drift.
+//!  so no section names that dataset,
+//!  and a machine that holds none is not drift.
 //!  Each exclusion stands after the recursive section because sanoid copies a
 //!  recursive section's settings onto every child without checking for a child
 //!  section of its own,
