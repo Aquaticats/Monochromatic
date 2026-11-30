@@ -402,6 +402,9 @@ Found while choosing meow's cache key hash and measuring it on a second machine:
   which measures each of the five ways such a folder is emptied
 - [A Rust crate whose compile task is named `lint:types` gets the ten-minute TypeScript bound](daily-update-times-out-a-rust-check-named-lint-types.md),
   and a timed-out check's record drops the first error it saw (issue 6692)
+- [jiff 1.0 renamed `Zoned` to `ZonedDateTime`](jiff-1-0-renamed-zoned-and-an-offline-cargo-cache-lacked-the-new-lock-so-the-daily-update-left-the-wrapper-uncompilable.md),
+  so a lock bump alone stopped the wrapper compiling,
+  behind an offline cache's `failed to download` line that named the wrong cause
 
 ## Quick Links
 
