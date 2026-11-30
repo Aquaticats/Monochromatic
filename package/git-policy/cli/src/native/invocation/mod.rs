@@ -124,6 +124,10 @@ pub mod management_service_stop_units_of_removed_worktrees;
 /// The `git monochromatic-git-policy-cli` argument grammar.
 pub mod management_arguments;
 
+/// Whether one invocation is the namespace's help question,
+///  whose answer is a constant and which therefore makes no pass over a repository's Git directories.
+pub mod namespace_help_question;
+
 /// The refusal of a direct command whose `--policy` selects a policy that is off.
 pub mod management_selection;
 
