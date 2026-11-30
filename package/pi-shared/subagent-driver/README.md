@@ -661,9 +661,8 @@ so the `PATH` a new run is handed has the arming run's guard first,
 and the search for a real tool leaves out every path that names a guard's folder,
 as it stands or as its link resolves.
 Without that it took the arming run's `systemctl` link for the real tool,
-and the two guards passed each call between them,
-each reading the other's link from the real-tool variable,
-until the caller's deadline ended it:
+and the two guards passed each call between them until the caller's deadline ended it,
+each reading the other's link from the real-tool variable:
 the two `cargo-shadow` tests of 2026-11-30 saw `systemctl did not answer within 10s` from a host that answers in 69 ms.
 
 A run that resumes another's session is armed afresh:

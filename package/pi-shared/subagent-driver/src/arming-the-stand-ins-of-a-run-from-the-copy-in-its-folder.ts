@@ -196,6 +196,27 @@ async function isRunnable(path: string,): Promise<boolean> {
 }
 
 /**
+ Says whether a path of a candidate is a guard's folder.
+
+ Every guard of this package keeps its links in a folder named `stand-ins-for-the-system-manager`,
+ beside the folder its entry is copied into,
+ so either name in a path's folders says the path is a guard's and not a tool.
+
+ @param aPath - a path a shell would try for the tool, as it stands or as its link resolves
+
+ @returns whether the path lies inside a guard's folder
+
+ @example
+ ```ts
+ const inside = namesAGuardsFolder('/runs/1/stand-ins-for-the-system-manager/systemctl');
+ ```
+ */
+function namesAGuardsFolder(aPath: string,): boolean {
+  const folders = aPath.split(sep,);
+  return folders.includes(STAND_IN_FOLDER_NAME,) || folders.includes(THE_GUARDS_SOURCE_FOLDER_NAME,);
+}
+
+/**
  Says whether a path is a stand-in of some run's guard rather than a real tool.
 
  A start that happens inside another run's environment, which is every start this driver makes of a run inside a run, has that run's
@@ -217,14 +238,6 @@ async function isRunnable(path: string,): Promise<boolean> {
  ```
  */
 async function isAStandInOfAGuardsFolder(path: string,): Promise<boolean> {
-  /**
-   Whether a path of this candidate is a guard's folder.
-   */
-  function namesAGuardsFolder(aPath: string,): boolean {
-    const folders = aPath.split(sep,);
-    return folders.includes(STAND_IN_FOLDER_NAME,) || folders.includes(THE_GUARDS_SOURCE_FOLDER_NAME,);
-  }
-
   if (namesAGuardsFolder(path,)) {
     return true;
   }
@@ -296,12 +309,16 @@ export async function realToolPathOf({
    */
   const tried = await Promise.all(candidates.map(async function readOne(candidate,): Promise<ACandidateReached> {
     /**
-     Whether this candidate is a program at all, which a path inside a guard's folder never is.
+     Whether this candidate is a program this account may run.
      */
-    const running = (await isRunnable(candidate,)) && !(await isAStandInOfAGuardsFolder(candidate,));
+    const runnable = await isRunnable(candidate,);
+    /**
+     Whether it is another run's guard rather than the tool, which a path inside a guard's folder never is.
+     */
+    const aStandIn = await isAStandInOfAGuardsFolder(candidate,);
     return {
       candidate,
-      running,
+      running: runnable && !aStandIn,
     };
   },),);
   /**
