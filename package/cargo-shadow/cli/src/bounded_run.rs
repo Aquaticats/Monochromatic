@@ -221,6 +221,12 @@ pub use self::bound_and_error::{
     ROUTE_REFUSED_OPENING,
     RunError,
 };
+/// The tests of a call's bound as the deadline its scope is given.
+/// `#[path]` keeps the file beside this one,
+/// so the module's own list stays a list of subjects.
+#[cfg(test)]
+#[path = "bounded_run/bound_and_error_tests.rs"]
+mod bound_and_error_tests;
 /// The mark that a run's writers may remain,
 /// set by a test (split out of this module).
 #[cfg(test)]
@@ -464,6 +470,8 @@ fn run_bounded(
 ) -> Result<Output, RunError> {
     let scope: Option<Rc<ScopeState>> = current_scope();
     let deadline: Instant = Instant::now() + bound.limit;
+    // The manager's own end for this call's scope, derived from the bound and the waits of the run's own stop.
+    let runtime_max: Duration = bound.scope_runtime_max();
     configure_stdio(command, input.is_some());
     // What:     `contain` answers the scope the run is given, and `?` gives the caller the refusal instead, which is the route
     //           no wait of this tool ends.
@@ -480,6 +488,7 @@ fn run_bounded(
         scope.as_ref(),
         input.is_some(),
         clean_environment,
+        runtime_max,
     ) {
         Ok(started) => started,
         Err(error) => {

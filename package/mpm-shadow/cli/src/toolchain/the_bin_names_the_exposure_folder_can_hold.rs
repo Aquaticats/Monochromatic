@@ -89,7 +89,7 @@ const THE_BOOT_IDENTIFIERS_LENGTH: usize = 36;
 ///   return 1 + 1 + 'tmp'.length + 1 + 10 + 1 + 20 + 1 + 20 + 1 + 36;
 /// }
 /// ```
-pub(crate) fn the_bytes_a_temporary_name_adds() -> usize {
+pub(in crate::toolchain) fn the_bytes_a_temporary_name_adds() -> usize {
     // What: how many decimal digits each numeric field can hold at its widest.
     // Why: a narrower process number on this machine still leaves a later run free to write the widest one.
     //

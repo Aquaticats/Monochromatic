@@ -17,6 +17,7 @@
 
 use crate::claim_time::ClaimTime;
 use crate::private_storage::create_private_directory_all;
+use crate::push_record_waiting_for_its_programs::Reading;
 use crate::service_timing::log;
 use crate::work_item_kinds_and_their_names::WorkKind;
 use crate::work_item_record::{
@@ -147,9 +148,36 @@ pub fn claim_next_of(
 }
 
 /// What:
+///  What one look at a work directory's `pending` took,
+///  and what it left waiting for the programs of a command that still lives.
+/// Why:
+///   A record this look left is owed a later look:
+/// those programs reach the service only with a wake that follows the record,
+///  so the record waits for one that command still owes it,
+/// and the look that left it says when the caller must come back
+///  rather than waiting for a wake nothing sends (`service_work_drain_look_again.rs`).
+///  It is not a claim,
+/// so nothing is settled and no lease runs out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ClaimsOfALook = { claimed: Claimed[]; waitingForPrograms: Reading[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct ClaimsOfALook {
+    /// The records this look claimed,
+    /// in the order it claimed them.
+    pub(crate) claimed: Vec<Claimed>,
+    /// The push records it left waiting,
+    /// each one with the command whose programs it waits for.
+    pub(crate) waiting_for_programs: Vec<Reading>,
+}
+
+/// What:
 ///  Claims every pending item of the given kinds,
 /// from one listing of `pending`,
-/// oldest first.
+/// oldest first,
+/// and leaves every push record that waits for the programs of a command that still lives where it is.
 /// Why:
 ///   A drain that claims its work with `claim_next_of` lists and sorts `pending` for each claim,
 /// so a queue of N items
@@ -158,17 +186,36 @@ pub fn claim_next_of(
 /// so a drain of N
 ///  items costs one listing.
 /// Each claim still carries the reading of the moment it is taken.
+///   A push record that a merge,
+/// a cherry-pick,
+/// a revert,
+/// an applied patch or a pull left names the command whose programs its push must run with
+///  (`push_record_waiting_for_its_programs.rs`),
+/// so this look leaves it and answers the records that wait for the caller to look again for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const claimed = []; for (const name of entriesOldestFirst(workDir, 'pending')) { const item = await take(name, now()); if (item) claimed.push(item) }; return claimed
+/// const { claimed, waitingForPrograms } = claimAllOf(workDir, kinds)
 /// ```
-pub fn claim_all_of(
+pub(crate) fn claim_all_of(
     work_dir: &Path,
     kinds: &[WorkKind],
-) -> Result<Vec<Claimed>, String> {
+) -> Result<ClaimsOfALook, String> {
     let mut claimed: Vec<Claimed> = Vec::new();
+    let mut waiting_for_programs: Vec<Reading> = Vec::new();
+    let claims_pushes: bool = kinds.contains(&WorkKind::Push);
     for (id, queued) in entries_oldest_first(work_dir, PENDING) {
+        // What: A push record that waits for the programs of a command that still lives is left where it is.
+        // Why:  Those programs reach this service's memory with the wake that follows the record, and a round that took the
+        //  record in between ran the push with the service's own list. A record whose command is gone waits no longer, and
+        //  this same look takes it.
+        if claims_pushes
+            && id.starts_with(format!("{}-", WorkKind::Push.name()).as_str())
+            && let Some(reading) = waiting_push_record(work_dir, id.as_str())
+        {
+            waiting_for_programs.push(reading);
+            continue;
+        }
         // Each claim carries the reading of the moment it is taken, not of the start of the round, which a long round makes
         //  most of a lease old.
         if let Some(taken) = take_entry(
@@ -182,7 +229,35 @@ pub fn claim_all_of(
             claimed.push(taken);
         }
     }
-    return Ok(claimed);
+    return Ok(ClaimsOfALook {
+        claimed,
+        waiting_for_programs,
+    });
+}
+
+/// What:
+///  The reading of the pending push record `id` while it waits for the programs of a command that still lives,
+///  or nothing when this look may claim it.
+/// Why:
+///   The record is read before it is claimed,
+/// so a look that leaves a record where it is says why,
+/// and the record a look left is still in `pending`,
+/// which is what a control of the window reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waiting = readingOf(workDir, id)?.waits ? readingOf(workDir, id) : undefined
+/// ```
+fn waiting_push_record(
+    work_dir: &Path,
+    id: &str,
+) -> Option<Reading> {
+    let reading: Reading = crate::push_record_waiting_for_its_programs::reading_of(work_dir, id)?;
+    return if reading.waits {
+        Some(reading)
+    } else {
+        None
+    };
 }
 
 /// What:

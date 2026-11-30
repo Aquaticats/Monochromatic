@@ -4889,25 +4889,33 @@ because the filesystem writes both facts into every subvolume itself
 the subvolume a snapshot was taken from,
 and the transaction that created it.
 The source's UUID is read for every btrfs subvolume,
-a nested one as much as the filesystem's top-level one.
+a nested one as much as the filesystem's top-level one,
+and the same request is the one that reads the journal directory's generation
+and the stage's own record,
+so all three reads rest on that answer.
 Before `c5615e51eb`
 (`doc/troubleshooting/btrfs-get-subvol-info-returns-one-on-success.md`),
 the request's answer of 1 was read as a failure,
 which is the answer a source subvolume gives where its backref search ends inside a leaf,
-so the record named no source,
+so the record named no source and no transaction,
 and the stage a kill left beside its destination was kept and reported;
-the record now names that source,
+the record now names that source and that transaction,
 and the proof removes the stage a kill left.
 The controls that hold this are the ioctl's own
 (`a_positive_ioctl_answer_is_not_a_failure` on the reader,
 `answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fails` on every host,
-`btrfs_a_positive_answer_to_the_subvolume_record_is_a_success` and
-`btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record` on a btrfs fixture root),
+and `btrfs_a_positive_answer_to_the_subvolume_record_is_a_success` and
+`btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record`,
+which need a btrfs fixture root and print one line and pass where a run has none),
 the `worktree_copy_stage_snapshot_origin` controls that read an origin,
 and the `worktree_copy_stage_claim` controls
 `btrfs_the_snapshot_created_before_its_record_is_removed`,
 `a_snapshot_holding_a_newer_entry_is_kept` and
 `a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left`.
+All four ioctl controls ran on a real top-level btrfs root in the guests of 2026-11-22 and 2026-11-30,
+the second on kernel 7.0.0-28 with `user_subvol_rm_allowed` on the mount,
+where the top-level control's wrapper assertion was also shown red by a reader that takes a zero answer for a failure
+(`package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`).
 A later command removes that folder only when it is a btrfs subvolume root,
 taken from the recorded source,
 and created in a transaction later than the recorded one,
@@ -5073,8 +5081,22 @@ and every step reads the state a kill at the step before it leaves:
   A source holding a path the fill's own restore would refuse makes the whole
   route decline,
   so that add takes the ladder,
-  whose own failed restore destroys its stage and finishes with Git's own
-  checkout:
+  and the decline prints one line on standard error before the ladder runs,
+  naming the check,
+  every path the check found,
+  and the route the slot takes instead,
+  in one line of this shape:
+  `managed add declined: <the check> <what it found>; this slot takes the reflink or ordinary Git route.`,
+  and a question the proof could not answer declines the same way,
+  in a line naming `the source the fill's own restore must prove could not be read` as its check,
+  whose finding is the question's own answer in brackets,
+  and whose last words are that same route.
+  An add the route was never asked to serve,
+  on another filesystem or in a checkout that is not the design's dataset,
+  prints nothing,
+  because that add never met the route and takes the route it took before.
+  The ladder's own failed restore destroys its stage,
+  and it finishes with Git's own checkout:
   an untracked Git repository of the source's own that `git clean --force -d`
   keeps,
   which the restore's proof then names as still untracked,
@@ -10356,6 +10378,13 @@ both,
 and a thread that unshared a mount namespace of its own is a group of its own.
 A process whose leader has ended is read through the thread that lives,
 because the leader's ending is not the process's.
+A thread whose link the kernel refuses is one thread whose namespace is unknown,
+and not a namespace:
+the scan counts it,
+names it while the result's own bound of those lines lasts,
+and goes on to read and name every namespace the links it may read name,
+so a machine that refuses the account thousands of such links is still a
+machine whose readable namespaces are all read.
 It reads one `<thread>/mountinfo` per distinct namespace,
 under the wrapper's own bound for a table another namespace holds,
 and a mount matches when its filesystem type is `zfs` and its source is exactly
@@ -10454,6 +10483,14 @@ a namespace or a thread rather than at a count:
   a task with more capabilities than itself.
   Each such thread is named with the errno,
   so a reduced capability set cannot turn into a clear answer;
+- more refused links than one result lists:
+  every refused link is counted,
+  and only the first 1024 of them are named,
+  so the line says how many the kernel refused,
+  how many of them are named,
+  and how many are named by no line.
+  The count of them is the count the result carries and the count that a sentence a person reads prints;
+  the number of lines is the result's bound and says nothing about the clone;
 - a task that ended:
   the thread left between the listing and its table read,
   and the namespace is reported by whichever other thread answered it,
@@ -10479,21 +10516,55 @@ a namespace or a thread rather than at a count:
 A namespace that answered no table names one cause and not two,
 so one unknown namespace is never counted as two.
 The scan reads at most 1024 namespaces,
-lists at most 1024 findings,
+lists at most 1024 findings of the namespaces it reads,
+names at most 1024 refused thread links,
 and lists at most eight mounts of the clone for one namespace;
 each bound that stops it is one of the causes listed under "Every read the scan
 could not complete",
 so a result cut by a bound is never reported as clear.
+A refused thread link is not a finding of a namespace:
+it is a thread whose namespace is unknown,
+it is never a namespace,
+and it spends neither the finding bound nor the reading of a namespace.
 
-The 1024-namespace bound is one an account can reach at will:
+Two floods are named here because they end differently.
+
+The 1024-namespace flood is one an account can reach at will:
 an integration pass made 1,100 processes each with a namespace of its own
 against a guest and the scan stopped at 1024 with one
 `namespaces-past-the-bound`,
 having named a holder made before the flood and none made after it.
-The scan is honest about it and not clear,
-and a later holder behind that bound is the destroy-anyway decision's own
-residual,
+A holder behind that bound is therefore named by no line,
+which is why the scan is honest about it and not clear,
+and why it is the destroy-anyway decision's own residual,
 not a fact the scan can state.
+
+The flood of refused links is one this machine holds at rest,
+because a caller without `CAP_SYS_PTRACE` cannot read the link of any thread,
+whether or not it may ptrace that thread:
+on 2026-11-30 one account's scan was refused 1,182 of them,
+675 of them kernel threads,
+and the record of that count is `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`,
+under "The holder scan's refused links of 2026-11-30".
+That flood and the namespace one are read apart,
+because a refused link says nothing about which namespaces exist:
+the scan lists the first 1024 refused links,
+counts them all in the result's own number of unfinished reads,
+adds one `refused-links-past-the-bound` line that names the true count and how many are left out,
+and reads and names every namespace it may read,
+whatever the number of refused links was.
+So a holder standing behind a flood of refused links is in the result exactly as it is without one,
+and a scan on a machine whose account is refused thousands of links still reads every namespace it may read.
+A kernel thread is not left out of that set:
+the kernel creates one with no namespace of its own,
+so it shares the namespace of the task that created it,
+and an `io_uring` worker is created from the submitting task itself with
+`CLONE_FS | CLONE_FILES | CLONE_VM` and no namespace flag,
+which `kernel/fork.c` writes in `create_io_thread`,
+so such a worker is in its submitter's mount namespace,
+with its submitter's working directory and open files.
+Which of those threads a scan's rights reach is therefore settled by the capability set alone,
+and not by the kind of task.
 
 #### What the scan cannot show
 
@@ -14455,6 +14526,30 @@ and
   because the start that follows may be hours away:
   the service exits after three idle hours,
   and the manager starts it again from whatever the link names then.
+  Any wrapper program may point that link,
+  so a build keeps this machine committing;
+  a command whose program is not the installed wrapper says so in one line on standard error when it moves the link
+  (`service_provision_the_line_a_program_that_is_not_the_install_says.rs`),
+  once per change of the link and never for the installed wrapper:
+  it names the file it runs,
+  the file the link named before,
+  the link itself and the installed wrapper,
+  and it says that nothing is asked of the person.
+  The install is the file the toolchain's launcher record of the checkout the command runs in names
+  (`service_provision_which_program_the_install_is.rs`,
+  `package/mpm-shadow/cli/src/toolchain/launcher.rs`'s `real`),
+  compared with this program as a file rather than as a spelling;
+  a checkout whose launcher folder no install filled (a fresh clone,
+  the container gate's tree),
+  a bare repository and a Git directory a `--separate-git-dir` put elsewhere name no install,
+  and a command there says nothing,
+  because a program that cannot tell what the install is cannot say it is not it.
+  Tests:
+  `a_program_that_is_not_the_install_moves_the_link_and_says_so_once`,
+  `the_installed_wrapper_moves_the_link_back_and_says_nothing`,
+  `no_line_is_said_where_no_install_is_known`,
+  `a_path_with_a_space_and_a_line_break_lands_whole_and_escaped`,
+  and `no_install_is_known_where_no_record_of_this_tool_names_one`.
   The link the releases before this one named in every unit text they wrote
   (`service_instance.rs`,
   `EARLIER_RELEASES_PROGRAM_POINTER`,
@@ -16020,22 +16115,31 @@ which makes the judgement unknown instead of wrong.
 A lock is abandoned when all of these hold (`src/native/lock/abandoned_lock_proving.rs`):
 
 - its PID file names a number,
-  and it was born **strictly after** the lock,
-  so it is this lock's holder rather than an earlier one's
-  (`Judge::pid_file_state`,
-  `PidFile::Unproven`).
-  A birth time the file system does not record,
-  or one both files share because the file system's clock is coarse,
-  proves neither order and keeps the lock:
-  a review of `d189162e3e` found a live Git's editor-phase lock removed when a PID file and a lock
-  carried one tick of this volume's clock,
-  and the same stamps are what one Git gives the two files it writes at once,
-  so nothing local tells those two states apart
-  (`lock_birth_times.rs`);
-  a control states a file system of one-second ticks,
-  and one of no birth times,
-  through `CLI_GIT_TEST_ONLY_BIRTH_TIME`,
-  which only a build made for a control reads;
+  and that file is bound to this lock by one of two readings
+  (`evidence_of_the_pid_file`):
+  it was born **strictly after** the lock,
+  which is Git's own order and names this lock's holder rather than an earlier one's,
+  or it carries **the lock's own birth stamp** and a record of this repository names the number.
+  A birth time the file system does not record proves neither order and keeps the lock.
+  The equal stamp is the state this volume gives the two files one Git writes microseconds apart,
+  and it is the state a kill leaves (measured 2026-11-30 on this host's `zfs` home:
+  eight files made one after another carry one birth stamp,
+  and two files made back to back share it in sixteen of twenty pairs,
+  while two files one millisecond apart never did, in twenty);
+  the two times alone prove nothing there,
+  because a live Git's editor-phase lock and a killed Git's leftover are the same state,
+  and the review of `d189162e3e` found that lock removed when the removal read the equal stamp
+  as an order.
+  The record settles it, and it is the same record the third fact reads:
+  a command of this repository writes down every Git it starts,
+  with the birth identity it started, before that Git can take a lock,
+  and its own line names the process that replaced it when it handed itself to real Git
+  (`lock_holder_records.rs`).
+  So an equal stamp decides only under a record naming that number,
+  and the record's own answer (below) then has to prove the writer gone:
+  a lock no record explains keeps the caution the equal stamp is for,
+  and so does one whose record names a process that runs.
+  What the two facts leave unproven is stated under "What cannot be proven" below;
 - **no live process has that number**.
   A number a process has now is no proof of anything:
   it may be the recorded process that still runs,
@@ -16153,6 +16257,34 @@ and what each does:
   carries no record,
   so nothing proves its holder gone and it stays,
   with the bounded wait and the report it always had.
+  That covers the equal birth stamp too:
+  a lock whose PID file carries the lock's own stamp is kept where no record names the number,
+  which is every lock a program other than this wrapper left.
+- A PID file an earlier holder left that carries a later lock's birth stamp cannot be told from
+  that lock's own.
+  The proof rests on the birth tick being short enough that no removal and no second take fit inside one:
+  measured on this host (2026-11-30),
+  two files one millisecond apart never shared a stamp in twenty pairs and two fifty milliseconds apart
+  never did,
+  and a holder's death, the removal of its lock and a later take of the same path cannot happen inside
+  a tick that short.
+  A file system that records births in whole seconds widens that window,
+  and a lock there whose PID file an earlier holder left is kept only when the two stamps differ.
+  The design that removes this reliance is a record of the very file the take made,
+  pinned by a hard link the removal checks against the inode standing at the lock's path: a lock made
+  again is a different file and no record describes it.
+  It watches the lock folders before every Git start and writes one record per take
+  (`f6dce5b9f7`,
+  2026-11-18T22:13:51-05:00,
+  of the branch
+  `fix/git-policy-cli-watch-for-a-killed-gits-lock-costs-a-git-start-nothing-that-grows-with-the-folders-under-the-git-directory`),
+  and the issue that asks for this page's rule prices that design at a Git start of 1.04 times this one
+  with 3,000 folders below a Git directory,
+  and at 350.88 ms against 1.06 ms here from a Git's death to the wrapper's exit with 100 locks
+  (issue 6414,
+  the comment of 2026-11-23).
+  An earlier tip of that branch also named a live writer's lock with an `rm` command on every later
+  command.
 - A record of another PID namespace or another machine is unknown:
   a Git in a container that shares the repository,
   or one on a machine that mounts it over a network file system,
@@ -16244,6 +16376,37 @@ and stops at `MOST_ENTRIES` entries,
 which reads about 8,192 entries of a Git directory.
 A repository with no lock pays that walk and one failed lookup of its record folder,
 and starts no Git.
+The record folder is read **once for the whole pass**
+(`RecordedHolders`,
+`lock_holder_record_reads.rs`),
+and every lock and every standing line of that pass is judged against that one reading,
+so a Git start whose cost grows with the number of lock files a repository holds is not what this
+pass does.
+Reading it per lock was the cost a round of 2026-11-18 measured on its own branch: 100 locks took
+350.88 ms from a Git's death to the wrapper's exit against 1.06 ms here, and 200 locks 545.76 ms
+against 1.45 ms (issue 6414,
+the comment of 2026-11-23).
+Measured on this page's rule (2026-11-30,
+two runs of a release build of both arms,
+`CPUQuota=400%`,
+`MemoryMax=12G`,
+five interleaved rounds a cell):
+at 0,
+100 and 200 planted locks and at 0,
+200 and 1,000 folders below the Git directory,
+a cell's median ratio to this page's predecessor fell between 0.31 and 1.39,
+and from a Git's death to the wrapper's exit between 0.68 and 1.37,
+where the ratio of one and the same cell moved from 0.31 to 1.05 between the two runs,
+and from 0.78 to 1.37,
+so the host's load moves a five-round median by more than any cell differs,
+and no cell is read as a difference.
+What the change removes is counted in reads rather than in seconds:
+with 200 planted locks and one record file per lock,
+this page's predecessor read that folder once for every lock it judged,
+which is 40,000 reads of its 200 files,
+and the pass reads it once.
+Those reads are cheap while the folder is in the page cache,
+which is why the ratio stays at one at these sizes.
 The one invocation the pass skips is the namespace's own help question,
 `git monochromatic-git-policy-cli --help` in either spelling of its word and flag:
 its whole answer is a constant that touches no lock and no repository,
@@ -18186,13 +18349,21 @@ The step:
   (`src/native/push/push_without_its_transport.rs`).
   A merge's,
   a cherry-pick's or a pull's own push is written as a record before the wake that carries its values,
-  so a round that claims the record in that moment runs the push with the service's own list,
-  and a push whose command chose a transport stops with those words rather than speaking another one.
-  A commit's own push is not exposed:
+  and the record names the command whose programs it still waits for:
+  a round leaves it where it is while that command lives and this service holds nothing for it,
+  takes it as it always did once the values arrive,
+  and takes it too once that command is proven gone,
+  so a command killed between its record and its wake loses the push nothing.
+  The field holds a process identity and no value of any environment,
+  so nothing a push searches or speaks through reaches a file
+  (`src/native/landing/push_record_waiting_for_its_programs.rs`).
+  A commit's own push carries no such field:
   the service writes that record as it lands the commit and holds its values in the same step,
   so no round can claim the record before them.
-  That window is issue 6332,
-  which carries the ranked shapes of a fix and waits for its own round
+  The window those two rules close is issue 6332,
+  and a record of an earlier release,
+  a record a service restarted after,
+  and one whose command died still leave the push to the service's own list or to the stop that names the command
   (`doc/troubleshooting/git-policy-cli-commit-service-cannot-find-the-shells-programs.md`).
   The refusal names the program,
   every folder of the list it searched,
@@ -19611,6 +19782,10 @@ where the queue keeps a push that was made,
 because the person's own `git push` may have made it after the record was left
 (`held_push_commit_on_the_remote.rs`).
 A record younger than `PUSH_QUEUED_AFTER` (15 seconds) is a push in flight and is not named;
+a record that waits for the programs of a command that still lives is named as waiting for them instead,
+with that command's process and what the push does when it ends,
+because a round leaves such a record on purpose and waking the service would ask for a look that cannot change the answer
+(`push_record_waiting_for_its_programs.rs`);
 the wait measured on this host at 2026-11-09T16:40-05:00 from a landing to the claim of its push record
 was 15 ms to 3.9 s with the service idle between commits and up to 10.7 s with commits made back to back
 (debug build,

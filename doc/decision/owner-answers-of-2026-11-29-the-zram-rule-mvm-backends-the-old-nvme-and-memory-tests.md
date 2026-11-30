@@ -34,6 +34,37 @@ each once whatever it waits for has returned.
 What was started is in `doc/handover/cli-git-rust-implementation.md`,
 "Rounds running".
 
+### Carried from the questions file on 2026-11-30: the rule on the holds a session carries
+
+The heading `Proposed: an AGENTS.md rule on the holds a session carries` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because `AGENTS.md` now carries that rule as `HLD`:
+"A precaution that makes work wait (a hold,
+a freeze,
+a serial order,
+a stopped run) names the recorded failure it prevents;
+none on record:
+read the source,
+then drop it or file the defect."
+This section's own reading is the same one:
+every item that waits for nothing starts in the same turn.
+
+What found the gap was the owner's "Can we parallelize better?"
+of 2026-11-29.
+It turned up three holds the coordinating session had kept with no failure on record:
+`main` held still through every release,
+one command at a time,
+and the ZFS route's next step sequenced behind rounds that had merged.
+Both of the first two were dropped in the section before this one,
+which records that "A hold names the failure on record that it prevents,
+and neither had one".
+
+The wording the entry proposed,
+and which `HLD` now carries in shorter form,
+its code to be chosen when accepted:
+"A hold a session carries in its notes or summary is read against its recorded failure each time it makes work wait;
+a hold with none is dropped that turn."
+
 ## `mvm` itself refuses a command that names no backend: "Merge the branch (Recommended)"
 
 Asked and answered through the question tool between 05:55:34 and 05:57:54 on 2026-11-29.
@@ -57,6 +88,135 @@ and the built command with no backend answered
 and ended 1.
 The round's whole suite was not run again on the merged tree.
 
+### Carried from the questions file on 2026-11-30: `mvm`'s refusal of a command that names no backend
+
+The heading "Mvm refuses a command that names no backend" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this section answers it.
+What the round reported is kept here;
+the image cache it rebuilt,
+and the guest it started,
+stand in that file under the report of a round that rebuilt the cache by accident.
+
+Round:
+`mvm-cli-a-command-that-names-no-backend-is-refused-and-names-both-ways-of-naming-one`,
+ended 2026-11-28T23:23:35-05:00.
+
+What its red demonstration did,
+by the round's own report:
+it restored `main`'s `package/mcp/mvm/src/backend.ts` over the branch's,
+and ran the MCP suites;
+`package/mcp/mvm/src/tool-handlers.unit.test.ts` replaced one registry entry,
+`hetzner`,
+so the new case "list_vms refuses a call that names no backend" resolved the default,
+reached the real `libvirt` backend,
+and `update_templates`' own new case ran a real `update()` in the real home.
+Between 22:51 and 23:02 local on 2026-11-28 it deleted and downloaded again every registered image:
+`nocloud_alpine-3.23.3-x86_64-bios-cloudinit-r0.qcow2` at 22:51:54,
+`template-alpine.qcow2` at 22:52:31,
+`Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2` at 22:55:52,
+`template-fedora.qcow2` at 22:56:10,
+`noble-server-cloudimg-amd64.img` at 22:56:23,
+`template-ubuntu.qcow2` at 22:56:56,
+`winfsp.msi` at 22:56:57,
+`windows-server-2025-eval.iso` at 23:01:34,
+and `virtio-win.iso` at 23:02:41.
+It then defined and started a real `libvirt` guest named `template-setup`,
+and was waiting for its guest agent when the scope's `RuntimeMaxSec` ended it at 23:02.
+The ~8.7 GB of image files it left stand as the owner's cache;
+the section "mvm's images" of this record says what may move.
+
+The remedy,
+and the only `libvirt` commands that round ran:
+
+```text
+mise run //package/mvm/cli:run -- --backend libvirt list
+template-setup           running
+mise run //package/mvm/cli:run -- --backend libvirt destroy template-setup
+[info] [2026-11-29T04:06:58.114Z] [mvm] [destroy] VM template-setup destroyed
+mise run //package/mvm/cli:run -- --backend libvirt list
+no VMs found
+```
+
+Earlier,
+in the first CLI red run,
+`create` and `run` downloaded 443 MiB of the Ubuntu image into the test's own `HOME` under
+`~/.cache/mochromatic-dev/test-scratch/mvm-no-backend-home`,
+before the probe's 20 s bound ended them.
+That folder (717 MB with the partial template) was deleted,
+and the tests were then changed to hand refused runs a home under `/dev/null`:
+a file,
+so a command that regressed stops at its first write instead of downloading.
+
+Fixed so that no branch can repeat it:
+`tool-handlers.unit.test.ts` replaces every registered kind with its inert stand-in,
+and a case holds that each loads it (commit `73400bff81`);
+`package/mcp/mvm/README.md` records why.
+The incident's own log is the round's `keep/main-source-mcp-suite-run.log`,
+whose last lines are `mvm`'s `ensureVirtioWin saved to .../virtio-win.iso`,
+`ensureWindowsTemplate creating empty disk for Windows installation`,
+and `waitForGuestAgent waiting for guest agent on template-setup`.
+
+One separate slip of that round:
+two `monochromatic-lint` logs were written to `/tmp` in one command,
+and they were deleted with `rm -f /tmp/lint-cli.log /tmp/lint-mcp.log`.
+
+The eight choices its brief did not decide,
+each with the way not taken and its cost:
+
+- `DEFAULT_BACKEND_KIND` is deleted,
+  and the ZFS check's claim was rewritten to what is now true.
+  Way not taken:
+  keep the constant unused,
+  which leaves a value a later call site could reach for while every test still passed.
+  Cost:
+  the ZFS check and two READMEs had to change in the same round.
+- On the MCP path nothing fills an absent backend:
+  the argument is the only thing that may name one,
+  so a call that names none is an error naming the argument.
+  Way not taken:
+  let `MVM_BACKEND` fill in an absent argument,
+  which would keep such a call working,
+  and would make it succeed while naming no backend.
+  Cost:
+  a client that relied on the server's environment now has to send `backend`,
+  documented in the package README.
+- The kinds are listed alphabetically (`hetzner, libvirt, ovh`),
+  so no list ranks any of them.
+  Way not taken:
+  registry order (which puts `libvirt` last),
+  or the help's old `libvirt` first.
+  Cost:
+  the help footer's order changed.
+- The flag word lives in `BACKEND_FLAG` in `registry.ts`,
+  imported by `cli.ts`,
+  so the refusal and the parser cannot spell `--backend` two ways.
+  Way not taken:
+  the literal twice.
+  Cost:
+  an edit in `cli.ts`;
+  the merge of `origin/main` conflicted nowhere.
+- The 48 CLI test call sites name `libvirt` through a harness that prepends `LOCAL_BACKEND_WORDS`,
+  and a case passes `backendWords: []` to name none.
+  Way not taken:
+  the word at each call site,
+  48 edits that would each restate the same decision.
+  Cost:
+  a reader of one test file must look in the harness to see the word.
+- The flag word in the CLI unit tests is spelled as a person types it rather than imported,
+  so a suite about the words of a refusal reports a missing claim instead of failing to load.
+  Cost:
+  the literal appears in two test files.
+- The MCP suites' stand-ins were widened to every kind,
+  which the brief did not ask for,
+  because the incident proved the gap;
+  the alternative was to leave the hazard and only report it.
+- `cli-session-daemon.unit.test.ts`'s timing was left alone,
+  being outside the files that brief scoped to the refusal.
+  A later round derives the expected count of refused starts in the deadline from
+  `RETRY_START_TIMEOUT_MS` (`STARTS_IN_THE_DEADLINE`),
+  so the four failures in six full-suite runs are closed.
 ## The old NVMe's Btrfs file system is discarded: "Discard it, no need to even preserve old boot parts."
 
 Asked and answered in the same call.
@@ -2428,6 +2588,29 @@ against the session's recommendation.
 So rounds of this session take work only in those five packages,
 and unused capacity is no reason to take another package's issue.
 
+### Carried from the questions file on 2026-11-30: the test tasks whose tests read a built copy
+
+The heading `The test tasks: packages whose tests read a built copy the task does not build`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this record's answer names the packages rounds work,
+and the packages in that state are not among them.
+
+The entry's measurement:
+96 more packages are in the state issue 6635 cured for the driver,
+which issue 6637 lists,
+and the root aggregate `test:unit` builds nothing.
+
+Its ranking:
+give each package's `test:unit` the same line,
+over making the root aggregate build,
+over leaving it,
+because the fault is quiet wherever the stale copy still exports every name a test asks for,
+and a per-package line keeps a package's own task right when it is run alone.
+No round ran on it,
+because it changes packages the work of that session did not own,
+and this answer keeps it that way:
+`mvm`'s and the four other named packages' tasks are the only ones rounds repair.
+
 ### The cleanup timer's bar: "Keep the bar, ask less (Recommended)"
 
 The question stated that three reads in a row had each named new removals that should not happen,
@@ -2554,6 +2737,109 @@ and that the round that built the line recommends no deadline.
   a deadline per program.
 
 The owner chose the first.
+
+### Carried from the questions file on 2026-11-30: the four options each wait's question put
+
+Four headings left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this record's answers settle them.
+Each entry's own text,
+kept here so the option a person did not choose is still readable beside the one taken.
+
+`The open choice: a deadline for a wait`,
+on `mpm-shadow`'s waits:
+`mpm-shadow` starts other programs and waits for each,
+`rustup` to ask which parts a toolchain holds,
+`cargo binstall`,
+`tar`,
+`unzip`,
+`gh`,
+and no deadline ended any of those waits.
+Since `da10506b07` one line goes to standard error when a wait passes 2 s,
+naming the program,
+and saying that no deadline ends the wait.
+The round measured what an ordinary answer costs,
+on this machine under load,
+as ratios to a real `rustup --version` run in the same rounds:
+a stand-in's answer to the two questions took about 2.9 times that control at the median,
+and the slowest answer of all three arms was 45.61 ms.
+No run recorded a real `rustup` that never answered;
+the second pass built the state with a stand-in that sleeps.
+Its four options were:
+no deadline,
+which is what shipped,
+where a program that never answers makes the command wait until a person interrupts it
+and an unattended run can hang for ever;
+a deadline for the two read-only questions to `rustup` alone,
+where `rustup` writes nothing for them so ending it costs no state,
+at the risk of reporting a slow answer on a loaded machine as unreadable;
+a deadline for every program,
+the installers included,
+where a crate that compiles for minutes would be ended
+and an ended `cargo install` leaves a partial build;
+and a deadline for `install`'s questions and none for `list`,
+where two commands disagree about one question.
+Its ranking was 2 > 1 > 4 > 3,
+2 over 1 because it ends the one hang that costs nothing to end while 1 leaves every hang to a person,
+1 over 4 because 4 adds a deadline and still leaves the command a loop runs without one,
+and 4 over 3 because 3 ends work that is slow and right.
+The round that built the line recommended 1,
+because its measurement says what an answer costs and not where a late one should be cut off.
+
+`Open: how long cargo-shadow's stop waits for a killed scope`:
+on 2026-11-26 `cargo-shadow`'s install step refused a command with "a process started by cargo could not be stopped",
+on a host with about sixty rounds building and a disk stall near `some avg10=75`,
+and left the lockfile change cargo had written (issue 6528).
+The round for it measured that the kernel does not count a member that has exited and waits to be reaped,
+so the zombie the issue named was not the cause,
+and made the refusal say how long the stop waited and name each member left (`41b9597adf`).
+What refused that day is not known and cannot be recovered.
+The bound,
+`QUIESCE_BOUND` in `package/cargo-shadow/cli/src/bounded_run.rs`,
+is 5 s,
+a delegated pick with the veto open,
+sized from probes of 2026-11-04 that took 1 ms to 5 ms on a host without that load.
+A live member past the bound is what was left:
+a killed process inside an uninterruptible disk wait does not end until that wait returns.
+Its options,
+none measured,
+were keeping 5 s and relying on the message,
+which recurs under the load normal on this host and fails a command each time;
+and keeping waiting while every listed member has the kill pending and is in an uninterruptible wait,
+which is what this record's answer chose.
+
+`Whether pnpm-shadow and search-shadow are released as alphas now`:
+`mpm-shadow`'s copies of the rule the four shadow tools share had changed alone,
+so the comparison in `search-shadow`'s tests failed on `main`.
+The round for issue 6609 carried the change into the other three crates (merged as `7e215a38c2`):
+each package's own test task now runs the comparison,
+and `pnpm-shadow` and `search-shadow` print a refused start with the system's own answer and its kind,
+`could not start <path>: No such file or directory (os error 2)`,
+where the path stood twice before.
+The text that marks a program as a shadow did not change,
+so the installed shadows still know each other,
+and `cargo-shadow` and `mpm-shadow` take the change in their next alphas.
+
+`Where a merge the word-level pass finished says so`:
+the fix merged (`5914dd3810`),
+so the pass no longer writes back a line one side deleted,
+and the issue's third request asks what the commit says.
+The pass already printed one line per merged part on standard error and wrote a journal entry,
+and the auto-push reconcile merge already appended those lines to its commit message,
+while `SPEC.md` fixed the message as "the prepared message as it is",
+so each option changed the SPEC.
+Its options were appending the part lines,
+as the reconcile merge does,
+where a reader of `git show` gets the path,
+the three line spans and the blob names,
+and an `--edit` finish opens an editor holding them;
+one trailer line naming the pass and the paths,
+smaller in the log,
+which drops the spans and the blobs and uses a form this repository uses nowhere;
+and leaving the commit alone,
+where a person reading the history still cannot tell the pass finished a merge.
+Its ranking was A > B > C,
+A over B because the spans and blob names are what let a reader check the resolution,
+and B over C because any durable record on the commit beats a line on standard error nobody kept.
 
 ## Three answers of 2026-11-30 at about 07:25: the leftover scope, where the TypeScript checks start, and our own reserves
 
@@ -2971,3 +3257,378 @@ The owner chose "Leave everything",
 against the session's recommendation.
 So the machine id and the host name are not changed,
 and the history is not rewritten.
+
+## Demanding work goes to rented machines, the firewall is opened beforehand, and paused rounds resume by search: 2026-11-30 from 12:34 to 13:32
+
+Unapproved and non-final.
+Written 2026-11-30T13:35:35-05:00 by the coordinating session.
+
+### What the owner typed
+
+At 2026-11-30T12:34:46-05:00 (the session transcript's own time for the message):
+
+> A lot of things were blocked on opensnitch,
+> also the RAM has been at 100% for long.
+> This is kinda your fault.
+> You should have pre-allowlisted things in opensnitch,
+> even if your limits ran out midway.
+> And my Claude Code restarted itself.
+
+Between 12:59:08 and 13:10:26,
+while the session was at work:
+
+> What is going on?
+> We have OVH to use and we don't have to do all the demanding stuff locally.
+
+At 13:11:31:
+
+> Did you just hallucinate 6 machines at a time limit for OVH?
+
+The answer to the last,
+given then:
+the bound was a line of the standing yes of 2026-11-28 ("at most six alive at once"),
+which this record's section "The provider's quotas bound the rented machines alive at once" replaced on 2026-11-29.
+It still stood in `package/git-policy/cli/e2e/README.md` and two other pages,
+and was taken out of them in commit `8e075c31dc`.
+
+### What was measured before the questions
+
+- The firewall daemon's log held 31 deny answers for `/usr/bin/scp` between 09:00 and 12:20 that day and 13 for `/usr/bin/virtqemud` between 09:50 and 10:13;
+  the account is in `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`.
+- From 10:03 to 12:42,
+  in 289 half-minute samples:
+  memory available had a median of 5.2 GiB and was under 3 GiB in 61 samples;
+  swap in use ran from 25.6 to 63.1 GiB;
+  the kernel's one-minute figure for all tasks stalled on memory was 10 or more in 36 samples and 70.9 at its highest.
+- Up to 20 builds of the wrapper crate ran at once at 12:59,
+  each 2.6 to 4.8 GiB resident.
+  The desktop's own programs held 1.3 GiB resident with 3.0 GiB of theirs swapped out.
+- The provider's quota,
+  read with `mvm --backend ovh update` at 13:13:55:
+  32 machines,
+  82 cores and 244,000 MB in all nine regions together.
+
+### Three questions, asked through the question tool and answered before 2026-11-30T13:32:37-05:00
+
+How the quota is settled.
+The options were "I raise it myself (Recommended)",
+"Raise it through the API" and "Keep today's quota".
+The owner wrote in their own words:
+
+> My quota has just been raised.
+
+with a picture of the control panel's quota table:
+each of nine regions at "0 / 10" servers,
+"0 / 34" vCPU and "0 B / 430.08 GB" of memory.
+Read back with `mvm --backend ovh update` at 13:32:37:
+0 of 90 machines,
+0 of 306 cores and 0 of 3,870,720 MB used.
+
+What runs on the workstation until builds can go to rented machines.
+The options were "A few at a time (Recommended)",
+"Nothing heavy here" and "All of them,
+as before".
+The owner wrote in their own words:
+
+> Bisect up.
+
+Whether a rule on the firewall goes into `AGENTS.md`.
+The owner chose "Add the rule (Recommended)",
+whose preview read:
+
+> OSW:
+>  Before an unattended run reaches the network,
+>  check every program it starts against OpenSnitch's rules
+>  and add the missing allow rules first;
+>  a prompt nobody answers is a deny.
+
+with the note:
+
+> Too narrow..
+
+### What follows
+
+- Demanding work,
+  which that day was the builds and test runs of the wrapper crate,
+  runs on rented machines and not on the workstation.
+  For that work this replaces the sentence of `doc/handover/agents-at-once-on-this-machine.md`,
+  "So no session starts fewer runs,
+  or runs heavy things one at a time,
+  on account of memory",
+  and it answers the prepared question on guest builds away from a container build on the workstation.
+- "Bisect up."
+  is read as the search that page already describes,
+  "Levels go four,
+  then double until one fails,
+  then halve the gap between the last that held and the one that failed",
+  with a level "held at least an hour",
+  applied to the rounds that build the wrapper crate on the workstation.
+  The 39 rounds that compile Rust there were frozen at 13:10:26 and are resumed by that search from 13:33:18.
+  The symptom that fails a level is the owner's of that day,
+  memory full for long;
+  its numbers are the session's picks,
+  open to a veto:
+  memory available under 8 GiB in more than one sample in twenty,
+  or the kernel's one-minute memory stall at 10 or more in any sample,
+  or two samples in a row under 3 GiB.
+- The rule was widened on the note "Too narrow..",
+  into three rules the session wrote,
+  open to a veto:
+  `GPW` (open every gate that waits for a person before work runs unattended),
+  `OSW` (answer an OpenSnitch deny with an allow rule for the program its log names)
+  and `OSQ` (where OpenSnitch records a deny).
+- The size a round's build machine takes is the session's pick,
+  open to a veto,
+  under the owner's "Wherever results in fewest total minutes overall to build and release features.":
+  `c3-16-flex`,
+  8 vCPUs.
+  Measured on 2026-11-29 for one driver's test build:
+  267 to 311 s on it,
+  174 to 194 s on `c3-32-flex`,
+  910 to 1,111 s on `b3-8-flex`.
+  A region's 34 cores hold four of the 8-core size and two of the 16-core size,
+  so 36 machines at once against 18,
+  and 26 rounds built the wrapper crate that day.
+- No rule was written for `virtqemud`:
+  its prompts came from one round that started guests on the workstation,
+  which rounds do not do,
+  and the round was told so.
+
+## The reject rule on Git, a round on OpenSnitch, and restarts of its daemon: three answers of 2026-11-30 at about 14:02
+
+Unapproved and non-final.
+Written 2026-11-30T14:04:40-05:00 by the coordinating session.
+What was read and measured before the questions is in
+`doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`.
+
+### What becomes of `reject-git`
+
+Asked:
+the rule refuses every connection the daemon judges as `/usr/bin/git`;
+27 pushes had been refused that day within 5 to 61 ms against 375 that went through,
+11 of them while another repository's push succeeded within ten seconds;
+the daemon's source shows how a forked child can be stored under the program that forked it;
+the daemon was not seen doing it.
+The options were "Let port 443 through (Recommended)",
+"Keep it as it is" and "Switch the rule off".
+The owner chose:
+
+> Let port 443 through (Recommended)
+
+whose text read:
+"one new allow rule that takes precedence,
+for `/usr/bin/git` to port 443 only,
+with a name that sorts before `reject-git`,
+which stays and still refuses everything else."
+Installed at 2026-11-30T14:03:07-05:00 and proved;
+the rule's text is `doc/troubleshooting/opensnitch-git-on-port-443-rule.json`.
+
+### Whether a round may work on OpenSnitch
+
+Asked because rounds work seven named packages ("Named packages only",
+this record,
+"Two answers of 2026-11-30 at about 06:00"),
+and OpenSnitch is none of them.
+The options were "Start the round (Recommended)" and "No round".
+The owner chose:
+
+> Start the round (Recommended)
+
+whose text read:
+"one Pi round on its own rented OVHcloud machine installs the same OpenSnitch build,
+fills the table with sleeping programs,
+shows a forked child judged as its parent with the debug log on,
+then tries one change (a table type that never refuses an insert) and shows the effect gone.
+The result and a draft report go into the troubleshooting record.
+Nothing is filed upstream;
+filing stays your decision."
+This is one round for this fault,
+and no widening of the seven packages.
+
+### Whether the daemon is restarted when its table is full
+
+The options were "No restart (Recommended)" and "Restart when full".
+The owner wrote in their own words:
+
+> Restart when full,
+> and look into expanding the table or something.
+
+So the daemon is restarted when new programs get no place in its table,
+against the session's recommendation,
+and the table's size is looked into.
+The session's reading of "when full",
+its own and open to a veto:
+three or more of five programs started in a row get no place,
+on two reads five minutes apart,
+and no more than one restart in thirty minutes.
+"Look into expanding the table" goes to the round:
+what a larger table,
+or one that never refuses an insert,
+takes to build and to install on the workstation.
+Installing such a build on the workstation was not asked and is not covered by this answer.
+
+## No second LFS upload on a GH009 refusal, a retry for a start refused as busy, and two rules on questions: answers of 2026-11-30 at about 14:20
+
+Unapproved and non-final.
+Written 2026-11-30T14:20:25-05:00 by the coordinating session.
+
+### What the owner typed first
+
+The session's report had ended on "The other questions I have prepared for you are held for the next sitting."
+The owner typed:
+
+> "next sitting"?
+
+Nothing scheduled such a sitting,
+and the owner's standing words are "Ask the questions now."
+The two questions a round had written out and checked against their sources
+(`doc/handover/briefs-written-by-rounds-2026-11-30/picks-from-lines-230-to-2028-of-the-questions-file-checked-against-their-records/picks.md`)
+were put to the owner in that turn.
+
+### Whether the commit service uploads LFS objects again on a GH009 refusal
+
+The first asking was worded wrongly by the session:
+it said the upload would "offer the repository's LFS objects to GitHub again".
+The owner wrote in their own words:
+
+> No,
+> our lfs goes to cf. Re-ask.
+
+The owner is right,
+and the source the question came from says so itself:
+`.lfsconfig` names the project's own LFS server,
+a Cloudflare Worker,
+and `doc/planning/cli-git-push-refused-by-the-server-with-gh009.md` says
+"What the upload reaches is the endpoint in `.lfsconfig`,
+which is this project's own server and not GitHub's LFS endpoint."
+The words "to GitHub" were the session's addition and stood in no source.
+
+Asked again with that right:
+on a `GH009` refusal,
+should the service also run `git lfs push --all`,
+which sends every LFS object any local branch or tag reaches to the Cloudflare Worker,
+before it tries the push again?
+The options were "No extra upload (Recommended)",
+"One upload to the Worker" and "Upload before every try".
+The owner chose:
+
+> No extra upload (Recommended)
+
+whose text read:
+"nothing is added.
+The service only tries the push again on the schedule you chose."
+With the owner's "Keep trying (Recommended)" of 2026-11-29,
+which `main` holds since `7499bb14d9`,
+this answers the last question the page on issue 6559 asked,
+and nothing is left to build for it.
+
+### Whether `mpm-shadow` repeats a start the kernel refuses as busy
+
+Asked:
+since `0.2.7-alpha.13` a start refused with "Text file busy" is explained and not tried again;
+the one measured window is a forked child holding a copied write handle for about 1 to 3 ms,
+seen in probes and tests and never in real use;
+`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md` ranks a retry higher and leaves the choice to the owner.
+The options were "Retry,
+then explain (Recommended)" and "Explain only,
+as today".
+The owner chose:
+
+> Retry,
+> then explain (Recommended)
+
+whose text read:
+"a start refused with "Text file busy" is tried again with short pauses inside a budget sized from the measured 1 to 3 ms.
+When the budget runs out,
+today's message is printed."
+What it was said to give up:
+when something really holds the file,
+the same message comes later by the length of the budget,
+and the budget is sized from probes and tests alone.
+
+### Two rules on questions to the owner
+
+Asked as one question with two rule changes,
+either of which could be chosen alone.
+The owner chose both:
+
+> Tighten QWP (held questions),
+> Add QNF (reworded questions)
+
+The texts chosen,
+now in `AGENTS.md`:
+
+- "QWP:
+  While the owner has set a priority,
+  owner questions off its path wait in `doc/handover/questions-for-the-owner.md` until its work is moving,
+  then go to the owner that turn;
+  say they wait."
+- "QNF:
+  A question reworded for the owner adds no fact its source lacks:
+  check every added who,
+  where and to-whom against the source before asking."
+
+## What `prune` leaves of a `rustup-components` row, and two picks the session made itself: 2026-11-30 at about 14:35
+
+Unapproved and non-final.
+Written 2026-11-30T14:29:09-05:00 by the coordinating session.
+
+### Whether `mpm-shadow prune --toolchain` removes the parts a `rustup-components` row added
+
+Asked:
+a row of that route adds components and targets to the toolchain its channel names and writes nothing of its own to disk,
+so when no lock names the row and the toolchain stays,
+the prune leaves them.
+No plan or lock in this repository uses the route.
+The options were "Remove what it added (Recommended)",
+"Leave them,
+and say so" and "Remove all the row named".
+The owner chose,
+against the session's recommendation:
+
+> Leave them,
+> and say so
+
+whose text read:
+"nothing is removed.
+The README says that the parts a `rustup-components` row added outlive the row until the toolchain itself goes."
+
+The same round's second point is no question and is fixed as a defect (issue 6789):
+`list` reads such a row from a directory no install creates,
+so the row reads absent and its step runs on every install.
+
+### Two picks the session made itself, each open to a veto
+
+The owner's standing words for this session:
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."
+
+- Whether `mise run toolchain:install` in one checkout also repairs the `search-shadow` links of the other checkouts.
+  A round asked it with three options and ranked the documented step first
+  (`package/search-shadow/cli/README.md`:
+  "Run `search-shadow link .cache/search-shadow-bin` in each of them after an upgrade.").
+  The pick is that step and nothing more,
+  because a link written since merge `2b8fa45c8a` survives an upgrade,
+  so the repair is needed once for each checkout and not at every install.
+  The session ran it at 2026-11-30T14:33-05:00 in the 12 worktrees that held a dangling link:
+  96 of 472 links dangled before,
+  0 of 464 after.
+  The installed release is `0.2.3-alpha.2`,
+  whose links name its own version folder,
+  so the same run is owed once more in every checkout after the next release is installed.
+- Whether the sweep `remove-finished-worktrees` also clears a scratch folder whose launcher was killed.
+  A round wrote the question out and ranked the sweep first,
+  "because the sweep keeps a killed run's `keep/` for a reader while the expiry keeps nothing of it".
+  That reason does not hold:
+  `/etc/tmpfiles.d/temp.conf` reads `d /home/user/temp - - - 24h -`,
+  and a file under it survives only if it changed in the last 24 hours
+  (`doc/decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md`),
+  so a `keep/` the sweep leaves is taken a day after its last change all the same.
+  What the sweep would buy is the folder's disk some hours earlier,
+  at the price of a second owner of one folder.
+  The pick is to build nothing:
+  the daily expiry,
+  which the owner set for this,
+  takes such a folder,
+  and each folder keeps one owner.
+  The other half of that entry is built:
+  since merge `ec99783291` the launcher makes each run's scratch folder and names it in the run's first prompt.

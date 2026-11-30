@@ -18,6 +18,25 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
+ Image-input limits the image rows of the catalog behind this route carry,
+ copied from `@earendil-works/pi-ai` 1.7.0
+ `dist/providers/data/qwen-token-plan-individual.json` and its sibling
+ `qwen-token-plan.json`, read 2026-11-30. The mapping copies the block out of
+ the resolved facts, so it is stated once here as the expected value a mapping
+ test compares against.
+ */
+const CATALOG_IMAGE_INPUT_LIMITS = {
+  images: {
+    resize: {
+      maxWidth: 2_000,
+      maxHeight: 2_000,
+      maxBytes: 4_718_592,
+      jpegQuality: 80,
+    },
+  },
+};
+
+/**
  Single resolved model one id maps to against the curated table, or a thrown
  error when the mapping dropped it.
  */
@@ -91,6 +110,7 @@ await describe({
                 high: 'high',
                 max: 'max',
               },
+              imageInputLimits: CATALOG_IMAGE_INPUT_LIMITS,
               compat: QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS,
             });
           },
@@ -114,6 +134,7 @@ await describe({
                 medium: 'medium',
                 xhigh: 'xhigh',
               },
+              imageInputLimits: CATALOG_IMAGE_INPUT_LIMITS,
               compat: QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS,
             });
           },
