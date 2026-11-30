@@ -1956,8 +1956,11 @@ DL1:
  is `doc/<family>/README.md`.
 
 DL3:
- Bug reports become a section of the most relevant `doc/troubleshooting/<topic>.md`,
- never their own family.
+ Bug reports,
+ and an external tool's diagnosed defects,
+ quirks and workarounds,
+ go into the most relevant `doc/troubleshooting/<topic>.md` that turn,
+ never their own family or another record alone.
 
 DL4:
  Delete a doc only when its work landed and no durable fact (root causes,

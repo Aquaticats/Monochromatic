@@ -84,7 +84,8 @@ through `package/git-policy/cli/bin/native-fuzz-base-image.ts`,
 pulls that tag once per campaign
 (and continues on the copy the host holds,
 saying so,
-when the registry cannot be reached),
+when the registry cannot be reached,
+or the pull runs past the deadline `native-fuzz-base-image.ts` gives it),
 and passes it to each Containerfile's `CACHYOS_IMAGE` argument,
 so no image ID,
 version tag or digest is written anywhere.

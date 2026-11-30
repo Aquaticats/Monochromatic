@@ -527,7 +527,7 @@ fn the_configuration_layers_override_in_gits_order_and_an_unreadable_file_is_ref
 }
 
 #[test]
-fn a_repository_that_asks_for_reftable_or_a_worktree_configuration_is_refused() {
+fn a_repository_that_asks_for_reftable_or_an_extension_this_reader_does_not_follow_is_refused() {
     let (root, path) = repository(
         "ref: refs/heads/main\n",
         "[extensions]\n\trefStorage = reftable\n",
@@ -537,16 +537,20 @@ fn a_repository_that_asks_for_reftable_or_a_worktree_configuration_is_refused() 
     // Typed binding: `layout: GitLayout`.
     let layout: GitLayout = find_layout(&path, &environment(root.path())).expect("layout");
     // Borrow `&layout`: lends the value without copying or giving it away.
-    // Macro `assert!`: builds or prints text (or a list) from a template.
+    // Typed binding: `refusal: String`.
+    let refusal: String = read_config(
+        &layout,
+        &environment(root.path()),
+        root_of(&layout),
+        &std::cell::Cell::new(0),
+    )
+    .unwrap_err();
+    // What: `refusal.contains(...)` says whether the refusal names the setting, and the second `assert!` whether it names the file.
+    // Why: a person reading a run needs both to know where to change something.
+    assert!(refusal.contains("extensions.refstorage"), "{refusal}");
     assert!(
-        read_config(
-            &layout,
-            &environment(root.path()),
-            root_of(&layout),
-            &std::cell::Cell::new(0)
-        )
-        .unwrap_err()
-        .contains("extensions.refstorage")
+        refusal.contains(&path.join(".git/config").display().to_string()),
+        "the refusal does not name the file it read: {refusal}"
     );
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     fs::write(
@@ -555,16 +559,38 @@ fn a_repository_that_asks_for_reftable_or_a_worktree_configuration_is_refused() 
     )
     .expect("worktree config");
     // Borrow `&layout`: lends the value without copying or giving it away.
-    // Macro `assert!`: builds or prints text (or a list) from a template.
+    // What: `read_config(...)` now reads the per-worktree file the extension turns on, and there is none in this fixture.
+    // Why: `extensions.worktreeConfig` is the one extension this reader follows, so it is not a refusal any more.
+    let config = read_config(
+        &layout,
+        &environment(root.path()),
+        root_of(&layout),
+        &std::cell::Cell::new(0),
+    )
+    .expect("the per-worktree extension is read, not refused");
+    // `Some`: the present or the absent value of an `Option`.
+    // Macro `assert_eq!`: builds or prints text (or a list) from a template.
+    assert_eq!(
+        config.last("extensions", None, "worktreeconfig"),
+        Some("true")
+    );
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    fs::write(path.join(".git/config.worktree"), "\tworktreeConfig = true\n")
+        .expect("worktree config file");
+    // Borrow `&layout`: lends the value without copying or giving it away.
+    // Typed binding: `from_the_per_worktree_file: String`.
+    let from_the_per_worktree_file: String = read_config(
+        &layout,
+        &environment(root.path()),
+        root_of(&layout),
+        &std::cell::Cell::new(0),
+    )
+    .unwrap_err();
+    // What: the text names the per-worktree file, which Git does not read an extension from.
+    // Why: this reader then leaves the extension to Git instead of deciding it itself.
     assert!(
-        read_config(
-            &layout,
-            &environment(root.path()),
-            root_of(&layout),
-            &std::cell::Cell::new(0)
-        )
-        .unwrap_err()
-        .contains("extensions.worktreeconfig")
+        from_the_per_worktree_file.contains("config.worktree"),
+        "{from_the_per_worktree_file}"
     );
 }
 
