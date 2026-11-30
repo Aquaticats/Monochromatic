@@ -4253,3 +4253,77 @@ the unit that refreshes the copies also prepares the way back's whole package tr
 which resolves dependencies and conflicts and installs nothing,
 and writes a line the owner sees when it fails.
 It does not show that NetworkManager starts from the copies.
+
+### A polkit rule beside the driver's guard, and four points of it
+
+Unapproved and non-final.
+The page is `doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`.
+Its third revision asked four questions;
+its fourth reader
+(a second pass by a reader of the same vendor,
+never an independent review)
+found each askable with changes,
+and the questions went to the owner in the reader's corrected words.
+The shape of the third and fourth questions was that reader's own proposal,
+which no other reader had seen,
+and the owner was told so.
+
+At 2026-11-30T18:16:02-05:00 the owner answered all four:
+
+- What is added beside the driver's guard:
+  "A polkit rule (Recommended)",
+  and not a second account for the agents.
+  The option's text said what it changes for good:
+  three root-owned files
+  (the helper script,
+  the rule,
+  and two lines in `/etc/apparmor.d/local/polkitd`)
+  and a profile reload,
+  where the two lines let polkitd run the helper and run a shell inside its own confinement.
+  It said what it gives up:
+  a unit a run starts beside the agent slice escapes it;
+  the desktop's own Restart interface and `sudo reboot` are out of its reach;
+  a request from a run that today stands a dialog is refused instead;
+  143 password requests of other programs are answered as today;
+  and one helper spawn on each listed request.
+  The way back is to delete the rule file,
+  delete the two lines,
+  and reload the profile.
+- Which requests the rule refuses when a run asks them:
+  "The 118 ids (Recommended)":
+  the system manager's six,
+  `pkexec`,
+  the login manager's power verbs with both sibling forms,
+  the four `set-reboot-*`,
+  six more login-manager actions,
+  and every action of systemd's other eleven services,
+  taken by prefix.
+  Nine of them are allowed with no prompt today and are called by nothing under `package/`.
+- What the rule does when its helper cannot run:
+  "Refuse only the twelve (Recommended)":
+  it answers no for the eight power ids and the four `set-reboot-*`,
+  and "not handled" for the other 106.
+  While the helper is broken the owner's own Restart,
+  Power Off,
+  Suspend and Hibernate buttons are refused too,
+  and `sudo reboot` still works.
+  This behaviour was not written out or run when the owner chose it;
+  only "answer as today" had been run.
+- Whether the rule also matches a Claude Code session's shared command group:
+  "Also match the shared group (Recommended)":
+  one more pattern in the helper,
+  for `app.slice/claude-code-bash`.
+  A command the owner types through a Claude Code session that needs a password is refused with it;
+  the same command in the owner's own terminal is not.
+
+The fourth question also said that the page adopts,
+with the owner's veto open,
+one line for `AGENTS.md`:
+rule `RXS` gains `--slice=agent-work.slice`.
+The owner did not veto it,
+and the rule is changed with this record.
+
+Nothing is installed on the workstation yet.
+A round writes the rule,
+its helper and the install's commands to these four answers and shows them on a rented machine;
+the session then places the three files and reloads the profile.
