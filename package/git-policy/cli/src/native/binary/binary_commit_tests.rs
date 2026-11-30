@@ -3394,3 +3394,489 @@ fn a_commit_lands_in_a_worktree_whose_git_directory_name_ends_with_a_space() {
     assert_nothing_left(&fixture, worktree.as_path());
     remove_settled(&fixture);
 }
+
+/// What:
+///  A repository whose top holds a tracked file and whose `sub/` directory holds another,
+///  each with the same uncommitted edit,
+///  and the automatic maintenance run to its end before the wrapper returns.
+/// Why:
+///  A control of where a relative pathspec is read from needs a name that exists below one directory
+///  and no file at another,
+///  and two of these repositories hold the same base tree,
+///  so the commits two commands land can be compared tree for tree.
+fn repository_with_a_file_below_a_directory(
+    fixture: &Fixture,
+    name: &str,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new(name));
+    let below: PathBuf = repo.join("sub");
+    std::fs::create_dir(below.as_path()).expect("the directory below the top");
+    std::fs::write(repo.join("a.txt"), b"one\n").expect("a");
+    std::fs::write(below.join("b.txt"), b"one\n").expect("sub/b");
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", "a.txt", "sub/b.txt"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    std::fs::write(repo.join("a.txt"), b"one\ntwo\n").expect("edit a");
+    std::fs::write(below.join("b.txt"), b"one\ntwo\n").expect("edit sub/b");
+    keep_maintenance_in_the_foreground(fixture, repo.as_path());
+    return repo;
+}
+
+/// The tree one commit landed,
+/// so two commands' commits can be compared by what they hold and not by when they were made.
+fn head_tree(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    return git_text(fixture, repo, &["rev-parse", "HEAD^{tree}"]);
+}
+
+/// What:
+///  A relative pathspec that names a file under the directory the command runs in is staged and committed,
+///  and the pathspec-matches-nothing finding is absent.
+/// Why:
+///  The finding is the caller's input error for a pathspec Git refuses,
+///  so a relative path that names a file the command's directory holds must reach Git as the path it is:
+///  there is nothing for the wrapper to predict,
+///  and nothing of its own to report.
+#[test]
+fn a_relative_pathspec_naming_a_file_under_the_command_directory_is_committed() {
+    let fixture: Fixture = fixture("commit-relative-pathspec-naming-a-file");
+    let repo: PathBuf = repository_with_a_file_below_a_directory(&fixture, "repo");
+    let base: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let at_the_top: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=top", "--", "a.txt"],
+    );
+    let at_the_top_text: String = stderr_of(&at_the_top);
+    assert_eq!(at_the_top.code, Some(0), "{at_the_top_text}");
+    assert!(
+        !at_the_top_text.contains("pathspec-matches-nothing"),
+        "the finding is absent: {at_the_top_text}"
+    );
+    assert_ne!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        base,
+        "the branch moved to the new commit: {at_the_top_text}"
+    );
+    assert_eq!(
+        head_paths(&fixture, repo.as_path()),
+        "a.txt\n",
+        "the file the relative pathspec named"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["show", "HEAD:a.txt"]),
+        "one\ntwo\n",
+        "the edit the named path carries"
+    );
+    let below: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=below", "--", "sub/b.txt"],
+    );
+    let below_text: String = stderr_of(&below);
+    assert_eq!(below.code, Some(0), "{below_text}");
+    assert!(
+        !below_text.contains("pathspec-matches-nothing"),
+        "the finding is absent for a name below the command's directory too: {below_text}"
+    );
+    assert_eq!(
+        head_paths(&fixture, repo.as_path()),
+        "sub/b.txt\n",
+        "the file below the command's directory the relative pathspec named"
+    );
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A relative pathspec that matches nothing under the command's directory is refused with the finding,
+///  and real Git refuses the same path in the same fixture with its own sentence.
+/// Why:
+///  The finding is the caller's input error only where Git itself refused the pathspec,
+///  so the control reads Git's own refusal of the same path beside the wrapper's,
+///  and both leave the branch and the real index as they were.
+#[test]
+fn a_relative_pathspec_that_matches_nothing_is_refused_as_git_refuses_the_same_path() {
+    let fixture: Fixture = fixture("commit-relative-pathspec-matching-nothing");
+    let repo: PathBuf = repository_with_a_file_below_a_directory(&fixture, "repo");
+    let base: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let index_before: Vec<u8> = index_bytes(repo.as_path());
+    let refused: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=nothing", "--", "nope.txt"],
+    );
+    let text: String = stderr_of(&refused);
+    assert_eq!(refused.code, Some(1), "{text}");
+    assert!(text.contains("\"type\":\"core-finding\""), "{text}");
+    assert!(
+        text.contains("explicit-path-commit/pathspec-matches-nothing"),
+        "{text}"
+    );
+    assert!(
+        text.contains("pathspec 'nope.txt' did not match any files"),
+        "the token the wrapper refuses, named as Git names it: {text}"
+    );
+    assert!(!text.contains("engine-failure"), "{text}");
+    let native: Observed = run_direct(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=nothing", "--", "nope.txt"],
+    );
+    let native_text: String = stderr_of(&native);
+    assert_eq!(native.code, Some(1), "{native_text}");
+    assert!(
+        native_text.contains("pathspec 'nope.txt' did not match any file(s) known to git"),
+        "Git's own sentence for the same path: {native_text}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        base,
+        "neither the wrapper nor Git landed a commit: {text}"
+    );
+    assert_eq!(
+        index_bytes(repo.as_path()),
+        index_before,
+        "the real index is byte for byte what it was: {text}"
+    );
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A relative pathspec under `-C <dir>` is read from `<dir>` and not from where the wrapper was started,
+///  and the same commit typed from `<dir>` without `-C` lands the same tree.
+/// Why:
+///  Git reads a relative pathspec from the directory the command runs in,
+///  which for `-C` is the directory the chain reached,
+///  so a name that exists only there is read there.
+///  The second arm is the control that this fixture can show the difference:
+///  the same name read from the top of the worktree is the refusal.
+///  The first arm is the require-root policy,
+///  which is why `<dir>` is the repository root:
+///  a `-C` that reaches a directory below the root is refused before any pathspec is read,
+///  and its tip is the `-C <root>` a person then types.
+#[test]
+fn a_relative_pathspec_under_a_directory_change_is_read_from_that_directory() {
+    let fixture: Fixture = fixture("commit-relative-pathspec-under-a-directory-change");
+    let moved: PathBuf = repository_with_a_file_below_a_directory(&fixture, "moved");
+    let typed: PathBuf = repository_with_a_file_below_a_directory(&fixture, "typed");
+    let base: String = git_text(&fixture, moved.as_path(), &["rev-parse", "HEAD"]);
+    let below_the_root: Observed = run_commit(
+        &fixture,
+        fixture.root.as_path(),
+        &[
+            "-C",
+            "moved/sub",
+            "commit",
+            "--message=below",
+            "--",
+            "b.txt",
+        ],
+    );
+    let below_the_root_text: String = stderr_of(&below_the_root);
+    assert_eq!(below_the_root.code, Some(1), "{below_the_root_text}");
+    assert!(
+        below_the_root_text.contains("require-root/not-at-root"),
+        "a directory below the root is refused before a pathspec is read: {below_the_root_text}"
+    );
+    assert!(
+        !below_the_root_text.contains("pathspec-matches-nothing"),
+        "the pathspec is never read from a directory below the root: {below_the_root_text}"
+    );
+    assert!(
+        below_the_root_text.contains("-C "),
+        "the tip names the `-C <root>` a person then types: {below_the_root_text}"
+    );
+    assert_eq!(
+        git_text(&fixture, moved.as_path(), &["rev-parse", "HEAD"]),
+        base,
+        "the refusal landed nothing: {below_the_root_text}"
+    );
+    let at_the_top: Observed = run_commit(
+        &fixture,
+        fixture.root.as_path(),
+        &["-C", "moved", "commit", "--message=below", "--", "b.txt"],
+    );
+    let at_the_top_text: String = stderr_of(&at_the_top);
+    assert_eq!(at_the_top.code, Some(1), "{at_the_top_text}");
+    assert!(
+        at_the_top_text.contains("explicit-path-commit/pathspec-matches-nothing"),
+        "the same name read from the root is the refusal: {at_the_top_text}"
+    );
+    assert_eq!(
+        git_text(&fixture, moved.as_path(), &["rev-parse", "HEAD"]),
+        base,
+        "the refusal landed nothing: {at_the_top_text}"
+    );
+    let through_the_change: Observed = run_commit(
+        &fixture,
+        fixture.root.as_path(),
+        &[
+            "-C",
+            "moved",
+            "commit",
+            "--message=below",
+            "--",
+            "sub/b.txt",
+        ],
+    );
+    let through_the_change_text: String = stderr_of(&through_the_change);
+    assert_eq!(
+        through_the_change.code,
+        Some(0),
+        "the name is read from the directory the change reached: {through_the_change_text}"
+    );
+    assert!(
+        !through_the_change_text.contains("pathspec-matches-nothing"),
+        "the finding is absent: {through_the_change_text}"
+    );
+    let from_inside: Observed = run_commit(
+        &fixture,
+        typed.as_path(),
+        &["commit", "--message=below", "--", "sub/b.txt"],
+    );
+    let from_inside_text: String = stderr_of(&from_inside);
+    assert_eq!(from_inside.code, Some(0), "{from_inside_text}");
+    assert!(
+        !from_inside_text.contains("pathspec-matches-nothing"),
+        "the finding is absent: {from_inside_text}"
+    );
+    assert_eq!(
+        head_paths(&fixture, moved.as_path()),
+        "sub/b.txt\n",
+        "the file below the directory the change reached"
+    );
+    assert_eq!(
+        head_paths(&fixture, moved.as_path()),
+        head_paths(&fixture, typed.as_path()),
+        "the same commit typed from that directory without a change names the same paths"
+    );
+    assert_eq!(
+        head_tree(&fixture, moved.as_path()),
+        head_tree(&fixture, typed.as_path()),
+        "the same commit typed from that directory without a change lands the same tree"
+    );
+    assert_nothing_left(&fixture, moved.as_path());
+    remove_settled(&fixture);
+}
+
+/// What:
+///  An absolute pathspec naming the same file behaves as the relative one:
+///  both land the file,
+///  and the finding is absent from both.
+/// Why:
+///  The sighting set these two against each other,
+///  so the pair is measured on one fixture whose two repositories hold one base tree,
+///  and only the spelling of the pathspec differs between them.
+#[test]
+fn an_absolute_pathspec_naming_the_same_file_behaves_as_the_relative_one() {
+    let fixture: Fixture = fixture("commit-absolute-and-relative-pathspecs");
+    let relative: PathBuf = repository_with_a_file_below_a_directory(&fixture, "relative");
+    let absolute: PathBuf = repository_with_a_file_below_a_directory(&fixture, "absolute");
+    let relative_run: Observed = run_commit(
+        &fixture,
+        relative.as_path(),
+        &["commit", "--message=relative", "--", "a.txt"],
+    );
+    let relative_text: String = stderr_of(&relative_run);
+    assert_eq!(relative_run.code, Some(0), "{relative_text}");
+    assert!(
+        !relative_text.contains("pathspec-matches-nothing"),
+        "the finding is absent for the relative spelling: {relative_text}"
+    );
+    let named: PathBuf = absolute.join("a.txt");
+    let named_text: &str = named.to_str().expect("UTF-8 fixture name");
+    let absolute_run: Observed = run_commit(
+        &fixture,
+        absolute.as_path(),
+        &["commit", "--message=absolute", "--", named_text],
+    );
+    let absolute_text: String = stderr_of(&absolute_run);
+    assert_eq!(absolute_run.code, Some(0), "{absolute_text}");
+    assert!(
+        !absolute_text.contains("pathspec-matches-nothing"),
+        "the finding is absent for the absolute spelling: {absolute_text}"
+    );
+    assert_eq!(
+        head_paths(&fixture, relative.as_path()),
+        "a.txt\n",
+        "the relative spelling landed the file it names"
+    );
+    assert_eq!(
+        head_paths(&fixture, absolute.as_path()),
+        head_paths(&fixture, relative.as_path()),
+        "the absolute spelling landed the same path the relative one did"
+    );
+    assert_eq!(
+        head_tree(&fixture, absolute.as_path()),
+        head_tree(&fixture, relative.as_path()),
+        "the two spellings landed the same tree"
+    );
+    assert_nothing_left(&fixture, relative.as_path());
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A relative pathspec that climbs with `..` names what Git names,
+///  and the finding is absent.
+/// Why:
+///  The directory a `..` climbs to belongs to the same reading,
+///  so both arms are compared with native Git's on the same shape.
+///  A climb that stays inside the worktree names the file above the directory it left.
+///  A climb out of the worktree is Git's own refusal,
+///  which the wrapper reports as the engine failure
+///  it reports for every Git failure that is not a pathspec matching nothing,
+///  and never as the finding.
+#[test]
+fn a_relative_pathspec_that_climbs_with_two_dots_names_what_git_names() {
+    let fixture: Fixture = fixture("commit-relative-pathspec-climbing");
+    let climbed: PathBuf = repository_with_a_file_below_a_directory(&fixture, "climbed");
+    let native: PathBuf = repository_with_a_file_below_a_directory(&fixture, "native");
+    let climbed_run: Observed = run_commit(
+        &fixture,
+        climbed.as_path(),
+        &["commit", "--message=climb", "--", "sub/../a.txt"],
+    );
+    let climbed_text: String = stderr_of(&climbed_run);
+    assert_eq!(climbed_run.code, Some(0), "{climbed_text}");
+    assert!(
+        !climbed_text.contains("pathspec-matches-nothing"),
+        "the finding is absent: {climbed_text}"
+    );
+    let native_run: Observed = run_direct(
+        &fixture,
+        native.as_path(),
+        &["commit", "--quiet", "--message=climb", "--", "sub/../a.txt"],
+    );
+    let native_text: String = stderr_of(&native_run);
+    assert_eq!(native_run.code, Some(0), "{native_text}");
+    assert_eq!(
+        head_paths(&fixture, climbed.as_path()),
+        "a.txt\n",
+        "the file above the directory the pathspec left"
+    );
+    assert_eq!(
+        head_paths(&fixture, climbed.as_path()),
+        head_paths(&fixture, native.as_path()),
+        "the wrapper names the path native Git names"
+    );
+    assert_eq!(
+        head_tree(&fixture, climbed.as_path()),
+        head_tree(&fixture, native.as_path()),
+        "the wrapper lands the tree native Git lands"
+    );
+    let outside: PathBuf = repository_with_a_file_below_a_directory(&fixture, "outside");
+    let base: String = git_text(&fixture, outside.as_path(), &["rev-parse", "HEAD"]);
+    let outside_run: Observed = run_commit(
+        &fixture,
+        outside.as_path(),
+        &["commit", "--message=out", "--", "../a.txt"],
+    );
+    let outside_text: String = stderr_of(&outside_run);
+    assert!(
+        !outside_text.contains("pathspec-matches-nothing"),
+        "{outside_text}"
+    );
+    assert!(
+        outside_text.contains("is outside repository"),
+        "Git's own refusal of a path above the worktree: {outside_text}"
+    );
+    let outside_native: Observed = run_direct(
+        &fixture,
+        outside.as_path(),
+        &["commit", "--message=out", "--", "../a.txt"],
+    );
+    let outside_native_text: String = stderr_of(&outside_native);
+    assert_ne!(outside_native.code, Some(0), "{outside_native_text}");
+    assert!(
+        outside_native_text.contains("is outside repository"),
+        "the sentence both answers carry: {outside_native_text}"
+    );
+    assert_eq!(
+        git_text(&fixture, outside.as_path(), &["rev-parse", "HEAD"]),
+        base,
+        "a path above the worktree lands nothing: {outside_text}"
+    );
+    assert_nothing_left(&fixture, climbed.as_path());
+    remove_settled(&fixture);
+}
+
+/// What:
+///  The pair the sighting reports:
+///  a relative path written for a directory below the root is refused with the finding,
+///  and the absolute path naming the same file lands it.
+/// Why:
+///  The wrapper reads a relative path from the directory the command runs in,
+///  which the require-root policy keeps at the repository root,
+///  so `b.txt` written for `sub/` matches nothing where the commit runs
+///  and `<root>/sub/b.txt` names the file.
+///  The finding is Git's refusal of the same path in the same directory,
+///  which the control reads from Git itself,
+///  so the pair is a use error and not a path the wrapper misread.
+#[test]
+fn the_sightings_relative_and_absolute_pair_is_gits_own_refusal() {
+    let fixture: Fixture = fixture("commit-sighting-relative-and-absolute");
+    let repo: PathBuf = repository_with_a_file_below_a_directory(&fixture, "repo");
+    let base: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let refused: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=sighting", "--", "b.txt"],
+    );
+    let text: String = stderr_of(&refused);
+    assert_eq!(refused.code, Some(1), "{text}");
+    assert!(
+        text.contains("explicit-path-commit/pathspec-matches-nothing"),
+        "{text}"
+    );
+    assert!(
+        text.contains("pathspec 'b.txt' did not match any files"),
+        "the path written for the directory below the root: {text}"
+    );
+    let native: Observed = run_direct(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=sighting", "--", "b.txt"],
+    );
+    let native_text: String = stderr_of(&native);
+    assert_eq!(native.code, Some(1), "{native_text}");
+    assert!(
+        native_text.contains("pathspec 'b.txt' did not match any file(s) known to git"),
+        "Git refuses the same path in the same directory: {native_text}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        base,
+        "nothing landed: {text}"
+    );
+    let named: PathBuf = repo.join("sub").join("b.txt");
+    let named_text: &str = named.to_str().expect("UTF-8 fixture name");
+    let landed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=sighting", "--", named_text],
+    );
+    let landed_text: String = stderr_of(&landed);
+    assert_eq!(landed.code, Some(0), "{landed_text}");
+    assert!(
+        !landed_text.contains("pathspec-matches-nothing"),
+        "the absolute spelling of the same file names it: {landed_text}"
+    );
+    assert_eq!(
+        head_paths(&fixture, repo.as_path()),
+        "sub/b.txt\n",
+        "the file the absolute spelling named"
+    );
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
