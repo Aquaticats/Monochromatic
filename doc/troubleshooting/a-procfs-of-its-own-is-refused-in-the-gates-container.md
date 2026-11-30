@@ -258,6 +258,27 @@ the module's fourteen controls pass,
 where the pin's control failed before,
 and the same module answers `14 passed; 0 failed; 1 ignored` in a threaded run on this host.
 
+The stale reference lock writer's control does the same since this round
+(`lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone`):
+its writer is a task of that namespace,
+given its number by `set_tid`,
+and the control judges this process's table while the writer holds the number.
+Everything the two controls share is written once,
+in `package/git-policy/cli/src/native/testing/`:
+`a_task_of_a_number_the_control_asks_for.rs` (the `clone3(2)` call and the task that holds the number),
+`mounting_the_proc_of_this_pid_namespace.rs` (the `subset=pid` mount),
+`a_child_that_reports_itself.rs` (the child that says what it has done and waits to be ended),
+and `a_writer_a_nested_namespace_gives_its_number.rs` (the two halves of the writer control).
+Measured in the gate's own image,
+narrowed to that one control:
+it passes there,
+and the line the container's log holds instead of the skip this section used to name is
+`this process's own table answers for no process of number=3000000`.
+The same image also answered the pin control,
+whose code moved into `testing/a_task_of_a_number_the_control_asks_for.rs`
+and `testing/mounting_the_proc_of_this_pid_namespace.rs` in the same round,
+with its own passing test.
+
 Tradeoffs:
 - The namespace's counter is not what hands the number out,
   so the control proves the hazardous state
@@ -267,8 +288,9 @@ Tradeoffs:
   which holds every process entry and no `/proc/sys`;
   a control that needs a sysctl of its own namespace has no route in this container.
 - `rustix` binds neither `clone3` nor `set_tid`,
-  so that call is written against `libc` in that test file,
-  which is the one place this crate does that.
+  so that call is written against `libc` in
+  `package/git-policy/cli/src/native/testing/a_task_of_a_number_the_control_asks_for.rs`,
+  which is the one place this crate's tests do that.
 
 ### 2. The gate's container stops masking the paths under /proc
 
@@ -296,13 +318,14 @@ Tradeoffs:
   `/proc/irq` and `/proc/sysrq-trigger` lose the read-only remount.
   What an account without capabilities can then reach is what those files' own permissions allow,
   and every test of the suite may attempt it.
-- Two other controls of this package that want a full `/proc` of their own skip today for this reason,
+- Two other controls of this package that want a full `/proc` of their own met this refusal,
   measured in the gate's container:
   `lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone`
-  prints `skipped: this host does not let an unprivileged process make a PID namespace`,
+  printed `skipped: this host does not let an unprivileged process make a PID namespace`
+  until this round changed it to mount `subset=pid` and take its number with `set_tid` (workaround 1),
   and `service_commit::a_commit_from_a_pid_namespace_lands`
-  prints `skipped: this system does not allow the namespace: unshare: mount /proc failed: Operation not permitted`.
-  This option is the one change that would let all three run.
+  still prints `skipped: this system does not allow the namespace: unshare: mount /proc failed: Operation not permitted`.
+  This option is the one change that would let that last control run too.
 - The change belongs to the package's container start sites,
   which `package/container-limit/core/src/container-start-sites.unit.test.ts` lists,
   and to the gate's manifest,
