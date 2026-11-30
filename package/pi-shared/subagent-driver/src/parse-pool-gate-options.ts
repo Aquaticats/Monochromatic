@@ -12,6 +12,7 @@ import {
   requiredSeconds,
   requiredText,
 } from './required-option-values.ts';
+import { runFolderOfAnOptionValue, } from './run-folder-of-an-option-value.ts';
 
 /**
  The gate's command line, as the pool gate reads it: the launcher's own options, plus the ones only this command reads.
@@ -246,12 +247,29 @@ export function parsePoolGateOptions(commandLine: readonly string[],): PoolGateO
     option: WALL_OPTION,
   },);
   /**
-   The finished run this run resumes, when the caller named one.
+   The finished run this run resumes, as the command line wrote it, or nothing when the line does not carry the option.
    */
-  const sessionOf = givenOption(optionIn({
-    commandLine,
-    option: SESSION_OF_OPTION,
-  },),);
+  const sessionOfValue = commandLine.find(function namesTheRunToResume(argument,) {
+    return argument.startsWith(SESSION_OF_OPTION,);
+  },);
+  /**
+   The finished run this run resumes, when the caller named one. The value names a run folder of the runs folder, by its own name
+   or by its path, and a value that names none is refused here rather than joined under the runs folder and read as a stack: this is
+   the one reading of the value, so a batch that forwards it and a caller that writes it are refused the same way, before anything
+   is counted or started. An option the line carries with no value at all is refused here too, because a resume of no run is no run
+   a caller can have meant.
+   */
+  const sessionOf = (sessionOfValue === undefined)
+    ? {}
+    : {
+      given: runFolderOfAnOptionValue({
+        value: sessionOfValue.slice(SESSION_OF_OPTION.length,),
+        option: SESSION_OF_OPTION,
+        runsFolder,
+        ...(name.given === undefined ? {} : { runName: name.given, }),
+        errorOf: poolGateOptionsErrorOf,
+      },),
+    };
   return {
     ...(name.given === undefined ? {} : { name: name.given, }),
     runsFolder,

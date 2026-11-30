@@ -28,6 +28,8 @@ import {
 } from './going-runs.ts';
 import {
   POOL_GATE_USAGE,
+  type PoolGateOptions,
+  PoolGateOptionsError,
   parsePoolGateOptions,
 } from './parse-pool-gate-options.ts';
 import {
@@ -89,9 +91,36 @@ const freeSpace: FreeSpace = (GIVEN_FREE_SPACE_BYTES === '')
   };
 
 /**
+ What this run of the command was asked for, read before anything else: a command line it cannot read is named with its fault and
+ nothing is counted or started.
+
+ A value this command cannot read is the caller's own mistake, like a missing option: it is answered as one line naming what is
+ wrong and how to write it, never as the stack of an error thrown out of a parser through a start that was already under way.
+
+ @returns what the command line asked for
+
+ @example
+ ```ts
+ const options = optionsTheCallerNamed();
+ ```
+ */
+function optionsTheCallerNamed(): PoolGateOptions {
+  try {
+    return parsePoolGateOptions(argv.slice(2,),);
+  }
+  catch (error) {
+    if (!(error instanceof PoolGateOptionsError)) {
+      throw error;
+    }
+    console.error(error.message,);
+    return process.exit(1,);
+  }
+}
+
+/**
  What this run of the command was asked for.
  */
-const options = parsePoolGateOptions(argv.slice(2,),);
+const options = optionsTheCallerNamed();
 
 /**
  Reads the pools this run counts against: the shipped table, with the limits a caller set in the environment overriding them, so a

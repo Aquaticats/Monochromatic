@@ -39,6 +39,10 @@ export {
   sessionFileInSummary,
   sessionFileOfRun,
 } from './session-file-of-a-run.ts';
+export {
+  type RunFolderOfAnOptionValue,
+  runFolderOfAnOptionValue,
+} from './run-folder-of-an-option-value.ts';
 export { nextRunNumber, } from './next-run-number.ts';
 export {
   launcherEndedLineOf,
