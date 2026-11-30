@@ -6761,17 +6761,35 @@ takes one of two routes on its kind of holder:
   (`src/native/process/a_locked_holders_own_unit.rs`).
   The stop is the manager's `StopUnit`,
   a wait for the task to leave that control group and for the namespace to go,
-  and the three answers that still refuse:
+  and the three answers whose tasks the act then ends itself:
   a stop the manager refused,
   a task still there when the wait ends,
   and a unit that is active again
   (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`).
-  Those two files sit in `process/` because the reads ask the account's user
+  A unit the manager reports active again ends that wait at once,
+  and the wait's last look is one it has time to answer,
+  so the answer it holds is the answer it reports.
+  The act's own ending of those tasks is the stop's fallback
+  (`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`):
+  the unit's tasks are read from the kernel's own list for its control group
+  after the stop,
+  ended through the forced act's signal stage,
+  and the unit is read once after the last signal,
+  so a unit that restarts and holds the next clone is reported and nothing
+  further is ended for it.
+  No command reaches the fallback yet:
+  the act's caller is a round of its own,
+  and a locked holder still refuses `holder-locked`,
+  naming the command that stops the unit.
+  Those two files of `process/` sit where they do because the reads ask the account's user
   manager over the session bus,
   which the `service` folder owns,
   and the pair of folders `process` and `service` is one the layout allow list
   already tolerates while the forced removal's folder is not
-  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
+  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`);
+  the fallback sits in the forced removal's folder because it ends tasks through the
+  stage there,
+  and that folder may not use `process/` back.
 - Every other locked holder,
   a bubblewrap sandbox or a rootless container started by hand,
   has no manager to stop it through,

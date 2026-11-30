@@ -29,13 +29,7 @@
 //! // FORCEDACT phase=release-cwd-term while-held=refused tries=1 answer=gone to-accepted-ms=12.3 ms=140
 //! ```
 
-use crate::worktree_clone_forced_removal::forced_arm_numbers::{
-    RELEASE_ASK_PAUSE,
-    the_release_wait,
-};
-use crate::worktree_clone_forced_removal::receiver_closure::MountRow;
-use crate::worktree_clone_forced_removal::the_copy_taken_out_of_a_namespace::topmost_at;
-use crate::worktree_clone_forced_removal::the_forced_act_guest_arms::{
+use super::the_forced_act_guest_arms::{
     AHolder,
     AShape,
     hold,
@@ -45,7 +39,7 @@ use crate::worktree_clone_forced_removal::the_forced_act_guest_arms::{
     unmount_the_slot,
     wait_for_the_holder,
 };
-use crate::worktree_clone_forced_removal::the_forced_act_guest_fixture::{
+use super::the_forced_act_guest_fixture::{
     Fixture,
     SLOT,
     end_now,
@@ -54,6 +48,12 @@ use crate::worktree_clone_forced_removal::the_forced_act_guest_fixture::{
     the_table,
     the_versions,
 };
+use crate::worktree_clone_forced_removal::forced_arm_numbers::{
+    RELEASE_ASK_PAUSE,
+    the_release_wait,
+};
+use crate::worktree_clone_forced_removal::receiver_closure::MountRow;
+use crate::worktree_clone_forced_removal::the_copy_taken_out_of_a_namespace::topmost_at;
 use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     DatasetDestroyDevice,
     TheDestroyAwaited,

@@ -248,10 +248,15 @@ impl TheActsJournal<'_> {
 }
 
 /// What:
-///  One unit the act asked its manager to stop.
+///  One unit the act asked its manager to stop,
+///  and whose tasks it ended itself where the stop did not end them.
 /// Why:
 ///  The person has to know which unit was stopped so they can start it again,
-///  and with which namespace the copy went.
+///  and with which namespace the copy went;
+///  and where the manager's stop did not end the unit,
+///  the line says which of the three states the stop met,
+///  what the signal stage made of each task,
+///  and what one read of the unit said afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -267,6 +272,40 @@ pub struct AStoppedUnit<'a> {
     pub namespace: &'a str,
 }
 
+/// What:
+///  The unit whose tasks the act ended itself,
+///  with each task's end and the manager's one answer about the unit
+///  afterwards.
+/// Why:
+///  The record of who a forced removal ended is the journal alone,
+///  so a task the act ended because the manager's stop did not end it needs a
+///  line of its own,
+///  carrying the state the stop met and the answer that may explain a unit
+///  holding the next clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = journal.unitsTasksEnded({ unit, cgroup, namespace, why, ended, after, said });
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub struct AUnitsTasksEnded<'a> {
+    /// The unit's name.
+    pub unit: &'a str,
+    /// The unit's cgroup.
+    pub cgroup: &'a str,
+    /// The mount namespace that went with it.
+    pub namespace: &'a str,
+    /// Which of the three states the manager's stop was answered with.
+    pub why: &'a str,
+    /// Each task and what became of it,
+    /// in the order the stage was handed them.
+    pub ended: &'a [(i32, EndResult)],
+    /// The word one read of the unit after the last signal gave.
+    pub after: &'a str,
+    /// What that read said.
+    pub said: &'a str,
+}
+
 impl TheActsJournal<'_> {
     /// One stopped unit,
     /// with the sentence that the removal may be run again.
@@ -280,6 +319,41 @@ impl TheActsJournal<'_> {
             quoted(stopped.unit),
             quoted(stopped.cgroup),
             quoted(stopped.namespace)
+        );
+    }
+
+    /// One unit whose tasks the act ended where the manager's stop did not,
+    /// with the state the stop met and the answer one read gave afterwards.
+    pub fn units_tasks_ended(
+        &self,
+        ended: &AUnitsTasksEnded<'_>,
+    ) -> String {
+        // What: each task's number and what became of it, one comma-separated run.
+        // Why:  one line carries one event, and a person reads which task was ended and how.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const tasks = ended.ended.map(([pid, result]) => `${pid}:${result.word()}`).join(',');
+        // ```
+        let mut tasks: String = String::with_capacity(16);
+        for (pid, result) in ended.ended {
+            if !tasks.is_empty() {
+                tasks.push(',');
+            }
+            tasks.push_str(pid.to_string().as_str());
+            tasks.push(':');
+            tasks.push_str(result.word());
+        }
+        return format!(
+            "{LINE_PREFIX} units-tasks-ended {} unit={} cgroup={} namespace={} why={} ended={} after={} said={} again=start-the-unit",
+            self.the_request(),
+            quoted(ended.unit),
+            quoted(ended.cgroup),
+            quoted(ended.namespace),
+            quoted(ended.why),
+            quoted(tasks.as_str()),
+            quoted(ended.after),
+            quoted(ended.said)
         );
     }
 }

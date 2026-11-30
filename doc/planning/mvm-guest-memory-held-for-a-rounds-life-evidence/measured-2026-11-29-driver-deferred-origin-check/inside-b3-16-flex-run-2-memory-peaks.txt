@@ -1,0 +1,5 @@
+build-window 2026-11-30T06:01:19+00:00..2026-11-30T06:12:08+00:00
+samples 318
+anon-pages-peak-kib 7724984
+mem-available-floor-kib 7679804
+swap-used-peak-kib 0

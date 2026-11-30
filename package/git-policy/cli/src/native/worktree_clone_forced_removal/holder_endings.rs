@@ -146,6 +146,12 @@ pub enum Ending {
     /// the copy,
     /// wait for its control group and namespace to go,
     /// and then take the copy out of the namespaces that are left.
+    /// Where the stop was refused,
+    /// a task is still in the unit's control group at `T_stop`,
+    /// or the unit is active again,
+    /// its tasks are ended through the signal stage before the copy is taken
+    /// out
+    /// (`the_units_tasks_ended_where_the_stop_did_not.rs`).
     StopTheAccountsOwnUnitThenGoOn,
     /// Enter the namespace and take its copy out,
     /// with no signal sent at all,
@@ -247,7 +253,7 @@ pub const MOVE_SHOWN_BY: &str = "this round's guest arm, phases namespace-way7-r
 ///  its control group and its namespace went,
 /// the host's copy stayed,
 /// and the host's unmount and the head destroy followed.
-pub const LOCKED_UNIT_SHOWN_BY: &str = "this round's guest arm, phase locked-holder-stopped-through-its-unit: the holder's task was a service unit of the guest account's own user manager and its mount namespace was owned by a user namespace of its own, so way 8's and way 7's unmount both answered holder-locked; the manager's stop ended the unit, its control group and its namespace, the host's copy stayed, and the host's unmount and the head destroy answered gone; the arm's locked-holder-refused phase still shows a holder made by hand refused with holder-locked";
+pub const LOCKED_UNIT_SHOWN_BY: &str = "this round's guest arm, phase locked-holder-stopped-through-its-unit: the holder's task was a service unit of the guest account's own user manager and its mount namespace was owned by a user namespace of its own, so way 8's and way 7's unmount both answered holder-locked; the manager's stop ended the unit, its control group and its namespace, the host's copy stayed, and the host's unmount and the head destroy answered gone; the arm's locked-holder-refused phase still shows a holder made by hand refused with holder-locked; the stop's fallback is shown by the arm's phase locked-unit-fallback, where a unit the manager refused to stop, a unit whose task stayed past the stop and a unit that came back each had its tasks ended through the signal stage, and by the host controls over children this account started, one for each of the three";
 
 /// Why a locked holder that is no service unit of this account's own user manager has its tasks ended:
 /// no unmount reaches a copy the kernel locked,
@@ -336,7 +342,7 @@ pub const THE_KINDS: &[KindEvidence] = &[
         kind: HolderKind::LockedUnitHolder,
         ending: Ending::StopTheAccountsOwnUnitThenGoOn,
         shown_by: LOCKED_UNIT_SHOWN_BY,
-        owed_arm: "the stop's fallback where the manager's stop was refused, left a task at the end of its wait, or let the unit come back, which round 6 builds and shows in a guest of its own; and no arm yet watches this removal meet a unit of another account or of the system manager",
+        owed_arm: "the stop's fallback where the manager's stop was refused, left a task at the end of its wait, or let the unit come back, ending the unit's tasks through the signal stage and reading the unit once after the last signal: round 6 built it and its guest phase makes each of the three real; and no arm yet watches this removal meet a unit of another account or of the system manager",
     },
 ];
 
@@ -431,6 +437,12 @@ impl std::fmt::Display for MissingKind {
 ///  Every other kind,
 ///  a locked namespace's tasks included,
 ///  is ended by the block.
+///  The account's own manager's ending does end that unit's tasks,
+///  but only where the manager's own stop did not end them,
+///  and through the stage's own entry point below the request's:
+///  a request names no stop,
+///  so it cannot prove one was tried,
+///  and this answer keeps a request from ending such a task without it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -441,7 +453,8 @@ pub fn ends_blockers(ending: Ending) -> bool {
         Ending::EndBlockersThenUnmount => true,
         // Way 7 and way 8 end the blockers that make the unmount refuse, which the matcher names.
         Ending::UnmountInPlaceByHandle | Ending::MakeTheParentASlaveThenMoveAndUnmount => true,
-        // The manager ends the unit's jobs its own way, so this arm sends no signal into that namespace.
+        // The manager stops the unit its own way first, and only a stop that failed reaches the stage, through the
+        // fallback's own entry point rather than a request's.
         Ending::StopTheAccountsOwnUnitThenGoOn => false,
         // A namespace with no task in it is entered and its copy taken out, and no signal is sent to anything.
         Ending::EnterAndTakeTheCopyOut => false,

@@ -1,0 +1,15 @@
+{
+  "arm": "inside-standing",
+  "run": "2",
+  "size": "b3-8-flex",
+  "jobs": "1",
+  "name": "yb-doc-i2",
+  "wallStartMs": 1796015440864,
+  "wallEndMs": 1796017502346,
+  "createStartMs": 1796015440864,
+  "billedEndMs": 1796017502346,
+  "buildSeconds": 1199,
+  "buildPeakKib": 7474040,
+  "armsPassed": true,
+  "regions": "DE1,EU-SOUTH-MIL,EU-WEST-PAR,GRA11,RBX-A,SBG5,UK1,WAW1"
+}

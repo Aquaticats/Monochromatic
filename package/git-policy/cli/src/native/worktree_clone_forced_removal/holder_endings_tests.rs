@@ -203,6 +203,17 @@ fn the_two_locked_rows_take_the_two_endings_the_answers_give() {
         !ends_blockers(locked_unit.ending),
         "this act sends no signal into the namespace of a unit its own manager stops"
     );
+    // The locked unit's row carries the stop's fallback, and the row says which phase and which controls show it.
+    assert!(
+        locked_unit.owed_arm.contains("the stop's fallback"),
+        "{}",
+        locked_unit.owed_arm
+    );
+    assert!(
+        locked_unit.shown_by.contains("phase locked-unit-fallback"),
+        "the fallback's own phase is named where the row's evidence is: {}",
+        locked_unit.shown_by
+    );
 }
 
 /// A refusal ends no blocker,

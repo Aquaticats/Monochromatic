@@ -1,0 +1,2 @@
+[//package/git-policy/cli:e2e:deferred-origin-check] $ node e2e/deferred-origin-check-guest.ts destroy --name yb-doc-i2 --log-dir /home/user/temp/agent/guest-build-measurement-the-deferred-origin-check-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/logs/inside-standing-r2
+zfs step 2 fixture: step 'destroy' finished; logs in /home/user/temp/agent/guest-build-measurement-the-deferred-origin-check-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/logs/inside-standing-r2

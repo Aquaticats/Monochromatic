@@ -3016,8 +3016,24 @@ and its sentence names the act a person can take instead.
 The stop is built and was measured in a guest on 2026-11-27
 (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
 `e2e/forced-act-guest.ts`),
-but nothing arms a stop yet:
-the wait a stop is given has a value and no caller spends it.
+and the stop's fallback is built beside it
+(`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`):
+where the manager refused the stop,
+a task is still in the unit's control group at `T_stop`,
+or the unit is active again,
+the act reads the unit's tasks from the kernel's own list for its control group,
+ends them through the same signal stage another account's task takes,
+says which of the three it met,
+and reads the unit once after the last signal,
+so a unit that restarts and holds the next clone is reported and nothing further is
+ended for it.
+A unit the manager reports active again ends the stop's wait at once,
+and the wait keeps the answer its last look had time to give.
+The arm's guest phase `locked-unit-fallback` makes each of the three real and shows
+first that a unit whose own stop ends it takes no fallback.
+Nothing arms a stop yet:
+the wait a stop is given has a value and no caller spends it,
+so this fallback is reached by no line of this release.
 A typed `git worktree remove --force --force` does reach the signal stage,
 through the act's own caller (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`),
 so a holder the table ends by ending its blockers is ended by a command of this release,

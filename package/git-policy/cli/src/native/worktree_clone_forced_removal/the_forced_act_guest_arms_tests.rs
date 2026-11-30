@@ -769,6 +769,71 @@ fn the_forced_act_guest_arm_tests() {
         "the caller's session's other job lived through the stop: {stopped_unit}"
     );
 
+    // Phase 9b: the stop's fallback, where the manager's stop did not end the unit. A unit whose own stop ends it is
+    // never signalled, and a unit the manager refused to stop, a unit whose task stayed past the stop and a unit the
+    // manager brought back each have their tasks ended through the signal stage, with the pool read afterwards.
+    let fallback: String = in_a_private_namespace("locked-unit-fallback", &|| {
+        return super::the_forced_act_guest_arms_locked_unit_fallback::the_stops_fallback_phase(
+            &fixture,
+        );
+    });
+    println!("{fallback}");
+    assert!(
+        fallback.contains("stop-wait=a-value"),
+        "the release's own stop wait has a value: {fallback}"
+    );
+    assert!(
+        fallback.contains("stops-why=no-fallback") && fallback.contains("stops-ended=none"),
+        "a unit whose stop ends it takes no fallback, which is the red this phase shows first: {fallback}"
+    );
+    assert!(
+        fallback.contains("stops-task=gone"),
+        "the manager's own stop ended that unit's task: {fallback}"
+    );
+    assert!(
+        fallback.contains("refused-stop=refused:holder-locked"),
+        "a unit the manager refused to stop is the stop's own refusal: {fallback}"
+    );
+    assert!(
+        fallback.contains("refused-why=the-stop-was-refused"),
+        "and the fallback names that state: {fallback}"
+    );
+    assert!(
+        fallback.contains("refused-ended=") && !fallback.contains("refused-ended=none"),
+        "its task is ended through the signal stage: {fallback}"
+    );
+    assert!(
+        fallback.contains("kept-why=the-unit-stayed"),
+        "a unit whose task stayed past its stop is that state: {fallback}"
+    );
+    assert!(
+        fallback.contains("kept-ended=") && !fallback.contains("kept-ended=none"),
+        "and its task is ended too: {fallback}"
+    );
+    assert!(
+        fallback.contains("returning-why=the-unit-came-back"),
+        "a unit the manager brought back is that state: {fallback}"
+    );
+    assert!(
+        fallback.contains("returning-ended=") && !fallback.contains("returning-ended=none"),
+        "and the task it came back with is ended: {fallback}"
+    );
+    assert!(
+        fallback.contains("returning-state=inactive")
+            || fallback.contains("returning-state=failed"),
+        "the timer was cleared, so the unit the manager brought back stays down: {fallback}"
+    );
+    assert!(
+        fallback.contains("hosts-copy=stays")
+            && fallback.contains("unmount-after=accepted")
+            && fallback.contains("destroy-after=gone"),
+        "the pool is read after the fallbacks: the host's copy stayed, its unmount was accepted and the head destroy answered gone: {fallback}"
+    );
+    assert!(
+        fallback.contains("caller-job=alive"),
+        "the caller's session's other job lived through the fallbacks: {fallback}"
+    );
+
     // Phase 10: a task of another account. The pin and the signals are the handler's, because that account's task
     // answers an unprivileged caller `EPERM`; the phase stands in the handler and ends only the task it started.
     let other_account: String = in_a_private_namespace("other-account-task-ended", &|| {
@@ -835,7 +900,7 @@ fn the_forced_act_guest_arm_tests() {
         "{}",
         phase_line(
             "arm-finished",
-            &[("phases", "11"), ("result", "every-phase-held")]
+            &[("phases", "12"), ("result", "every-phase-held")]
         )
     );
     fixture.teardown();
@@ -2319,14 +2384,3 @@ fn phase_taskless(fixture: &Fixture) -> String {
     );
     return phase_line("taskless-namespace", fields.as_slice());
 }
-
-/// What:
-///  The guest arm's phase for the destroy the act asks again after the last holder has left,
-///  with the positive control that reads a refusal while the holder still holds.
-/// Why:
-///  The phase continues this arm's own endings,
-///  and its module is declared here rather than in the folder's index,
-///  which is at the linter's bound of 300 code lines.
-#[cfg(test)]
-#[path = "the_forced_act_guest_arms_release_tests.rs"]
-pub(super) mod the_forced_act_guest_arms_release;

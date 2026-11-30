@@ -1,0 +1,15 @@
+{
+  "arm": "outside-standing",
+  "run": "1",
+  "size": "b3-8-flex",
+  "jobs": "4",
+  "name": "yb-doc-o3",
+  "wallStartMs": 1796011304938,
+  "wallEndMs": 1796012648060,
+  "createStartMs": 1796011670413,
+  "billedEndMs": 1796012648060,
+  "buildSeconds": 772.26,
+  "buildPeakKib": 10123600,
+  "armsPassed": true,
+  "regions": "DE1,EU-SOUTH-MIL,EU-WEST-PAR,GRA11,RBX-A,SBG5,UK1,WAW1"
+}
