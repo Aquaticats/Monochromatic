@@ -389,7 +389,8 @@ function theImage(args: readonly string[],): string {
 }
 
 /**
- The arm being set up: its name in the words of what it shows, and its tree.
+ The folders this check's subject may write to, made or adopted before anything is pointed at them, and the folder an
+ arm's tree is made under.
  */
 const folders = await useTheHomeACheckWritesUnder({ name: 'the-gate-image-serves-an-offline-check', },);
 
