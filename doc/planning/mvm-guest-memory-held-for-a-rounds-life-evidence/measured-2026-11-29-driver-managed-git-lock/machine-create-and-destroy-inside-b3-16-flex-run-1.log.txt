@@ -1,7 +1,0 @@
-
-== the destroy
-
-== the listing after the destroy
-machines listed: 0
-lines holding vCPUs: 0
-lines beginning yf-: 0
