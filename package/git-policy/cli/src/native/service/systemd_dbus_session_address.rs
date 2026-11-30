@@ -17,6 +17,36 @@
 use std::path::Path;
 
 /// What:
+///  The socket the machine's system manager answers on.
+/// Why:
+///  The wrapper asks only the account's own session manager,
+///  and a socket read from an address variable nothing checks could name this one;
+///  the two are told apart by the path the machine names the system bus by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SYSTEM_BUS_SOCKET = '/run/dbus/system_bus_socket';
+/// ```
+pub(crate) const THE_SYSTEM_BUS_SOCKET: &str = "/run/dbus/system_bus_socket";
+
+/// What:
+///  Whether one socket is the system manager's and not this session's.
+/// Why:
+///  A stop or a stop request sent there asks the system manager,
+///  which a person's command never does:
+///  it is the account's unit that a worktree's stop is about,
+///  and a name the system manager does not hold would be asked of it for nothing
+///  (the alpha.58 read's finding 15).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTheSystemBus = (socket) => socket === THE_SYSTEM_BUS_SOCKET;
+/// ```
+pub(crate) fn is_the_system_bus(socket: &Path) -> bool {
+    return socket == Path::new(THE_SYSTEM_BUS_SOCKET);
+}
+
+/// What:
 ///  The default session bus socket inside a runtime directory:
 /// `bus` there.
 /// Why:
@@ -60,6 +90,20 @@ pub fn session_bus_path(
             from_address = Some(std::path::PathBuf::from(path));
             break;
         }
+    }
+    // What: an address that names the system manager's socket is no session bus, so there is no route.
+    // Why:  this function answers where the session manager listens,
+    //  and a socket read from an address variable nothing checks could name the system manager's
+    //  (the alpha.58 read's finding 15).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (from_address !== undefined && isTheSystemBus(from_address)) return undefined;
+    // ```
+    if let Some(named) = &from_address
+        && is_the_system_bus(named.as_path())
+    {
+        return None;
     }
     if from_address.is_some() {
         return from_address;

@@ -1,7 +1,7 @@
 /**
- The brief a review of a change reads: every placeholder filled, none left, and the sentences the project requires in it, which
- are the rules file first, the requirements as the project's own, and the review file written at the end. Nothing here starts a
- run or reads a machine.
+ The brief a review of a change reads, and the brief of a change to tests alone: every placeholder filled, none left, and the
+ sentences the project requires in each, which are the rules file first, the requirements as the project's own, and the review
+ file written at the end. Nothing here starts a run or reads a machine.
 
  @module
  */
@@ -19,8 +19,10 @@ import {
   NO_SYNTHETIC_HOST_LOAD,
   REVIEW_BRIEF_PLACEHOLDERS,
   TemplatePlaceholderError,
+  briefOfAChangeToTests,
   briefOfAReview,
   placeholdersIn,
+  placeholdersInTheBriefOfAChangeToTests,
   placeholdersInTheReviewBrief,
   reviewBriefValues,
 } from '../dist/final/node/index.mjs';
@@ -169,6 +171,51 @@ function aBrief(): string {
   return briefOfAReview(aBriefRequest(),);
 }
 
+/**
+ A test file the commit holds, which a review of a change to tests alone breaks.
+
+ @returns the file's path
+
+ @example
+ ```ts
+ const file = aChangedTest();
+ ```
+ */
+function aChangedTest(): string {
+  return `${aSourceFolder()}/gate.unit.test.ts`;
+}
+
+/**
+ The sentence that asks for a break under each changed test, which is the demand only a review of tests carries.
+
+ @returns the words the demand carries
+
+ @example
+ ```ts
+ const demand = theBreakDemand();
+ ```
+ */
+function theBreakDemand(): string {
+  return 'plant one break under it there';
+}
+
+/**
+ The brief of a change to tests alone, filled from the tests this file's expectations are about.
+
+ @returns the brief's text
+
+ @example
+ ```ts
+ const brief = aBriefOfTests();
+ ```
+ */
+function aBriefOfTests(): string {
+  return briefOfAChangeToTests({
+    ...aBriefRequest(),
+    files: [aChangedTest(),],
+  },);
+}
+
 await describe({
   name: '',
   children: [
@@ -249,6 +296,79 @@ await describe({
               ...aBriefRequest(),
               reviewsFolder: `${aReviewsFolder()}/@FOCUS@`,
             },),).toThrow(TemplatePlaceholderError,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: briefOfAChangeToTests.name,
+      children: [
+        it({
+          name: 'carries the same placeholders as the brief of a change of code, so a placeholder added to either text is a failing test',
+          fn: async () => {
+            expect([...placeholdersInTheBriefOfAChangeToTests(),],)
+              .toEqual([...REVIEW_BRIEF_PLACEHOLDERS,],);
+          },
+        },),
+        it({
+          name: 'fills every placeholder, so no reviewer reads one as its task',
+          fn: async () => {
+            expect(placeholdersIn({ template: aBriefOfTests(), },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'names the rules file first, and quotes the ban on synthetic host load',
+          fn: async () => {
+            expect(aBriefOfTests().startsWith(`Read \`${aRulesFile()}\` first and follow it.`,),).toBe(true,);
+            expect(aBriefOfTests(),).toContain(NO_SYNTHETIC_HOST_LOAD,);
+          },
+        },),
+        it({
+          name: 'names the commit, every changed test, the focus and the review file',
+          fn: async () => {
+            expect(aBriefOfTests(),).toContain(aCommit(),);
+            expect(aBriefOfTests(),).toContain(`\`${aChangedTest()}\``,);
+            expect(aBriefOfTests(),).toContain(FOCUS_OF_A_CHANGE_REVIEW,);
+            expect(aBriefOfTests(),).toContain(join(aReviewsFolder(), aReview(), 'review.md',),);
+          },
+        },),
+        it({
+          name: 'asks for a break under each changed test and for the run\'s own answer, which is what a review of tests can show',
+          fn: async () => {
+            expect(aBriefOfTests(),).toContain(theBreakDemand(),);
+            expect(aBriefOfTests(),).toContain('say whether it fails',);
+            expect(aBriefOfTests(),).toContain('a test that still passes with a break under it is a finding',);
+          },
+        },),
+        it({
+          name: 'keeps the worktree it starts in unchanged, so the break is planted in the copy under the review\'s own scratch folder',
+          fn: async () => {
+            expect(aBriefOfTests(),).toContain('Change no file in this worktree, and do not commit or push.',);
+            expect(aBriefOfTests(),).toContain('copy the checkout under',);
+          },
+        },),
+        it({
+          name: 'names no owner, and states the change is to tests rather than to code',
+          fn: async () => {
+            expect(aBriefOfTests().toLowerCase(),).not.toContain('owner',);
+            expect(aBriefOfTests(),).toContain(`Review a change to the tests under \`${aSourceFolder()}\`.`,);
+          },
+        },),
+        it({
+          name: 'refuses a request whose values leave a placeholder unfilled',
+          fn: async () => {
+            expect(() => briefOfAChangeToTests({
+              ...aBriefRequest(),
+              files: [aChangedTest(),],
+              runsFolder: `${aRunsFolder()}/@FOCUS@`,
+            },),).toThrow(TemplatePlaceholderError,);
+          },
+        },),
+        it({
+          name: 'leaves the brief of a change of code without the demand for a break, so a change of code is still read as code',
+          fn: async () => {
+            expect(aBrief(),).not.toContain(theBreakDemand(),);
+            expect(aBrief(),).toContain('It must meet these requirements:',);
           },
         },),
       ],

@@ -169,10 +169,71 @@ fn point_a_link(
     host: &ProvisionHost,
     names_this_release: bool,
 ) {
-    if matches!(std::fs::read_link(link), Ok(current) if current == host.service_binary) {
+    // What: The file the link names now, as the link writes it, or nothing when there is no link there.
+    // Why:  The write below happens only where that is not this program, and the line a program that is not the install
+    //       says has to name the file the link held before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = readlinkSync(link, { throwIfNoEntry: false });
+    // ```
+    let read: std::io::Result<PathBuf> = std::fs::read_link(link);
+    // What: Whether the link already names this program, which is the one case that writes nothing.
+    // Why:  A second commit of one program leaves the link as it is and says nothing about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (read === host.serviceBinary) return;
+    // ```
+    if matches!(&read, Ok(current) if *current == host.service_binary) {
         return;
     }
+    // What: Whether the file the link held is one a sentence can name: it held a file this process read, or it held nothing.
+    // Why:  A link the file system would not read names no file this program can put in a line, and a line that guessed
+    //       would name a file the link never held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nameable = read.ok !== undefined || read.error.code === 'ENOENT';
+    // ```
+    let nameable: bool = match &read {
+        Ok(_named) => true,
+        Err(absent) => absent.kind() == std::io::ErrorKind::NotFound,
+    };
+    // What: The file the link held, for the line that names it, or nothing when it held none this process read.
+    // Why:  The sentence names one file, and it is the one the link named before this write.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = nameable ? read.value : undefined;
+    // ```
+    let before: Option<&Path> = read.as_ref().ok().map(PathBuf::as_path);
     let Err(error) = link_atomically(link, host.service_binary.as_path()) else {
+        // What: The link now names this program, and a program that is not the installed wrapper says so here, once.
+        // Why:  The manager starts every worktree's service from this link, so a program that is not the account's install
+        //       becomes the program those services run; a person learns it where the movement happened rather than in the
+        //       manager's journal. Only the program link says it: the other link names the same program, so a line for it
+        //       would report the same move twice.
+        let due: Option<PathBuf> = if names_this_release && nameable {
+            crate::service_provision_the_line_a_program_that_is_not_the_install_says::the_line_is_due(
+                before,
+                host.service_binary.as_path(),
+                host.git_dir.as_path(),
+            )
+        } else {
+            None
+        };
+        if let Some(installed) = due {
+            crate::service_warn!(
+                "{}",
+                crate::service_provision_the_line_a_program_that_is_not_the_install_says::the_line(
+                    link,
+                    before,
+                    host.service_binary.as_path(),
+                    installed.as_path()
+                )
+            );
+        }
         return;
     };
     // What: The consequence named depends on which link it is.

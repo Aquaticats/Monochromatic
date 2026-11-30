@@ -132,7 +132,12 @@ fn samples() -> Vec<ClientFailure> {
                 "Nothing proves that a Git process still holds the lock `/work/repo/.git/refs/heads/main.lock`. If no Git process is running in this repository, remove it with `rm -- /work/repo/.git/refs/heads/main.lock`.",
             ),
         },
-        ClientFailure::Unavailable,
+        ClientFailure::Unavailable {
+            built: None,
+        },
+        ClientFailure::Unavailable {
+            built: Some(String::from("7c1ed35")),
+        },
         ClientFailure::ProgramMissing(String::from(
             "/opt/monochromatic-git-policy-cli/cli-git-service",
         )),
@@ -519,7 +524,24 @@ fn messages_quote_their_constants_and_facts() {
         })
         .contains(LOG_COMMAND)
     );
-    assert!(render(&ClientFailure::Unavailable).contains(LOG_COMMAND));
+    assert!(
+        render(&ClientFailure::Unavailable {
+            built: None
+        })
+        .contains(LOG_COMMAND)
+    );
+    // What: A refusal of a commit whose object exists names that commit and the way to keep it,
+    //  and never says nothing in the repository changed.
+    // Why:  The sentence is false of the object store the commit is in (issue 6290;
+    //  `SPEC.md`, "Wrapper output and options"), and the name it prints is the one a person matches against the line
+    //  above it.
+    let refused: String = render(&ClientFailure::Unavailable {
+        built: Some(String::from("7c1ed35")),
+    });
+    assert!(refused.contains("7c1ed35"), "{refused}");
+    assert!(refused.contains("git update-ref"), "{refused}");
+    assert!(refused.contains("no branch names it"), "{refused}");
+    assert!(!refused.contains(NOTHING_CHANGED), "{refused}");
     assert!(render(&ClientFailure::OtherRelease).contains(RESTART_COMMAND));
     // What: The failure that a program other than this release answers names the link whose pointing decides it.
     // Why:  A link that cannot be pointed is what keeps that program being started, and a person can only look at it by name.
@@ -689,6 +711,10 @@ fn only_the_unsure_failure_does_not_claim_nothing_changed() {
                 | ClientFailure::WithdrawalUnconfirmed { .. }
                 | ClientFailure::InterruptedNotKnown { .. }
                 | ClientFailure::WorkNotHandedOver(_)
+                // A commit object exists, so "Nothing in the repository changed." is false of the store: the refusal says
+                //  what stands instead (`service_messages.rs`, issue 6290). The sentence stays for a refusal of a commit no
+                //  object was built for, which the sample beside this one covers.
+                | ClientFailure::Unavailable { built: Some(_) }
         );
         assert_eq!(!claims, may_have_landed, "{failure:?}");
     }

@@ -52,6 +52,10 @@ use super::support::{
     repository,
     stderr_of,
 };
+use super::supervisor::{
+    IdleHold,
+    hold_idle_judgment,
+};
 use git_policy_cli::service_fault::{
     AFTER_THE_VERDICT,
     FAULT_VARIABLE,
@@ -59,6 +63,9 @@ use git_policy_cli::service_fault::{
 use git_policy_cli::service_work::work_directory;
 use git_policy_cli::work_item::{
     HELD,
+    PENDING,
+    WorkItem,
+    WorkKind,
     state_directory,
 };
 use std::ffi::{
@@ -429,13 +436,17 @@ fn shell(
     return command;
 }
 
-fn commit_a_pointer(
+/// What:
+///  The LFS pointer of `name` and the object its line names,
+///  both where a push of that file finds them.
+/// Why:
+///  A push uploads only for a repository whose own configuration holds an LFS key and whose commits hold a pointer,
+///  so the object and the pointer are what make a push run `git-lfs` at all,
+///  and the stand-in is the instrument that says which list it was found on.
+fn write_a_pointer(
     world: &World,
     name: &str,
-    with_stand_in: bool,
-    transport: bool,
-    fault: Option<&str>,
-) -> std::process::Output {
+) {
     let content: Vec<u8> = format!("{name} LFS content\n").into_bytes();
     let digest: [u8; 32] = git_policy_cli::subvolume_sha::sha256(content.as_slice());
     let oid: String = git_policy_cli::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
@@ -451,6 +462,16 @@ fn commit_a_pointer(
         .join(&oid[2..4]);
     std::fs::create_dir_all(&storage).expect("LFS object directory");
     std::fs::write(storage.join(oid.as_str()), content.as_slice()).expect("LFS object");
+}
+
+fn commit_a_pointer(
+    world: &World,
+    name: &str,
+    with_stand_in: bool,
+    transport: bool,
+    fault: Option<&str>,
+) -> std::process::Output {
+    write_a_pointer(world, name);
     let added: Observed = observe_raw(
         &mut shell(world, &["add", "--", name], with_stand_in, transport),
         b"",
@@ -933,6 +954,282 @@ fn a7_a_value_only_the_service_holds_is_unset_for_a_push_that_carries_a_list_and
         }),
         "with no list the push has the service's own transport, so the instrument can see one: {all:?}"
     );
+    stop_the_service(&world.fixture);
+    remove_settled(&world.fixture);
+    std::fs::remove_dir_all(world.shell_folder.parent().expect("the stand-in's parent"))
+        .expect("the stand-in's own folder goes");
+}
+
+/// What:
+///  The lines of the fixture's service log that name `needle`.
+/// Why:
+///   The service says what it did with a record on its own stream,
+///  which the fixture keeps in a file beside itself,
+///  and a control quotes those words in a failure and prints them as evidence.
+///  A copy of that stream lags behind the service,
+///  so no wait and no verdict of a control rests on a line:
+///  the queue's own state is what a control waits on.
+fn service_lines_naming(
+    world: &World,
+    needle: &str,
+) -> Vec<String> {
+    return crate::support_fixture_service_log::service_log(world.fixture.root.as_path())
+        .lines()
+        .filter(|line| {
+            return line.contains(needle);
+        })
+        .map(String::from)
+        .collect();
+}
+
+/// What:
+///  Wait until the wrapped command writes the marker of `phase` and stops there,
+///  and fail with what the command came to when it ends instead.
+/// Why:
+///  The control owns the child,
+/// so a command that fails before the marker must say so at once rather than leave the control waiting out its bound.
+fn held_at_the_marker(
+    child: &mut std::process::Child,
+    markers: &Path,
+    phase: &str,
+    said: &Path,
+) {
+    let reached: PathBuf = markers.join(format!("{phase}.reached"));
+    let began: Instant = Instant::now();
+    while !reached.exists() {
+        if let Some(status) = child.try_wait().expect("the merge can be asked whether it ended") {
+            panic!(
+                "the merge ended ({status:?}) before it wrote its push record and was held: it left no marker in {}, and it said:\n{}",
+                markers.display(),
+                std::fs::read_to_string(said).unwrap_or_default()
+            );
+        }
+        assert!(
+            began.elapsed() < PATIENCE,
+            "never happened: the merge wrote its push record and was held before the wake that carries its programs; it said:\n{}",
+            std::fs::read_to_string(said).unwrap_or_default()
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// What:
+///  A record of a kind no window of this control is about,
+///  for the queue this control's push record waits in.
+/// Why:
+///  A look claims every record of the kinds it holds in one step,
+///  so this record's claim is the service's own statement that a claim step ran over the queue;
+///  its kind is upkeep,
+///  which the round claims beside the pushes and which nothing of this control reads.
+fn a_marker_record(
+    world: &World,
+    oid: &str,
+) -> WorkItem {
+    let git_dir: PathBuf = std::fs::canonicalize(git_dir(world)).expect("the Git directory");
+    return WorkItem {
+        kind: WorkKind::Maintenance,
+        repository: world.repo.clone(),
+        git_dir,
+        branch_ref: String::from("refs/heads/main"),
+        oid: String::from(oid),
+        parent: String::new(),
+        created: git_policy_cli::iso_time::now_iso(),
+        tries: 0,
+        transport: false,
+    };
+}
+
+/// What:
+///  This file's world with a branch whose merge moves `main`,
+///  holding a file the push uploads,
+///  and a command already run in it that woke the service.
+/// Why:
+///   The merge is the work the wrapper lands,
+///  and a push that introduces a pointer runs `git-lfs`,
+///  which is the instrument that says which list the push searched.
+///   The service learns which repositories to look at from the wakes it was sent,
+///  so a worktree no command of which has spoken to it yet is one its own look never visits.
+///  An empty commit wakes it and its push lands before this control's scene begins,
+///  so the queue the merge is held over is empty but for the record this control is about,
+///  and the service's own look is what meets it.
+fn a_world_whose_merge_moves_main(name: &str) -> World {
+    let world: World = world(name);
+    let landed: Observed = observe_raw(
+        &mut shell(
+            &world,
+            &["commit", "--quiet", "--allow-empty", "--message=the base again"],
+            true,
+            true,
+        ),
+        b"",
+    );
+    assert_eq!(
+        landed.code,
+        Some(0),
+        "the commit that wakes the service lands: {}",
+        stderr_of(&landed)
+    );
+    let woken: String = head_of(&world);
+    wait_until("the service pushed the commit that woke it", &|| {
+        return origin_main(&world) == woken;
+    });
+    // The branch, its commit and its switch back are real Git's: the wrapper is what lands their merge, not their author.
+    git(
+        &world.fixture,
+        world.repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    write_a_pointer(&world, "feature.bin");
+    git(
+        &world.fixture,
+        world.repo.as_path(),
+        &["add", "--", "feature.bin"],
+    );
+    git(
+        &world.fixture,
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=the feature"],
+    );
+    git(&world.fixture, world.repo.as_path(), &["switch", "--quiet", "main"]);
+    return world;
+}
+
+/// What:
+///  A merge's push is never run by a round that claimed its record before that command's programs arrived,
+///  and the push that lands afterwards searches and speaks as that command does.
+/// Why:
+///   The record is written before anything asks whether a service can be reached (issue 6332),
+///  so a service that is running and looking can claim it in the window,
+///  and the push then runs with the service's own list or stops with the words that say its transport settings are gone.
+///  The window is made by the control and races nothing:
+///  the merge is held at the marker between the record and the wake,
+///  which `PHASE_SIGNAL_VARIABLE` arms,
+///  the service's own look is waited for,
+///  and the command is only then released to hand its programs over.
+#[test]
+fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel() {
+    let world: World = a_world_whose_merge_moves_main("push-programs-merge-window");
+    let markers: PathBuf = world.fixture.root.join("merge-window-markers");
+    std::fs::create_dir(markers.as_path()).expect("the marker directory");
+    let said_path: PathBuf = world.fixture.root.join("the-merge-said");
+    let phase: &str = git_policy_cli::transaction_phase::Phase::PushRecordWritten.name();
+    let mut merging: Command = shell(
+        &world,
+        &[
+            "merge",
+            "--no-edit",
+            "--no-ff",
+            "--message=land the feature",
+            "feature",
+        ],
+        true,
+        true,
+    );
+    merging
+        .env(
+            git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE,
+            format!("{phase}:pause:{}", markers.display()),
+        )
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::from(
+            std::fs::File::create(said_path.as_path()).expect("the file the merge's words go to"),
+        ));
+    // The merge is the control's child however the control ends, as every helper of this target is.
+    let mut child: std::process::Child =
+        crate::test_process_owner::spawn_owned(&mut merging).expect("the wrapped merge starts");
+    // The merge waits for a file this control writes, which the supervisor's idle rule cannot tell from an endless wait.
+    let idle: IdleHold = hold_idle_judgment(child.id());
+    held_at_the_marker(&mut child, markers.as_path(), phase, said_path.as_path());
+    // The record the merge left, named from the queue itself rather than from a guess at its id.
+    let work: PathBuf = work_directory(git_dir(&world).as_path());
+    let pending: PathBuf = state_directory(work.as_path(), PENDING);
+    let record: String = names_in(pending.as_path())
+        .into_iter()
+        .find(|name| {
+            return name.starts_with("push-");
+        })
+        .expect("the merge left one push record");
+    // What: A record of another kind is queued beside it, and the look that claims that one has seen this queue.
+    // Why:  A look claims every record of the kinds it holds in one step, so the marker leaving `pending` is the service's own
+    //  statement that its claim step ran over the queue the merge's record was already in. A log line is no such statement:
+    //  a copy of the service's stream lags behind it, so no verdict of a control rests on one.
+    let marker: WorkItem = a_marker_record(&world, head_of(&world).as_str());
+    let marker_id: String = marker.id();
+    git_policy_cli::work_item::enqueue(work.as_path(), &marker).expect("the marker record is queued");
+    wait_until("the service claimed the marker record of this queue", &|| {
+        return !names_in(pending.as_path()).contains(&marker_id);
+    });
+    let still_waiting: bool = names_in(pending.as_path()).contains(&record);
+    // What: What the person's own next command says about the push while the merge still waits.
+    // Why:  The record is the only place the state exists, so the line a command prints is the product's own account of it, and
+    //  the arm that fails must quote that account beside the queue it was read from.
+    // Run to its end without waiting for the after-commit work: the record this command is about is one no round may run yet.
+    let shown: std::process::Output = shell(&world, &["status"], true, true)
+        .output()
+        .expect("the command after the held merge runs");
+    let words: String = String::from_utf8_lossy(shown.stderr.as_slice()).into_owned();
+    let about_the_push: Vec<String> = words
+        .lines()
+        .filter(|line| {
+            return line.contains("was not made")
+                || line.contains("waits for the programs")
+                || line.contains("is queued for its push")
+                || line.trim_start().starts_with("Run this in ");
+        })
+        .map(String::from)
+        .collect();
+    assert!(
+        still_waiting,
+        "the service ran the merge's push before the command that asked for it could hand its programs over: the record {record} is not \
+         queued, {} holds {:?}, {} holds {:?}, the person's next command said {about_the_push:?}, the service's lines about that \
+         record are {:?}, and the programs of the command that asked reached no push: {:?}",
+        pending.display(),
+        names_in(pending.as_path()),
+        state_directory(work.as_path(), "claimed").display(),
+        names_in(state_directory(work.as_path(), "claimed").as_path()),
+        service_lines_naming(&world, record.as_str()),
+        runs(&world)
+    );
+    // The command is released to hand its programs over, which is the wake the record was written before.
+    std::fs::write(markers.join(format!("{phase}.release")), "")
+        .expect("the pause is released");
+    let ended: std::process::ExitStatus = child.wait().expect("the merge ends");
+    drop(idle);
+    let said: String = std::fs::read_to_string(said_path.as_path()).unwrap_or_default();
+    assert!(ended.success(), "the merge ran: {said}");
+    let merged: String = head_of(&world);
+    wait_until("the service's push publishes the merge", &|| {
+        return origin_main(&world) == merged;
+    });
+    let ran: Vec<String> = runs(&world);
+    assert!(
+        ran.iter().any(|run| {
+            return run.contains("request-mark=set")
+                && run.contains("path-has-the-shell-folder=yes")
+                && run.contains("ssh-command=the-fake");
+        }),
+        "the push searched the list the merge's own command gave, and spoke through its transport: {ran:?}"
+    );
+    assert!(
+        !said.contains("was not made") && !words.contains("was not made"),
+        "the merge and the command after it told the person no push had been stopped: {said} / {words}"
+    );
+    assert!(
+        about_the_push
+            .iter()
+            .any(|line| return line.contains("waits for the programs")),
+        "the command after the held merge named the push as waiting for its command's programs: {about_the_push:?}"
+    );
+    // What the service said about the record while it waited, printed as evidence of a run that passes.
+    let evidence: Vec<String> = service_lines_naming(&world, record.as_str());
+    assert!(
+        !evidence.is_empty(),
+        "the service wrote no line about the record it left; its log ends with {:?}",
+        crate::support_fixture_service_log::service_log(world.fixture.root.as_path())
+    );
+    println!("a merge's push record waited for its programs: {evidence:?}");
+    println!("the person's next command said about that push: {about_the_push:?}");
     stop_the_service(&world.fixture);
     remove_settled(&world.fixture);
     std::fs::remove_dir_all(world.shell_folder.parent().expect("the stand-in's parent"))

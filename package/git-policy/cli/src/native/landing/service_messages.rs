@@ -339,7 +339,25 @@ pub fn render(failure: &ClientFailure) -> String {
             manager_runtime,
             client_runtime,
         ),
-        ClientFailure::Unavailable => format!(
+        // What: A refusal of a commit whose object exists says what stands of it.
+        // Why:  Git prints the summary of what it built before the request reaches the service,
+        //       so a commit object can exist for a command the service then refuses;
+        //       "Nothing in the repository changed." is false beside that object,
+        //       and the name a person needs is the one the summary line above printed (issue 6290).
+        ClientFailure::Unavailable {
+            built: Some(name),
+        } => format!(
+            "The commit service could not finish this commit, so it did not land. The commit {name} was built and is in this \
+             repository, and no branch names it: `git show {name}` reads it, and `git update-ref \
+             refs/heads/<the name you want> {name}` gives it a branch. Run the commit again; if it fails again, look at the \
+             service's log with `{LOG_COMMAND}`."
+        ),
+        // What: The same refusal of a commit the service was to build itself, which built no object.
+        // Why:  The sentence that nothing changed is true of this ending,
+        //       and the words stay the one text every refusal of this kind had.
+        ClientFailure::Unavailable {
+            built: None,
+        } => format!(
             "The commit service could not finish this commit, so it was not made. Run the commit again; if it fails \
              again, look at the service's log with `{LOG_COMMAND}`. {NOTHING_CHANGED}"
         ),

@@ -306,7 +306,7 @@ or a Java major line such as `21`).
   which is the listing `rustup target list --installed` filters for
   (`list_targets` in rustup 1.29.3's `src/cli/rustup_mode.rs`),
   so the two questions are one.
-  When the listing itself fails,
+  When the listing itself fails or the question is ended at its deadline,
   the row is drift too and the line carries the failure's words
   (`its components and targets could not be read: ...`),
   which is not what the next `install` would add:
@@ -762,14 +762,36 @@ llama-cpu-cli \
   Also names the old copies of this repository's tools that `install` would retire,
   which are not drift.
   It starts `rustup` twice for each `rustup-toolchain` row whose toolchain is at its version
-  (see "The plan" for those two questions),
-  and waits for each answer with no bound of its own,
-  so a `rustup` that never answers makes it wait for ever.
-  `install` waits the same way,
-  for the questions it asks about a Rust row and for every other program it
-  starts,
-  and every program a toolchain command starts through that runner is waited on the same way,
-  so a `rustup` or a `cargo` that never answers makes that command wait for ever too.
+  (see "The plan" for those two questions).
+  Both of those questions end at a deadline:
+  `rustup which --toolchain <channel> rustc` and `rustup component list --installed --toolchain <channel>` are ended at 0.5 s,
+  and the command fails with a sentence saying the toolchain's parts could not be read:
+
+  ```text
+  mpm-shadow: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement on this machine, and a busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than that. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
+  ```
+
+  What each command does in that state is under its own bullet:
+  `list` prints no report and exits 1,
+  `install` starts no `rustup` and adds nothing for that row,
+  and no command writes down that the toolchain holds no parts.
+  The bound rests on a measurement of the two real questions,
+  taken on 2026-11-30 in two runs of 300 rounds each:
+  the slowest of the 1,200 answers was 34.559 ms,
+  the slower question's median 21.081 ms,
+  and the control `rustup --version` 12.928 ms and 12.572 ms at its two medians.
+  0.5 s is 14 times that slowest answer,
+  and it is below the 2 s at which the wait line prints,
+  so neither question ever reaches a line that would say no deadline ends its wait.
+  The full method,
+  the ratios with their ranges,
+  and what the measurement does not cover are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
+  Every other program a toolchain command starts through that runner keeps no deadline and is waited for however long it needs,
+  so a `cargo binstall`,
+  a `tar`,
+  a `rustup toolchain install` or a compile that takes minutes is not ended;
+  one that never answers makes that command wait for ever,
+  and the line below is the only word it gives.
   Three starts do not go through the runner and print no such line,
   which is what each needs:
   the shadow mode starts the real `mpm` with the standard streams inherited and waits for it
@@ -778,34 +800,36 @@ llama-cpu-cli \
   (`src/toolchain/launcher/starting_it.rs`),
   and the check for the repository link to the 860 drive starts its own program under its own deadline
   (`src/toolchain/repository_link_cause.rs`).
-  What a wait does say is one line on standard error once it has passed 2 s,
+  What such a wait says is one line on standard error once it has passed 2 s,
   naming the program and every argument it was started with:
 
   ```text
-  mpm-shadow: still waiting for `rustup component list --installed --toolchain nightly-2026-11-16` to answer, 2.0 s after this command started it; no deadline ends that wait
+  mpm-shadow: still waiting for `cargo binstall --no-confirm fd-find` to answer, 2.0 s after this command started it; no deadline ends that wait
   ```
 
-  The 2 s comes from what an ordinary answer costs,
-  measured on 2026-11-28 with three arms interleaved in each of 40 rounds:
+  The 2 s comes from what an ordinary answer costs.
+  The round that shipped the line measured it on 2026-11-28 with three arms interleaved in each of 40 rounds:
   this machine's `rustup 1.29.3` answering `--version` took 4.39 ms at the median and 45.61 ms at its slowest,
   and a stand-in answering `which` and `component list` took 12.85 ms and 12.63 ms at their medians
-  and 26.58 ms and 26.28 ms at their slowest,
-  so 2 s is 75 times the slowest ordinary question and 157 times the median of the two questions,
+  and 26.58 ms and 26.28 ms at their slowest.
+  So 2 s was 44 times the slowest answer a real `rustup` gave in that round,
+  30 times the slowest sample of the two stand-in arms,
   and above the spread of the control arm,
   whose slowest sample was 10.4 times its median.
+  This round then timed the two real questions,
+  as above:
+  2 s is 58 times the slowest of their 1,200 answers and 95 times the slower question's median.
   What that costs when `rustup` answers:
-  20 to 116 ms for the whole command with the row's components and targets declared,
+  20 to 116 ms for the whole `list` command with the row's components and targets declared,
   against 6 to 15 ms for a row that declares none and so asks only which toolchain the channel is,
   measured on 2026-11-27 in seven interleaved rounds run three times over,
   with this account's own `rustup 1.29.3`
   and a hard-linked copy of this machine's pinned toolchain,
   on a machine other sessions were loading;
   one question alone cost 4 to 31 ms at the median of those rounds.
-  No deadline is shipped for those waits:
-  the measurement says what an answer costs,
-  not what a late one should be cut off at,
-  and a cut-off would tell a person a toolchain's parts could not be read when `rustup` was merely
-  slow.
+  A cut-off for those other programs is not shipped:
+  a crate that compiles for minutes would be ended,
+  and an ended `cargo install` leaves a partial build.
 - `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...`:
   deletes the cargo tool versions no known lock names
   and the superseded versions of this repository's release archives (see "Cleanup").
@@ -1269,11 +1293,12 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   after the installers ran,
   to learn the directory the farm links from (see "The plan");
   `list` does not build the farm and never asks that question of an install.
-  That question and the listing above are waited on with no bound of their own,
-  as every program this command starts is,
-  and a wait that passes 2 s prints one line on standard error naming the program and its arguments
+  That question and the listing above end at 0.5 s each:
+  a question ended there fails that tool with a sentence saying the toolchain's parts could not be read,
+  and nothing is added and nothing is written down for it
   (the measurement behind that bound is under the `list` bullet of "Commands").
-  No deadline ends any of those waits.
+  Every other program this command starts keeps no deadline,
+  and a wait that passes 2 s prints one line on standard error naming the program and its arguments.
 - `cargo binstall --no-confirm --root <toolchain root>/cargo/<crate>/<locked> --version <locked> <crate>`
   (see "Cargo tool installs").
 - `cargo install --git <url> --rev <locked revision> --root <hidden directory> <package>`,
@@ -2503,8 +2528,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   they differ only in which lock the older-lock warning compares,
   and the warning names that lock file's path,
   so two runs of the same message are told apart by the line's own text.
-- Measured 2026-10-31 with `hyperfine` 2.0.0,
-  400 runs per arm,
+- Measured 2026-10-31 with `hyperfine` 2.0.0,400 runs per arm,
   `cli-git-native --version`
   (the git wrapper handing `--version` to git),
   order bare,
@@ -2541,6 +2565,42 @@ from one list in the code.
   and each file given with `--lock` (a clone that git does not list).
   The machine-wide scope knows no checkout of this repository,
   so it reads its own lock and the ones `--lock` names.
+- The machine-wide lock is the one known lock no `git worktree list` reports on,
+  so its absence is the one absence this tool has to ask about before it reads it as a lock that names nothing:
+  a folder a person removed,
+  a mount point whose file system is not mounted,
+  a link whose target is not there,
+  and a machine where nobody ever ran `mpm-shadow install --global` all answer "no such file or directory".
+  The rule asks four facts about the deepest folder above the lock that is there:
+  a folder that is a symbolic link whose target is not there is a lock this run could not read,
+  and so is a folder it cannot list;
+  a folder the kernel's own mount table names is a file system that is there now,
+  so a lock missing below it is a lock that is not there;
+  a lock path this tool has read before is a lock that existed,
+  which it knows from its own record of the locks it has read,
+  `<data home>/monochromatic-dev/mpm-shadow/read-locks`;
+  and a folder inside this tool's own config area that holds nothing may be the mount point of a file system that is
+  not mounted.
+  It keeps too.
+  Anything else is the state before anyone ran `--global`.
+  That lock names nothing.
+  Each state a person meets keeps every install that lock may name.
+  It prints one line naming the lock and the state and what to do:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/config/monochromatic-dev/toolchain/toolchain.lock.json is not
+  there, and this tool has read a lock below /x/config/monochromatic-dev before, which its record of the locks it has
+  read names, so the folder above this one is a mount point whose file system is not mounted, or it was removed, so
+  nothing it might still ask for is removed; mount the file system that holds it and run the command again, or delete
+  its line from /x/data/monochromatic-dev/mpm-shadow/read-locks if no machine-wide lock will be at that path again``.
+  The record is written by a run that read that lock and by no read-only verb:
+  `list` and both `--dry-run` verbs and `install --lockfile-only` write nothing.
+  A run that read the lock and could not record it says so in the same report,
+  because a later run whose folder is unreachable would then read that lock as not there.
+  A record this tool cannot read is not overwritten and keeps every install it would qualify.
+  A person edits its lines by hand:
+  one line is `lock <path>`,
+  and the line of a lock that will never be at that path again is deleted.
+  `cargo-shadow` keeps the same kind of record for the mount points its build folder sits on
+  (`package/cargo-shadow/cli/doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`).
 - Hidden installs under `<toolchain root>/<tool id>/` are judged too:
   one whose installer has provably ended is removed,
   except a finished copy whose marker records an archive digest,
@@ -2559,15 +2619,47 @@ from one list in the code.
   and nothing when no known lock names the crate.
   A release archive of this repository that some known lock names keeps only its newest finished version too,
   and its `current` link follows;
-  an archive directory no lock names as a release archive is never judged.
+  a directory that holds a `current` link and that no lock names as a release archive keeps the versions in it,
+  because the newest-finished rule needs a known lock to say which tool a directory belongs to.
+- The version directories the other routes install directly under the toolchain root are judged by the same rule:
+  `archive` (of a repository other than this one,
+  and of this one through the rule above),
+  `cargo-git`,
+  `go-install` and `android-sdk` each install one copy per version into `<toolchain root>/<tool id>/<version>`,
+  so a row that leaves would otherwise keep its directory and its program for ever,
+  and a version any known lock names stays while the rest goes.
+  A copy is judged only once its own finish shows,
+  because a copy whose install is still running belongs to that install:
+  an `archive` or `cargo-git` copy carries the completion marker the install writes last and the program it declares,
+  a Go copy's `bin` directory holds the executables `go install` wrote,
+  and an Android copy holds `cmdline-tools/<version>` and the programs the plan declares.
+  A directory whose name two different tool ids share,
+  and one this build would spell differently,
+  is not judged.
+  The tool's own directory stays after its last version goes,
+  so the hidden names an install left inside it are still judged by the bullet above.
 - It refuses,
   deleting nothing,
   when git cannot list the worktrees,
   when a listed worktree's directory is missing and not marked prunable,
   or when a known lock exists but cannot be read,
+  or when this scope's own lock is not there at all,
   or when a known lock names a release archive of this repository under an id,
   version or first bin that is not one
   plain directory name.
+  The scope's own lock is the one state where the other three verbs and this one have to agree:
+  `install` and `list` and `prune --managers` refuse a checkout with no lock with
+  ``<lock> does not exist; run `mpm-shadow update` to resolve the plan's tools and write it``,
+  and this verb refused nothing and deleted the versions only that lock names,
+  in silence;
+  it now refuses with the same words.
+  A lock whose text is not a lock refuses with the remedy its own state needs,
+  and the refusal says nothing was deleted,
+  for each of the four states a text can be in:
+  a merge in the middle,
+  a write that died,
+  a folder where the file belongs,
+  and a link loop.
   A lock in the TypeScript tool's format is read for `tools.<id>.version`,
   `route` and `packageId` only.
 - When two known locks name the same release archive with different first bins,
@@ -2786,12 +2878,12 @@ beside `.postinstall-links.json`.
   a locked entry names `git worktree unlock <path>` and then `git worktree remove <path>`,
   which a checkout on an unmounted disk does not need;
   an entry git marks prunable names `git worktree prune` and mounting the disk.
-  A registered worktree whose directory is there but is an empty mount point (its disk is not mounted) is that
-  same kind of state:
-  git lists the entry and marks it prunable while the directory stands,
-  which is what an unmounted disk and a worktree a person emptied both leave,
-  so the run keeps what that lock may name and its line says both readings and the two remedies:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (an empty directory is what an unmounted disk and a worktree a person emptied both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
+  A registered worktree git marks prunable while its directory is still there is that same kind of state:
+  git marks an entry prunable when the `.git` file the registration points at is gone,
+  which is what an unmounted disk and a worktree a person removed the files of both leave,
+  and that says nothing about what else the directory holds,
+  so the line names git's own mark rather than calling the directory empty:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (the `.git` file the registration points at is gone, which is what a disk that is not mounted and a worktree a person removed the files of both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
   A registered worktree git lists as locked and whose `toolchain.lock.json` is not in its directory is that same kind
   of state,
   and the three shapes its slot can have are told apart by what the slot holds,
@@ -2804,6 +2896,11 @@ beside `.postinstall-links.json`.
   not in it.
   git marks no locked entry prunable at all,
   so the lock flag is what tells all three from a worktree a person emptied and left unlocked.
+  A slot this run may not list is a fourth state and not an empty folder:
+  its line says the folder is there and cannot be listed,
+  the remedy is to check the account's rights on that folder,
+  and neither `git worktree prune` nor `git worktree remove` is named,
+  because both drop the registration of a worktree whose files may all still be there.
   The line says which of the three it met and what ends the keep:
   ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is behind the worktree /x/wt, which git lists as locked and whose toolchain.lock.json is not there (the slot holds only the `.git` file git wrote in it, which is what a managed clone that is not mounted keeps), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree unlock /x/wt` and then `git worktree remove --force /x/wt` if the clone is not coming back``.
   A slot holding only the `.git` file needs `--force`,
@@ -2829,14 +2926,31 @@ beside `.postinstall-links.json`.
   that is what a `toolchain.lock.json` which is a symbolic link into a folder that is no longer reachable leaves,
   the link resolves to nothing,
   and reading through it reports "no such file or directory" for a path that is there.
+  A folder above the lock that is a link whose target is gone leaves the same answer for a lock that may name any
+  install.
+  That state is read the same way:
+  a lock this run could not read.
   So such a lock keeps what it may name and its line names it and why,
   and a link whose target cannot be read,
   a link to a directory and a link that points at itself are that same state;
   a worktree whose `.git` file is gone and whose lock file stands keeps and removes by what that lock names;
   `prune --toolchain` deletes version directories,
   so it refuses for each of the states whose lock cannot be read rather than deleting on their silence.
-  The line for such a lock names the file and the remedy for a link:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is a symbolic link whose target is not there, so the lock it points at cannot be read (No such file or directory (os error 2)), so nothing it might still ask for is removed; check where the link points and put its target back, or replace the link with the lock itself``.
+  The line for such a lock names the file and where the link points.
+  It also names the remedy that fits its state:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is a symbolic link whose target /x/moved-away/toolchain.lock.json is not there, so the lock it points at cannot be read, so nothing it might still ask for is removed; check where the link points and put its target back, or replace the link with the lock itself``,
+  and one whose folder above is the link names that folder instead:
+  ``… the lock /x/config/monochromatic-dev/toolchain/toolchain.lock.json is behind /x/config/monochromatic-dev, which is a symbolic link whose target /x/a-disk-that-is-not-mounted/monochromatic-dev is not there, so the lock behind it cannot be read …``.
+  A folder where the lock belongs,
+  a link loop and a file this account may not read keep the same way,
+  and each of those three earns the remedy that fits it rather than one remedy for all three:
+  a folder is moved aside,
+  a loop is broken by following `readlink` up the path,
+  and a permission is widened for the account.
+  A lock whose text this release cannot read,
+  a file cut short by a write that died or a text of merge markers,
+  refuses with the outcome and the remedy as well:
+  ``… is not JSON: …; nothing was deleted; finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with `git checkout HEAD -- …` where that checkout is; a lock that a write that died cut short is put back from the copy you keep of it …``.
   A single unreadable lock is named in the line of each install it keeps;
   with several,
   those lines carry the count and each lock has a line of its own,
@@ -2914,11 +3028,21 @@ beside `.postinstall-links.json`.
   It is asked only when this run judges a rustup entry that is not a dated nightly:
   a dated nightly keeps the design that `cargo-shadow lean` retires it,
   so a lock whose only rustup row is a dated nightly costs no `rustup show` at all.
-  While that question has not been answered,
-  the run says so once and compares by channel text alone:
-  ``compared every rustup row by its channel text alone, because the host tuple `rustup toolchain uninstall` resolves a channel with could not be read: rustup exited with status 1: …``.
+  When that question could not be read,
+  nothing compares the channel and nothing is removed:
+  every rustup entry this run would have judged stays,
+  because a toolchain another lock names under another spelling is one toolchain written two ways,
+  and by channel text alone it looks unwanted.
+  The run says so once.
+  That line comes before any line about a removal.
+  and each entry it keeps says which question went unanswered and names the command that removes the toolchain by hand:
+  ``kept every rustup toolchain this run would have removed, because the host tuple `rustup toolchain uninstall` resolves a channel with could not be read: rustup exited with status 1: …; a toolchain another lock names under another spelling is not removed on a comparison by channel text alone, and `mpm-shadow install` removes them once `rustup show` answers``,
+  then
+  ``left the rustup toolchain stable alone: the host tuple that decides which toolchain the channel stable names could not be read (…), so this run cannot tell it from the toolchain another lock names under another spelling; `rustup toolchain uninstall stable` removes it if no lock wants it``.
   So the matching below holds when `rustup show` answers and prints that first line,
-  and a run that could not read it falls back to the comparison every release before `0.2.7-alpha.28` made.
+  and a run that could not read it keeps what a comparison it cannot make might have taken:
+  The cost is a toolchain left on the machine.
+  What removing on that comparison costs is a checkout's toolchain.
   Every `rustup` question is run with `RUSTUP_TERM_COLOR=never` and `RUSTUP_AUTO_INSTALL=0`,
   whatever the caller's own environment says,
   because rustup paints the toolchain names and the first line of `show` when `RUSTUP_TERM_COLOR` is `always`
@@ -2976,6 +3100,22 @@ beside `.postinstall-links.json`.
 - A record this release cannot read is refused:
   `install` and `list` end non-zero and the line names the file and both ways out,
   `restore it from a copy` or `delete it and run install again`.
+- An entry this release cannot decode names no install:
+  an unknown manager,
+  an unknown route,
+  or a missing `scope` is left out of the record this run reads,
+  and the next write would drop it from the file with no line about it.
+  What it costs is a memory rather than an install:
+  nothing is removed for an entry nobody read,
+  and the install it named can never be retired as this tool's.
+  This state stays open (F6 of the second-pass read of `0.2.7-alpha.29`):
+  a run that rewrites the record drops the entry and prints no line about it,
+  so a person sees a file shorter than it was and nothing else.
+  An entry of a newer release is kept by not writing the file:
+  `list` and both `--dry-run` verbs write nothing,
+  and a reinstall of the same row is what rewrites it.
+  Keeping the entry as it stands needs a record type that carries a text this release cannot read,
+  which the record's own shape does not have.
   A record is written by rename,
   so a text that is not one was edited or lost to a disk.
 - A name in the record that starts with `-` names no install:
@@ -2985,6 +3125,11 @@ beside `.postinstall-links.json`.
 - A run reads the record of every worktree `git worktree list` reports,
   not only its own,
   and acts on an entry of any of them.
+  A worktree whose record exists and cannot be read is left out of that list with no line,
+  which stays open (F10 of the second-pass read of `0.2.7-alpha.29`):
+  leaving it out keeps every install it names,
+  so nothing is removed on a record nobody read,
+  and a person who wants to know which install was not judged reads the file by hand.
   A new worktree starts as a snapshot of the checkout it was made from,
   `.cache` included,
   so the record it starts with names that checkout's installs:

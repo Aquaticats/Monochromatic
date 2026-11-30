@@ -168,6 +168,14 @@ pub fn hand_over_if_ahead(
         let _written = writeln!(stderr, "{}", render(&failure));
         return;
     }
+    // What: The record is on disk and the programs its push must run with are still this command's.
+    // Why:  A control of what a running service does with the record in that window stands at this instant
+    //  (`transaction_phase.rs`, `PushRecordWritten`); a release build reads no marker and an unarmed marker costs one
+    //  environment lookup.
+    let _reached = crate::transaction_phase::reach_transaction_phase(
+        crate::transaction_phase::Phase::PushRecordWritten,
+        None,
+    );
     let Some(Route {
         address,
         provision,

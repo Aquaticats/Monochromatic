@@ -1298,6 +1298,8 @@ its domain XML,
 its `meta.json`,
 and the `shared/` directory its files travel through where the guest has a share.
 A destroy removes the folder with the machine.
+A destroy that stopped before that point says which step failed and what it left;
+see [When a destroy stops part-way](#when-a-destroy-stops-part-way).
 A create or a clone that stopped before the domain was defined removes what it made.
 So a folder that is still there names one of these:
 
@@ -1357,6 +1359,74 @@ on the backend whose machine it was:
 - `destroy --all` removes the folder of every machine it destroys,
   and on a cloud backend the folders no instance or server carries any more.
   It never removes a folder that holds another backend's machine.
+
+## When a destroy stops part-way
+
+A destroy on the libvirt backend asks libvirt to switch the machine off,
+asks it to remove the definition and the storage the definition names,
+and then removes the folder this host kept for it.
+When one of those steps fails,
+the command names the machine as you typed it,
+the step that stopped,
+what is certainly still there and what is not known,
+and the command to run next,
+and it exits with status 1.
+What libvirt or the operating system answered comes after those lines,
+indented under a label naming the call.
+Those words name the volume or the permission a person still has to deal with,
+and a first line holding only a command line would say nothing about what is left.
+
+### The force-stop
+
+The force-stop switches the machine off.
+A failure leaves the guest up,
+with its libvirt definition and its disk,
+whenever libvirt reports the domain in any state but `shut off` or `crashed`,
+and the folder `~/.local/share/mvm/vms/<name>/` is untouched.
+The sentence names the state libvirt reported and the disk's path.
+A domain libvirt reports as already stopped is not a failure:
+the destroy carries on to the undefine.
+
+### The undefine
+
+The undefine removes libvirt's definition and the storage it names.
+While libvirt still defines the machine,
+the sentence names the definition,
+the disk at `~/.local/share/mvm/vms/<name>/disk.qcow2`,
+and the folder,
+and says nothing of the machine was removed.
+
+Libvirt can also drop the definition,
+then fail to delete a volume it names,
+as it does when a volume is in use.
+Nothing points at the folder any more,
+so mvm still removes it,
+and the destroy exits with status 1,
+naming the volume that may be left and the path libvirt's own line gives,
+because the machine's storage was not all removed.
+
+### The listing after a failed undefine
+
+When the undefine fails,
+mvm asks libvirt which machines it still defines,
+and that listing decides whether the folder may go.
+When the listing fails too,
+nothing on this host says what is left,
+so the sentence says so,
+names both calls,
+and `mvm --backend libvirt list` is the next command.
+
+### The folder removal
+
+The folder removal is the last step.
+A failure leaves the folder and everything in it,
+including files a guest wrote into its shared folder,
+after libvirt holds nothing of the machine.
+
+A destroy that found nothing to do is not one of these failures:
+a name whose folder libvirt never defined has the folder removed and exits 0,
+and a name neither libvirt nor the disk has is refused,
+naming the folder.
 
 ## Scanning a branch before it is pushed
 
@@ -1698,6 +1768,39 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   a command fails until the agent answers again;
   repeat it.
 
+### An interrupted run destroys its machine and ends
+
+`mvm run` makes one throwaway machine,
+runs one command in it,
+and destroys it again.
+A Ctrl+C (`SIGINT`) or a manager's stop (`SIGTERM`) during that command
+destroys the machine once and ends the process the way the signal asks:
+the shell or the manager reports an interrupted program,
+with exit status 130 for `SIGINT` and 143 for `SIGTERM`,
+rather than a failure of its own.
+
+```text
+# package/mvm/cli/README.md
+# What an interrupted run prints, on standard error. The last line is the
+# terminal's own echo of the key, not mvm's.
+[info] [2026-11-30T14:36:37.918Z] [mvm] [ephemeralRun] ephemeral VM: ephemeral-a8b127a6 (fresh)
+[info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] received SIGINT, cleaning up...
+[info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] destroying ephemeral VM ephemeral-a8b127a6
+^C
+```
+
+The three timestamped lines are a capture from a run of the stand-in child,
+which the cases in `src/backend/ephemeral-run.unit.test.ts` start,
+with stand-in operations in place of a backend's,
+from `src/backend/fixture.ephemeral-run-interrupted-child.ts`;
+the machine's name and the clock are that run's own.
+
+A second Ctrl+C ends the process at once,
+instead of waiting for the destroy already asked for,
+which is what asking twice means;
+a destroy still in flight can then miss the provider,
+and `mvm list` followed by `mvm destroy <name>` removes a machine left behind.
+
 ## Available images
 
 - **ubuntu** (default):
@@ -1799,6 +1902,24 @@ mise run //package/mvm/cli:run -- --backend hetzner create --vcpus 2 --memory 4 
 mise run //package/mvm/cli:run -- --backend hetzner list
 mise run //package/mvm/cli:run -- --backend hetzner destroy --all
 ```
+
+`destroy` returns only once the action Hetzner answered the delete with has reported the server gone.
+Hetzner answers `DELETE /servers/{id}` with an action (`delete_server`),
+the server leaves the account when a read of `GET /actions/{id}` reports `success`,
+and that action is what the wait reads,
+never the project's listing.
+`destroy` reads the action every second and says each status once,
+`destroy --all` sends every delete before it waits for any of them,
+and the wait gives up after five minutes with an error that names the machine,
+its action and the status that action last reported,
+and prints `mvm --backend hetzner list` and `mvm --backend hetzner destroy <name>`.
+An action that reports `error` ends the destroy at once with Hetzner's own message.
+The folder this host kept under the machine's name is removed after the wait,
+never before,
+so a destroy whose action failed or never finished leaves it where a person can find it.
+No Hetzner delete has been timed here;
+the bound rests on the same five minutes this backend already gives any action it waits on,
+and its source is beside the value in `src/backend/hetzner/delete-wait.ts`.
 
 Notes:
 
@@ -2083,10 +2204,27 @@ machines run at once.
 saying the machine is being deleted;
 `destroy` matches it,
 so repeating the command the timeout error prints finishes the delete.
-`create` and `clone` refuse a name the project is still deleting,
-because OVHcloud does not make instance names unique,
-and a second machine of that name would make every later lookup on it
-ambiguous.
+`create` and `clone` refuse a name a listed machine holds,
+whatever status that machine is in,
+because OVHcloud does not make instance names unique and a second machine of
+that name would make every later lookup on it ambiguous.
+The refusal is one sentence naming the machine,
+the status the listing gave it,
+and the command that ends it,
+`mvm --backend ovh destroy <name>`.
+Only an instance the listing calls `DELETED` holds nothing,
+because it runs nowhere,
+so a create or a clone takes a name only such an instance has.
+
+A name more than one machine already holds,
+which a build older than this one made,
+is a state no command here reaches by name:
+every command that finds a machine by name refuses such a name,
+and `mvm --backend ovh destroy --all` ends them,
+by ending every machine of the project.
+No command of this build takes one machine's OVHcloud identifier,
+and the designs for one are with the owner,
+ranked in `doc/planning/mvm-ovh-one-of-two-machines-of-a-name-cannot-be-reached.md`.
 
 ### A read that fails while a create or a clone waits
 

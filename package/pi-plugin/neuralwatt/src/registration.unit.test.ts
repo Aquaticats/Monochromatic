@@ -25,7 +25,7 @@ import {
   scratchRoot,
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
-  neuralWattListingSnapshot,
+  neuralWattListingRecording,
   NEURALWATT_ROUTE,
   type NeuralWattListingEntry,
   type NeuralWattListingResponse,
@@ -40,7 +40,8 @@ import type {
 import type {
   ForeignBorrowed,
 } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
-import neuralWattProviderExtension, {
+import {
+  createNeuralWattPiExtension,
   createNeuralWattProvider,
   ENV_LOCAL_JSON_PATH_VARIABLE,
   type NeuralWattPiProvider,
@@ -185,6 +186,23 @@ function fixtureLogger(): Parameters<typeof createNeuralWattProvider>[0]['logger
 }
 
 /**
+ The built extension's factory, with the start read answered by one stand-in
+ listing entry so no suite opens a connection.
+
+ @returns the factory a test drives
+ */
+function registrationWithStandInListing(): (pi: ForeignBorrowed<ExtensionAPI>,) => Promise<void> {
+  return createNeuralWattPiExtension({
+    fetcher: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [listingEntry('stand-in-model',),], }),
+    }),
+    writeStandardError: function discard(): void {},
+  },);
+}
+
+/**
  The provider the factory registered.
 
  @param capture - registrations one factory run produced
@@ -243,21 +261,112 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'registers the neuralwatt provider at load, listing the snapshot with no credential',
+      name: 'serves the live listing this start read, before Pi resolves a model',
       fn: async () => {
         const { api, capture, } = fakeExtensionApi();
-        neuralWattProviderExtension(api as ForeignBorrowed<ExtensionAPI>,);
-        expect(capture.providers).toHaveLength(1);
+        const lines: string[] = [];
+        await createNeuralWattPiExtension({
+          fetcher: async () => ({
+            ok: true,
+            status: 200,
+            json: async () => ({ data: [listingEntry('live-model',),], }),
+          }),
+          writeStandardError: function record(line: string) {
+            lines.push(line,);
+          },
+        },)(api as ForeignBorrowed<ExtensionAPI>,);
+        expect(capture.providers).toHaveLength(1,);
         const provider = registeredProvider(capture);
-        expect(provider.id).toBe(NEURALWATT_ROUTE);
-        expect(provider.getModels()).toHaveLength(neuralWattListingSnapshot.length);
+        expect(provider.id,).toBe(NEURALWATT_ROUTE,);
+        expect(provider.getModels().map(function idOf(model) {
+          return model.id;
+        },),).toEqual(['live-model',],);
+        expect(lines,).toEqual([],);
+      },
+    }),
+    it({
+      name: 'falls back to the generated recording and says so on standard error when the read fails',
+      fn: async () => {
+        const { api, capture, } = fakeExtensionApi();
+        const lines: string[] = [];
+        await createNeuralWattPiExtension({
+          fetcher: async () => {
+            throw new Error('connection refused',);
+          },
+          writeStandardError: function record(line: string) {
+            lines.push(line,);
+          },
+        },)(api as ForeignBorrowed<ExtensionAPI>,);
+        const provider = registeredProvider(capture);
+        expect(provider.getModels(),).toHaveLength(neuralWattListingRecording.length,);
+        expect(lines,).toHaveLength(1,);
+        expect(lines[0],).toContain('the live listing read failed',);
+        expect(lines[0],).toContain('the catalog generated at build serves this start',);
+      },
+    }),
+    it({
+      name: 'falls back to the generated recording when the bound expires, naming the bound',
+      fn: async () => {
+        const { api, capture, } = fakeExtensionApi();
+        const lines: string[] = [];
+        await createNeuralWattPiExtension({
+          timeoutMs: 5,
+          fetcher: async ({ signal, }) => new Promise(function neverAnswers(_resolve, reject) {
+            signal.addEventListener(
+              'abort',
+              function onAbort() {
+                reject(new DOMException('The operation was aborted due to timeout', 'TimeoutError',),);
+              },
+              { once: true, },
+            );
+          }),
+          writeStandardError: function record(line: string) {
+            lines.push(line,);
+          },
+        },)(api as ForeignBorrowed<ExtensionAPI>,);
+        const provider = registeredProvider(capture);
+        expect(provider.getModels(),).toHaveLength(neuralWattListingRecording.length,);
+        expect(lines,).toHaveLength(1,);
+        expect(lines[0],).toContain('timed out after 5 ms',);
+      },
+    }),
+    it({
+      name: 'falls back to the generated recording when the live listing maps to no serviceable model',
+      fn: async () => {
+        const { api, capture, } = fakeExtensionApi();
+        const lines: string[] = [];
+        await createNeuralWattPiExtension({
+          fetcher: async () => ({
+            ok: true,
+            status: 200,
+            json: async () => ({ data: [{ metadata: {}, },], }),
+          }),
+          writeStandardError: function record(line: string) {
+            lines.push(line,);
+          },
+        },)(api as ForeignBorrowed<ExtensionAPI>,);
+        const provider = registeredProvider(capture);
+        expect(provider.getModels(),).toHaveLength(neuralWattListingRecording.length,);
+        expect(lines,).toHaveLength(1,);
+        expect(lines[0],).toContain('mapped to no serviceable model',);
       },
     }),
     it({
       name: 'register-anyway: the provider lists models even when no credential resolves',
       fn: async () => {
         const { api, capture, } = fakeExtensionApi();
-        neuralWattProviderExtension(api as ForeignBorrowed<ExtensionAPI>,);
+        await createNeuralWattPiExtension({
+          fetcher: async () => ({
+            ok: true,
+            status: 200,
+            json: async () => ({ data: [listingEntry('live-model',),], }),
+          }),
+          /**
+           Empty environment view, so the case reads no credential from the
+           environment a `mise` task may have loaded this suite under.
+           */
+          environment: {},
+        },)(api as ForeignBorrowed<ExtensionAPI>,);
         const provider = registeredProvider(capture);
         /**
          Store override pointing at nothing, so no home can answer in this
@@ -282,14 +391,14 @@ await describe({
           ENV_LOCAL_JSON_PATH_VARIABLE,
         );
         expect(resolved).toBe(undefined);
-        expect(provider.getModels()).toHaveLength(neuralWattListingSnapshot.length);
+        expect(provider.getModels()).toHaveLength(1);
       },
     }),
     it({
       name: 'registers the session lifecycle handlers',
       fn: async () => {
         const { api, capture, } = fakeExtensionApi();
-        neuralWattProviderExtension(api as ForeignBorrowed<ExtensionAPI>,);
+        await registrationWithStandInListing()(api as ForeignBorrowed<ExtensionAPI>,);
         expect(capture.sessionStarts).toHaveLength(1);
         expect(capture.sessionShutdowns).toHaveLength(1);
       },
@@ -298,7 +407,7 @@ await describe({
       name: 'refreshes the catalog at session start for startup and reload only',
       fn: async () => {
         const { api, capture, } = fakeExtensionApi();
-        neuralWattProviderExtension(api as ForeignBorrowed<ExtensionAPI>,);
+        await registrationWithStandInListing()(api as ForeignBorrowed<ExtensionAPI>,);
         const { ctx, refreshCalls, } = fakeSessionContext();
         /**
          Session start reasons the handler sees, in order.
@@ -381,7 +490,7 @@ await describe({
         const [seenSignal] = seenSignals;
         expect(seenSignal?.aborted).toBe(true);
         expect(runtime.provider.getModels())
-          .toHaveLength(neuralWattListingSnapshot.length);
+          .toHaveLength(neuralWattListingRecording.length);
       },
     }),
   ],

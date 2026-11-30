@@ -583,9 +583,11 @@ fn a_symlinked_or_hidden_directory_is_never_a_version() {
     let rig = rig_with_working_older_release();
     let root = rig.scope.toolchain_root.clone();
     let tool_dir = tool_directory(&root, ID).expect("a plain name");
-    // A finished-looking version that sorts above 0.2.0 under a hidden name, and a link to one outside the tool's directory.
+    // A finished-looking version that sorts above 0.2.0 under a hidden name, and a link to one outside the toolchain
+    // root: a copy below the root would be a version directory of the tool at that name, which `prune --toolchain`
+    // removes once no known lock names it, and this control is about the link alone.
     finish_archive(&root, ".9.9.9");
-    let elsewhere = rig.scope.toolchain_root.join("elsewhere");
+    let elsewhere = rig._directory.path().join("elsewhere");
     let outside_program = elsewhere.join("9.9.9").join("release-folder").join(BIN);
     write_executable(&outside_program);
     write_complete_marker(&elsewhere.join("9.9.9"), ID, "9.9.9", A_TEST_SHA256).expect("mark");
@@ -847,7 +849,7 @@ fn a_declared_program_the_archive_placed_and_a_later_change_removed_reads_drift_
         let _ = fs::remove_file(path);
     }
     assert_eq!(
-        observe_tool(&ctx, &lock.tools[0]),
+        observe_tool(&ctx, &lock.tools[0]).expect("the observer answers"),
         None,
         "a program the record names and the copy lost is drift, not a tool that is in sync"
     );
@@ -858,7 +860,7 @@ fn a_declared_program_the_archive_placed_and_a_later_change_removed_reads_drift_
         "the fresh archive replaced the copy and the program is back"
     );
     assert_eq!(
-        observe_tool(&ctx, &lock.tools[0]),
+        observe_tool(&ctx, &lock.tools[0]).expect("the observer answers"),
         Some("0.2.1".to_string()),
         "one install repairs the state, and the copy's record names the program again"
     );
@@ -879,7 +881,7 @@ fn a_declared_program_the_archive_never_held_is_not_drift() {
         "the record names only what the archive placed"
     );
     assert_eq!(
-        observe_tool(&ctx, &lock.tools[0]),
+        observe_tool(&ctx, &lock.tools[0]).expect("the observer answers"),
         Some("0.2.1".to_string()),
         "a program no install of that tool adds keeps the tool in sync, which is the README's rule"
     );
@@ -898,7 +900,7 @@ fn a_copy_with_no_record_is_read_as_the_directory_alone_was() {
         "a copy an earlier release left carries no record"
     );
     assert_eq!(
-        observe_tool(&ctx, &lock.tools[0]),
+        observe_tool(&ctx, &lock.tools[0]).expect("the observer answers"),
         Some("0.2.1".to_string()),
         "a copy no record was written for is read the way it was before the record existed"
     );

@@ -23,6 +23,7 @@ import type {
   ModelRegistry,
 } from '@earendil-works/pi-coding-agent';
 import type builtExtension from '../dist/final/node/index.mjs';
+import type { RetryWaitSettings, } from '../dist/final/node/index.mjs';
 
 /**
  Only the host capabilities requested by the built extension.
@@ -348,6 +349,9 @@ function quotaUnavailable(): Promise<Response> {
 
  @param findModel - catalog lookup override for registry-contract tests
 
+ @param settings - Pi's retry policy the host reports, which bounds the pool's one wait; the default
+ names no policy, so the pool reads Pi's own default ceiling
+
  @param startSession - whether the registration has received a session binding
 
  @returns provider, request history and controls for the fixture
@@ -366,6 +370,7 @@ export function fixture({
   resolvedHeaders,
   resolveAuth,
   findModel,
+  settings = {},
   startSession = true,
 }: {
   extension: typeof builtExtension;
@@ -376,6 +381,7 @@ export function fixture({
   resolvedHeaders?: ProviderHeaders;
   resolveAuth?: ModelRegistry['getApiKeyAndHeaders'];
   findModel?: ModelRegistry['find'];
+  settings?: RetryWaitSettings;
   startSession?: boolean;
 },): Promise<{
   readonly calls: MemberCall[];
@@ -405,6 +411,9 @@ export function fixture({
     readonly virtualModels: ExtensionVirtualModel[];
   } = { virtualModels: [], };
   extension({
+    getSettings() {
+      return settings;
+    },
     registerProvider(value: Provider,) {
       registration.provider = value;
     },
