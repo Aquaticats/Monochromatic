@@ -23,6 +23,7 @@ import {
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 import { SUMMARY_FILE_NAME, } from './newest-finished-run-of-a-name.ts';
+import { PI_PLUGINS_REFRESH_FILE_NAME, } from './saying-what-the-refresh-owed-a-start.ts';
 import type { RunSummary, } from './driver-types.ts';
 import {
   MASKING_NOTHING,
@@ -153,11 +154,33 @@ export function earlierAttemptProblemOf({
 }
 
 /**
- Reads what an earlier attempt left in a run folder: every entry but nothing at all for a folder that is not there.
+ Says whether an entry of a run folder is a record an earlier attempt left there, which every entry is but the launcher's note of
+ this start.
+
+ @param name - the entry's name in the run folder
+
+ @returns whether an earlier attempt left it
+
+ @example
+ ```ts
+ const left = isARecordOfAnEarlierAttempt('feed.jsonl',);
+ ```
+ */
+function isARecordOfAnEarlierAttempt(name: string,): boolean {
+  return name !== PI_PLUGINS_REFRESH_FILE_NAME;
+}
+
+/**
+ Reads what an earlier attempt left in a run folder: every entry but the launcher's note of this start, and nothing at all for a
+ folder that is not there.
+
+ The launcher writes what the refresh of the built Pi plugins owed this start into the folder before it starts the driver
+ (`./saying-what-the-refresh-owed-a-start.ts`), so that one file is this start's own and no earlier attempt's. On 2026-11-30 the
+ driver counted it and refused every start whose refresh had a line to say.
 
  @param runFolder - the folder the run was given
 
- @returns the names of the entries, in the order a reader reads them
+ @returns the names of the entries an earlier attempt left, in the order a reader reads them
 
  @example
  ```ts
@@ -166,7 +189,9 @@ export function earlierAttemptProblemOf({
  */
 async function recordsInTheRunFolderOf({ runFolder, }: { readonly runFolder: string },): Promise<readonly string[]> {
   try {
-    return (await readdir(runFolder,)).toSorted();
+    return (await readdir(runFolder,))
+      .filter(isARecordOfAnEarlierAttempt,)
+      .toSorted();
   }
   catch (error) {
     // A folder that is not there holds nothing, which is what a run folder made for this run looks like before the run makes it.

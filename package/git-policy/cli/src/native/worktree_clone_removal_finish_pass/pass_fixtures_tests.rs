@@ -35,7 +35,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
@@ -523,20 +522,24 @@ impl RegistrationSettle for ASettle {
 }
 
 /// What:
-///  The receipts folder a control's fixture has not filed one receipt in,
+///  The folder of a fixture's own that no forced act has filed an answer in,
 ///  which is the healthy state of a machine that ran no forced act.
 /// Why:
-///  A control of the pass that is not about the act's line reads an absent folder
+///  A control of the pass that is not about the act's line reads an absent file
 ///  and prints nothing,
-///  so this folder is a path under the fixture,
+///  so the folder is the fixture's own record home,
 ///  which no control makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const receipts = ReceiptsFolder.at(join(common, 'receipts-no-act-filed-in'), 0);
+/// const traces = ForcedActTraces.home(commonDir);
 /// ```
-pub(crate) fn the_folder_no_act_filed_in(common_dir: &Path) -> ReceiptsFolder {
-    return ReceiptsFolder::at(common_dir.join("receipts-no-act-filed-in"), 0);
+pub(crate) fn the_folder_no_act_filed_in(
+    common_dir: &Path
+) -> crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces {
+    return crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+        common_dir,
+    );
 }
 
 /// What:
@@ -568,12 +571,12 @@ pub fn the_pass(
 }
 
 /// What:
-///  The same pass over a receipts folder the control names,
-///  which is how an arm that files a receipt reads the line the pass prints.
+///  The same pass over the folder the control names,
+///  which is how an arm that files an answer reads the line the pass prints.
 /// Why:
-///  The release's folder belongs to root,
-///  so an arm about the act's line hands in a folder of its own,
-///  and every other arm hands in one no act filed in.
+///  The answer lives in the account's own record home,
+///  so an arm about the act's line files there,
+///  and every other arm hands in the fixture's own home with nothing filed in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -585,7 +588,7 @@ pub fn the_pass_over_a_folder_a_control_names(
     gate: &dyn BeforeRequests,
     probe: &dyn DatasetReader,
     settle: &dyn RegistrationSettle,
-    receipts: &ReceiptsFolder,
+    receipts: &crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces,
 ) -> Vec<String> {
     let pass: FinishPass<'_> = FinishPass {
         common_dir: fixture.common(),
@@ -625,9 +628,11 @@ fn a_failed_receipt_beside_a_standing_plan_is_printed_by_the_pass_twice() {
     let fixture: RemovalFixture = RemovalFixture::healthy("the_pass_prints_the_failed_acts_line");
     let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Present);
     let _path: PathBuf = write_the_plan(&fixture, &plan);
-    let receipts: ReceiptsFolder = the_folder_a_control_files_in(&fixture);
-    receipts
-        .publish(&CloneMountReceipt {
+    let receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
+        the_folder_a_control_files_in(&fixture);
+    std::fs::write(
+        receipts.receipt_path(plan.facts.clone_guid),
+        CloneMountReceipt {
             dataset: plan.facts.clone_guid,
             operation: MountOperation::Unmount,
             nonce: plan.facts.unmount_nonce.clone(),
@@ -637,8 +642,10 @@ fn a_failed_receipt_beside_a_standing_plan_is_printed_by_the_pass_twice() {
             errno: None,
             boot: String::from("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"),
             time: String::from("2026-11-29T19:07:09-05:00"),
-        })
-        .expect("a receipt this build's own reader accepts");
+        }
+        .text(),
+    )
+    .expect("the answer lands where the release reads it");
     // What: the pass as a forwarded command runs it, over the folder the control filed its receipt in.
     // Why:  the line is the pass's own, so the control reads it where a person meets it.
     //
@@ -677,37 +684,23 @@ fn a_failed_receipt_beside_a_standing_plan_is_printed_by_the_pass_twice() {
 }
 
 /// What:
-///  The receipts folder a control files one receipt in,
+///  The folder a control files one answer in,
 ///  which a removed plan's own line is read from.
 /// Why:
-///  The release's folder belongs to root,
-///  so a control hands the same read a folder of its own.
+///  The answer lives in the account's own record home,
+///  so a control makes that home under its fixture and files there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const receipts = ReceiptsFolder.at(join(common, 'receipts'), uidOf(common)); receipts.prepare();
+/// const traces = ForcedActTraces.home(fixture.common()); mkdir(traces.directory);
 /// ```
-fn the_folder_a_control_files_in(fixture: &RemovalFixture) -> ReceiptsFolder {
-    let folder: PathBuf = fixture.common().join("receipts");
-    std::fs::create_dir(folder.as_path()).expect("the fixture's receipts folder");
-    let receipts: ReceiptsFolder = ReceiptsFolder::at(folder, the_account_of(fixture.common()));
-    receipts.prepare().expect("the fixture's folder is proved");
+fn the_folder_a_control_files_in(
+    fixture: &RemovalFixture
+) -> crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces {
+    let receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
+        crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+            fixture.common(),
+        );
+    std::fs::create_dir_all(receipts.directory()).expect("the fixture's record home");
     return receipts;
-}
-
-/// The account that owns one fixture's folder,
-/// which is the account running the control.
-fn the_account_of(root: &Path) -> u32 {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        return std::fs::metadata(root)
-            .map(|facts| return facts.uid())
-            .expect("the fixture folder the control just made");
-    }
-    #[cfg(not(unix))]
-    {
-        drop(root);
-        return 0;
-    }
 }

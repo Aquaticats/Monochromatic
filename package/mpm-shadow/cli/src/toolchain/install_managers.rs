@@ -64,7 +64,19 @@ fn prerequisite(
     ctx: &Context,
     tool_id: &str,
 ) -> Result<PathBuf, ToolchainError> {
-    return match ctx.find_bin_of(tool_id, tool_id, &extra_dirs(ctx)) {
+    // What:
+    // the manager's own program, or the failure of a `rustup` question this command ended,
+    // which no manager's row asks because none of them is a `rustup-toolchain` row.
+    // Why:
+    // `?` keeps that failure travelling,
+    // and the absent arm below stays the one that says which stage has to run first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = findBinOf(ctx, toolId, toolId, extraDirs(ctx));  // throws the deadline failure
+    // if (found === undefined) throw failure(`${toolId} is not installed in the toolchain; ...`);
+    // ```
+    return match ctx.find_bin_of(tool_id, tool_id, &extra_dirs(ctx))? {
         Some(found) => Ok(found),
         None => Err(ToolchainError::failure(format!(
             "{tool_id} is not installed in the toolchain; the {tool_id} stage must run first"
@@ -124,10 +136,24 @@ pub fn install_mpm_pnpm(
         args,
         env: Some(ctx.pnpm_env()),
         cwd: None,
+        // `pnpm add --global` downloads and builds, so it is waited for however long it needs;
+        // only the two read-only `rustup` questions carry a deadline.
+        deadline: None,
     };
     run_checked(ctx, &request, "pnpm add --global", &tool.declaration.id)?;
     let package: String = package_name(tool);
-    let observed: Option<String> = observe_tool(ctx, tool);
+    // What:
+    // the read-back's own answer, or the failure of a `rustup` question this command ended.
+    // Why:
+    // The read-back exists to prove the install landed where the manager's own listing can see it,
+    // and a question nobody answered proves nothing either way:
+    // it travels out as the failure it is rather than as "the listing does not name it".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observed = observeTool(ctx, tool);  // throws the deadline failure
+    // ```
+    let observed: Option<String> = observe_tool(ctx, tool)?;
     if let Some(version) = observed.as_deref()
         && satisfies_lock(tool, version)
     {
@@ -200,7 +226,18 @@ fn read_back_installed_uv_tool(
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
     let package: String = package_name(tool);
-    let observed: Option<String> = observe_tool(ctx, tool);
+    // What:
+    // the read-back's own answer, or the failure of a `rustup` question this command ended.
+    // Why:
+    // The read-back exists to prove the install landed where the manager's own listing can see it,
+    // and a question nobody answered proves nothing either way:
+    // it travels out as the failure it is rather than as "the listing does not name it".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observed = observeTool(ctx, tool);  // throws the deadline failure
+    // ```
+    let observed: Option<String> = observe_tool(ctx, tool)?;
     if let Some(version) = observed.as_deref()
         && satisfies_lock(tool, version)
     {
@@ -254,6 +291,9 @@ pub fn install_go_install(
         args: vec!["install".to_string(), target],
         env: Some(env),
         cwd: None,
+        // `go install` downloads and builds, so it is waited for however long it needs;
+        // only the two read-only `rustup` questions carry a deadline.
+        deadline: None,
     };
     run_checked(ctx, &request, "go install", &tool.declaration.id)?;
     return read_back_installed_go_tool(ctx, tool);
@@ -277,7 +317,18 @@ fn read_back_installed_go_tool(
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
     let package: String = package_name(tool);
-    let observed: Option<String> = observe_tool(ctx, tool);
+    // What:
+    // the read-back's own answer, or the failure of a `rustup` question this command ended.
+    // Why:
+    // The read-back exists to prove the install landed where the manager's own listing can see it,
+    // and a question nobody answered proves nothing either way:
+    // it travels out as the failure it is rather than as "the listing does not name it".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observed = observeTool(ctx, tool);  // throws the deadline failure
+    // ```
+    let observed: Option<String> = observe_tool(ctx, tool)?;
     if let Some(version) = observed.as_deref()
         && satisfies_lock(tool, version)
     {

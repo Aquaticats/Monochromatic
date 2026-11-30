@@ -26,15 +26,19 @@ use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
     TheActToMake,
+    TheClaimTheChildTakesOver,
+    TheForcedActsTrace,
     ThePlanToReread,
     WhereTheActWasMade,
 };
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::the_holder_lines;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
+use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::RemovalClaim;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use std::path::Path;
 
@@ -68,6 +72,7 @@ pub(crate) fn the_act_the_removal_asks_for(
     plan: &DestructionPlan,
     acts: &mut ForcedActs,
     rest: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheRestOfTheRemoval,
+    claim: &RemovalClaim,
 ) -> Result<(), RemovalStop> {
     let scan: HolderScan = input
         .holders
@@ -79,9 +84,20 @@ pub(crate) fn the_act_the_removal_asks_for(
     if !input.force.is_twice() {
         return Err(RemovalStop::HoldersSeeTheClone {
             holders: lines,
-            incomplete: scan.incomplete.len(),
+            incomplete: scan.incomplete_reads(),
         });
     }
+    // What: where this clone's forced act files its answer and its own lines,
+    //       which is the account's own record home and not the handler's `/run` folder.
+    // Why:  an account without privilege cannot write the handler's folder,
+    //  so the answer the next command prints must live where the account already writes
+    //  (the alpha.58 read's finding 5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trace = ForcedActTraces.home(input.entry.commonDir);
+    // ```
+    let trace: ForcedActTraces = ForcedActTraces::home(input.entry.common_dir);
     let mut rows: Vec<AHolderTheScanNamed> = Vec::with_capacity(scan.holders.len());
     for holder in &scan.holders {
         rows.push(AHolderTheScanNamed {
@@ -117,6 +133,15 @@ pub(crate) fn the_act_the_removal_asks_for(
         reread: &reread,
         rest,
         records_root: Path::new("/proc"),
+        claim: TheClaimTheChildTakesOver {
+            file: claim.path().to_path_buf(),
+            prefix: claim.prefix(),
+        },
+        trace: TheForcedActsTrace {
+            receipt: trace.receipt_path(plan.facts.clone_guid).as_path(),
+            lines: trace.lines_path(plan.facts.clone_guid).as_path(),
+            nonce: plan.facts.unmount_nonce.as_str(),
+        },
     });
     return match made {
         WhereTheActWasMade::InThisCommand {

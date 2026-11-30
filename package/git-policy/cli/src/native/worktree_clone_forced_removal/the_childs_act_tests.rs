@@ -19,6 +19,8 @@
 //! ```
 
 use super::the_line_naming_a_child;
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     ThePlanToReread,
     TheRestOfTheAct,
@@ -68,6 +70,21 @@ fn the_act() -> TheActTheArmMakes<'static> {
         rest: &A_REST,
         records_root: Path::new("/proc"),
         detached: false,
+        claim: TheClaimTheChildTakesOver {
+            file: PathBuf::from(
+                "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/a-slot.claim.1",
+            ),
+            prefix: std::ffi::OsString::from("a-slot.claim"),
+        },
+        trace: TheForcedActsTrace {
+            receipt: Path::new(
+                "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/forced-acts/7.forced-act-receipt",
+            ),
+            lines: Path::new(
+                "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/forced-acts/7.forced-act-lines",
+            ),
+            nonce: "00112233445566778899aabbccddeeff",
+        },
     };
 }
 

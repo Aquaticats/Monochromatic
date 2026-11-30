@@ -238,3 +238,40 @@ and it asks the printer the gate's own container run prints with,
 - A kill that lands after the last whole reading and before the group starts going is still lost:
   the 100 ms interval between two readings decides whether a reading is still there to take,
   and nothing can read a cgroup that is already gone.
+
+## A reader that finds a group empty while the group still holds a writer, 2026-11-30
+
+`cargo-shadow`'s stop reads a scope's `cgroup.procs` and then asks `cgroup.events` for `populated`,
+and its refusal names what the listing read.
+Two shapes of that window decide what a refusal can claim,
+and the round that changed the stop's wait met the first one in the suite on this host:
+
+- a listing that found no member,
+  while the kernel's last word said the scope was populated,
+  is possible only in the window between the two reads:
+  a member that leaves before the `populated` read makes the scope read unpopulated at once,
+  and one that leaves after it is still named by the listing.
+  The refusal says it read no member ("every group of the scope was read,
+  and none of them listed a member") and never that a member can write nothing.
+- the same window is why `cargo-shadow` counts a member in a group below the scope:
+  `populated` counts the groups below it,
+  so a scope whose own `cgroup.procs` is empty can still hold a live writer
+  (`doc/troubleshooting/a-cgroup-does-not-count-a-member-that-has-exited.md`).
+
+Measured on 2026-11-30 at 07:51:35-05:00,
+in one run of the crate's whole suite (1209 tests) with no other changes made for it,
+`quiescence_failure_tests::a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent`
+failed once on its own control
+(`ContainmentStopStuck: the control's writer still runs after the run returned`).
+The same test passed in three runs of its own module afterwards,
+and in two other runs of the whole suite that day (1207 and 1209 of 1209 tests).
+The control asserts in the same breath that the run returned,
+that the writer's ready marker exists,
+and that the scope is empty,
+so the window above is one reading of the failure;
+which of the two shapes it met was not measured,
+and the control's own shape leaves the question open:
+it is one real writer in one real scope.
+What is worth keeping is that the assertion can fail on the reading and not only on the code:
+a reader of a red run there should look at the scope's `cgroup.procs`
+before calling it a defect of the stop.
