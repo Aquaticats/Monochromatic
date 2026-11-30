@@ -209,6 +209,9 @@ pub fn install_android_sdk(
         args,
         env: Some(env),
         cwd: None,
+        // `android sdk install` downloads packages, so it is waited for however long it needs;
+        // only the two read-only `rustup` questions carry a deadline.
+        deadline: None,
     };
     run_checked(ctx, &request, "android sdk install", &tool.declaration.id)?;
     return Ok(());

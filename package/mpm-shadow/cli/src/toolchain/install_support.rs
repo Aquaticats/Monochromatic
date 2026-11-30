@@ -26,6 +26,9 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Imports `Duration` from `std::time`,
+/// the length of the wait a deadline failure names.
+use std::time::Duration;
 
 /// Imports `Context` from `super::context`.
 use super::context::Context;
@@ -38,10 +41,13 @@ use super::model::{
     Artifact,
     LockedTool,
 };
-/// Imports what this module uses from `super::runner`.
+/// Imports what this module uses from `super::runner`,
+/// including the slowest honest answer the deadline rests on,
+/// which the sentence quotes as a ratio.
 use super::runner::{
     RunOutcome,
     RunRequest,
+    THE_SLOWEST_HONEST_ANSWER_MEASURED,
 };
 /// Imports the shared named helpers.
 use super::util::{
@@ -136,6 +142,8 @@ pub fn failed_step(
 }
 
 /// Runs a request and turns a non-zero exit into a `failed_step` error naming `what` and the tool.
+/// A program this command ended at its deadline is a failure of its own:
+/// see `the_deadline_failure`.
 pub fn run_checked(
     ctx: &Context,
     request: &RunRequest,
@@ -143,10 +151,84 @@ pub fn run_checked(
     tool_id: &str,
 ) -> Result<RunOutcome, ToolchainError> {
     let outcome: RunOutcome = ctx.run(request);
+    // What:
+    // the two ways a run can end without an answer:
+    // the program this command ended at its deadline,
+    // and one that failed on its own.
+    // Why:
+    // An ended program's status is a signal's,
+    // not the refusal its caller would read,
+    // so it has to be reported as the deadline's own failure rather than as what the program said.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (outcome.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(request, outcome.endedAtTheDeadlineAfter); if (!outcome.succeeded()) throw failedStep(what, toolId, outcome);
+    // ```
+    if let Some(waited) = outcome.ended_at_the_deadline_after {
+        return Err(the_deadline_failure(request, waited));
+    }
     if !outcome.succeeded() {
         return Err(failed_step(what, tool_id, &outcome));
     }
     return Ok(outcome);
+}
+
+/// What:
+/// The failure a question becomes when this command ended the program at its deadline:
+/// which question it was,
+/// how long it waited,
+/// that the toolchain's parts could not be read,
+/// and what a person can do next.
+/// Why:
+/// The two read-only `rustup` questions end at a deadline,
+/// and the sentence has to keep their ending apart from an answer:
+/// a reader who took it for "the toolchain holds nothing" would believe a state nobody observed,
+/// and a reader who did not know the bound came from ordinary answers would take a slow machine for a missing toolchain.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theDeadlineFailure(request: RunRequest, waited: Duration): ToolchainError { return failure(`\`${request.line()}\` was still running ${seconds(waited)} s after this command started it,
+/// ...`); }
+/// ```
+pub fn the_deadline_failure(
+    request: &RunRequest,
+    waited: Duration,
+) -> ToolchainError {
+    // What:
+    // the bound this command gave the question,
+    // which is the length of the wait a person has to compare their machine against.
+    // Why:
+    // The command waits exactly the bound and then stops,
+    // so the bound is the wait,
+    // and a second figure would only say how long ending the program took.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = request.deadline ?? waited;
+    // ```
+    let bound: Duration = request.deadline.unwrap_or(waited);
+    // What:
+    // how many times the slowest honest answer measured the bound is,
+    // worked out from the two constants so the sentence cannot drift from them.
+    // Why:
+    // A stranger reading "0.5 s" has no way to know whether that is generous or tight,
+    // and the ratio is what makes the figure judgeable against their own machine.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const times = Math.round(bound / THE_SLOWEST_HONEST_ANSWER_MEASURED);
+    // ```
+    let times: u128 = bound.as_micros() / THE_SLOWEST_HONEST_ANSWER_MEASURED.as_micros().max(1);
+    return ToolchainError::failure(format!(
+        "`{}` gave no answer within {:.1} s of this command starting it, so this command stopped waiting for it, \
+         ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that \
+         the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is \
+         installed, removed or written down on the strength of it. The bound is {:.1} s because that is about {times} \
+         times the slowest of 1,200 ordinary answers these two questions gave in a measurement on this machine, and a \
+         busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower \
+         than that. Run the command again when the machine is quieter, and if the same question still does not answer, \
+         run `{}` yourself: what that prints, or the toolchain folders it reads, is then what to look at",
+        request.line(),
+        bound.as_secs_f64(),
+        bound.as_secs_f64(),
+        request.line()
+    ));
 }
 
 /// What:

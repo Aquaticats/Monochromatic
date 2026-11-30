@@ -109,10 +109,19 @@ fn make_the_act_of_one_requester<Read>(
 where
     Read: Fn(i32) -> ReadOutcome,
 {
-    let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| {
+    // What: the request this act answers, which is the plan's own unmount nonce and not one the act makes.
+    // Why:  the next command matches the act's answer against the plan's nonce,
+    //  so a fresh one here answered no plan and the line a person is owed never printed
+    //  (the alpha.58 read's finding 5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nonce = RequestNonce.parse(request.trace.nonce);
+    // ```
+    let nonce: RequestNonce = RequestNonce::parse(request.trace.nonce).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "the forced removal cannot name its own request, so nothing was ended: {}",
+                "the plan's own request could not be named for the act, so nothing was ended: {}",
                 refusal.message()
             ),
         };

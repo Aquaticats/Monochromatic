@@ -364,6 +364,9 @@ pub(crate) fn a_release_measurement(
         shape.word()
     );
     let device: ZfsDevice = ZfsDevice::open().expect("the guest's own OpenZFS device opens");
+    let probe: crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader =
+        crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader::open()
+            .expect("the guest's own pool answers its reads");
     let clone: String = fixture.clone();
     // What: the positive control is the release's own request, made while the holder holds, and it must be refused.
     // Why:  a phase that could not see a refusal would report a first-ask answer whatever the kernel did.
@@ -411,7 +414,24 @@ pub(crate) fn a_release_measurement(
     let wait: Duration = the_release_wait().expect("the act's own bound has a value");
     let asked: TheDestroyAwaited = ask_the_destroy_again(&TheDestroyReAsk {
         device: &device,
+        probe: &probe,
         clone: clone.as_str(),
+        // What: the clone's GUID as the pool answered it, which the arm reads before every ask.
+        // Why:  the phase's own clone is a dataset the arm made, and its GUID is the one the name must
+        //  still hold.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const guid = DatasetGuid.parse(theGuidThePoolAnswered(clone));
+        // ```
+        clone_guid: {
+            let (_answered, guid_word) =
+                fixture.ask("zfs", &["list", "-H", "-o", "guid", clone.as_str()]);
+            crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid::parse(
+                guid_word.as_str(),
+            )
+            .expect("the arm's own clone GUID")
+        },
         wait,
         pause: RELEASE_ASK_PAUSE,
         sleep: &pause,
