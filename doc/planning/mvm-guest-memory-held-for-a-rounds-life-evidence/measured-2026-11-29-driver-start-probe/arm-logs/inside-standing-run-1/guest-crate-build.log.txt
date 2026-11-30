@@ -1,0 +1,7 @@
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-start-probe/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 7m 06s
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-start-probe/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 7m 04s
+DONE=0
