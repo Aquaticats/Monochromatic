@@ -55,13 +55,10 @@ pub(crate) fn the_pool_of(target: &Path) -> Option<(PathBuf, PathBuf)> {
         crate::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
-    let text: String = String::from_utf8_lossy(pointer.as_slice()).into_owned();
-    let named: PathBuf = PathBuf::from(text.trim_end().strip_prefix("gitdir: ")?.trim());
-    let admin: PathBuf = if named.is_absolute() {
-        named
-    } else {
-        target.join(named)
-    };
+    // Git's own rule for the pointer, so the directory this reads is the one Git names: the eight bytes `gitdir: `,
+    //  then the rest with only the line ends at the file's end taken off (`git_directory_of_a_pointer_file`).
+    let admin: PathBuf =
+        crate::git_directory_of_a_pointer_file::directory_named_by(target, pointer.as_slice())?;
     let common: PathBuf =
         crate::common_directory_of_a_git_directory::common_directory_of(admin.as_path());
     return Some((common, admin));

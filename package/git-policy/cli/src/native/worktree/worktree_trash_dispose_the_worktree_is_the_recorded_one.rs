@@ -114,26 +114,26 @@ pub(crate) fn verify_association(
             repository.display()
         ));
     }
-    let mut text: String = String::new();
-    if let Err(error) =
-        std::io::Read::read_to_string(&mut std::io::Read::take(&pointer, POINTER_LIMIT), &mut text)
-    {
+    let mut pointer_bytes: Vec<u8> = Vec::new();
+    if let Err(error) = std::io::Read::read_to_end(
+        &mut std::io::Read::take(&pointer, POINTER_LIMIT),
+        &mut pointer_bytes,
+    ) {
         return Err(format!(
             "{}/.git cannot be read ({error})",
             repository.display()
         ));
     }
-    let Some(after_prefix) = text.strip_prefix("gitdir:") else {
+    // Git's own rule for the pointer, so the directory this compares is the one Git names: the eight bytes `gitdir: `,
+    //  then the rest with only the line ends at the file's end taken off (`git_directory_of_a_pointer_file`).
+    let Some(pointed): Option<PathBuf> = crate::git_directory_of_a_pointer_file::directory_named_by(
+        repository,
+        pointer_bytes.as_slice(),
+    ) else {
         return Err(format!(
             "{}/.git does not point at an administrative directory, so its trash is left alone",
             repository.display()
         ));
-    };
-    let recorded: &str = after_prefix.trim();
-    let pointed: PathBuf = if Path::new(recorded).is_absolute() {
-        PathBuf::from(recorded)
-    } else {
-        repository.join(recorded)
     };
     if !points_into(git_dir, pointed.as_path()) {
         return Err(format!(

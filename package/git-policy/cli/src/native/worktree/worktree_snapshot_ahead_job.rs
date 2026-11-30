@@ -78,6 +78,8 @@ const TAG: &str = "snapshotAheadJob";
 /// have a `.git`
 ///  pointer file that names it,
 /// and a pointer may be relative to the folder it stands in.
+/// The pointer is read by Git's own rule for that file (`git_directory_of_a_pointer_file`),
+/// so a Git directory whose name ends in a space is the one the record names.
 /// Nothing here searches the
 ///  filesystem for a root:
 /// a record can name a tree that is no worktree only because it says so.
@@ -94,17 +96,10 @@ fn git_directory_of_worktree(root: &Path) -> Option<PathBuf> {
         return Some(pointer);
     }
     // A `.git` pointer that is a named pipe is no pointer, and it answers at once rather than waiting for a writer.
-    let text: String = crate::plain_file::read_plain_text(pointer.as_path()).ok()?;
-    let named: &str = text.strip_prefix("gitdir:")?.trim();
-    if named.is_empty() {
-        return None;
-    }
-    let target: &Path = Path::new(named);
-    return Some(if target.is_absolute() {
-        target.to_path_buf()
-    } else {
-        root.join(target)
-    });
+    let bytes: Vec<u8> =
+        crate::plain_file::read_plain_file(pointer.as_path(), crate::plain_file::SMALL_FILE_LIMIT)
+            .ok()?;
+    return crate::git_directory_of_a_pointer_file::directory_named_by(root, bytes.as_slice());
 }
 
 /// What:
