@@ -1882,6 +1882,72 @@ fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
 /// because a ZFS dataset mounts by its own property and
 /// `/etc/fstab` names no row for it,
 /// so the nightly a ledger-named workspace pins was retired.
+/// Medium 1 of the second-pass read of `0.1.5-alpha.27`:
+/// the build base's dataset is not mounted and something has recreated the folder the ledgers live in,
+/// so the question about that folder answers `Present` and the guard that asks it is silent.
+/// The record is what tells the pass the base is a mount point nothing is mounted at now,
+/// and this is the one state where only the question about the base itself can read it:
+/// the record cannot be read either,
+/// so the folder the ledgers live in is answered by no reading at all.
+#[test]
+fn a_build_base_whose_record_could_not_be_read_keeps_every_dated_nightly() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("a-build-base");
+    fs::create_dir_all(base.join("toolchain")).expect("what a build wrote into the bare mount point");
+    crate::lean_mounts::install(crate::lean_mounts::MountTable::from_parts(
+        crate::lean_test_support::named(&[]),
+        crate::lean_test_support::named(&[]),
+        crate::lean_mounts::DeclaredMounts::NotRead(String::from(
+            "lean-mount-points: Permission denied (os error 13)",
+        )),
+    ));
+    let pins: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    let why: String = pins
+        .unread_reason()
+        .expect("a base whose record could not be read keeps every dated nightly");
+    assert!(
+        why.contains(&base.display().to_string()),
+        "the line names the base the pass asked about rather than only the folder the ledgers live in: {why}"
+    );
+    assert!(
+        why.contains("the record of the mount points an earlier pass saw could not be read"),
+        "the line says which reading left the base open: {why}"
+    );
+}
+
+/// The control of the guard above:
+/// the same base,
+/// mounted now.
+/// A machine whose base is mounted and in use retires what nothing pins,
+/// and the pass adds no line about the base.
+#[test]
+fn a_build_base_a_file_system_is_mounted_at_is_judged_as_before() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("a-build-base");
+    fs::create_dir_all(base.join("toolchain")).expect("what a build writes into a mounted base");
+    crate::lean_mounts::install(crate::lean_mounts::MountTable::from_parts(
+        crate::lean_test_support::named(&[&base]),
+        crate::lean_test_support::named(&[]),
+        crate::lean_test_support::named(&[&base]),
+    ));
+    let pins: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    assert_eq!(
+        pins.unread_reason(),
+        None,
+        "a mounted base is not a file system that is not mounted"
+    );
+}
+
 #[test]
 fn a_build_base_that_is_not_confirmed_gone_keeps_every_dated_nightly() {
     crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
