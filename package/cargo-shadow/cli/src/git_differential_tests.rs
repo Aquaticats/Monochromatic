@@ -465,10 +465,11 @@ fn a_comment_ending_in_a_backslash_does_not_hide_the_include_below_it() {
     assert_declines(&fixture, "comment then include");
 }
 
-/// Review finding (2a 2):
-/// every Git spelling of true for `extensions.worktreeConfig` makes the reader leave the answer to Git.
+/// Review finding (2a 2) and issue 6555:
+/// every Git spelling of true for `extensions.worktreeConfig` opens the working tree's own `config.worktree`,
+/// and the reader reads it where Git reads it instead of leaving the answer to Git.
 #[test]
-fn every_true_spelling_of_the_worktree_configuration_extension_is_left_to_git() {
+fn every_true_spelling_of_the_worktree_configuration_opens_the_per_worktree_file() {
     for spelling in ["true", "TRUE", "yes", "on", "1", "2", "-1"] {
         let fixture = fixture("topic");
         // Borrow `&fixture`: lends the value without copying or giving it away.
@@ -488,8 +489,16 @@ fn every_true_spelling_of_the_worktree_configuration_extension_is_left_to_git() 
 
         // Borrow `&fixture`: lends the value without copying or giving it away.
         assert_agrees(&fixture, spelling);
-        // Borrow `&fixture`: lends the value without copying or giving it away.
-        assert_declines(&fixture, spelling);
+        // What: `assert_answers_at` requires an answer rather than a decline.
+        // Why: the decline is what this control is about, and `assert_agrees` accepts one.
+        assert_answers_at(&fixture, &fixture.work, spelling);
+        // Borrow `&fixture.work`: lends the value without copying or giving it away.
+        let answered = native_base(&fixture.work, false, &environment(fixture.root.path()))
+            .expect("the files answer");
+        assert_eq!(answered.spelling, "@{upstream}", "{spelling}");
+        // `Ok(...)`: builds the success or the failure variant of a `Result`.
+        // `.clone()`: an independent owned copy.
+        assert_eq!(answered.commit, Ok(fixture.first.clone()), "{spelling}");
     }
 }
 
@@ -1146,4 +1155,487 @@ fn a_replace_reference_is_left_to_git() {
     assert_agrees(&fixture, "replace reference");
     // Borrow `&fixture`: lends the value without copying or giving it away.
     assert_declines(&fixture, "replace reference");
+}
+
+/// What:
+/// `fn enable_the_worktree_configuration(fixture)` turns `extensions.worktreeConfig` on in the repository's own `config`,
+/// which is the only file Git reads it from.
+/// Why:
+/// The extension is what makes Git read a working tree's own `config.worktree`,
+/// so every control of that file starts here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function enableTheWorktreeConfiguration(fixture: Fixture): void
+/// ```
+fn enable_the_worktree_configuration(fixture: &Fixture) {
+    // What: `fixture.work.join(".git/config")` is the repository's shared configuration file.
+    // Why: it is the file Git reads the extension block from, and the one this control has to change.
+    let mut text: String = fs::read_to_string(fixture.work.join(".git/config")).expect("config");
+    text.push_str("[extensions]\n\tworktreeConfig = true\n");
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    fs::write(fixture.work.join(".git/config"), text).expect("config with the extension");
+}
+
+/// What:
+/// `fn worktree_configuration_path(fixture, directory) -> PathBuf` asks Git where one working tree's `config.worktree` is.
+/// Why:
+/// The path is `$GIT_DIR/config.worktree`,
+/// and `$GIT_DIR` is the shared directory for the main working tree and `$GIT_COMMON_DIR/worktrees/<id>/` for another,
+/// so Guessing it is exactly the thing this control must not depend on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function worktreeConfigurationPath(fixture: Fixture, directory: string): string
+/// ```
+fn worktree_configuration_path(
+    fixture: &Fixture,
+    directory: &Path,
+) -> PathBuf {
+    // What: `git rev-parse --git-path config.worktree` is Git's own answer for the file's place.
+    // Why: the answer is the producer's, not a second copy of Git's rule in this test.
+    let answered: String = git(
+        fixture.root.path(),
+        directory,
+        &["rev-parse", "--git-path", "config.worktree"],
+    );
+    // What: `Path::new(&answered)` is the answer as a path, and `is_absolute` says whether it needs the directory.
+    // Why: Git answers a path relative to the directory it was asked in.
+    let given: PathBuf = PathBuf::from(answered);
+    if given.is_absolute() {
+        return given;
+    }
+    return directory.join(given);
+}
+
+/// What:
+/// `fn assert_answers_at(fixture, directory, label)` requires the reader to answer,
+/// with Git's own spelling and commit.
+/// Why:
+/// `assert_agrees_at` accepts a decline,
+/// and every control of the per-worktree file is about the reader answering where it used to decline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assertAnswersAt(fixture: Fixture, directory: string, label: string): void  // throws when the reader declined
+/// ```
+pub(crate) fn assert_answers_at(
+    fixture: &Fixture,
+    directory: &Path,
+    label: &str,
+) {
+    // Borrow `&fixture.root.path()`: lends the value without copying or giving it away.
+    let answered: Result<NativeBase, String> =
+        native_base(directory, false, &environment(fixture.root.path()));
+    // Borrow `&answered`: lends the value without copying or giving it away.
+    let Ok(base) = &answered else {
+        panic!("{label}: the reader declined where the files answer: {answered:?}");
+    };
+    // `Ok(...)`: builds the success or the failure variant of a `Result`.
+    // `.clone()`: an independent owned copy.
+    let found: Option<(String, String)> = base.commit.clone().ok().map(|commit| {
+        return (base.spelling.clone(), commit);
+    });
+    assert_eq!(
+        found,
+        oracle(fixture, directory),
+        "{label}: the reader answered {base:?} but Git chooses {:?}",
+        oracle(fixture, directory)
+    );
+}
+
+/// Issue 6555: the files answer the base read again.
+/// A repository whose `config` turns the per-worktree configuration on,
+/// and whose working tree's own `config.worktree` sets the branch's upstream there,
+/// is answered from the files, and the answer is Git's.
+#[test]
+fn the_main_worktree_reads_the_config_worktree_it_enabled() {
+    let fixture = fixture("topic");
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    base_branch_at_first(&fixture);
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    write_config(&fixture, "[extensions]\n\tworktreeConfig = true\n");
+    // The key is set only in the working tree's own file.
+    fs::write(
+        worktree_configuration_path(&fixture, &fixture.work),
+        TOPIC_TRACKS_BASE,
+    )
+    .expect("config.worktree");
+
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    assert_answers_at(&fixture, &fixture.work, "upstream set in config.worktree");
+    // Borrow `&fixture.work`: lends the value without copying or giving it away.
+    let answered = native_base(&fixture.work, false, &environment(fixture.root.path()))
+        .expect("the files answer");
+    // `Ok(...)`: builds the success or the failure variant of a `Result`.
+    // `.clone()`: an independent owned copy.
+    assert_eq!(answered.commit, Ok(fixture.first.clone()));
+    assert_eq!(answered.spelling, "@{upstream}");
+}
+
+/// Issue 6555: a key the shared `config` sets to one value,
+/// which the working tree's own file gives another value,
+/// is read where Git reads it,
+/// so the later file wins and the answer moves with it:
+/// `branch.topic.remote` is a single-valued key,
+/// and its two values name two different upstream references here.
+#[test]
+fn the_config_worktree_overrides_a_key_the_shared_configuration_sets() {
+    let fixture = fixture("topic");
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    base_branch_at_first(&fixture);
+    // A remote-tracking reference the shared configuration would choose, at the older commit.
+    write_ref(
+        &fixture.work.join(".git"),
+        "refs/remotes/origin/topic",
+        &fixture.first,
+    );
+    // The shared file names `origin` and the working tree's own file names `.`, so the two name different upstreams.
+    write_config(
+        &fixture,
+        "[extensions]\n\tworktreeConfig = true\n[branch \"topic\"]\n\tremote = origin\n\tmerge = refs/heads/topic\n[remote \"origin\"]\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n",
+    );
+    fs::write(
+        worktree_configuration_path(&fixture, &fixture.work),
+        "[branch \"topic\"]\n\tremote = .\n",
+    )
+    .expect("config.worktree");
+
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    assert_answers_at(&fixture, &fixture.work, "override of the shared value");
+    // Borrow `&fixture.work`: lends the value without copying or giving it away.
+    let answered = native_base(&fixture.work, false, &environment(fixture.root.path()))
+        .expect("the files answer");
+    assert_eq!(answered.spelling, "@{upstream}");
+    // `Ok(...)`: builds the success or the failure variant of a `Result`.
+    // `.clone()`: an independent owned copy.
+    assert_eq!(
+        answered.commit,
+        Ok(fixture.second.clone()),
+        "the shared value was used where the working tree's own file overrides it"
+    );
+}
+
+/// Issue 6555: without the extension,
+/// a `config.worktree` is a file Git never opens,
+/// so the reader must not read it either:
+/// the shared configuration's value is the answer,
+/// and a file Git ignores cannot make the reader decline.
+#[test]
+fn a_config_worktree_of_a_repository_without_the_extension_is_not_read() {
+    let fixture = fixture("topic");
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    base_branch_at_first(&fixture);
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    write_config(&fixture, TOPIC_TRACKS_BASE);
+    // Text no configuration reader can parse, so a reader that opened the file would decline.
+    fs::write(
+        worktree_configuration_path(&fixture, &fixture.work),
+        "[branch\n",
+    )
+    .expect("config.worktree");
+
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    assert_answers_at(&fixture, &fixture.work, "a file Git ignores");
+    // Borrow `&fixture.work`: lends the value without copying or giving it away.
+    let answered = native_base(&fixture.work, false, &environment(fixture.root.path()))
+        .expect("the files answer");
+    // `Ok(...)`: builds the success or the failure variant of a `Result`.
+    // `.clone()`: an independent owned copy.
+    assert_eq!(answered.commit, Ok(fixture.first.clone()));
+}
+
+/// Issue 6555: another working tree's own `config.worktree` is read,
+/// which is the file under `$GIT_COMMON_DIR/worktrees/<id>/`,
+/// and it sets one key the shared file leaves alone and overrides another the shared file sets.
+#[test]
+fn a_linked_worktrees_own_config_worktree_is_read() {
+    let fixture = fixture("topic");
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    base_branch_at_first(&fixture);
+    enable_the_worktree_configuration(&fixture);
+    // Typed binding: `linked: PathBuf`.
+    let linked: PathBuf = fixture.root.path().join("linked");
+    // Borrow `&linked`: lends the value without copying or giving it away.
+    // Macro `format!`: builds or prints text (or a list) from a template.
+    git(
+        fixture.root.path(),
+        &fixture.work,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "topic2",
+            linked.to_str().expect("utf8"),
+            &fixture.second,
+        ],
+    );
+    // A remote-tracking reference the shared configuration would choose, at the newer commit.
+    // What: `fixture.work.join(".git")` is the shared directory, where `refs/remotes/` lives for every working tree.
+    // Why: the linked working tree's `.git` is a file naming its own directory, and no reference is written there.
+    write_ref(
+        &fixture.work.join(".git"),
+        "refs/remotes/origin/base",
+        &fixture.second,
+    );
+    // The shared file names the branch's remote; the working tree's own file names another one.
+    let mut text: String = fs::read_to_string(fixture.work.join(".git/config")).expect("config");
+    text.push_str(
+        "[branch \"topic2\"]\n\tremote = origin\n\tmerge = refs/heads/base\n[remote \"origin\"]\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n",
+    );
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    fs::write(fixture.work.join(".git/config"), text).expect("config with the branch");
+    fs::write(
+        worktree_configuration_path(&fixture, &linked),
+        "[branch \"topic2\"]\n\tremote = .\n",
+    )
+    .expect("config.worktree of the linked worktree");
+
+    // Borrow `&linked`: lends the value without copying or giving it away.
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    assert_answers_at(&fixture, &linked, "a linked worktree's own file");
+    // Borrow `&linked`: lends the value without copying or giving it away.
+    let answered = native_base(&linked, false, &environment(fixture.root.path()))
+        .expect("the files answer");
+    assert_eq!(answered.spelling, "@{upstream}");
+    // `Ok(...)`: builds the success or the failure variant of a `Result`.
+    // `.clone()`: an independent owned copy.
+    assert_eq!(
+        answered.commit,
+        Ok(fixture.first.clone()),
+        "the shared remote was used where the linked working tree's own file overrides it"
+    );
+}
+
+/// Issue 6555: a bare repository's own `config.worktree` is read by nobody,
+/// and a working tree linked from it has one Git does read:
+/// the reader must follow both.
+#[test]
+fn a_bare_repository_reads_only_its_linked_worktrees_own_config_worktree() {
+    let fixture = fixture("topic");
+    // Typed binding: `bare: PathBuf`.
+    let bare: PathBuf = fixture.root.path().join("bare.git");
+    // Borrow `&bare`: lends the value without copying or giving it away.
+    git(
+        fixture.root.path(),
+        fixture.root.path(),
+        &[
+            "clone",
+            "--bare",
+            "--quiet",
+            fixture.work.to_str().expect("utf8"),
+            bare.to_str().expect("utf8"),
+        ],
+    );
+    // What: `[extensions]` in the bare repository's own `config` is the file Git reads an extension from.
+    // Why: `$GIT_DIR` and `$GIT_COMMON_DIR` are the same directory in a repository with no working tree.
+    let mut text: String = fs::read_to_string(bare.join("config")).expect("the bare configuration");
+    text.push_str("[extensions]\n\tworktreeConfig = true\n");
+    fs::write(bare.join("config"), text).expect("the bare configuration with the extension");
+    // A file a reader that confuses the two would read, and Git does not.
+    fs::write(
+        bare.join("config.worktree"),
+        "[branch \"main\"]\n\tremote = .\n\tmerge = refs/heads/base\n",
+    )
+    .expect("the bare repository's own config.worktree");
+
+    // A bare repository has no `.git` entry, so the reader has never answered for one and still does not.
+    // Borrow `&bare`: lends the value without copying or giving it away.
+    let inside: Result<NativeBase, String> =
+        native_base(&bare, false, &environment(fixture.root.path()));
+    // Borrow `&inside`: lends the value without copying or giving it away.
+    let Err(refusal) = &inside else {
+        panic!("{inside:?}");
+    };
+    assert!(
+        refusal.contains("/.git cannot be read"),
+        "the bare repository is declined for a reason other than its layout: {refusal}"
+    );
+
+    // Typed binding: `linked: PathBuf`.
+    let linked: PathBuf = fixture.root.path().join("from-bare");
+    // Borrow `&linked`: lends the value without copying or giving it away.
+    git(
+        fixture.root.path(),
+        &bare,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "topic3",
+            linked.to_str().expect("utf8"),
+            &fixture.second,
+        ],
+    );
+    fs::write(
+        worktree_configuration_path(&fixture, &linked),
+        "[branch \"topic3\"]\n\tremote = .\n\tmerge = refs/heads/topic\n",
+    )
+    .expect("config.worktree of a working tree linked from the bare repository");
+    // Borrow `&linked`: lends the value without copying or giving it away.
+    assert_answers_at(&fixture, &linked, "a working tree linked from a bare repository");
+}
+
+/// Issue 6555: a `config.worktree` the reader cannot read or cannot parse makes it decline,
+/// and the refusal names that file;
+/// the choice then falls back to Git as it does today.
+#[test]
+fn a_config_worktree_that_cannot_be_read_or_parsed_is_named_and_left_to_git() {
+    let fixture = fixture("topic");
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    base_branch_at_first(&fixture);
+    enable_the_worktree_configuration(&fixture);
+    // Typed binding: `file: PathBuf`.
+    let file: PathBuf = worktree_configuration_path(&fixture, &fixture.work);
+    fs::write(&file, "[branch \"topic\"\n\tremote = .\n").expect("a file no reader can parse");
+
+    // Borrow `&fixture.work`: lends the value without copying or giving it away.
+    let refused: String = native_base(&fixture.work, false, &environment(fixture.root.path()))
+        .expect_err("a file that cannot be parsed is Git's to read");
+    assert!(
+        refused.contains("config.worktree") && refused.contains(&file.display().to_string()),
+        "the refusal does not name the file it read: {refused}"
+    );
+
+    fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o000))
+        .expect("chmod");
+    // Borrow `&fixture.work`: lends the value without copying or giving it away.
+    let unreadable: String = native_base(&fixture.work, false, &environment(fixture.root.path()))
+        .expect_err("a file that cannot be read is Git's to read");
+    assert!(
+        unreadable.contains(&file.display().to_string()) && unreadable.contains("cannot be read"),
+        "the refusal does not name the file it could not read: {unreadable}"
+    );
+    fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o644))
+        .expect("chmod back");
+
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    fs::write(&file, TOPIC_TRACKS_BASE).expect("a file that parses");
+    // `None`: the present or the absent value of an `Option`.
+    // Borrow `&fixture.work`: lends the value without copying or giving it away.
+    let base = resolve_trust_base_with(&fixture.work, false, None, &environment(fixture.root.path()));
+    // What: `base.git_starts` is how many Git processes the choice started, and one is the fallback's own.
+    // Why: the decline this test just removed is what used the fallback, so the count shows it is gone.
+    assert_eq!(base.git_starts, 0, "{base:?}");
+    // `Ok(...)`: builds the success or the failure variant of a `Result`.
+    // `.clone()`: an independent owned copy.
+    assert_eq!(base.commit, Ok(fixture.first.clone()));
+}
+
+/// What:
+/// `fn starts_seen_by_a_logging_git(fixture, directory, file, text) -> usize` writes `text` as the working tree's own
+/// `config.worktree`,
+/// runs the whole choice with a Git that logs every start and then runs the real one,
+/// and answers how many starts the choice made.
+/// Why:
+/// The count a stop costs is the crate's own record kept from outside it,
+/// for a repository in the issue's state and for the same repository one file away from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startsSeenByALoggingGit(fixture: Fixture, directory: string, file: string, text: string): number
+/// ```
+fn starts_seen_by_a_logging_git(
+    fixture: &Fixture,
+    directory: &Path,
+    file: &Path,
+    text: &str,
+) -> usize {
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    fs::write(file, text).expect("config.worktree");
+    // Typed binding: `log: PathBuf`.
+    let log: PathBuf = fixture.root.path().join("invocations");
+    let _ = fs::remove_file(&log);
+    // Typed binding: `stand_in: PathBuf`.
+    let stand_in: PathBuf = fixture.root.path().join("logging-git");
+    // Borrow `&stand_in`: lends the value without copying or giving it away.
+    // Macro `format!`: builds or prints text (or a list) from a template.
+    fs::write(
+        &stand_in,
+        format!(
+            "#!/bin/sh\necho \"$@\" >> {}\nexec {SYSTEM_GIT} \"$@\"\n",
+            log.display()
+        ),
+    )
+    .expect("stand-in");
+    // Borrow `&stand_in`: lends the value without copying or giving it away.
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    fs::set_permissions(
+        &stand_in,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("executable");
+    // Typed binding: `controlled: NativeEnvironment`.
+    let mut controlled: NativeEnvironment = environment(fixture.root.path());
+    controlled.git = GitProgram {
+        program: stand_in,
+        bound: std::time::Duration::from_secs(30),
+        clean_environment: true,
+        environment: vec![
+            ("PATH".to_string(), "/usr/bin:/bin".to_string()),
+            (
+                "HOME".to_string(),
+                fixture.root.path().join("home").display().to_string(),
+            ),
+            ("GIT_CONFIG_NOSYSTEM".to_string(), "1".to_string()),
+            ("LC_ALL".to_string(), "C".to_string()),
+        ],
+    };
+    // `None`: the present or the absent value of an `Option`.
+    let base = resolve_trust_base_with(directory, false, None, &controlled);
+    // What: `base.git_starts` is the reader's own count, and the log is the count seen from outside it.
+    // Why: a count read from the file the stand-in wrote is a fact about the running program and not about its report.
+    let seen: usize = fs::read_to_string(&log)
+        .map(|written| return written.lines().count())
+        .unwrap_or(0);
+    assert_eq!(
+        seen,
+        usize::try_from(base.git_starts).expect("a count of processes"),
+        "the reader reports another number of starts than the program made: {base:?}"
+    );
+    return seen;
+}
+
+/// Issue 6555: the count of Git calls a command makes before it runs,
+/// in the state of the issue's first run.
+/// The files answer there now,
+/// so the base read and the Git start it needed are both gone;
+/// the same repository one line of configuration away from the issue's state,
+/// where the reader still declines, costs one start,
+/// which is what `main` paid in the issue's state
+/// (`a_declined_choice_costs_exactly_one_git_start`, and the count this file asserted before the per-worktree file was read).
+#[test]
+fn the_per_worktree_file_takes_the_base_read_off_the_path_of_every_command() {
+    let fixture = fixture("topic");
+    // Borrow `&fixture`: lends the value without copying or giving it away.
+    base_branch_at_first(&fixture);
+    // What: the file Git answers with, asked before anything is written: Git refuses to run beside a file it cannot parse.
+    // Why: the same path is written twice below, so asking once keeps the second write the second start.
+    let file: PathBuf = worktree_configuration_path(&fixture, &fixture.work);
+    enable_the_worktree_configuration(&fixture);
+
+    // The issue's state: the shared `config` sets the extension and the working tree's own file sets the upstream.
+    let answered: usize = starts_seen_by_a_logging_git(&fixture, &fixture.work, &file, TOPIC_TRACKS_BASE);
+    assert_eq!(
+        answered, 0,
+        "the issue's state still costs a Git start where the files answer"
+    );
+
+    // One line more: an `include` the reader leaves to Git, which Git itself follows.
+    let included: PathBuf = fixture.root.path().join("included.conf");
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    fs::write(&included, "").expect("included file");
+    let mut text: String = fs::read_to_string(fixture.work.join(".git/config")).expect("config");
+    text.push_str(&format!("[include]\n\tpath = {}\n", included.display()));
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    fs::write(fixture.work.join(".git/config"), text).expect("config with an include");
+    let declined: usize = starts_seen_by_a_logging_git(&fixture, &fixture.work, &file, TOPIC_TRACKS_BASE);
+    assert_eq!(
+        declined, 1,
+        "a repository the reader declines for still costs the one start the answer costs"
+    );
+    let _ = fs::remove_file(&included);
+    let _ = fs::remove_file(&file);
 }
