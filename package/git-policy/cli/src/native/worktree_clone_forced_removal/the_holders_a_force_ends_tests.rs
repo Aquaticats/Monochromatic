@@ -1,155 +1,386 @@
 //! What:
 //!  The controls of the one door a two-force removal reaches this folder by:
-//!  the table is asked for every kind the arm can name,
-//!  the sentence names the kind and what it owes,
-//!  a holder whose kind no read proves refuses,
-//!  a holder whose task has gone owes nothing,
-//!  and no holder ends nothing.
+//!  a holder in a session of its own is ended here,
+//!  a holder in the command's own session takes the detach,
+//!  and each line a person reads names the holder and what became of it.
 //! Why:
-//!  This build makes no ending,
-//!  so what a control can hold is the answer the door gives:
-//!  the sentence a person reads,
-//!  the table's own word inside it,
-//!  and that a request naming no holder changes nothing.
-//!  The holder's task every control hands in is one it started itself
-//!  (`sleep`,
-//!  owned by the test thread's fixtures),
-//!  so no control reads a process it did not start and none signals one.
+//!  The act now ends the holders the table ends,
+//!  so each control starts the holder it is about as its own child
+//!  (`spawn_owned`),
+//!  and no control reads a process it did not start or signals one.
+//!  The session and the ancestry are a fixture's own process table,
+//!  because this machine's session leader is no process a control may end.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const arm = new TheForcedArmThisBuildHas();
-//! const refusal = arm.endTheHolders({ slot, dataset, holders });
-//! expect(refusal.said).toContain('end-the-blockers-and-then-unmount');
+//! const made = TheForcedArmThisBuildHas.beforeTheRemovalActs({ slot, dataset, commonDir, datasetGuid, holders, reread, rest });
+//! expect(made.kind).toBe('in-this-command');
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    AHolderItCannotEnd,
     AHolderTheScanNamed,
-    TheEndingsItMade,
-    TheHoldersAForceAsksAbout,
+    TheActToMake,
     TheHoldersAForceEnds,
+    ThePlanToReread,
+    TheRestOfTheAct,
+    TheRestOfTheRemoval,
+    WhereTheActWasMade,
 };
-use crate::test_support::spawn_owned;
+use crate::test_support::{
+    fixture,
+    spawn_owned,
+};
+use crate::worktree_clone_forced_removal::process_session_record::{
+    ProcessRecord,
+    ReadOutcome,
+    read_process_record,
+};
 use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
-use std::path::PathBuf;
+use std::os::unix::process::CommandExt as _;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::Child;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The slot and dataset every control's sentence names.
 const SLOT: &str = "fix-flaky-test";
 const DATASET: &str = "tank/wt/fix-flaky-test";
 
+///  A GUID a control states,
+///  which names no machine's clone.
+const A_GUID: u64 = 18446744073709551615;
+
+/// How long a control waits for its own child.
+const THE_CONTROLS_DEADLINE_SECONDS: u64 = 30;
+
+///  The rest of a removal a control states,
+///  which finishes without acting.
+pub struct ARestThatFinishes;
+
+impl TheRestOfTheRemoval for ARestThatFinishes {
+    fn make_the_rest(&self) -> TheRestOfTheAct {
+        return TheRestOfTheAct::Done;
+    }
+}
+
+/// One rest a control hands the act.
+pub static A_REST_THAT_FINISHES: ARestThatFinishes = ARestThatFinishes;
+
 /// One holder's task a control started,
-/// alive until the control's thread's fixtures end.
-fn a_holder_of_this_control() -> (Child, PathBuf) {
+/// which leads a session of its own when the act may end it in place.
+fn a_holder_of_this_control(leads_its_own_session: bool) -> (Child, PathBuf) {
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120");
     command.stdin(std::process::Stdio::null());
     command.stdout(std::process::Stdio::null());
     command.stderr(std::process::Stdio::null());
+    if leads_its_own_session {
+        // SAFETY: `setsid` is async-signal-safe and touches no memory of this process.
+        unsafe {
+            command.pre_exec(|| {
+                let _made: libc::pid_t = libc::setsid();
+                return Ok(());
+            });
+        }
+    }
     let child: Child = spawn_owned(&mut command).expect("a holder of the control's own");
     let task: PathBuf = PathBuf::from("/proc").join(child.id().to_string());
     return (child, task);
 }
 
+/// A reader that proves a plan a control planted.
+fn a_plan_that_stands(_place: &ThePlanToReread<'_>) -> Result<(), String> {
+    return Ok(());
+}
+
+///  The act a control asks,
+///  over a fixture folder,
+///  a process table and one holder.
+fn the_act_to_make<'a>(
+    records_root: &'a Path,
+    common: &'a Path,
+    holders: &'a [AHolderTheScanNamed],
+) -> TheActToMake<'a> {
+    return TheActToMake {
+        slot: SLOT,
+        dataset: DATASET,
+        common_dir: common,
+        dataset_guid: A_GUID,
+        plan_path: common.join("a-plan"),
+        holders,
+        reread: &a_plan_that_stands,
+        rest: &A_REST_THAT_FINISHES,
+        records_root,
+    };
+}
+
+///  Wait for one child of this process to end,
+///  bounded by the control's own deadline.
+fn ended_within(child: &mut Child) -> bool {
+    let deadline: Instant = Instant::now() + Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS);
+    while Instant::now() < deadline {
+        if child.try_wait().expect("the child answers").is_some() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    return false;
+}
+
 /// What:
-///  A holder of this account's task makes the arm answer with no ending,
-///  and the sentence names the holder,
-///  the kind,
-///  the ending the table gives that kind and what the ending still owes.
-/// Why:
-///  This is the one answer this build gives two forces,
-///  and its words are what a person reads,
-///  so each part of it is asserted rather than the whole text.
+///  A holder in a session of its own is ended here,
+///  and the line names the holder and the ending.
 #[test]
-fn the_table_is_asked_and_the_sentence_names_the_kind_and_what_it_owes() {
-    let (mut holder, task) = a_holder_of_this_control();
+fn a_holder_in_a_session_of_its_own_is_ended_here() {
+    let (mut holder, task) = a_holder_of_this_control(true);
+    let common: PathBuf = fixture("forced-arm-act-in-place");
     let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
         at: String::from("namespace mnt:[4026532011] holds it at /srv/holder"),
         task,
     }];
-    let answer: Result<TheEndingsItMade, AHolderItCannotEnd> = TheForcedArmThisBuildHas
-        .end_the_holders(&TheHoldersAForceAsksAbout {
-            slot: SLOT,
-            dataset: DATASET,
-            holders: holders.as_slice(),
-        });
-    let refusal: AHolderItCannotEnd = answer.expect_err("this build makes no ending");
-    for said in [
-        "the removal of 'fix-flaky-test' carried two forces",
-        "asked the forced arm to end the holders a fresh all-namespace scan saw",
+    let made: WhereTheActWasMade = TheForcedArmThisBuildHas.before_the_removal_acts(
+        &the_act_to_make(Path::new("/proc"), common.as_path(), holders.as_slice()),
+    );
+    let WhereTheActWasMade::InThisCommand {
+        lines,
+    } = made
+    else {
+        panic!("a holder in a session of its own is ended here, not {made:?}");
+    };
+    assert_eq!(lines.len(), 1, "one line for the one holder");
+    for part in [
+        "two forces were given",
         "namespace mnt:[4026532011] holds it at /srv/holder",
-        "a holder of kind session-task",
-        "whose ending this build's table gives as end-the-blockers-and-then-unmount",
-        "Nothing was ended and nothing was destroyed",
-        "'tank/wt/fix-flaky-test'",
+        "exited-after-the-ask",
     ] {
         assert!(
-            refusal.said.contains(said),
-            "the sentence says {said}: {}",
-            refusal.said
+            lines[0].contains(part),
+            "the line says {part}: {}",
+            lines[0]
         );
     }
     assert!(
-        holder.try_wait().expect("the holder answers").is_none(),
-        "nothing signalled the holder"
+        ended_within(&mut holder),
+        "the holder the control started ended after the ask"
     );
 }
 
 /// What:
-///  A request naming no holder answers with nothing ended,
-///  so the removal goes on exactly as it does without the arm.
-/// Why:
-///  The removal hands over what it saw,
-///  and a scan that saw nothing must not turn into a stop,
-///  or every removal at two forces with no holder would stop.
+///  A holder in the command's own session takes the detach,
+///  and the child of its own session ends it.
 #[test]
-fn no_holder_ends_nothing() {
-    let made: TheEndingsItMade = TheForcedArmThisBuildHas
-        .end_the_holders(&TheHoldersAForceAsksAbout {
-            slot: SLOT,
-            dataset: DATASET,
-            holders: &[],
-        })
-        .expect("no holder is no stop");
-    assert!(made.lines.is_empty(), "nothing is reported as ended");
-}
-
-/// What:
-///  A holder whose task went between the scan and the arm owes nothing,
-///  and one whose record cannot be read refuses.
-/// Why:
-///  The design keeps a blind read among its refusals,
-///  and a task that ended holds nothing,
-///  so the two answers must stay apart:
-///  a number no task has is the middle one and a name that is no number is the first,
-///  which is the read this control can make without writing to `/proc`.
-#[test]
-fn a_task_that_has_gone_owes_nothing_and_a_task_that_cannot_be_read_refuses() {
-    let gone: TheEndingsItMade = TheForcedArmThisBuildHas
-        .end_the_holders(&TheHoldersAForceAsksAbout {
-            slot: SLOT,
-            dataset: DATASET,
-            holders: &[AHolderTheScanNamed {
-                at: String::from("namespace mnt:[4026532011] holds it at /srv/holder"),
-                task: PathBuf::from("/proc/2147483646"),
-            }],
-        })
-        .expect("a task that has gone holds nothing");
-    assert!(gone.lines.is_empty(), "nothing is reported as ended");
-    let refused: AHolderItCannotEnd = TheForcedArmThisBuildHas
-        .end_the_holders(&TheHoldersAForceAsksAbout {
-            slot: SLOT,
-            dataset: DATASET,
-            holders: &[AHolderTheScanNamed {
-                at: String::from("namespace mnt:[4026532011] holds it at /srv/holder"),
-                task: PathBuf::from("/proc/not-a-number"),
-            }],
-        })
-        .expect_err("a task whose number cannot be read is a blind read");
+fn a_holder_in_the_commands_own_session_takes_the_detach() {
+    let (mut holder, task) = a_holder_of_this_control(false);
+    let common: PathBuf = fixture("forced-arm-act-detach");
+    let table: AProcessTable = AProcessTable::under(common.as_path());
+    let holder_pid: i32 = holder.id() as i32;
+    let holder_record: ProcessRecord = the_record_of(Path::new("/proc"), holder_pid);
+    let mine: ProcessRecord = the_record_of(Path::new("/proc"), std::process::id() as i32);
+    // What: this process is in the holder's session, and the holder leads it.
+    // Why:  the protected set spares the session's leader, and the walk stops at the first process.
+    table.holding(
+        mine.pid,
+        1,
+        mine.group,
+        holder_pid,
+        mine.started,
+        "a fixture",
+    );
+    table.holding(
+        holder_pid,
+        mine.pid,
+        holder_pid,
+        holder_pid,
+        holder_record.started,
+        "sleep",
+    );
+    table.holding(1, 0, 1, 1, 1, "a fixture");
+    let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
+        at: String::from("namespace mnt:[4026532011] holds it at /srv/holder"),
+        task,
+    }];
+    let made: WhereTheActWasMade = TheForcedArmThisBuildHas.before_the_removal_acts(
+        &the_act_to_make(table.root.as_path(), common.as_path(), holders.as_slice()),
+    );
+    let WhereTheActWasMade::InAChildOfItsOwnSession {
+        number,
+        session,
+        group,
+        receipt,
+        said,
+    } = made
+    else {
+        panic!("a holder in the command's session takes the detach, not {made:?}");
+    };
+    let owned: OwnedDetachedChild = OwnedDetachedChild::of(number);
+    assert_eq!(session, number, "the child leads the session it named");
+    assert_eq!(group, number, "the child leads the group it named");
     assert!(
-        refused.said.contains("cannot read a number"),
-        "the sentence says what could not be read: {}",
-        refused.said
+        said.contains("child of its own session"),
+        "the line names the child: {said}"
     );
+    let status: i32 = owned.done();
+    assert_eq!(status, 0, "the child ended as one that finished");
+    assert!(
+        ended_within(&mut holder),
+        "the child ended the holder the command could not end"
+    );
+    assert!(
+        receipt.ends_with(A_GUID.to_string().as_str()),
+        "the receipt is named by the clone's own GUID: {}",
+        receipt.display()
+    );
+}
+
+/// One process table a control writes:
+///  a folder per process number,
+///  each holding the record the control states.
+struct AProcessTable {
+    /// The folder the reader is pointed at.
+    root: PathBuf,
+}
+
+impl AProcessTable {
+    /// A table under one fixture folder.
+    fn under(name: &Path) -> AProcessTable {
+        let root: PathBuf = name.join("proc");
+        std::fs::create_dir_all(root.as_path()).expect("the fixture's process table");
+        return AProcessTable {
+            root,
+        };
+    }
+
+    /// Write one process's record.
+    fn holding(
+        &self,
+        pid: i32,
+        parent: i32,
+        group: i32,
+        session: i32,
+        started: u64,
+        command: &str,
+    ) {
+        let entry: PathBuf = self.root.join(pid.to_string());
+        std::fs::create_dir_all(entry.as_path()).expect("one process entry");
+        std::fs::write(
+            entry.join("stat"),
+            a_stat_line(pid, command, parent, group, session, started),
+        )
+        .expect("the process's own record");
+    }
+}
+
+/// One `/proc/<pid>/stat` line for a fixture process table,
+/// in the kernel's own field order.
+fn a_stat_line(
+    pid: i32,
+    command: &str,
+    parent: i32,
+    group: i32,
+    session: i32,
+    started: u64,
+) -> String {
+    let mut fields: Vec<String> = vec![
+        String::from("S"),
+        parent.to_string(),
+        group.to_string(),
+        session.to_string(),
+    ];
+    for _unused in 4..19 {
+        fields.push(String::from("0"));
+    }
+    fields.push(started.to_string());
+    return format!("{pid} ({command}) {}\n", fields.join(" "));
+}
+
+/// One process record this machine answers.
+fn the_record_of(
+    proc_root: &Path,
+    number: i32,
+) -> ProcessRecord {
+    return match read_process_record(proc_root, number) {
+        ReadOutcome::Found(record) => record,
+        _other => panic!("the record of {number} is one this machine answers"),
+    };
+}
+
+///  The one child a control's `fork` answered,
+///  held until it is reaped,
+/// and ended on every path including a failed assertion.
+struct OwnedDetachedChild {
+    ///  The child's number,
+    ///  which its group is named by too.
+    number: libc::pid_t,
+    /// Whether this guard already ended and reaped it.
+    finished: std::cell::Cell<bool>,
+}
+
+impl OwnedDetachedChild {
+    /// Own the child one detach answered.
+    fn of(number: i32) -> OwnedDetachedChild {
+        return OwnedDetachedChild {
+            number,
+            finished: std::cell::Cell::new(false),
+        };
+    }
+
+    ///  Wait for the child,
+    ///  bounded,
+    ///  and answer its status.
+    fn done(&self) -> i32 {
+        assert!(
+            !self.finished.replace(true),
+            "the child {} was already ended and reaped by this control",
+            self.number
+        );
+        let mut status: libc::c_int = 0;
+        if wait_within(self.number, &mut status) == self.number {
+            return libc::WEXITSTATUS(status);
+        }
+        // SAFETY: the number is this control's own fork's answer and names the group that child leads.
+        let _sent: libc::c_int = unsafe { libc::killpg(self.number, libc::SIGKILL) };
+        let mut after: libc::c_int = 0;
+        let _reaped: libc::pid_t = wait_within(self.number, &mut after);
+        panic!(
+            "the control's own child {} outlasted {} seconds and was ended by this guard",
+            self.number, THE_CONTROLS_DEADLINE_SECONDS
+        );
+    }
+}
+
+impl Drop for OwnedDetachedChild {
+    fn drop(&mut self) {
+        if self.finished.replace(true) {
+            return;
+        }
+        // SAFETY: the number is this control's own fork's answer and its group is that child's.
+        let _sent: libc::c_int = unsafe { libc::killpg(self.number, libc::SIGKILL) };
+        let mut status: libc::c_int = 0;
+        let _reaped: libc::pid_t = wait_within(self.number, &mut status);
+    }
+}
+
+///  Wait for one child of this process to end,
+///  bounded by the control's own deadline.
+fn wait_within(
+    child: libc::pid_t,
+    status: &mut libc::c_int,
+) -> libc::pid_t {
+    let deadline: Instant = Instant::now() + Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS);
+    loop {
+        // SAFETY: the status word is this call's own and the number is one this control's own fork answered.
+        let waited: libc::pid_t = unsafe { libc::waitpid(child, status, libc::WNOHANG) };
+        if waited != 0 {
+            return waited;
+        }
+        if Instant::now() >= deadline {
+            return 0;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
 }
