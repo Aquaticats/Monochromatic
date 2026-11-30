@@ -1,5 +1,7 @@
 import {
   mkdir,
+  readdir,
+  realpath,
   writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,6 +12,9 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { readGateCheckAnswers, } from './native-check-answers-reading.ts';
+import { recordedCheckTasks, } from './native-check-answers.ts';
+import { isMissingPathError } from './native-gate-paths.ts';
 import { fixtureGitEnvironment } from './fixture-git-environment-for-tests.ts';
 import {
   type GateCommandOutcome,
@@ -413,6 +418,29 @@ async function relaunch({
 }
 
 /**
+ The names one folder holds, read as an answer and never as a failure.
+
+ @param directory - the folder to list
+
+ @returns its entry names, or none when the folder was never made
+
+ @example
+ ```ts
+ await entriesOf({ directory: '/l' });
+ ```
+ */
+async function entriesOf({ directory }: { readonly directory: string; }): Promise<readonly string[]> {
+  try {
+    return await readdir(directory,);
+  }
+  catch (error) {
+    if (isMissingPathError({ error, }))
+      return [];
+    throw error;
+  }
+}
+
+/**
  The unit name the stand-in `systemd-run` was asked to start.
 
  @param standIn - the fixture whose calls are read
@@ -579,7 +607,15 @@ await describe({
         expect(launched.status,).toBe(1,);
         expect(launched.stdout,).toContain(`gate worktree at ${checkout.mainSha}`,);
         expect(launched.stdout,).toContain('launch status 1',);
+        expect(launched.stdout,).toContain('checks status 1',);
         expect(launched.stderr,).toContain('systemd-run --user failed with status 1',);
+        // No gate, no checks beside it: the only start the stand-in was asked for is the gate's own, and nothing wrote
+        // an answers' folder beside a log that was never made.
+        expect(await standInStarts({ directory: standIn.directory, }),).toHaveLength(1,);
+        expect(await entriesOf({ directory: join(
+          scratch.path,
+          'logs'
+        ), }),).not.toContain('-ts-checks',);
       },
     }),
     it({
@@ -678,6 +714,104 @@ await describe({
           runtimeDirectory: checkout.runtimeDirectory,
           args: ['--version',],
         }),).not.toContain('monochromatic-git-policy-cli',);
+      },
+    }),
+    it({
+      name: 'starts the package\'s three checks beside the gate, in a capped unit of their own, and records which gate they answer for',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-gate-main-tip-', });
+        await using standIn = await createGateStandIn();
+        /**
+         The throwaway checkout the command is pointed at.
+         */
+        const checkout = await createThrowawayCheckout({ parent: scratch.path, });
+        /**
+         The folder the gate's log is written to, which the checks' answers are placed beside.
+         */
+        const logDirectory = join(
+          scratch.path,
+          'logs',
+        );
+        /**
+         How the relaunch ended.
+         */
+        const launched = await relaunch({
+          standIn,
+          checkout,
+          logDirectory,
+        });
+        expect(launched.status,).toBe(0,);
+        expect(launched.stdout,).toContain('checks status 0',);
+        /**
+         Every unit the stand-in `systemd-run` was asked to start, in the order the launcher asked.
+         */
+        const starts = await standInStarts({ directory: standIn.directory, });
+        expect(starts,).toHaveLength(2,);
+        /**
+         The gate's unit and the checks' unit, as the two starts name them.
+         */
+        const gateUnit = (starts[0] ?? [])
+          .find(function isUnit(argument) {
+            return argument.startsWith('--unit=');
+          });
+        const checksUnit = (starts[1] ?? [])
+          .find(function isUnit(argument) {
+            return argument.startsWith('--unit=');
+          });
+        expect(gateUnit,).toBeDefined();
+        expect(checksUnit,).toBeDefined();
+        /**
+         The gate unit without its option, which names both units below.
+         */
+        const gate = (gateUnit ?? '').slice('--unit='.length);
+        expect(checksUnit,).toBe(`--unit=${gate}-ts-checks`,);
+        /**
+         The second start's arguments, which carry the caps and the command the checks run.
+         */
+        const checksStart = starts[1] ?? [];
+        expect(checksStart,).toContain('--expand-environment=no',);
+        expect(checksStart,).toContain('--property=CPUQuota=200%',);
+        expect(checksStart,).toContain('--property=MemoryMax=1G',);
+        expect(checksStart,).toContain('--property=TasksMax=256',);
+        expect(checksStart,).toContain('--property=IOWeight=1',);
+        expect(checksStart,).toContain(`--property=StandardOutput=truncate:${join(
+          logDirectory,
+          `${gate}-ts-checks.log`
+        )}`,);
+        expect(checksStart,).toContain(`--working-directory=${await realpath(checkout.worktreePath,)}`,);
+        // The command after `--` is `mise run <task> -- <the checks' own arguments>`, which is how a package task is
+        // handed its options.
+        expect(checksStart.slice(checksStart.indexOf('--',) + 1,),).toEqual([
+          'mise',
+          'run',
+          '//package/git-policy/cli:native:ts-checks',
+          '--',
+          '--worktree',
+          await realpath(checkout.worktreePath,),
+          '--results-directory',
+          join(
+            logDirectory,
+            `${gate}-ts-checks`
+          ),
+        ],);
+        /**
+         What the launcher recorded about the run, read the way the gate's verdict reads it.
+         */
+        const answers = await readGateCheckAnswers({ logPath: join(
+          logDirectory,
+          `${gate}.log`
+        ), });
+        expect(answers.kind,).toBe('started',);
+        if (answers.kind !== 'started')
+          return;
+        expect(answers.gate,).toBe(gate,);
+        expect(answers.unit,).toBe(`${gate}-ts-checks`,);
+        expect(answers.commit,).toBe(checkout.mainSha,);
+        expect(answers.worktree,).toBe(await realpath(checkout.worktreePath,),);
+        expect(answers.checks.map(function taskOf(check) {
+          return check.task;
+        }),).toEqual(recordedCheckTasks,);
+        expect(answers.end,).toEqual({ kind: 'running', },);
       },
     }),
   ],

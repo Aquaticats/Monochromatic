@@ -7,6 +7,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { noChecksStartedSentence, } from './native-gate-check-lines.ts';
 import { NativeGateError } from './native-gate-error.ts';
 import { runGateCommand } from './native-gate-run.ts';
 import {
@@ -362,7 +363,7 @@ await describe({
       },
     }),
     it({
-      name: 'prints the verdict of a finished gate and exits zero, whatever the gate\'s own status was',
+      name: 'prints the verdict of a finished gate, carrying the gate\'s own status in its line rather than in the exit code',
       fn: async () => {
         await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-gate-verdict-', });
         /**
@@ -380,10 +381,14 @@ await describe({
          How the command ended.
          */
         const printed = await verdict({ args: [logPath, '0',], });
-        expect(printed.status,).toBe(0,);
         expect(printed.stdout,).toContain(`${gateExitStatusMarker}1`,);
         expect(printed.stdout,).toContain('Summary [ 1000.412s]',);
         expect(printed.stdout,).not.toContain('Compiling',);
+        // The gate's own answer is its printed status line, whatever that status is; this command's own status is about
+        // the whole answer, and no checks were started beside this gate, so it is 2 and not 0
+        // (`bin/native-gate-check-lines.ts`).
+        expect(printed.stdout,).toContain(noChecksStartedSentence,);
+        expect(printed.status,).toBe(2,);
       },
     }),
     it({
@@ -485,7 +490,11 @@ await describe({
           logPath,
           '0',
         ], });
-        expect(printed.status,).toBe(0,);
+        // The log held the text the caller named, so the wait ended with a verdict and printed the log's interesting
+        // lines, of which this log has none. A gate with no checks beside it is not green
+        // (`bin/native-gate-check-lines.ts`).
+        expect(printed.stdout,).toContain(noChecksStartedSentence,);
+        expect(printed.status,).toBe(2,);
       },
     }),
     it({
