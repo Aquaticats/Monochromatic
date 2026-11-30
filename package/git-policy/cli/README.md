@@ -2890,8 +2890,35 @@ each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.
 A person reads what the act came to in the receipt the child files and in the plan,
 not on a terminal that may have gone;
-a failure in that child is read where those files are,
-and no command reads them back for the person yet.
+and a failure in that child reaches them at the next command,
+which reads the slot and prints one line of that receipt
+(`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`,
+whose words are `the_failed_acts_receipt_sentence.rs`'s).
+The finish pass appends it for every plan a forwarded `git` command leaves standing
+(`src/native/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`),
+an add of that slot says it before the stop a standing plan leaves
+(`src/native/worktree_clone_add_route/add_plan_stop.rs`),
+and `cancel-worktree-removal` prints it before it runs,
+as does `settle-worktree-clone-record`
+(`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
+which asks
+`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`the_failed_acts_line_of_the_live_slot`).
+The line names the slot,
+what the receipt says the act came to and at which step,
+the errno where the act's own call answered one,
+and the two commands that answer it.
+`git worktree remove <slot>` resumes the plan the act left,
+and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back.
+It is printed again on every such command until the plan is settled,
+and nothing is stored to say it was printed.
+The receipt and the plan are the whole of what the reader opens,
+and neither is written,
+moved or rewritten.
+A receipt the reader cannot read is said to be so and stops no command,
+and a receipt of an act that finished,
+or one whose nonce is not the unmount request the plan records,
+prints nothing.
 The preflight's refusal for a holder that is the command's own session or an ancestor is a route for
 that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded.
