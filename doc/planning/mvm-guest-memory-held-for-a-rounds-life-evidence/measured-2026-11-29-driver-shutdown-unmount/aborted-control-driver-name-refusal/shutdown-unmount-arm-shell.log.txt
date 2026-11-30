@@ -1,0 +1,30 @@
+GUEST-ARM-START 2026-11-30T04:46:45+00:00
+    Finished `release` profile [optimized] target(s) in 0.33s
+────────────
+ Nextest run ID <uuid> with nextest profile: default
+    Starting 1 test across 1 binary (1397 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli::native_binary zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm
+
+running 1 test
+
+thread 'zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm' (152846) panicked at src/native/binary/binary_zfs_shutdown_unmount_guest_tests.rs:123:5:
+assertion `left == right` failed: this arm runs only in the guest ym-in1
+  left: "mvm-ym-in1"
+ right: "ym-in1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm ... FAILED
+
+failures:
+
+failures:
+    zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 0.00s
+
+        FAIL [   0.009s] (1/1) monochromatic-git-policy-cli::native_binary zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm
+  Cancelling due to test failure
+────────────
+     Summary [   0.010s] 1 test run: 0 passed, 1 failed, 1397 skipped
+        FAIL [   0.009s] (1/1) monochromatic-git-policy-cli::native_binary zfs_shutdown_unmount_guest::the_shutdown_unmount_guest_arm
+error: test run failed
+DONE=1
