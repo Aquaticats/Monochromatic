@@ -181,11 +181,18 @@ and `package/config/rolldown:test:unit` passes.
   re-links each package's dependency folder,
   and reconciles the install state with the lockfile.
   Nothing in this change runs it.
-- `perEntryNodeConfig` keeps writing each entry's file in place,
-  because it never cleaned the output directory.
-  The nine `package/claude-code-plugin/*` commands whose `bin` names
-  `bundle/node/index.mjs` are built that way,
-  so a reader can still see one of those bundles half written while its build runs;
+- A per-entry build (`perEntryNodeConfig`) wrote each entry's file in place,
+  because it never cleaned the output directory and staged nothing,
+  so a reader could see one of those bundles half written while its build ran.
+  Thirteen packages build that way
+  (`rg -l perEntryNodeConfig package/ --glob 'rolldown*.config.ts'`),
+  and of the nine `package/claude-code-plugin/*` commands whose `bin` names
+  `bundle/node/index.mjs` only `bash-output-filter` does;
+  the other eight build through `nodeConfig`.
+  Since 2026-11-30T15:59:07-05:00 (commit `f6e8f27e9f`)
+  every one of those per-entry configs stages into a folder of its own inside the output
+  directory's sibling staging directory and renames each emitted file into place,
+  guarded by `package/config/rolldown/src/per-entry-atomic-output.unit.test.ts`;
   no path there is absent,
   because nothing deletes those files.
 - `package/config/rolldown/src/index.client.ts` and `src/index.ts` keep `cleanDir: true`.
