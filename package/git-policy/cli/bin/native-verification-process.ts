@@ -34,6 +34,21 @@ export class NativeVerificationError extends Error {
 }
 
 /**
+ A command the caller's own deadline ended, kept apart from a command that answered with a failure.
+
+ A caller that carries on from a failure it expects has to tell the two apart: a registry that refused a pull is a
+ verdict about the registry, and a pull its deadline ended is a verdict about this host's wait, so a caller that keeps a
+ local copy as a fallback says a different sentence about each. The message is the refusal {@link stopAtDeadline} builds,
+ which names the command and the bound it was given, so a log reads the same as it did before this class existed.
+ */
+export class CommandStoppedAtItsDeadlineError extends NativeVerificationError {
+  /**
+   Stable class name that tells a command its deadline ended apart from one that failed on its own.
+   */
+  override name = 'CommandStoppedAtItsDeadlineError';
+}
+
+/**
  One captured output stream and whether it passed the capture limit.
  */
 export type CapturedStream = {
@@ -298,8 +313,9 @@ export function startCommand({
 
  @returns exit state and captured output for steps that read either
 
- @throws NativeVerificationError when the command could not run, when it ran past a bound it was given, or when it
-   exited nonzero without `allowFailure`
+ @throws CommandStoppedAtItsDeadlineError when the deadline ended the command and everything it started
+
+ @throws NativeVerificationError when the command could not run, or when it exited nonzero without `allowFailure`
 
  @example
  ```ts
@@ -382,7 +398,7 @@ export async function runStartedCommand({
   if (deadline !== undefined)
     deadline.end();
   if ((deadline !== undefined) && deadline.stoppedTheCommand())
-    throw new NativeVerificationError(deadline.refusal);
+    throw new CommandStoppedAtItsDeadlineError(deadline.refusal);
   if (waited.kind === 'refused') {
     throw new NativeVerificationError(
       `${step} could not start or its output could not be read.`,
@@ -436,8 +452,9 @@ export async function runStartedCommand({
 
  @returns exit state and captured output for steps that read either
 
- @throws NativeVerificationError when the command could not run, when it ran past a deadline it was given, or when it
-   exited nonzero without `allowFailure`
+ @throws CommandStoppedAtItsDeadlineError when the deadline ended the command and everything it started
+
+ @throws NativeVerificationError when the command could not run, or when it exited nonzero without `allowFailure`
 
  @example
  ```ts
