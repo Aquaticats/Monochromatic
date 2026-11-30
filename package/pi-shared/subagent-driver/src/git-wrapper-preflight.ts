@@ -11,7 +11,7 @@
  A slow answer is not a wrong one, and this question is asked on a machine whose disk is busy. On 2026-11-29 one launcher was
  starting twenty-five rounds while about forty others ran, and two of them were refused with "`monochromatic-git-policy-cli
  --help` did not answer within 10000 milliseconds" while the wrapper was there and working
- (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run-2026-11-26.md`, "A start refused because the wrapper answered
+ (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`, "A start refused because the wrapper answered
  slowly"). Measured the same evening at a load average of 46 to 68 with I/O pressure two thirds of the time, one real answer took
  1163.3 ms against 5.1 ms for the same question in a folder outside any repository, and the wrapper's own walk over the
  repository's Git directories is what the answer paid. So the three endings are told apart here:
@@ -422,7 +422,7 @@ export async function refuseUnlessTheWrapperAnswersGit({
     throw new GitWrapperPreflightUnansweredError(
       `The session was not started: ${resolvedPath} is the git it would run in ${workingFolder}, and \`${WRAPPER_COMMAND} --help\` had not answered after ${String(
         answerMilliseconds,
-      )} milliseconds. A wrapper that answers slowly is not a wrong one, and this question cannot tell a slow wrapper from a program that never answers, so no session was started on the guess that it is either. Start the round again with --wait-for-the-git-wrapper to wait as long as the machine needs, and read ${'`doc/troubleshooting/pi-run-starts-that-ended-without-a-run-2026-11-26.md`'}, which is where a wait like this is measured: the answer this question owes is one line the wrapper prints, so a machine that cannot give it in three minutes has something other than the wrapper to answer for. ${WRAPPER_FIX} The PATH searched was: ${sessionPath}`,
+      )} milliseconds. A wrapper that answers slowly is not a wrong one, and this question cannot tell a slow wrapper from a program that never answers, so no session was started on the guess that it is either. Start the round again with --wait-for-the-git-wrapper to wait as long as the machine needs, and read ${'`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`'}, which is where a wait like this is measured: the answer this question owes is one line the wrapper prints, so a machine that cannot give it in three minutes has something other than the wrapper to answer for. ${WRAPPER_FIX} The PATH searched was: ${sessionPath}`,
     );
   }
 }

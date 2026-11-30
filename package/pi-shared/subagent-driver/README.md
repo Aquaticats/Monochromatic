@@ -85,7 +85,7 @@ The question is bounded,
 and a slow answer is not a wrong one.
 Three endings are told apart
 ([issue 1768](https://github.com/Aquaticat/Monochromatic/issues/1768),
-`doc/troubleshooting/pi-run-starts-that-ended-without-a-run-2026-11-26.md`,
+`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
 "A start refused because the wrapper answered slowly"):
 
 - It answered with the policy namespace help,

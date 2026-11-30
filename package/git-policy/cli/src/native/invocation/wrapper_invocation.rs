@@ -522,7 +522,7 @@ pub fn command_region(stripped: &StrippedInvocation) -> &[OsString] {
 ///  one `git monochromatic-git-policy-cli --help` inside this checkout cost 1163.3 ms,
 ///  against 5.1 ms in a folder outside any repository,
 ///  with 5,093 directory reads against 3
-///  (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run-2026-11-26.md`,
+///  (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
 ///  "A start refused because the wrapper answered slowly").
 ///  The question is also the first thing a launcher asks before it starts a session,
 ///  so the one invocation whose answer reads no repository skips that pass.

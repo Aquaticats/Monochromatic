@@ -15855,7 +15855,7 @@ The one invocation the pass skips is the namespace's own help question,
 its whole answer is a constant that touches no lock and no repository,
 and the walk cost it 1,158.2 ms of a 1,163.3 ms answer on 2026-11-29 while the same question outside any repository took
 5.1 ms
-(`doc/troubleshooting/pi-run-starts-that-ended-without-a-run-2026-11-26.md`,
+(`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
 "A start refused because the wrapper answered slowly").
 `wrapper_invocation::asks_for_the_namespace_help` reads the words the way Git's own global options leave them and asks the
 namespace's grammar whether they are that question,

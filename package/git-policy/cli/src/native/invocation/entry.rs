@@ -969,7 +969,7 @@ pub(crate) fn run_an_invocation(
         //       report it always had. The one invocations that skip it answer a constant and touch no lock: measured
         //       2026-11-29, that pass cost 1158.2 ms of a 1163.3 ms `--help` answer under this machine's I/O pressure and
         //       the same answer in a folder outside any repository took 5.1 ms
-        //       (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run-2026-11-26.md`,
+        //       (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
         //       "A start refused because the wrapper answered slowly"), and the launcher's preflight asks exactly that
         //       question before it starts a session.
         //
