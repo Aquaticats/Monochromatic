@@ -200,8 +200,14 @@ both cited above.
     and the next night tries the move again with nothing to delete.
     It is said once in the journal,
     the notification and the commit body,
-    in the words:
-    `dependency locks: `mise run deps:update` met a version conflict, so the update put `@luma.gl/engine` back to 9.4.2 (the version the lock already held) instead of 10.0.0, and landed everything else in the group.` followed by the two sides of the conflict,
+    and it reads:
+
+    ```text
+    dependency locks: `mise run deps:update` met a version conflict, so the update put `@luma.gl/engine` back to 9.4.2
+    (the version the lock already held) instead of 10.0.0, and landed everything else in the group.
+    ```
+
+    followed by the two sides of the conflict,
     what would end it,
     the night it started,
     and pnpm's own verdicts.
