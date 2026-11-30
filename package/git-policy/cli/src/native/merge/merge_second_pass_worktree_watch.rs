@@ -73,8 +73,9 @@ pub(super) fn layout_of(forward: &CoordinatedForward) -> Option<RepoLayout> {
     // Why:  the pass runs for a command line that names its repository too (`--git-dir`, `--work-tree`, `-c`,
     //       `GIT_DIR`, `GIT_WORK_TREE`), and the walk-up reader declines every one of those; the identity the
     //       invocation already located was resolved by Git from this very command line, so it names the same repository.
-    return read_layout_after_success_for(prefix, forward.overlay.as_slice())
-        .or_else(|| layout_from_identity(&forward.identity, prefix, forward.overlay.as_slice()));
+    return read_layout_after_success_for(prefix, forward.overlay.as_slice()).or_else(|| {
+        return layout_from_identity(&forward.identity, prefix, forward.overlay.as_slice());
+    });
 }
 
 /// What:

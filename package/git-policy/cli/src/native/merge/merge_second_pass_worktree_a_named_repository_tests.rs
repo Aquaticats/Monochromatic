@@ -81,6 +81,19 @@ fn staged_line_mark() -> String {
     );
 }
 
+/// What:
+///  The whole line a merge with an index of its own is told,
+///  as `merge_second_pass_worktree_words::an_index_of_its_own_words` writes it for a merge.
+/// Why:
+///   A control that only looked for the variable's name would pass on a sentence a person cannot act on,
+///  so the whole line is pinned here and the record quotes it from this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theSentence = 'monochromatic-git-policy-cli: the word-level merge pass did not run: ...';
+/// ```
+const THE_SENTENCE_WITH_AN_INDEX_OF_ITS_OWN: &str = "monochromatic-git-policy-cli: the word-level merge pass did not run: GIT_INDEX_FILE names an index other than the worktree's own, and the pass reads the conflicts a merge leaves from the worktree's index. Unset GIT_INDEX_FILE to give this merge the word pass, or resolve the conflicts Git listed and finish as you would with Git alone.\n";
+
 /// A repository whose Git directory sits outside its work tree,
 /// as the dotfiles pattern has it.
 struct Named {
@@ -424,14 +437,15 @@ fn a_merge_that_names_its_repository_by_the_environment_gets_the_word_pass() {
     overlay.extend(environment.iter().cloned());
     let forward: CoordinatedForward = merge_forward(Vec::new(), environment, overlay);
     let (_, words): (i32, String) = merge_then_the_pass(&forward, named.work_tree.as_path());
-    let environment: Vec<(OsString, OsString)> = forward.environment.clone();
+    // The same two variables read the list of unmerged paths, as the command itself was read.
+    let named_by_the_environment: Vec<(OsString, OsString)> = forward.environment.clone();
     a_person_gets_the_pass(
         named.work_tree.as_path(),
         words.as_str(),
         unmerged_paths(
             named.work_tree.as_path(),
             unmerged_arguments(&[]).as_slice(),
-            environment.as_slice(),
+            named_by_the_environment.as_slice(),
         ),
     );
     remove(parent.as_path());
@@ -466,13 +480,9 @@ fn a_merge_with_an_index_of_its_own_is_told_the_pass_did_not_run() {
     std::fs::copy(repo.join(".git/index"), index.as_path()).expect("the index the command writes");
     let (code, words): (i32, String) = merge_then_the_pass(&forward, repo.as_path());
     assert_eq!(code, 1, "{words}");
-    assert!(
-        words.contains("the word-level merge pass did not run"),
-        "the person is told the pass did not run: {words}"
-    );
-    assert!(
-        words.contains("GIT_INDEX_FILE"),
-        "the sentence names the variable to unset: {words}"
+    assert_eq!(
+        words, THE_SENTENCE_WITH_AN_INDEX_OF_ITS_OWN,
+        "the person is told the pass did not run, in the one sentence of this control"
     );
     assert!(
         merge_lines(words.as_str()).is_empty(),
