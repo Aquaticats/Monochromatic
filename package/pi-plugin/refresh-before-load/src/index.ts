@@ -54,6 +54,20 @@ export const RELOAD_COMMAND = 'refresh-before-load-reload';
  */
 const REASON_OF_A_RELOAD = 'reload';
 
+/**
+ What a session is told about the code it keeps, after a line naming the files a rebuild changed.
+
+ The refresh says of the files it rebuilt that "this start loads them", which is true of a start and not of the session that asked for
+ the rebuild: every plugin of a session is imported before `session_start` fires, and Pi 1.7.0 does not import an extension module
+ again on a reload, so this session keeps the code it loaded. That was measured on 2026-11-30 with a stand-in plugin whose built file
+ was rewritten behind a running session: the probe extension under `extensions`, written in TypeScript, was evaluated again on a reload,
+ and the built `.mjs` under `packages` was not, and its factory ran again from the module it had already imported. `README.md` says how
+ that was measured and what replaces this sentence when a Pi release changes it.
+ */
+const WHAT_THIS_SESSION_KEEPS = 'pi plugins: this session imported its plugins before that rebuild,'
+  + ' and Pi 1.7.0 keeps the plugin code it already imported across a reload,'
+  + ' so this session runs the older files; a Pi started now runs the rebuilt ones';
+
 //endregion Constants
 
 //region Types
@@ -248,10 +262,20 @@ export function whatTheSessionGets({ outcome, }: { readonly outcome: RefreshBefo
     === 0) {
     return { kind: 'nothing', };
   }
+  if (outcome.rebuilt) {
+    // A rebuild is the one state worth a second line: the refresh's own sentence is about a start, and this session is not one.
+    return {
+      message: [
+        ...outcome.lines,
+        WHAT_THIS_SESSION_KEEPS,
+      ].join('\n',),
+      kind: 'rebuilt',
+    };
+  }
   return {
     message: outcome.lines
       .join('\n',),
-    kind: outcome.rebuilt ? 'rebuilt' : 'refused',
+    kind: 'refused',
   };
 }
 

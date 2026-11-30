@@ -618,7 +618,7 @@ await describe({
       name: whatTheSessionGets.name,
       children: [
         it({
-          name: 'shows what was rebuilt, as information a session owes a reload for',
+          name: 'shows what was rebuilt, and what this session keeps of its code, as information a session owes a reload for',
           fn: async function testShowsWhatWasRebuilt() {
             const told = whatTheSessionGets({
               outcome: {
@@ -628,10 +628,14 @@ await describe({
               },
             },);
 
-            expect(told,).toEqual({
-              message: A_REBUILD_LINE,
-              kind: 'rebuilt',
-            },);
+            expect(told.kind,).toBe('rebuilt',);
+            // The refresh's own sentence is about a start. This session is not one: it imported every plugin before its
+            // `session_start` fired, and Pi 1.7.0 does not import a built module again on a reload.
+            const [first, second, ...rest] = told.kind === 'nothing' ? [] : told.message.split('\n',);
+            expect(first,).toBe(A_REBUILD_LINE,);
+            expect(second,).toContain('this session runs the older files',);
+            expect(second,).toContain('a Pi started now runs the rebuilt ones',);
+            expect(rest,).toEqual([],);
           },
         },),
         it({
@@ -779,10 +783,9 @@ await describe({
             },),);
             await waitForTheMicrotasks();
 
-            expect(shown,).toEqual([{
-              message: A_REBUILD_LINE,
-              kind: 'info',
-            },],);
+            expect(shown,).toHaveLength(1,);
+            expect(shown[0]?.kind,).toBe('info',);
+            expect(shown[0]?.message.split('\n',)[0],).toBe(A_REBUILD_LINE,);
             expect(pi.sent,).toEqual([{
               content: `/${RELOAD_COMMAND}`,
               expandPromptTemplates: true,
