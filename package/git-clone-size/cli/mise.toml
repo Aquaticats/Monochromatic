@@ -33,8 +33,12 @@ extends = "lint:oxlint"
 extends = "format:oxlint"
 
 [tasks."format:dprint"]
-description = "Format this package's files with dprint"
-run = "dprint fmt src"
+description = "Format this package's JSON, TOML, YAML, stylesheet and HTML files with dprint (no plugin claims its TypeScript; format:oxlint fixes those)"
+# `src` holds only `.ts` files, which no enabled plugin claims: the TypeScript plugin is disabled in
+# `package/config/dprint/index.json` ("Disabled: to be replaced by our oxlint-stylistic"), so `dprint fmt src`
+# ended with `No files found to format with the specified plugins` and exit 14. `.` reaches this package's own
+# `mise.toml`, `package.json` and `tsconfig.json`, which the TOML and JSON plugins do claim (issue 6417).
+run = "dprint fmt ."
 
 [tasks."test:unit"]
 extends = "test:unit"
