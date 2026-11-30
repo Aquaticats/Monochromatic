@@ -12,8 +12,10 @@
 //! `mpm-shadow install --global --lockfile-only --offline` printed
 //! `run \`mpm-shadow update\` to resolve the plan's tools and write it`,
 //! and that command, run as printed, exited 2 with
-//! `no toolchain.plan.jsonc in <dir> or any parent directory; run mpm-shadow inside the repository,
-//! set MONOCHROMATIC_WORKTREE_ROOT, or use --global`
+//! `no toolchain.plan.jsonc in <dir> or any parent directory;
+//! run mpm-shadow inside the repository,
+//! set MONOCHROMATIC_WORKTREE_ROOT,
+//! or use --global`
 //! (issue 6402).
 //! The machine is `a_machine_with_both_scopes_installed`'s,
 //! so nothing here reads or writes the real `~/.config`, `~/.local` or `~/.cargo`.
@@ -47,7 +49,8 @@ const AN_EMPTY_PLAN: &str = "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n";
 /// which is the whole remedy a person pastes.
 /// Why:
 /// A sentence prints other backticked words before its command
-/// (`--frozen-lockfile`, a lock file),
+/// (`--frozen-lockfile`,
+/// a lock file),
 /// so the program is what identifies the command,
 /// and a sentence whose command named another program fails here.
 fn a_refusal_holding_a_command(stderr: &str) -> String {

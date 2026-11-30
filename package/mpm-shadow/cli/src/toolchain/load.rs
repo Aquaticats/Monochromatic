@@ -153,11 +153,12 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 /// with the command that resolves the plan's tools and writes it,
 /// in the scope of the run that found no lock.
 /// Why:
-/// `install`, `install --lockfile-only` and `verify-archive` all read the same two files,
-/// so they refuse with one sentence;
+/// Every command that needs the lock refuses with the same sentence,
+/// so it is built here once;
 /// a machine-wide run's sentence must carry `-g`,
 /// because `mpm-shadow update` run outside a checkout exits 2 with
-/// `no toolchain.plan.jsonc in <dir> or any parent directory` (issue 6402, measured 2026-11-11).
+/// `no toolchain.plan.jsonc in <dir> or any parent directory`,
+/// as issue 6402 measured on 2026-11-11.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

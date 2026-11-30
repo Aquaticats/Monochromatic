@@ -284,7 +284,9 @@ pub struct UnansweredRemoval<'a> {
     pub command: &'a str,
     /// What the manager calls this kind of install (`pnpm package` and the like).
     pub what: &'a str,
-    /// The package, the channel, or the programs of a `bin`-installed entry.
+    /// The package,
+    /// the channel,
+    /// or the programs of a `bin`-installed entry.
     pub name: &'a str,
     /// The row the install was made for.
     pub id: &'a str,

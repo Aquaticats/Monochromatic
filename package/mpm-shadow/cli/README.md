@@ -859,7 +859,7 @@ and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update <
 and otherwise updates the lock itself:
 it resolves the new entries and writes the plan's other declaration changes.
 
-#### The scope word of a printed command
+### The scope word of a printed command
 
 Every sentence a refusal prints names a command a person is meant to paste,
 and that command names the scope of the run that printed it:
@@ -873,9 +873,13 @@ Issue 6402 reported what the missing word cost.
 In a disposable home that held a machine-global plan and lock,
 `mpm-shadow install --global --lockfile-only --offline` printed
 `run mpm-shadow update to resolve the plan's tools and write it`,
-and that command, run as printed in a shell outside any checkout, exited 2 with
-`no toolchain.plan.jsonc in <dir> or any parent directory; run mpm-shadow inside the repository,
-set MONOCHROMATIC_WORKTREE_ROOT, or use --global`.
+and that command,
+run as printed in a shell outside any checkout,
+exited 2 with
+`no toolchain.plan.jsonc in <dir> or any parent directory;
+run mpm-shadow inside the repository,
+set MONOCHROMATIC_WORKTREE_ROOT,
+or use --global`.
 The pasted command was a second refusal instead of the repair.
 
 Two sentences printed the word before this rule and are the model for the rest:

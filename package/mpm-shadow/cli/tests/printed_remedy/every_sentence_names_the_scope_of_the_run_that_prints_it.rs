@@ -9,8 +9,10 @@
 //! `mpm-shadow install --global --lockfile-only --offline` with no global lock printed
 //! `run \`mpm-shadow update\` to resolve the plan's tools and write it`,
 //! and that command, run as printed in a shell outside any checkout, exited 2 with
-//! `no toolchain.plan.jsonc in <dir> or any parent directory; run mpm-shadow inside the repository,
-//! set MONOCHROMATIC_WORKTREE_ROOT, or use --global`
+//! `no toolchain.plan.jsonc in <dir> or any parent directory;
+//! run mpm-shadow inside the repository,
+//! set MONOCHROMATIC_WORKTREE_ROOT,
+//! or use --global`
 //! (issue 6402, measured 2026-11-11 in a disposable home that held a global plan and lock).
 //! One test per printed site,
 //! each named for the site it holds,

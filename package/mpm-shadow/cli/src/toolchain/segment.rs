@@ -159,7 +159,8 @@ pub(crate) fn refusal(
 /// Why:
 /// The layout layer builds paths from an id it read from a plan or a lock formed by `install`,
 /// and it refuses one that is not one plain name or that the root keeps for something else;
-/// it knows no scope, so the text it adds is `A_PLAN_NAME_REMEDY`.
+/// it knows no scope,
+/// so the text it adds is `A_PLAN_NAME_REMEDY`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

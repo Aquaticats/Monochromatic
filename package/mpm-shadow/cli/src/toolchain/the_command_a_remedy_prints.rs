@@ -1,14 +1,18 @@
 //! What:
-//! The program, the verb and the scope word of the command a printed remedy tells a person to run.
+//! The program,
+//! the verb and the scope word of the command a printed remedy tells a person to run.
 //! Why:
 //! A remedy is the whole sentence a person is given,
 //! and a global run's remedy that named a verb with no `-g` was a second refusal when it was pasted:
 //! `mpm-shadow install --global --lockfile-only --offline` with no global lock printed
 //! `run \`mpm-shadow update\` to resolve the plan's tools and write it`,
 //! and that command, run as printed in a shell outside any checkout, exited 2 with
-//! `no toolchain.plan.jsonc in <dir> or any parent directory; run mpm-shadow inside the repository,
-//! set MONOCHROMATIC_WORKTREE_ROOT, or use --global`
-//! (issue 6402, measured 2026-11-11 in a disposable home that held a global plan and lock).
+//! `no toolchain.plan.jsonc in <dir> or any parent directory;
+//! run mpm-shadow inside the repository,
+//! set MONOCHROMATIC_WORKTREE_ROOT,
+//! or use --global`
+//! (issue 6402,
+//! measured 2026-11-11 in a disposable home that held a global plan and lock).
 //! One function renders that word for every sentence,
 //! so the verb a remedy names is the run's own and its scope word is spelled one way.
 //!
@@ -27,14 +31,19 @@ pub const PROGRAM_NAME: &str = "mpm-shadow";
 
 /// What:
 /// The command a printed remedy names:
-/// the program, the verb, the scope word of the run that printed it, and the arguments.
+/// the program,
+/// the verb,
+/// the scope word of the run that printed it,
+/// and the arguments.
 /// Why:
 /// The scope word belongs after the verb
-/// (`mpm-shadow update -g cargo:fastmod`, `mpm-shadow install -g --lockfile-only --offline`)
+/// (`mpm-shadow update -g cargo:fastmod`,
+/// `mpm-shadow install -g --lockfile-only --offline`)
 /// and never in the sentence around it,
 /// so a person pastes one command and it does what the run that printed it was doing.
-/// A checkout's sentence is written with no scope word at all:
-/// `-g` is what a repository run never passes, and the sentence reads as it always did.
+/// A checkout's sentence is written with no scope word at all,
+/// because `-g` is what a repository run never passes,
+/// and the sentence therefore reads as it always did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
