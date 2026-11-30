@@ -42,6 +42,11 @@ export const DEFAULT_COLLECTION_GRACE_MS = 30_000;
 
 /**
  Largest millisecond timer supported without overflow to a one-millisecond Node timer.
+
+ Node.js 26.13.1's timers documentation, in the section
+ "setTimeout(callback[, delay[, ...args]])", read 2026-11-30:
+ "When delay is larger than 2147483647 or less than 1 or NaN, the delay will be set to 1."
+ https://nodejs.org/api/timers.html#settimeoutcallback-delay-args:~:text=When%20delay%20is%20larger%20than%202147483647
  */
 export const MAX_ADVISOR_TIMER_MS = 2_147_483_647;
 
