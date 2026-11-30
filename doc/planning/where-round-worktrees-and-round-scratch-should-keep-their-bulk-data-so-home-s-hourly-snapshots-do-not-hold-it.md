@@ -253,7 +253,8 @@ The home section in `/etc/sanoid/sanoid.conf` gains an exclusion section for it 
 with `autosnap = no`,
 plus the marker property (the order and the words are `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`'s).
 The owner's answer of 2026-11-26 is that the agent applies such a host change and logs it,
-"You apply, logged (Recommended)" (`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+"You apply,
+logged (Recommended)" (`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
 lines 21 to 28).
 
 What it stores or changes for good.
