@@ -453,7 +453,11 @@ function defaultQuotaAnswer(
      */
     const at = key.indexOf(REGION_QUERY,);
     if ((at !== (-1))) {
-      regions.add(decodeURIComponent(key.slice(at + REGION_QUERY.length,),),);
+      /**
+       The region this key names, decoded from its query.
+       */
+      const region = decodeURIComponent(key.slice(at + REGION_QUERY.length,),);
+      regions.add(region,);
     }
   }
   return [...regions,].map(function quotaFor(region,) {

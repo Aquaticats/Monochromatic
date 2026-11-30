@@ -29,11 +29,13 @@ import { DEFAULT_IMAGE, } from './config.ts';
 import type { OvhCreateCandidate, } from './create-plan.ts';
 import {
   hourlyPriceFor,
+  type FlavorFit,
+  type PriceChoice,
+} from './flavors-a-request-may-use.ts';
+import {
   NoFlavorInStockError,
   resolveFlavor,
   resolveFlavorsThatFit,
-  type FlavorFit,
-  type PriceChoice,
 } from './flavors.ts';
 import {
   resolveImage,
