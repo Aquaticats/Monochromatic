@@ -163,6 +163,17 @@ fn the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed() {
         "{}",
         locked.owed_arm
     );
+    // The locked row's ending now carries the stop's fallback, and the row says which phase and which controls show it.
+    assert!(
+        locked.owed_arm.contains("the stop's fallback"),
+        "{}",
+        locked.owed_arm
+    );
+    assert!(
+        locked.shown_by.contains("phase locked-unit-fallback"),
+        "the fallback's own phase is named where the row's evidence is: {}",
+        locked.shown_by
+    );
 }
 
 /// A refusal ends no blocker,

@@ -21,6 +21,10 @@
    stop, the manager's stop of that unit, and the host's unmount and the head destroy after it;
  - a mount namespace no task holds, found by `listns` and ended by the act's own stages, or refused
    `holder-unendable` on a kernel that answers the listing `ENOSYS`.
+ - the stop's fallback for a locked holder that is a service unit of the guest account's own user manager: a unit
+   whose own stop ends it takes no fallback, and a unit the manager refused to stop, a unit whose task stayed past the
+   stop and a unit the manager brought back each have their tasks ended through the signal stage, with the pool read
+   afterwards;
  The caller's session's other job stays alive through every phase.
 
  The `user-manager` step is the measurement this round owed: it gives the guest's account a user manager of its own
@@ -348,8 +352,9 @@ async function runTheArm(chosen: GuestDriverOptions,): Promise<void> {
   },);
   await startDetachedGuestScript({
     chosen,
+    // The arm refuses a machine whose host name is not the guest's, and an OVHcloud instance answers `mvm-<name>`.
     script: armScript({
-      name: chosen.name,
+      name: backend.hostnameOf(chosen.name),
       markers: EXPECTED_MARKERS,
     },),
     log: 'guest-forced-act-shell.log',

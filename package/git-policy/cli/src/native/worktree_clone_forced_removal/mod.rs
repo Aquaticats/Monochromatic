@@ -94,6 +94,11 @@
 //!   `SIGTERM` through a pin,
 //!   a wait,
 //!   then `SIGKILL` to the survivors while the caller still lives.
+//! - `the_units_tasks_ended_where_the_stop_did_not.rs`:
+//!   the stop's fallback for a locked holder that is this account's own unit:
+//!   which of the three states the manager's stop was answered with,
+//!   the unit's tasks ended through the signal stage,
+//!   and the one read of the unit after the last signal.
 //! - `namespace_owner.rs`:
 //!   the user namespace that owns a mount namespace,
 //!   and the read that tells a locked holder.
@@ -233,6 +238,9 @@ pub mod holder_preflight;
 /// The signal stage.
 pub mod blocker_end;
 
+/// The stop's fallback for a locked holder that is this account's own unit.
+pub mod the_units_tasks_ended_where_the_stop_did_not;
+
 /// The user namespace that owns a mount namespace.
 pub mod namespace_owner;
 
@@ -353,6 +361,11 @@ mod the_stops_answer;
 #[cfg(test)]
 #[path = "the_forced_act_guest_arms_locked_unit_tests.rs"]
 mod the_forced_act_guest_arms_locked_unit;
+
+/// The guest arm's phase for the stop's fallback, where the manager's stop did not end the unit.
+#[cfg(test)]
+#[path = "the_forced_act_guest_arms_locked_unit_fallback_tests.rs"]
+mod the_forced_act_guest_arms_locked_unit_fallback;
 
 /// The guest arm that proves every kernel call of the act in a throwaway guest.
 #[cfg(test)]
@@ -537,6 +550,7 @@ pub use the_acts_journal_lines::{
     ARefusedNamespace,
     AStoppedUnit,
     AStructuralRefusal,
+    AUnitsTasksEnded,
     LINE_PREFIX,
     TheActsJournal,
     as_a_block,
@@ -629,5 +643,16 @@ pub use the_requesters_unit::{
 };
 /// The act's first stage.
 pub use the_structural_stage::make_the_way_ready;
+/// The stop's fallback for a locked holder that is this account's own unit.
+pub use the_units_tasks_ended_where_the_stop_did_not::{
+    THE_FALLBACKS_ENDING,
+    TheFallbackThisCannotRun,
+    TheFallbacksWork,
+    TheStopsFallback,
+    WhyTheStopDidNotEndIt,
+    end_the_units_tasks,
+    the_tasks_file_of,
+    the_tasks_the_unit_holds,
+};
 /// The act's second stage.
 pub use the_unmount_stage::take_the_copy_out;
