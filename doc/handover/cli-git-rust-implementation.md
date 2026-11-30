@@ -7580,24 +7580,36 @@ and a copy that ended always leaves its record.
   the owner's later answer takes the first rehearsal out of the switch.
   The corrected page gets a gate read,
   and the switch itself is a boot the owner chooses.
+- **The polkit rule.**
+  The owner answered the page's four questions in its fourth reader's corrected words:
+  a polkit rule and no second account;
+  the 118 action ids;
+  no for the twelve power ids when the helper cannot run;
+  and the Claude Code shared command group matched too.
+  Rule `RXS` of `AGENTS.md` now names `--slice=agent-work.slice`.
+  A round started at 18:18:00 writes the rule,
+  its helper,
+  the two profile lines and the install's commands to those answers and shows them on a rented machine.
+  Nothing is installed on the workstation.
+  After its merge:
+  a Sonnet read of the rule and the install commands,
+  then the session places the three root-owned files with `sudo --non-interactive`,
+  reloads the profile,
+  runs the page's check that can raise no dialog,
+  and logs the widening in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
 - **Gate reads before questions.**
-  The polkit page's third revision is with a Sonnet reader,
-  four questions waiting on it
-  (`~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/`).
-  The design page on ending what stops the unmount gets one when it merges.
+  The design page on ending what stops the unmount gets a Sonnet gate read when it merges,
+  and so does the corrected page on the move to iwd alone.
 - **The worktree-place policy** is decided and not built:
   nothing is built until the owner says the ZFS clone route has landed.
 - **Releases.**
-  `mpm-shadow` `0.2.7-alpha.30` is published
-  (version commit `44357ebd70`),
-  and its Sonnet second pass is being read into
-  `~/temp/agent/second-pass-of-mpm-shadow-0.2.7-alpha.30-2026-11-30/keep/review.md`.
-  The user unit `release-search-shadow-then-pnpm-shadow-alphas-2026-11-30`,
-  started at 18:07:53,
-  releases `search-shadow` `0.2.3-alpha.3` and then `pnpm-shadow` `0.1.3-alpha.3`,
-  each only after a green dry run,
-  and writes each step to `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/keep/release.txt`;
-  each then gets a second pass.
+  Published on the evening of 2026-11-30,
+  each after a green dry run:
+  `mpm-shadow` `0.2.7-alpha.30`,
+  `search-shadow` `0.2.3-alpha.3` and `pnpm-shadow` `0.1.3-alpha.3`.
+  A Sonnet second pass of each is being read into
+  `~/temp/agent/second-pass-of-<tool>-<version>-2026-11-30/keep/review.md`;
+  each finding worth fixing gets a round.
   `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
   its alpha follows that round.
 - **The wrapper's `0.6.1-alpha.59`.**
