@@ -4162,6 +4162,53 @@ The answers are in
   its tests and the sanoid runbook.
 - **`zpcachyos/nosnap/libvirt-images` is kept.**
 
+#### Two evidence files listed the home folder's own folders on the public remote, written 2026-11-30T05:43:09-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- **What reached the remote.**
+  The round that revised the free-space record committed two listings of the whole home folder to depth three,
+  `du-whole-home-depth3-at-autosnap_2026-11-30_01:00:30_hourly.tsv` and `..._05:00:07_hourly.tsv`,
+  in the folder beside
+  `doc/troubleshooting/worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset.md`:
+  460 and 482 lines,
+  folder names and sizes,
+  no file name and no content,
+  48 first-level folders that are not this project's and the folders one level below them.
+  Its brief said such names stay out of what it writes.
+  The branch was pushed at 04:27:37 and merged as `e874184f81` at 04:52:33;
+  the tenth merge owner noticed the listings while writing its digest.
+- **What was done.**
+  Commit `3ffd4a2ca9` at 05:40:14 reduced both files to the rows of `Monochromatic`,
+  `temp` and `temp/agent`,
+  the home folder's total and the snapshot's root (40 lines each),
+  and the evidence README says so;
+  the record's recomputed figures are unchanged.
+  Every merge owner from the eleventh on counts,
+  before each merge,
+  added lines that list folders of the home folder outside this project,
+  and refuses a listing that holds any.
+- **What still holds the whole listings**,
+  counted at 05:41:
+  89 commits of `main`'s history,
+  the tips of 5 merged and 3 open branches on the remote,
+  and the tag `monochromatic-cargo-shadow-v0.1.5-alpha.27`.
+  The repository is public with 5 forks.
+  `main`'s branch protection forbids a forced push,
+  and `git-filter-repo` is not installed.
+- **Open:**
+  whether the listings are purged from the public history is the owner's,
+  put through the question tool at about 05:45.
+  Whatever the answer,
+  the merged branches whose tips hold a listing are deleted from the remote,
+  and the open ones take the reduction at their next merge of `main`.
+- **Another finding of that owner's stretch:**
+  the repository's scan command ends with status 2 under the Git wrapper when run through its `mise` task;
+  the round `mvm-cli-the-scan-of-a-branch-runs-under-the-repositorys-git-wrapper-and-knows-every-rounds-prefix`
+  was started at 05:42,
+  and merge owners run the scan by hand from the root meanwhile.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `059db1f982` ended green at 2026-11-30T04:43:17-05:00:
