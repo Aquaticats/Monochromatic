@@ -38,7 +38,7 @@ use crate::discard_audit::{
 };
 /// The named facts a record of an exemption carries.
 use crate::discard_audit_facts::AuditFact;
-/// The limits of the folder of saved copies of conflicted files.
+/// The limits of the folder of saved copies.
 use crate::discarded_prune::Limits;
 /// Which worktree a command targets,
 ///  for the linked-worktree rule.

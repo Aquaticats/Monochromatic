@@ -2619,7 +2619,25 @@ from one list in the code.
   and nothing when no known lock names the crate.
   A release archive of this repository that some known lock names keeps only its newest finished version too,
   and its `current` link follows;
-  an archive directory no lock names as a release archive is never judged.
+  a directory that holds a `current` link and that no lock names as a release archive keeps the versions in it,
+  because the newest-finished rule needs a known lock to say which tool a directory belongs to.
+- The version directories the other routes install directly under the toolchain root are judged by the same rule:
+  `archive` (of a repository other than this one,
+  and of this one through the rule above),
+  `cargo-git`,
+  `go-install` and `android-sdk` each install one copy per version into `<toolchain root>/<tool id>/<version>`,
+  so a row that leaves would otherwise keep its directory and its program for ever,
+  and a version any known lock names stays while the rest goes.
+  A copy is judged only once its own finish shows,
+  because a copy whose install is still running belongs to that install:
+  an `archive` or `cargo-git` copy carries the completion marker the install writes last and the program it declares,
+  a Go copy's `bin` directory holds the executables `go install` wrote,
+  and an Android copy holds `cmdline-tools/<version>` and the programs the plan declares.
+  A directory whose name two different tool ids share,
+  and one this build would spell differently,
+  is not judged.
+  The tool's own directory stays after its last version goes,
+  so the hidden names an install left inside it are still judged by the bullet above.
 - It refuses,
   deleting nothing,
   when git cannot list the worktrees,
@@ -3491,10 +3509,13 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
   (`src/shadow_identity.rs` and its parts under `src/shadow_identity/`,
   byte-identical copies in each crate,
-  and `tests/shadow_identity_copies.rs` is one of the copies,
-  so a change to the copy in `cargo-shadow`,
-  `mpm-shadow` or `pnpm-shadow` fails all four suites,
-  and a change to `search-shadow`'s copy alone fails `search-shadow`'s suite and no other).
+  and `tests/shadow_identity_copies.rs` is one of the copies;
+  each crate's copy of that test reads its own `src/shadow_identity/`
+  and the same folder in each other crate,
+  so a part added to one crate alone,
+  a part renamed there,
+  and a part whose bytes differ each fail,
+  and a change to any crate's copy fails all four suites).
   The lookup skips a candidate that carries it,
   or a launcher whose record leads to one,
   without starting it,
@@ -3539,12 +3560,23 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   A refused start started nothing,
   so starting again is safe.
   After a start that needed retries it says so once on standard error.
-- Explains,
-  and never retries,
-  a start the system refused because another process holds open for writing a file it needs
+- Tries a start again,
+  then explains it,
+  when the system refused it because another process holds open for writing a file it needs
   (`ETXTBSY`,
   "Text file busy"):
-  the message says the file is the program or the interpreter the program names,
+  a start that a later try started says so once on standard error,
+  naming this cause,
+  the number of tries and the wait,
+  and a start that stays busy prints the message below with what was tried added before the words
+  for the cause.
+  The waits are this cause's own:
+  a budget of twenty milliseconds,
+  spent on pauses of one,
+  two,
+  four and eight milliseconds,
+  which put the last try fifteen milliseconds after the first.
+  The message says the file is the program or the interpreter the program names,
   which is the program after `#!` on a script's first line or a compiled program's dynamic linker,
   and which of the two whenever the program's own file says so,
   that the shadow cannot tell which process holds it or why,
@@ -3579,12 +3611,13 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   and `pnpm add --global` (0.09 ms);
   neither writes a path a start through this tool resolves,
   because a Go-route tool is linked straight into the exposure directory.
-  A window a retry could carry does exist,
+  The window the retry carries does exist,
   and it is not a writer:
   a `fork` copies a write descriptor and the child holds that copy from its `fork` to its own `execve`,
   about 1 to 3 ms in this crate's own tests,
   which the record's threaded arm refused in 5 to 12 of 20 starts
-  and in none of 20 with the forking thread off.
+  and in none of 20 with the forking thread off;
+  the pauses above put the last try five times the longest of those holds after the first.
   A start that meets one of those renames instead of a write finds the program absent,
   which `uv` shows,
   and which the archive install showed before it replaced a version in one exchange
@@ -3596,11 +3629,17 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   the check on the open file,
   or the start itself.
   A writer that does hold the published file open is outside this tool
-  and keeps it for as long as its own work takes.
-  The released behaviour explains the refusal rather than hiding it behind a stall;
-  the record ends with the two options,
-  repeating it within a bound sized from those windows and explaining it at once,
-  for the owner to weigh.
+  and keeps it for as long as its own work takes:
+  its message arrives later by exactly the budget,
+  which is what the owner weighed on 2026-11-30 when choosing to retry and then explain
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Whether `mpm-shadow` repeats a start the kernel refuses as busy").
+  The budget is sized from probes and test processes and never from a production writer,
+  which is the limit the record states.
+  A launcher that replaces itself with a program tries again too,
+  and says nothing when a later try works,
+  because `exec` never returns on success:
+  its only line about a retry is the one the message prints when the budget runs out.
   The arms,
   the probe and the syscall timestamps are in
   `doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`.

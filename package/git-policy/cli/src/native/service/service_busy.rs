@@ -73,6 +73,29 @@
 //!  with a failure,
 //! never dropped silently and never landed on a decision that was not made.
 //!
+//! What the refusal says,
+//! and why the folder it is written in is not the repository's:
+//!  The record is a file of the journal (`busy/<id>.decision`),
+//!  and the unit starts the service with `--journal %S/monochromatic-git-policy-cli/service/%i`,
+//!  where `%S` is the state folder `StateDirectory=` gives the unit
+//!  (`$XDG_STATE_HOME` or `~/.local/state`),
+//!  so the record lives on the file system that holds the person's state folder,
+//!  which is not the file system of a repository that lives elsewhere.
+//!  On 2026-11-12 that file system was full while the repository's had 559 GiB free,
+//!  and the refusal said only that the record could not be written,
+//!  so the person read the source and `df` to find out why.
+//!  The folder can meet five different failures,
+//!  and each is a different repair:
+//!  a full file system (`ENOSPC`),
+//!  a permission the account lacks (`EACCES`),
+//!  a read-only mount (`EROFS`),
+//!  a quota of the account (`EDQUOT`),
+//!  and a folder that is not there (`ENOENT`).
+//!  `begin_group` is the one place the decision write's `std::io::Error` is seen,
+//!  so the refusal carries the file's path and the operating system's own answer
+//!  (`AGENTS.md` rule LG2),
+//!  and the landing's journal line prints them.
+//!
 //! The record itself,
 //! its files and the decisions the landing thread makes are in this file;
 //! the words a waiting client reads are `service_busy_words_of_a_stuck_write.rs`,
@@ -90,6 +113,7 @@ use crate::service_busy_answers_and_name_checks::{
     CANCELLED_EXTENSION,
     Decision,
     Naming,
+    RefusedAdmission,
     is_confirmation,
     is_plain,
     modified_and_path,
@@ -316,16 +340,24 @@ impl LandingBoard {
     /// decide each as `landing`,
     /// learn which a withdrawal took,
     /// and which could not be
-    ///  decided.
+    ///  decided,
+    ///  with what its record met.
     /// Why:
     ///   A request a withdrawal took is dropped,
     /// however many copies of it come;
     /// one that cannot be decided is not landed on a
-    ///  decision that was not made.
+    ///  decision that was not made,
+    /// and the refusal carries the write's own answer,
+    /// so the line a person reads says which of the repairs the record's folder needs:
+    ///  a full file system,
+    ///  a permission,
+    ///  a read-only mount,
+    ///  a quota,
+    ///  or a folder that is not there.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// for (const id of ids) { const d = decide(id, 'landing'); if (d.error) unavailable.push(id); else if (d.lost === 'withdrawn') dropped.push(id); }
+    /// for (const id of ids) { const d = decide(id, 'landing'); if (d.error) unavailable.push({ id, why: refuse(id, d.error) }); else if (d.lost === 'withdrawn') dropped.push(id); }
     /// ```
     pub fn begin_group(
         &self,
@@ -342,7 +374,38 @@ impl LandingBoard {
                 Ok(Decision::Lost(content)) if withdrawal_token(content.as_str()).is_some() => {
                     admission.dropped.push(id.clone())
                 }
-                Ok(Decision::Lost(_)) | Err(_) => admission.unavailable.push(id.clone()),
+                // What: a decision file another program left holding neither a landing nor a withdrawal, so nothing was
+                //       decided and the request is not landed.
+                // Why:  the line names the file, because the words it holds are no write's error and cannot say what to
+                //       repair.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // unavailable.push({ id, why: `the record of the landing thread at ${path(id)} holds something else than a landing or a withdrawal` });
+                // ```
+                Ok(Decision::Lost(_)) => admission.unavailable.push(RefusedAdmission {
+                    id: id.clone(),
+                    why: format!(
+                        "the record of the landing thread at {} holds neither a landing nor a withdrawal",
+                        self.decision_path(id.as_str()).display()
+                    ),
+                }),
+                // What: the write of the decision file itself failed, and `error` is the `std::io::Error` it returned.
+                // Why:  this is the one place that sees the operating system's answer (rule LG2: a caught error is logged
+                //       or rethrown), so the answer travels with the refusal instead of being dropped here.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // unavailable.push({ id, why: `the record of the landing thread cannot be written at ${path(id)}: ${error}, whose kind is ${error.kind}` });
+                // ```
+                Err(error) => admission.unavailable.push(RefusedAdmission {
+                    id: id.clone(),
+                    why: format!(
+                        "the record of the landing thread cannot be written at {}: {error}, whose kind is {:?}",
+                        self.decision_path(id.as_str()).display(),
+                        error.kind()
+                    ),
+                }),
             }
         }
         return admission;

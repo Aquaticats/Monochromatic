@@ -216,6 +216,20 @@ pub fn run_forwarded_git_with_its_own_steps(
                     gone.git_dir.as_path(),
                 );
             }
+            // A removal that reported success promises a folder that is gone, and Git's own walk can be beaten by a
+            // program of this wrapper writing into the worktree after its add returned: a write whose own directories are
+            // made again puts the folder back (issue 6298). So the name the person asked to be free is looked at once more
+            // after a removal that ended well, what stands there is taken, and a folder that stays fails the command with
+            // the one line that names it and what ends it.
+            if the_removal_ended_well(&finished)
+                && let Some(plan) = facts.remove_plan.as_ref()
+                && let Some(report) = left_after_a_finished_removal(facts, plan)
+            {
+                return ForwardedRun::Failed {
+                    stderr: format!("{report}\n"),
+                    code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                };
+            }
             return finished;
         }
     }
@@ -247,6 +261,37 @@ pub fn run_wrapper_own_git(
     overlay: &[(OsString, OsString)],
 ) -> ForwardedRun {
     return run_plain_of(StartOwner::Wrapper, real_git, arguments, overlay);
+}
+
+/// What:
+///  The folder a finished removal left at the name the person asked to be free,
+///  after what stands there has been taken,
+///  or nothing when the name is free.
+/// Why:
+///  A program of this wrapper may be writing into a worktree after its add returned,
+///  so Git's own
+///  walk can be beaten by that write;
+///  this is the one place the settled run answers for that,
+///  and it answers from the records of the
+///  repository the command runs in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const left = leftAfterAFinishedRemoval(facts, plan); // undefined when the folder is gone
+/// ```
+#[cfg(unix)]
+fn left_after_a_finished_removal(
+    facts: &CopyFacts,
+    plan: &crate::worktree_command_facts::RemovePlan,
+) -> Option<String> {
+    let common_dir: &Path = facts.common_dir.as_deref()?;
+    let records = crate::worktree_removal_the_folder_a_removal_left::TheRecordsPresent {
+        common_dir,
+    };
+    return crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+        plan.target.as_path(),
+        &records,
+    );
 }
 
 /// What:

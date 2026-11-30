@@ -431,7 +431,7 @@ pub(crate) struct TheProgramsAnswer {
 /// () => Instant):
 /// TheProgramsAnswer
 /// ```
-pub(crate) fn wait_for_the_program(
+pub(in crate::toolchain) fn wait_for_the_program(
     mut child: Child,
     request: &RunRequest,
     notice_bound: Duration,

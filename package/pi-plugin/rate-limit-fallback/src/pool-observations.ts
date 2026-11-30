@@ -4,6 +4,9 @@
  */
 
 import type { AssistantMessageEvent, } from '@earendil-works/pi-ai';
+import type { Admission, } from './member-admission.ts';
+import type { Member, } from './model-pools.ts';
+import type { ProviderRetryWindow, } from './provider-window-wait.ts';
 
 //region The observations one request keeps
 
@@ -43,6 +46,14 @@ export type PoolObservations = {
    */
   admissionStops: string[];
   /**
+   Provider-reported windows this request could not ask a member inside, one per such member.
+
+   Only these can end while a request waits: the pool asks the member whose window ends first once it
+   has ended, and reports the others, so a request whose able members are all inside a window is not
+   refused on its own account (see the pool's order and refusal policy).
+   */
+  retryWindows: ProviderRetryWindow[];
+  /**
    Whether every named reason was the request's size, so no member was left out for another cause.
 
    Starts true and stays true only while every stop is about size, because a stop for a provider's
@@ -52,3 +63,65 @@ export type PoolObservations = {
 };
 
 //endregion The observations one request keeps
+
+//region Recording one member's admission
+
+/**
+ Record what one member's admission decided, and say whether the pool asks that member now.
+
+ A member the pool holds after a failure that named no time is set aside to be asked last, and a
+ member it cannot ask is named in the request's stops: one for a request's size or a local ceiling,
+ and, separately, the provider's own window when that is what stopped it, because only a window a
+ provider named can end while the request waits.
+
+ @param admission - decision the member's admission reached
+
+ @param observations - what this request has recorded so far, written here
+
+ @param deferred - members to ask once nothing else can answer, written here
+
+ @param member - pool entry the admission decided about
+
+ @param label - exact provider and model the decision names
+
+ @returns whether the pool dispatches to that member now
+
+ @example
+ ```ts
+ const dispatch = noteAdmission({ admission, observations, deferred, member, label });
+ ```
+ */
+export function noteAdmission({
+  admission,
+  observations,
+  deferred,
+  member,
+  label,
+}: {
+  readonly admission: Admission;
+  readonly observations: PoolObservations;
+  readonly deferred: Member[];
+  readonly member: Member;
+  readonly label: string;
+},): boolean {
+  if (admission.deferMember) {
+    deferred.push(member,);
+    return false;
+  }
+  if (admission.stop === '')
+    return true;
+  observations.admissionStops
+    .push(admission.stop,);
+  if (!admission.tooLarge)
+    observations.everyStopTooLarge = false;
+  if (admission.retryAt > 0)
+    observations.retryWindows
+      .push({
+        member,
+        label,
+        until: admission.retryAt,
+      },);
+  return false;
+}
+
+//endregion Recording one member's admission

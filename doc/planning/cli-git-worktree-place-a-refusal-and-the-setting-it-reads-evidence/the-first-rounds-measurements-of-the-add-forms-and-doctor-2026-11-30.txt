@@ -1,0 +1,137 @@
+# Measurements behind the worktree-place proposal page (2026-11-30)
+
+Non-final and unapproved. Written by the round for issue 6313.
+Everything here was run in the round's own fixture repository,
+`/home/user/temp/agent/git-policy-cli-the-four-open-questions-of-a-worktrees-place-have-a-proposal-page-scratch/fixture-repository-one`,
+on this machine's installed wrapper,
+`monochromatic-git-policy-cli 0.6.1-alpha.57, shadowing git at /usr/bin/git`
+(the answer to `git --version`).
+The fixture is a throwaway repository with one committed file (`a.txt`),
+made with `git init --quiet .` and one commit.
+No worktree of the main checkout was added, moved or removed.
+
+## 1. `git monochromatic-git-policy-cli doctor` on the fixture
+
+Run in a scope:
+
+```sh
+systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
+  -p MemoryMax=1G -p CPUQuota=50% -p TasksMax=256 -p IOWeight=1 -- \
+  bash -c 'cd -- <fixture> && timeout 120 git monochromatic-git-policy-cli doctor'
+```
+
+Exit status 0. Output on standard error, in order:
+
+```text
+git monochromatic-git-policy-cli doctor: Git's fsmonitor is off by the owner's decision of 2026-11-03 (core.fsmonitor is false in file:/home/user/.gitconfig, global scope). ...
+git monochromatic-git-policy-cli doctor: filesystem: <fixture> is on a ZFS dataset.
+  Cloning a file's data into another file inside one ZFS dataset works where the pool's block cloning is enabled, which the first clone proves: ...
+  A slot on another dataset gets Git's own checkout instead, and so does a slot a mounted ZFS clone already occupies, because a mounted clone is a dataset of its own; a snapshot does not apply on ZFS at all.
+git monochromatic-git-policy-cli doctor: the commit service units or journals of 1710 removed worktrees are still set up; ...
+```
+
+What it shows for the page:
+
+- The filesystem section is the one place in `doctor` that already names the place,
+  and it does so as an example of what the clone rung serves, never as a rule.
+- `doctor` prints no line about a worktree that lies outside `.claude/worktrees`,
+  and at this moment the fixture held no worktree at all,
+  so this run is not evidence that the report is absent when one does:
+  the absence is read from `health/doctor_filesystem.rs` and `health/doctor.rs`,
+  not from this output.
+- The last line is a finding about this machine's other worktrees,
+  not about the fixture: `units_note` surveys the account's unit folders.
+
+## 2. A plain `git worktree add` whose destination parent does not exist
+
+```sh
+git worktree add ../worktrees-outside-the-place/topic -b topic
+```
+
+Exit status 0. `Preparing worktree (new branch 'topic')`, `HEAD is now at 31d8b66 one`.
+With `MONOCHROMATIC_VERBOSE=true`, the first debug line:
+
+```text
+[worktreeSubvolume] no reservation of <scratch>/worktrees-outside-the-place/topic (No such file or directory (os error 2)); Git makes the directory and this command copies nothing
+```
+
+The ladder's plan is absent (`worktree_add_plan.rs:140`, `recorded_destination`,
+needs an existing parent), so this add took Git's own checkout with the ignored-state copy.
+No refusal of the place, and no line about the place.
+
+## 3. The same add with an existing parent, and the same add under `.claude/worktrees`
+
+Two adds, one round, same fixture, same source:
+
+```sh
+git worktree add ../worktrees-outside-the-place-existing-parent/topic2 -b topic2
+git worktree add .claude/worktrees/topic3 -b topic3
+```
+
+Both exit status 0. Both print the same rung decision, differing only in the destination:
+
+```text
+[worktreeLadder] <destination>: Git checks the worktree out (the tracked files of <fixture> average 4 bytes each, below the 2600 a source with no tracked change needs for the clone to be quicker than Git's own checkout; snapshot: Some("<fixture> is not a btrfs subvolume"); clone: None)
+[worktreeLadder] <destination>: Git's checkout chosen in 179 ms   (topic2)
+[worktreeLadder] <destination>: Git's checkout chosen in 120 ms   (topic3)
+```
+
+`clone: None` is the clone rung's refusal being absent:
+the clone rung could serve either destination.
+The rung declined on the size heuristic, not on the place.
+So the place is not an input to the ladder's choice in either direction.
+
+`git worktree list` after both:
+
+```text
+<fixture>                                             31d8b66 [main]
+<fixture>/.claude/worktrees/topic3                    31d8b66 [topic3]
+<scratch>/worktrees-outside-the-place-existing-parent/topic2 31d8b66 [topic2]
+<scratch>/worktrees-outside-the-place/topic            31d8b66 [topic]
+```
+
+The two places are registered alike, and Git's listing gives no sign of which place the
+wrapper prefers.
+
+## 4. A settings file that names a place-shaped key the schema does not accept
+
+The fixture's `monochromatic-git-policy-cli.config.jsonc` was written as:
+
+```jsonc
+{
+  // a key the schema does not accept
+  "worktrees": { "place": ".claude/worktrees" }
+}
+```
+
+and `git worktree add ../worktrees-outside-the-place/broken -b broken` was run in a scope.
+Exit status 2, standard error:
+
+```text
+{"schemaVersion":1,"sequence":0,"type":"engine-failure","code":"config-invalid","message":"<fixture>/monochromatic-git-policy-cli.config.jsonc: Unknown configuration key: worktrees. Accepted keys: policies, hooks, indexLock, landing, discardedCopies.","hint":"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs."}
+```
+
+What it shows:
+
+- the add path already loads the settings file, so a new key there costs no new read;
+- a settings file written for a newer wrapper refuses every command in an older wrapper,
+  which is the forward-compatibility cost of adding a key to this closed schema;
+- the schema's own refusal is already written in the shape rule `DGT` asks for.
+
+The fixture's settings file was removed with a literal path afterwards.
+
+## 5. What was not run
+
+- No add at a destination on another dataset (`/var/lib/topic`): the refusal does not
+  exist to measure, and a successful add there would prove nothing the two adds above
+  do not.
+- No `git worktree add --no-worktree-copy`: the reading of
+  `invocation/entry_forward_action_planning.rs:325` is what the page rests on.
+- No add from a linked worktree of the fixture: the page's claim about linked worktrees
+  rests on `worktree_copy_forward.rs:84`.
+- No ZFS route add: it needs a checkout whose dataset leaf is
+  `monochromatic-git-checkout` (`zfs_mounted_dataset/the_designs_datasets_in_the_mount_table.rs:316`),
+  which needs a mount, and a mount is not this round's to make.
+- No `!` shell alias add: the page's claim rests on
+  `invocation/forwarded_command.rs:204` and `:632`.
+- No build, no test, no container.

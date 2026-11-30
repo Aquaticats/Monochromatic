@@ -146,7 +146,15 @@ pub struct Examined {
 ///  a review of `d189162e3e` found the equal case removing a live Git's editor-phase lock,
 ///  which this file measured at one tick of this volume's clock).
 ///  Everything else is that unproven state,
-///  which a caller that would remove a lock reads as "keep it".
+///  which the reference-lock judgement reads as "keep it",
+///  because the two times are all the evidence it has.
+///  The removal of a lock file reads one fact more,
+///  a record of this repository naming the number,
+///  and clears an equal birth under such a record
+///  (`abandoned_lock_proving.rs`,
+///  `evidence_of_the_pid_file`);
+///  a lock whose PID file carries the lock's own stamp and no record explains stays,
+///  which is what this function's own answer is for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

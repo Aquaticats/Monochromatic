@@ -1,0 +1,3 @@
+[debug] [2026-11-30T19:48:49.825Z] [monochromatic-git-policy-cli] [typedNetworkCommandRelay] not one of the four typed network commands, so the process replacement it has stays
+Preparing worktree (new branch 'topicB')
+HEAD is now at c19fd21 one

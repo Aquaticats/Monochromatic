@@ -131,7 +131,8 @@ export function orderRegions({
       if (leftNear !== rightNear) {
         return leftNear ? (-1) : 1;
       }
-      return left.name.localeCompare(right.name,);
+      return left.name
+        .localeCompare(right.name,);
     },)
     .map(function regionName(region,) {
       return region.name;

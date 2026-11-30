@@ -19,6 +19,7 @@ import {
   type AdvisorTranscriptSerialization,
   ADVISOR_MESSAGE_TYPE,
   buildAdvisorContext,
+  buildAdvisorUserMessageText,
   AdvisorOutputCapacityError,
   DEFAULT_CONFIG,
   maxContextCharsForAdvisorModel,
@@ -49,6 +50,14 @@ const MAX_TOKENS = 1_000;
 const PUBLISHED_CAP = 65_536;
 
 /**
+ Characters the stand-in estimator counts as one token.
+
+ Stand-in figure, not a producer's: the stand-in counts exactly this, and the tests that compare a
+ budget against its estimate say so by multiplying the estimator's own count by it.
+ */
+const CHARACTERS_PER_TOKEN_IN_STAND_IN_ESTIMATOR = 2;
+
+/**
  Stand-in token estimator counting two characters per token, standing for a host whose figure
  differs from the shared estimator's.
 
@@ -60,7 +69,7 @@ const PUBLISHED_CAP = 65_536;
  @returns estimated tokens at two characters each
  */
 function twoCharacterEstimator(text: string,): number {
-  return Math.ceil(text.length / 2,);
+  return Math.ceil(text.length / CHARACTERS_PER_TOKEN_IN_STAND_IN_ESTIMATOR,);
 }
 
 /**
@@ -383,5 +392,127 @@ await describe({
     },),
 
     //endregion Output reserve read from the model record
+
+    //region Framing counted by the host estimator
+
+    it({
+      name: 'moves the evidence budget by the estimator count of longer framing',
+      fn: async () => {
+        /**
+         Framing text the request carries beside the evidence.
+         */
+        const dedicatedInstructions = 'review the diff first and name every file it touches';
+        /**
+         Budget with the core's own framing alone.
+         */
+        const baseBudget = maxContextCharsForAdvisorModel({
+          transcript: twoCharacterTranscript(),
+          config: dynamicBudgetConfig,
+          model: fixtureModel(LARGE_CONTEXT_WINDOW,),
+          advisorSystemPrompt: 'review carefully',
+        },);
+        /**
+         Budget with the longer framing, which must come out of the evidence.
+         */
+        const longerFramingBudget = maxContextCharsForAdvisorModel({
+          transcript: twoCharacterTranscript(),
+          config: dynamicBudgetConfig,
+          model: fixtureModel(LARGE_CONTEXT_WINDOW,),
+          advisorSystemPrompt: `review carefully\n${dedicatedInstructions}`,
+        },);
+        /**
+         Tokens the estimator charges for the added framing.
+         */
+        const addedFramingTokens = twoCharacterEstimator(dedicatedInstructions,);
+        expect(longerFramingBudget,).toBeLessThan(baseBudget,);
+        // No typed margin sits between the two: the budget falls by the estimator's own count of
+        // the added framing, at the fixture estimator's characters per token. The search returns
+        // the largest length the estimator fits, so the fall is that count within one step.
+        expect(
+          Math.abs(
+            (baseBudget - longerFramingBudget)
+              - (addedFramingTokens * CHARACTERS_PER_TOKEN_IN_STAND_IN_ESTIMATOR),
+          ),
+        ).toBeLessThanOrEqual(CHARACTERS_PER_TOKEN_IN_STAND_IN_ESTIMATOR,);
+      },
+    },),
+    it({
+      name: 'counts the focused question as framing the evidence must leave room for',
+      fn: async () => {
+        /**
+         Budget without a question.
+         */
+        const withoutQuestion = maxContextCharsForAdvisorModel({
+          transcript: twoCharacterTranscript(),
+          config: dynamicBudgetConfig,
+          model: fixtureModel(LARGE_CONTEXT_WINDOW,),
+          advisorSystemPrompt: 'review carefully',
+        },);
+        /**
+         Budget with one.
+         */
+        const withQuestion = maxContextCharsForAdvisorModel({
+          transcript: twoCharacterTranscript(),
+          config: dynamicBudgetConfig,
+          model: fixtureModel(LARGE_CONTEXT_WINDOW,),
+          advisorSystemPrompt: 'review carefully',
+          question: FOCUS_QUESTION,
+        },);
+        /**
+         Tokens the estimator charges for the framing the question adds.
+         */
+        const questionFramingTokens = twoCharacterEstimator(
+          `review carefully${
+            buildAdvisorUserMessageText({
+              contextText: '',
+              question: FOCUS_QUESTION,
+            },)
+          }`,
+        ) - twoCharacterEstimator(
+          `review carefully${
+            buildAdvisorUserMessageText({ contextText: '', },)
+          }`,
+        );
+        // The question's room comes out of the evidence, within one search step of its count.
+        expect(
+          Math.abs(
+            (withoutQuestion - withQuestion)
+              - (questionFramingTokens * CHARACTERS_PER_TOKEN_IN_STAND_IN_ESTIMATOR),
+          ),
+        ).toBeLessThanOrEqual(CHARACTERS_PER_TOKEN_IN_STAND_IN_ESTIMATOR,);
+      },
+    },),
+    it({
+      name: 'refuses a host that hands in no token estimate, naming the model',
+      fn: async () => {
+        /**
+         Seam of a host whose estimator is absent, as an untyped adapter can supply.
+         */
+        const unestimatedTranscript = {
+          ...testAdvisorTranscriptSerialization,
+          estimateInputTokens: undefined,
+        } as unknown as AdvisorTranscriptSerialization;
+        /**
+         Failure raised instead of falling back to a typed figure.
+         */
+        let caught: unknown;
+        try {
+          maxContextCharsForAdvisorModel({
+            transcript: unestimatedTranscript,
+            config: dynamicBudgetConfig,
+            model: fixtureModel(LARGE_CONTEXT_WINDOW,),
+            advisorSystemPrompt: 'review carefully',
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(AdvisorOutputCapacityError,);
+        expect((caught as Error).message,).toContain('faux-provider/reviewer',);
+        expect((caught as Error).message,).toContain('hands in no token estimate',);
+      },
+    },),
+
+    //endregion Framing counted by the host estimator
   ],
 },);

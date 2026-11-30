@@ -1,0 +1,9 @@
+Running as unit: run-p3471603-i20264085.scope; invocation ID: b30f49da0a684877bfb052b348845acf
+== D1: make the linked worktree from the main checkout ==
+Preparing worktree (new branch 'other')
+HEAD is now at ec3717c two
+monochromatic-git-policy-cli: Git's own checkout wrote this worktree, because the tracked files of /home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two average 4 bytes each, below the 2600 a source with no tracked change needs for the clone to be quicker than Git's own checkout.
+monochromatic-git-policy-cli: copied 0 ignored filesystem entries from "/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two" into 1 new worktree.
+D1 exit 0
+/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two        ec3717c [main]
+/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two-linked ec3717c [other]
