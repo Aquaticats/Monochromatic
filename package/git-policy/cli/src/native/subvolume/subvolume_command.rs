@@ -63,6 +63,13 @@ use crate::subvolume_rollback::{
 };
 use crate::subvolume_run::Run;
 use std::io::Write;
+/// What:
+///  `std::os::unix::ffi::OsStrExt` is the Unix extension that builds an `OsStr` from bytes (`OsStr::from_bytes`),
+///  where `String::from_utf8` refuses bytes that are no text.
+/// Why:
+///  A `commondir` names a directory by bytes,
+///  and a directory whose name is no UTF-8 text is still the one named.
+use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
     PathBuf,
@@ -120,18 +127,22 @@ pub fn main_checkout_root(start: &Path) -> Result<PathBuf, String> {
 fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
     // Both reads go through the plain-file reader, which opens without waiting and never follows a link: a named pipe at
     // either name must end discovery with a reason instead of waiting for a writer that never comes.
-    let text: String = match crate::plain_file::read_plain_text(gitfile) {
-        Ok(read) => read,
-        Err(error) => return Err(format!("cannot read {}: {error}", gitfile.display())),
-    };
-    let Some(named) = text.trim().strip_prefix("gitdir:") else {
+    let pointer: Vec<u8> =
+        match crate::plain_file::read_plain_file(gitfile, crate::plain_file::SMALL_FILE_LIMIT) {
+            Ok(read) => read,
+            Err(error) => return Err(format!("cannot read {}: {error}", gitfile.display())),
+        };
+    let base: &Path = gitfile.parent().unwrap_or(Path::new("/"));
+    // Git's own rule for the pointer, so the administrative directory this reads is the one Git uses: the eight bytes
+    //  `gitdir: `, then the rest with only the line ends at the file's end taken off (`git_directory_of_a_pointer_file`).
+    let Some(admin): Option<PathBuf> =
+        crate::git_directory_of_a_pointer_file::directory_named_by(base, pointer.as_slice())
+    else {
         return Err(format!(
             "{} is not a gitfile (no `gitdir:` line)",
             gitfile.display()
         ));
     };
-    let base: &Path = gitfile.parent().unwrap_or(Path::new("/"));
-    let admin: PathBuf = base.join(named.trim());
     let common_text: String = match crate::plain_file::read_plain_text(
         admin.join("commondir").as_path(),
     ) {
@@ -144,7 +155,12 @@ fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
             ));
         }
     };
-    let common: PathBuf = match std::fs::canonicalize(admin.join(common_text.trim())) {
+    // Git takes only the line ends off a record it reads (`get_common_dir_noenv`, `setup.c`), so a common directory
+    //  whose name ends in a space is that directory.
+    let common_named: PathBuf = admin.join(std::ffi::OsStr::from_bytes(
+        crate::git_directory_of_a_pointer_file::without_the_line_ends(common_text.as_bytes()),
+    ));
+    let common: PathBuf = match std::fs::canonicalize(common_named.as_path()) {
         Ok(resolved) => resolved,
         Err(error) => return Err(format!("cannot resolve the common directory: {error}")),
     };

@@ -149,7 +149,6 @@ pub fn words_for(
 /// const gitDir = (worktree) => stat(join(worktree, '.git')).isDirectory() ? join(worktree, '.git') : parsePointer(readPlainFile(join(worktree, '.git'), GIT_FILE_LIMIT));
 /// ```
 pub fn git_dir_of_a_worktree(worktree: &Path) -> Option<PathBuf> {
-    use std::os::unix::ffi::OsStrExt as _;
     let pointer: PathBuf = worktree.join(".git");
     // A stat opens nothing, so a pipe or a link at the name cannot hold it.
     let Ok(found) = std::fs::metadata(pointer.as_path()) else {
@@ -160,14 +159,9 @@ pub fn git_dir_of_a_worktree(worktree: &Path) -> Option<PathBuf> {
     }
     // A name that is not a plain file, a link, and a file past the bound are all nothing this may write in.
     let bytes: Vec<u8> = read_plain_file(pointer.as_path(), GIT_FILE_LIMIT).ok()?;
-    let line: &[u8] = bytes.trim_ascii_end();
-    let named: &[u8] = line.strip_prefix(b"gitdir: ")?;
-    let named_path: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(named));
-    return Some(if named_path.is_absolute() {
-        named_path
-    } else {
-        worktree.join(named_path)
-    });
+    // Git's own rule for the pointer (`git_directory_of_a_pointer_file`): the eight bytes `gitdir: `, then everything
+    //  before the last carriage return or line feed, so a directory whose name ends in a space is that directory.
+    return crate::git_directory_of_a_pointer_file::directory_named_by(worktree, bytes.as_slice());
 }
 
 /// What:
