@@ -26,7 +26,7 @@
 //!  and a name that ends in a tab keeps it.
 //!  A reader that trimmed the whitespace Git keeps answered a path Git does not name
 //!  (issue 6411,
-//!  and the six readers `git_directory_of_a_pointer_file_tests.rs` lists).
+//!  where nine readers of this crate trimmed one byte more than Git does).
 //!  The writer beside that reader writes exactly those bytes:
 //!  `write_worktree_linking_files` writes `gitdir: %s` (`worktree.c:1130` and `worktree.c:1133` of Git 2.56.1)
 //!  through `write_file`,
