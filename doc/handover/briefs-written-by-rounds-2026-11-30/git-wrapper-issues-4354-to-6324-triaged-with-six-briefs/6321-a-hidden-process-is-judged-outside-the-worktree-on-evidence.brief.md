@@ -40,7 +40,7 @@ executable path outside it that the process table does show, a known system prog
 root differing. Each needs a reading of what `/proc` still shows for a process that is not dumpable."
 
 The module's doc admits the rule is a guess and names the miss it leaves, an open question for the owner: a process that
-started before the worktree was made can change into it afterwards, and one that does is removed under.
+started before the worktree was made can change into it afterwards, and one that does is removed under it.
 The plan record says the same of the same rule: "The kernel answers nothing else about one," and then that the programs
 which hide their folders here are the services that start at boot or login, so keeping every worktree such a process might
 be in would remove none at all.
@@ -50,7 +50,7 @@ be in would remove none at all.
 One thing: a landed worktree's removal goes on past a process this account cannot see into when something the kernel still
 shows proves the process works outside the worktree, and the removal keeps the folder when nothing does.
 
-The figure below is the order of work, not five optional ideas:
+The list below is the order of work, not five optional ideas:
 
 1. **Measure what `/proc` still answers.** A control makes a process of this account that is not dumpable (`PR_SET_DUMPABLE`
    0, which the package's own lock tests already do:
