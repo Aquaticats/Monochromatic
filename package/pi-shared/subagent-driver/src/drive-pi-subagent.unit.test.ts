@@ -299,19 +299,13 @@ const TEST_TEARDOWN_ALLOWANCE_SECONDS = 120;
 /**
  How much longer a wall clock is than the moment it was sized from.
 
- The clock has to outlast that moment, and the suite's other files stretch a start-up by however busy they keep this machine, so
- the clock leaves it room to take half again between the run that measured it and the run the clock bounds.
+ The clock has to outlast that moment, and the run it bounds is a second draw of the same number this host gives: on 2026-11-29
+ the moment a bounded run reached, as a share of the moment the run that sized its clock took to reach it, was 1.68 at the
+ package's ordinary cap and 3.01 while the host's load average was 151. Half again was not room enough, and both controls that
+ size a clock this way lost the state each of them is about (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`,
+ "A wall clock sized from another run's moment"). Three times the moment covers every share measured here.
  */
-const WALL_CLOCK_ROOM_SHARE = 0.5;
-/**
- How much longer the wall clock of a run that waits for the work it left running is than the moment its clock was sized from.
-
- That moment is the wait, which the run has to reach before its clock ends, and it is measured from another run of the same driver
- and stand-in that this host may serve faster or slower: two runs of that shape here differed by up to 1.7 times on 2026-11-29
- (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`, "A wall clock sized from another run's moment"), so half
- again was not room enough and this clock leaves three times what the run that sized it took.
- */
-const WALL_CLOCK_ROOM_SHARE_OF_THE_WORK_WAIT = 2;
+const WALL_CLOCK_ROOM_SHARE = 3;
 /**
  How many times longer than the run's own wall clock the work a run leaves behind lives: the clock has to end the run while that
  work still runs, whatever the clock was sized to on this host.
@@ -1057,8 +1051,6 @@ async function runDriver(
 
  @param kind - the feed line the run under test has to reach before its clock ends
 
- @param roomShare - how much longer than that moment the clock is, which a control whose subject is the reach itself sets
-
  @returns the moment that sized the clock, and the milliseconds to give the run under test as its wall clock
 
  @throws Error when the run that was to size the clock never showed the line, which is a start that failed
@@ -1066,11 +1058,9 @@ async function runDriver(
 async function wallClockMillisecondsToReach({
   scenario,
   kind,
-  roomShare = WALL_CLOCK_ROOM_SHARE,
 }: {
   readonly scenario: string;
   readonly kind: string;
-  readonly roomShare?: number;
 },): Promise<{ readonly measuredMilliseconds: number; readonly clockMilliseconds: number }> {
   const measured = await runDriver({ scenario, idleSeconds: 0, },);
   /**
@@ -1088,7 +1078,7 @@ async function wallClockMillisecondsToReach({
   }
   return {
     measuredMilliseconds: at,
-    clockMilliseconds: at * (1 + roomShare),
+    clockMilliseconds: at * (1 + WALL_CLOCK_ROOM_SHARE),
   };
 }
 
@@ -1398,7 +1388,6 @@ await describe({
         } = await wallClockMillisecondsToReach({
           scenario: 'leaves-work-running',
           kind: 'waiting',
-          roomShare: WALL_CLOCK_ROOM_SHARE_OF_THE_WORK_WAIT,
         },);
         const run = await runDriver({
           scenario: 'leaves-work-running-past-its-wall-clock',
