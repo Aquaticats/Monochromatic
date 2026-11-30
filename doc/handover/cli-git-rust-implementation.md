@@ -3645,7 +3645,9 @@ What was started between 01:57 and 02:05:
   the two fixes for a member's refusal for size and their planning page among them.
 - Two rounds that ended on `400 "Context limit exceeded"` were resumed from their sessions at 01:59
   (the removal's order asks the act;
-  the submodule registration).
+  the submodule registration),
+  and both ended again at their first request;
+  the next section says why and what mended it.
   Five rounds in all have ended that way.
 - The gate read of the design that moves the workstation to iwd alone returned seventeen findings,
   two of which block a yes;
@@ -3673,6 +3675,48 @@ the planning page's questions on typed limits (after a gate read);
 the iwd design's questions (after its revision);
 where rounds keep bulk data (after its round);
 and the rule on opening a question.
+
+#### A merged Pi plugin change was not what runs loaded, and every plugin was rebuilt, written 2026-11-30T02:25:34-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+Pi loads each plugin from the built file in the main checkout that its `package.json` names under `pi.extensions`,
+and a merge does not rebuild it.
+The fix for a member's refusal for size merged at 02:10:41 on 2026-11-30 (`d4d72a0c5a`) and changed nothing a run did:
+the two rounds resumed at 01:59 and again at 02:14 ended at their first request both times,
+on a built file dated 2026-11-27.
+The session rebuilt that plugin at 02:16:39,
+and the same two rounds,
+resumed at 02:18,
+stood at 33 and 12 turns with no error at 02:25.
+
+The owner's words at about 02:21:
+"Okay.
+Please rebuild everything outdated.
+In the future we'll have a more automatic solution."
+All seventeen plugin packages were rebuilt between 02:22:10 and 02:23:39;
+thirteen built files changed,
+every build ended with status 0,
+every new file loaded,
+and one start of Pi afterwards reported no plugin that failed to load.
+The decision record of 2026-11-29 has the list,
+the checks and the way back
+(section "Every outdated Pi plugin is rebuilt in the main checkout").
+
+Until the round `pi-plugin-a-merged-change-to-a-pi-plugin-is-what-the-next-pi-run-loads` lands a way that needs nobody,
+**after every merge that touches `package/pi-plugin/<name>/src`,
+run `mise run //package/pi-plugin/<name>:build` in the main checkout**,
+and the same for a plugin that bundles a changed package.
+A merge owner runs no builds,
+so this is the coordinating session's step:
+read each merge owner's list of merges for plugin paths when it returns.
+
+The fix in the driver for the same refusal
+(a run goes on after Pi's compaction)
+had not merged at this writing;
+the driver runs from source,
+so its merge needs no build.
 
 #### The wrapper's gate and its next release
 

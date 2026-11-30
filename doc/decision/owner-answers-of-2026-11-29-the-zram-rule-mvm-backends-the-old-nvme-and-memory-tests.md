@@ -2012,3 +2012,109 @@ the next alpha is released,
 its dry run and its second-pass read are made,
 and the service goes on only if all three parts of the condition hold;
 the owner is asked again if one does not.
+
+## Every outdated Pi plugin is rebuilt in the main checkout: "Please rebuild everything outdated."
+
+Recorded 2026-11-30T02:25:04-05:00.
+Unapproved and non-final;
+the session wrote it.
+
+### What was found
+
+Pi loads each plugin of this repository from the file its `package.json` names under `pi.extensions`,
+`./dist/final/node/index.mjs`,
+a built file that Git ignores,
+and the account's Pi settings name the plugin folders of the main checkout.
+A merge changes a plugin's `src/` and nothing rebuilds the built file.
+
+The fix that hands a member's refusal for size to the next member merged at 02:10:41 on 2026-11-30 (`d4d72a0c5a`).
+Two rounds whose sessions had ended on that refusal were resumed at 01:59 before the merge and at 02:14 after it,
+and both ended at their first request each time on the same `400 "Context limit exceeded"`.
+The plugin's built file was dated 2026-11-27 17:28:33 and did not hold the fix's function name.
+The session rebuilt that one plugin at 02:16:39.
+Resumed again at 02:18,
+the two rounds went past their first request:
+at 02:20:27 they stood at 11 and 8 turns with no error.
+
+The session told the owner that other plugins' built files were older than their source,
+and that it had not rebuilt them because that changes what the owner's own Pi sessions load.
+
+### The owner's words
+
+At about 02:21 on 2026-11-30:
+
+> Okay.
+> Please rebuild everything outdated.
+> In the future we'll have a more automatic solution.
+
+### What was done
+
+Every package under `package/pi-plugin/` that names a built file was rebuilt in the main checkout
+by its own `build` task,
+seventeen in all,
+between 02:22:10 and 02:23:39,
+in one capped unit.
+All seventeen were built,
+and not only those whose own source was newer,
+because a plugin bundles other packages' source and its built file does not name what it bundles;
+comparing the built file before and after is what shows which were outdated.
+
+- Thirteen built files changed:
+  `advisor`,
+  `agent-settled-notification`,
+  `ask-user-question`,
+  `cost-dismissal`,
+  `goal`,
+  `model-retirement`,
+  `neuralwatt`,
+  `openai-fast`,
+  `qwen-token-plan-individual`,
+  `spawn`,
+  `statusline`,
+  `terminal-title`,
+  `thinking-default`.
+- Four came out byte for byte as they were:
+  `bash-poke`,
+  `current-time-context`,
+  `guardrail`,
+  and `rate-limit-fallback`,
+  rebuilt seven minutes before.
+
+Every build ended with status 0,
+and every new built file loaded with a function as its default export.
+Pi was then started once with the account's settings (`pi --mode rpc`,
+its session kept in scratch):
+it ended with status 0,
+printed no line about an extension that failed to load,
+and listed 16 commands from extensions and 38 from skills.
+
+Each plugin's built folder as it stood before is kept under
+`~/temp/agent/pi-plugins-rebuilt-in-the-main-checkout-2026-11-30/keep/<plugin>/dist-before`
+(scratch,
+which expires a day after its last change),
+with the table of times and hashes in `results.tsv` beside them.
+To go back on one plugin,
+copy that folder over the plugin's `dist`.
+
+### What is open
+
+- "In the future we'll have a more automatic solution":
+  the round `pi-plugin-a-merged-change-to-a-pi-plugin-is-what-the-next-pi-run-loads`,
+  started at 02:18,
+  designs and builds it.
+  Until it lands,
+  a merge that touches a plugin's `src/` is followed by that plugin's build in the main checkout,
+  by the session.
+- Pi processes that were running before 02:23:39 keep the code they loaded,
+  the owner's own open sessions among them,
+  until each is started again.
+- A changed built file shows that its bytes differ,
+  not that every difference is a change of behaviour:
+  a newer bundler alone changes bytes.
+  Which of the thirteen behave differently was not read.
+- Both starts of Pi that night,
+  at 02:14:52 and 02:24:14,
+  printed that the live listings of the Qwen plan and of NeuralWatt could not be fetched
+  ("failed at the transport step"),
+  so the recorded catalogs stood.
+  That was so before the rebuild and is not routed yet.
