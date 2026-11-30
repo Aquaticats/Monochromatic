@@ -7796,13 +7796,16 @@ a ceiling that stopped it does not move,
 and an entry the worktree holds with other bytes than the source's is still not replaced,
 so a second attempt would read and write the same gigabytes and stop for the same reason.
 A copy whose staging failed is the other case:
-staging fails for a cause of the world's, like a directory the stage could not be made in or a full disk,
+staging fails for a cause of the world's,
+like a directory the stage could not be made in or a full disk,
 so the next command run in that worktree tries the same copy again,
 which is what this program did for every failure before 0.6.1-alpha.58,
 and its record says so.
 Its record says what ended it and what mends it without losing anything,
 by copying the missing files from the source into the worktree by hand;
-the other way, for a copy no later command tries, is `git worktree remove --force <path>`,
+the other way,
+for a copy no later command tries,
+is `git worktree remove --force <path>`,
 which discards every change not committed in that worktree and every file Git does not track there,
 and then adding a worktree for that branch again with the same `git worktree add` line minus `-b`,
 because a removal leaves the branch and an add with `-b` would refuse.

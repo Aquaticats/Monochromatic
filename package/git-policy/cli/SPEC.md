@@ -7539,7 +7539,8 @@ A worktree that a copy ended in is named by every command of the repository,
 and what a later command may do with it is what its record says:
 a copy the ceiling stopped,
 or one whose stage was already whole when it failed,
-is not staged again, because a second attempt would pay the same price for the same reason;
+is not staged again,
+because a second attempt would pay the same price for the same reason;
 a copy whose staging failed is staged again by the first command run in that worktree,
 which is what every earlier release did for every failure.
 A copy a kill cut off is the third state:
@@ -7574,8 +7575,10 @@ and a kill or a failed removal inside it would otherwise leave nothing that name
 so the next command would call an unfilled worktree recovered.
 A journal in the complete phase whose destination a record names as unfilled is settled as that record's copy and is
 not counted among the recovered ones.
-`git worktree remove --force`, which discards every change not committed in that worktree and every file Git does not
-track there, followed by a worktree for the same branch added with the same line minus `-b`,
+`git worktree remove --force`,
+which discards every change not committed in that worktree and every file Git does not
+track there,
+followed by a worktree for the same branch added with the same line minus `-b`,
 copies the same state again,
 with no ceiling on the add.
 So no command waits without a bound for state another command left,

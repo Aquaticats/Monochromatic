@@ -938,7 +938,8 @@ fn a_filesystem_with_neither_no_replace_rename_nor_links_does_not_stop_a_commit(
 #[path = "binary_fault_trace_lock_without_links_tests.rs"]
 mod lock_without_links;
 
-/// The copy an interrupted add owes, stopped at its ceiling and killed at each call the stop makes,
+/// The copy an interrupted add owes,
+/// stopped at its ceiling and killed at each call the stop makes,
 /// so a kill inside the removal of its journal and its stage still leaves a record that names the worktree.
 #[path = "binary_fault_trace_owed_copy_tests.rs"]
 mod owed_copy;
