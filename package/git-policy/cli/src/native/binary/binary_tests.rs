@@ -883,6 +883,12 @@ mod fault_limits;
 #[path = "binary_fault_trace_tests.rs"]
 mod fault_trace;
 
+/// A Git query a fault sweep makes after a killed run,
+/// held by a pipe where a file it reads should be:
+/// the window it fails in, and the words a person reads when it does.
+#[path = "binary_fault_trace_a_query_after_a_kill_tests.rs"]
+mod fault_trace_a_query_after_a_kill;
+
 /// Standard streams that are closed,
 /// unread or full.
 #[path = "binary_fault_stream_tests.rs"]

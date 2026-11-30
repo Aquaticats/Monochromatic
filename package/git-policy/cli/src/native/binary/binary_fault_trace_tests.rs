@@ -36,15 +36,14 @@
 //! for (const n of spread(await countCalls('write', flow))) { await runWithFault({ call: 'write', nth: n, effect: 'ENOSPC' }, flow); await expectRecovered(); }
 //! ```
 
-use super::commit::{
-    git_text,
-    remove_settled,
-};
+use super::commit::remove_settled;
 use super::fault::{
     COMMIT_ARGUMENTS,
     Effect,
     Injection,
     When,
+    fsck_after_a_fault,
+    recovery_query_text,
     staged_repository,
     verify_recovery_with,
 };
@@ -65,9 +64,11 @@ use super::strace::{
 use super::support::{
     ABSENT_ACKNOWLEDGED_VARIABLE,
     Fixture,
+    NATIVE_GIT_BOUND_SECONDS,
     ServiceLaunch,
     fixture,
     fixture_root,
+    git_within,
     hermetic,
     service_runtime,
     wrapper_first_path,
@@ -326,7 +327,7 @@ fn recovers_after_service_death(
             String::from_utf8_lossy(status.stderr.as_slice())
         ));
     }
-    let commits: String = git_text(fixture, repo, &["rev-list", "--count", "HEAD"]);
+    let commits: String = recovery_query_text(fixture, repo, &["rev-list", "--count", "HEAD"]);
     let shown: String = String::from_utf8_lossy(status.stdout.as_slice()).into_owned();
     match commits.trim() {
         "1" if shown == "A  a.txt\n" => {
@@ -1173,7 +1174,7 @@ fn merge_recovered(
         ));
     }
     let merges: String =
-        super::commit::git_text(fixture, repo, &["rev-list", "--count", "--merges", "HEAD"]);
+        recovery_query_text(fixture, repo, &["rev-list", "--count", "--merges", "HEAD"]);
     let shown: String = String::from_utf8_lossy(status.stdout.as_slice()).into_owned();
     let staged_lines: Vec<&str> = shown.lines().collect();
     let other_work_intact: bool = staged_lines.len() == 3
@@ -1215,14 +1216,7 @@ fn merge_recovered(
     if !records.is_empty() {
         return Err(format!("the merge's records stay: {records:?}"));
     }
-    let checked = Command::new("/usr/bin/git")
-        .current_dir(repo)
-        .args(["fsck", "--strict", "--no-dangling"])
-        .env_clear()
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .output()
-        .expect("git fsck starts");
+    let checked: Output = fsck_after_a_fault(fixture, repo);
     if !checked.status.success() || !checked.stderr.is_empty() {
         return Err(format!(
             "git fsck: {}",
@@ -1374,26 +1368,20 @@ fn names_in(directory: &Path) -> Vec<String> {
 }
 
 /// Real Git's answer to `git -C directory arguments`,
-/// with no system or global configuration,
+/// under the fixture's own bound,
 /// which is what a walk of a checkout's ignored entries needs.
+///  A read of a checkout that a killed copy left carried no bound before,
+///  so a Git waiting there held the control until the test runner ended the run
+///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`, cause P).
+///  It keeps the fixture's shared bound rather than the shorter one a recovery's query carries:
+///  it lists a whole checkout,
+///  and no measurement of this round sized a window of its own.
 fn real_git_text(
+    fixture: &Fixture,
     directory: &Path,
     arguments: &[&str],
 ) -> Vec<u8> {
-    let output: Output = Command::new("/usr/bin/git")
-        .current_dir(directory)
-        .args(arguments)
-        .env_clear()
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .output()
-        .expect("real Git starts");
-    assert!(
-        output.status.success(),
-        "git {arguments:?} in {}: {}",
-        directory.display(),
-        String::from_utf8_lossy(output.stderr.as_slice())
-    );
+    let output: Output = git_within(fixture, directory, arguments, NATIVE_GIT_BOUND_SECONDS);
     return output.stdout;
 }
 
@@ -1405,13 +1393,17 @@ fn real_git_text(
 ///   A worktree whose copy finished holds exactly what its source ignores,
 /// so a comparison of the two sets is the whole promise the copy makes,
 /// and a file that is present but empty or truncated is not the source's entry.
-fn ignored_state(where_: &Path) -> std::collections::BTreeMap<Vec<u8>, String> {
+fn ignored_state(
+    fixture: &Fixture,
+    where_: &Path,
+) -> std::collections::BTreeMap<Vec<u8>, String> {
     use std::os::unix::ffi::OsStrExt as _;
     let mut state: std::collections::BTreeMap<Vec<u8>, String> = std::collections::BTreeMap::new();
     if !where_.join(".git").exists() {
         return state;
     }
     let listed: Vec<u8> = real_git_text(
+        fixture,
         where_,
         &[
             "ls-files",
@@ -1563,9 +1555,9 @@ fn copy_recovered(
             worktree.display()
         ));
     }
-    let source_state: std::collections::BTreeMap<Vec<u8>, String> = ignored_state(repo);
+    let source_state: std::collections::BTreeMap<Vec<u8>, String> = ignored_state(fixture, repo);
     let worktree_state: std::collections::BTreeMap<Vec<u8>, String> =
-        ignored_state(worktree.as_path());
+        ignored_state(fixture, worktree.as_path());
     if source_state != worktree_state {
         let missing: Vec<String> = source_state
             .keys()
