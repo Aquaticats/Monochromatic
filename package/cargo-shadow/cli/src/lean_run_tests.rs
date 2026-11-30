@@ -49,7 +49,7 @@ use crate::lean_progress::{
     LongPass,
     Progress,
 };
-use crate::lean_run::retired_toolchain_names;
+use crate::lean_run::retirement_of;
 use crate::lean_rustup_toolchains::Pins;
 use crate::lean_run::{
     Mechanism,
@@ -109,24 +109,25 @@ fn a_keyed_folder_spelled_with_the_target_triple_is_not_retired_while_its_short_
     let pinned: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16")]);
     let folder: Tree = keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu");
     assert!(
-        retired_toolchain_names(std::slice::from_ref(&folder), &Pins::from_names(&pinned)).is_empty(),
+        retirement_of(std::slice::from_ref(&folder), &Pins::from_names(&pinned)).names.is_empty(),
         "the pinned nightly's folder is not retired"
     );
     // The short spelling is not retired either, which is the case that already held.
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).is_empty(),
+        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).names.is_empty(),
         "the short spelling of a pinned nightly is not retired"
     );
     // The positive control: a dated nightly nobody pins is retired in either spelling.
     assert_eq!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-01")], &Pins::from_names(&pinned)),
+        retirement_of(&[keyed("nightly-2026-11-01")], &Pins::from_names(&pinned)).names,
         HashSet::from([String::from("nightly-2026-11-01")])
     );
     assert_eq!(
-        retired_toolchain_names(
+        retirement_of(
             &[keyed("nightly-2026-11-01-x86_64-unknown-linux-gnu")],
             &Pins::from_names(&pinned)
-        ),
+        )
+        .names,
         HashSet::from([String::from("nightly-2026-11-01-x86_64-unknown-linux-gnu")])
     );
 }
@@ -448,6 +449,14 @@ fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
         &format!("toolchain/nightly-old/{shard}/{key}"),
         Some(&inside),
     );
+    // A tree kept only because a pin file this pass could not read switched retirement off: its workspace is there, and its
+    // toolchain is one no pin names.
+    let (frozen_shard, frozen_key) = crate::lean_keyed_folder::workspace_key(&root.path().join("live-workspace"));
+    let _frozen: PathBuf = make_tree(
+        &base,
+        &format!("toolchain/nightly-frozen/{frozen_shard}/{frozen_key}"),
+        Some(&root.path().join("live-workspace")),
+    );
     // A tree nothing identifies and nothing feeds, old enough to go: the control shows a pass that both keeps and removes, so a
     // count of kept trees is not a count of every tree the pass met.
     let _removable: PathBuf = make_tree(&base, "ab/00000000000029", None);
@@ -462,6 +471,7 @@ fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
         &[],
         &SourceScopes::new(&base, &root.path().join(".cargo")),
         &HashSet::from([String::from("nightly-old")]),
+        &HashSet::from([String::from("nightly-old"), String::from("nightly-frozen")]),
         &policy,
         &real_environment(),
         NOW,
@@ -554,7 +564,7 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     let pinned: HashSet<String> =
         HashSet::from([String::from("nightly-2026-11-16-x86_64-unknown-linux-gnu")]);
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).is_empty(),
+        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).names.is_empty(),
         "a long pin names the short folder"
     );
     // A folder spelled with one triple is another directory, so a pin of a second triple does not name it: the folder goes, which
@@ -562,16 +572,16 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     let other_triple: HashSet<String> =
         HashSet::from([String::from("nightly-2026-11-16-aarch64-apple-darwin")]);
     assert!(
-        retired_toolchain_names(
+        retirement_of(
             &[keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu")],
             &Pins::from_names(&other_triple)
-        )
+        ).names
         .contains("nightly-2026-11-16-x86_64-unknown-linux-gnu"),
         "a pin of another triple leaves this folder unpinned"
     );
     // And with no pin at all the folder is retired, which is the retirement the first assertion holds back.
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&HashSet::new()))
+        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&HashSet::new())).names
             .contains("nightly-2026-11-16")
     );
 }

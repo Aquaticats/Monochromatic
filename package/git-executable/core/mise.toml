@@ -17,19 +17,38 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-extends = "lint"
+description = "Type check this package and lint it, each after the build both read"
+# Not the shared fanout template: that starts its two children at once, and each child builds before it reads, so two builds would write
+# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent.
+run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+# The same stale copy reaches the type-aware rules, which resolve the same imports, so every name an older build lacks reads as an
+# unsafe value in a test file the branch never touched.
+depends = ["build:js:node"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"
+# The fixer runs the same rules with `--fix`, so a stale copy has it rewrite test files with fixes for findings the branch's own sources
+# do not have.
+depends = ["build:js:node"]
 
 [tasks."lint:types"]
 extends = "lint:types"
+# All 4 of this package's unit test files import `../dist/final/node/index.mjs` (counted 2026-11-29), so the check passes or fails by
+# what was last built rather than by the sources it is asked about: in this worktree, whose `dist` was the main checkout's build of
+# 2026-10-31 while the sources last moved on 2026-11-10, it failed with `src/native-executable.unit.test.ts(21,3): error TS2305: Module
+# '"../dist/final/node/index.mjs"' has no exported member 'SELF_SHIM_MARKERS'` (issue 6707). `build:js:node` is the task that writes
+# that folder, named as `package/mvm/cli` names it for its own type check.
+depends = ["build:js:node"]
 
 [tasks."test:unit"]
 extends = "test:unit"
+# Every unit test file imports `dist/final/node`, which only a build writes, so a copy older than the sources fails them to load or
+# asserts against a bundle from before the change. `depends` and not a `run` array entry, because the build must take none of the
+# post-`--` arguments that name test files.
+depends = ["build"]
 
 [tasks.buildAndTest]
 description = "Build the Git executable resolver, then run unit tests against the built dist"

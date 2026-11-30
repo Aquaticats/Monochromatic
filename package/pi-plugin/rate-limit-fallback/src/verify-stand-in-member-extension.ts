@@ -15,6 +15,7 @@ import {
   type TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
+import { SIZE_REFUSAL, UNRECOGNIZED_REFUSAL, } from './size-refusal-fixture.ts';
 
 //region Behaviour the session chooses
 
@@ -48,9 +49,26 @@ const REFUSING_503 = 'refuse-503';
 const REFUSING_523 = 'refuse-523';
 
 /**
- Behaviour whose head member refuses once a request outgrows the window it enforces.
+ Behaviour whose every member refuses with the recorded size refusal once a request outgrows what it
+ holds.
+
+ Every member declares the same window and enforces the same bound, so the pool hands the refusal on
+ and the next member refuses it too: that is the case where nothing can hold the request.
  */
-const OVERFLOWING = 'overflow';
+const REFUSING_SIZE_EVERYWHERE = 'refuse-size-everywhere';
+
+/**
+ Behaviour whose head member refuses with the recorded size refusal, and whose later members answer.
+
+ This is the recorded failure measured at the real Pi boundary: a member refuses a request below the
+ window it publishes, and the pool hands it to the member that can hold it.
+ */
+const REFUSING_SIZE_AT_THE_HEAD = 'refuse-size-at-the-head';
+
+/**
+ Behaviour whose every member refuses with a 400 whose text names no size.
+ */
+const REFUSING_UNRECOGNIZED = 'refuse-unrecognized';
 
 /**
  Every behaviour a session may select, so a typo fails the run instead of answering.
@@ -60,7 +78,9 @@ const BEHAVIOURS: ReadonlySet<string> = new Set([
   REFUSING_429,
   REFUSING_503,
   REFUSING_523,
-  OVERFLOWING,
+  REFUSING_SIZE_EVERYWHERE,
+  REFUSING_SIZE_AT_THE_HEAD,
+  REFUSING_UNRECOGNIZED,
 ],);
 
 //endregion Behaviour the session chooses
@@ -135,7 +155,7 @@ const MEMBER_PROVIDERS: readonly string[] = [...new Set(WRITER_TARGETS.map(funct
 
 /**
  Window both members declare: large enough that Pi's threshold compaction leaves the padded turns
- alone, so only the member's own refusal can trigger a recovery.
+ alone, so only the members' own refusals can trigger a recovery.
  */
 const DECLARED_CONTEXT_WINDOW = 1_000_000;
 
@@ -145,10 +165,20 @@ const DECLARED_CONTEXT_WINDOW = 1_000_000;
 const DECLARED_MAX_TOKENS = 16_384;
 
 /**
- Characters the head member accepts before it refuses: smaller than what it declares, the way a real
- member reserves room for its output.
+ Characters a member accepts before it refuses: smaller than the window it declares, the way a real
+ member reserves room for its answer, and the size the recorded member refused below its own window.
  */
 export const ENFORCED_CHARS = 140_000;
+
+/**
+ Characters the head accepts in the single-prompt size arm, which carries its prompt as one argument.
+
+ A spawned argument is limited to 128 KiB on this machine's kernel, so a prompt above `ENFORCED_CHARS`
+ cannot be passed on a command line. This arm therefore enforces a bound its prompt can outgrow inside
+ one argument, and the window the member declares stays far above it, which is the recorded case: the
+ member refuses well below the window it publishes.
+ */
+export const SIZE_ARM_ENFORCED_CHARS = 90_000;
 
 /**
  Stand-in origin, which is not a provider's quota endpoint, so a refusal's quota read stays home.
@@ -436,29 +466,6 @@ function headRefusal(behaviour: string,): string {
 }
 
 /**
- The body an OpenAI-compatible member returns when the input exceeds its window.
-
- Pi's own overflow detector lists this shape with example values
- (`@earendil-works/pi-ai` dist/utils/overflow.js, its overflow-pattern documentation), and the counts
- here are the request's own, in the installed Completions adapter's `<status>: <body>` shape.
-
- @param inputChars - characters the member received
-
- @param limitChars - characters it accepts
-
- @returns refusal text Pi classifies as a context overflow
- */
-function overflowRefusal({
-  inputChars,
-  limitChars,
-}: {
-  readonly inputChars: number;
-  readonly limitChars: number;
-},): string {
-  return `400: {"error":{"message":"Input length (${inputChars}) exceeds model's maximum context length (${limitChars}).","type":"invalid_request_error","code":"context_length_exceeded"}}`;
-}
-
-/**
  Decide what one stand-in member does with a request.
 
  @param model - member the pool resolved
@@ -471,7 +478,7 @@ function overflowRefusal({
 
  @example
  ```ts
- play({ model: standInModel(HEAD_TARGET), context: { messages: [] }, behaviour: OVERFLOWING });
+ play({ model: standInModel(HEAD_TARGET), context: { messages: [] }, behaviour: REFUSING_SIZE_EVERYWHERE });
  ```
  */
 function play({
@@ -488,7 +495,7 @@ function play({
    */
   const chars = requestChars({ context, },);
   /**
-   Whether this member is the pool's head, which refuses under a refusal behaviour.
+   Whether this member is the pool's head, which refuses under a head-only refusal behaviour.
    */
   const isHead = `${model.provider}/${model.id}` === HEAD_LABEL;
   /**
@@ -501,19 +508,24 @@ function play({
       errorMessage: refusal,
     },);
   }
-  if ((behaviour === OVERFLOWING)
+  if ((behaviour === REFUSING_SIZE_AT_THE_HEAD)
     && isHead
-    && (chars > ENFORCED_CHARS)) {
-    /**
-     Body the member returns instead of an answer.
-     */
-    const overgrown = overflowRefusal({
-      inputChars: chars,
-      limitChars: ENFORCED_CHARS,
-    },);
+    && (chars > SIZE_ARM_ENFORCED_CHARS)) {
     return refusalStream({
       model,
-      errorMessage: overgrown,
+      errorMessage: SIZE_REFUSAL,
+    },);
+  }
+  if ((behaviour === REFUSING_SIZE_EVERYWHERE) && (chars > ENFORCED_CHARS)) {
+    return refusalStream({
+      model,
+      errorMessage: SIZE_REFUSAL,
+    },);
+  }
+  if (behaviour === REFUSING_UNRECOGNIZED) {
+    return refusalStream({
+      model,
+      errorMessage: UNRECOGNIZED_REFUSAL,
     },);
   }
   return answerStream({

@@ -214,7 +214,17 @@ pub(crate) struct TheChildsRequest<'a, Plan> {
 ///  The parent's own session may be one the act ends,
 ///  so the act runs in a process that is in neither the recorded session nor the recorded
 ///  ancestry,
-///  and the parent returns as soon as it has read the session the child started.
+///  and the parent returns once the child has said which session it started.
+///  The parent reads that line as news to print and never as a permission the child waits for:
+///  the child says it before it makes the act,
+///  a write nobody reads is dropped,
+///  and nothing here ties the child's life to its parent's,
+///  so a parent that never read the line leaves a child that makes the act alone
+///  (`the_detached_child_tests.rs`,
+///  `a_child_whose_parent_never_reads_its_line_still_makes_the_act`).
+///  That is on purpose and not a limit:
+///  the route's own act ends the session the command was started in,
+///  so a child that stopped with its command could not make the act the command asked for.
 ///  The child rereads the plan from its file rather than reading the parent's copy,
 ///  records itself as the requester,
 ///  publishes the act's first stage and its heartbeat,
@@ -223,8 +233,15 @@ pub(crate) struct TheChildsRequest<'a, Plan> {
 ///
 /// # Errors
 /// The pipe or the fork was refused,
-/// the child wrote no line the parent can read as the session it started,
-/// or the child ended before it said which session it started.
+/// or the child said that a call stopped it before it had a request to answer;
+/// those are answers no act follows.
+/// Two more answers do not prove that no act was made,
+/// and a caller must read them as "the act may be running":
+/// the child wrote a line this build cannot read as the session it started,
+/// and the child ended before it said which session it started.
+/// Both are answered after the child has already gone on,
+/// because the line is said before the act and a write nobody reads is dropped,
+/// so a caller settles the slot by the receipt and the plan and never by this answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

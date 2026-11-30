@@ -18,6 +18,10 @@ import {
   textOf,
 } from './read-pi-fields.ts';
 import { startLineSplitter, } from './split-pi-output.ts';
+import {
+  type Clock,
+  machineClock,
+} from './the-clock-a-connection-reads.ts';
 import type { WaitingForAnAnswer, } from './wait-for-an-answer.ts';
 
 /**
@@ -79,6 +83,12 @@ export type PiRecordsRequest = {
    What the run wants to hear about.
    */
   readonly listeners: ConnectionListeners;
+
+  /**
+   The clock a compaction's start is stamped with, so the length a wait counts it by is the same time the wait's own bounds are
+   counted on. Absent, the machine's clock is read.
+   */
+  readonly now?: Clock;
 };
 
 /**
@@ -109,6 +119,8 @@ export type PiRecords = {
 
  @param listeners - what the run wants to hear about
 
+ @param now - the clock a compaction's start is stamped with
+
  @returns where commands are written and what Pi reports of its session
 
  @example
@@ -123,6 +135,7 @@ export function startReadingPiRecords(
     hasExited,
     waitingForAnswer,
     listeners,
+    now = machineClock,
   }: PiRecordsRequest,
 ): PiRecords {
   /**
@@ -176,7 +189,7 @@ export function startReadingPiRecords(
       state.compaction = {
         compacting: true,
         reason: textOf(record.reason,),
-        since: Date.now(),
+        since: now(),
       };
       if (alreadyCompacting) {
         // A second report of the same compaction is no new silence to stop counting, so no wait hears of it twice.
