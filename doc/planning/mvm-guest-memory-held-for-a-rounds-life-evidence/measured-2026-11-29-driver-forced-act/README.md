@@ -622,7 +622,7 @@ and each result line is here.
 - `git status --short`:
   nothing outside this folder.
 - `git diff --name-only origin/main...HEAD`:
-  77 files,
+  79 files,
   every one of them under this folder.
 - the search of this branch described below.
 
@@ -642,7 +642,7 @@ grep -oE '\b([0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b' <file> | grep -vE '^[0-9
 grep -oEi '\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b' <file> | wc -l
 grep -oEi '\b[0-9a-f]{32,}\b' <file> | wc -l
 grep -oEi '[a-z0-9.-]+\.ovh\b' <file> | wc -l
-grep -c 'SHA256:' <file>
+grep --count 'SHA256:'' <file>
 grep -oE '(ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp256) [A-Za-z0-9+/=]{20,}' <file> | wc -l
 grep -oE 'ephemeral-[0-9a-f]{8}' <file> | wc -l
 ```
@@ -662,13 +662,15 @@ over the added lines and over the commit messages:
   0 and 0;
 - a host name holding `.ovh`:
   0 and 0;
-- `SHA256:`:
-  0 and 0;
+- a fingerprint marker,
+  `SHA256` and a colon:
+  2 matches in the diff and 0 in the messages,
+  and both are that marker's own text in this file's list of the searches;
 - SSH key material:
   0 and 0;
 - `ephemeral-` and eight hexadecimal digits:
   0 and 0;
-- in the names of the 77 files this branch adds:
+- in the names of the 79 files this branch adds:
   0 matches of any of those patterns.
 
 The masks in `readings/` are what makes that hold:
