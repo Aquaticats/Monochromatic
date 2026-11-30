@@ -715,8 +715,8 @@ fn a_flood_of_refused_links_does_not_hide_a_holder_that_stands_after_it() {
     assert!(!scan.is_clear());
 }
 
-/// The number of refused links is counted in full while the lines that name
-/// them stop at their own bound,
+/// The number of refused links is counted in full,
+/// while the lines that name them stop at their own bound,
 /// and the line that bound adds says how many it left out.
 #[test]
 fn a_flood_of_refused_links_is_counted_in_full_and_listed_to_its_bound() {
@@ -769,8 +769,7 @@ fn a_flood_of_refused_links_is_counted_in_full_and_listed_to_its_bound() {
     assert!(!scan.is_clear());
 }
 
-/// A holder found after a flood of refused links is in the result exactly as
-/// it is without the flood.
+/// A holder found after a flood of refused links is in the result exactly as it is without the flood.
 #[test]
 fn a_holder_behind_a_flood_of_refused_links_is_the_one_without_it() {
     let (plain, plain_readers): (PathBuf, PathBuf) = fixture_root("holder-scan-holder-alone");

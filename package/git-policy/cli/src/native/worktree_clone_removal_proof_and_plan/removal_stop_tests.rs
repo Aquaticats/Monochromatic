@@ -136,8 +136,7 @@ fn stops() -> Vec<RemovalStop> {
     ];
 }
 
-/// The two stops a scan's holders take print the scan's own count of
-/// unfinished reads,
+/// The two stops a scan's holders take print the count of every refused link,
 /// every refused thread link among them,
 /// and not the number of lines its result names them with.
 #[test]

@@ -204,8 +204,8 @@ const fn header_bytes() -> usize {
 ///  and then a result the writer wrote is one the reader refuses.
 ///  Derived this way every result the writer builds fits,
 ///  and a control proves a result round-trips.
-///  The refused links' lines are a term of their own because their bound is
-///  their own,
+///  The refused links' lines are a term of their own,
+///  because their bound is their own,
 ///  and the one line that bound adds is the +1 beside it.
 pub const MAXIMUM_RESULT_BYTES: usize = header_bytes()
     + MAXIMUM_DETAIL_LINES * held_line_bytes()

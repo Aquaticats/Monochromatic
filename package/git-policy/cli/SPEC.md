@@ -10293,8 +10293,8 @@ and not a namespace:
 the scan counts it,
 names it while the result's own bound of those lines lasts,
 and goes on to read and name every namespace the links it may read name,
-so a machine that refuses the account thousands of such links is not a machine
-the scan cannot read.
+so a machine that refuses the account thousands of such links is still a
+machine whose readable namespaces are all read.
 It reads one `<thread>/mountinfo` per distinct namespace,
 under the wrapper's own bound for a table another namespace holds,
 and a mount matches when its filesystem type is `zfs` and its source is exactly
@@ -10399,8 +10399,7 @@ a namespace or a thread rather than at a count:
   so the line says how many the kernel refused,
   how many of them are named,
   and how many are named by no line.
-  The count of them is the count the result carries and the count a sentence a
-  person reads prints;
+  The count of them is the count the result carries and the count that a sentence a person reads prints;
   the number of lines is the result's bound and says nothing about the clone;
 - a task that ended:
   the thread left between the listing and its table read,
@@ -10451,35 +10450,31 @@ and why it is the destroy-anyway decision's own residual,
 not a fact the scan can state.
 
 The flood of refused links is one this machine holds at rest,
-because a caller without `CAP_SYS_PTRACE` cannot read the link of any thread it
-may not ptrace:
+because a caller without `CAP_SYS_PTRACE` cannot read the link of any thread,
+whether or not it may ptrace that thread:
 on 2026-11-30 one account's scan was refused 1,182 of them,
 675 of them kernel threads,
-counted as
-`package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`
-records under "The holder scan's refused links of 2026-11-30".
+and the record of that count is `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`,
+under "The holder scan's refused links of 2026-11-30".
 That flood and the namespace one are read apart,
 because a refused link says nothing about which namespaces exist:
 the scan lists the first 1024 refused links,
 counts them all in the result's own number of unfinished reads,
-adds one `refused-links-past-the-bound` line that names the true count and
-how many are left out,
-and reads and names every namespace it may read whatever the number of refused
-links was.
-So a holder standing behind a flood of refused links is in the result exactly
-as it is without one,
-and a scan on a machine whose account is refused thousands of links is not
-blind to the namespaces it may read.
+adds one `refused-links-past-the-bound` line that names the true count and how many are left out,
+and reads and names every namespace it may read,
+whatever the number of refused links was.
+So a holder standing behind a flood of refused links is in the result exactly as it is without one,
+and a scan on a machine whose account is refused thousands of links still reads every namespace it may read.
 A kernel thread is not left out of that set:
 the kernel creates one with no namespace of its own,
 so it shares the namespace of the task that created it,
 and an `io_uring` worker is created from the submitting task itself with
-`CLONE_FS | CLONE_FILES | CLONE_VM` and no namespace flag
-(`kernel/fork.c`, `create_io_thread`),
-so such a worker is in its submitter's mount namespace with its submitter's
-working directory and open files.
-Which of those threads a scan's rights reach is therefore settled by the
-capability set and not by the kind of task.
+`CLONE_FS | CLONE_FILES | CLONE_VM` and no namespace flag,
+which `kernel/fork.c` writes in `create_io_thread`,
+so such a worker is in its submitter's mount namespace,
+with its submitter's working directory and open files.
+Which of those threads a scan's rights reach is therefore settled by the capability set alone,
+and not by the kind of task.
 
 #### What the scan cannot show
 

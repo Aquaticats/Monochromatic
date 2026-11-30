@@ -629,8 +629,7 @@ fn an_incomplete_namespace_read_is_carried_into_the_report() {
     );
 }
 
-/// The report's count of the fresh scans' unfinished reads is the count of
-/// thread links the kernel refused,
+/// The report's count of the fresh scans' unfinished reads is the count of every refused link,
 /// not the count of lines one result may spend on them.
 #[test]
 fn the_report_counts_every_refused_link_and_not_the_lines_it_names() {

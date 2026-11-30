@@ -4,8 +4,7 @@
 //!  a slot another handler holds is left to it,
 //!  a busy mount is kept and names its holder,
 //!  a busy mount whose scan could not be made says so,
-//!  a busy mount whose scan refused more links than one line names carries the
-//!  count of links,
+//!  a busy mount whose scan refused more links is counted by links,
 //!  any other kernel refusal leaves the mount,
 //!  a mount whose checks refuse makes no kernel call at all,
 //!  and the claim is released however the turn ends.

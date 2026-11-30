@@ -99,8 +99,8 @@ pub const MAXIMUM_MOUNT_NAMESPACES: usize = 1024;
 ///  one per namespace cause and one per mount of the clone,
 ///  and never a thread's refused namespace link:
 ///  those are counted and listed under `MAXIMUM_REFUSED_LINKS_LISTED`,
-///  because a machine refuses thousands of them and they say nothing about the
-///  namespaces the scan may read.
+///  because a machine refuses thousands of them,
+///  and they say nothing about the namespaces the scan may read.
 pub const MAXIMUM_DETAIL_LINES: usize = 1024;
 
 /// How many refused thread links one result lists.
@@ -115,9 +115,9 @@ pub const MAXIMUM_DETAIL_LINES: usize = 1024;
 ///  while the lines that name them are,
 ///  because a result that named every kernel thread would decide its own size
 ///  with a fact that says nothing about who holds the clone.
-///  A scan that passes this bound counts every refused link and adds one
-///  `RefusedLinksPastTheBound`, which says how many are named and how many are
-///  not;
+///  A scan that passes this bound counts every refused link,
+///  and it adds one `RefusedLinksPastTheBound`,
+///  which says how many are named and how many are not;
 ///  the count of them is never cut.
 pub const MAXIMUM_REFUSED_LINKS_LISTED: usize = 1024;
 
@@ -252,13 +252,11 @@ impl HolderScan {
     /// counting every thread link the kernel refused,
     /// including the ones its report names by no line.
     /// Why:
-    ///  A person and a refusal read this number as how much of the machine was
-    ///  not read,
+    ///  A person and a refusal read this number as how much of the machine was not read,
     ///  so it counts reads rather than the lines one result may spend on them:
     ///  the line a passed bound adds stands for every link the kernel refused,
     ///  and the links it lists are those same links.
-    ///  A scan writes either the listed links or the listed links and that one
-    ///  line,
+    ///  A scan writes either the listed links alone or those links with one line that counts them all,
     ///  so the larger of the two numbers is the count in both shapes,
     ///  and a value a control built with more of each reads as the larger count.
     pub fn incomplete_reads(&self) -> usize {
