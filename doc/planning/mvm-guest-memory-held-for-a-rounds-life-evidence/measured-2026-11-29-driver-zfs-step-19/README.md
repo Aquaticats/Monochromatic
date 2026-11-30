@@ -243,7 +243,8 @@ b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB
 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
 ```
 
-Their `MemTotal` read 7,937,932 kB on the first and 7,937,928 kB on the other two.
+Their `MemTotal` read 7,937,932 kB on the first machine,
+7,937,936 kB on the second and 7,937,928 kB on the third.
 The size of the bigger machine,
   whole:
 
