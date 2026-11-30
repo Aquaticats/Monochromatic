@@ -4,6 +4,7 @@
  @module
  */
 
+import { setImmediate, } from 'node:timers/promises';
 import {
   lazyStream,
   normalizeContext,
@@ -286,6 +287,43 @@ await describe({
         // trusting a log line for it.
         expect(elapsedMs,).toBeGreaterThanOrEqual((NEAR_WINDOW_SECONDS * 1_000) - 100,);
         expect(elapsedMs,).toBeLessThan(HELD_WINDOW_SECONDS * 1_000,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'says in one line that it waits, and for which member',
+      fn: async function waitLine(ctx,) {
+        const info = ctx.sinon.stub(console, 'info',);
+        const { provider, options, } = await fixture({
+          extension,
+          models: MEMBER_MODELS,
+          settings: { retry: { maxAgentDelayMs: NEAR_CEILING_MS, }, },
+          play: holding({
+            [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
+            [labelOf(THIRD,)]: HELD_WINDOW_SECONDS,
+            [labelOf(LAST,)]: NEAR_WINDOW_SECONDS,
+          },),
+        },);
+        const model = poolModel({ provider, id: 'writer-pool', },);
+        await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
+        await collect(provider.streamSimple(model, LARGE_REQUEST, options,),);
+        // The console sink emits on a later turn than the request resolves.
+        await setImmediate();
+        /**
+         Lines this case's wait produced, apart from anything else the pool logged.
+         */
+        const waits = info.getCalls()
+          .map(call => String(call.args.at(0,),),)
+          .filter(line => line.includes('inside a provider-reported window',),);
+        expect(waits,).toHaveLength(1,);
+        /**
+         The one line, whose words name the member that was waited for.
+         */
+        const line = waits.at(0,) ?? '';
+        expect(line,).toContain('waiting',);
+        expect(line,).toContain(labelOf(LAST,),);
+        // One line: the pool does not narrate the members it is not waiting for.
+        expect(line.includes('\n',),).toBe(false,);
       },
       timeout: 30_000,
     },),
