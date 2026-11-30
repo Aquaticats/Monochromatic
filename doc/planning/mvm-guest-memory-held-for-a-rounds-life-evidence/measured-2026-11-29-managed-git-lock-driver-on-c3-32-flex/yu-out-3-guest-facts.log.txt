@@ -1,0 +1,7 @@
+release=Ubuntu 24.04.4 LTS
+version-id=24.04
+kernel=6.8.0-136-generic
+vcpus=16
+memtotal-kib=32089144
+memavailable-kib=31314700
+hostname=mvm-yu-out-3
