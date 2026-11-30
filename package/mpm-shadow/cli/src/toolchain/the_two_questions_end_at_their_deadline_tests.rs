@@ -97,7 +97,10 @@ fn says_the_parts_could_not_be_read(
     return message.contains(&format!("`{question}`"))
         && message.contains("the toolchain's parts could not be read")
         && message.contains("not an answer that the toolchain holds nothing")
-        && message.contains(&format!("{:.1} s", THE_WAIT_THIS_CONTROL_SAYS.as_secs_f64()));
+        && message.contains(&format!(
+            "{:.1} s",
+            THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS.as_secs_f64()
+        ));
 }
 
 //region The two questions carry the deadline, and nothing else does
@@ -214,6 +217,11 @@ fn a_which_question_ended_at_its_deadline_is_not_an_absent_toolchain() {
         rig.runner.lines(),
         vec![THE_WHICH_QUESTION.to_string()],
         "the question was asked once and nothing else was started"
+    );
+    assert_eq!(
+        rig.runner.calls()[0].deadline,
+        Some(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS),
+        "the question this place asked is the one that carries the deadline"
     );
 }
 
@@ -394,6 +402,11 @@ fn install_adds_nothing_when_the_parts_question_ended() {
         error.message
     );
     assert!(added.is_empty(), "{added:?}");
+    assert_eq!(
+        rig.runner.calls()[0].deadline,
+        Some(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS),
+        "the parts question this place asked is the one that carries the deadline"
+    );
     let adds: Vec<String> = rig
         .runner
         .lines()

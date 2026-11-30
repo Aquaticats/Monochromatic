@@ -702,6 +702,60 @@ fn a_program_that_never_answers_is_ended_at_the_deadline_and_reaped() {
 }
 
 /// What:
+/// The deadline ends the program it was given and nothing else:
+/// a second program this command started keeps running.
+/// Why:
+/// The owner's answer gives a deadline to the two questions,
+/// and a command that ended whatever it could reach would end other work of the same run;
+/// this is the state that would show it.
+#[test]
+fn the_deadline_ends_the_program_it_was_given_and_no_other() {
+    // What:
+    // a program this command started for its own reasons, held by its own handle, which nothing should end.
+    // Why:
+    // The control needs a live child of the same process that the wait does not own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let bystander = spawn('sh', ['-c', 'exec sleep 300']);
+    // ```
+    let mut bystander: std::process::Child = std::process::Command::new("sh")
+        .arg("-c")
+        .arg("exec sleep 300")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("start the program that must keep running");
+    let request: RunRequest =
+        RunRequest::new("sh", &["-c", "exec sleep 300"]).with_deadline(Duration::from_millis(20));
+    let (said, say) = the_lines_said();
+    let answer = super::runner::wait_for_the_program(
+        start_a_shell("exec sleep 300"),
+        &request,
+        Duration::from_secs(30),
+        &say,
+        &std::time::Instant::now,
+    )
+    .expect("the wait answers");
+    assert!(
+        answer.ended_at_the_deadline_after.is_some(),
+        "the deadline ended the program it was given"
+    );
+    let still_running: bool = bystander
+        .try_wait()
+        .expect("ask whether the other program ended")
+        .is_none();
+    assert!(
+        still_running,
+        "the deadline ended only the program it was given, not this one"
+    );
+    bystander.kill().expect("end the program the control started");
+    bystander.wait().expect("reap the program the control started");
+    assert!(said.borrow().is_empty(), "{:?}", said.borrow().join(" "));
+}
+
+/// What:
 /// The wait a question lasted is read from the clock the caller handed in.
 /// Why:
 /// A control must not sleep for the shipped bound,

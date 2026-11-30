@@ -196,10 +196,10 @@ pub fn the_deadline_failure(
 ) -> ToolchainError {
     // What:
     // the bound this command gave the question,
-    // which is the deadline the request carries and is what a person has to compare their machine against.
+    // which is the length of the wait a person has to compare their machine against.
     // Why:
-    // A reader who sees only the wait cannot tell whether the bound was reached or the answer was late,
-    // and the bound is the figure the README and the record promise.
+    // The command waits exactly the bound and then stops,
+    // so the bound is the wait, and a second figure would only say how long ending the program took.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -219,18 +219,16 @@ pub fn the_deadline_failure(
     // ```
     let times: u128 = bound.as_micros() / THE_SLOWEST_HONEST_ANSWER_MEASURED.as_micros().max(1);
     return ToolchainError::failure(format!(
-        "`{}` gave no answer within {:.1} s of this command starting it ({:.1} s of waiting in all), so this \
-         command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be \
-         read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an \
-         answer that never came, so nothing is installed, removed or written down on the strength of it. The bound \
-         is {:.1} s because that is about {times} times the slowest of 1,200 ordinary answers these two questions \
-         gave in a measurement on this machine, and a busy machine, the first question after a boot, or a toolchain \
-         folder on a network file system can be slower than that. Run the command again when the machine is quieter, \
-         and if the same question still does not answer, run `{}` yourself: what that prints, or the toolchain \
-         folders it reads, is then what to look at",
+        "`{}` gave no answer within {:.1} s of this command starting it, so this command stopped waiting for it, \
+         ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that \
+         the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is \
+         installed, removed or written down on the strength of it. The bound is {:.1} s because that is about {times} \
+         times the slowest of 1,200 ordinary answers these two questions gave in a measurement on this machine, and a \
+         busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower \
+         than that. Run the command again when the machine is quieter, and if the same question still does not answer, \
+         run `{}` yourself: what that prints, or the toolchain folders it reads, is then what to look at",
         request.line(),
         bound.as_secs_f64(),
-        waited.as_secs_f64(),
         bound.as_secs_f64(),
         request.line()
     ));

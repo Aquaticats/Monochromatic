@@ -83,19 +83,19 @@ fn installed_components(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<Vec<String>, ToolchainError> {
-    // What: a `rustup_query`, so the question cannot install the toolchain it asks about.
-    // Why: see `Context::rustup_query`; a query that installs answers as if the parts were always there.
-    let request: RunRequest = ctx.rustup_query(&[
-        "component",
-        "list",
-        "--installed",
-        "--toolchain",
-        tool.rustup_channel(),
-    ]);
+    // What:
+    // the second of the two read-only questions, which carries the deadline,
+    // built from a `rustup_query` so it cannot install the toolchain it asks about.
+    // Why:
+    // See `Context::rustup_query`, whose request sets `RUSTUP_AUTO_INSTALL=0`:
+    // a query that installs answers as if the parts were always there.
+    // See `Context::the_parts_the_toolchain_holds` for why this one question ends at the deadline.
+    let request: RunRequest = ctx.the_parts_the_toolchain_holds(tool.rustup_channel());
     let what: String = "rustup component list --installed".to_string();
-    // What: `run_checked` starts `rustup` and turns a non-zero exit into an error naming this step.
-    // Why: a listing that fails cannot prove which parts are installed, so the tool is reported as failed
-    // rather than as unchanged.
+    // What: `run_checked` starts `rustup` and turns a non-zero exit into an error naming this step,
+    //  and a question this command ended at its deadline into the deadline's own sentence.
+    // Why: a listing that fails, or that never came, cannot prove which parts are installed, so the tool is reported
+    //  as failed rather than as unchanged, and an ended question is never read as a toolchain that holds no parts.
     //
     // In TS you'd write (pseudocode):
     // ```ts

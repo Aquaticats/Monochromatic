@@ -483,9 +483,23 @@ pub(crate) fn wait_for_the_program(
     // const ended = { readers: 0 };
     // const woke = new Condvar();
     // ```
-    let ended: Mutex<u8> = Mutex::new(0);
-    let woke: Condvar = Condvar::new();
-    return std::thread::scope(|scope| {
+    // What:
+    // how many of the two readers have reached the end of their pipe,
+    // and the wake-up they give the wait,
+    // in a form two threads and this one can share.
+    // Why:
+    // The readers are threads of their own rather than threads the wait must wait for,
+    // because a program this command ended can leave a child of its own holding the pipe open:
+    // the wait has to be able to leave that state behind, and a thread it must join would keep it there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = new AtomicU8(0);
+    // const woke = new Condvar();
+    // ```
+    let ended: std::sync::Arc<Mutex<u8>> = std::sync::Arc::new(Mutex::new(0));
+    let woke: std::sync::Arc<Condvar> = std::sync::Arc::new(Condvar::new());
+    {
         // What:
         // one reader for each pipe,
         // each counting itself when its pipe reaches its end.
@@ -495,18 +509,61 @@ pub(crate) fn wait_for_the_program(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // scope.spawn(() => { const bytes = readToTheEnd(stdoutPipe); countAndWake(); return bytes; });
+        // spawn(() => { const bytes = readToTheEnd(stdoutPipe); countAndWake(); return bytes; });
         // ```
-        let reading_out = scope.spawn(|| {
+        let counting = std::sync::Arc::clone(&ended);
+        let waking = std::sync::Arc::clone(&woke);
+        let reading_out = std::thread::spawn(move || {
             let bytes: Vec<u8> = read_to_the_end(stdout_pipe);
-            count_a_finished_reader(&ended, &woke);
+            count_a_finished_reader(&counting, &waking);
             return bytes;
         });
-        let reading_err = scope.spawn(|| {
+        let counting_the_second = std::sync::Arc::clone(&ended);
+        let waking_the_second = std::sync::Arc::clone(&woke);
+        let reading_err = std::thread::spawn(move || {
             let bytes: Vec<u8> = read_to_the_end(stderr_pipe);
-            count_a_finished_reader(&ended, &woke);
+            count_a_finished_reader(&counting_the_second, &waking_the_second);
             return bytes;
         });
+        return wait_with_both_readers(
+            &mut child,
+            request,
+            notice_bound,
+            say,
+            now,
+            started,
+            &ended,
+            &woke,
+            reading_out,
+            reading_err,
+        );
+    }
+}
+
+/// What:
+/// The body of the wait,
+/// with the two readers and the condition they count themselves on handed to it.
+/// Why:
+/// The readers are started in one place and this asks what became of the program,
+/// so the wait itself names nothing it did not receive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitWithBothReaders(child, request, noticeBound, say, now, started, ended, woke, readingOut, readingErr): TheProgramsAnswer
+/// ```
+#[allow(clippy::too_many_arguments)]
+fn wait_with_both_readers(
+    child: &mut Child,
+    request: &RunRequest,
+    notice_bound: Duration,
+    say: &dyn Fn(&str),
+    now: &dyn Fn() -> Instant,
+    started: Instant,
+    ended: &std::sync::Arc<Mutex<u8>>,
+    woke: &std::sync::Arc<Condvar>,
+    reading_out: std::thread::JoinHandle<Vec<u8>>,
+    reading_err: std::thread::JoinHandle<Vec<u8>>,
+) -> std::io::Result<TheProgramsAnswer> {
         // What:
         // the first moment something happens to this wait:
         // the notice's bound,
@@ -533,7 +590,7 @@ pub(crate) fn wait_for_the_program(
         // ```ts
         // const answered = waitUntilThePipesEnded(ended, woke, first);
         // ```
-        let answered_in_time: bool = wait_until_the_pipes_ended(&ended, &woke, Some(first));
+        let answered_in_time: bool = wait_until_the_pipes_ended(ended, woke, Some(first));
         // What:
         // whether this question's deadline had passed by the time its answer was complete,
         // which is checked before the answer is read and whatever the two waits above answered.
@@ -547,7 +604,7 @@ pub(crate) fn wait_for_the_program(
         // if (theDeadlinePassed(request, started, now())) return endTheProgramAtItsDeadline(child, started, now);
         // ```
         if the_deadline_passed(request, started, now()) {
-            return end_the_program_at_its_deadline(&mut child, started, now);
+            return end_the_program_at_its_deadline(child, started, now);
         }
         if !answered_in_time {
             say(&the_wait_notice(request, notice_bound));
@@ -565,8 +622,8 @@ pub(crate) fn wait_for_the_program(
             let left: Option<Duration> = request
                 .deadline
                 .map(|deadline| return deadline.saturating_sub(now().duration_since(started)));
-            if !wait_until_the_pipes_ended(&ended, &woke, left) {
-                return end_the_program_at_its_deadline(&mut child, started, now);
+            if !wait_until_the_pipes_ended(ended, woke, left) {
+                return end_the_program_at_its_deadline(child, started, now);
             }
         }
         // What:
@@ -588,7 +645,7 @@ pub(crate) fn wait_for_the_program(
                 break ended_status;
             }
             if the_deadline_passed(request, started, now()) {
-                return end_the_program_at_its_deadline(&mut child, started, now);
+                return end_the_program_at_its_deadline(child, started, now);
             }
             std::thread::sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
         };
@@ -612,7 +669,6 @@ pub(crate) fn wait_for_the_program(
             },
             ended_at_the_deadline_after: None,
         });
-    });
 }
 
 /// What:
