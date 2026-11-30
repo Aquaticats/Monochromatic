@@ -305,20 +305,23 @@ fn files_under(folder: &Path) -> BTreeSet<PathBuf> {
         // What: `for entry in entries` takes one folder entry per round.
         // Why: Every entry is either a file to record or a subfolder to read later.
         for entry in entries {
-            // What: The entry is itself a `Result`, because reading a folder can fail part way through it.
-            // Why: A folder whose middle cannot be read must say so, not pass as empty.
-            let entry = entry
+            // What: `std::fs::DirEntry` is one entry as the folder handed it over; the full path names the type here.
+            // The entry itself is a `Result`, because reading a folder can fail part way through it,
+            // and `.unwrap_or_else(...)` takes the entry out or ends the program with the reason.
+            // Why: A folder whose middle cannot be read must say so, not pass as empty,
+            // and a second binding name keeps the entry and the loop's value apart.
+            let readable: std::fs::DirEntry = entry
                 .unwrap_or_else(|error| panic!("read an entry of {}: {error}", here.display()));
-            // What: `entry.file_type()` returns a `Result` holding the kind of entry (`is_dir()`, `is_file()` and so on);
-            // `entry.path()` is that entry's full path, used only for the message.
+            // What: `readable.file_type()` returns a `Result` holding the kind of entry (`is_dir()`, `is_file()` and so on);
+            // `readable.path()` is that entry's full path, used only for the message.
             // Why: A subfolder holds more files and a file is a part of the rule, and only the kind tells them apart.
-            let kind = entry.file_type().unwrap_or_else(|error| {
-                panic!("read the kind of {}: {error}", entry.path().display())
+            let kind = readable.file_type().unwrap_or_else(|error| {
+                panic!("read the kind of {}: {error}", readable.path().display())
             });
-            // What: `relative.join(entry.file_name())` adds this entry's own name to the folder's relative path,
+            // What: `relative.join(readable.file_name())` adds this entry's own name to the folder's relative path,
             // and `file_name()` gives the last piece of the name, with no folder in it.
             // Why: The set holds paths relative to the starting folder, which is what both crates can be asked for.
-            let name: PathBuf = relative.join(entry.file_name());
+            let name: PathBuf = relative.join(readable.file_name());
             // What: `if kind.is_dir()` chooses between a subfolder and a file.
             // Why: A subfolder goes back on the stack to be read, and a file goes into the set.
             if kind.is_dir() {
@@ -332,14 +335,14 @@ fn files_under(folder: &Path) -> BTreeSet<PathBuf> {
             }
         }
     }
-    // What: `found` as the last line, with no semicolon, is the function's value: Rust returns it without the word `return`.
-    // Why: Hand the whole set back to the caller, which compares it with a sibling crate's.
+    // What: `return found;` hands the whole set back to the caller and ends the function here.
+    // Why: The caller compares it with a sibling crate's set of file names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return found
     // ```
-    found
+    return found;
 }
 
 #[test]
