@@ -79,7 +79,6 @@ use super::systemd_dbus_manager_calls_and_error_names::{
     UNIT_INTERFACE,
     UNKNOWN_OBJECT,
 };
-pub use super::systemd_dbus_session_address::session_bus_path;
 /// What:
 ///  The socket-telling the tests of this bus read beside the path: whether one socket is the machine's
 ///  system manager's.
@@ -93,6 +92,7 @@ pub use super::systemd_dbus_session_address::session_bus_path;
 /// ```
 #[cfg(test)]
 pub(crate) use super::systemd_dbus_session_address::is_the_system_bus;
+pub use super::systemd_dbus_session_address::session_bus_path;
 pub use crate::systemd_dbus_wire_format::{
     CallError,
     Reply,
