@@ -1388,7 +1388,9 @@ Read-only commands,
   It does so only for a worktree that the repository you run it in registered and that Git would pick for the name you typed
    (Git matches the name against the last components of every registered path before it resolves the path);
      an empty name,
-   another repository's worktree and a name that Git resolves differently go to Git,
+   another repository's worktree,
+   a name written with a separator after it whose folder is gone,
+   and a name that Git resolves differently go to Git,
      which words its answer.
   A subvolume destroy cannot be undone,
      and the command prints a line that says so each time it removes one:
@@ -2627,7 +2629,10 @@ its dataset and the one next safe action beside it,
 is written to standard error before the removal's first step,
 so a person waiting at a terminal can tell a removal that runs from one that hung,
 and a kill leaves a line saying a removal was running.
-A terminal that refuses the line does not keep the removal from running.
+A terminal that refuses the line does not keep the removal from running,
+and neither does one that stopped reading it:
+the line goes to a thread of its own and is waited for no longer than a notice's ceiling of 250 ms,
+so a reader that takes none of it costs the person that line and never the removal.
 The removal then takes the slot's per-slot claim,
 proves the lineage,
 makes the folder the handler's unmount binds,

@@ -20,11 +20,21 @@
 //!  a canonicalise call answers nothing once any component is gone,
 //!  while Git reads a link whose target is gone and answers the path the link
 //!  names.
-//!  The one difference from Git's own reading is deliberate and is the reading a
-//!  folder that stands already had:
-//!  a trailing separator names the same directory,
-//!  where Git's own component reader treats the separator after the last name as
-//!  one more component and refuses the path.
+//!  A separator written after the last name is the one spelling whose answer depends on whether
+//!  that folder stands:
+//!  Git's own component reader takes the separator as one more component,
+//!  so a folder that stands resolves to itself and a name whose folder is gone refuses the path.
+//!  Measured 2026-11-30 against real Git 2.56.1: a worktree whose folder stands is removed by
+//!  `git worktree remove ../wt1/` with exit 0,
+//!  and the same spelling over a folder moved aside answers
+//!  `fatal: '../wt1/' is not a working tree` with exit 128.
+//!  A shell's tab completion writes that separator,
+//!  so a reading that dropped it would name a slot with a spelling Git refuses,
+//!  and the removal of a whole clone would run where Git answers that nothing there is a working
+//!  tree
+//!  (`SPEC.md`,
+//!  "Removal of a ZFS worktree clone":
+//!  the wrapper serves a removal only where real Git would remove the same directory).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,6 +43,7 @@
 
 use std::collections::VecDeque;
 use std::ffi::OsString;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Component,
     Path,
@@ -99,6 +110,16 @@ fn components_git_reads(path: &Path) -> VecDeque<OsString> {
 /// const resolved = pathGitResolvesAnOperandTo(operandWithItsNearestStandingFolder);
 /// ```
 pub(crate) fn path_git_resolves_an_operand_to(path: &Path) -> Option<PathBuf> {
+    // What: whether the operand writes a separator after its last name, which is the spelling a shell's tab
+    //       completion produces.
+    // Why:  Git's reader walks that separator as one more component, so it answers only while the folder before it
+    //       stands, and a reading that dropped the separator would name a folder Git refuses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const endsWithSeparator = operand.endsWith('/');
+    // ```
+    let ends_with_separator: bool = path.as_os_str().as_bytes().last() == Some(&b'/');
     let mut remaining: VecDeque<OsString> = components_git_reads(path);
     let mut resolved: PathBuf = match path.is_absolute() {
         true => PathBuf::from("/"),
@@ -113,7 +134,13 @@ pub(crate) fn path_git_resolves_an_operand_to(path: &Path) -> Option<PathBuf> {
         resolved.push(next.as_os_str());
         match std::fs::symlink_metadata(resolved.as_path()) {
             // Git's reader stops at a missing component only when no component follows it, and reads the path it has.
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound && remaining.is_empty() => {}
+            //  A separator written after that name is one more component to Git, so a missing folder under it refuses
+            //  the whole path instead.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound && remaining.is_empty() => {
+                if ends_with_separator {
+                    return None;
+                }
+            }
             Err(_) => return None,
             Ok(found) if found.file_type().is_symlink() => {
                 links = links.saturating_add(1);

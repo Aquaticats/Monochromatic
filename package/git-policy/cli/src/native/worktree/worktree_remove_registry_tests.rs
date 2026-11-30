@@ -403,3 +403,61 @@ fn another_registrations_named_pipe_does_not_block_the_removal() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The spelling Git refuses names no worktree here,
+///  while the two spellings Git removes name the slot.
+/// Why:
+///  Measured on 2026-11-30 against real Git 2.56.1: with a slot's folder moved aside,
+///  `git worktree remove ../slot` removes the registration and exits 0,
+///  and `git worktree remove ../slot/` answers `fatal: '../slot/' is not a working tree`
+///  and exits 128,
+///  because Git's real-path reading refuses the separator when no folder stands after it.
+///  A shell's tab completion writes that separator,
+///  so the wrapper has to leave that spelling to Git rather than run a whole clone's removal for it
+///  (`SPEC.md`, "Removal of a ZFS worktree clone").
+#[test]
+fn a_trailing_separator_over_a_folder_that_is_gone_names_no_worktree() {
+    let root: PathBuf = fixture("registry-trailing-separator");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    git(
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "kept", "../kept"],
+    );
+    git(
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "gone", "../gone"],
+    );
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common");
+    let kept: PathBuf = std::fs::canonicalize(root.join("kept")).expect("canonical");
+    let gone: PathBuf = std::fs::canonicalize(root.join("gone")).expect("canonical");
+    std::fs::rename(gone.as_path(), root.join("gone-moved-aside")).expect("the folder moves aside");
+    assert_eq!(
+        the_worktree_path_git_would_remove(
+            common.as_path(),
+            Some(repo.as_path()),
+            OsStr::new("../kept/")
+        ),
+        Some(kept),
+        "a separator over a folder that stands names the worktree Git removes for it"
+    );
+    assert_eq!(
+        the_worktree_path_git_would_remove(
+            common.as_path(),
+            Some(repo.as_path()),
+            OsStr::new("../gone")
+        ),
+        Some(gone),
+        "the bare name still names the slot whose folder is gone, as Git removes it"
+    );
+    assert_eq!(
+        the_worktree_path_git_would_remove(
+            common.as_path(),
+            Some(repo.as_path()),
+            OsStr::new("../gone/")
+        ),
+        None,
+        "the separator over a folder that is gone is Git's own refusal, so it names nothing here"
+    );
+    remove(root.as_path());
+}

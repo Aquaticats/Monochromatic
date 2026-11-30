@@ -3703,6 +3703,15 @@ with the same force:
   An empty operand names no worktree (Git:
   "'' is not a working tree"),
   so it is Git's too.
+  A separator written after the last name,
+  which a shell's tab completion writes,
+  resolves the same directory only while that folder stands:
+  Git's own component reader walks the separator as one more component,
+  so `git worktree remove ../wt/` removes a worktree whose folder stands and answers
+  "is not a working tree" once the folder is moved aside,
+  and the wrapper's reading of a path whose folder is gone answers nothing for that spelling,
+  which leaves the command to Git
+  (`worktree/path_git_resolves_an_operand_to.rs`).
 - An operand that reaches the worktree through a symbolic link names the real directory,
   as Git resolves it:
   Git removes
@@ -6005,7 +6014,14 @@ so a person waiting at a terminal can tell a removal that runs from one that
 hung,
 and a kill leaves a line saying a removal was running.
 The line is the wrapper's own notice,
-so a terminal that refuses it does not keep the removal from running.
+so a terminal that refuses it does not keep the removal from running,
+and neither does a terminal that stopped reading it:
+the line is written on a thread of its own,
+waited for no longer than the notice ceiling `WARNING_WRITE_CEILING`,
+which is 250 ms,
+so a reader that takes none of it costs the person that line and never the removal.
+It goes to this process's standard error descriptor and never through `std::io::stderr`,
+whose one lock a write left behind at that ceiling would hold for every later line.
 
 Two commands on one slot meet that claim rather than each other's writes:
 a second removal of the slot is refused while the first holds it,
