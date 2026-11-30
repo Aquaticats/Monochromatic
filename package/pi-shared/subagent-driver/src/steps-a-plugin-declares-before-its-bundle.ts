@@ -26,8 +26,9 @@
 
  Each step is run through mise, which owns the task, its own dependencies, its shell and its environment; a step's name is handed to
  `mise run` whole, so a task of another package (`//package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`) is run
- exactly as the package declared it. That puts one mise process in front of the step, measured at 0.3 to 1.3 s against the 6.4 s a
- package's whole `build` costs through three nested `mise run` tasks (`./building-every-pi-plugin-that-owes-a-build.ts`).
+ exactly as the package declared it. That puts one mise process in front of each step, which measured 1.8 to 2.8 s a step on 2026-11-30,
+ against 7.6 to 7.7 s for a declaring package's whole `build` through three nested `mise run` tasks
+ (`./building-every-pi-plugin-that-owes-a-build.ts`).
 
  @module
  */
@@ -90,8 +91,9 @@ const TASK_FILE_NAME = 'mise.toml';
 const TASKS_READ_SECONDS = 30;
 
 /**
- Seconds one declared step may take. The three steps this repository declares today ran in 1.0 to 5.0 s a package on 2026-11-30,
- and the longest of them reads a provider's live listing, so a step still running after two minutes is one that will not end.
+ Seconds one declared step may take. The four steps this repository's three packages declare ran in 1.8 to 2.8 s each, one at a time,
+ on 2026-11-30, and the slowest of them reads a provider's live listing, so a step still running after two minutes is one that will not
+ end.
  */
 const STEP_SECONDS = 120;
 
