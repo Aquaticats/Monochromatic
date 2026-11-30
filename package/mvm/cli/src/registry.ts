@@ -1,6 +1,6 @@
 import { join, } from 'node:path';
 
-import { IMAGES_DIR, } from './config.ts';
+import { DATA_IMAGES_DIR, } from './config.ts';
 import { pathExists, } from './path-exists.ts';
 
 //region OS family and guest config types
@@ -136,7 +136,8 @@ export type GuestConfig = LinuxGuestConfig | WindowsGuestConfig;
  */
 export type LinuxImageSpec = LinuxGuestConfig & {
   /**
-   Cached qcow2 cloud image filename under `~/.local/share/mvm/images/`.
+   Cached qcow2 cloud image filename under the images folder of the account's
+   cache.
    */
   readonly fileName: string;
   /**
@@ -162,7 +163,7 @@ export type LinuxImageSpec = LinuxGuestConfig & {
  */
 export type WindowsImageSpec = WindowsGuestConfig & {
   /**
-   Cached ISO filename under `~/.local/share/mvm/images/`.
+   Cached ISO filename under the images folder of the account's cache.
    */
   readonly fileName: string;
   /**
@@ -207,11 +208,26 @@ export const VIRTIO_WIN_URL =
   'https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso';
 
 /**
- Cached filename for the virtio-win ISO under `~/.local/share/mvm/images/`.
+ Cached filename for the virtio-win ISO under the images folder of the account's
+ cache (`IMAGES_DIR` in `config.ts`).
  */
 export const VIRTIO_WIN_FILENAME = 'virtio-win.iso';
 
 //endregion Virtio-win shared resource
+
+//region Files mvm caches beside the images
+
+/**
+ Cached filename for the WinFsp installer, which a Windows guest needs to mount
+ the virtiofs share as a drive letter.
+ */
+export const WINFSP_FILENAME = 'winfsp.msi';
+
+/**
+ Cached filename for `mise.exe`, which the Windows guest images carry for the
+ lifecycle tests.
+ */
+export const MISE_WINDOWS_FILENAME = 'mise.exe';
 
 //region Built-in image registry
 
@@ -292,27 +308,99 @@ export const CUSTOM_GUEST_DEFAULTS: LinuxGuestConfig = {
 
 //endregion Built-in image registry
 
+//region The names mvm itself writes under an images folder
+
+/**
+ The file names one registry image brings: the image mvm downloads, and the
+ template it bakes from it.
+
+ @param spec - one entry of {@link IMAGES}
+
+ @returns the downloaded file's name and the baked template's name
+
+ @example
+ ```ts
+ imageFileNamesOf(IMAGES['ubuntu']);
+ // => ['noble-server-cloudimg-amd64.img', 'template-ubuntu.qcow2']
+ ```
+ */
+function imageFileNamesOf(spec: ImageSpec,): readonly string[] {
+  return [
+    spec.fileName,
+    spec.templateFileName,
+  ];
+}
+
+/**
+ The name of the template mvm bakes from one registry image.
+
+ @param spec - one entry of {@link IMAGES}
+
+ @returns the baked template's file name
+
+ @example
+ ```ts
+ templateFileNameOf(IMAGES['ubuntu']); // 'template-ubuntu.qcow2'
+ ```
+ */
+function templateFileNameOf(spec: ImageSpec,): string {
+  return spec.templateFileName;
+}
+
+/**
+ Names of every file mvm downloads or bakes into an images folder: the cloud
+ images and installer ISOs of the registry, one baked template per registry
+ image, and the installers it caches beside them.
+
+ A file in an images folder whose name is not one of these was neither downloaded
+ nor baked by mvm, so it can only be a template a person made, and nothing mvm
+ does may remove it (`move-images-into-the-cache-folder.ts`).
+ */
+export const IMAGE_FILE_NAMES_MVM_MADE: ReadonlySet<string> = new Set([
+  ...Object.values(IMAGES,)
+    .flatMap(imageFileNamesOf),
+  VIRTIO_WIN_FILENAME,
+  WINFSP_FILENAME,
+  MISE_WINDOWS_FILENAME,
+],);
+
+/**
+ Names of the templates mvm bakes, which a guest's disk may record as the file it
+ was made from.
+
+ They are the only files a move leaves a link behind for: a downloaded image is
+ the backing file of nothing, and a bake's own disk is temporary
+ (`move-images-into-the-cache-folder.ts`).
+ */
+export const TEMPLATE_FILE_NAMES_MVM_BAKES: ReadonlySet<string> = new Set(
+  Object.values(IMAGES,)
+    .map(templateFileNameOf),
+);
+
+//endregion The names mvm itself writes under an images folder
+
 //region Resolution
 
 /**
  Resolves an image identifier to a full image spec.
  Checks the built-in registry first. If not found, looks for a custom template
- file named `<identifier>.qcow2` in the images directory.
- 
+ file named `<identifier>.qcow2` in the data folder's images directory, which is
+ where mvm keeps every template a person built by hand.
+
  @param identifier - Registry shorthand (e.g. `ubuntu`, `windows`) or custom template name
- 
+
  @returns Image spec for registry images, or `{ customTemplatePath }` for user-provided templates
- 
+
  @throws Error when identifier matches neither the registry nor a custom template file
- 
+
  @example
  ```ts
  const result = await resolveImage('ubuntu');
  // => { kind: 'registry', spec: { url: '...', ... } }
- 
+
  const win = await resolveImage('windows');
  // => { kind: 'registry', spec: { osFamily: 'windows', imageIndex: 1, ... } }
- 
+
  const custom = await resolveImage('my-custom');
  // => { kind: 'custom', customTemplatePath: '/home/user/.local/share/mvm/images/my-custom.qcow2' }
  ```
@@ -330,10 +418,12 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
   }
 
   /**
-   Candidate path for a user-supplied template under the images directory.
+   Candidate path for a template a person made, under the data folder's images
+   directory: a file only a person can make again never lands where a cache wipe
+   reaches (`DATA_IMAGES_DIR` in `config.ts`).
    */
   const customPath = join(
-    IMAGES_DIR,
+    DATA_IMAGES_DIR,
     `${identifier}.qcow2`,
   );
   if (await pathExists(customPath,)) {
@@ -358,7 +448,7 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
  Discriminated union returned by {@link resolveImage}.
  Registry images go through the download-and-template-bake pipeline.
  Custom images are used directly as backing templates.
- 
+
  @example
  ```ts
  const resolved = await resolveImage('ubuntu');

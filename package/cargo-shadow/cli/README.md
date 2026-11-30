@@ -1799,7 +1799,7 @@ with the same four pin files a registered checkout has
 (its `toolchain.lock.json`,
 its `.cache/toolchain.env.json`,
 and the two `rust-toolchain` names),
-the member directories that workspace's `Cargo.toml` names,
+the member directories of that workspace and of every registered checkout,
 and every folder above it,
 rustup's `settings.toml` read as the TOML rustup reads
 (so an override whose key holds `=` keeps its nightly),
@@ -1820,7 +1820,21 @@ a build of a workspace member runs in the member's directory,
 which is where rustup reads that member's pin
 (Medium 1 of the same read),
 and each workspace root is read once for the whole base rather than once per tree.
-What the member reading cannot see is said where the pin document says it.
+A member pattern is read with the pattern language cargo reads it with:
+`*`,
+`?`,
+`**`,
+`[...]` and `[!...]` with ranges,
+an absolute pattern read from the root of the file system,
+and a `?` that is one character and not one byte.
+The directories a pattern names,
+and the path dependencies cargo makes members without the manifest naming them,
+are each read for the same four pin files a checkout root is,
+so a member's own lock or environment record pins the nightly it names.
+What the member reading cannot see is listed where the pin document says it,
+with the cost of each entry:
+`doc/how-rustup-reads-a-pin-file.md`,
+section "What the member reading cannot see".
 Where a pass cannot know of a pin it says so rather than pretending the nightly is unpinned:
 a `+toolchain` argument and a `RUSTUP_TOOLCHAIN` a future build names by hand are not records;
 a folder no record names holds a workspace the pass never learns of;
