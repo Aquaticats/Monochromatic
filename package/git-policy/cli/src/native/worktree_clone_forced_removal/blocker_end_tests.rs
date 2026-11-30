@@ -892,4 +892,180 @@ fn a_pinned_childs_number_is_taken() {
     running.end();
 }
 
+/// What:
+///  The stage's `SIGKILL` reaches the process it pinned and never a task that took that number:
+///  the task the stage was handed ends between its ask and its kill,
+///  the kernel gives its number to another task,
+///  and the stage ends nothing while that other task keeps running.
+/// Why:
+///  This is the hazard the pin exists to prevent,
+///  and the one no control of this file planted:
+///  each of them either drove `PinnedMember::signal` itself,
+///  or handed the stage a task whose number nothing else held,
+///  so a stage that sent its signals by number would have kept every one of them green.
+///  The window the reuse falls into is the stage's own wait,
+///  which a control hands in as a closure:
+///  the pinned task ignores `SIGTERM`,
+///  the closure ends it and starts a task holding its number,
+///  and the kernel's own answer that the pinned task ended is stated away,
+///  with `state_the_task_has_not_ended`,
+///  because no control can make the kernel withhold that answer.
+///  The body runs in a PID namespace of its own,
+///  for the same reason `a_pinned_childs_number_is_taken` does.
+///  The pinned task is one process and no shell behind it:
+///  the kernel keeps a number out of a new task's reach while any process group it named is still alive
+///  (`alloc_pid`'s reservation fails with `EEXIST` while the namespace's identifier holds that number),
+///  so a sleep the shell left behind would hold the number the taker is asked for.
+#[test]
+fn a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number() {
+    let output: std::process::Output = crate::child_test_process::passed(
+        crate::child_test_process::ChildTest {
+            exact_test: "worktree_clone_forced_removal::blocker_end::tests::the_stage_ends_nothing_whose_number_another_task_took",
+            ignored: true,
+            running_program: Some(crate::child_test_process::ProgramRunningTheTest {
+                program: "unshare",
+                arguments_before_the_test_binary: &[
+                    "--user",
+                    "--map-root-user",
+                    "--pid",
+                    "--fork",
+                    "--mount",
+                    "--propagation",
+                    "private",
+                ],
+            }),
+            ..crate::child_test_process::ChildTest::default()
+        },
+    );
+    let said: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    for line in [
+        "the proc of this pid namespace=mounted with subset=pid",
+        "the pinned task=asked and still there",
+        "the taker has the pinned number",
+        "the stage's ending=exited-after-the-ask",
+        "the stage's kills=0",
+        "the taker=alive",
+    ] {
+        assert!(
+            said.contains(line),
+            "the child's own line says {line}: {said}"
+        );
+    }
+}
+
+/// What:
+///  The inner half of `a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number`:
+///  mount the procfs of this PID namespace,
+///  pin a task that ignores the ask,
+///  end it and reap it during the stage's own wait,
+///  start a task holding its number,
+///  and read what the stage did.
+/// Why:
+///  It runs only in the PID namespace its parent starts it in,
+///  because the number has to come to another task,
+///  and only a namespace this run's own user namespace owns lets this process choose a task's number.
+#[test]
+#[ignore = "the inner half of `a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number`, in a PID namespace of its own"]
+fn the_stage_ends_nothing_whose_number_another_task_took() {
+    mount_the_proc_of_this_pid_namespace();
+    println!("the proc of this pid namespace=mounted with subset=pid");
+    let (pinned, child): (Blocker, Child) = start_child("trap '' TERM; exec /bin/sleep 30");
+    // What: the pinned task is asked, and the kernel is not allowed to say it ended, so the stage keeps it as a
+    //       survivor and sends its kill.
+    // Why:  the kill is the call this control is about, and the stage would send none to a task it saw end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stateTheTaskHasNotEnded();
+    // ```
+    crate::process::member_signalled_through_its_pidfd::state_the_task_has_not_ended();
+    let child_held: std::cell::RefCell<Option<Child>> = std::cell::RefCell::new(Some(child));
+    let taker: std::cell::RefCell<Option<ATaskOfANumber>> = std::cell::RefCell::new(None);
+    let waited: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    let stage: SignalStage = end_the_blockers(
+        &[pinned],
+        a_short_window(),
+        |_duration: Duration| {
+            if waited.replace(true) {
+                return;
+            }
+            // What: the pinned task ends and is reaped here, and a task of this control's own takes its number.
+            // Why:  a number the kernel has not given to another task cannot be signalled wrongly, and this is the
+            //       one window the stage leaves a control: its own wait.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // held.kill(); held.wait(); taker = startAt(pinned.pid);
+            // ```
+            let mut held: std::cell::RefMut<'_, Option<Child>> = child_held.borrow_mut();
+            let Some(mut running): Option<Child> = held.take() else {
+                return;
+            };
+            let _killed: std::io::Result<()> = running.kill();
+            let _reaped: std::io::Result<std::process::ExitStatus> = running.wait();
+            drop(held);
+            println!(
+                "the pinned task=asked and still there: number={}",
+                pinned.pid
+            );
+            let mut took: Option<ATaskOfANumber> = None;
+            for _attempt in 0..TRIES_FOR_A_LATER_START_TIME {
+                if let Some(stale) = took.take() {
+                    stale.end();
+                }
+                let candidate: ATaskOfANumber = ATaskOfANumber::start(pinned.pid);
+                let record: Blocker =
+                    Blocker::read(pinned.pid).expect("the taker's record is read");
+                if record.started == pinned.started {
+                    // What: the two tasks started inside one clock tick, so this number's pair would still name the
+                    //       pinned task.
+                    // Why:  the control states the difference it needs, and has the number given to another task
+                    //       again.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (record.started === pinned.started) { took = candidate; pause(); continue; }
+                    // ```
+                    took = Some(candidate);
+                    std::thread::sleep(PAUSE_BEFORE_ANOTHER_TRY);
+                    continue;
+                }
+                println!(
+                    "the taker has the pinned number: number={} started={}",
+                    record.pid, record.started
+                );
+                took = Some(candidate);
+                break;
+            }
+            *taker.borrow_mut() = took;
+        },
+        || {
+            return true;
+        },
+    );
+    crate::process::member_signalled_through_its_pidfd::let_the_task_end_be_noticed();
+    let ending: &str = stage
+        .endings
+        .first()
+        .map(|(_blocker, result)| return result.word())
+        .unwrap_or("none");
+    println!("the stage's ending={ending}");
+    println!("the stage's kills={}", stage.killed());
+    assert_eq!(
+        stage.endings,
+        vec![(pinned, EndResult::ExitedAfterTheAsk)],
+        "the stage recorded the pinned task as one that ended, because the descriptor said its number reached\
+         nothing"
+    );
+    let running: ATaskOfANumber = taker
+        .into_inner()
+        .expect("the control started a task holding the pinned number");
+    assert!(
+        !running.has_ended(),
+        "the stage's kill ended nothing, and the task holding the pinned number is still running"
+    );
+    println!("the taker=alive");
+    running.end();
+}
+
 //endregion

@@ -6278,6 +6278,23 @@ each passed by one force:
 - an `index.lock` another Git command holds:
   the mark is refused as the running command it is.
 
+One state neither list holds is an ignored file,
+and a removal takes it with no word at either count.
+Git's own proof is `git status --porcelain --ignore-submodules=none`,
+which `check_clean_worktree` runs at `builtin/worktree.c:1390` to `:1392`,
+inside the proof at `:1372` to `:1409` and all at Git `v2.56.1`,
+and that run lists nothing an ignore rule covers,
+while the removal that follows deletes the worktree recursively
+with `delete_git_work_tree` at `builtin/worktree.c:1411` to `:1422`.
+So an ignored `.env` holding work goes with the worktree,
+with status `0` and nothing on either stream,
+and this route destroys the clone whole and reads no ignored file to refuse it,
+which is what a person meets at Git's own removal too.
+A refusal past Git's here is not this record's:
+the owner's answer of 2026-11-29 covered the nine states issue 6689 measured
+and no file an ignore rule covers,
+so nothing refuses one and a person who keeps work in such a file loses it silently.
+
 The route's own refusals run in this order,
 and this is the order the release code has:
 the record of a slot that cannot be read,
@@ -6287,11 +6304,16 @@ then the removal of a clone unmounted from its slot,
 and then the cleanliness proof,
 before the removal's order takes its first step and before anything is written.
 Every one of the four states is reachable at a cloned slot,
-by what a person runs inside the clone:
-`git bisect start`,
-a rebase stopped at an `edit` or an `exec` step,
-`git checkout --orphan`,
-and `git refs migrate --ref-format=reftable` in the repository the slot belongs to.
+by what a person runs there,
+and each way is the one this release measured at Git `v2.56.1`:
+`git bisect start` in the clone,
+a rebase stopped in the clone at an `edit` or an `exec` step,
+`git checkout --orphan` in the clone followed by emptying the index,
+because `git checkout --orphan` keeps every file staged and both proofs refuse that,
+and `--ref-format=reftable` on the repository the slot belongs to when that repository is made,
+because `git refs migrate --ref-format=reftable` refuses a repository holding a worktree
+with "migrating repositories with worktrees is not supported yet",
+and succeeds only once the worktree is gone.
 None of them is reachable by the wrapper's own add,
 which writes a detached `HEAD` at a commit.
 

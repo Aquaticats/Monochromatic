@@ -2606,6 +2606,11 @@ which are a worktree in the middle of a bisect,
 one whose rebase stopped at an `edit` or an `exec` step with a clean tree,
 one whose `HEAD` is unborn,
 and one whose repository keeps its references in reftable tables.
+A person reaches those four by `git bisect start` or a rebase stopped at an `edit` or an `exec` step inside the clone,
+by `git checkout --orphan` inside the clone and then emptying the index,
+because Git leaves every file staged there and both proofs refuse a staged file,
+and by a repository made with `--ref-format=reftable`,
+because `git refs migrate --ref-format=reftable` refuses a repository that holds a worktree.
 The other five stay refused even where their files are clean,
 as an unpopulated gitlink's are,
 in the kind's own words,
@@ -2615,6 +2620,20 @@ an unpopulated gitlink,
 an untracked file that `status.showUntrackedFiles=no` hides,
 and an `index.lock` another Git command holds.
 `SPEC.md`'s passage "Which states a removal passes without a force" is the one place that spells each of them out.
+
+One state neither list carries is an ignored file,
+and a removal takes it with no word at either count:
+Git's own cleanliness proof runs `git status --porcelain --ignore-submodules=none`,
+which lists nothing an ignore rule covers,
+and the delete that follows takes the whole worktree recursively,
+and this route destroys the clone whole and reads no ignored file to refuse it.
+So an ignored `.env` holding work goes with a `git worktree remove` without a force,
+with nothing printed and status `0`,
+exactly as it goes with Git's own removal.
+No record of this project refuses an ignored file,
+and one that did would be a new decision:
+the owner's answer of 2026-11-29 covered the nine states issue 6689 measured and no file an ignore rule covers.
+Copy out of the slot whatever you keep in an ignored file before you remove it.
 
 A holder is ended by no force count:
 the stop points below cancel the removal and put the clone back,
