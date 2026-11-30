@@ -283,37 +283,48 @@ which carries the origin's status-change time with it.
 ## What this build made untrue in the planning page
 
 `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md` is left as it stood.
-These of its sentences no longer describe the tool:
+These of its sentences no longer describe the tool or this machine's dataset:
 
-- "Age-based removal is a proposal under decision ...,
-  not behaviour,
-  and this tool builds none of it"
-  (the README's own sentence,
-  now corrected there);
-  the units pass now carries the rule.
 - "What it does not have:
   any planner that removes by an age alone,
   any option that names a bar,
-  and any record of a pass that outlives the journal entry"
-  (section "What the cleaner already has"):
+  and any record of a pass that outlives the journal entry" (section "What the cleaner already has"):
   the first two are false now,
   and the third is still true.
-- Decisions 5 and 6:
-  the page asks "Does the age read a unit's last build or its last use" and "Does a file's status-change time floor that age",
-  and the records above answer both without either option's text.
-  The build reads the access time with the status-change floor,
+- Decision 3's option A:
+  "The two calls it would sit beside are in the loop's body,
+  the sweep first and the cap second":
+  the loop now makes three calls,
+  the age rule between them.
+- Decisions 5 and 6 ("Does the age read a unit's last build or its last use",
+  "Does a file's status-change time floor
+  that age"):
+  the two decision records of 2026-11-29 answer both,
+  and this build reads the access time with the status-change floor,
   which is neither of decision 5's options and all of decision 6's option B.
-- Decision 3's option A says "The two calls it would sit beside are in the loop's body,
-  the sweep first and the cap second";
-  the loop now makes three calls.
+- "The base is mounted `noatime`,
+  so a file that was created and never rewritten has an access time equal to its
+  modification time ... And a tool judging by access time cannot tell a file read a minute ago from one never read at all"
+  (the page's own reading of the dataset,
+  and its section on what the folder holds,
+  which also records "mounted `rw,noatime,xattr,posixacl,casesensitive`").
+  That was true when the page was written and stopped being true at 2026-11-29T19:31:16-05:00,
+  when the coordinating session set `atime=on relatime=on` on that one dataset on the owner's words.
+  It is not this build that made it untrue,
+  and a reader of the page who does not also read that record would take the wrong state for this machine's.
 - Decision 4's option A says the checkouts' own `target/` directories keep the sweep and their cap "as today";
   that holds,
   and the listing now carries where a profile directory sits so the pass can tell them apart.
 - Decision 10's option A describes the lock protocol as shipped;
   the age planner uses it unchanged,
-  but its own removal lines carry a longer note than the sweep's.
-- "What a removal takes with it" and "What a bar's removals,
-  measured" rest on figures of the three samples,
-  which this build did not re-measure;
-  nothing here contradicts them,
-  and nothing here confirms them either.
+  and its removal lines carry a longer note than the sweep's.
+- The README's own sentence "Age-based removal is a proposal under decision ...,
+  not behaviour,
+  and this tool builds none of it" is corrected in the README by the same build;
+  the page quotes the decision record that says the proposal was not written,
+  which is still the record's own words.
+- The page's figures ("What a bar's removals,
+  measured",
+  "A copied tree,
+  and the tree this page stands on") were not re-measured by this build:
+  nothing here contradicts them and nothing here confirms them.
