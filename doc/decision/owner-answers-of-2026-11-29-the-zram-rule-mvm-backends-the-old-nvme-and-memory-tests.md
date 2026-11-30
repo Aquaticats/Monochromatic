@@ -1612,8 +1612,12 @@ in `kcms/keys/globalaccelmodel.cpp`),
 after Spectacle's keys were set to none.
 Each file also carries `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`,
 copied from `/usr/share/applications/lumine-capture.desktop`,
-so whichever of these files KWin finds for the `lumine-capture` executable still grants it the screenshot interface.
-A capture run after the files were in place returned the whole workspace.
+in case KWin matches the `lumine-capture` executable to one of these files when it decides who may take screenshots;
+how KWin matches was not read in its source.
+After the files were in place,
+`lumine-capture --full --nonotify --to o` still returned the whole workspace,
+`lumine-capture --window --nonotify --to o` returned the active window,
+and each command reported itself active to `org.kde.kglobalaccel` (`isActive`).
 Each key read back from `org.kde.kglobalaccel` as bound to its new command,
 and `~/.config/kglobalshortcutsrc` holds them.
 They show in System Settings under Shortcuts,
@@ -1641,9 +1645,15 @@ For screenshots use lumine-capture (run "lumine-capture --help" for its modes).
 For screen recordings use obs.
 ```
 
-`~/.local/bin` comes before `/usr/bin` in the login shell's `PATH` and in the user manager's
-(`systemctl --user show-environment`),
-so the stub also shadows a Spectacle that a later `pacman -S plasma` would bring back.
+`~/.local/bin` comes before `/usr/bin` in the `PATH` of fish as a login shell,
+of the agent shell,
+and of the user manager (`systemctl --user show-environment`),
+so a command that finds `spectacle` through `PATH` reaches the stub,
+even after a later `pacman -S plasma` would bring Spectacle back.
+Such a reinstall would still start Spectacle from its menu entry,
+its D-Bus activation and its user unit,
+because the cached package's `org.kde.spectacle.desktop`,
+both D-Bus service files and `app-org.kde.spectacle.service` name `/usr/bin/spectacle` by its full path.
 Run from an agent shell and from a `systemd-run --user` unit,
 it printed those lines and exited with status 1.
 OBS Studio `33.0.3-1.1` is installed as `/usr/bin/obs`.
