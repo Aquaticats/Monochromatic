@@ -2314,9 +2314,23 @@ and the copy counted it as ignored state.
   its figures as it reported them)
   read the worktrees folder inside home's hourly snapshots:
   90.36 GiB at 19:00 and 429.08 GiB at 23:00 on 2026-11-29.
-  It counts 48 copies of the image in that window,
+  It caught 101 distinct image files in that window,
+  95 of them at full size,
+  and no share of the 287.23 GiB the pool lost is computable from those counts.
+  Note added 2026-11-30 by the round `planning-the-free-space-page-is-corrected-against-its-third-gate-read-and-its-question-is-withdrawn`,
+  from the third gate read of the page that cites this section:
+  this sentence read "It counts 48 copies of the image in that window,
   177.3 GiB,
-  and puts that at 61.7 percent of the 287.23 GiB the pool lost.
+  and puts that at 61.7 percent of the 287.23 GiB the pool lost."
+  48 is the difference of two directory counts and not a count of copies,
+  177.3 GiB is that count times the image's apparent size,
+  and the pool's net fall holds five prunings of unrecorded size,
+  so the ratio divided two unlike quantities.
+  The round's record carries it,
+  in the section "The second gate read of 2026-11-30,
+  finding by finding",
+  at finding 4,
+  and the counts above are its section "Each worktree carried a copy of a git-ignored disk image".
   It reports a `git worktree add` at about 6.1 GiB,
   of which the image is 3.69 GiB.
   The measurement behind calling those copies real space and not shared blocks is to be checked when the round is merged.
