@@ -85,6 +85,12 @@ a real container or a real system service.
 No worktree clone stands on this machine,
 and the handler that would answer a removal is not installed,
 so no state this page is about can be reached here yet.
+Measured at `2026-11-30T07:31:17-05:00`,
+with `zfs list -H -o name` naming no dataset that holds `worktree` or `clone`,
+and with `test -e` answering absent for `/usr/libexec/monochromatic-git-policy-cli`,
+`/run/git-worktree-clone-mount-results`,
+`/run/git-worktree-clone-mount-readiness`,
+`/etc/systemd/system/reconcile-git-worktree-clone-mounts.service` and `/etc/apparmor.d/local/zed`.
 The measurement below is of what the account can read,
 and of nothing else.
 
@@ -1860,7 +1866,9 @@ all as reads:
 - `findmnt --output OPTIONS --target /proc`,
   `uname --kernel-release`,
   `id --user`,
-  and `cat /proc/sys/kernel/yama/ptrace_scope`;
+  `cat /proc/sys/kernel/yama/ptrace_scope`,
+  `zfs list -H -o name` for a count of datasets that hold `worktree` or `clone`,
+  and `test -e` for the handler's five install paths;
 - `stat` and `test -e` for the handler's install paths,
   and `grep` of `/etc/apparmor.d/zed` for its capability rules;
 - the quotation checker beside this page,
