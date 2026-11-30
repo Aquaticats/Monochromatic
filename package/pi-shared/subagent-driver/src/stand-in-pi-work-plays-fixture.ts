@@ -217,7 +217,7 @@ async function leaveWorkRunning({
 export const workPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<string, (id: unknown,) => void>([
   [
     'leaves-work-running',
-    function leaveWorkThatEnds(id,) {
+    function leaveWorkThatEnds(id,): void {
       void leaveWorkRunning({
         id,
         milliseconds: WORK_MILLISECONDS,
@@ -226,7 +226,7 @@ export const workPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<st
   ],
   [
     'leaves-work-running-past-its-wall-clock',
-    function leaveWorkThatOutlasts(id,) {
+    function leaveWorkThatOutlasts(id,): void {
       void leaveWorkRunning({
         id,
         milliseconds: millisecondsBeyondTheRun(),
