@@ -102,9 +102,23 @@ const THE_LAST_LINE_ARRIVED: Duration = PIPE_GRACE.saturating_mul(30);
 /// How often the control looks for the last line while it waits for it.
 const A_LOOK_EVERY: Duration = Duration::from_millis(10);
 
-/// The words every refusal of this kind begins with,
-/// which the control waits for as the last line of the command's stream.
+/// The words every refusal of this kind begins with.
 const WHAT_A_REFUSAL_BEGINS_WITH: &str = "The commit service could not finish this commit";
+
+/// What:
+///  The words a refusal of a commit Git built ends with,
+///  which is the last thing the command writes before it ends.
+/// Why:
+///  The line a reader of this run needs is whole,
+///  and a reading that stopped at the words a refusal begins with handed it back as the reader thread had it at that
+///  instant:
+///  on this host one run of this control printed the first 4,096 bytes of that line and not the rest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSAL_END = 'gives it a branch. Run the commit again;';
+/// ```
+const WHAT_A_REFUSAL_ENDS_WITH: &str = "gives it a branch. Run the commit again;";
 
 /// What one run of a wrapped commit showed its person:
 /// the two streams as one,
@@ -190,7 +204,7 @@ fn the_stream_settled(kept: &std::sync::Arc<std::sync::Mutex<Vec<u8>>>) -> Strin
                 .as_slice(),
         )
         .into_owned();
-        if text.contains(WHAT_A_REFUSAL_BEGINS_WITH) || std::time::Instant::now() >= until {
+        if text.contains(WHAT_A_REFUSAL_ENDS_WITH) || std::time::Instant::now() >= until {
             return text;
         }
         std::thread::sleep(A_LOOK_EVERY);
@@ -359,6 +373,10 @@ fn a_commit_git_builds_that_the_service_refuses_says_what_stands_of_it() {
         refusal.contains(&format!("refs/heads/<the name you want> {name}")),
         "the refusal names the command that gives the commit a branch: {refusal}"
     );
+    // What: The refusal whole, so this run's log holds the line the claims above are about.
+    // Why:  An earlier run of this control printed the first 402 bytes of it and the log kept no line the reader could
+    //       check the end of.
+    println!("the refusal, whole: {refusal}");
     let read_it: Observed =
         run_wrapped(&fixture, repo.as_path(), &["show", "--stat", name.as_str()]);
     assert_eq!(
