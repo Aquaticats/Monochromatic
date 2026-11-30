@@ -2346,3 +2346,44 @@ whether or not the owner is present.
 The session's own note of that night,
 to hold questions until the owner is present,
 is withdrawn.
+
+## The home folder listings that reached the public history: "Leave history"
+
+Recorded 2026-11-30T05:45:52-05:00 by the session.
+The owner answered in the question tool at about 05:47 on 2026-11-30.
+
+What the question stated:
+two evidence files of the free-space record listed the home folder two levels deep on the public repository,
+names and sizes of 48 first-level folders that are not this project's and about 235 below them,
+among them the name `Downloads/old-drives`,
+with no file names and no contents;
+they were pushed at 04:27 and merged to `main` at 04:52;
+at 05:40 both files were reduced on `main` to this project's rows and the totals;
+the whole listings remained in 89 commits of `main`'s history,
+in 8 branch tips and under the `cargo-shadow` alpha.27 release tag;
+the repository is public with 5 forks,
+and `main`'s branch protection forbids forced pushes.
+
+The options:
+
+- "Purge at a quiet point (Recommended)":
+  a rehearsed rewrite of every commit from the one that added the files,
+  pushed when nothing else commits,
+  after the owner switches off the forced-push protection,
+  with the tag moved and a request to GitHub Support.
+- "Leave history":
+  "nothing more than what is done.
+  `main`'s tip holds only the reduced files;
+  I delete the merged branches that still hold the listings,
+  and open branches take the reduction when they next merge `main`."
+- "Purge now":
+  the same rewrite at once,
+  stopping every running round.
+
+The owner chose "Leave history".
+So `main`'s history is not rewritten,
+no tag is moved,
+and nothing is asked of GitHub Support.
+What the option covers is done as it says:
+the merged branches whose tips hold a listing are deleted from the remote,
+and the open ones take the reduction at their next merge of `main`.
