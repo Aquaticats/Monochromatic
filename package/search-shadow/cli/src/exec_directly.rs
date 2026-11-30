@@ -6,7 +6,7 @@
 //! `std::process::Command::exec` ends in `execvp`,
 //! and `execvp` answers a file the kernel refuses with `ENOEXEC` by running `/bin/sh` on it.
 //! A file this crate starts through `/proc/self/fd/<n>` is closed-on-exec,
-so that shell finds the descriptor closed and prints `/bin/sh: /proc/self/fd/3: No such file or directory`,
+//! so that shell finds the descriptor closed and prints `/bin/sh: /proc/self/fd/3: No such file or directory`,
 //! with the status of "command not found":
 //! a message that names no tool,
 //! in place of this crate's own line.
