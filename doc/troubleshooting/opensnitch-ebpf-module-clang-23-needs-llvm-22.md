@@ -470,6 +470,23 @@ The change is local commit `b809be8` in `/home/user/aur/opensnitch-ebpf-module-g
 +  PATH="/usr/lib/llvm22/bin:${PATH}" KERNEL_DIR="${kdir}" KERNEL_HEADERS="${kdir}" ARCH="${arch}" make all
 ```
 
+On 2026-11-30 the recipe gained a second local change,
+with the recipe as it stood kept beside it as `PKGBUILD.before-the-program-table-patch-of-2026-11-30`:
+`pkgrel` 2,
+the source pinned to the commit the installed daemon was built from,
+and a second patch that changes the table of programs.
+The account of it is in
+[the record on a forked child judged as its parent](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md),
+section "Installed on the workstation:
+2026-11-30T15:36:12-05:00".
+
+`makepkg` must be run with the system's own `PATH` there.
+Run from a session whose `PATH` begins with this repository's Git wrapper,
+it fails at "Creating working copy":
+the wrapper refuses the forced checkout `makepkg` makes in its own fresh clone
+(`linked-worktree-only/linked-worktree-required`,
+issue 6790).
+
 Tradeoffs:
 
 - `linux-cachyos-headers` provides `LINUX-HEADERS` and not `linux-headers`.

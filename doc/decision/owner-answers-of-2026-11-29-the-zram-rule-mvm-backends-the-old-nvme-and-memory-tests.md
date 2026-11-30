@@ -2314,9 +2314,23 @@ and the copy counted it as ignored state.
   its figures as it reported them)
   read the worktrees folder inside home's hourly snapshots:
   90.36 GiB at 19:00 and 429.08 GiB at 23:00 on 2026-11-29.
-  It counts 48 copies of the image in that window,
+  It caught 101 distinct image files in that window,
+  95 of them at full size,
+  and no share of the 287.23 GiB the pool lost is computable from those counts.
+  Note added 2026-11-30 by the round `planning-the-free-space-page-is-corrected-against-its-third-gate-read-and-its-question-is-withdrawn`,
+  from the third gate read of the page that cites this section:
+  this sentence read "It counts 48 copies of the image in that window,
   177.3 GiB,
-  and puts that at 61.7 percent of the 287.23 GiB the pool lost.
+  and puts that at 61.7 percent of the 287.23 GiB the pool lost."
+  48 is the difference of two directory counts and not a count of copies,
+  177.3 GiB is that count times the image's apparent size,
+  and the pool's net fall holds five prunings of unrecorded size,
+  so the ratio divided two unlike quantities.
+  The round's record carries it,
+  in the section "The second gate read of 2026-11-30,
+  finding by finding",
+  at finding 4,
+  and the counts above are its section "Each worktree carried a copy of a git-ignored disk image".
   It reports a `git worktree add` at about 6.1 GiB,
   of which the image is 3.69 GiB.
   The measurement behind calling those copies real space and not shared blocks is to be checked when the round is merged.
@@ -3952,6 +3966,20 @@ and deleted the old branch on the remote and locally.
 The unmasked commit is reachable from no branch now;
 the host's own retention of unreferenced commits was not checked.
 The branch had been public from its push until the deletion.
+
+Corrected at 2026-11-30T15:44-05:00:
+the message of the carrying commit and the message of its merge both name the old branch's last commit and the unmasked commit,
+because the session's ruling asked the merge owner to name the old tip there.
+So `main`'s history points at the unmasked commit by name,
+although no branch reaches it.
+`main` is not rewritten.
+A branch carried this way is from now on named in the new commit's message by its branch name only.
+
+Asked what should be done about it,
+with GitHub's own guide quoted on commits that stay reachable by name and on what its Support removes,
+the owner chose "Leave it (Recommended)" (recorded at 2026-11-30T15:49:01-05:00):
+nothing more is done,
+and no request goes to GitHub.
 
 ## How the two libraries go, the firewall's patched kernel program, and the checks owed before any upstream report: answers of 2026-11-30 from 15:19 to 15:29 -05:00
 

@@ -553,11 +553,12 @@ async function waitForTheProcessToEnd({
   const deadline = Date.now() + within;
   for (;;) {
     /**
-     What the process's own record says of it, or nothing when the folder no longer holds it.
+     What the process's own record says of it, or {@link NO_STATE} when the folder no longer holds it.
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- a look, then a pause, then the next look; see doc/lint/sequential-awaits.md
     const state = await statShownByMachine({ pid, reads, },);
-    if ((state === undefined) || STATE_LETTERS_OF_A_PROCESS_THAT_ENDED.has(state,)) {
+    // A folder that no longer holds the entry is a process that ended, which {@link NO_STATE} is the answer for.
+    if (((typeof state) === 'symbol') || STATE_LETTERS_OF_A_PROCESS_THAT_ENDED.has(state,)) {
       return;
     }
     if (Date.now() >= deadline) {
@@ -747,7 +748,50 @@ async function endWithinTheHandoverWait<Ending>({
 }
 
 /**
- Reads the state a process is in, as `/proc/<pid>/stat` writes it, or nothing when the process folder no longer holds it.
+ A state a process folder no longer holds, as a symbol so no letter of a state can be mistaken for it.
+
+ The codes that answer a process that ended are the ones `PROCESS_ENDED_CODES` of `src/process-ended-codes.ts` names: `ENOENT`
+ for an entry already removed, and `ESRCH` for a record the kernel no longer has a task for. The answer here is {@link NO_STATE}
+ for that case, which a reader needs of a shell that comes and goes while the test waits.
+ */
+const NO_STATE: unique symbol = Symbol('this account may read no stat entry for the process number',);
+
+/**
+ Reads the children the kernel lists for a process, or empty text when that process's own entry has gone.
+
+ The record is the one the kernel keeps per thread (`/proc/<pid>/task/<pid>/children`), so this reads the children of the shell's
+ first thread, which is where a shell forks the command it was told to run.
+
+ @param file - the kernel's own record of that process's children
+
+ @returns what it listed, as the kernel wrote it, or empty text when that entry has gone
+
+ @example
+ ```ts
+ const listed = await childrenListedIn({ file: '/proc/486667/task/486667/children' },);
+ ```
+ */
+async function childrenListedIn({ file, }: { readonly file: string },): Promise<string> {
+  try {
+    return await readFile(
+      file,
+      'utf8',
+    );
+  }
+  catch (error) {
+    /**
+     The code the operating system answered with.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    if ((code === 'ENOENT') || (code === 'ESRCH')) {
+      return '';
+    }
+    throw error;
+  }
+}
+
+/**
+ Reads the state a process is in, as `/proc/<pid>/stat` writes it, or {@link NO_STATE} when the process folder no longer holds it.
 
  The state is the field after the program's name, which the kernel wraps in parentheses and which may hold a space and a parenthesis of
  its own, so the fields are counted from the last `)` rather than from the line's start.
@@ -756,7 +800,7 @@ async function endWithinTheHandoverWait<Ending>({
 
  @param reads - how one record of a process is read, which a test hands over its own of
 
- @returns the state's letter, such as `R` or `Z`, or nothing when the entry has gone
+ @returns the state's letter, such as `R` or `Z`, or {@link NO_STATE} when the entry has gone
 
  @example
  ```ts
@@ -769,7 +813,7 @@ async function statShownByMachine({
 }: {
   readonly pid: number;
   readonly reads?: ReadsOfAProcessFolder;
-},): Promise<string | undefined> {
+},): Promise<string | typeof NO_STATE> {
   try {
     /**
      The record's text, as the folder holds it.
@@ -785,7 +829,7 @@ async function statShownByMachine({
     const fields = text.slice(text.lastIndexOf(')',),)
       .trim()
       .split(' ',);
-    return fields[1];
+    return fields[1] ?? NO_STATE;
   }
   catch (error) {
     /**
@@ -793,7 +837,7 @@ async function statShownByMachine({
      */
     const { code, } = error as NodeJS.ErrnoException;
     if ((code === 'ENOENT') || (code === 'ESRCH')) {
-      return undefined;
+      return NO_STATE;
     }
     throw error;
   }
@@ -883,33 +927,33 @@ async function waitForAChildRunning({
    When this wait must be over.
    */
   const deadline = Date.now() + SHELL_START_WAIT_MILLISECONDS;
-  /**
-   What the last look found the shell listing, and what the kernel's own record of the shell read, which the failure answers with:
-   a shell that never started the work is told apart by these from one that started it and lost it.
-   */
-  let lastFound = '';
   for (;;) {
     /**
-     The process numbers the kernel lists for it, or nothing when the shell's own entry has gone.
+     The children the kernel lists for it and the state of its own entry, read as one look: both records are of the same moment,
+     and the pause before the next look is what the bound is made of; see doc/lint/sequential-awaits.md.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- a look, then a pause, then the next look; see doc/lint/sequential-awaits.md
-    const shown = await readFile(childrenFile, 'utf8',)
-      .catch(() => '',);
+    /* oxlint-disable-next-line eslint/no-await-in-loop -- a look, then a pause, then the next look, which is what a bound on a child starting is */
+    const [shown, shellState,] = await Promise.all([
+      childrenListedIn({ file: childrenFile, },),
+      statShownByMachine({ pid, },),
+    ],);
     /**
      Those numbers, as the kernel wrote them.
      */
     const listed = shown.trim()
       .split(' ',);
     /**
-     What the kernel's own record says the shell is doing, or nothing when its entry has gone.
+     What the kernel's own record of the shell said, in the words a failure carries: the state, or that its entry has gone.
      */
-    const shellState = await statShownByMachine({ pid, },);
-    lastFound = `its children listed [${listed.filter((text,) => text !== '',).join(' ',)}] and its own state reads ${
-      shellState ?? 'no state, so its entry has gone'
-    }`;
+    const stateShown = ((typeof shellState) === 'symbol') ? 'no state, so its entry has gone' : shellState;
+    /**
+     What this look found, which both failures answer with: a shell that never started the work is told apart by this from one
+     that started it and lost it.
+     */
+    const found = `its children listed [${listed.filter((text,) => text !== '',).join(' ',)}] and its own state reads ${stateShown}`;
     // A shell whose own entry has gone is never going to run the work, so this says that now rather than at the bound.
-    if (shellState === undefined) {
-      throw new Error(`${String(pid,)} ended before it ran the work: ${lastFound}`,);
+    if ((typeof shellState) === 'symbol') {
+      throw new Error(`${String(pid,)} ended before it ran the work: ${found}`,);
     }
     for (const childText of listed) {
       if (childText === '') {
@@ -926,7 +970,7 @@ async function waitForAChildRunning({
     }
     if (Date.now() >= deadline) {
       throw new Error(
-        `${String(pid,)} started no child running ${program} within ${String(SHELL_START_WAIT_MILLISECONDS,)} ms: ${lastFound}`,
+        `${String(pid,)} started no child running ${program} within ${String(SHELL_START_WAIT_MILLISECONDS,)} ms: ${found}`,
       );
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait, one look at a time; see doc/lint/sequential-awaits.md
@@ -1008,8 +1052,8 @@ async function startAShellWhoseChildWorks({ folder, }: { readonly folder: string
       try {
         process.kill(-shellPid, 'SIGKILL',);
       }
-      catch {
-        // The group is gone already, which is the state the failed wait reported.
+      catch (_error: unknown) {
+        // The group is gone already, which is the state the failed wait reported, and the error below is the one worth reading.
       }
       throw error;
     }
