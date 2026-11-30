@@ -3934,6 +3934,9 @@ Question one is no longer a question waiting to be put,
 the way that moved one driver at a time is no longer the recommended one,
 a bigger rented machine joins its options,
 and the order below puts measurement before the question.
+It also says of the same thing:
+"a measurement round names the bigger sizes it measures,
+and no GPU size is ever named".
 The record also says the standing size for a guest round is not changed by it,
 and it names that size "Cheapest that fits (Recommended)",
 which is the answer for the size `mvm` picks when several fit an ask
@@ -3947,6 +3950,33 @@ Corrected 2026-11-29,
 in the record and not here:
 that is the same mix-up the second read's Low 4 found in this page.
 
+**What is measured now,
+beside this revision,
+and where its figures go.**
+The measurements the correction names were started this evening,
+in rounds of their own beside this one,
+and no figure of theirs is in this part:
+each round commits its figures in a folder of its own under the section's evidence folder,
+`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`,
+named `measured-2026-11-29-<label>-...`,
+and that naming is where a reader looks for them.
+What they measure:
+
+- bigger rented sizes,
+  several steps above `b3-8-flex`,
+  flexible twins only and never a GPU size,
+  with a round of the lock driver's arm on each;
+- every driver,
+  all at once,
+  each in a round of its own,
+  one round with that driver's build inside the machine and one with its build outside;
+- one rented build machine that builds every driver's test binaries once.
+
+This part states none of their figures,
+and what it states stays what its own evidence folder holds.
+Which of the sizes they measure can stand where is bounded by the provider's quota,
+which the size section states.
+
 #### The order the questions are answered in
 
 No question is put to the owner now.
@@ -3956,20 +3986,40 @@ so what comes before any question is the measurement the owner named.
 The reasons the other three are held are the second read's own.
 
 Measured first,
-and then Question one asked again:
+by rounds started this evening beside this one,
+and then Question one asked again.
+Their figures are committed in folders of their own under the section's evidence folder,
+named `measured-2026-11-29-<label>-...`,
+and this part states no figure of theirs.
+What they measure:
 
-- bigger rented machines,
-  which the owner's correction names and no round here ever tried:
-  the sizes above `b3-16-flex`,
-  with a round of the lock driver's arm on each,
-  built inside and outside;
-- every driver measured at once,
-  each with its own narrowed build outside,
+- bigger rented sizes,
+  several steps above `b3-8-flex`,
+  flexible twins only and never a GPU size,
+  which the owner's correction names and no round here ever tried,
+  with a round of the lock driver's arm on each;
+- every driver,
+  all at once,
+  each in a round of its own,
+  with its build inside the machine and with its build outside,
   since the owner's correction counts a driver moved in turn against the rule;
+- one rented build machine that builds every driver's test binaries once;
 - a wait counted as a cost,
   so that a round queued behind a region's quota is a minute in the comparison.
   This part has no figure for a wait:
-  the count of rounds that waited for room is owed.
+  the count of rounds that waited for room is owed,
+  and one of those rounds is owed too.
+
+**What a serial order costs,
+wherever a way uses one.**
+The owner's rule counts a serial order against a way,
+so a way that moves or measures drivers in turn states what the turn costs.
+A driver left on the inside route costs 15.8 to 17.1 more minutes on every round it runs,
+measured on the pairs that share their hours:
+32.2 and 32.3 inside against 16.4 and 15.2 outside,
+and 29.3 against 13.0 for the pair measured in an earlier round.
+Seventeen drivers moved one after another pay that on every round each of them runs until its own turn,
+and no record holds how many rounds that is.
 
 Then Question one,
 whether a guest round's test binaries are built outside the guest.
@@ -5232,28 +5282,56 @@ It also holds that "up to 29 machines of the usual size could be alive at once"
 So the standing yes's "at most six alive at once" is replaced by the provider's quota in each region,
 and the other bounds stand as they were written.
 
-Which bound binds first is one answer now that the walk covers every region:
-the memory of the region a create meets,
-and no count of the project's machines stands above it.
-What a round queues behind is the free memory of the region whose turn it is,
-and the project's places are the sum of the regions':
+Which bound binds first is now a question of three numbers and not one:
+a region's quota holds instances,
+cores and memory,
+and a create asks all three before it picks a size
+(`package/mvm/cli/src/backend/ovh/room.ts`,
+`roomFor` at line 142,
+whose own example line 139 is `cores: 6 of 6 used`).
+The quota is what `mvm --backend ovh update` reports,
+each region's used of its maximum
+(`package/mvm/cli/src/backend/ovh/update.ts`).
+It was read at 2026-11-30T00:31:32Z by the coordinating session,
+which got:
+the first region holds 8 instances,
+34 cores and 44000 MB of memory,
+and each of the other eight holds 3 instances,
+6 cores and 25000 MB.
+This round did not read it again,
+because a read of the provider's quota is a call to OVHcloud's API and its brief forbids one;
+so those numbers are that reading,
+they are the provider's to change,
+and `mvm --backend ovh update` is the one command that repeats them.
+What they mean for the sizes this part measured:
 
-- In Canada,
-  the 44000 MiB binds first for both sizes:
-  five `b3-8-flex` places or two `b3-16-flex` ones.
-- In each of the other eight regions the picture shows 3 servers,
-  6 vCPUs and 25 GB of memory.
-  For the small size all three bind together at three places
-  (24000 MiB of 25000,
-  6 of 6 vCPUs,
-  3 of 3 servers);
-  for the large size the memory and the vCPUs bind together at one
-  (16000 MiB and 4 vCPUs leave 9000 MiB and 2 vCPUs,
-  and neither takes a second machine).
-  So the project's places are 29 `b3-8-flex` machines
-  (five in Canada and three in each of the other eight)
-  and 10 `b3-16-flex` ones (two in Canada and one in each other region),
-  because 16 GB does not pack twice into a region of 25 GB where 8 GB packs three times.
+- in the first region,
+  memory binds first for both:
+  five `b3-8-flex` machines of 8000 MiB fit in 44000,
+  and two `b3-16-flex` ones of 16000 MiB,
+  with 8 instances and 34 cores leaving room to spare either way;
+- in each of the other eight regions,
+  a 2-vCPU machine of 8000 MiB meets all three numbers at once:
+  3 instances,
+  6 cores and 24000 MB of 25000,
+  which is three machines;
+- in each of the other eight regions,
+  a 4-vCPU machine of 16000 MiB meets the cores first:
+  one machine of 4 cores leaves 2 of 6,
+  which takes no second,
+  and 16000 MB of 25000 leaves 9000,
+  which takes no second either,
+  so cores and memory bind together at one machine there;
+- a size of 8 vCPUs or more cannot stand outside the first region at all,
+  because 8 cores is more than the 6 a region holds there;
+  whether it fits the first region depends on its memory and on that region's 8 instances.
+
+So the places are unchanged as counts,
+29 `b3-8-flex` machines (five in the first region and three in each of the other eight)
+and 10 `b3-16-flex` ones (two and one),
+but the number that binds is not memory alone,
+a bigger machine buys its cores with the whole of a region's quota,
+and the bigger sizes a measurement round is running now can stand in one region only.
 
 Where a round's machine lands is one state now.
 A create walks the project's instance regions and takes the first whose quota holds it,
@@ -5735,12 +5813,16 @@ quoted at the head of this part:
 "What gives?
 You didn't even try allocating bigger machines on OVH,
 and \"fewest total minutes ... features\" implied penalizing non-concurrency."
-So nothing was chosen,
-and the options below are the form it is put in next,
+So nothing was chosen.
+**This question is withdrawn until the measurements above are in,
+and this part asks the owner nothing about it meanwhile.**
+The options below are what it will offer then,
 with the correction's two conditions met:
 a bigger rented machine is among them,
-and every driver is measured at once rather than in turn,
-with a wait counted as a cost.
+no way is ranked for moving drivers in turn,
+and a wait is stated as a cost.
+None of them is put while the rounds beside this one are running,
+and nothing of theirs is claimed here.
 
 **What a wait costs,
 and why it is a figure this part does not have.**
@@ -5910,8 +5992,10 @@ and names replacing it in its own report as work for the coordinating session.
 
 - Option C,
   outside for one driver at a time,
-  the lock driver first,
-  which is what was offered and not chosen.
+  the lock driver first.
+  This is the way the question offered first,
+  and it is set down here as struck out rather than as an option to pick:
+  the owner's words above name its serial order.
   How:
   the same helper as option A,
   called by the lock driver alone.
@@ -5920,8 +6004,8 @@ and names replacing it in its own report as work for the coordinating session.
   and each other driver keeps whichever route it has.
   Gives up:
   the minutes for the other seventeen drivers for as long as they are untimed,
-  which the owner's correction counts against it,
-  and it changes one driver while sixteen keep the slower route.
+  and the turn itself is a cost in minutes,
+  which the section on a serial order states.
   Example:
   `fm-o6`'s 16.4 minutes against `gb-i2`'s 29.3,
   as in option A.
@@ -5970,11 +6054,10 @@ and names replacing it in its own report as work for the coordinating session.
   32.2 and 32.3 minutes.
 
 **Ranking on the minutes measured:
-A > B > C > D > E,
-and it is not yet the rule's ranking.**
+A > B > D > E,
+and no way ranked for a serial order.**
 A ranks first because it delivers 15.8 to 17.1 fewer minutes a round for the driver measured,
-and it asks for every driver in one change rather than in turn,
-which the owner's correction requires;
+and it asks for every driver in one change rather than in turn;
 for the seventeen unmeasured drivers it delivers what E delivers until each is timed.
 B ranks second because it delivers 17.3 to 17.4 fewer minutes a round on the size it was measured at,
 with no container build at all,
@@ -5982,26 +6065,22 @@ and its unmeasured part is the sizes above `b3-16-flex`;
 it stands below A because its figures are one round on one size
 and because it spends the places that make rounds wait,
 which this part cannot yet price.
-C ranks below B because it is A's mechanism applied to one driver,
-which leaves sixteen on the slow route,
-and the correction names that as the defect.
-D ranks below C because what D delivers beyond the lock driver is unmeasured,
+D ranks below B because what D delivers beyond the lock driver is unmeasured,
 no guest having run its wider set,
-where C delivers the minutes it measures for the driver it moves,
-and because D takes 9.60 GiB of this machine and 2.22 times the wall time where C takes one narrowed build of 4.97 GiB.
-E ranks last because it delivers none of the minutes any of the other four delivers.
-That the ranking is not the rule's is the correction's own point,
-and what would make it the rule's is named in the order at the head of this part:
-a round on each size above `b3-16-flex`,
-every driver timed,
+and because it takes 9.60 GiB of this machine and 2.22 times the wall time where A takes each driver's own narrowed build.
+E ranks last because it delivers none of the minutes any of the other three delivers.
+The way that moves one driver at a time is not in the ranking.
+It is what the question offered first and what the owner struck out:
+it delivers A's minutes for the lock driver and nothing for the other seventeen until each is timed,
+and its serial order is itself a cost,
+which the section on that cost states in minutes.
+That the ranking is not the rule's ranking is the correction's own point,
+and what makes it the rule's is named in the order at the head of this part:
+a round on each bigger size,
+every driver timed at once,
+a rented build machine timed,
 and a wait priced.
-
-What a yes to A leaves for later measurement,
-and none of it is a permission:
-the other seventeen drivers' builds,
-the wider target set in a guest,
-a four-job build of the CachyOS image,
-and rounds on the sizes above `b3-16-flex`.
+No value of that ranking is put to the owner before those runs return.
 
 #### Question two: what size may a guest round name
 
