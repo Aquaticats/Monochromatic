@@ -269,13 +269,23 @@ pub(crate) fn attempt_round(
                 .ok_or(Bail::Forward(None))?,
         )
     };
+    // What: the repository the command line named, as the location Git answered names it.
+    // Why:  a read or a pass that starts Git at the top of the work tree finds a Git directory beside that tree only when
+    //       the repository is named, and the invocation's own `--git-dir` does not reach there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const repository = ofIdentity(input.identity);
+    // ```
+    let repository: Vec<OsString> = crate::repository_selection::of_identity(input.identity);
     // The paths whose own work the merge would write over: everything Git's status reports, untracked files included, because
     //  a merge that adds a path an untracked file stands at is refused by Git too, and the ignored untracked files of the
     //  person's, which no status lists and which the merge overwrites without a word. They are read once here, before the merge
     //  tree exists. Whether the checkout holds any of the paths the merge touches is what decides that a conflict of the merge
     //  itself is resolved here rather than handed to native Git: its merge refuses such a checkout outright
     //  (`SPEC.md`, "Merges and commits never fail", "Carry edits forward").
-    let mut dirty: Vec<Vec<u8>> = dirty_paths(&session, root, touched.as_slice())?;
+    let mut dirty: Vec<Vec<u8>> =
+        dirty_paths(&session, root, touched.as_slice(), repository.as_slice())?;
     // Git's status reads an entry marked assume-unchanged or skip-worktree as one not to compare, so an edit there is work the
     //  person's, listed here so the capture carries it and Git's own update of the checkout never meets it unjudged.
     dirty.extend(paths_the_status_hides(
@@ -292,16 +302,8 @@ pub(crate) fn attempt_round(
     if opens_editor && !staged_work && !carrying {
         return Err(Bail::Forward(None));
     }
-    // What: the repository the command line named, as the location Git answered names it.
-    // Why:  the merge tree and the word pass over its conflicts start Git at the top of the worktree, where the
-    //       invocation's own `--git-dir` does not reach, so the pair Git answered is carried there.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const repository = ofIdentity(input.identity);
-    // const [tree, files] = await mergeTree({ ..., repository, stagedWork, carrying });
-    // ```
-    let repository: Vec<OsString> = crate::repository_selection::of_identity(input.identity);
+    // The merge tree and the word pass over its conflicts run at the top of the work tree too, so the same pair is
+    //  carried there.
     let (tree, second_pass_files): (String, Vec<Merged>) = merge_tree(
         &session,
         &shape,

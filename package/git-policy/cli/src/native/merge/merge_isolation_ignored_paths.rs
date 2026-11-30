@@ -63,14 +63,17 @@ const PATH_TEXT_PER_CALL: usize = 32 * 1024;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ignored = await ignoredUntrackedAmongAwaiting(context, root, written);
+/// const ignored = await ignoredUntrackedAmongAwaiting(context, root, written, repository);
 /// ```
 pub(crate) fn ignored_untracked_among(
     context: &GitContext,
     root: &Path,
     written: &[Vec<u8>],
+    repository: &[OsString],
 ) -> Result<Vec<Vec<u8>>, String> {
-    return match run_on_runtime(ignored_untracked_among_awaiting(context, root, written)) {
+    return match run_on_runtime(ignored_untracked_among_awaiting(
+        context, root, written, repository,
+    )) {
         Ok(found) => found,
         Err(error) => Err(format!(
             "the read of the ignored untracked files could not run: {error}"
@@ -93,13 +96,14 @@ pub(crate) async fn ignored_untracked_among_awaiting(
     context: &GitContext,
     root: &Path,
     written: &[Vec<u8>],
+    repository: &[OsString],
 ) -> Result<Vec<Vec<u8>>, String> {
     if written.is_empty() {
         return Ok(Vec::new());
     }
     let mut found: Vec<Vec<u8>> = Vec::new();
     for (start, end) in batches(written) {
-        for path in listed_awaiting(context, root, &written[start..end]).await? {
+        for path in listed_awaiting(context, root, &written[start..end], repository).await? {
             // A batch names the paths the merge writes, so a name outside the merge's own list is no path of it: only the
             //  names that list holds are work this command carries.
             if written.contains(&path) && !found.contains(&path) {
@@ -142,6 +146,7 @@ async fn listed_awaiting(
     context: &GitContext,
     root: &Path,
     batch: &[Vec<u8>],
+    repository: &[OsString],
 ) -> Result<Vec<Vec<u8>>, String> {
     let mut words: Vec<OsString> = vec![
         OsString::from("ls-files"),
@@ -157,6 +162,9 @@ async fn listed_awaiting(
     }
     let mut request: GitRequest = GitRequest::new::<&str>(root, &[]).own_pathspecs();
     request.without_prefix = true;
+    // The start runs at the top of the work tree, where the invocation's own options do not reach, so it carries the
+    //  repository the invocation named.
+    request.repository_selection = repository.to_vec();
     request.arguments = words;
     let started: GitOutput = run_git_awaiting(context, &request)
         .await

@@ -58,8 +58,28 @@ use std::path::{
 /// with an option the finish does not read so the operation stays stopped and the pass's own lines are the subject.
 const MERGE_WORDS: &[&str] = &["merge", "--no-edit", "--no-comm", "topic"];
 
-/// The part of a line that says the pass merged a file.
-const MERGE_LINE_MARK: &str = "word-level merge";
+/// What:
+///  What the line of one merged part opens with,
+///  which the sentence for a command with an index of its own does not.
+/// Why:
+///   The part line is the pass's own report and the sentence is the wrapper's, and both say "word-level merge", so a
+///  control of one must not match the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const partLineMark = () => `word-level merge: md1b.md: part 1 of`;
+/// ```
+fn part_line_mark() -> String {
+    return format!("word-level merge: {}: part 1 of", tracked(ADJACENT));
+}
+
+/// What the line that says what the pass staged opens with.
+fn staged_line_mark() -> String {
+    return format!(
+        "word-level merge: staged as resolved by the second merge pass: {}",
+        tracked(ADJACENT)
+    );
+}
 
 /// A repository whose Git directory sits outside its work tree,
 /// as the dotfiles pattern has it.
@@ -238,12 +258,15 @@ fn merge_then_the_pass(
     return (code, String::from_utf8_lossy(words.as_slice()).into_owned());
 }
 
-/// The lines that say the pass merged a file.
+/// The lines of the pass's own report for the conflicted file,
+/// which are the ones that open with one of its two marks.
 fn merge_lines(words: &str) -> Vec<String> {
+    let part: String = part_line_mark();
+    let staged: String = staged_line_mark();
     return words
         .lines()
         .filter(|line| {
-            return line.contains(MERGE_LINE_MARK);
+            return line.contains(part.as_str()) || line.contains(staged.as_str());
         })
         .map(String::from)
         .collect();
@@ -332,10 +355,10 @@ fn a_person_gets_the_pass(
         "the file holds the word-level merge: {words}"
     );
     let lines: Vec<String> = merge_lines(words);
-    assert_eq!(lines.len(), 1, "one merged part is listed: {words}");
-    assert!(
-        lines[0].contains(tracked(ADJACENT).as_str()),
-        "the merged part names the file: {words}"
+    assert_eq!(
+        lines.len(),
+        2,
+        "one part line and one staged line name the file: {words}"
     );
 }
 

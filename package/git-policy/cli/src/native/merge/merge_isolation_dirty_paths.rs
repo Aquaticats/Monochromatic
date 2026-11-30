@@ -56,12 +56,13 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const dirty = statusPaths(await git(['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=all'])).concat(ignoredUntrackedAmong(context, root, touched));
+/// const dirty = statusPaths(await git(['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=all'])).concat(ignoredUntrackedAmong(context, root, touched, repository));
 /// ```
 pub(crate) fn dirty_paths(
     session: &Session,
     root: &Path,
     touched: &[Vec<u8>],
+    repository: &[OsString],
 ) -> Result<Vec<Vec<u8>>, Bail> {
     let status: GitOutput = session.run(&[
         "--no-optional-locks",
@@ -77,7 +78,9 @@ pub(crate) fn dirty_paths(
         )));
     }
     let mut paths: Vec<Vec<u8>> = status_paths(status.stdout.as_slice());
-    for path in ignored_untracked_among(&session.context, root, touched).map_err(Bail::from)? {
+    for path in
+        ignored_untracked_among(&session.context, root, touched, repository).map_err(Bail::from)?
+    {
         if !paths.contains(&path) {
             paths.push(path);
         }
