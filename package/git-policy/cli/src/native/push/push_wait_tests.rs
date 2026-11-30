@@ -23,6 +23,7 @@
 use crate::bounded_push::{
     Patience,
     StopCause,
+    StopWindow,
 };
 use crate::push_progress::{
     Clock,
@@ -306,6 +307,12 @@ fn a_push_that_sent_its_pack_and_holds_its_connection_is_waiting_not_stalled() {
 /// The connection closing ends the wait:
 /// the stall window applies again from that moment,
 /// and the push is stopped as before.
+/// The window the clock names must not begin before the close,
+/// whichever of the two the scheduler runs first,
+/// and the stop must come a whole window after it:
+/// the control reads both,
+/// so a clock that kept the window it was spending while the connection was open is refused however near the close
+///  its last look fell (issue 6350).
 #[test]
 fn a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again() {
     let (listener, port): (TcpListener, u16) = listening();
@@ -319,11 +326,28 @@ fn a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again() {
     let closed: Instant = Instant::now();
     drop(held);
     let cause: Option<StopCause> = drive(&mut clock, PATIENCE);
-    let Some(StopCause::Stalled(_)) = cause else {
+    // The moment the clock began the window it stopped the push by: an `Instant` of the same monotonic clock the close was
+    //  taken from, so the comparisons below are exact arithmetic over that clock and not a race between two threads.
+    let began: Instant = clock.window_began();
+    let Some(StopCause::Stalled(report)) = cause else {
         panic!("a stall once the connection is closed")
     };
+    assert_eq!(
+        report.window,
+        StopWindow::Stall,
+        "the stall window, not the connected one"
+    );
+    assert_eq!(report.limit, STALL_WINDOW);
+    // What this control is for, and the assertion a shorter pause between looks cannot hide: the window began at the close
+    //  or after it, so a clock that kept spending a window it started while the connection was open is refused however
+    //  near the close its last look fell.
     assert!(
-        closed.elapsed() + SAMPLE_INTERVAL >= STALL_WINDOW,
+        began >= closed,
+        "the window begins at the close, not before: it began {:?} before it",
+        closed.saturating_duration_since(began)
+    );
+    assert!(
+        closed.elapsed() >= STALL_WINDOW,
         "a full window after the close, not before: {:?}",
         closed.elapsed()
     );

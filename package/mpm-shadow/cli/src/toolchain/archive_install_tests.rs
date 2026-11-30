@@ -583,9 +583,11 @@ fn a_symlinked_or_hidden_directory_is_never_a_version() {
     let rig = rig_with_working_older_release();
     let root = rig.scope.toolchain_root.clone();
     let tool_dir = tool_directory(&root, ID).expect("a plain name");
-    // A finished-looking version that sorts above 0.2.0 under a hidden name, and a link to one outside the tool's directory.
+    // A finished-looking version that sorts above 0.2.0 under a hidden name, and a link to one outside the toolchain
+    // root: a copy below the root would be a version directory of the tool at that name, which `prune --toolchain`
+    // removes once no known lock names it, and this control is about the link alone.
     finish_archive(&root, ".9.9.9");
-    let elsewhere = rig.scope.toolchain_root.join("elsewhere");
+    let elsewhere = rig._directory.path().join("elsewhere");
     let outside_program = elsewhere.join("9.9.9").join("release-folder").join(BIN);
     write_executable(&outside_program);
     write_complete_marker(&elsewhere.join("9.9.9"), ID, "9.9.9", A_TEST_SHA256).expect("mark");

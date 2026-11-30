@@ -308,6 +308,24 @@ pub(crate) fn go_around(
                 request.common_dir,
                 registration.id.as_os_str(),
             );
+            // The root went with one `rmdir` and a program of this wrapper may be writing into it: a write whose own
+            // directories are made again puts the folder back, so the name is looked at once more and a folder that stays
+            // is reported instead of a removal that finished (issue 6298).
+            let records: crate::worktree_removal_the_folder_a_removal_left::TheRecordsPresent<'_> =
+                crate::worktree_removal_the_folder_a_removal_left::TheRecordsPresent {
+                    common_dir: request.common_dir,
+                };
+            if let Some(report) =
+                crate::worktree_removal_the_folder_a_removal_left::the_folder_a_look_finds(
+                    &held.parent,
+                    held.parent_path.as_path(),
+                    held.name.as_os_str(),
+                    &records,
+                )
+            {
+                warn(TAG, report.as_str());
+                return RemoveOutcome::Incomplete(report);
+            }
             // The files went one by one in this command and the empty root went with one `rmdir`, so the ending is the around
             // route's and not the destroy's: nothing was destroyed in one step and nothing waits for the commit service.
             debug(TAG, format!("the volume of {} went away while the pass ran, so the emptied root went with one rmdir", target.display()).as_str());

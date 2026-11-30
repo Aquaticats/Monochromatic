@@ -52,7 +52,7 @@ await describe({
         expect(answer.lines[1],).toContain(`${String(DEFAULT_MEMORY_MIB,)} MiB`,);
         expect(answer.lines[1],).toContain(TAKEN_MARK,);
         // The mark's two channels: a leading glyph and the words beside it.
-        expect(answer.lines[1],).toMatch(/^\* /,);
+        expect(answer.lines[1]?.startsWith('* ',),).toBe(true,);
         // Nothing is chosen here, so there is nothing to compare: one row.
         expect(answer.lines,).toHaveLength(2,);
       },

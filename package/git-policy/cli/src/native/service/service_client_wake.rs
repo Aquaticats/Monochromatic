@@ -223,7 +223,11 @@ fn send_to_a_running_service(
         crate::wait_ceilings::REQUEST_WRITE_CEILING,
     );
     if written == Wrote::Ended {
-        return Err(ClientFailure::Unavailable);
+        // What: This line reached no service, and it is one the command wrote itself: no commit was built for it.
+        // Why:  A refusal that names no commit keeps the one text every refusal of this kind had (`service_messages.rs`).
+        return Err(ClientFailure::Unavailable {
+            built: None,
+        });
     }
     wait_for_the_close(config, &mut reader);
     return Ok(());
@@ -267,7 +271,11 @@ fn send_one(
         crate::wait_ceilings::REQUEST_WRITE_CEILING,
     );
     if written == Wrote::Ended {
-        return Err(ClientFailure::Unavailable);
+        // What: This line reached no service, and it is one the command wrote itself: no commit was built for it.
+        // Why:  A refusal that names no commit keeps the one text every refusal of this kind had (`service_messages.rs`).
+        return Err(ClientFailure::Unavailable {
+            built: None,
+        });
     }
     // The service closes the connection after it has read the line, and that close is the confirmation.
     wait_for_the_close(config, &mut reader);

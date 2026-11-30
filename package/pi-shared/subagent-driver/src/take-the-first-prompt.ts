@@ -1,10 +1,15 @@
 /**
  Taking a run from a started Pi to the reason it ended: what Pi starts with, the first prompt, and the watch that follows it.
 
+ The first prompt is the brief file's own text, whole, with one line above it naming the scratch folder the run's launcher made when
+ that launcher named one: the folder a run writes in has to be the folder its launcher clears, and the launcher is the only process
+ that knows which folder it will clear.
+
  @module
  */
 
 import { join, } from 'node:path';
+import { KEPT_FOLDER_NAME, } from './scratch-folder-of-a-run.ts';
 import type { ConnectionToPi, } from './connection-to-pi.ts';
 import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
 import {
@@ -223,6 +228,55 @@ type ProgressAfterPrompt = {
 };
 
 /**
+ The line that names a run's scratch folder, which stands above the brief's own text in the run's first prompt.
+
+ It is one sentence so the brief it precedes stays the reader's text rather than a document this package grows a heading and a
+ section list for.
+
+ @param folder - the scratch folder the run's launcher made
+
+ @returns the line, with no line ending of its own
+
+ @example
+ ```ts
+ const line = scratchFolderLineOf({ folder: '/home/a/temp/agent/copy-route-scratch' },);
+ ```
+ */
+export function scratchFolderLineOf({ folder, }: { readonly folder: string },): string {
+  return `Your scratch folder for this run is ${folder}: write there everything that is not part of the worktree, and put your report, your logs and the measurements a reader of the report needs in its ${KEPT_FOLDER_NAME}/ subfolder, which is what stays when the run ends.`;
+}
+
+/**
+ What Pi is sent as one run's first prompt: the line naming the run's scratch folder when its launcher named one, a blank line, and
+ the brief's own text, whole and unchanged.
+
+ A run whose launcher named no folder, which is a driver started by hand, gets the brief's text exactly as it stood.
+
+ @param brief - the brief file's text, read whole
+
+ @param scratchFolder - the folder the run's launcher made and will clear, when it made one
+
+ @returns the text sent as the run's first prompt
+
+ @example
+ ```ts
+ const prompt = firstPromptOfARun({ brief: 'do the work\n', scratchFolder: '/home/a/temp/agent/a-scratch' },);
+ ```
+ */
+export function firstPromptOfARun({
+  brief,
+  scratchFolder,
+}: {
+  readonly brief: string;
+  readonly scratchFolder?: string;
+},): string {
+  if (scratchFolder === undefined) {
+    return brief;
+  }
+  return `${scratchFolderLineOf({ folder: scratchFolder },)}\n\n${brief}`;
+}
+
+/**
  Sends the first prompt and notes what Pi made of it.
 
  @param connection - running Pi
@@ -241,9 +295,17 @@ async function sendFirstPrompt({
   startUpAnswerMilliseconds = START_UP_ANSWER_MILLISECONDS,
 }: WatchRequest,): Promise<ProgressAfterPrompt> {
   /**
-   The prompt, which must be an ordinary file: a named pipe would wait for a writer.
+   The brief, which must be an ordinary file: a named pipe would wait for a writer.
    */
-  const prompt = await readOrdinaryFile(options.promptFile,);
+  const brief = await readOrdinaryFile(options.promptFile,);
+  /**
+   The prompt sent, which is the brief's text whole with the line naming the run's scratch folder above it when its launcher made
+   one: every word of the brief reaches the run, and the folder it writes in is named in the same text.
+   */
+  const prompt = firstPromptOfARun({
+    brief,
+    ...(options.scratchFolder === undefined ? {} : { scratchFolder: options.scratchFolder, }),
+  },);
   /**
    When the prompt was sent.
    */

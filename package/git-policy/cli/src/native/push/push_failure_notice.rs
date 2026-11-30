@@ -46,7 +46,10 @@ pub use super::push_failure_notice_cleared_after_a_push::{
 /// Import the reading of a record's lines back into its kind,
 /// and the first line of a report of a push that succeeded,
 /// which the reading compares against.
-use super::push_failure_notice_record_parsed::parse_record;
+use super::push_failure_notice_record_parsed::{
+    ParsedRecord,
+    parse_record,
+};
 /// Import what only the controls read:
 /// the display cap they cut to and the masking whose result they assert on.
 #[cfg(test)]
@@ -57,6 +60,7 @@ pub(crate) use super::push_failure_notice_record_text::LONGEST_REASON;
 use super::push_failure_notice_record_text::branch_prefix;
 /// Publish the field names this module and the module that words a notice write records with.
 pub(crate) use super::push_failure_notice_record_text::{
+    ADDRESS_FIELD,
     BRANCH_FIELD,
     COMMIT_FIELD,
 };
@@ -65,6 +69,7 @@ pub(crate) use super::push_failure_notice_record_text::{
 /// and the record's name in its directory.
 use super::push_failure_notice_record_text::{
     LOST_MAGIC,
+    NO_REMOTE_AT_THE_ADDRESS_MAGIC,
     RECORD_MAGIC,
     REFUSED_WITH_RETRY_MAGIC,
     RecordKind,
@@ -139,6 +144,7 @@ pub use crate::push_failure_notice_words::{
 pub(crate) use crate::push_failure_notice_words::{
     worded,
     worded_lost,
+    worded_no_remote_address,
     worded_report,
     worded_skipped,
 };
@@ -179,6 +185,46 @@ pub fn record_push_skip(
     let path: PathBuf = directory.join(record_name(branch_ref, commit));
     let text: String = format!(
         "{SKIPPED_MAGIC}\n{BRANCH_FIELD}{branch_ref}\n{COMMIT_FIELD}{commit}\n\n{}",
+        clean_reason(said)
+    );
+    return match replace_private_file_unsynced(path.as_path(), text.as_bytes()) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!("writing the notice failed: {error}")),
+    };
+}
+
+/// What:
+///  Leaves the record of one push that went to an address no try can reach,
+///  naming that address beside the branch and the commit.
+/// Why:
+///   The plan of that branch ends at once,
+/// so this record is the only thing that carries the failure to the person,
+/// and the address is half of what they need to act on:
+/// the other half is Git's own words,
+/// which the record carries below it.
+/// The name is the failure record's,
+/// so a later successful push of the branch removes it with the failures.
+/// The record is replaced in one rename,
+/// so a kill while a later try writes its record leaves the earlier one whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await recordNoRemoteAtTheAddress(gitDir, { branchRef, commit, address, said })
+/// ```
+pub(crate) fn record_no_remote_at_the_address(
+    git_dir: &Path,
+    branch_ref: &str,
+    commit: &str,
+    address: &str,
+    said: &str,
+) -> Result<(), String> {
+    let directory: PathBuf = notice_directory(git_dir);
+    if let Err(error) = create_private_directory_all(directory.as_path()) {
+        return Err(format!("creating the notice directory failed: {error}"));
+    }
+    let path: PathBuf = directory.join(record_name(branch_ref, commit));
+    let text: String = format!(
+        "{NO_REMOTE_AT_THE_ADDRESS_MAGIC}\n{BRANCH_FIELD}{branch_ref}\n{COMMIT_FIELD}{commit}\n{ADDRESS_FIELD}{address}\n\n{}",
         clean_reason(said)
     );
     return match replace_private_file_unsynced(path.as_path(), text.as_bytes()) {
@@ -355,10 +401,9 @@ fn read_records_from(
         let Ok(text) = crate::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
-        let parsed: Option<(&str, &str, RecordKind<'_>)> =
-            parse_record(text.as_str(), REPORT_MAGIC);
-        if let (Some((branch, _, _)), Some(asking)) = (&parsed, worktrees)
-            && !is_for(asking, branch)
+        let parsed: Option<ParsedRecord<'_>> = parse_record(text.as_str(), REPORT_MAGIC);
+        if let (Some(read), Some(asking)) = (&parsed, worktrees)
+            && !is_for(asking, read.branch)
         {
             continue;
         }
@@ -395,9 +440,9 @@ fn word_records_at(
     let Ok(text) = crate::plain_file::read_plain_text(path) else {
         return Vec::new();
     };
-    let parsed: Option<(&str, &str, RecordKind<'_>)> = parse_record(text.as_str(), REPORT_MAGIC);
-    if let (Some((branch, _, _)), Some(asking)) = (&parsed, worktrees)
-        && !is_for(asking, branch)
+    let parsed: Option<ParsedRecord<'_>> = parse_record(text.as_str(), REPORT_MAGIC);
+    if let (Some(read), Some(asking)) = (&parsed, worktrees)
+        && !is_for(asking, read.branch)
     {
         // A claim of another worktree's branch goes back to its own name, where that worktree's command reads it.
         let record: String = file_name_of(path);
@@ -406,38 +451,9 @@ fn word_records_at(
         return Vec::new();
     }
     let shown: String = match parsed {
-        Some((branch, commit, RecordKind::Failed(reason))) => worded(
-            branch,
-            abbreviate.name_of(commit).as_str(),
-            PushOutcome::Refused,
-            reason,
-        ),
-        Some((branch, commit, RecordKind::RefusedWithRetry(reason))) => worded(
-            branch,
-            abbreviate.name_of(commit).as_str(),
-            PushOutcome::RefusedWithRetry,
-            reason,
-        ),
-        Some((branch, commit, RecordKind::Unfinished(reason))) => worded(
-            branch,
-            abbreviate.name_of(commit).as_str(),
-            PushOutcome::Unfinished,
-            reason,
-        ),
-        Some((branch, commit, RecordKind::UnfinishedWithNoRetry(reason))) => worded(
-            branch,
-            abbreviate.name_of(commit).as_str(),
-            PushOutcome::UnfinishedWithNoRetry,
-            reason,
-        ),
-        Some((branch, commit, RecordKind::Skipped(reason))) => {
-            worded_skipped(branch, abbreviate.name_of(commit).as_str(), reason)
-        }
-        Some((branch, commit, RecordKind::Reported(reason))) => {
-            worded_report(branch, abbreviate.name_of(commit).as_str(), reason)
-        }
-        Some((branch, commit, RecordKind::Lost)) => {
-            worded_lost(branch, abbreviate.name_of(commit).as_str())
+        Some(record) => {
+            let named: String = abbreviate.name_of(record.commit);
+            worded_record(record.branch, record.address, named.as_str(), record.kind)
         }
         // The finished text an earlier release wrote.
         None => text.clone(),
@@ -449,6 +465,41 @@ fn word_records_at(
         claim: path.to_path_buf(),
         text: shown,
     }];
+}
+
+/// What:
+///  One record's words,
+///  with its commit named as the caller's repository names it.
+/// Why:
+///   One place decides which kind gets which sentence,
+/// so a kind that is added cannot be shown as another one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// wordedRecord(branch, address, shown, kind)
+/// ```
+fn worded_record(
+    branch: &str,
+    address: &str,
+    shown: &str,
+    kind: RecordKind<'_>,
+) -> String {
+    return match kind {
+        RecordKind::Failed(reason) => worded(branch, shown, PushOutcome::Refused, reason),
+        RecordKind::RefusedWithRetry(reason) => {
+            worded(branch, shown, PushOutcome::RefusedWithRetry, reason)
+        }
+        RecordKind::Unfinished(reason) => worded(branch, shown, PushOutcome::Unfinished, reason),
+        RecordKind::UnfinishedWithNoRetry(reason) => {
+            worded(branch, shown, PushOutcome::UnfinishedWithNoRetry, reason)
+        }
+        RecordKind::NoRemoteAtTheAddress(reason) => {
+            worded_no_remote_address(branch, shown, address, reason)
+        }
+        RecordKind::Skipped(reason) => worded_skipped(branch, shown, reason),
+        RecordKind::Reported(reason) => worded_report(branch, shown, reason),
+        RecordKind::Lost => worded_lost(branch, shown),
+    };
 }
 
 /// What:

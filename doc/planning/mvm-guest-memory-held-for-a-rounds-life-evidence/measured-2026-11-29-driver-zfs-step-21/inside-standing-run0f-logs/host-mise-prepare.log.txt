@@ -1,0 +1,30 @@
+[//package/git-policy/cli:e2e:zfs-step-21-arms] $ node e2e/zfs-step-21-guest.ts prepare --name yq-ins-r2-1008 --log-dir <round folder>/keep/logs/inside-standing-run2
+the guest 'yq-ins-r2-1008' boots kernel 6.8.0-136-generic, which this run prepares against
+file://<worktree>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:328
+      throw result.error ?? new Error(`mvm exec exited ${result.status}; see ${log}`);
+                            ^
+
+Error: mvm exec exited 1; see guest-toolchain.log
+    at guest (file://<worktree>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:328:29)
+    at installToolchain (file://<worktree>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:579:3)
+    at prepare (file://<worktree>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:512:3)
+    at file://<worktree>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:2455:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.13.1
+file://<worktree>/package/git-policy/cli/bin/mvm-guest-recipe-step.ts:103
+    throw new GuestDriverError(`the guest recipe's ${step} step exited ${String(status,)}`,);
+          ^
+
+GuestDriverError: the guest recipe's prepare step exited 1
+    at runGuestRecipeStep (file://<worktree>/package/git-policy/cli/bin/mvm-guest-recipe-step.ts:103:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async recipe (file://<worktree>/package/git-policy/cli/bin/mvm-guest-host-command.ts:110:3)
+    at async prepare (file://<worktree>/package/git-policy/cli/e2e/zfs-step-21-guest.ts:162:3)
+    at async runTheStep (file://<worktree>/package/git-policy/cli/e2e/zfs-step-21-guest.ts:388:3)
+    at async file://<worktree>/package/git-policy/cli/e2e/zfs-step-21-guest.ts:403:1
+
+Node.js v26.13.1
+[//package/git-policy/cli:e2e:zfs-step-21-arms] ERROR task failed

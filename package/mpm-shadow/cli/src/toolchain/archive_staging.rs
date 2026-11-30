@@ -140,7 +140,7 @@ use self::exchanging_the_two_names::{
 /// Re-exports which copy a failed recovery named,
 /// which only a control reads.
 #[cfg(test)]
-pub(crate) use self::leftovers_of_a_killed_install::WhatTheFailureNamed;
+pub(in crate::toolchain) use self::leftovers_of_a_killed_install::WhatTheFailureNamed;
 /// Imports what a later install does with the leftovers of a killed one,
 /// what a recovery that failed answers,
 /// and the hidden name that holds the copy a kill moved aside.
@@ -160,7 +160,7 @@ pub(crate) use self::leftovers_of_a_killed_install::{
 /// Re-exports what a process's record answers,
 /// and the reader a control uses to name a process of its own choosing.
 #[cfg(test)]
-pub(crate) use self::the_owner_of_a_hidden_sibling::{
+pub(in crate::toolchain) use self::the_owner_of_a_hidden_sibling::{
     ForcedStart,
     ReaderView,
     moment_in,

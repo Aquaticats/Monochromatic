@@ -103,6 +103,14 @@ export type UnitCommandRequest = {
   readonly promptFile: string;
 
   /**
+   The run's scratch folder, which the launcher made and whose path the driver puts above the first prompt's own text.
+
+   Every run a launcher starts is given one, so it is required here rather than carried as an option a caller may leave out: a unit
+   that named no folder would start a run whose work lands where its launcher's clearing never looks.
+   */
+  readonly scratchFolder: string;
+
+  /**
    The provider the run asks for.
    */
   readonly provider: string;
@@ -156,7 +164,7 @@ export function runtimeMaxSecondsOf({ wallSeconds, }: { readonly wallSeconds: nu
 
  @example
  ```ts
- const command = unitCommandOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, },);
+ const command = unitCommandOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, },);
  ```
  */
 export function unitCommandOf(request: UnitCommandRequest,): {
@@ -184,6 +192,7 @@ export function unitCommandOf(request: UnitCommandRequest,): {
       `--run-folder=${request.runFolder}`,
       `--working-folder=${request.workingFolder}`,
       `--prompt-file=${request.promptFile}`,
+      `--scratch-folder=${request.scratchFolder}`,
       `--provider=${request.provider}`,
       `--model=${request.model}`,
       `--wall-seconds=${String(request.wallSeconds,)}`,

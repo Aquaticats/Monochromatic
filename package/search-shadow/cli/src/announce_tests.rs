@@ -242,6 +242,12 @@ fn the_help_section_starts_with_the_version_line_and_describes_the_tools_policy(
         grep.contains("recursive search") && grep.contains("SEARCH_SHADOW_ALLOW_WIDE=1"),
         "{grep}"
     );
+    assert!(
+        grep.contains("exec grep") && grep.contains("runs through this shadow's `grep`"),
+        "the egrep family's own script is named: {grep}"
+    );
+    let plain_grep = help_section("grep", Path::new("/usr/bin/grep"));
+    assert!(!plain_grep.contains("exec grep"), "{plain_grep}");
 
     let find = help_section("bfs", Path::new("/usr/bin/bfs"));
     assert!(find.contains("-maxdepth 3"), "{find}");
