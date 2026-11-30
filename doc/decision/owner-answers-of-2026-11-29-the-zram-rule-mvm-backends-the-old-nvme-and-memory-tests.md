@@ -2738,3 +2738,107 @@ the Pi driver,
 `cargo-shadow`,
 `mvm`,
 `pnpm-shadow` and `search-shadow`.
+
+## Four answers of 2026-11-30 at about 07:50 on typed limits: Pi's defaults, the Qwen table, the flex limits and the Qwen rows
+
+Recorded 2026-11-30T07:42:04-05:00 by the session.
+The questions are those of
+`doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md`,
+put in the wording of its fourth gate read
+(a reviewer on Claude Sonnet,
+a second-pass read;
+`~/temp/agent/fourth-gate-read-of-the-typed-limits-planning-page-2026-11-30/keep/review.md`,
+scratch that expires),
+which found the page's own wording of two of them wrong and gave a corrected one for each.
+The page's Question 4 was answered at about 07:25.
+
+### Pi's default window and output cap, declared in five places: "Generate at build (Recommended)"
+
+The question stated that Pi gives a model that declares no window 128,000 tokens and an output cap of 16,384,
+that this repository types that pair in five declarations holding six numbers
+(the virtual writer's catalog entry,
+the Neuralwatt plugin,
+the Qwen listing package the DSH plugin shares),
+and that only the writer's copy is checked against Pi.
+
+- "Generate at build (Recommended)":
+  "a build step asks the installed Pi,
+  through its public `ModelRuntime`,
+  what window and cap it gives a model that declares neither,
+  and writes a file the package imports;
+  the file is not checked in."
+  Its text named what it gives up:
+  each of the three packages needs the installed Pi when it builds,
+  and the Qwen listing package gains that dependency.
+- "Keep typed,
+  add checks":
+  each package compares its copy with the installed Pi.
+
+The owner chose the first.
+
+### The Qwen facts table of thirteen rows: "Generate twelve rows (Recommended)"
+
+The question stated that the installed Pi (pi-ai 1.7.0) holds twelve of the table's thirteen rows with both numbers equal,
+has no row for `qwen4-max-preview`,
+holds one row the table lacks (`qwen4-max`),
+and carries the image-input limits the Qwen plugin types by hand.
+
+- "Generate twelve rows (Recommended)":
+  "a build step reads,
+  for the table's own twelve ids,
+  the name,
+  window,
+  output cap,
+  input kinds,
+  reasoning flag and image-input limits from the installed Pi's Qwen catalog,
+  and writes a file the package imports;
+  the file is not checked in.
+  `qwen4-max-preview` stays one typed row that cites the 2026-11-11 audit."
+  Its text named what it gives up:
+  the table follows Pi's catalog and not Alibaba's page,
+  and `qwen4-max` is not picked up unless the owner says so.
+- "Keep typed,
+  test against Pi":
+  a unit test compares the twelve rows.
+
+The owner chose the first.
+
+### The two Neuralwatt flex limits: "Read flex_floor at start (Recommended)"
+
+The question stated that the driver's limit of 20 runs on each flex lane is the owner's "Change flex concurrency to 22-2=20 per model" of 2026-11-11,
+that Neuralwatt's rate-limits endpoint publishes the account's `flex_floor` per model (22 for the DeepSeek model on 2026-11-09,
+the only reading on record),
+and that the number counts requests in flight and not runs.
+
+- "Read flex_floor at start (Recommended)":
+  "before it starts a run,
+  the driver reads the model's `flex_floor` from Neuralwatt's endpoint and sets that lane's limit to it minus 2;
+  the key comes from the Neuralwatt plugin's own credential chain."
+  Its text said the 2 stays typed as the owner's margin,
+  that the driver would use a credential for the first time,
+  and that a start gains a request and a new way to fail,
+  "so a stated fallback is needed".
+- "Keep 20,
+  correct comments":
+  the rows stay at 20.
+
+The owner chose the first.
+The fallback the option left unnamed is not decided by this answer.
+
+### The two rows on the Qwen Token Plan: "Only your word (Recommended)"
+
+The question stated that both rows stand at 5 runs at once,
+that a session lowered the `qwen4-max-preview` row from the owner's 18 to 5 on 2026-11-13 after eighteen quota refusals,
+that endings came in 2 of 297 minutes with five or fewer runs going against 8 of 67 with six or more,
+and that the owner chose "Keep 5" for the DeepSeek row on 2026-11-23.
+
+- "Only your word (Recommended)":
+  "both rows stay at 5 and change only when you say so;
+  a session that sees a quota ending reports it to you,
+  with the runs going counted by hand from the run feeds (no tool counts them)."
+- "A session may lower it":
+  a session lowers a row from endings it measured.
+
+The owner chose the first.
+So no session lowers either row;
+a quota ending is reported.
