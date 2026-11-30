@@ -5,9 +5,12 @@ The part about the alpha.52 second pass is the round of 2026-11-28
 over `0.6.1-alpha.52`.
 The part about the removal no real pool could finish is the round of 2026-11-28
 over `0.6.1-alpha.53` and `0.6.1-alpha.54`.
-The part before the last is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
-The last part is the round of 2026-11-29 over `0.6.1-alpha.56`,
+The part before that is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
+The part before the last is the round of 2026-11-29 over `0.6.1-alpha.56`,
 which answered a second pass over that release.
+The two last parts are the round of 2026-11-30 that took the six points the two alpha.55 reads left open,
+and the round of 2026-11-29 over `0.6.1-alpha.57`,
+which answered the second pass over that release.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -3168,52 +3171,145 @@ and a control cannot make a directory of another uid without root.
 
 ### The points of the two alpha.55 reads, one line each
 
-The read of this release counted the points of the two alpha.55 reads that its predecessor,
-`4c12613fd1`,
-had called half closed,
+The read of `0.6.1-alpha.55` counted the points of the two alpha.55 reads that `4c12613fd1` had called half
+closed,
 open or not re-examined.
-Each line below says whether a round is on it today.
-The lines keep the alpha.55 read's own finding numbers,
-and their state is what `1a5a5db0a8` printed.
+The round of 2026-11-30 took the six that no round had taken.
+Each line below gives the finding's own words,
+says what is true of `main` now,
+and names the commit that made it
+so;
+where a point still stands,
+the line says what a person meets and which decision it waits on.
+The state each line had before this round is what `1a5a5db0a8` printed,
+and it is quoted where the line answers it.
 
-- The alpha.55 read's L3,
-  two forces delete a person's lock before steps that can still stop and no stop says so,
-  was half closed:
-  a round is on it today,
-  this one,
-  which made the words say what each step did before it stopped and holds both sides with a control.
 - The alpha.55 read's L7,
-  a trailing separator naming the slot where Git refuses it,
-  was not re-examined:
-  it needs a round,
-  and this one did not take it up.
-- The alpha.55 read's "no change" M2,
-  the linked linter's Markdown change that no merge owns,
-  was half closed:
-  it needs a round,
-  and this one answered only where a release's contents are recorded,
-  which is Medium 2 above.
-- The alpha.55 read's "no change" L1,
-  Linux-only modules named without a gate,
-  was not re-examined:
-  it needs a round,
-  and this one did not take it up.
-- The alpha.55 read's "no change" L2,
-  the published surface,
-  was not re-examined:
-  it needs a round,
-  and this one did not take it up.
-- The alpha.55 read's "no change" L8,
-  the allow list's reasons,
-  was not re-examined:
-  it needs a round,
-  and this one did not take it up,
-  and its lint runs added no entry to `layout-allow-list/`.
-- The alpha.55 read's "no change" L7,
-  a blocking write of the opening line before the removal,
-  was open and unchanged at `worktree_removal_said_before_it_runs.rs:186`:
-  it needs a round,
-  and this one did not take it up.
+  "a trailing separator names the slot where Git refuses it":
+  closed,
+  by `67a82d23da`.
+  The read measured that alpha.55 answered `git worktree remove <slot>/` with its own record refusal where real Git
+  answers "is not a working tree" once the slot's folder is gone,
+  and that the shipped records said nothing of it.
+  Measured again on 2026-11-30 against real Git 2.56.1:
+  with the folder standing Git removes the worktree for that spelling and exits 0,
+  and with the folder moved aside the same spelling exits 128 and removes nothing while the
+  bare name removes the registration.
+  `SPEC.md` says the wrapper serves a removal only where real Git would remove the same directory,
+  so the reading is Git's own now:
+  a separator written after the last name is one more component to Git,
+  and a path whose last component is missing answers nothing for that spelling.
+  Two controls hold it,
+  `worktree::path_git_resolves_an_operand_to::tests::a_trailing_separator_names_the_folder_only_while_it_stands`
+  and `worktree::worktree_remove_registry::tests::a_trailing_separator_over_a_folder_that_is_gone_names_no_worktree`,
+  and both failed on `main` on the same assertion.
+- The alpha.55 "no change" read's M2,
+  "the release carries a linked dependency whose Markdown fix changed,
+  and no merge owns it":
+  closed by `7aea1d2586`,
+  and the round named in its answer is `d802b69b75`.
+  The read's cause was that a release carried the linter's `markdown_semantic_breaks` change while the wrapper's
+  release message named only the ZFS removal.
+  `README.md` now holds the answer where the person writing a note meets it:
+  a release note is one line of at most 200 characters,
+  the record of a release's contents is the commits between the release before it and the commit being released,
+  and the linter row the release links is read from this crate's own `Cargo.toml`.
+  The behaviour itself is pinned where it is written,
+  in `package/linter/monochromatic-lint`'s own gate
+  (`markdown_fragment_joins_tests.rs`),
+  and the wrapper's gate holds its own Markdown policy on nine controls
+  (`markdown::policy_markdown`).
+  What the read called unowned is therefore recorded and tested,
+  and no sentence of either shipped record now claims that a note names the linter release it carries.
+- The alpha.55 "no change" read's L1,
+  "the new module names Linux-only modules with no gate of its own":
+  closed for the module the read named,
+  by `1cc260484a`.
+  `pub mod machine_route_facts;` carries `#[cfg(target_os = "linux")]` now,
+  as the guide asks of a new `mod` line,
+  because every file of that folder names modules this crate compiles only on Linux.
+  The class the read called older than the module is not closed:
+  a reading of the module tree from the `mod` lines found 144 ungated declarations that name a Linux-gated module
+  before this change and 124 after it,
+  of which the library root itself writes two before and one after,
+  and the one left is `testing`,
+  which is `#[cfg(test)]`.
+  The read's own example,
+  `worktree_copying/worktree_copy_forward.rs` naming `worktree_clone_removal_proof_and_plan` ungated,
+  stands at both ends of this round.
+  No cross-target build ran to show any of it:
+  this host has no `x86_64-pc-windows-gnu` target installed,
+  so `native:clippy:windows`,
+  the one task that compiles another target,
+  cannot run here.
+- The alpha.55 "no change" read's L2,
+  "the library's published surface grows by a module that the executable does not reach":
+  open,
+  and narrowed to one decision,
+  by `2b8ff220eb`.
+  The read's cause stands:
+  the library publishes `gather_the_machine_route_facts`,
+  `MachineRouteFacts` and `MachineFactsRefusal` with three of their fields,
+  because the binary test target's guest arm is a crate of its
+  own and the root's `pub mod` chain publishes what it reaches,
+  and an outside crate that calls the entry opens `/dev/zfs` on a machine that has it.
+  What the read found missing is written now:
+  `README.md`'s `doctor` passage and `SPEC.md`'s gather passage say that the library publishes the entry and what a
+  call does,
+  and the published-name list's reason says another crate can reach it.
+  What is left is a decision no record holds:
+  whether the entry stays published as it is,
+  or is published only for a build that turns a gate on for the guest arm,
+  or the guest arm reaches the gather another way.
+  The first keeps the surface and the sentence above and costs a callable entry that opens the device;
+  the second narrows the shipped surface and costs a build of the guest arm that differs from the release;
+  the third takes the guest arm off the published entry and costs the public path the gather has today.
+  The owner's answer decides it,
+  and the code stays as it is until then.
+- The alpha.55 "no change" read's L8,
+  "two allow-list reasons say less than their entries":
+  closed,
+  by `2154b865e2` and this round's `05876064c2`.
+  The read said of the two step-21 lines:
+  "That says why the arm cannot be proved on the host,
+  not why the start is unowned,
+  which the other two new lines do say."
+  `2154b865e2` gave each line what the arm does with its child,
+  but the clause it added,
+  "the binary target holds no `spawn_owned`",
+  is false:
+  the binary target's own `support` re-exports that helper and seven of the target's files start a child with it,
+  so six lines claimed a helper their folder holds.
+  Six lines carried that clause in all,
+  and eighteen more said only that a guest run is needed.
+  Every one of the 24 lines now names the folder's own reason first and keeps the true half it had,
+  and no line was added or removed,
+  so each site is still one line.
+  `source_guard::test_children` ran 7 tests,
+  7 passed.
+- The alpha.55 "no change" read's L7,
+  "the opening line of a bound slot's removal is a blocking write before the work":
+  closed,
+  by `949e4fb596` and `170a7e3496`:
+  the first wrote the line on a thread of its own at a ceiling of its own,
+  and the second gave that job to the crate's own stream of standard error,
+  because this folder may not name the service folder that holds the ceiling.
+  The read's own words:
+  "An error is dropped,
+  but a standard error whose reader has stopped reading (a full pipe) can block `write_all`
+  before the unmount,
+  where the same text was returned and written after the work before this release."
+  The release hands the call the crate's own stream of this process's standard error
+  (`foundation/standard_error_off_the_calling_thread.rs`),
+  which writes each line on a thread of its own,
+  waits for it no longer than that queue's notice ceiling,
+  and answers an error when the reader took none of it,
+  so a reader that takes none of it costs the person that line and never the removal.
+  That stream writes this process's standard error descriptor and never `std::io::stderr()`,
+  whose one lock a write left behind at that ceiling would hold for every later line of the process.
+  `worktree_copying::worktree_removal_said_before_it_runs::tests::a_reader_that_stopped_draining_keeps_no_removal_from_running`
+  holds it,
+  and it failed on `main` at its child's deadline because the write never returned.
 
 ### The checks this round ran
 
@@ -3277,3 +3373,1472 @@ and the sentence each one failed on is quoted above.
   it needs a service manager in a guest.
 - The real stage folders on this machine:
   the read was told not to touch them and this round did not either.
+
+## The alpha.57 second pass: a new branch and a gone upstream go where Git's settings send them
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`,
+unapproved and non-final.
+
+A reader of the same vendor as the coordinating session read that release on 2026-11-29,
+so this is a second pass and not an independent review
+(`doc/agent/self-review.md`).
+Its report stood in a scratch folder that expires a day after its last change,
+and the finding this round took up is carried here in its own words so that it outlasts it.
+It found one High,
+three Mediums and four Lows;
+this round took its Medium 2 and nothing else,
+and every other finding keeps the state the alpha.56 section above records.
+
+### Medium 2, the read's words
+
+The read's Medium 2 says a new branch,
+or one whose upstream is gone,
+"is pushed to a hard-coded `origin` under its own name,
+against the person's `remote.pushDefault`,
+`branch.<name>.pushRemote` and upstream,
+and its config is rewritten".
+Its evidence was the cells `E-no-upstream-pushDefault-fork`,
+`E-no-upstream-pushRemote-fork`,
+`M-gone-upstream-*`,
+`F-upstream-gone-other-name` and `K-merge-short-name`,
+each run three ways (real Git's own push,
+alpha.56 and alpha.57),
+in which real Git sent a new branch to `fork` while both releases sent it to `origin`,
+and in which a tracked branch whose remote-tracking ref was gone was read as a branch with no upstream.
+
+What held,
+and what did not:
+
+- Held,
+  for a branch with no upstream:
+  with `remote.pushDefault=fork`,
+  alpha.57 pushed `origin` `refs/heads/feature` where Git's own `git push` goes to `fork`,
+  and it left `branch.feature.remote` at `origin`.
+- Held,
+  for an upstream whose remote-tracking ref is gone:
+  with `branch.feature.remote=other` and `branch.feature.merge=refs/heads/gone-branch`,
+  alpha.57 pushed `origin` `refs/heads/feature` where Git refuses
+  ("The upstream branch of your current branch does not match"),
+  and it rewrote `branch.feature.remote` to `origin` and `branch.feature.merge` to the branch's own name.
+- Held in part:
+  the read's sentence says the destination ignores the person's upstream too.
+  The upstream was read,
+  by `git rev-parse --abbrev-ref --symbolic-full-name <branch>@{upstream}`,
+  which reads the settings right and answers nothing once the ref that upstream names is absent.
+  A tracked branch whose ref a fetch or a prune removed therefore went where a branch with none goes.
+- Not held as a separate defect:
+  the read's remark that a branch with no upstream and no `origin` is skipped without a word.
+  That silence is recorded and kept,
+  and the record's words are the ones the code prints
+  (`SPEC.md`,
+  `A branch with no upstream in a repository that names no remote is skipped silently.`),
+  because a repository that was never connected to a remote should not print a note on every commit;
+  Git's own answer there is `fatal: No configured push destination.`
+
+The read asked for a decision,
+and the decision is on record.
+The owner answered on 2026-11-16 that a branch with no upstream is **pushed**,
+not declined (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`,
+"A merge on a branch with no upstream",
+quoting it:
+"such a merge,
+in a repository that has `origin`,
+is pushed to origin under the branch's own name and the upstream is set").
+That decision rules out the read's implied choice of declining the push,
+so the round kept the push and changed only what the decision never named:
+the remote is now Git's own order rather than the word `origin` written in code,
+and in the repository that answer was asked about,
+whose only remote `origin` was,
+the answer is unchanged.
+
+### What Git 2.56.1 answers, asked in fixtures of this round
+
+Each cell was built in a bare remote of its own,
+with `origin`,
+`fork` and `other` beside it,
+`feature` made by `git switch --create feature --no-track`,
+and one unpushed commit on it,
+and asked with `git push --dry-run --porcelain` (no remote named),
+so Git chooses the remote and the ref exactly as it would for a plain `git push`:
+
+- no upstream,
+  `remote.pushDefault=fork`:
+  `To .../fork.git`,
+  `refs/heads/feature:refs/heads/feature`.
+- no upstream,
+  `branch.feature.pushRemote=fork`:
+  the same,
+  to `fork`.
+- no upstream,
+  `push.default=current`:
+  the same,
+  to `origin`.
+- no upstream,
+  nothing set:
+  refused,
+  "fatal:
+  The current branch feature has no upstream branch."
+- no upstream,
+  `push.default=upstream`:
+  refused,
+  the same sentence.
+- no upstream,
+  `push.default=nothing`:
+  refused,
+  `fatal: You didn't specify any refspecs to push, and push.default is "nothing".`
+- no upstream,
+  `push.default=matching`:
+  exit 0,
+  "Everything up-to-date",
+  nothing sent.
+- no upstream,
+  nothing set,
+  `push.autoSetupRemote=true`:
+  `origin` or `fork` per the push remote,
+  `refs/heads/feature`,
+  and Git prints `branch 'topic' set up to track 'fork/topic'.`,
+  that cell's branch being `topic` as the probe's was.
+- tracks `other/gone-branch`,
+  whose ref `other` does not have:
+  refused,
+  `fatal: The upstream branch of your current branch does not match`.
+- tracks `origin/feature`,
+  whose ref is gone:
+  `To .../origin.git`,
+  `refs/heads/feature:refs/heads/feature`.
+- tracks `origin/gone-branch` with `remote.pushDefault=fork`:
+  `To .../fork.git`,
+  the branch's own name.
+- tracks `other/gone-branch` with `push.default=upstream`:
+  `To .../other.git`,
+  `refs/heads/feature:refs/heads/gone-branch`.
+- `branch.feature.merge=main` (a short name):
+  refused,
+  `fatal: The upstream branch of your current branch does not match`.
+- `branch.feature.remote=.` with a merge:
+  refused under `simple`,
+  naming `git push . HEAD:main`.
+
+One more answer,
+from Git's own words,
+used by the note this round adds:
+`push.default=upstream` on a branch with no upstream prints `fatal: The current branch feature has no upstream branch.`
+and then `git push --set-upstream origin feature`.
+
+### What the code does now
+
+- The plan of a push reads one listing of the configuration and takes both the upstream and the destination from it.
+  The upstream is the pair `branch.<name>.remote` and `branch.<name>.merge`
+  (`PushSettings::names_an_upstream`,
+  `upstream_of`),
+  never the remote-tracking ref.
+  The remote is Git's own order,
+  `branch.<name>.pushRemote`,
+  then `remote.pushDefault`,
+  then `branch.<name>.remote`,
+  then `origin`,
+  the last read from the listing's own `remote.origin.url`.
+- `PushSettings` no longer hides a branch whose settings name no remote:
+  `push_remote` is empty there,
+  or `.` for a branch tracked on a local branch,
+  and one question (`names_a_remote`) tells every caller which state it has.
+  The plan's silence for a repository with no remote at all is unchanged.
+- `by_mode` decides a branch whose settings name no upstream before it looks at the mode:
+  `simple` and the setting left unset send it to its own name under `--set-upstream`
+  (the owner's choice,
+  and Git's own answer with `push.autoSetupRemote`),
+  `upstream`,
+  `tracking` and `nothing` are skips with a note,
+  and `matching` runs the plain push and lets Git match.
+  Before this round all four pushed it to `origin`.
+- `destination_of` names no destination for a branch with no upstream,
+  because a reconcile needs a remote-tracking ref to merge into and such a branch has none.
+
+### The controls, red and green
+
+Three controls were added to `src/native/push/auto_push_semantics_tests.rs`,
+the file whose subject is that the service never pushes where a plain `git push` would not.
+Each builds its own fixture and asks real Git's own `git push --dry-run --porcelain` beside the service's push,
+so no cell rests on a remembered answer.
+
+- `a_branch_with_no_upstream_goes_where_a_plain_push_goes`,
+  three cells (`remote.pushDefault=fork`,
+  `branch.feature.pushRemote=fork`,
+  `push.default=current`):
+  Git's own plan and the service's push must name the same remote and ref,
+  every other remote must be unchanged,
+  and the branch must take the remote it was sent to as its upstream.
+  Red before the fix,
+  on the first cell:
+  "aps-no-upstream-push-default-fork:
+  origin changed by {"refs/heads/feature":
+  "a8b74e62..."}",
+  where the control expected `origin` untouched and `fork` to receive it.
+- `a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name`,
+  five cells (a tracked name of its own that is gone,
+  a tracked name of another that is gone,
+  the same in a triangle,
+  the same under `push.default=upstream`,
+  and a short `merge` name):
+  `branch.<name>.remote` and `branch.<name>.merge` must come out as the person wrote them,
+  and the refs that change must be exactly the ones Git's own plan names,
+  or none where Git refuses.
+  Red before the fix,
+  on the cell whose upstream is `other/gone-branch`:
+  `the remote the person set is left as it was ()` with `left: "origin"` against `"other"`.
+- `a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_says`,
+  the control that keeps the owner's answer:
+  Git refuses that branch,
+  and the service pushes it to `origin` under its own name and sets the upstream.
+  It passed before the fix and after it,
+  and it is the control that would fail if this round had declined the push.
+
+Each control was then shown red by removing what it guards,
+one removal at a time,
+with the file restored from its committed state after each:
+
+- with the push remote retyped as `origin` in `push_settings_of`,
+  `a_branch_with_no_upstream_goes_where_a_plain_push_goes` failed on the same first cell.
+- with the upstream asked of `git rev-parse <branch>@{upstream}` again in the plan,
+  `a_branch_whose_upstream_is_gone_...` failed on the cell with `remote.pushDefault=fork`,
+  where the service rewrote `branch.feature.remote` to `fork`.
+- with `origin`'s fallback taken out of the settings,
+  `a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_says` failed
+  with `left: Skipped` against `right: Pushed`.
+
+### The records this round changed
+
+- `SPEC.md`,
+  the destination's passage:
+  the upstream is the settings' pair and never the remote-tracking ref,
+  the push remote follows Git's order and then `origin`,
+  and a branch whose settings name no upstream is pushed to its own name,
+  a skip under `upstream` and `nothing`,
+  and left to `matching` otherwise.
+  The owner's answer of 2026-11-16 is named there,
+  with which part of its words this round read as the repository of that question.
+- `README.md`,
+  the passage after a landed commit:
+  the same facts in the words a person reads,
+  and that the upstream a push follows survives a removed remote-tracking ref.
+- This section.
+
+### The checks this round ran
+
+- The red:
+  `2 tests run: 0 passed, 2 failed` for the two new controls that answer the finding,
+  on the code as it stood (`e24157f290`).
+- `push::`:
+  `609 tests run: 609 passed (1 slow)` after the fix and its two repairs (`2a92b2680a`).
+  It includes the three new controls,
+  the module every name in `push/` uses,
+  and `push::auto_push::semantics_tests`,
+  whose subject is this one.
+- `landing::service_work`,
+  `landing::held_push_commit_on_the_remote` and `source_guard`:
+  `394 tests run: 394 passed`,
+  run because the plan's answer reaches the landing round's push and because the round
+  changed Rust under `src/native/`.
+- After the merge of `origin/main`,
+  the same four filters:
+  `1009 tests run: 1008 passed (1 slow)` and then,
+  in the second run,
+  `1009 passed (1 slow)`.
+  The first run's one failure was
+  `push::push_progress::tests::a_write_of_the_root_is_progress_and_an_idle_tree_is_not`,
+  at `meter.moved() > idle` after the write had been seen.
+  It passed alone twice (`1 test run: 1 passed` each) and in the second full run,
+  this round changed no line of `push_progress`,
+  and that control's own doc records the same failure once in a run of 1,183 tests
+  (`src/native/push/push_progress_tests.rs`).
+  So the measurement is a race in that control under load and not a defect this change made.
+- `native:clippy` and `native:clippy:test-only-switches`,
+  each with no warning,
+  because the lines changed sit in a build the plain Clippy step compiles and in one only the
+  test-only switches compile.
+- `cargo fmt`,
+  then `cargo fmt --check` printing nothing.
+- The repository linter,
+  run from the worktree's root over every file this round changed:
+  no finding on a line this round wrote,
+  and no entry added to `layout-allow-list/`.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5`,
+  and the part this round added read back from the rendering.
+
+### What this round did not run, and why
+
+- The container gate:
+  a round runs the modules it touched and the controls of every sentence it changed
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+- No guest and no ZFS route,
+  because no part of this change reaches either.
+- This account's own `remote.pushDefault` and `branch.<name>.pushRemote`:
+  the read was not allowed to list Git's configuration and this round did not either.
+  The round's own repository names neither,
+  which is why its commits still go to `origin` by Git's fallback.
+
+### What this round left, and why
+
+- The failed push's note still says "auto-push to origin failed" (`PUSH_FAILED_NOTE`).
+  It names the outcome and the command to run,
+  and it does not claim where the push went;
+  a round that renames it changes words several binary controls pin,
+  and nothing this round measured says the wording misled anyone.
+- The trigger route,
+  which hands a merge over to the service,
+  still declines a branch whose settings name no upstream and one whose tracking ref is absent
+  (`SPEC.md`,
+  the trigger's reason words `upstream-no-branch-name` and `upstream-tracking-ref-missing`).
+  A merge made by real Git in such a worktree is therefore not handed over;
+  the route's own record is where that would change,
+  and this round's task was the destination the plan names,
+  not which commands reach a plan at all.
+- A branch whose `branch.<name>.remote` is `.` stays a skip even under `push.default=upstream`,
+  where Git would push to the same repository.
+  The record says so (`SPEC.md`,
+  the destination's passage),
+  and no fixture of this round needed that state.
+
+## The alpha.57 second pass: a registration that holds a submodule's own repository
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`,
+unapproved and non-final.
+
+A reader of the same vendor as the coordinating session read that release on 2026-11-29,
+so this is a second pass and not an independent review
+(`doc/agent/self-review.md`).
+Its report stood in a scratch folder that expires a day after its last change,
+its findings are not routed yet,
+and it found one High,
+three Medium and four Low.
+This round was briefed on the High alone and answered it,
+so nothing here says anything about the other seven.
+
+### The High, held: an unforced removal destroyed a submodule's own repository
+
+The read said a removal without a force destroys the worktree and then the registration whole,
+and that a registration holding a `modules` folder holds the submodule's own repository,
+which Git refuses to delete without a force
+(`validate_no_submodules`,
+called from `check_clean_worktree` in `builtin/worktree.c`).
+It found the wrapper's proof reading the index entries and the tree of `HEAD` for a
+submodule and nothing on either route reading a `modules` folder,
+and it could not run the end-to-end removal,
+because that needs a ZFS slot or a btrfs subvolume.
+
+The state,
+built here by real Git on both worktrees of one fixture:
+a submodule is added and committed,
+a commit is made in the submodule's own repository,
+and the worktree then goes back with `reset --hard HEAD~1` and its cloned folder is
+removed.
+`git status --porcelain --ignore-submodules=none` prints nothing,
+`git ls-files --stage` names no gitlink,
+`<the registration>/modules/lib` holds a repository whose library remote never saw
+that commit,
+and Git's own removal of the same state answers exit 128 with
+`fatal: working trees containing submodules cannot be moved or removed`.
+The proof answered `Ok(())` on both faces before this round's change,
+which is the finding,
+and the control below failed there once its check was taken out,
+with `a submodule's own repository stops the cheap face: ()`.
+
+What this round changed:
+
+- the proof asks the folder first,
+  on both faces,
+  through one reading
+  (`worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository`),
+  and refuses with the kind "a `modules` folder"
+  (`CleanRefusalKind::SubmoduleRepository`),
+  whose sentence names the folder and says to copy each repository out before the one
+  force that takes it;
+- the btrfs route leaves such a removal to Git,
+  whose own words refuse it,
+  and the pass that resumes one an earlier command cut short,
+  which makes no proof,
+  refuses it itself before anything is destroyed;
+- the step that empties a registration whose files are already gone,
+  which is what a forced removal runs on as when a command killed it,
+  keeps the folder and reports it,
+  refusing `git worktree prune` in the same breath because that command deletes the
+  same folder;
+- the removal's settle asks the folder before the recipe removes its first name,
+  so a refusal there changes nothing at all,
+  and deletes the folder only when the command carried the force Git asks for.
+
+The force count is the record's own and not this round's:
+Git runs its cleanliness proof only while the count is zero
+(`builtin/worktree.c:1464` at `v2.56.1`),
+the owner's answer of 2026-11-28 says one force passes what the removal can answer for
+itself and two pass everything
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"Two force does everything.
+One force - you pick."),
+and `SPEC.md` states that one force goes past Git's own cleanliness refusal.
+So one force deletes the folder with the registration,
+as Git's own forced removal does.
+A resume of a plan carries no force of its own and keeps the folder,
+because a plan records no force count;
+that is this round's choice and it is named here as such.
+
+### The controls, and the red each showed without its line
+
+- `worktree::worktree_clean_a_removals_proof::tests::a_worktree_whose_registration_holds_a_submodule_repository_is_refused`
+  builds the state on both twins,
+  reads stock Git's exit 128 and its sentence,
+  reads both faces' refusal kind and words,
+  and proves the same worktree clean once the folder is gone.
+  Red without the proof's check:
+  `a submodule's own repository stops the cheap face: ()`,
+  `0 passed; 1 failed`.
+- `worktree::worktree_remove::guard_tests::a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force`
+  reads `LeftToGit` for the unforced removal with the worktree,
+  the registration and
+  the repository untouched,
+  stock Git's refusal of the same tree,
+  and a served removal at one force that takes the folder with the registration.
+- `worktree::worktree_remove::guard_tests::a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands`
+  plants the record a cut-short pass leaves and one missing tracked file,
+  which is the
+  state a pass resumes from,
+  and reads the refusal with a file it did not delete still standing.
+  Red without that guard:
+  the pass destroyed the worktree and answered
+  `Incomplete(...)` from the step that empties the registration.
+- `worktree_clone_binding_record::registration_recipe::tests::a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one`
+  reads the refusal with the registration's `HEAD`,
+  its lock and the slot's pointer all
+  standing,
+  and the folder's own commit still there,
+  and reads the run told the force removing both.
+  Red without the recipe's first question:
+  the run removed the pointer and the ref store
+  and then refused with the general words.
+- `worktree::worktree_remove::guard_tests::a_finished_removal_keeps_a_submodules_repository_when_it_carried_no_force`
+  plants the state a killed forced removal leaves and reads one report naming the folder,
+  refusing `git worktree prune`,
+  with the repository and the registration standing.
+  Red without that check:
+  the registration and the repository were emptied and the
+  command reported nothing to do (`left: 0, right: 1`).
+- `worktree_copying::a_worktrees_cleanliness_sentence::tests::every_kind_is_named_by_its_own_words`
+  now reads the new kind against the sentence,
+  so a kind told as another kind's state
+  fails there.
+
+### What this round did not run, and why
+
+- Any ZFS route:
+  no command that changes a pool,
+  nothing that opens `/dev/zfs`,
+  no guest.
+  The clone route's own refusal here is read from the code path
+  (`the_slots_cleanliness` -> `check_clean_for_a_removal_by_content`) and from the
+  sentence `a_worktrees_cleanliness_sentence` builds for the kind;
+  no slot was removed on a pool.
+- A btrfs subvolume:
+  this host's scratch is on ZFS,
+  so the btrfs controls of `worktree::worktree_remove::tests` and
+  `worktree::worktree_slow_route::tests` printed `BTRFS CONTROL NOT RUN` under
+  `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`.
+  The btrfs route's decision is covered on a stand-in for the kernel,
+  which is how every other control of that route runs here.
+- The container gate:
+  a round runs the modules it touched
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+
+### What this round left open
+
+- The read's other seven findings are not routed.
+- A guest control that builds this state at a real ZFS slot and asks the removal to run
+  without a force would settle the clone route end to end;
+  the state it needs is the one the proof's control builds,
+  and `git submodule update` puts the repository below the slot's registration.
+
+## The round of 2026-11-30 that took the six points the two alpha.55 reads left open
+
+Started 2026-11-29T19:39:50-05:00,
+the time of its first commit `67a82d23da`.
+Unapproved and non-final;
+the owner declares completion.
+
+The six points are the ones the section "The points of the two alpha.55 reads,
+one line each" lists,
+and each line there carries its verdict,
+the commit that made it,
+or the decision it waits on.
+This section is what the round changed and what it checked.
+
+### The records and the code this round changed
+
+- `worktree/path_git_resolves_an_operand_to.rs` and its controls:
+  a separator written after the last name is one more component to Git,
+  so a path whose last component is missing answers nothing for that spelling.
+  Measured against real Git 2.56.1,
+  whose `git worktree remove ../wt1/` removes a worktree whose folder stands and exits 0,
+  and answers `fatal: '../wt2/' is not a working tree` and exits 128 once the folder is moved aside.
+- `worktree/worktree_remove_registry_tests.rs`:
+  the level a person meets answers the same thing,
+  which is what leaves that spelling to Git.
+- `SPEC.md`'s operand passage and `README.md`'s list of what goes to Git,
+  both of which say the separator resolves only while the folder stands.
+- `lib.rs`:
+  `pub mod machine_route_facts;` carries `#[cfg(target_os = "linux")]`,
+  because every file of that folder names modules this crate compiles only on Linux.
+- `README.md`'s `doctor` passage,
+  `SPEC.md`'s gather passage and the published-name list:
+  the records say that the library publishes `gather_the_machine_route_facts` and what a call does.
+- `worktree_copying/worktree_removal_said_before_it_runs.rs`,
+  its controls and the call site in `worktree_removal_of_a_bound_clone.rs`:
+  the opening line goes to the crate's own stream of standard error,
+  which writes it on a thread of its own and answers an error when the reader took none of it,
+  and that stream writes this process's standard error descriptor rather than `std::io::stderr()`.
+- `SPEC.md`'s and `README.md`'s sentences about that line say both of those.
+- `source_guard/test_children_not_yet_owned.txt`:
+  six lines said "the binary target holds no `spawn_owned`",
+  which is false,
+  because that target's own `support` re-exports it and seven of its files start a child with it;
+  eighteen more said only that a guest run is needed.
+  Every one of the 24 lines names its folder's own reason first now,
+  and no line was added or removed.
+
+One commit of the round does not say everything it holds:
+`67a82d23da` names the separator fix and also carries `SPEC.md`'s and `README.md`'s sentences about the opening line,
+whose code landed in `949e4fb596`.
+The message is left as it was rather than amended,
+and this line is the correction (`AGENTS.md` rule `GCA`).
+
+### The checks this round ran
+
+- Each red,
+  before its fix,
+  in a scope of its own:
+  `worktree::path_git_resolves_an_operand_to::tests::a_trailing_separator_names_the_folder_only_while_it_stands`
+  and `worktree::worktree_remove_registry::tests::a_trailing_separator_over_a_folder_that_is_gone_names_no_worktree`
+  both failed on the assertion that the gone folder's separator names nothing,
+  and
+  `worktree_copying::worktree_removal_said_before_it_runs::tests::a_reader_that_stopped_draining_keeps_no_removal_from_running`
+  failed at its child's ten-second deadline because the write never returned.
+- The modules of every control that reads a sentence this round changed:
+  `worktree::path_git_resolves_an_operand_to` and `worktree::worktree_remove_registry` ran 14 tests,
+  14 passed;
+  `worktree_copying::worktree_removal_said_before_it_runs` and
+  `worktree_copying::worktree_removal_of_a_bound_clone` ran 29 tests,
+  29 passed;
+  `source_guard::test_children` ran 7 tests,
+  7 passed;
+  `markdown::policy_markdown`,
+  the module of the Markdown policy the "no change" read's Medium 2 asked about,
+  ran 9 tests,
+  9 passed.
+- The whole `source_guard` module and `native:clippy`,
+  run before the report.
+- The repository's linter over every file this round changed,
+  from the worktree's root,
+  with no finding on a line this round wrote.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5`.
+
+### What this round did not run, and why
+
+- Any build or check for another target:
+  this host has no `x86_64-pc-windows-gnu` target installed,
+  so `native:clippy:windows`,
+  the one task that compiles another target,
+  cannot run here,
+  and the Linux gate this round added is argued from the source and from the reading of the module tree.
+- Any ZFS route and any guest arm:
+  no command that changes a pool and nothing that opens `/dev/zfs`.
+  The separator controls read a fixture repository and the registry's own records,
+  and the opening line's control reads a pipe and a scripted removal.
+- The whole container gate:
+  a round runs the modules it touched and the controls of every sentence it changed
+  (`doc/how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate").
+
+## The alpha.57 second pass: the notice a command whose standard error goes nowhere took
+
+Round of 2026-11-29,
+unapproved and non-final.
+The read was written 2026-11-29T20:44:21-05:00 by the clock,
+over release `f7c23421e9` (`0.6.1-alpha.57`).
+Its own report is not in this repository;
+what follows is what this round measured and decided,
+in this file's words.
+
+### Medium 1, as the read stated it
+
+The read's Medium 1 says the commit prints nothing of a refused push;
+that the only word is a notice shown once to the next command;
+and that a command whose standard error nobody reads uses it up.
+What it ran:
+the next command shows the notice once on standard error and exits 0 (`log` and `status`);
+`rev-parse HEAD` does not show it and leaves it for the next;
+`status --short --branch 2>/dev/null` shows nothing and uses the notice up;
+and the plain `status` after it prints nothing.
+
+### The finding held, in the control this round added
+
+The round's own binary control commits through a service of its own;
+the remote's `pre-receive` hook refuses every push;
+the service leaves one notice record in the worktree's own Git directory;
+and a `status --short --branch` whose standard error is `/dev/null` then takes that record.
+The control reads the record count before and after:
+`left: 0` and `right: 1`,
+on the build as this round found it,
+which is what the read's transcript shows on its own build.
+
+### Where the word belongs, from the records
+
+The records decide that the word belongs at the next command a person reads,
+and not at the commit.
+
+- The `SPEC.md` section "Auto-push" holds the rule:
+  "A failed push never fails the commit:
+  the service leaves a notice that the next command in the repository shows."
+- `doc/planning/cli-git-resident-service.md`:
+  "What the person sees:
+  the commit returns without waiting for the network."
+  and "the next wrapped command that is not machine-read prints it once and removes it".
+- The planning record's section "After-commit work" holds the same rule:
+  "What the client sees:
+  the acknowledgement as soon as the branch and index are updated;
+  push and review outcomes are reported later,
+  at the next wrapper command that prints notices".
+
+So nothing is printed at the commit itself.
+The push runs in the service after the command returned,
+and a commit that waited for its push is what the planning record rules out.
+What this round changed is the second half of the rule:
+which command may take the notice.
+
+### What this round changed
+
+- The new file `foundation/standard_error_a_reader_can_read.rs` answers
+  whether the stream a command says its words on can carry them to a reader.
+  The answer is the device number the kernel reports,
+  compared with `/dev/null`'s,
+  and never the name of the file.
+  The null device carries nothing;
+  a stream whose kind cannot be read is answered as able to carry the words.
+  A pipe nobody drains is not this file's subject:
+  the thread that writes the line answers that the line did not reach the stream,
+  and the record stays already.
+  The `SPEC.md` section "Auto-push" says so.
+- The file `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` has the step:
+  it is silent for a command whose standard error is the null device,
+  as it is for a command whose output a program reads.
+  Such a command takes no record.
+- The `SPEC.md` section "Auto-push" now says the rule above,
+  and what a command can tell apart.
+- The `README.md` bullet about the backup push says the same rule,
+  where a person meets it.
+
+### The fixture of this round, and its first fault
+
+The round's own fixture is one repository tracking a bare remote,
+a home and a runtime directory of the fixture's own,
+and a notice record written in the grammar the service's writer uses
+(`record_push_failure` in `push/push_failure_notice.rs`).
+With the fix in place the two calls behave as the rule says.
+The record still stands after the call whose standard error is the null device.
+The next command then prints the refusal and takes the record with it,
+and the words name the branch,
+the abbreviated commit,
+Git's own words and both remedies.
+
+The fixture's first run proved nothing,
+and the reason is worth a reader's time.
+Every wrapped command of it ran with `GIT_CONFIG_GLOBAL=/dev/null`,
+and the layout reader declines such a value:
+`known_git_dir()` answered nothing,
+and `show_push_failures` returned before it read any record at all.
+A global configuration path that is not there,
+which is what the binary controls' own environment gives,
+answered the Git directory and showed the record.
+That is a limit of this wrapper which this round did not change:
+a command whose layout the reader declines shows no notice whatsoever.
+
+### Each control, red and green
+
+- `push_failure::a_command_whose_standard_error_goes_nowhere_leaves_the_notice_for_the_next_one`
+  in `src/native/binary/binary_push_failure_tests.rs`:
+  red with the guarded clause taken out,
+  which is the behaviour of the build as this round found it;
+  the assertion that fails is the record count,
+  `left: 0` and `right: 1`;
+  and green with the clause in place (`1 test run: 1 passed`).
+  The guarded clause is one line,
+  `|| !standard_error_carries_its_words()`,
+  so taking it out is the removal that proves the control guards it.
+- The module `foundation::standard_error_a_reader_can_read::tests` holds two controls.
+  The first says the null device carries no word,
+  while a pipe and a plain file and a pseudo-terminal of the control's own carry them;
+  and the null device is the device the kernel reports,
+  so `/dev/zero` beside it is not.
+  These two are green and cannot be red:
+  they read the new function,
+  which the build as it was found does not hold.
+  What proves the guard is the binary control above.
+
+### What the round left, and why
+
+- The commit still prints nothing,
+  which the records above decide.
+- A command whose standard error is a pipe still shows the notice and takes it,
+  even when a program at the other end discards what it reads.
+  A prompt's own status call is usually such a pipe,
+  so a rule that took a notice only at a terminal would leave every agent's standard error
+  and every harness's standard error without a notice.
+  What the round took instead is the null device,
+  which is the one stream a command can prove carries nothing.
+- The wrapper's notices of other kinds,
+  a kept worktree and a removal that went around a volume,
+  are kept by the same step,
+  and they are kept the same way by this rule.
+- The planning record still says a notice is shown by "the next wrapped command that is not machine-read".
+  `SPEC.md` and `README.md` now say which command that may be,
+  and the planning record stands as the record of the plan it was.
+
+### The checks this round ran
+
+- Each module of a file or a sentence this round changed ran threaded on this host:
+  `push::push_failure_notice` (36 passed);
+  `invocation::wrapped_command` (17 passed);
+  `worktree::worktree_kept_notices` (12 passed);
+  `worktree::worktree_removal_goes_around_a_foreign_volume` (13 passed);
+  `foundation::standard_error` (12 passed);
+  and the whole `source_guard` module (238 passed).
+  Two more modules name btrfs fixtures,
+  `worktree::worktree_landed_removal` and `worktree::worktree_remove_hand_over`,
+  so on this host they pass only with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`;
+  with it they passed 43 and 29.
+- The binary control above,
+  red and green,
+  under `native:test:binary:host`.
+- `cargo fmt --check` printed nothing.
+- `native:clippy` and `native:clippy:test-only-switches` each finished with no finding.
+- The repository linter found nothing on a line this round wrote.
+- Each changed Markdown file was rendered once with `pandoc --from=gfm --to=html5`,
+  and the part this round added was read back from the rendering.
+
+### What this round did not run, and why
+
+- The container gate did not run,
+  and neither did any ZFS route,
+  any btrfs route or any guest.
+  A round runs the modules it touched and the controls of every sentence it changed,
+  and the guide's section "A round runs no whole container gate" says the rest.
+- The whole library on this host,
+  which hangs in a module this package's guide names.
+- No shell prompt of this machine and no editor's own integration was read,
+  so which other commands of this machine hand the wrapper a standard error that is a pipe is not measured here.
+
+## The alpha.57 read's four Lows: two record sentences, three controls that would stay green, and a child nobody read the line of
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`.
+Unapproved and non-final:
+only the owner declares work complete.
+
+A second-pass read of that release found one High,
+three Mediums and four Lows
+(`package/git-policy/cli`'s release of `f7c23421e9`),
+and this round took its four Lows.
+Each one is answered below with what the release did,
+what this round did,
+and the run that holds it.
+A read told to find issues returns issues whether or not each is worth acting on,
+so each of the four was checked against a build of this branch
+before anything was changed,
+and the check is named where it was made.
+
+### L1, held: a record sentence named two ways of reaching two of the four states that do not reach them
+
+What the release said:
+"Every one of the four states is reachable at a cloned slot,
+by what a person runs inside the clone:
+`git bisect start`,
+a rebase stopped at an `edit` or an `exec` step,
+`git checkout --orphan`,
+and `git refs migrate --ref-format=reftable` in the repository the slot belongs to."
+Two of those four ways do not reach the state at Git `v2.56.1`:
+
+- `git refs migrate --ref-format=reftable` in a repository that holds a linked worktree answers
+  `error: migrating repositories with worktrees is not supported yet` and status `255`,
+  and the same call answers `0` once the worktree is gone;
+  a slot is a linked worktree,
+  so no slot can be moved to reftable in place.
+  A repository made with `git init --ref-format=reftable` holds a linked worktree,
+  and a `status` in that worktree answers `0`.
+- `git checkout --orphan` inside a worktree leaves `HEAD` unborn and every file staged:
+  `git status --porcelain` printed `A  f`,
+  and an unforced `git worktree remove` refused with status `128` and
+  `contains modified or untracked files, use --force to delete it`.
+  `git worktree add --orphan` writes no index,
+  `git status --porcelain` printed nothing there,
+  and the unforced removal answered `0`.
+  So the way to the unborn state is `git checkout --orphan` and then emptying the index,
+  which is what `SPEC.md` says now and `README.md` says beside it.
+  The proof's own unborn path needs an empty index,
+  which is what the SPEC sentence now says.
+
+Measured with real Git `2.56.1` in a container of this round's own
+(`podman run --network none` on the gate's base image),
+three times:
+the migration refusal and its success after the worktree went,
+the reftable repository with a linked worktree,
+and both orphan shapes.
+
+This round changed `SPEC.md`'s sentence to the ways measured,
+the index emptying included,
+and `README.md`'s passage says the same where a person reads it.
+The states' controls already make a reftable repository,
+with `git init --ref-format=reftable`,
+which is where `worktree_clean_a_removals_proof_tests.rs:518` stood at the release,
+so the record was the only thing wrong.
+
+### L2, held: no record said that an ignored file goes with the removal, silently
+
+Measured with real Git `2.56.1`:
+a worktree holding an ignored `.env` with `SECRET=work-only-here`,
+`git status --porcelain` printed no line and `git status --ignored --porcelain` printed `!! .env`,
+the unforced `git worktree remove` answered `0` with `0` bytes on both streams,
+and the file and the worktree folder were gone.
+Git's own proof is the `git status` run at `builtin/worktree.c:1390` to `:1392`,
+which lists nothing an ignore rule covers,
+and `delete_git_work_tree` at `:1411` to `:1422` deletes the tree recursively.
+
+Neither `SPEC.md`'s removal passage nor `README.md`'s said it.
+Both say it now,
+with the reason this route is the same as Git's there:
+the clone route destroys the clone whole and reads no ignored file.
+No refusal was added:
+the owner's answer of 2026-11-29 covered the nine states issue 6689 measured and no ignore rule,
+so a refusal here would be a new decision and not this round's to make.
+
+### L3, held: three controls would have stayed green
+
+Each edit below is the read's own,
+applied to the release code of this branch,
+run,
+and removed.
+Every other control of the module stayed green against it,
+which is what the read said would happen.
+
+- The push's `simple` target compared the branch with `merge.ends_with(branch)`,
+  which pushes branch `main` to a tracked `release/main`.
+  Against it,
+  `a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed` failed with
+  `left: Pushed` and `right: Skipped`,
+  and the other 46 controls of the three push modules passed.
+  The control makes a branch called `main` tracking `origin/release/main`,
+  commits,
+  and requires a skip,
+  every remote ref unchanged,
+  and a note naming `release/main` and both commands.
+- `by_mode` sent `push.default=simple` to `ToUpstream::Named`,
+  which reads a written `simple` as `upstream`.
+  Against it,
+  `a_differently_named_upstream_under_push_default_simple_is_not_pushed` failed with the same two
+  answers as the control above,
+  and the other 46 controls passed.
+  The control writes the setting down,
+  which no fixture of the release did.
+- `REVERT_HEAD` was added to `MARKS_A_REMOVAL_READS_THROUGH`,
+  which makes the proof read through a revert in progress.
+  Against it,
+  `the_marks_outside_the_four_still_stop_the_proof` failed at its own `expect_err`,
+  and the other 9 controls of the module passed.
+  `REVERT_HEAD` is now one of the marks that control plants,
+  beside `MERGE_HEAD`,
+  `CHERRY_PICK_HEAD`,
+  `index.lock`,
+  and `sequencer`.
+- The stage's two signals were sent by number,
+  `libc::kill(blocker.pid, ASK)` and `libc::kill(blocker.pid, KILL)`,
+  in place of the pin's `signal`.
+  Against it,
+  `a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number` failed on the
+  stage's own record of the pinned task,
+  `left: …Survived` against `right: …ExitedAfterTheAsk`,
+  and the other 14 controls of the module passed.
+  The control runs the stage over a task that ignores the ask,
+  ends and reaps it inside the stage's own wait,
+  starts a task holding its number,
+  and requires the stage to record the pinned task as one that ended and the taker to be alive.
+  It runs in a PID namespace of its own,
+  as `a_pinned_childs_number_is_taken` does,
+  because only a namespace this account's user namespace owns lets a control choose a task's number;
+  and its pinned task is one process and no shell behind it,
+  because the kernel keeps a number out of a new task's reach while a group of that number lives,
+  which a sleep left behind by a shell would be.
+
+### L4, held: the detached child went on to act when its parent never read its line, and `detach` answered "refused"
+
+The release's behaviour:
+`detach` forks,
+the child starts its session,
+changes to `/`,
+ignores `SIGHUP`,
+says one line through the pipe,
+and makes the act;
+`write_all` drops a write that fails and nothing sets a parent-death signal,
+so a parent that died before reading leaves a child that makes the act alone.
+`detach`'s `# Errors` listed that state among its refusals,
+which reads as "no act was made".
+
+The decision,
+from the package's records:
+the project's fifth answer of 2026-11-28
+("The removal detaches itself before it ends its own session")
+has the parent exit and gives up the terminal's output and the exit status,
+and the act it makes ends the session the command was started in,
+so a child that stopped with its command could not make the act at all.
+The design's own record of that answer now says the same,
+beside the progress-file pick it already had.
+Nothing sets a parent-death signal and no handshake was added:
+a handshake narrows the window and cannot close it,
+because the parent can be lost after any acknowledgement,
+and it would hold the act behind a parent the act may remove.
+
+What changed is what a caller is told:
+`detach`'s `# Errors` now separates the two answers no act follows,
+which are a pipe or a fork the system refused,
+and a child that said a call stopped it before it had a request to answer,
+from the two that leave the act running,
+which are a line this build cannot read,
+and a child that ended before it said which session it started,
+and says a caller settles the slot by the receipt and the plan.
+
+The control,
+`a_child_whose_parent_never_reads_its_line_still_makes_the_act`,
+closes the parent's read end of the pipe before the fork,
+runs the child's own path into it,
+and requires the child to end `0`,
+the act's marker to stand,
+and the receipt to say `Done`.
+Read against the posture it rules out,
+a child that says its line and stops there,
+so it failed on the control's own line,
+`the act ran although the parent never read the line the child said before it`,
+with the other 13 controls of its module green.
+
+### The lines that decided
+
+- `SPEC.md`'s "Which states a removal passes without a force":
+  "A removal without a force refuses at least what Git's own removal refuses."
+  That sentence is what makes a divergence a defect at all,
+  and it is why an ignored file's going with the removal is a fact to record and not a refusal to add.
+- The same passage's "Follow Git for four":
+  the owner's answer of 2026-11-29 covers four of the nine states issue 6689 measured,
+  and no state beyond them,
+  so nothing here refuses a file an ignore rule covers.
+- `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The removal detaches itself before it ends its own session",
+  in the owner's words:
+  "the child starts its own session,",
+  "records itself as the requester and makes the act;",
+  "the parent exits."
+  A child that stopped with its parent could not make the act it was asked for,
+  because that act's purpose is to outlive the session it ends,
+  so the child's going on is the answer and not a gap in it.
+
+### The checks this round ran
+
+- Each red above,
+  and each control's green beside the controls of its module:
+  the modules are `push::auto_push`,
+  `push::auto_push_destination` and `push::auto_push_semantics` (47 tests),
+  `worktree::worktree_clean_a_removals_proof` (10),
+  `worktree_clone_forced_removal::blocker_end` (15),
+  and `worktree_clone_forced_removal::the_detached_child` (14).
+- The same controls threaded,
+  one module per run,
+  as `how-to-write-this-packages-code-and-tests.md` asks:
+  `15 passed; 0 failed; 2 ignored` for `blocker_end`,
+  `14 passed` for `the_detached_child`,
+  `10 passed` for the proof,
+  `39 passed` for `auto_push`.
+- The modules of every control that reads a document this round changed:
+  `source_guard` whole (`238 passed; 0 failed`),
+  and the five modules that read `SPEC.md` or `README.md` (66 passed).
+- `mise run //package/git-policy/cli:native:clippy`,
+  `:native:clippy:test-only-switches` and `cargo fmt --check`:
+  no finding and no diff.
+- The repository's linter over the nine files this round changed:
+  no finding on any of the 724 lines it wrote
+  (checked by walking the diff and the linter's own line numbers).
+  The 2,498 findings that run reports stand on lines that were there before this round:
+  2,483 `markdown/semantic-line-breaks-at-no-boundary`,
+  two `markdown/semantic-line-breaks` in this package's records of earlier rounds,
+  twelve `rust/folder-uses-links` errors in three files this round did not open,
+  and one linter failure on `package/git-policy/cli/Cargo.toml`,
+  which is the `rust/avoidable-closure` step's `dylint` build:
+  a build script there reads `RUSTUP_TOOLCHAIN`,
+  and that variable is empty in this round's environment.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5` and read back.
+
+No line of the release code changed.
+Outside the test files this round touched one file of the release tree,
+`worktree_clone_forced_removal/the_detached_child.rs`,
+where `detach`'s own doc and its `# Errors` say what its answers mean,
+and the code they describe is the code the release shipped.
+So what the binary does after this round is what it did at `f7c23421e9`,
+and the records now say it.
+
+### What this round did not run, and why
+
+- The container gate:
+  a round runs the modules it touched and the controls of every sentence it changed
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+- The guest arms and any ZFS route:
+  nothing here opens `/dev/zfs`,
+  mounts or changes a pool.
+- The line the detached child says under a live `detach`:
+  the control runs the child's own path with the parent's read end closed instead of killing a
+  parent between a fork and a read,
+  which no control can do without a race.
+  That the same drop happens under `detach` rests on the code both paths share.
+## The alpha.58 second pass: the commands a printed line tells a person to paste
+
+Round of 2026-11-30T06:39:25-05:00,
+unapproved and non-final.
+Only the owner declares work complete.
+
+This part covers one class of line:
+a line that tells a person to run a command,
+and formats a path,
+a branch name,
+a remote name or a URL into that command.
+It takes the second pass's F4 and the two of its Lows that belong to the same lines,
+and it reports the sites of that class the crate's layout rule kept it from mending.
+
+### What the read said, quoted
+
+The read of `0.6.1-alpha.58` is a scratch file that expires,
+so its sentences this part rests on are copied here.
+It calls itself "a second-pass read,
+unapproved and not final".
+
+Its finding F4 is headed "### F4,
+Medium:
+the new advice lines print the paths they tell a person to paste unquoted,
+and one of them is `rm --recursive`".
+
+Its body:
+
+> File and lines:
+> `worktree_remove_reports.rs:77` (`git worktree remove --force {target}`),
+> `:109` (`rm --recursive {admin}`),
+> `registration_removals.rs:149` (`git worktree remove --force {slot}`),
+> each with `.display()` and no quoting.
+> The sibling line of the copy round quotes (`worktree_copy_unfilled_record.rs:402`,
+> `shell_quote`),
+> and the README says of the incomplete-add line that "Every path in those commands is quoted the way a shell reads a word back".
+
+> What is wrong:
+> the line `a_submodule_repository_left_in_the_registration_report` is the one printed when the wrapper has kept a registration that holds a person's only copy of a submodule commit.
+> Its last instruction is `rm --recursive {admin}`.
+
+> With a repository path that holds a space,
+> pasting it removes a different path than the one named (for `<dir>/old repo/.git/worktrees/x`,
+> the first word `<dir>/old` if it exists),
+> and the same for `git worktree remove --force`.
+
+> Evidence:
+> the format strings and the three `.display()` calls above.
+> I could not print the line (it needs a killed removal on a Btrfs subvolume or a ZFS slot).
+> This workstation's checkout path has no space,
+> so the state is not here today for this repository;
+> I did not look for other checkouts.
+
+> What would mend it:
+> quote each path with the quoter the unfilled line already uses,
+> in all three lines.
+
+Its Low F6 holds the two word defects this part took,
+in the read's own words:
+
+> The code prints `that stand on another file system than` for every count,
+> including one entry (`worktree_copy_notices.rs:360`;
+> the binary carries the same pieces,
+> [...]);
+> the README sample reads `left out 1 ignored entry that stands on another file system than` (README 7859).
+> No test names the notice or its words (`git grep "on another file system"` finds it in no test).
+
+> README 7834 reads "A linked or bare source copies everything it ignores except its nested registered worktrees",
+> which is now false:
+> a linked or bare source also leaves out another file system (the walk is one function for every source).
+> SPEC 1225 says it for every source;
+> the README does not.
+
+> What would mend it:
+> make the code and the README say the same word for every count (and pin it with a control that names the line);
+> reword README 7834 to say a linked or bare source also leaves out another file system;
+> [...]
+
+The elisions are the read's own scratch paths,
+which have expired and are no evidence of anything now.
+
+### F4 held, and what showed it
+
+The claim holds,
+and two things show it.
+The lines that decide are the format strings the read names,
+each of which printed a `.display()` of a path inside backticks:
+
+- `worktree_remove_reports.rs`,
+  the line `a_submodule_repository_report` prints,
+  with `target = target.display()`:
+
+```console
+  git worktree remove --force {target}
+```
+
+- the line `a_submodule_repository_left_in_the_registration_report` prints,
+  with `admin = admin.display()`:
+
+```console
+  rm --recursive {admin}
+```
+
+- `worktree_clone_binding_record/registration_removals.rs`,
+  the sentence `RecipeRefusal::SubmoduleRepositoryStands::message` prints,
+  with a slot that was already a displayed path:
+
+```console
+  git worktree remove --force {slot}
+```
+
+And the controls,
+which are red against those lines and green after the change.
+`src/native/worktree/worktree_remove_reports_tests.rs` reads the command each line printed,
+parses it as a shell parses it,
+and compares its words with the path the line was given,
+for a space,
+a single quote,
+a double quote,
+a dollar sign,
+a line break,
+a leading dash,
+a semicolon,
+a glob and a path that is not UTF-8.
+Against the three lines as the release shipped them the control printed,
+in the round's log:
+
+```console
+the submodule-left line about [97, 32, 112, ...]: the command "rm --recursive a path with a space"
+reads as [[114, 109], [45, 45, 114, 101, 99, 117, 114, 115, 105, 118, 101], [97], [112, 97, 116, 104], ...],
+and the control expected [[114, 109], [45, 45, 114, 101, 99, 117, 114, 115, 105, 118, 101], [97, 32, ...]]
+```
+
+so a pasted `rm --recursive a path with a space` is two words short of the path and reaches `a`.
+
+Two of the three lines are mended:
+`a_submodule_repository_report` and `a_submodule_repository_left_in_the_registration_report` now print the worktree and the registration through `crate::shell_quote::shell_quote`,
+taken from the path's own bytes.
+
+The third is not,
+and the next part says why.
+`worktree_remove_reports_tests.rs` no longer holds a control for it,
+because the line is unchanged and its control would be red.
+
+### The quoting function, and where it already was
+
+One function decides the quoting:
+`crate::shell_quote::shell_quote(&[u8]) -> String` in `src/native/worktree/shell_quote.rs`,
+which the copy round's unfilled line already used,
+and whose module doc says what it prints for each kind of byte.
+A value whose every byte a shell reads as part of a plain word stays bare;
+anything else goes in single quotes with each single quote spelled `'\''`;
+a control character or a byte that is not UTF-8 is spelled in the `$'...'` form.
+It is the function the read itself named as the quoter to use.
+
+The crate held a second implementation of the same rules,
+`lock::stale_ref_lock_message::shell_quote(&Path)`.
+It now takes the path's bytes to `crate::shell_quote::shell_quote` and decides nothing itself,
+so one implementation decides for both names.
+Both names stay because both are published (`source_guard/items_nameable_from_outside_release.txt`),
+and a round does not unpublish a name the release carries.
+
+### The count, and the search that found the sites
+
+The search reads every release source under `src/native` (files not ending `_tests.rs`),
+takes each backtick-delimited segment whose first word is a program (`git`,
+`rm`,
+`chmod`,
+`chown`,
+`umount`,
+`btrfs`,
+`mount`,
+`mv`,
+`ls` and their siblings),
+and keeps the segments that interpolate a value:
+
+- 609 command segments are printed in the crate's release sources;
+- 212 of them interpolate a value;
+- 66 printed commands now take that value through the quoter,
+  in 34 changed source files,
+  through 75 calls to `crate::shell_quote::shell_quote`;
+- 34 printed commands that name a path still take it bare,
+  all of them in eight folders the layout rule closes (named below).
+
+The rest of the 212 are one of three things,
+and each says why it needs no quoting:
+a literal placeholder such as `<slot>` or `<guid>`,
+which is text a person replaces and no value of the crate;
+a command word such as `git {word}`;
+or a value the crate composes itself and that cannot hold a byte a shell reads as syntax,
+a commit id or one of its own reference names.
+A command the crate ran and now quotes back at a person is not a command a person pastes,
+and is left as it was.
+
+The command texts changed reach these sites:
+`worktree_remove_reports.rs` (four functions),
+`worktree_clone_link_repair/repair_report.rs`,
+`worktree/worktree_clone.rs`,
+`worktree/worktree_remove_hand_over_queue_and_wake.rs`,
+`worktree/worktree_removal_leavings_a_command_queues_again.rs`,
+`worktree/worktree_slow_route_unclean.rs`,
+`worktree_copying/a_bound_slots_removal_sentences.rs`,
+`worktree_copying/a_worktrees_cleanliness_sentence.rs`,
+`worktree_copying/worktree_copy_notices.rs`,
+`worktree_copying/worktree_copy_source_still_being_filled.rs`,
+`merge/merge_isolation_apply_findings.rs`,
+`merge/merge_isolation_apply_record.rs`,
+`merge/merge_isolation_carry_writes.rs`,
+`merge/merge_isolation_kept_copies_decisions_outcomes.rs`,
+`merge/merge_isolation_kept_copies_words.rs`,
+`merge/merge_isolation_recovery_refusals.rs`,
+`merge/merge_isolation_report.rs`,
+`push/auto_push_destination_by_push_default.rs`,
+`push/auto_push_destination_by_refspecs.rs`,
+`push/auto_push_reconcile_run.rs`,
+`push/push_failure_notice_words.rs`,
+`landing/service_messages.rs`,
+`landing/service_replay.rs`,
+`landing/service_land_without_its_scratch_reference.rs`,
+`landing/the_clause_a_commit_no_reference_proves.rs`,
+`landing/the_commit_a_side_reference_did_not_keep.rs`,
+`subvolume/subvolume_remove.rs`,
+`subvolume/subvolume_remove_walk_boundary_and_refusal.rs`,
+`invocation/entry.rs`,
+`invocation/entry_run_forwarded_actions.rs`.
+
+`merge/merge_isolation_carry_kept_path.rs` needed no command changed:
+its commands already took the quoted path,
+and its `instead_words` now names its parameter `quoted_path`,
+so a caller cannot pass the path itself without the doc saying so.
+
+### The two Lows
+
+`another_file_system_notice` printed `that stand` and `those entries stay` for every count,
+and the README's sample of the line printed `that stands` for one.
+The code now inflects both:
+`stands` and `that entry stays where it is` for one entry,
+`stand` and `those entries stay where they are` for many.
+The README's sample is the one-entry line and now matches the code word for word,
+and a control holds the two spellings:
+`worktree_copying/worktree_copy_notices_tests.rs` asserts the whole line the notice makes for one entry and for two,
+so a verb that disagrees with its count fails it.
+No control named any of that notice's words before,
+which is what the read said.
+
+The README sentence about a linked or bare source was stale.
+It now says that such a source also leaves out an ignored entry that stands on another file system than its own root,
+and `SPEC.md` says the same in the same words,
+because the read found the sentence in the README and the same false sentence stood in SPEC as well.
+
+### The eight folders the layout rule closes, which is what is left
+
+The repository's layout rule `rust/folder-uses-links` reports,
+for each of eight folders,
+both that the folder has no `uses` link to `src/native/worktree` and that the folder and `src/native/worktree` sit inside a loop the allow list tolerates today,
+of which "a tolerated loop may only lose uses".
+An allow-list line may not be added.
+The eight are `health/doctor_zfs_route`,
+`start_probe`,
+`worktree_clone_binding_record`,
+`worktree_clone_managed_lock`,
+`worktree_clone_mount_handler`,
+`worktree_clone_record_settling`,
+`worktree_clone_removal_proof_and_plan` and `worktree_clone_slot_state`.
+The round tried four routes and each met the same rule:
+a link from each folder (refused for the loop),
+a re-export of the quoter at the crate root (the use then names the root folder,
+which has its own tolerated missing links,
+and still names `worktree`),
+a new leaf folder declared in `lib.rs` (the root folder then uses the new folder and has no link for it),
+and quoting in a folder each of the eight already links to (no such folder of the eight has a lawful `worktree` link of its own).
+
+So 34 printed commands that name a path take it bare today,
+one of them the third line F4 names.
+They are,
+by file and line,
+the commands this round would have changed:
+
+- `health/doctor_zfs_route/blocked_removal_checks.rs:213`:
+  `git monochromatic-git-policy-cli cancel-worktree-removal {}` with `facts.slot`.
+- `health/doctor_zfs_route/mount_checks.rs:230`:
+  `mount --make-rprivate {path}`.
+- `health/doctor_zfs_route/registration_checks.rs:161`:
+  `git worktree repair {}` with `facts.slot`.
+- `health/doctor_zfs_route/staging_folder_checks.rs:328`:
+  `mount --make-private {path}`.
+- `start_probe/probe_configuration_refusal.rs:157`:
+  `chown root:root {}` and `chmod go-w {}` with `path`.
+- `worktree_clone_binding_record/add_state_commands.rs:376` and `:379`:
+  `git worktree remove {slot}`.
+- `worktree_clone_binding_record/registration_removals.rs:149`:
+  `git worktree remove --force {slot}`.
+- `worktree_clone_binding_record/registration_resume.rs:204`:
+  `git worktree unlock {slot}` and `git worktree remove {slot}`.
+- `worktree_clone_binding_record/registration_resume.rs:304`:
+  `git worktree remove {slot}`.
+- `worktree_clone_managed_lock/lock_state_words.rs:99`:
+  `git worktree unlock {slot}`.
+- `worktree_clone_mount_handler/sweep_configuration_refusal_words.rs:237`:
+  `chown root:root {}` and `chmod go-w {}`.
+- `worktree_clone_record_settling/settling_command.rs:281`:
+  `git worktree remove {slot}`.
+- `worktree_clone_record_settling/settling_refusal_sentences.rs:176`:
+  `git worktree remove --force {}` with `plan.slot`.
+- `worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs:62`,
+  `:78`,
+  `:86` and `:100`:
+  `git worktree remove --force {slot}`,
+  `--force --force {slot}`,
+  `git worktree unlock {slot}`,
+  and `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} ...`.
+- `worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs:241` and `:263`:
+  the settling command with `{slot}`.
+- `worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs:143` and `:178`:
+  `git worktree remove {slot}` and `git monochromatic-git-policy-cli cancel-worktree-removal {slot}`.
+- `worktree_clone_slot_state/slot_state_next_actions.rs:151`:
+  `git worktree remove {slot}`.
+- `worktree_clone_slot_state/slot_state_next_actions.rs:234` and `:238`:
+  `git worktree remove --force {}` and `git monochromatic-git-policy-cli cancel-worktree-removal {}`.
+
+What unblocks them is a decision the owner has and this round does not:
+either the eight loops are untangled so each folder may take the link,
+or the quoter moves to a module the layout rule lets every folder reach,
+which is a change to a published path or a new use the allow list must record.
+Both are design work on the crate's folder graph,
+not on these lines,
+and neither is a round's to take on its own.
+
+### What the lines print for a path that is not valid UTF-8
+
+The quoter spells such a byte,
+so at every site that holds the path,
+the command prints `$'work-\xff'`,
+and a shell reads that back as the five bytes of the path,
+which is why a person can paste it.
+The sites whose parameter is a `String`,
+such as `a_worktrees_cleanliness_sentence(slot: &str)`,
+receive a path that has already been through `Path::display()`,
+so they print the replacement character where the byte was and no shell reads that path back.
+The quoting does not cause that loss and does not mend it;
+the mend is for those callers to carry the path rather than its display,
+which is one signature per line and its callers,
+and it is open.
+The control says which case it is in:
+`worktree_remove_reports_tests.rs` compares the word with the path's bytes and so proves the exact case,
+and `a_worktrees_cleanliness_sentence_tests.rs` compares it with the text the function was given,
+so a `String` site's word is proved one word and no more.
+
+### Controls, red first
+
+Every control this round added was run against the code as the release shipped it,
+and passed after the change.
+
+- `testing/a_printed_command_and_its_words_tests.rs` holds the parser itself:
+  it reads the same words a real `bash` reads for every awkward value (`printf '%s\0' <quoted>`,
+  so the value is never run),
+  it refuses an unquoted `$(id)`,
+  a backquote,
+  `;`,
+  `|`,
+  `&` and `$`,
+  and it reads a value with a backquote in it as one word.
+- `worktree/worktree_remove_reports_tests.rs` holds the submodule report,
+  the unfinished-removal report's three commands,
+  the pruning command,
+  and it is the control the read's three lines are red against.
+- `worktree_copying/worktree_copy_notices_tests.rs` holds the notice's words for one entry and for many.
+- `worktree_copying/a_worktrees_cleanliness_sentence_tests.rs` holds every command that sentence prints,
+  over all fourteen kinds.
+
+Red,
+against the shipped lines:
+
+```console
+the unfinished-removal report about [97, 32, ...]: the command "git --git-dir=a path with a space worktree prune"
+reads as [[103, 105, 116], [45, 45, 103, 105, 116, 45, 100, 105, 114, 61, 97], [112, 97, 116, 104], ...]
+```
+
+```console
+left: "monochromatic-git-policy-cli: left out 1 ignored entry that stand on another file system than \"/src\" does: ..."
+right: "monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than \"/src\" does: ..."
+```
+
+and the whole module green after it:
+`Summary [   0.215s] 21 tests run: 21 passed, 11721 skipped`.
+
+The controls the round ran after its last change:
+`a_printed_command_and_its_words`,
+`worktree_remove_reports`,
+`worktree_copy_notices`,
+`a_worktrees_cleanliness_sentence`,
+`a_bound_slots_removal_sentences`,
+`repair_report`,
+`push_failure_notice_words`,
+`auto_push_destination`,
+`merge_isolation`,
+`subvolume_remove`,
+`stale_ref_lock`,
+`service_replay`,
+`service_messages` and `doctor_zfs_route` answered `Summary [   7.712s] 705 tests run: 705 passed, 11036 skipped`,
+with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` because this host has no btrfs fixture root,
+and each control that needs one says so and passes.
+
+### The checks, and what this round did not run
+
+`cargo check --all-targets`,
+`native:clippy` and `native:clippy:test-only-switches` were green after the last change,
+and `cargo fmt --check` printed nothing.
+The repository's linter was run on every changed file.
+It reports nothing on a line this round wrote,
+and what it reports is either the eight folders above,
+or findings that stand in files this round did not change:
+`invocation/management.rs`,
+`invocation/management_arguments.rs`,
+`invocation/wrapped_command.rs`,
+`worktree_clone_cancel_and_settle_commands/*` and `README.md` line 2945 and `SPEC.md` line 1234,
+whose `markdown/semantic-line-breaks` findings were there before this round's lines were added.
+Its `rust/avoidable-closure` step did not run at all:
+`cargo dylint` ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`,
+so that one reading is incomplete and the round says so rather than calling the run clean.
+
+Not run,
+and why:
+
+- the whole container gate,
+  which no round runs.
+- The btrfs and ZFS arms:
+  nothing here opens `/dev/zfs` or mounts anything.
+- The third F4 line printed from a real killed removal:
+  the read could not print it either,
+  and the two lines beside it stand for the class.
+
+Nothing in this part was reviewed by anyone but this round,
+so it is unapproved and not final.

@@ -144,6 +144,7 @@ fn collect_reporting(
         &[],
         &fixture_scopes(base),
         &retired_set,
+        &HashSet::new(),
         &POLICY,
         &real_environment(),
         NOW,
@@ -842,6 +843,7 @@ fn a_pipe_ledger_in_an_earlier_tree_does_not_hold_the_pass_past_its_deadline() {
             &[earlier_tree],
             &fixture_scopes(&collection_base),
             &HashSet::new(),
+            &HashSet::new(),
             &POLICY,
             &real_environment(),
             NOW,
@@ -886,6 +888,7 @@ fn a_pipe_dependency_file_is_no_lead_and_does_not_hold_the_pass() {
             &list_trees(&collection_base),
             &[],
             &fixture_scopes(&collection_base),
+            &HashSet::new(),
             &HashSet::new(),
             &POLICY,
             &real_environment(),
@@ -1094,6 +1097,7 @@ fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_o
         &[],
         &fixture_scopes(&base),
         &HashSet::new(),
+        &HashSet::new(),
         &POLICY,
         &real_environment(),
         NOW,
@@ -1142,6 +1146,7 @@ fn a_pass_whose_deadline_is_already_spent_judges_nothing() {
         &list_trees(&base),
         &[],
         &fixture_scopes(&base),
+        &HashSet::new(),
         &HashSet::new(),
         &POLICY,
         &real_environment(),
@@ -1305,6 +1310,7 @@ fn the_count_of_trees_judged_on_a_gone_lead_with_relative_prerequisites_holds_th
         &[],
         &fixture_scopes(&base),
         &HashSet::new(),
+        &HashSet::new(),
         &POLICY,
         &real_environment(),
         NOW,
@@ -1359,6 +1365,7 @@ fn the_reading_line_counts_the_trees_whose_workspace_was_read() {
         &list_trees(&base),
         &[],
         &fixture_scopes(&base),
+        &HashSet::new(),
         &HashSet::new(),
         &POLICY,
         &real_environment(),
@@ -1454,6 +1461,7 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
         &[],
         &fixture_scopes(&base),
         &retired_names,
+        &HashSet::new(),
         &POLICY,
         &real_environment(),
         NOW,
@@ -1480,6 +1488,7 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
         &list_trees(&base),
         &[],
         &fixture_scopes(&base),
+        &HashSet::new(),
         &HashSet::new(),
         &POLICY,
         &real_environment(),
@@ -1539,7 +1548,7 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_before_the_retired_toolcha
 }
 
 #[test]
-fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_is_gone_or_unknown() {
+fn a_removal_on_a_retired_toolchain_says_which_state_the_workspace_it_knows_is_in() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("gone-workspace");
@@ -1583,8 +1592,201 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_is_gone_or_unknow
         } => reason,
         other => panic!("{other:?}"),
     };
+    // What: a tree whose files name only a prerequisite that is gone says which prerequisite it is.
+    // Why: the line said `and its workspace is unknown` for it, which the README read as "nothing names it"
+    // (Low 4 of the second-pass read of `0.1.5-alpha.25`).
+    //
+    // What: a tree whose files name only a prerequisite that is gone says which prerequisite it is.
+    // Why: the line said `and its workspace is unknown` for it, which the README read as "nothing names it"
+    // (Low 4 of the second-pass read of `0.1.5-alpha.25`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(leadLine.includes(`the prerequisite "${gone}/src/lib.rs" its dependency information lists is gone`));
+    // ```
     assert!(
-        lead_line.contains("its workspace is unknown"),
-        "the line says nothing names the workspace: {lead_line}"
+        lead_line.contains(&format!(
+            "the prerequisite {:?} its dependency information lists is gone",
+            gone.join("src").join("lib.rs")
+        )),
+        "the line names the gone prerequisite its files list: {lead_line}"
     );
 }
+
+//region The four call sites that read an absence, each held by a control that reddens when the reading goes back to `missing`
+
+/// What:
+/// `fn an_empty_folder(root: &Path, name: &str) -> PathBuf` is a folder that exists and holds nothing,
+/// which is the state a file system that is not mounted leaves behind.
+/// Why:
+/// Every control below puts the workspace or the source it hides under such a folder,
+/// and each names it so a reader can see which state the control built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anEmptyFolder = (root: string, name: string): string => { const folder = join(root, name); mkdirSync(folder, { recursive: true }); return folder; };
+/// ```
+fn an_empty_folder(
+    root: &Path,
+    name: &str,
+) -> PathBuf {
+    let folder: PathBuf = root.join(name);
+    fs::create_dir_all(&folder).expect("an empty folder");
+    return folder;
+}
+
+/// The call site in `qualifies` that keeps a tree whose ledger names a workspace that is not confirmed gone.
+/// A revert to `missing` reads the workspace as deleted and removes the tree at the idle bar.
+#[test]
+fn a_tree_whose_ledger_workspace_is_not_confirmed_gone_is_kept_for_the_workspace() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let hidden: PathBuf = an_empty_folder(root.path(), "a-file-system-that-is-away").join("ws");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000101", &hidden, 10 * DAY);
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Keep(why) => {
+            assert_eq!(
+                why.cause,
+                KeepCause::WorkspacePresent,
+                "a workspace that cannot be shown to be gone keeps its tree: {outcomes:?}"
+            );
+            assert!(
+                why.why.contains("cannot be shown to be gone"),
+                "the line says the workspace was not confirmed gone: {outcomes:?}"
+            );
+        }
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(
+        tree.exists(),
+        "a tree whose workspace may be on a file system that is not mounted is not removed"
+    );
+}
+
+/// The call site in `qualifies` that keeps a tree whose only lead is a source that is not confirmed gone.
+/// A revert to `missing` reads the source as deleted and removes the tree at the seven-day bar.
+#[test]
+fn a_tree_whose_only_lead_is_not_confirmed_gone_is_kept_for_the_lead() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let hidden: PathBuf = an_empty_folder(root.path(), "a-file-system-that-is-away")
+        .join("a-workspace")
+        .join("src")
+        .join("lib.rs");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000102", None);
+    let file: PathBuf = tree.join("debug").join("deps").join("alpha.d");
+    fs::create_dir_all(file.parent().expect("deps")).expect("deps");
+    fs::write(
+        &file,
+        format!("{}/alpha.d: {}\n\n", tree.display(), hidden.display()),
+    )
+    .expect("dependency information");
+    age_everything(&tree, NOW - 10 * DAY);
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Keep(why) => {
+            assert_eq!(
+                why.cause,
+                KeepCause::PrerequisitePresent,
+                "a prerequisite that cannot be shown to be gone keeps its tree: {outcomes:?}"
+            );
+        }
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(tree.exists(), "the tree whose lead may be away is not removed");
+}
+
+/// The call site that counts a tree judged on a gone absolute lead whose files also list relative prerequisites.
+/// A revert to `missing` counts a lead on a file system that is not mounted as gone,
+/// and the owner weighs the bar on that
+/// number.
+#[test]
+fn a_lead_that_is_not_confirmed_gone_is_not_counted_as_a_gone_one() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let hidden: PathBuf = an_empty_folder(root.path(), "a-file-system-that-is-away")
+        .join("a-workspace")
+        .join("src")
+        .join("lib.rs");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000103", None);
+    let file: PathBuf = tree.join("debug").join("deps").join("alpha.d");
+    fs::create_dir_all(file.parent().expect("deps")).expect("deps");
+    fs::write(
+        &file,
+        format!(
+            "{}/alpha.d: {} src/lib.rs\n\n",
+            tree.display(),
+            hidden.display()
+        ),
+    )
+    .expect("dependency information");
+    age_everything(&tree, NOW - 10 * DAY);
+    let mut log: Vec<String> = Vec::new();
+    let collection: TreeCollection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &fixture_scopes(&base),
+        &HashSet::new(),
+        &HashSet::new(),
+        &POLICY,
+        &real_environment(),
+        NOW,
+        true,
+        &Deadline::after(Duration::from_secs(120)),
+        &mut log,
+    );
+    assert_eq!(collection.judged, 1, "{collection:?}");
+    assert_eq!(
+        collection.gone_lead_with_relative, 0,
+        "a lead that cannot be shown to be gone is not evidence of a gone one: {:?}",
+        collection.outcomes
+    );
+}
+
+/// The call site in `records_a_workspace_inside`:
+/// a record that names a workspace that is not confirmed gone stays a guard,
+/// and a revert to `missing` throws that record away with the tree.
+/// Both trees are under a retired toolchain,
+/// because that is the one arm a tree whose record names an unconfirmed workspace
+/// reaches the guard from:
+/// a tree the pass keeps for its own workspace never asks whether its record guards another.
+#[test]
+fn a_record_that_guards_a_workspace_that_is_not_confirmed_gone_stays_a_guard() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let outer: PathBuf = aged_tree(
+        &base,
+        "toolchain/nightly-old/ab/00000000000104",
+        &root.path().join("gone"),
+        5 * DAY,
+    );
+    let inside: PathBuf = an_empty_folder(&outer, "a-file-system-that-is-away").join("ws");
+    let holder: PathBuf = aged_tree(
+        &base,
+        "toolchain/nightly-old/ab/00000000000105",
+        &inside,
+        5 * DAY,
+    );
+    let outcomes: Vec<TreeOutcome> = collect(&base, &["nightly-old"], false);
+    match verdict_of(&outcomes, &holder) {
+        TreeVerdict::Keep(why) => assert_eq!(
+            why.cause,
+            KeepCause::GuardsAnotherTree,
+            "the record stays a guard while the workspace it names may be on a file system that is not mounted: {outcomes:?}"
+        ),
+        other => panic!("{} got {other:?}", holder.display()),
+    }
+    assert!(
+        outcomes
+            .iter()
+            .any(|outcome| return outcome.tree == outer),
+        "the control the guard is read against: the other tree is judged too: {outcomes:?}"
+    );
+}
+
+//endregion

@@ -145,6 +145,40 @@ Each rule is the project's own requirement.
   and the dialog stood for 25 seconds until the request timed out
   (`.agents/skills/pi-as-subagent/SKILL.md`).
   What such a request answers is taken from the source or measured in a guest.
+- Write a program's name once,
+  and return a refusal instead of repeating the call.
+  `systemd-run systemd-run --user --scope ...` writes it twice:
+  the outer call carries no `--user`,
+  so it asks the system manager whatever the inner words say.
+  On 2026-11-29 a round's own script built that shape,
+  read `Connection timed out` as a busy manager,
+  and ran it again on every refusal until eleven dialogs had stood on the owner's desktop
+  (`doc/troubleshooting/a-system-manager-request-that-needs-authorization-opens-a-password-dialog-on-the-owners-desktop.md`).
+  So a refusal from a manager is reported and returned,
+  never retried,
+  and the tool's program name stands once in front of its own words.
+  The driver arms a guard that refuses such a call first on every run's `PATH`,
+  which the package's README says how to read
+  (`package/pi-shared/subagent-driver/README.md`,
+  "The system service manager a run may not ask").
+- Never end this machine:
+  no `reboot`,
+  `poweroff`,
+  `halt`,
+  `shutdown`,
+  and no power verb of `systemctl`.
+  polkit answers a power-off,
+  a reboot,
+  a suspend and a hibernate `yes` for a local active session,
+  so the word acts before anything asks,
+  and a reboot can make data on this machine's solid-state drive unreadable.
+  The driver's guard refuses those four names first on every run's `PATH`,
+  and refuses a `systemd-run` whose command word is one of them,
+  because the manager hands its unit its own `PATH`
+  (`package/pi-shared/subagent-driver/README.md`,
+  "The names that end the machine").
+  A machine that needs restarting or powering off is named in the report,
+  and the owner decides.
 - A change to this host is the coordinating session's to make,
   never a run's:
   no `sudo`,
@@ -164,6 +198,32 @@ Each rule is the project's own requirement.
   a bare `virsh` starts the session daemon inside the capped scope of whichever command called it,
   and every guest on the machine then lives and dies with that scope
   (`doc/troubleshooting/libvirt-session-daemon-runs-in-the-capped-scope-of-whichever-command-starts-it.md`).
+- A branch that rented a machine is scanned before every push,
+  because a pushed branch is public at once,
+  and what it may hold is the project's rule
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "A destroyed machine's label may stay in evidence"):
+  never the label of a machine that is alive,
+  and never an address,
+  a provider's identifier,
+  a project,
+  an account or a key.
+  Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`
+  before each push and mend what it names by file and line;
+  it prints a place and a class and never the value it matched,
+  so its own log may be committed.
+  It reads the branch's whole tree:
+  evidence that names your own machine is named while that machine stands,
+  and it goes quiet once the machine is destroyed.
+  Commit no listing of rented machines but your own round's
+  (`mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`),
+  which counts the machines of other rounds and names none of them,
+  and which a scan reads as a place to mend if you keep a listing of any kind.
+  Give every machine a name no round has used before:
+  a label that is gone when a branch is merged can stand again,
+  if a round gives a machine a name another round used before,
+  and six whole listings reached `main` on 2026-11-30 that way,
+  each passing a scan whose listing of live machines was empty at that moment.
 - AppArmor enforces on this machine.
   If a command fails with a permission error the run did not expect,
   write the command,
@@ -534,6 +594,42 @@ and the round pushes the branch under its own name.
 Before the first commit on any branch other than the one the worktree came with,
 `git rev-parse --abbrev-ref @{upstream}` either fails or names that same branch on the remote.
 Quote each new test's failing output in the report.
+
+A branch that adds a workspace package (a new `package.json` under `package/`),
+or changes the dependencies a `package.json` names,
+regenerates `pnpm-lock.yaml` with `mise exec -- pnpm install --lockfile-only` from the worktree's root
+and commits the lock in that same branch.
+Every workflow on `main` installs with `--frozen-lockfile`,
+and one package with no entry in the lock fails all of them
+(`doc/troubleshooting/pnpm-frozen-install-validation-drift.md`).
+On 2026-11-30 a merged plugin package without its entry stopped two release dry runs with
+`ERR_PNPM_PACKAGE_MANAGER_NO_IMPORTER`.
+Read the lock's diff before you commit it:
+it holds your package's entry and what your manifest change asks for,
+and anything else in it is named in your report.
+
+A commit is public the moment it is pushed,
+and a push follows every commit here,
+so nothing a run commits lists what the home folder holds beside this project.
+A listing kept as evidence (`du`,
+`find`,
+`ls`,
+`tree`,
+a snapshot's contents) holds only rows under the checkout and under `~/temp/agent`;
+everything else of the home folder is one row,
+"the other folders of the home folder",
+with their count and their total.
+Filter the listing when it is written,
+never afterwards,
+and say in the file's first line or its README what was left out:
+a file once pushed stays in the public history,
+whatever a later commit removes.
+On 2026-11-30 a round committed two listings of the whole home folder to depth three as evidence,
+names and sizes of folders that had nothing to do with its task,
+after its brief had told it not to;
+they were reduced on `main` an hour later and are still in the history
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The home folder listings that reached the public history").
 
 ## The final report
 

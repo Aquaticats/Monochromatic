@@ -482,6 +482,20 @@ export type {
   SizesAnswer,
   SizesRequest,
 } from './backend/types.ts';
+export * from './branch-scan-additions.ts';
+export * from './branch-scan-addresses.ts';
+export * from './branch-scan-characters.ts';
+export * from './branch-scan-identifiers.ts';
+export * from './branch-scan-kept-listings.ts';
+export * from './branch-scan-keys.ts';
+export * from './branch-scan-live-listing.ts';
+export * from './branch-scan-live-names.ts';
+export * from './branch-scan-main.ts';
+export * from './branch-scan-projects-and-accounts.ts';
+export * from './branch-scan-report.ts';
+export * from './branch-scan-tree.ts';
+export * from './branch-scan-what-a-branch-adds.ts';
+export * from './branch-scan.ts';
 export * from './clone.ts';
 /**
  The cloud-init user-data generators and the guest agent drop-in path, exposed
@@ -528,6 +542,13 @@ export { domainXml, } from './domain-xml.ts';
 export * from './exec.ts';
 export * from './file-transfer-route.ts';
 export * from './file-transfer.ts';
+/**
+ The folder a scan's Git reads run in, found from the folder the scan was started in
+ without asking Git, exposed for built-artifact verification.
+
+ @internal
+ */
+export * from './folder-git-reads-run-in.ts';
 export * from './guest-exec-errors.ts';
 export * from './guest-exec.ts';
 export * from './guest-file-retry.ts';
@@ -542,8 +563,29 @@ export { createIso, } from './iso9660.ts';
 export * from './libvirt-errors.ts';
 export * from './libvirt-tools.ts';
 export * from './list.ts';
+export * from './machines-of-round.ts';
 export * from './meta.ts';
 export * from './meta-errors.ts';
+/**
+ The move of the images an earlier mvm left in the data folder into the account's
+ cache folder, exposed for built-artifact verification.
+
+ @internal
+ */
+export * from './move-images-into-the-cache-folder.ts';
+/**
+ What a Flatpak running libvirt and QEMU can see of the images folder, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export * from './flatpak-image-access.ts';
+/**
+ The XDG cache folder rule, exposed for built-artifact verification.
+
+ @internal
+ */
+export { userCacheHome, } from './user-cache-home.ts';
 /**
  The existence probe, exposed for built-artifact verification.
 

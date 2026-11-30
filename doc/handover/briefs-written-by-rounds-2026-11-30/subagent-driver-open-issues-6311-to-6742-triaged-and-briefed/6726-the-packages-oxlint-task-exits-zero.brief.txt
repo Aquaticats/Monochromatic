@@ -1,0 +1,119 @@
+NAME: subagent-driver-the-packages-oxlint-task-exits-zero
+KIND: fix
+ISSUES: 6726
+TITLE: The package's `lint:oxlint` task exits zero on this branch, with no rule loosened and no finding silenced but by the documented route.
+  CPU: 400
+MEMORY: 12G
+QUOTE: package/pi-shared/subagent-driver/mise.toml :: description = "Type check this package and lint it, each after the build both read"
+QUOTE: AGENTS.md :: Each lint finding is a design signal: name the rule's intent, then write the best code shape satisfying it and the codebase.
+QUOTE: AGENTS.md :: Before suppressing a lint rule: inspect linter source + linted value; try config/allow-list.
+REPORT: the finding counts before and after, by rule, each finding's answer (a code shape, a config route or a documented suppression), the findings no code change can settle and why, each control red and then green, and what you did not verify
+BODY:
+## What this is
+
+`package/pi-shared/subagent-driver` is the driver that starts and supervises Pi runs,
+and it is TypeScript: 333 `.ts` files under `src`, plus a folder of `.ts` templates.
+Its `mise.toml` gives it a `lint:oxlint` task,
+"Type check this package and lint it, each after the build both read",
+and that task builds the package first and then lints it with the repository's oxlint configuration,
+exiting non-zero on any finding.
+
+The issue reports that the task is red on `main`,
+with a total that grew as merges added files,
+and one rule that stops answering because of a defect in the plugin that owns it (issue 6268).
+
+Measured on 2026-11-30 at `cb598640aa`:
+
+```text
+mise run //package/pi-shared/subagent-driver:lint:oxlint
+Found 10 warnings and 105 errors.
+Finished in 20.2s on 337 files with 492 rules using 4 threads.
+exit=1
+```
+
+The findings by rule:
+81 `typescript(explicit-function-return-type)`,
+8 `typescript(no-meaningless-void-operator)`,
+6 `no-restricted-syntax(no-function-root-let)`,
+4 `no-restricted-syntax(no-nullish-union)`,
+2 each of `no-restricted-syntax(no-try-finally)`,
+`no-restricted-syntax(no-low-information-symbol-description)` and `eslint(no-await-in-loop)`,
+and one each of nine other rules.
+The whole output is the round's `keep/lint-oxlint-on-main.log`.
+
+The plugin stack the issue reports is there too:
+`[warn] ... semantic evidence unavailable for .../task.ts: project-not-found`
+thrown from `openSemanticFileUnclassified`
+(`package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/typescript-sync-adapter.ts:357`).
+That is issue 6268's defect and it is open;
+it costs that one rule its evidence on a file,
+and it does not itself make the task exit non-zero.
+
+## Your task
+
+One thing: `mise run //package/pi-shared/subagent-driver:lint:oxlint` exits zero on this branch,
+with the repository's rules as they are and every finding answered rather than silenced.
+
+1. Take the counts first and keep them:
+   the task's own output, grouped by rule and by file, into your scratch folder,
+   as the before picture.
+   The task builds the package before it lints, so run it as it is and not through a raw linter.
+2. Each finding gets its answer from the rule's intent, not from what makes it go quiet.
+   The two shapes that decide most of this work:
+   - 81 `explicit-function-return-type` findings are unnamed return types,
+     mostly on functions handed to `some`, `filter` and `map` in this package's own style;
+     a named return type is the shape the rule asks for unless the function should not exist at all.
+   - 8 `no-meaningless-void-operator` findings each discard the binding of an `await using` release
+     (`void writable;`, `void release;`, `void error;` in
+     `src/stand-in-pi-masking-fixture.ts:466` and `:488`,
+     `src/secret-value-masking-extension.unit.test.ts:539` and `:574`,
+     `src/secret-values-of-this-machine.unit.test.ts:467`).
+     The code holds those releases on purpose, so the answer is a shape that keeps the release
+     and does not need a discarded value, or the documented suppression route below.
+3. A finding you cannot settle by a code shape goes to the configuration first:
+   a rule option, an allow-list, a narrower scope.
+   Only when the configuration cannot be made to fit does the repository allow a suppression,
+   and then it is a `/* oxlint-disable rule */` comment with its reason, plus the `.md` doc naming both,
+   as `AGENTS.md` `LN3` requires.
+   Never loosen a rule to pass, and never add a file to the config's ignore list to make a finding disappear.
+4. Issue 6268 is not this task.
+   Where the crashing rule leaves a file without evidence,
+   say which files and what the rule would have asked,
+   and do not change that plugin.
+5. `README.md` and the package's docs say nothing about the lint total today;
+   if you leave anything open, name it in your report and in the package's own record where it belongs,
+   and let the closing report say what the next round would take.
+
+## What the work has to meet
+
+Every control is shown red before the change:
+the files listed in the task's output, at the findings' own lines,
+then green after it,
+with the counts before and after side by side.
+A suppression's control is the `.md` doc that cites the rule and the config,
+and the finding still being reported in the file the doc names.
+A finding that has no control (because the rule cannot see the file) is listed as such in the report.
+
+What a person sees afterwards: the task prints `Finished in ...` with no `Found ... errors` line, and exits 0,
+and a new finding in a new file still fails it.
+
+How this package's code and tests are written: `.agents/skills/testing-practices/SKILL.md`.
+Read it before the first change;
+most of these findings sit in the package's test files.
+
+Once after the last change:
+
+- `mise run //package/pi-shared/subagent-driver:lint:oxlint`;
+- `mise run //package/pi-shared/subagent-driver:lint:types`;
+- `mise run //package/pi-shared/subagent-driver:test:unit`
+  with the files you touched, and the whole suite once if a shipped module changed,
+  because a return type added to a shipped function can change what a caller may pass.
+
+## What your report must say
+
+The counts by rule and file before the change, and after it;
+each finding's answer, with the code shape, the config route, or the suppression and the doc that justifies it;
+the findings no code change or config settles, and why;
+the files the crashing rule left without evidence, and what it would have asked;
+each control red and then green;
+and what you did not verify, and why.

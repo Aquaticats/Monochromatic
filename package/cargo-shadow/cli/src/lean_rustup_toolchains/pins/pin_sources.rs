@@ -49,15 +49,21 @@ use super::{
 /// ```
 use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;
 /// What:
-/// `use crate::lean_build_trees::directories_of;` imports the listing of a folder's subfolders.
+/// `use crate::lean_build_trees::{NotRead, directories_read};` imports the listing of a folder's subfolders that answers a folder it
+/// could not list,
+/// and that answer.
 /// Why:
-/// The keyed folders of the base are found by three listings of subfolders.
+/// The keyed folders of the base are found by three listings of subfolders,
+/// and a folder that is there and cannot be listed may hide the ledger of a workspace whose pin names any dated nightly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { directoriesOf } from '../lean_build_trees.ts'
+/// import { NotRead, directoriesRead } from '../lean_build_trees.ts'
 /// ```
-use crate::lean_build_trees::directories_of;
+use crate::lean_build_trees::{
+    NotRead,
+    directories_read,
+};
 /// What:
 /// `use crate::lean_keyed_folder::{KEYED_DIRECTORY, Ledger, read_ledger_answer};` imports the name of the folder the keyed build folders
 /// are under and the answer the record that names their workspace gives.
@@ -73,6 +79,21 @@ use crate::lean_keyed_folder::{
     KEYED_DIRECTORY,
     Ledger,
     read_ledger_answer,
+};
+/// What:
+/// `use crate::lean_mounts::{Absence, absence_of};` imports the question whether the folder the ledgers live in may be a mount point
+/// whose file system is not mounted.
+/// Why:
+/// An empty folder where the ledgers were read answers `NotFound` for every one of them,
+/// and the nightlies only a ledger names would be retired on no evidence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { absenceOf } from '../lean_mounts.ts'
+/// ```
+use crate::lean_mounts::{
+    Absence,
+    absence_of,
 };
 /// What:
 /// `use std::collections::HashSet;` imports the set of workspace roots already read.
@@ -114,6 +135,23 @@ use std::path::{
 use toml_edit::DocumentMut;
 
 /// What:
+/// `mod folders_above;` declares the two walks above a checkout and above a workspace a ledger names.
+/// Why:
+/// A folder above a workspace holds a pin file only in some of the walks,
+/// and which ones is a subject of its own (`rust/max-lines`,
+/// 300).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as foldersAbove from './pin_sources/folders_above.ts'
+/// ```
+mod folders_above;
+/// Imports the two walks above a checkout and above a workspace a ledger names.
+pub(in crate::lean_rustup_toolchains) use self::folders_above::{
+    pins_in_ancestors_of,
+    pins_in_folders_above,
+};
+/// What:
 /// `mod workspace_members;` declares the reading of the directories a workspace's manifest names as members.
 /// Why:
 /// A build of a member runs in the member's directory,
@@ -125,7 +163,20 @@ use toml_edit::DocumentMut;
 /// ```
 mod workspace_members;
 /// Imports the pin reading of a workspace's member directories.
-use self::workspace_members::pins_in_member_directories;
+/// What:
+/// `pub(crate) use self::workspace_members::pins_in_member_directories;` re-exports the member reading,
+/// so `pins.rs` reads the member directories of a registered checkout too.
+/// Why:
+/// A registered checkout's own root is read for its four pin files,
+/// and a build of one of its members runs in the member's directory,
+/// which the pass reached only when a keyed folder's ledger named the checkout
+/// (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { pinsInMemberDirectories } from './workspace_members.ts'
+/// ```
+pub(crate) use self::workspace_members::pins_in_member_directories;
 
 /// What:
 /// `fn pins_in(checkout: &Path, pins: &mut Pins)` adds the toolchain names a checkout pins,
@@ -142,6 +193,30 @@ pub(super) fn pins_in(
     checkout: &Path,
     pins: &mut Pins,
 ) {
+    // What: a checkout whose whole folder is not confirmed gone is read before any of its pin files,
+    // and the answer keeps every dated nightly.
+    // Why: a checkout on a file system that is not mounted answers `NotFound` for its folder and for every pin file in it, so its lock
+    // read as absent and the nightly it pins was retired
+    // (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
+    // A file that is absent inside a folder that is there is read as absent, which is what a workspace with no pin of that kind is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const absence = absenceOf(checkout); if (absence.kind === 'maybe-not-mounted') { pins.notRead(checkout, `the checkout is not confirmed gone, so its pin files were not read: ${whyNotConfirmed(absence)}`); return; }
+    // ```
+    if let not_confirmed @ Absence::MaybeNotMounted {
+        ..
+    } = absence_of(checkout)
+    {
+        pins.not_read(
+            checkout,
+            &format!(
+                "the folder of this checkout is not confirmed gone, so the pin files in it were not read: {}",
+                not_confirmed.why_not_confirmed().unwrap_or_default()
+            ),
+        );
+        return;
+    }
     let lock: PathBuf = checkout.join("toolchain.lock.json");
     match pin_file_text(&lock) {
         PinText::Absent => {}
@@ -197,39 +272,6 @@ pub(crate) fn fallback_settings_path() -> PathBuf {
 }
 
 /// What:
-/// `fn pins_in_ancestors_of(checkout: &Path, pins: &mut Pins)` reads the two pin file names of every folder above a checkout,
-/// up to the root,
-/// and adds the names they pin.
-/// Why:
-/// rustup walks from the directory the build runs in up to the root
-/// (`src/config.rs:694-808` of `rustup` `c2a1d19eb11d`),
-/// so a `rust-toolchain` file in a folder above a checkout selects the toolchain for every build under it,
-/// and a pass that read only the checkout's own root retired the nightly it names
-/// (Medium 1 of the alpha.23 read).
-/// What it cannot reach is said where the pin set is described.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pinsInAncestorsOf(checkout: string, pins: Pins): void
-/// ```
-pub(super) fn pins_in_ancestors_of(
-    checkout: &Path,
-    pins: &mut Pins,
-) {
-    // What: `checkout.ancestors().skip(1)` walks from the checkout's parent to `/`, which is the part of rustup's walk the
-    // checkout's own root does not cover.
-    // Why: the root itself is read by `pins_in`, and reading it twice would put its unreadable files in the answer twice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const above of ancestorsOf(checkout).slice(1)) pinsInDirectory(above, pins, ['rust-toolchain', 'rust-toolchain.toml']);
-    // ```
-    for above in checkout.ancestors().skip(1) {
-        pins_in_directory(above, pins);
-    }
-}
-
-/// What:
 /// `fn pins_in_workspaces_of(base: &Path, pins: &mut Pins)` reads the pin files of the workspace every keyed folder of the base
 /// records,
 /// of every member directory its manifest names,
@@ -263,17 +305,77 @@ pub(super) fn pins_in_workspaces_of(
     // const seen: Set<string> = new Set();
     // ```
     let mut seen: HashSet<PathBuf> = HashSet::new();
-    // What: `directories_of(base.join(KEYED_DIRECTORY))` lists one folder per toolchain, and the loop below stops at the shard and
-    // the key, which is where a keyed folder is.
-    // Why: walking the base any deeper would read every tree's files, and a keyed folder's ledger is at its root.
+    // What: `absent_file_system_at(base)` asks whether the base itself, or a folder above it, is a mount point a register or a pass
+    // names and no file system is mounted at now, and that is asked before the folder the ledgers live in.
+    // Why: a bare mount point is an ordinary folder that is there, and whatever a build wrote into it while its file system was away
+    // stands in it, so `absence_of(base/toolchain)` answers `Present` about a recreated `toolchain` folder and every ledger on the
+    // dataset that is away reads as absent:
+    // the nightly such a ledger pins was retired with no line about the base
+    // (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
+    // The question about the base is a different question from the one about the folder the ledgers live in, and it is the one a
+    // base that anything has been written into leaves answerable.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const toolchain of directoriesOf(join(base, KEYED_DIRECTORY))) for (const shard of directoriesOf(toolchain)) for (const tree of directoriesOf(shard)) ...
+    // const baseAbsent = absentFileSystemAt(base); if (baseAbsent) pins.notRead(base, `no ledger was read, so no pin file a ledger leads to was read: ${whyNotConfirmed(baseAbsent)}`);
     // ```
-    for toolchain in directories_of(&base.join(KEYED_DIRECTORY)) {
-        for shard in directories_of(&toolchain) {
-            for tree in directories_of(&shard) {
+    let base_absent: Option<Absence> = crate::lean_mounts::absent_file_system_at(base);
+    if let Some(absence) = &base_absent {
+        pins.not_read(
+            base,
+            &format!(
+                "no ledger was read, so no pin file a ledger leads to was read: {}",
+                absence.why_not_confirmed().unwrap_or_default()
+            ),
+        );
+    }
+    // What: `absence_of(&base.join(KEYED_DIRECTORY))` asks whether the folder the ledgers live in may be the mount point of a file
+    // system that is not mounted.
+    // Why: every ledger under such a folder answers `NotFound`, so every pin file a ledger leads to was read as absent and the
+    // nightlies they name were retired
+    // (Medium 2 of the second-pass read of `0.1.5-alpha.25`,
+    // and Medium 1 of the second-pass read of `0.1.5-alpha.26`,
+    // where the base's dataset mounted by its own property and no register named it,
+    // so a guard that asked only a register never fired there).
+    // A folder that holds nothing and that no fact names may be a base nothing was built in yet or a base whose file system is
+    // away, and the pass cannot tell the two apart:
+    // it keeps what it could not prove unwanted and says in one line which base and why,
+    // which is what a person with an unmounted dataset reads before the nightly goes.
+    // This question is asked only when the one about the base answered nothing, because both lines say the same thing about the same
+    // pass and one is enough.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const keyed = join(base, KEYED_DIRECTORY); const absence = baseAbsent ?? absenceOf(keyed); if (absence?.kind === 'maybe-not-mounted' && !baseAbsent) pins.notRead(keyed, `no ledger was read, so no pin file a ledger leads to was read: ${whyNotConfirmed(absence)}`);
+    // ```
+    let keyed: PathBuf = base.join(KEYED_DIRECTORY);
+    if base_absent.is_none()
+        && let absence @ Absence::MaybeNotMounted {
+            ..
+        } = absence_of(&keyed)
+    {
+        pins.not_read(
+            &keyed,
+            &format!(
+                "no ledger was read, so no pin file a ledger leads to was read: {}",
+                absence.why_not_confirmed().unwrap_or_default()
+            ),
+        );
+    }
+    // What: `folders_read(base.join(KEYED_DIRECTORY), pins)` lists one folder per toolchain, and the loop below stops at the shard
+    // and the key, which is where a keyed folder is.
+    // Why: walking the base any deeper would read every tree's files, and a keyed folder's ledger is at its root;
+    // and a folder of the base that is there and cannot be listed hides the ledgers behind it,
+    // so it is named as a file whose workspace the pass could not see
+    // (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const toolchain of foldersRead(join(base, KEYED_DIRECTORY), pins)) for (const shard of foldersRead(toolchain, pins)) for (const tree of foldersRead(shard, pins)) ...
+    // ```
+    for toolchain in folders_read(&base.join(KEYED_DIRECTORY), pins) {
+        for shard in folders_read(&toolchain, pins) {
+            for tree in folders_read(&shard, pins) {
                 // What: `read_ledger_answer(tree)` is the workspace root the folder was made for, that no record is there, or that
                 // one is there and could not be read.
                 // Why: the pin files are read where the build ran, which the record is the only evidence of, and a record nothing
@@ -322,7 +424,7 @@ pub(super) fn pins_in_workspaces_of(
                 // ```
                 pins_in(&root, pins);
                 pins_in_member_directories(&root, pins);
-                pins_in_ancestors_of(&root, pins);
+                pins_in_folders_above(&root, pins);
             }
         }
     }
@@ -339,7 +441,8 @@ pub(super) fn pins_in_workspaces_of(
 /// ```ts
 /// function pinsInDirectory(directory: string, pins: Pins): void
 /// ```
-fn pins_in_directory(    directory: &Path,
+fn pins_in_directory(
+    directory: &Path,
     pins: &mut Pins,
 ) {
     for (name, form) in [
@@ -403,4 +506,70 @@ pub(super) fn pins_of_settings(
             pins.add_from(name, file);
         }
     }
+}
+
+/// What:
+/// `fn folders_read(directory: &Path, pins: &mut Pins) -> Vec<PathBuf>` lists the subfolders of one folder of the base,
+/// and names the folder in the line that keeps every dated nightly when it could not be listed.
+/// Why:
+/// `directories_of` answers an empty list for a folder it could not list,
+/// so a ledger behind a shard or a toolchain folder nothing could list was never read,
+/// the pin of its workspace vanished with no line,
+/// and a live workspace's nightly was retired
+/// (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+/// A folder that is there and may not be searched may hide a pin file,
+/// which is the direction the record already takes one folder down,
+/// so the keeping direction wins and the line names the folder.
+/// Only the file system's own absence is an empty answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const foldersRead = (directory: string, pins: Pins): string[] => { const read = directoriesRead(directory); if ('notRead' in read) { pins.notRead(read.notRead.folder, read.notRead.why); return []; } return read.directories; };
+/// ```
+fn folders_read(
+    directory: &Path,
+    pins: &mut Pins,
+) -> Vec<PathBuf> {
+    // What: `directories_read(directory)` answers the subfolders, or the folder and why it could not be listed.
+    // Why: only that answer tells a folder that is gone from one this user may not read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = directoriesRead(directory);
+    // ```
+    return match directories_read(directory) {
+        Ok(found) => found,
+        // What: the folder is named as a file whose contents the pass could not see, and the walk goes on with the folders it could
+        // read.
+        // Why: one folder that cannot be listed must not stop the pass from reading every other workspace's pins.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err: pins.notRead(notRead.folder, notRead.why); return [];
+        // ```
+        Err(not_read) => {
+            name_the_folder_the_pass_could_not_list(&not_read, pins);
+            Vec::new()
+        }
+    };
+}
+
+/// What:
+/// `fn name_the_folder_the_pass_could_not_list(not_read: &NotRead, pins: &mut Pins)` adds the folder and its reason to the pin set's
+/// files that could not be read.
+/// Why:
+/// The line that keeps every dated nightly is written in one place,
+/// and such a folder is a file whose contents the pass could not see:
+/// a ledger,
+/// a lock or a record inside it may name any dated nightly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nameTheFolderThePassCouldNotList = (notRead: NotRead, pins: Pins): void => { pins.notRead(notRead.folder, notRead.why); };
+/// ```
+fn name_the_folder_the_pass_could_not_list(
+    not_read: &NotRead,
+    pins: &mut Pins,
+) {
+    pins.not_read(&not_read.folder, &not_read.why);
 }

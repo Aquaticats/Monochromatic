@@ -1900,6 +1900,27 @@ run from a waiting command,
 after this step,
 on the owner's word.
 
+### A page coming back from the backing device, timed on 2026-11-29
+
+The owner suspected the writeback device when Spectacle was slow to open.
+A probe paged its own memory out,
+let the writeback unit move it to the old NVMe,
+and timed each page fault:
+0.13 ms a page on average,
+7,400 pages a second,
+against 4 to 8 microseconds for a page still in zram,
+with the device answering a read in 0.07 to 0.1 ms,
+also during a writeback burst of 584 MiB a second.
+`vm.page-cluster` at 3 changed that by a quarter at most,
+because the fault path skips readahead for a synchronous swap device.
+At that hour 17.2 GiB of swap sat on the device,
+20.5 GiB of all swap belonged to `app.slice` and 0.4 GiB to the compositor and shell.
+The slowness had another cause;
+the probe,
+its output and that cause are in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`,
+under "What does not work".
+
 ## A swap partition on the old NVMe, set up 2026-11-28
 
 Recorded by the coordinating session.

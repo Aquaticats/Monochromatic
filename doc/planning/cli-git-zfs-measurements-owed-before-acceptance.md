@@ -572,6 +572,10 @@ host;
 the module release matches.
 Host `zfs list` reported `zpcachyos/nosnap/vm-builder-output` mounted at
 `/home/user/Monochromatic/package/vm-builder/cli/output`.
+The owner destroyed that dataset on 2026-11-30,
+so that sentence is what the host said when the measurement was taken;
+`zfsowed9/nosnap/vm-builder-output` in the lines below is the guest's fixture name,
+which builds its own pool.
 The guest output dataset was likewise separate
 in dataset ancestry but nested by path.
 The checkout had `mountpoint=legacy`.
@@ -1160,6 +1164,12 @@ returned only:
 noble-server-cloudimg-amd64.img
 template-ubuntu.qcow2
 ```
+
+That listing is a record of the run and cannot be repeated:
+since 2026-11-30 the two files it names are in `~/.cache/mvm/images/`
+(`$XDG_CACHE_HOME/mvm/images`),
+and the data folder's `images/` holds only a template a person built by hand,
+which is the folder `package/mvm/cli/doc/where-mvm-keeps-images-and-guests.md` describes.
 
 No offered local image boots the target package combination.
 The Hetzner backend defines no CachyOS shorthand;

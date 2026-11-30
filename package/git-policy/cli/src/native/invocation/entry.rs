@@ -140,6 +140,7 @@ use crate::wrapper_controls::{
 };
 use crate::wrapper_invocation::{
     StrippedInvocation,
+    asks_for_the_namespace_help,
     strip_wrapper_controls,
 };
 use crate::wrapper_names_old_and_new::COMMAND_WORD;
@@ -793,7 +794,7 @@ fn become_git(
             "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
              then reinstall Git or the wrapper; no Git command ran.\n",
             real_git.display(),
-            real_git.display()
+            crate::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
         )
         .as_str(),
     );
@@ -938,7 +939,7 @@ fn become_report(
             "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
              then reinstall Git or the wrapper; no Git command ran.\n",
             real_git.display(),
-            real_git.display()
+            crate::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
         )
         .as_str(),
     );
@@ -960,12 +961,25 @@ pub(crate) fn run_an_invocation(
         }
         // From here on every real-Git start of this process runs with traditional hooks off.
         crate::hooks_off::activate();
-        // What: The locks a killed command of this repository left are met here, before this command reaches Git.
+        // What: The locks a killed command of this repository left are met here, before this command reaches Git, unless
+        //  the invocation is the namespace's help question.
         // Why:  A lock whose holder the wrapper's own record proves gone protects nothing, and waiting a minute for that
         //       process would be a wait the wrapper could have known to skip. Nothing is cleared on a proof that is not
         //       complete, so a lock of a live Git, of an editor, or of another machine keeps the bounded wait and the
-        //       report it always had.
-        meet_the_locks_of_the_working_directory(environment, start);
+        //       report it always had. The one invocations that skip it answer a constant and touch no lock: measured
+        //       2026-11-29, that pass cost 1158.2 ms of a 1163.3 ms `--help` answer under this machine's I/O pressure and
+        //       the same answer in a folder outside any repository took 5.1 ms
+        //       (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
+        //       "A start refused because the wrapper answered slowly"), and the launcher's preflight asks exactly that
+        //       question before it starts a session.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!asksForTheNamespaceHelp(arguments)) meetTheLocksOfTheWorkingDirectory(environment, start);
+        // ```
+        if !asks_for_the_namespace_help(arguments) {
+            meet_the_locks_of_the_working_directory(environment, start);
+        }
     }
     let action: Action = match process_resolution_inputs(environment, start) {
         // A monochromatic-git-policy-cli executable that a wrapper started as Git stops before it plans anything or

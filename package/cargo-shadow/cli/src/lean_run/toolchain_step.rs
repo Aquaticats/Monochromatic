@@ -226,9 +226,15 @@ pub fn run_toolchains(
     lines.insert(
         0,
         format!(
-            "toolchains: {} dated nightlies judged; {verb} {retired} ({})",
+            "toolchains: {} dated nightlies judged; {verb} {retired} ({}){frozen}",
             verdicts.len(),
-            gib(bytes)
+            gib(bytes),
+            frozen = match pinned.files_not_read_count() {
+                0 => String::new(),
+                count => format!(
+                    "; retirement frozen by {count} pin file(s) or ledger(s) this pass could not read"
+                ),
+            }
         ),
     );
     // What: one line says that a pin file could not be read, and what that did to the pass.

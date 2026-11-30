@@ -221,24 +221,62 @@ jobs:
             printf '%s\n' "${files[@]}"
             task-run lint:monochromatic-lint -- "${files[@]}"
           fi
+      # One failing task no longer hides the tasks after it: the runner gives a step that names no shell `bash -e`, which
+      # stops at the first line that fails, so every task of the subset is named to one loop that runs all of them, names
+      # each failure in the log and the step summary, and exits 1 once they have all run. `continue-on-error` keeps
+      # `steps.<id>.outcome` a failure for `Enforce advisory result`, which reads it as before.
+      # (`bash --noprofile --norc -eo pipefail {0}` for `shell: bash`, and "The runner will report the status of the step
+      # as fail/succeed based on this exit code", docs.github.com workflow-syntax#defaultsrun-shell.)
       - name: Build fast subset
         id: build
         continue-on-error: true
         run: |
-          task-run //package/logger/core:build
-          task-run //package/upstream-fork/p-map:build
-          task-run //package/toml-edit/core:build
-          task-run //package/forbidden-strings/cli:build
-          task-run //package/linter/monochromatic-lint:build
+          set -uo pipefail
+          failed=()
+          for task in \
+            //package/logger/core:build \
+            //package/upstream-fork/p-map:build \
+            //package/toml-edit/core:build \
+            //package/forbidden-strings/cli:build \
+            //package/linter/monochromatic-lint:build
+          do
+            if task-run "$task"; then
+              echo "- passed: $task" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::$task failed"
+              echo "- failed: $task" >> "$GITHUB_STEP_SUMMARY"
+              failed+=("$task")
+            fi
+          done
+          if [ "${#failed[@]}" -ne 0 ]; then
+            echo "${#failed[@]} of the fast subset's tasks failed: ${failed[*]}"
+            exit 1
+          fi
       - name: Unit fast subset
         id: unit
         run: |
-          task-run //package/logger/core:test:unit
-          task-run //package/upstream-fork/p-map:test:unit
-          task-run //package/toml-edit/core:test:unit
-          task-run //package/container-limit/core:test:unit
-          task-run //package/forbidden-strings/cli:test
-          task-run //package/linter/monochromatic-lint:test
+          set -uo pipefail
+          failed=()
+          for task in \
+            //package/logger/core:test:unit \
+            //package/upstream-fork/p-map:test:unit \
+            //package/toml-edit/core:test:unit \
+            //package/container-limit/core:test:unit \
+            //package/forbidden-strings/cli:test \
+            //package/linter/monochromatic-lint:test
+          do
+            if task-run "$task"; then
+              echo "- passed: $task" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::$task failed"
+              echo "- failed: $task" >> "$GITHUB_STEP_SUMMARY"
+              failed+=("$task")
+            fi
+          done
+          if [ "${#failed[@]}" -ne 0 ]; then
+            echo "${#failed[@]} of the fast subset's tasks failed: ${failed[*]}"
+            exit 1
+          fi
       - name: Summary
         if: always()
         run: |

@@ -1,0 +1,54 @@
+commit a7c307ff5d0efa930d0c653ff8258abfd16d86f7
+commit a7c307ff5d0efa930d0c653ff8258abfd16d86f7
+tree e6b6e405f9aff11389c5d7005dfcf2340137f4f4
+parents f22a08d848800827a5409ea9ede2e5b2c0dd130e
+author Samuel Moelius <samuel.moelius@trailofbits.com> 2026-11-24T08:15:04-05:00
+committer Samuel Moelius <35515885+smoelius@users.noreply.github.com> 2026-11-24T14:24:06Z
+
+subject: Infer early diagnostic output type across nightlies
+
+body:
+Use the argument type of EarlyDiagCtxt::new to select the default error output type. This keeps the driver and linting utility compatible with nightly toolchains that moved ErrorOutputType out of rustc_session::config.
+
+=== the change this commit applies to its parent ===
+stat:
+ driver/src/lib.rs        | 4 ++--
+ utils/linting/src/lib.rs | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+the diff:
+diff --git a/driver/src/lib.rs b/driver/src/lib.rs
+index 0dc8cc5b..66356361 100644
+--- a/driver/src/lib.rs
++++ b/driver/src/lib.rs
+@@ -181,8 +181,8 @@ fn early_error(msg: impl Into<rustc_errors::DiagnosticMessage>) -> ! {
+ 
+ #[rustversion::since(2024-03-05)]
+ fn early_error(msg: impl Into<rustc_errors::DiagMessage>) -> ! {
+-    let handler =
+-        rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
++    #[allow(clippy::default_trait_access)]
++    let handler = rustc_session::EarlyDiagCtxt::new(Default::default());
+     handler.early_fatal(msg)
+ }
+ 
+diff --git a/utils/linting/src/lib.rs b/utils/linting/src/lib.rs
+index 23b47bc0..63f692a1 100644
+--- a/utils/linting/src/lib.rs
++++ b/utils/linting/src/lib.rs
+@@ -788,7 +788,7 @@ fn early_error(msg: impl Into<rustc_errors::DiagnosticMessage>) -> ! {
+ 
+ #[rustversion::since(2024-03-05)]
+ fn early_error(msg: impl Into<rustc_errors::DiagMessage>) -> ! {
+-    let handler =
+-        rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
++    #[allow(clippy::default_trait_access)]
++    let handler = rustc_session::EarlyDiagCtxt::new(Default::default());
+     handler.early_fatal(msg)
+ }
+=== the versions the crates at this commit carry ===
+cargo-dylint/Cargo.toml: "6.4.0"
+dylint/Cargo.toml: "6.4.0"
+dylint-link/Cargo.toml: "6.4.0"
+driver/Cargo.toml: "6.4.0"
+utils/linting/Cargo.toml: "6.4.0"

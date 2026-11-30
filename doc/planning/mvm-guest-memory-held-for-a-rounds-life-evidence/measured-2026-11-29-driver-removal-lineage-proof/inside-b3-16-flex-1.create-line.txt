@@ -1,0 +1,2 @@
+[info] [2026-11-30T07:31:17.516Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.179685 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is EU-SOUTH-MIL
+[info] [2026-11-30T07:31:17.516Z] [mvm] [ovhCreate] creating mvm-yj-rlp-l1 (flavor b3-16-flex, image Ubuntu 24.04) in <the machine's region, not recorded>

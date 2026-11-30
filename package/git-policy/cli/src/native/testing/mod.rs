@@ -42,6 +42,12 @@ pub(crate) mod an_arm_that_ends_nothing;
 #[cfg(test)]
 pub(crate) mod child_test_process;
 
+/// The shape of a control whose child reports one line and then waits to be ended,
+/// beside `child_test_process`'s child that runs to its own end;
+/// never part of the release executable.
+#[cfg(test)]
+pub(crate) mod a_child_that_reports_itself;
+
 /// The owner a helper process is started with:
 /// a process group of its own that dies with the test thread and with this process;
 ///  never part of the release executable,
@@ -63,6 +69,23 @@ pub(crate) mod helper_process_test_support;
 /// which cannot reach this one.
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) mod root_namespace_test_support;
+
+/// The one call in this crate that asks the kernel for the number a new task is given,
+/// and the task that holds it;
+/// never part of the release executable.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) mod a_task_of_a_number_the_control_asks_for;
+
+/// The one way a control mounts the procfs of the PID namespace it made for itself;
+/// never part of the release executable.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) mod mounting_the_proc_of_this_pid_namespace;
+
+/// A writer a nested PID namespace gave the number the control asked for,
+/// and the window the control judges while that writer runs;
+/// never part of the release executable.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) mod a_writer_a_nested_namespace_gives_its_number;
 
 /// Whether the fixture root takes a name that is not UTF-8,
 /// and the tmpfs a control mounts at it inside a namespace of its own when it does not;
@@ -295,3 +318,9 @@ pub(crate) mod a_planted_plans_snapshot_line;
 #[cfg(test)]
 #[path = "the_destruction_plan_a_control_plants_tests.rs"]
 pub(crate) mod the_destruction_plan_a_control_plants_tests;
+
+/// The values a control prints inside a command a person pastes,
+/// and the parser that reads such a command back as the words a shell gives the program;
+/// never part of the release executable.
+#[cfg(test)]
+pub(crate) mod a_printed_command_and_its_words;

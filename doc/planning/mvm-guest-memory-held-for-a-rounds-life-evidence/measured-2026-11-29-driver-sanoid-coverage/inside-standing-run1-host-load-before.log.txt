@@ -1,0 +1,8 @@
+at 2026-11-29T21:13:50-05:00
+load 79.23 74.00 69.96 44/8464 3010127
+processors 4
+MemTotal:       64667832 kB
+MemAvailable:    3059184 kB
+SwapTotal:      198885368 kB
+SwapFree:       168749512 kB
+Committed_AS:   141277764 kB

@@ -27,12 +27,15 @@ import {
 } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+import { bringTheBuiltFilesOfThePiPluginsUpToDate, } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
+import { refreshLinesOfAStart, } from './saying-what-the-refresh-owed-a-start.ts';
 import {
   StartRefusedError,
   startRefusalsIn,
 } from './checks-before-a-start.ts';
 import { finishTheRun, } from './finish-a-run.ts';
 import { gitRunnerOf, } from './git-command.ts';
+import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
 import { poolPlacementOfAWorktreeLaunch, } from './pool-placement-of-a-worktree-launch.ts';
 import { refuseUnlessTheWrapperAnswersGit, } from './git-wrapper-preflight.ts';
 import { nextRunNumber, } from './next-run-number.ts';
@@ -85,8 +88,17 @@ if (usageWasAsked({
 
 /**
  How git is asked a question in this command.
+
+ The lines of the one question whose bound is progress, the worktree add, go to this command's standard error as they arrive: an add
+ that works past every window the wrapper has printed a line for each step it entered, and a launcher that waited half an hour
+ silently would say nothing of what the machine is doing (issue 6563).
  */
-const git = gitRunnerOf(runCommandWithChildProcess,);
+const git = gitRunnerOf({
+  run: runCommandWithChildProcess,
+  onLine: function shown(line: string,) {
+    console.error(line,);
+  },
+},);
 
 /**
  The top of the checkout this command runs in, which is where a run's worktree is made unless the caller names another checkout.
@@ -255,6 +267,12 @@ try {
     run: runCommandWithChildProcess,
     sessionPath,
     workingFolder: options.checkoutFolder,
+    waitForAnAnswer: options.waitForTheGitWrapper,
+    // The wait says what it is waiting for, on this launcher's own standard error, because a silent wait cannot be told from a
+    // hang and this is the one line that says where the seconds went while the start has made nothing yet.
+    announce: function sayItToTheOperator(line,) {
+      console.error(`${options.name}: ${line}`,);
+    },
   },)} answers as the policy wrapper`,);
 }
 catch (error) {
@@ -264,6 +282,30 @@ catch (error) {
   console.error(`${options.name}: refusing to start: ${error.message}`,);
   process.exit(1,);
 }
+
+/**
+ What bringing the built files of this repository's plugins up to date answered, which is read before Pi is asked whether it loads
+ what the session's settings name.
+
+ Pi loads each plugin from a file a build writes, and a merge changes sources and rebuilds nothing, so a run started after a merge
+ loaded code older than `main` until somebody rebuilt it by hand (2026-11-30; `../../doc/troubleshooting/a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md`).
+ This is asked before the question about Pi so that the question is asked of the files this start would load.
+
+ Nothing here refuses a start: a build that fails leaves the file that was there, says so in one line, and the run goes ahead on it.
+ */
+const plugins = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+  mainCheckout: options.checkoutFolder,
+  run: runCommandWithChildProcess,
+},);
+/**
+ The lines both refreshes of this start owe a reader, printed as each says them and written beside the run once its folder is there.
+ */
+const refreshLines = refreshLinesOfAStart({
+  report: function sayOnStandardError(line: string,) {
+    console.error(`${options.name}: ${line}`,);
+  },
+},);
+refreshLines.keep(plugins.lines);
 
 /**
  Every other reason this start is refused, which is read before anything is made: a start that was refused leaves no worktree, no
@@ -294,12 +336,17 @@ for (const warning of warnings) {
 }
 
 if (!readOnlyInMain) {
+  /**
+   The wrapper's two quiet windows, which are the add's bound: the wrapper's own figures, or the one figure its variable names.
+   */
+  const silenceWindows = quietWindowsOf({ environment: env, },);
   console.log(await makeWorktree({
     git,
     checkoutFolder: options.checkoutFolder,
     worktree,
     branch: options.branch,
     base: options.base,
+    windows: silenceWindows,
   },),);
   // Nothing is installed here. The wrapper's `git worktree add` copies the checkout's ignored files, `node_modules` among
   // them, and relinks that copy: the commit service does it after the add returns, and the add itself does it where no service
@@ -316,6 +363,10 @@ await mkdir(
   runFolder,
   { recursive: true, },
 );
+
+// The refresh's lines are kept beside the run as well as printed, so a start whose output is only tailed still leaves them where a
+// reader of the run finds them, even when the run it started never writes a summary.
+await refreshLines.writeTo(runFolder,);
 
 /**
  How many model turns the run may start.
@@ -364,6 +415,20 @@ const unit = unitCommandOf({
   turnCap,
   ...(options.session === undefined ? {} : { session: options.session, }),
 },);
+
+// A merge can land between the check above and this line: the check runs before the worktree is made, and making one has taken half an
+// hour on this machine (issue 6563), while the files it brought up to date are the ones Pi loads when the unit starts. So the check is
+// asked again as late as this command can ask it, which costs one commit read, one record read and one hash of each built file when
+// nothing moved, and prints and keeps the same lines when something did.
+/**
+ The same question asked again as late as this command can ask it, whose lines join the ones the first check owed.
+ */
+const pluginsBeforeTheUnit = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+  mainCheckout: options.checkoutFolder,
+  run: runCommandWithChildProcess,
+},);
+refreshLines.keep(pluginsBeforeTheUnit.lines);
+await refreshLines.writeTo(runFolder,);
 
 /**
  The process that follows the unit, which this launcher ends once the unit has ended rather than waiting on the manager's own

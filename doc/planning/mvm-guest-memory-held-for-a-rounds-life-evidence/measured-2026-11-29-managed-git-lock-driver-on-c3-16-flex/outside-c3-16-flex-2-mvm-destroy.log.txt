@@ -1,0 +1,4 @@
+[info] [2026-11-30T07:02:25.320Z] [mvm] [ovhDestroy] destroying yt-out-4 (id <identifier>)
+[info] [2026-11-30T07:02:25.640Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yt-out-4; waiting for the project's listing to let it go
+[info] [2026-11-30T07:02:29.511Z] [mvm] [waitUntilDeleted] instance yt-out-4 is DELETING
+[info] [2026-11-30T07:02:41.816Z] [mvm] [ovhDestroy] VM yt-out-4 destroyed and gone from the project's listing

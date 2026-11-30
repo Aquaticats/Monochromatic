@@ -1,0 +1,113 @@
+NAME: git-policy-cli-a-fresh-commit-services-first-commit-is-measured-against-a-later-one
+KIND: test
+ISSUES: 6438
+TITLE: What a fresh commit service's first commit costs is measured as a ratio to the same service's later commit, and the two markers it leaves are shown to be the design's own.
+ CPU: 400
+MEMORY: 24G
+QUOTE: package/git-policy/cli/src/native/landing/service_index_prestage.rs :: Two files at most exist for the service,
+QUOTE: package/git-policy/cli/src/native/landing/service_index_prestage.rs :: The flush of the marker kept nothing a commit needs on the drive:
+QUOTE: AGENTS.md :: Report a timing only as a ratio to a control arm run interleaved in the same round, with its range;
+REPORT: the ratio of the first commit to a later one with its range and the control's spread, what carries the difference with the lines, what the two markers are and who removes them, and what you did not measure
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.
+A commit is made by a per-repository commit service that this account's user manager starts for the
+repository, and the wrapper waits for the service's answer
+(`package/git-policy/cli/SPEC.md`, the commit service's own parts).
+
+Entry 5 of the issue records two observations about that service:
+
+> the first commit of a fresh service took 283 to 1,829 ms where later commits take 40 to 70 ms, with
+> the service's own landing at 18 to 20 ms, which no run measures;
+> and two prestaged marker files stand in a repository after a commit until the next service start
+> collects them.
+
+The issue's own list of entries says what would settle each: it "is reproduced against the installed
+wrapper first, or closed with a reason".
+
+The second observation is answered by the code's own design already:
+the service makes the next batches' index-lock markers ahead of the commit that needs them,
+"Two files at most exist for the service,"
+they are removed when the service ends or the batch a marker was made for is passed,
+they name this process, and the next service removes what a crash left
+(`src/native/landing/service_index_prestage.rs`,
+`service_index_prestage_the_markers_made_ahead.rs`).
+The reason the making exists is also there:
+"The flush of the marker kept nothing a commit needs on the drive:"
+so the flush moved off the commit's path and now overlaps the landing before it.
+So the markers standing until the next start is the design, not litter,
+and reading them is part of your task's report, not a change to make.
+
+What no run measures is the first observation:
+a fresh service's first commit against a later one of the same service.
+That absence is what this brief is for.
+
+## Your task
+
+One thing: what a fresh commit service's first commit costs, measured against its later commits.
+
+1.  Measure it from the service's own records, which the wrapper already writes, rather than from a
+   stopwatch over a person's command:
+   read what the service records for a fixture repository's first commit and for its later ones
+   (`service_timing_records.rs` and the records `SPEC.md` lists),
+   and take one figure for the whole first commit and one for the service's own landing,
+   as the issue does.
+   The control arm is the same fixture service's later commit, in the same round,
+   and each arm is run more than once so the spread is measured
+   (`AGENTS.md`: "Report a timing only as a ratio to a control arm run interleaved in the same round,
+   with its range;" and `QNB`).
+   Report the ratio and its range, never the absolute times on their own.
+2.  Say what carries the difference, with the lines that decide it:
+   the service's start itself (the unit, the program, the manager's own start of it),
+   the first landing's cold work (an index, a compiled rules cache, a pack read),
+   or the wrapper's own steps around the first answer.
+   The record `doc/planning/cli-git-commit-latency-under-many-agents.md` already reads several of
+   these for ordinary commits, including a fresh `HOME` and a rules cache written in the commit that
+   first needs it;
+   quote the ones your figures confirm or refuse, and do not assume them.
+3.  Read the two markers from the code and write in the report which files they are, where they stand
+   and who removes them, so the observation is answered with its lines.
+   Change nothing of the design: if the code shows one lasting past what the design says, that is a
+   defect and it gets its own control, red first.
+4.  Write your measurement as a part of its own:
+   in `doc/planning/cli-git-commit-latency-under-many-agents.md` if its sections already carry the
+   service's start, or as a new record under `package/git-policy/cli/doc/` named for the subject,
+   headed by what it covers and the clock's time, with the fixture, the service's facts, the arms, the
+   ratios, the ranges and the lines that carry the difference.
+   State whether the first commit is a defect or the service's own cost, and what a person waits for
+   either way.
+
+## What the build must meet
+
+- A person sees nothing: no printed line, exit status or `SPEC.md` sentence changes.
+  A record is added, and it says it is unapproved and non-final if that is what it is.
+- Every service a measurement starts is the binary target's own fixture service
+  (`src/native/binary/binary_support_fixture_service.rs`), never this account's manager.
+  Each fixture has its own `HOME` and `XDG_RUNTIME_DIR`, and the fixture's `git` is the standing Git in
+  the environment the guide's section "A fixture commits through the standing Git, in an environment
+  that names no session place" describes.
+- Nothing of yours generates host load: the arms alternate, and no loop of repeated full runs is made
+  (`AGENTS.md`'s `NLG`).
+- Run once after your last change, where you change Rust:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  the module of every test file you changed, threaded, and
+  `mise run //package/git-policy/cli:native:test:binary:host` where a binary control is the change.
+  A record-only round needs no task.
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+  The guide's sections "Tests hold as threads of one process" and
+  "A fixture commits through the standing Git, in an environment that names no session place" bear on
+  the fixture.
+
+## What the report must say
+
+The ratio of the first commit to a later one, with its range and the control's own spread;
+the figure for the service's own landing in each arm;
+what carries the difference, with the lines;
+the two markers, where they stand, who removes them, and whether the code does what the design says;
+where the record is, and what it says;
+and what you did not measure.

@@ -1253,3 +1253,1592 @@ It left out a rented machine,
 which is the same omission the owner corrected in the guest-builds question,
 so it was held back by the session and is not answered.
 It is asked once the gate has been measured on rented machines of several sizes.
+
+## The network stack, the library fix, owed troubleshooting records and Pi: the owner's words of 2026-11-29 from about 19:35 to 20:08
+
+Recorded 2026-11-29T20:11:12-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+### "Would switching to iwd be better?" and "Should we eliminate NetworkManager?"
+
+The session asked which fix closes the IPv6 wait at boot
+(`doc/troubleshooting/networkmanager-router-solicitation-refused-by-apparmor-for-libndps-unset-address-family.md`),
+and every option it offered kept NetworkManager as the sender.
+The owner answered with a question,
+"Would switching to iwd be better?",
+and then typed
+"Should we eliminate NetworkManager?".
+The session's question was wrongly narrow:
+it held the sender fixed in every option.
+
+What the session then read and ran is in that record,
+under "Three sends under each network daemon's profile" and
+"Another program configures the addresses:
+read from source and imitated,
+never run".
+Its answer to both questions was no for this defect,
+and it put the direction to the owner,
+ranked:
+keep NetworkManager,
+systemd-networkd in its place,
+iwd configuring behind NetworkManager,
+iwd alone.
+
+The owner's answer:
+"iwd alone".
+The option's text:
+"How:
+iwd handles Wi-Fi and addresses;
+no NetworkManager and no systemd-networkd.
+Control is iwctl in a terminal;
+no graphical front end for it is installed.
+Gives up:
+everything the systemd-networkd option gives up,
+the address as in the option before this one,
+and nothing then stands behind the target four services wait on for the network."
+The question said what a yes covers:
+"A yes to a replacement picks the direction only:
+nothing has run one,
+so its rehearsal and its switch are designed and put to you before anything on the machine changes."
+So the direction is decided,
+and nothing on the machine has changed for it.
+A round writes the design:
+the rehearsal,
+the switch,
+what puts NetworkManager back if the link does not come up,
+how the Wi-Fi secret moves,
+and what each loss the option names comes to.
+A second model reads it,
+and it is put to the owner before any change.
+
+### The IPv6 wait until then: the library fix
+
+The owner's answer:
+"Install the library fix (Recommended)".
+The option's text:
+"How:
+a round prepares the distribution's own libndp recipe with the one line (`sin6.sin6_family = AF_INET6;`) and builds it in a container;
+I install it with pacman over libndp 1.9-1.1 and keep the old package file for rollback.
+It takes effect when NetworkManager next starts,
+at the next boot:
+NetworkManager is not restarted now,
+since a restart drops the link every running round uses.
+Stores for good:
+one locally built system library.
+Gives up:
+the distribution's next libndp replaces it,
+with or without the line,
+and nothing says which until the wait is seen again."
+
+### "IVPN is OSS. Also I beleive you are oweing many many /troubleshooting-doc ."
+
+Typed by the owner while the session was reading what depends on NetworkManager.
+
+On IVPN:
+an earlier record says "the owner handles IVPN's side",
+which the session had read as leaving IVPN's code alone.
+The owner's sentence says its source is there to read and change.
+A round was already tracing the IPv6 half of the defect in IVPN's source,
+with a prototype of the fix,
+for `doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md`.
+Filing anything upstream stays the owner's decision.
+
+On the records:
+the session had put findings about tools this repository does not own into decision records,
+the handover and planning pages.
+An audit on Claude Sonnet builds the ledger of what is owed,
+and rounds write the records.
+The rule text the owner chose,
+"Tighten DL3 (Recommended)":
+"Bug reports,
+and an external tool's diagnosed defects,
+quirks and workarounds,
+go into the most relevant `doc/troubleshooting/<topic>.md` that turn,
+never their own family or another record alone."
+
+### "Can we parallelize better?", asked again, and "Use /pi-as-subagent more."
+
+Both typed by the owner while the session was writing a record by hand and starting Claude forks.
+What changed:
+one fork reads and merges every round as it ends,
+so merges no longer queue behind the session's other work;
+and investigation,
+record-writing,
+brief-writing and routing go to Pi rounds,
+with a Claude fork kept for what needs the session's own context:
+merges with their scans,
+releases,
+the owner's words.
+
+The session offered a tightening of rule `XVW` and a new rule.
+The owner's answer:
+"No rule change",
+with the note
+"Update the skill's description instead."
+The description of `.agents/skills/pi-as-subagent/SKILL.md` now reads:
+"Use before starting any subagent or fork:
+writing,
+investigation,
+routing and brief-writing go to Pi over RPC;
+a Claude subagent stays for a Sonnet gate or work only this session's context can do."
+
+## Spectacle slow to open: `sync=disabled` on the datasets that hold only caches
+
+Recorded 2026-11-29T21:00:00-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The owner,
+at about 20:30 on 2026-11-29:
+"Spectacle has extremely low perf.
+I am suspecting it's because we're using the old garbage nvme as zram writeback."
+Asked through the question tool which part was slow,
+the owner chose "Opening it".
+
+What was found is in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`:
+Qt saves a file as an unnamed temporary file and names it with `linkat`,
+OpenZFS makes that call wait for a whole transaction-group sync unless the dataset has `sync=disabled`,
+and the pool's syncs were taking up to 26 seconds.
+The old NVMe behind zram was measured and is not on that path.
+
+The session offered `sync=disabled` on the cache dataset and the home dataset,
+on the cache dataset alone,
+or on neither.
+The owner's answer:
+"Cache only,
+but we probably have more than just ~/.cache for datasets that only store cache."
+
+What the session did with those words,
+its own reading and open to correction:
+it set `sync=disabled` at 2026-11-29T20:57:22-05:00 on the five datasets whose mount points are caches by their nature,
+`zpcachyos/nosnap/user-cache` (`~/.cache`),
+`zpcachyos/nosnap/cargo-build` (`~/.cargo/build`),
+`zpcachyos/nosnap/cargo-registry` (`~/.cargo/registry`),
+`zpcachyos/nosnap/npm` (`~/.npm`)
+and `zpcachyos/ROOT/cos/varcache` (`/var/cache`).
+It left `zpcachyos/nosnap/vm-builder-output` and `zpcachyos/nosnap/libvirt-images` as they were,
+because a builder's output and guest images are not caches,
+and it left the home and root datasets as they were,
+by the owner's choice.
+`sudo zfs inherit sync <dataset>` undoes each.
+
+Two things the session did under words the owner gave earlier,
+and what became of each:
+
+- Under "If you think ZFS ARC is the problem,
+  feel free to change ARC config."
+  (2026-11-25),
+  it raised the ZFS cache's floor to 8 GiB at 20:50:30 as a trial.
+  Free memory fell to 0.3 GiB and swap traffic rose to 142,574 pages a second,
+  so it put the floor back at 20:54:12.
+  The floor in use is the default again.
+- To time a probe it set `vm.page-cluster` to 3 for about ten seconds at 20:46 and put it back to 0.
+
+Two statements to the owner in that hour were wrong and were corrected to them:
+that Spectacle's swapped-out memory explained the stall
+(the stall came while its memory was still resident),
+and that the ZFS cache was held between 2 and 4 GiB
+(it swings between its 1.9 GiB floor and about 18 GiB).
+
+## Where mvm's images and the VM builder's output live: the account's cache folder
+
+Recorded 2026-11-29T21:17:21-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+After the session left two datasets at `sync=standard` because their names did not say cache,
+the owner asked:
+"Should mvm put vm-builder output and libvirt in .cache or a designated cache dir?"
+
+What the session read before asking:
+the two datasets are the VM builder's,
+`package/vm-builder/cli`,
+and not mvm's.
+`zpcachyos/nosnap/vm-builder-output` is mounted at `package/vm-builder/cli/output` inside the main checkout
+and holds one disk image dated 2026-03-31;
+`zpcachyos/nosnap/libvirt-images` is mounted at `/var/lib/libvirt/images`,
+the system libvirt's own folder,
+and is empty.
+mvm keeps everything under `~/.local/share/mvm`,
+a path fixed in `package/mvm/cli/src/config.ts`,
+on the home dataset.
+
+### mvm's images
+
+The owner's answer:
+"Standard cache folder (Recommended)".
+The option's text:
+"How:
+mvm resolves its images under `$XDG_CACHE_HOME/mvm/images`,
+which is `~/.cache/mvm/images` when the variable is unset,
+the way ten packages in this repository already place their caches.
+It finds images still in the old place and moves them once.
+`vms/` and the key in `ovh/` stay where they are:
+a running guest's disk and a private key are not caches.
+A Pi round builds it with tests and the README's new paths.
+Stores:
+nothing new on the machine.
+Gives up:
+anything that empties `~/.cache` also removes the templates,
+and the Windows one takes 15 to 30 minutes to bake again (mvm's own figure) after a 5.7 GiB download."
+The options not taken were "A dataset of their own" and "Leave them".
+
+Two things in the question were wrong,
+found after the answer:
+
+- The question called all of the folder's files ones that can be fetched again.
+  About 8.6 GiB of it,
+  as the file system stores it,
+  is what mvm downloads or bakes:
+  the registry's images,
+  the installer ISOs,
+  the WinFsp installer and the `template-*.qcow2` files.
+  About 2.9 GiB as stored is hand-built
+  (its largest file is 3.9 GiB before the file system compresses it):
+  `cachyos-7.3.5-1-zfs-2.4.4.qcow2`,
+  its folder of pinned packages with their signatures,
+  and `rawhide.qcow2`.
+  mvm cannot make those again,
+  the README's section "Custom templates" tells people to place such files in that folder,
+  and the wrapper's guest arms name the first by `--image`.
+- "Ten packages" came from a listing cut at ten lines,
+  so the count is at least ten.
+
+What the session does with the answer,
+its own narrowing and open to the owner's veto:
+what mvm downloads and what it bakes move to the cache folder,
+and a hand-built template stays in the data folder's `images/`,
+where mvm keeps looking for a custom name.
+A cache wipe then costs downloads and bakes,
+never a file only a person can make again.
+
+### The VM builder's output
+
+The owner's answer:
+"Output to the cache folder (Recommended)".
+The option's text:
+"How:
+the builder writes its output under `$XDG_CACHE_HOME`,
+in a folder named for the package,
+from any checkout or worktree;
+its copy for libvirt keeps going to libvirt's own folder.
+A Pi round builds it with tests.
+When it has merged,
+the dataset mounted inside the checkout has no use left,
+and I ask you before destroying it or the empty libvirt one.
+Stores:
+nothing new.
+Gives up:
+a cache wipe removes the built image,
+which the builder can make again."
+The options not taken were "Treat both as caches now" and "Leave as is",
+so both datasets keep `sync=standard`.
+
+Destroying either dataset is not decided.
+It would also change the wrapper's list of datasets left out of snapshots,
+`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` lines 133 and 134 with its tests,
+and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+
+## Spectacle removed: LumineCapture for screenshots, OBS for recordings
+
+Recorded 2026-11-29T21:20:24-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The owner had installed `lumine-capture-bin` 0.5.0
+(LumineCapture,
+a Wayland screenshot tool,
+at `/usr/bin/lumine-capture`) at 2026-11-29T20:38:27-05:00,
+after reporting Spectacle slow to open
+(section "Spectacle slow to open:
+`sync=disabled` on the datasets that hold only caches" of this record).
+Then,
+in messages between about 21:00 and 21:14:
+
+"Replace spectacle with lumine-capture."
+
+"Delete spectacle and shadow it with a stub that says use lumine-capture or obs."
+
+"hall-monitor is paused,
+so we shouldn't do any actual work on it."
+
+### The screenshot keys
+
+What Spectacle held,
+read from `org.kde.kglobalaccel` at about 21:05:
+
+- Print launched Spectacle.
+- Meta+Shift+S and Meta+Shift+Print captured a rectangular region.
+- Meta+Ctrl+Print captured the window under the cursor.
+- Shift+Print and Meta+Print captured the entire desktop.
+- Alt+Print captured the active window.
+- Meta+Shift+R,
+  Meta+Ctrl+R and Meta+Alt+R started and stopped region,
+  screen and window recordings.
+
+Where each went,
+the session's own mapping and open to the owner's correction:
+
+- Print,
+  Meta+Shift+S,
+  Meta+Shift+Print and Meta+Ctrl+Print run `lumine-capture`,
+  which opens its editor over the whole workspace;
+  a drag there picks an area and a click picks a window.
+- Shift+Print and Meta+Print run `lumine-capture --full`,
+  which captures the whole workspace with no editor.
+- Alt+Print runs `lumine-capture --window`.
+- The recording keys are free.
+  LumineCapture records nothing,
+  and no OBS hotkey was set.
+
+What a finished capture does follows LumineCapture's own setting,
+`to = "cs"` in `~/.config/LumineCapture/config.toml`:
+the shot is saved and copied to the clipboard.
+LumineCapture's README gives its save folder as `~/Pictures/screenshots/<year-month>/`;
+Spectacle saved to `~/Pictures/Screenshots/`.
+Neither setting was changed.
+
+How the keys were moved:
+command shortcuts
+`net.local.lumine-capture-editor.desktop`,
+`net.local.lumine-capture-full-workspace.desktop`
+and `net.local.lumine-capture-active-window.desktop`
+in `~/.local/share/applications/`,
+written with the keys the Shortcuts settings page writes for a command
+(`KCMKeys::addCommand` in `kcms/keys/kcm_keys.cpp` of plasma-desktop v6.8.3),
+then registered and bound with the `org.kde.kglobalaccel` calls that page makes
+(`doRegister`,
+`unregister` and `setForeignShortcutKeys`,
+in `kcms/keys/globalaccelmodel.cpp`),
+after Spectacle's keys were set to none.
+Each file also carries `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`,
+copied from `/usr/share/applications/lumine-capture.desktop`,
+in case KWin matches the `lumine-capture` executable to one of these files when it decides who may take screenshots;
+how KWin matches was not read in its source.
+After the files were in place,
+`lumine-capture --full --nonotify --to o` still returned the whole workspace,
+`lumine-capture --window --nonotify --to o` returned the active window,
+and each command reported itself active to `org.kde.kglobalaccel` (`isActive`).
+Each key read back from `org.kde.kglobalaccel` as bound to its new command,
+and `~/.config/kglobalshortcutsrc` holds them.
+They show in System Settings under Shortcuts,
+where they can be changed or removed.
+
+Not tested:
+a real key press.
+Firing a binding would have opened the editor over the owner's screens or replaced the clipboard,
+so the first press of Print is the owner's.
+The owner pressed it and answered "Print opens the editor"
+at about 2026-11-29T22:04:41-05:00.
+
+### Spectacle removed and shadowed
+
+`pacman --remove spectacle` ran at 2026-11-29T21:17:33-05:00 (`/var/log/pacman.log`).
+It was `1:6.8.3-1.1` from `cachyos-extra-znver4`,
+a member of the `plasma` group,
+and nothing required it.
+Spectacle was not running.
+
+The stub is `~/.local/bin/spectacle`,
+a Node program that writes these lines to standard error and exits with status 1:
+
+```text
+spectacle has been removed from this machine.
+For screenshots use lumine-capture (run "lumine-capture --help" for its modes).
+For screen recordings use obs.
+```
+
+`~/.local/bin` comes before `/usr/bin` in the `PATH` of fish as a login shell,
+of the agent shell,
+and of the user manager (`systemctl --user show-environment`),
+so a command that finds `spectacle` through `PATH` reaches the stub,
+even after a later `pacman -S plasma` would bring Spectacle back.
+Such a reinstall would still start Spectacle from its menu entry,
+its D-Bus activation and its user unit,
+because the cached package's `org.kde.spectacle.desktop`,
+both D-Bus service files and `app-org.kde.spectacle.service` name `/usr/bin/spectacle` by its full path.
+Run from an agent shell and from a `systemd-run --user` unit,
+it printed those lines and exited with status 1.
+OBS Studio `33.0.3-1.1` is installed as `/usr/bin/obs`.
+
+Left as they were:
+`~/.config/spectaclerc`,
+Spectacle's group in `~/.config/kglobalshortcutsrc` (every key `none`),
+and the read rule for Spectacle's drag folder in `/etc/apparmor.d/local/helium`,
+which now matches nothing
+(`doc/troubleshooting/spectacle-screenshot-drag-helium-tempfile.md`).
+
+### LumineCapture saves without the ZFS wait
+
+Traced with `strace` at about 21:19,
+`lumine-capture --full --nonotify --to s --output <folder>` created its PNG with one `openat` using `O_CREAT|O_EXCL`,
+appended to `~/.local/state/LumineCapture/lumine.log`,
+and made no `O_TMPFILE` open,
+no `linkat` and no rename.
+So its saves do not take the path that waits for a transaction-group sync in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`.
+The trace covered a save with no editor;
+the editor's own path was not traced.
+
+### hall-monitor: not changed
+
+The package is paused,
+and the owner said no work on it.
+`package/hall-monitor/daemon/src/infra/capture.ts` still runs `spectacle -f -b -n -o <file>`,
+which now reaches the stub,
+writes no file,
+and fails its screenshot step.
+A probe at about 21:03 showed that `lumine-capture --full --nonotify --to o` writes the whole workspace as one PNG on standard output,
+with no file saved and the clipboard untouched:
+one route for that step when the package resumes.
+
+## Context limits are never typed as a number: the owner's words of 2026-11-29 at about 22:12 and 22:17
+
+Recorded 2026-11-29T22:22:56-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The session had told the owner that two rounds ended on a model error.
+The owner:
+"What model error?
+Shouldn't the virtual model deal with it automatically?"
+
+What the session found is in
+`doc/troubleshooting/pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`:
+the error was `400 "Context limit exceeded"` from one member of the virtual writer,
+and the plugin,
+Pi and the driver each let it end the run.
+Its first plan for the plugin's part was to leave room for the answer when the router admits a member.
+
+The owner,
+before any brief was written:
+"Nothing should manually set context limits to a number.
+I consider that a code smell."
+
+What the session takes from that,
+as the project's decision:
+
+- no fix types a window,
+  a margin or a reserve;
+  a member's bound is what its owner publishes at run time,
+  or what its own refusal shows;
+- a refusal for size is handed to the next member,
+  so the run never sees it while any member can hold the request.
+
+Where a window is typed today,
+outside tests and stand-ins,
+counted at about 22:20:
+
+- `package/agent-harness-shared/qwen-token-plan-individual-listing/src/model-facts.data.ts`:
+  thirteen rows of `contextWindow: 1_000_000`,
+  a curated table copied from Pi's own catalog;
+- `package/pi-plugin/rate-limit-fallback/src/model-pools.ts` line 129:
+  `contextWindow: 128_000`,
+  the window the virtual model carries before a session binds;
+- `package/agent-harness-shared/neuralwatt-listing/src/snapshot-chunk-2.ts` and `snapshot-chunk-3.ts`:
+  `max_context_length` values in a recorded copy of the provider's own listing;
+- this account's Pi configuration holds no model with a typed window
+  (three providers,
+  no model rows).
+
+Synthetic's 524,288 is in none of those,
+so it comes from outside this repository;
+a provider's published number is therefore not enough by itself,
+since that member refuses below it.
+
+### The rule text: `OLR`, for any limit someone else owns
+
+Recorded 2026-11-29T22:30:56-05:00.
+The session asked through the question tool whether the sentence becomes rule text,
+ranked:
+context limits only,
+any limit someone else owns,
+package documents only.
+The owner's answer:
+"Any limit someone else owns",
+with the note
+"build time is fine too.
+Example:
+Rust macros."
+
+The option's text:
+"How:
+the same place in AGENTS.md,
+with wider words:
+context windows,
+quotas and a tool's maximum alike.
+Stores:
+one rule.
+Gives up:
+it reaches further than your sentence,
+so the driver's pool table of how many runs each provider takes at once becomes a finding too,
+and that table holds numbers you gave or that a refusal measured."
+
+The rule as written,
+with the note's "build or run time" in it:
+
+```text
+OLR:
+ A limit someone else owns (a model's context window,
+ a provider's quota,
+ a tool's maximum) is read from its owner at build or run time
+ or learned from its refusal;
+ never typed as a number.
+```
+
+It stands in `AGENTS.md` after `LQM`,
+under "Package completeness".
+The session's question placed `MGN` under "Before editing code";
+`MGN` and `LQM` are under "Package completeness",
+and the rule went beside them,
+which is the place the option named.
+
+What follows from the wider words,
+as the question said it would:
+the driver's table of how many runs each provider takes at once
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`)
+is in the rule's reach,
+and so is every typed quota,
+rate and output cap.
+The planning round's list is widened to all of them.
+
+## The cleanup service stays off until a fixed release passes: "Stay off until fixed (Recommended)"
+
+Recorded 2026-11-30T02:02:52-05:00.
+Unapproved and non-final;
+the session wrote it.
+
+The condition is in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"What ends the wait":
+the service goes on when the next release of `cargo-shadow` is installed,
+its dry run lists neither of the two named trees,
+and neither that dry run nor that release's second-pass read names another removal that should not happen;
+"and the owner is asked again when the third does not".
+For `0.1.5-alpha.25` the third did not hold,
+so the owner was asked through the question tool.
+The question was put after 23:00:03 on 2026-11-29,
+and the session read the answer at 01:55:43 on 2026-11-30;
+when between the two the owner answered is not on record.
+
+### What the question said
+
+- The dry run on the real build folder had judged all 17,504 trees and listed neither named tree.
+  It would remove 214 trees (25.66 GiB by disk blocks) and 10 podman images,
+  retire no toolchain and remove no run record.
+  It had started at 18:49:52 and its process was still running.
+- The second-pass read
+  (a same-vendor second pass on Claude Sonnet)
+  names removals that should not happen:
+  an unregistered copy of this repository whose only pin is the lock file at its root loses its trees and its nightly,
+  a state this account does not hold today;
+  four kinds of workspace member are not read for their pins;
+  a source on a file system that is not mounted reads as gone;
+  a shard folder that cannot be listed hides a pin.
+  The release before did the same in each.
+- Three fix rounds answer the read;
+  two had merged and the third was running.
+- "The pool has 1.30 TiB free,
+  62% used."
+
+The ranking as asked:
+stay off,
+then one pass by hand,
+then on now.
+Stay off over one pass,
+because 25.66 GiB buys nothing worth a pass the read says can remove what it should not;
+one pass over on now,
+because a single pass carries the read's gaps once where the timer carries them on every pass.
+
+### The three options, as the owner saw them
+
+"Stay off until fixed (Recommended)":
+
+> How:
+> nothing changes on the machine now.
+> When the third fix round has merged I release the next cargo-shadow alpha (alphas go out unasked),
+> run its dry run on the real build folder and its second-pass read,
+> and turn the timer on only if the dry run lists neither named tree and neither names a removal that should not happen;
+> if one does,
+> you are asked again.
+> Stores:
+> nothing.
+> Gives up:
+> the 214 trees and 10 images stay until then,
+> and the build folder keeps growing against 1.18 TiB of room on its dataset.
+
+"One pass by hand now":
+
+> How:
+> I run `cargo-shadow lean run` once with 0.1.5-alpha.25,
+> outside any timer.
+> It judges again as it runs,
+> so it removes about what the dry run listed (214 trees,
+> 25.66 GiB,
+> 10 images),
+> changed by whatever was built or read since.
+> The service stays off afterwards.
+> Stores:
+> nothing.
+> Gives up:
+> the gaps the read names apply to that one pass;
+> everything it removes is build output that a build makes again,
+> at the cost of that build's time.
+
+"On now":
+
+> How:
+> I enable the timer with 0.1.5-alpha.25 as installed,
+> and it runs passes on its schedule from then on.
+> Stores:
+> the enabled timer.
+> Gives up:
+> every pass until the fixed release carries the read's gaps,
+> so a source disk that happens to be unmounted during a pass,
+> or a workspace member of one of the four unread kinds,
+> can lose its trees;
+> they are rebuilt by the next build.
+
+The owner chose the first.
+
+### What the dry run printed after the question was put
+
+It ended at 23:49:53 with exit status 0,
+after its own deadline:
+"the run's deadline passed:
+what was not reached waits for the next run;
+a dry run records no position,
+so the next run starts where this one did".
+The count of trees it would remove stayed 214.
+Its sweep of units built by older compilers read 7,305 of 9,719 profile directories before the deadline
+and would remove 28,085 units and 2 incremental directories (14.89 GiB);
+its size caps would remove nothing.
+The log is `~/temp/agent/cargo-shadow-alpha-25-lean-dry-run-2026-11-29.log`
+(scratch).
+
+### A sentence of the question that said more than was measured
+
+Corrected 2026-11-30T02:11:43-05:00;
+what the first text of this section got wrong is at its end.
+
+The ranking's ground,
+"nothing presses for space",
+rested on one reading of the pool.
+The dry run's own closing lines give two readings of available space five hours apart:
+1,524.10 GiB at its start (18:49:52) and 1,236.87 GiB at its end (23:49:53),
+287.23 GiB less,
+about 57 GiB an hour.
+It prints that pair once for home and once for the build folder with the same numbers,
+because both read the pool's one figure.
+At 01:59:29 on 2026-11-30 the figure read 1,259 GiB,
+and the pool was 61% full with 1,379.6 GiB free of 3,568.0 GiB.
+
+What is not known:
+which dataset's real use grew in those five hours,
+and what wrote it.
+
+Figures that exist,
+and what they do not show.
+Each hourly snapshot of home records `written`,
+what the dataset counts as written since the snapshot before:
+
+- 19:00 to 20:00 on 2026-11-29:
+  282.0 GiB
+- 20:00 to 21:00:
+  151.2 GiB
+- 21:00 to 22:00:
+  76.6 GiB
+- 22:00 to 23:00:
+  136.3 GiB
+- 23:00 to 00:00:
+  14.7 GiB
+- 00:00 to 01:00 on 2026-11-30:
+  8.5 GiB
+
+These are a dataset's own accounting and not disk space.
+The pool shares blocks between files by block cloning:
+at 01:59:29 the datasets' `used` summed to 5,405 GiB on a pool with 2,188.4 GiB allocated,
+and the pool reported `bclonesaved` 3,206.6 GiB.
+A worktree made as a reflink copy of the checkout counts at its full size in `written`
+and in what the snapshots are said to hold (778.8 GiB),
+and costs almost nothing.
+Twenty-five rounds had their worktrees made between 19:24 and 20:26.
+
+Two settings bear on it whatever the cause turns out to be:
+`sanoid` keeps 25 hourly snapshots of home (`template_home` in `/etc/sanoid/sanoid.conf`),
+and `zfs-space-guard` deletes the oldest of them while the pool is above 85% full,
+keeping the newest.
+
+What this changes:
+the three options are ranked as before,
+because the service at its fullest would free 40.55 GiB of the build folder.
+The sentence was still wrong to rest on one reading.
+At the rate measured over those five hours,
+the 844 GiB between the pool's state at 01:59 and the guard's 85% would last about fifteen hours;
+the figure has risen since 23:49,
+so that rate did not hold.
+A command of the session waits on the pool reaching 75%,
+and a round measures which dataset grew and what wrote it.
+The owner was told in the session's next message.
+
+The first text of this section,
+committed as `eefa327b7c`,
+said three things nobody had measured.
+It gave the snapshots' hours one hour late.
+It took the dataset's figures for disk space,
+and from them worked out "about three hours" to the guard's limit.
+And it said the loss was in the home dataset and not in the build folder.
+A second-pass reviewer of the session's work caught all three at about 02:10,
+and the round started on that reading was sent the correction.
+
+### Where the three fix rounds stand
+
+Two are on `main`
+(`dae531254a`,
+`de1ee89c23`).
+The third,
+on a path whose file system is not mounted,
+had a script of its own making looping at full use of one processor thread from 22:06:51 on 2026-11-29 to 01:57:14 on 2026-11-30,
+when the session ended that one process and left the round a note.
+When it merges,
+the next alpha is released,
+its dry run and its second-pass read are made,
+and the service goes on only if all three parts of the condition hold;
+the owner is asked again if one does not.
+
+## Every outdated Pi plugin is rebuilt in the main checkout: "Please rebuild everything outdated."
+
+Recorded 2026-11-30T02:25:04-05:00.
+Unapproved and non-final;
+the session wrote it.
+
+### What was found
+
+Pi loads each plugin of this repository from the file its `package.json` names under `pi.extensions`,
+`./dist/final/node/index.mjs`,
+a built file that Git ignores,
+and the account's Pi settings name the plugin folders of the main checkout.
+A merge changes a plugin's `src/` and nothing rebuilds the built file.
+
+The fix that hands a member's refusal for size to the next member merged at 02:10:41 on 2026-11-30 (`d4d72a0c5a`).
+Two rounds whose sessions had ended on that refusal were resumed at 01:59 before the merge and at 02:14 after it,
+and both ended at their first request each time on the same `400 "Context limit exceeded"`.
+The plugin's built file was dated 2026-11-27 17:28:33 and did not hold the fix's function name.
+The session rebuilt that one plugin at 02:16:39.
+Resumed again at 02:18,
+the two rounds went past their first request:
+at 02:20:27 they stood at 11 and 8 turns with no error.
+
+The session told the owner that other plugins' built files were older than their source,
+and that it had not rebuilt them because that changes what the owner's own Pi sessions load.
+
+### The owner's words
+
+At about 02:21 on 2026-11-30:
+
+> Okay.
+> Please rebuild everything outdated.
+> In the future we'll have a more automatic solution.
+
+### What was done
+
+Every package under `package/pi-plugin/` that names a built file was rebuilt in the main checkout
+by its own `build` task,
+seventeen in all,
+between 02:22:10 and 02:23:39,
+in one capped unit.
+All seventeen were built,
+and not only those whose own source was newer,
+because a plugin bundles other packages' source and its built file does not name what it bundles;
+comparing the built file before and after is what shows which were outdated.
+
+- Thirteen built files changed:
+  `advisor`,
+  `agent-settled-notification`,
+  `ask-user-question`,
+  `cost-dismissal`,
+  `goal`,
+  `model-retirement`,
+  `neuralwatt`,
+  `openai-fast`,
+  `qwen-token-plan-individual`,
+  `spawn`,
+  `statusline`,
+  `terminal-title`,
+  `thinking-default`.
+- Four came out byte for byte as they were:
+  `bash-poke`,
+  `current-time-context`,
+  `guardrail`,
+  and `rate-limit-fallback`,
+  rebuilt seven minutes before.
+
+Every build ended with status 0,
+and every new built file loaded with a function as its default export.
+Pi was then started once with the account's settings (`pi --mode rpc`,
+its session kept in scratch):
+it ended with status 0,
+printed no line about an extension that failed to load,
+and listed 16 commands from extensions and 38 from skills.
+
+Each plugin's built folder as it stood before is kept under
+`~/temp/agent/pi-plugins-rebuilt-in-the-main-checkout-2026-11-30/keep/<plugin>/dist-before`
+(scratch,
+which expires a day after its last change),
+with the table of times and hashes in `results.tsv` beside them.
+To go back on one plugin,
+copy that folder over the plugin's `dist`.
+
+### What is open
+
+- "In the future we'll have a more automatic solution":
+  the round `pi-plugin-a-merged-change-to-a-pi-plugin-is-what-the-next-pi-run-loads`,
+  started at 02:18,
+  designs and builds it.
+  Until it lands,
+  a merge that touches a plugin's `src/` is followed by that plugin's build in the main checkout,
+  by the session.
+- Pi processes that were running before 02:23:39 keep the code they loaded,
+  the owner's own open sessions among them,
+  until each is started again.
+- A changed built file shows that its bytes differ,
+  not that every difference is a change of behaviour:
+  a newer bundler alone changes bytes.
+  Which of the thirteen behave differently was not read.
+- Both starts of Pi that night,
+  at 02:14:52 and 02:24:14,
+  printed that the live listings of the Qwen plan and of NeuralWatt could not be fetched
+  ("failed at the transport step"),
+  so the recorded catalogs stood.
+  That was so before the rebuild and is not routed yet.
+
+## The old VM image is moved out of the checkout into the builder's cache folder: the session's pick, veto open
+
+Recorded 2026-11-30T02:57:14-05:00.
+Unapproved and non-final;
+the session wrote it.
+The owner did not decide this.
+It rests on two things the owner did say:
+the VM builder's output lives in the account's cache folder
+(this record,
+"Where mvm's images and the VM builder's output live"),
+and the standing instruction of this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."
+
+### What was found
+
+The Git wrapper fills every new linked worktree with the source checkout's ignored files.
+The main checkout held `package/vm-builder/cli/output/qcow2/disk.qcow2`,
+3,966,238,720 bytes,
+built on 2026-03-31,
+on the dataset `zpcachyos/nosnap/vm-builder-output` mounted inside the checkout,
+and the copy counted it as ignored state.
+
+- At 02:50 on 2026-11-30 three of the wrapper's stage folders stood under `.claude/worktrees/`:
+  5,674 and 5,670 MiB,
+  made at 20:29 and 20:30 the evening before,
+  each holding the whole image,
+  and 1,031 MiB made at 20:16 without it.
+- At 02:55 four processes had the image open at once.
+- The round that measured where the pool's free space went
+  (`troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space`,
+  ended at 02:50:27,
+  not merged at this writing,
+  its figures as it reported them)
+  read the worktrees folder inside home's hourly snapshots:
+  90.36 GiB at 19:00 and 429.08 GiB at 23:00 on 2026-11-29.
+  It counts 48 copies of the image in that window,
+  177.3 GiB,
+  and puts that at 61.7 percent of the 287.23 GiB the pool lost.
+  It reports a `git worktree add` at about 6.1 GiB,
+  of which the image is 3.69 GiB.
+  The measurement behind calling those copies real space and not shared blocks is to be checked when the round is merged.
+
+### What was done
+
+At 02:53:16 the image and the two small files beside it (`domain.xml`,
+`manifest-qcow2.json`) were copied to `~/.cache/monochromatic-dev/vm-builder/output/`,
+the place the builder's README names for its output,
+each compared with its original byte for byte,
+and at 02:54:48 the three originals were removed.
+The dataset and its mount point stay,
+empty but for the folder `qcow2`.
+No process had the old path open afterwards.
+
+To undo:
+move the three files back,
+`mv ~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2 package/vm-builder/cli/output/qcow2/`
+and the two small files into `package/vm-builder/cli/output/`.
+
+What it gives up:
+the cache folder's dataset keeps no snapshots and has `sync=disabled`,
+so a power loss or a mistaken delete can lose the image there;
+the builder can make it again.
+
+### What is open
+
+- Whether `zpcachyos/nosnap/vm-builder-output`,
+  now empty,
+  and `zpcachyos/nosnap/libvirt-images` are destroyed is the owner's to say;
+  the question waits in `doc/handover/questions-for-the-owner.md`.
+- The wrapper still copies whatever large ignored file or mounted file system a checkout holds.
+  The round `git-policy-cli-an-ignored-state-copy-that-cannot-finish-stops-costing-and-never-takes-what-another-file-system-holds`,
+  started at 02:55,
+  mends that.
+- The three stage folders were left in place.
+
+## The fourteen leftover stage folders: read after the install, on 2026-11-30
+
+Recorded 2026-11-30T02:57:14-05:00.
+The section "The fourteen leftover stage folders go with the wrapper's next install" said what the release did would be read after the install and written here.
+
+The wrapper installed is `0.6.1-alpha.57`.
+At 02:50 on 2026-11-30 three stage folders stood under `.claude/worktrees/`,
+made on 2026-11-29 at 20:16,
+20:29 and 20:30.
+None made on 2026-11-26 or 2026-11-27 stood,
+so the fourteen are gone.
+Which command of which day removed them was not read.
+The three that stand were left by copies of the evening of 2026-11-29 and had not been removed six hours on,
+which the round on the ignored-state copy takes up.
+
+## Four answers of 2026-11-30 at about 05:22: the cleanup service, the two datasets, and no rule on question dialogs
+
+Recorded 2026-11-30T05:26:11-05:00 by the session.
+The owner wrote "Ask the questions now."
+and answered four questions in the question tool.
+Each option below is the text the owner saw,
+shortened only where it repeated the question.
+
+### The cleanup service: "Stay off for now (Recommended)"
+
+The question stated the three parts of the condition,
+the dry run of `cargo-shadow` `0.1.5-alpha.26` on the real build folder
+(it ended with status 0 at 05:03:09,
+lists neither named tree,
+and would remove 216 of 18,246 idle trees,
+26.69 GiB,
+2,972 units of older compilers,
+3.95 GiB,
+and 13 podman images),
+the two removals its read names in fault states this machine is not in,
+and that the fix merged at 05:09 with `0.1.5-alpha.27` being released.
+
+The options:
+
+- "Stay off for now (Recommended)":
+  "the timer stays disabled and nothing is removed.
+  When alpha.27 is installed,
+  its dry run lists neither tree and its read names no wrong removal,
+  I turn the timer on without asking;
+  if any part fails I ask you again."
+- "One hand pass":
+  install alpha.26,
+  confirm the build dataset is mounted,
+  run `cargo-shadow lean run` once,
+  timer off.
+- "Timer on now":
+  install alpha.26 and enable the timer.
+
+The owner chose the first.
+So the earlier condition stands,
+now named for `0.1.5-alpha.27`:
+installed,
+a dry run that lists neither tree,
+and a read that names no removal that should not happen;
+all three and the session turns the timer on,
+any one missing and the owner is asked again.
+
+### `zpcachyos/nosnap/vm-builder-output`: "Destroy it (Recommended)"
+
+The question stated that the dataset was mounted inside the checkout at `package/vm-builder/cli/output`,
+that the builder writes to `~/.cache/monochromatic-dev/vm-builder/output` since 2026-11-29,
+that the one old image was moved there at 02:54,
+and that the dataset held 0.00 GiB.
+
+The options:
+
+- "Destroy it (Recommended)":
+  "`sudo zfs destroy zpcachyos/nosnap/vm-builder-output` after checking it still holds no image;
+  `output/` becomes an ordinary Git-ignored folder of the checkout.
+  A round then takes the dataset out of the wrapper's list of datasets left out of snapshots."
+- "Keep it":
+  the empty dataset stays mounted inside the checkout.
+
+The owner chose the first.
+
+What was done.
+Looked at first,
+at 05:24:32:
+no regular file inside,
+one empty folder (`qcow2`),
+no snapshot,
+no child,
+no clone,
+204,800 bytes used,
+no process with a file open under it,
+no unit file,
+no `/etc/fstab` line and no line of `/etc/sanoid/sanoid.conf` that names it.
+Then `sudo zfs destroy zpcachyos/nosnap/vm-builder-output` answered 0 at 05:24:32.
+Afterwards `zfs list` says the dataset does not exist,
+no mount stands at the folder,
+`package/vm-builder/cli/output` is an empty folder on the home dataset,
+and Git shows no change in the builder's package.
+
+The way back:
+`sudo zfs create -o mountpoint=<the main checkout>/package/vm-builder/cli/output zpcachyos/nosnap/vm-builder-output`;
+the dataset had `canmount` at its default,
+a local `mountpoint`,
+and encryption `aes-256-gcm` inherited from its parent.
+
+Left to a round:
+the wrapper's list of datasets left out of snapshots still names it
+(`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs`,
+read only by the wrapper's `doctor`),
+with its tests and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+
+### `zpcachyos/nosnap/libvirt-images`: "Keep it (Recommended)"
+
+The question stated that the dataset is mounted at `/var/lib/libvirt/images`,
+that mvm does not use it,
+that it is empty,
+that no system libvirt domain is defined and the system libvirtd is inactive,
+and that the folder's parent is on the root dataset,
+which is snapshotted.
+
+The options:
+
+- "Keep it (Recommended)":
+  nothing changes;
+  "it protects root's snapshots from a future VM image at no cost."
+- "Destroy it":
+  `sudo zfs destroy`,
+  then check the folder still exists for the system libvirt.
+
+The owner chose the first.
+Nothing was changed.
+
+### A rule on when a question dialog may be opened: "No rule"
+
+The question stated that a dialog opened at 23:00 on 2026-11-29,
+while the owner was away,
+stopped the session until 01:55,
+and offered a rule in three strengths:
+the whole rule (start everything ready first,
+and open a dialog only in a turn the owner's own message began),
+its first half only,
+and no rule.
+
+The owner chose "No rule" and wrote:
+"This is actually intentional.
+I trust you enough that you asking me at the risk of stalling the session is good."
+
+So no rule is added to `AGENTS.md`,
+and a question is put to the owner when it is ready,
+whether or not the owner is present.
+The session's own note of that night,
+to hold questions until the owner is present,
+is withdrawn.
+
+## The home folder listings that reached the public history: "Leave history"
+
+Recorded 2026-11-30T05:45:52-05:00 by the session.
+The owner answered in the question tool at about 05:47 on 2026-11-30.
+
+What the question stated:
+two evidence files of the free-space record listed the home folder two levels deep on the public repository,
+names and sizes of 48 first-level folders that are not this project's and about 235 below them,
+among them the name `Downloads/old-drives`,
+with no file names and no contents;
+they were pushed at 04:27 and merged to `main` at 04:52;
+at 05:40 both files were reduced on `main` to this project's rows and the totals;
+the whole listings remained in 89 commits of `main`'s history,
+in 8 branch tips and under the `cargo-shadow` alpha.27 release tag;
+the repository is public with 5 forks,
+and `main`'s branch protection forbids forced pushes.
+
+The options:
+
+- "Purge at a quiet point (Recommended)":
+  a rehearsed rewrite of every commit from the one that added the files,
+  pushed when nothing else commits,
+  after the owner switches off the forced-push protection,
+  with the tag moved and a request to GitHub Support.
+- "Leave history":
+  "nothing more than what is done.
+  `main`'s tip holds only the reduced files;
+  I delete the merged branches that still hold the listings,
+  and open branches take the reduction when they next merge `main`."
+- "Purge now":
+  the same rewrite at once,
+  stopping every running round.
+
+The owner chose "Leave history".
+So `main`'s history is not rewritten,
+no tag is moved,
+and nothing is asked of GitHub Support.
+What the option covers is done as it says:
+the merged branches whose tips hold a listing are deleted from the remote,
+and the open ones take the reduction at their next merge of `main`.
+
+## Two answers of 2026-11-30 at about 06:00: which packages rounds work, and the bar for the cleanup timer
+
+Recorded 2026-11-30T06:02:23-05:00 by the session.
+The owner had asked "Can we parallelize better?"
+and answered two questions in the question tool.
+
+### Which packages rounds work: "Named packages only"
+
+The question stated that the machine had room
+(at 05:54,
+with 19 rounds and ten Rust compiles running,
+CPU pressure 2 percent,
+memory pressure near zero,
+18 GiB of memory free),
+that 86 open issues of the Git wrapper,
+the Pi driver,
+`mpm-shadow`,
+`cargo-shadow` and `mvm` were unblocked with no round briefed on them,
+and that about 660 of the tracker's 677 open issues labelled `ready-for-agent` are in other packages.
+
+The options:
+
+- "Others when queue is empty (Recommended)":
+  the named packages first,
+  and another package's `ready-for-agent` issue only when no ready work of theirs waits.
+- "Named packages only":
+  "nothing changes;
+  rounds work the wrapper,
+  the driver,
+  mpm-shadow,
+  cargo-shadow and mvm,
+  and the other 660 ready issues stay open."
+- "All ready issues now":
+  every `ready-for-agent` issue of any package gets a round.
+
+The owner chose "Named packages only",
+against the session's recommendation.
+So rounds of this session take work only in those five packages,
+and unused capacity is no reason to take another package's issue.
+
+### The cleanup timer's bar: "Keep the bar, ask less (Recommended)"
+
+The question stated that three reads in a row had each named new removals that should not happen,
+each only in a fault state;
+that the read of `cargo-shadow` `0.1.5-alpha.27` found no High,
+confirms the two states of the read before closed,
+and names two variants
+(the build dataset unmounted with a `toolchain` folder recreated on the bare mount point;
+a stray folder below a mount point),
+neither true of this machine that day;
+and that the loss in either state is a toolchain download or a rebuild.
+
+The options:
+
+- "Keep the bar,
+  ask less (Recommended)":
+  "the timer stays off.
+  Every finding goes to a fix round and a new alpha,
+  as now.
+  I turn the timer on when a release is installed,
+  its dry run lists neither tree,
+  and its read names no wrong removal in any state,
+  fault states included.
+  I stop asking after each read:
+  I ask again only if the pool passes 75% full (it is at 63%) before that day."
+- "Fault states do not block":
+  the timer goes on once a read names no wrong removal in a state the machine holds or enters in ordinary use.
+
+The owner chose the first.
+So a removal a read names in a fault state holds the timer as any other does,
+and the session no longer asks after each read.
+
+## Four parked questions answered on 2026-11-30 at about 06:25: two shadow tools' alphas, the merge pass's message, and two waits
+
+Recorded 2026-11-30T06:28:42-05:00 by the session.
+The questions had waited in `doc/handover/questions-for-the-owner.md`;
+a Claude Sonnet agent sorted that file on 2026-11-30 into questions ready to ask,
+and the owner answered these four in the question tool.
+Each option below is the label the owner saw,
+with the sentence that says how it works.
+
+### `pnpm-shadow` and `search-shadow`: "Release both, add them (Recommended)"
+
+The question stated that the standing answer on alphas of 2026-11-12 (item 4.9) names the wrapper,
+`cargo-shadow`,
+`mpm-shadow` and the Pi driver packages,
+and not these two;
+that both stood at `0.1.3-alpha.1` and `0.2.3-alpha.1`;
+that merge `7e215a38c2` of 2026-11-27 carried a change of the rule the four shadows share into both;
+and that a yes also says that releasing an already-merged change of theirs is not work in another package under the answer "Named packages only".
+
+- "Release both,
+  add them (Recommended)":
+  "bump to `0.1.3-alpha.2` and `0.2.3-alpha.2`,
+  publish with each package's tag prefix,
+  update the two lock rows,
+  install;
+  the standing answer then covers alphas of all four shadow tools."
+- "Release both once":
+  the same,
+  with no change to the standing answer.
+- "Leave both":
+  nothing is released.
+
+The owner chose the first.
+So alphas of all four shadow tools go out unasked from now on,
+as the standing answer of 2026-11-12 says for the others.
+
+### What a merge the word-level pass finished says in its commit: "Append the part lines (Recommended)"
+
+The question stated that a person-run merge the wrapper's word-level pass finishes is committed with Git's prepared message,
+that the pass already prints one line per merged part on standard error and writes a journal entry,
+that the auto-push reconcile merge already appends those lines to its commit message,
+and that `SPEC.md` fixes the message as "the prepared message as it is" (issue 6529's third request).
+
+- "Append the part lines (Recommended)":
+  "the pass appends its per-part lines to the merge commit's message,
+  as the reconcile merge does."
+- "One trailer line":
+  one trailer names the pass and the paths.
+- "Leave the message alone":
+  nothing changes.
+
+The owner chose the first;
+`SPEC.md` changes with it.
+
+### How long `cargo-shadow`'s stop waits for a killed unit's members: "Wait while members are stuck (Recommended)"
+
+The question stated the refusal of 2026-11-26 (issue 6528),
+that a zombie was measured not to be the cause,
+that the wait is a fixed 5 s sized on 2026-11-04 from probes of 1 ms to 5 ms on a host without that load,
+and that none of the options was measured.
+
+- "Wait while members are stuck (Recommended)":
+  "while every listed member has the kill pending and is in an uninterruptible wait,
+  the stop keeps waiting and says so every few seconds,
+  up to a ceiling sized from the worst stall measured on this machine,
+  then refuses."
+- "Raise the fixed bound":
+  the constant is sized from the next occurrence's message.
+- "Keep 5 s":
+  unchanged.
+
+The owner chose the first.
+The ceiling is measured before it is written.
+
+### Which of `mpm-shadow`'s waits get a deadline: "Bound the two rustup questions (Recommended)"
+
+The question stated that no deadline ends any wait for a program `mpm-shadow` starts,
+that a line goes to standard error when a wait passes 2 s (merge `da10506b07`),
+that the slowest honest answer measured under load on 2026-11-28 was 45.61 ms,
+and that the round that built the line recommends no deadline.
+
+- "Bound the two rustup questions (Recommended)":
+  "`rustup which` and `rustup component list --installed` end at a deadline with a failure saying the toolchain's parts could not be read;
+  the bound comes from a measurement of the slowest honest answer,
+  made first."
+- "No deadline":
+  unchanged.
+- "Bound install,
+  not list":
+  a deadline for `install`'s questions only.
+- "Bound every program":
+  a deadline per program.
+
+The owner chose the first.
+
+## Three answers of 2026-11-30 at about 07:25: the leftover scope, where the TypeScript checks start, and our own reserves
+
+Recorded 2026-11-30T07:29:20-05:00 by the session.
+Each question had been read at a gate by a reviewer on Claude Sonnet that morning,
+and went to the owner in the reviewer's wording,
+with its quotations and figures checked at their records first.
+Each option is the label the owner saw,
+with the sentence that says how it works.
+
+### What clears a scope a `cargo-shadow` run leaves: the deadline, the recovery and the sweep, all three
+
+The question stated the two recorded states that leave a `cargo-shadow-<random>.scope` active with no process in it
+(the shadow and its launcher both killed before the manager attached the launcher;
+the manager losing its "group is empty" notification),
+about 130 KiB of the manager's memory each,
+12 of 11,360 scope starts left in one census on this host,
+and that nothing in the package clears either.
+The owner could choose several.
+
+- "Deadline on the scope (Recommended)":
+  "the launcher adds `RuntimeMaxSec=<the call's own bound plus the stop's wait>` to the `systemd-run --user --scope` it already runs,
+  so the manager itself ends any scope still active then;
+  no `systemctl` call is made."
+  Its text also said that the property was shown ending a stuck scope only in a container's system manager,
+  "so a guest proof against a user manager comes before any release."
+- "Recovery stops journal's unit":
+  "when a later run in the same workspace reads an earlier run's open journal,
+  finds the launcher recorded as gone and the scope empty,
+  it runs `systemctl --user --no-ask-password stop <that unit>` once,
+  bounded at 5 s."
+- "Sweep when a run starts":
+  "before each run asks for its own scope it lists `cargo-shadow-*.scope` units and stops the empty ones older than a grace.
+  Nothing proves such a scope abandoned,
+  so this is an exception to "stop only what you started",
+  and the grace is a guess."
+  Its example was two shells that start in the same second,
+  where the second's sweep stops the first's still-empty scope and the first build fails.
+- "Leave it,
+  document it":
+  nothing runs.
+
+The owner chose the first three together.
+So the package gets all three,
+the sweep with the exception to "stop only what you started" that its text names.
+What the option left as a guess,
+the grace,
+is not decided by this answer:
+its value rests on a measurement written beside it.
+
+The page's other question,
+whether a run's last step also asks the manager to stop the scope it started,
+was to be asked only if this answer held neither the deadline nor the sweep.
+It holds both,
+so "No extra ask" follows,
+adopted by the session and open to a veto.
+
+### Where the wrapper package's TypeScript checks start: "Start with the gate (Recommended)"
+
+The question stated that no step of the batch's container gate runs the package's `lint:types`,
+`lint:oxlint` and `test:unit`;
+that on 2026-11-27 two unit test files and 850 lint errors were found red on `main` with nothing running them;
+that the lint was cleaned that day (issue 6581 closed) and the unit tests fail intermittently inside the suite (issue 6728 open);
+and that the session runs the checks by hand after each batch.
+
+- "Start with the gate (Recommended)":
+  "the command that starts each batch gate (`native:gate:main-tip`) also starts the three checks on the worktree it just moved to `main`'s newest commit,
+  in capped scopes of their own beside the gate;
+  the command that reads the gate's verdict prints their answer too and exits nonzero if any is red."
+  Its text said it was unbuilt and untried.
+- "Hand-run tip check":
+  the session's check after each batch,
+  written into the routine.
+- "Inside the gate":
+  a third check inside the gate's unit.
+
+The owner chose the first.
+What the gate itself runs stays as it is.
+
+### Whether our own reserves count as typed limits: "Yes, derive from the model"
+
+The question stated that the goal reviewer subtracts 16,384 tokens of output room and 256 of framing from a model's window and turns tokens into characters at four per token,
+that the advisor subtracts 32,000 and 256 the same way,
+that no provider publishes how much room a reviewer needs,
+and the two records of where the values came from.
+
+- "No,
+  cite each record (Recommended)":
+  keep the five values and write beside each the record that explains it.
+- "Yes,
+  derive from the model":
+  "take the output reserve from the candidate model's own published output cap,
+  and the token estimate from Pi's own estimator (3.5 characters per token) in place of a typed four."
+  Its text said what it gives up:
+  "evidence room by an amount nobody has measured,
+  because a model's cap is a ceiling and a reviewer's need is far smaller;
+  and the 256-token framing allowance still has no owner to read from."
+  Its example:
+  "a candidate whose output cap is 65,536 reserves 65,536 tokens of its window for a verdict."
+
+The owner chose the second,
+against the session's recommendation.
+So the reserves count under the rule of 2026-11-29:
+the output reserve is the candidate model's own published output cap,
+and the estimate of tokens is Pi's own estimator.
+The 256-token framing allowance is not decided by this answer,
+because the option named no owner for it:
+it is put to the owner with the page's remaining questions.
+
+## Three answers of 2026-11-30 at about 07:40: who points the commit service's link, a line when it moves, and two more shadow crates
+
+Recorded 2026-11-30T07:38:03-05:00 by the session.
+The first two questions went to the owner in the wording of that morning's gate read of
+`doc/planning/cli-git-provisioning-from-a-program-that-is-not-an-installed-wrapper.md`
+(a reviewer on Claude Sonnet,
+a second-pass read),
+which read the refusing options from the code and ran none of them.
+The third came from the release reads of `search-shadow` `0.2.3-alpha.2` and `pnpm-shadow` `0.1.3-alpha.2`,
+after the session had reproduced both serious findings on this machine.
+
+### Who may point the commit service's link: "Keep as it is (Recommended)"
+
+The question stated that every worktree's commit service on the account is started through one shared link in the runtime folder,
+that the link names the program that last asked for a service,
+that any wrapper program may point it at itself and is checked afterwards only by its version text,
+that tests are kept off the link,
+and that six worktrees' `git` links name hand-built `0.6.1-alpha.44` programs that no refusal would stop.
+
+- "Keep as it is (Recommended)":
+  "the running program points the link at itself before it asks the manager,
+  whatever it is;
+  its version text is compared only after the service has started."
+- "Install only,
+  others use":
+  only the installed wrapper points the link,
+  and any other program commits through a service already listening or stops.
+- "Release builds only":
+  a program without the release workflow's marker refuses.
+
+The owner chose the first.
+Nothing changes in who may point the link.
+
+### Whether a program that is not the install says so when it moves the link: "Print one line (Recommended)"
+
+- "Print one line (Recommended)":
+  "the program writes one line on its error output naming the file it runs and the file the link named before,
+  and says that it is not the installed wrapper."
+  Once per change of the link,
+  not once per commit;
+  none for the installed wrapper.
+- "Print nothing":
+  the cause stays in the manager's journal.
+
+The owner chose the first.
+
+### `pnpm-shadow` and `search-shadow` join the packages rounds work: "Add both shadow crates (Recommended)"
+
+The question stated the two serious findings of the read of `search-shadow`,
+both in every release since `0.2.3-alpha.1` of 2026-11-07 and both reproduced on this machine that morning
+(`egrep` and `fgrep` end with status 2 through the shadow;
+`rg -f - <file>` is refused where the real `rg` reads the patterns from the pipe),
+its six lesser findings,
+the four lesser findings of the read of `pnpm-shadow`,
+and that the owner's answer of about 06:00 had kept rounds to five packages that do not include these two.
+
+- "Add both shadow crates (Recommended)":
+  "`pnpm-shadow` and `search-shadow` join the packages rounds work,
+  behind the other five in the merge queue as any package is;
+  every finding of the two reads is filed as an issue and gets a round,
+  and each fix goes out as an alpha with a read,
+  as for `cargo-shadow` and `mpm-shadow`."
+- "Fix the two only":
+  one round each for the two serious findings.
+- "File issues only":
+  no round works on either crate.
+
+The owner chose the first.
+So the answer "Named packages only" of about 06:00 now names seven packages:
+the Git wrapper,
+the Pi driver,
+`mpm-shadow`,
+`cargo-shadow`,
+`mvm`,
+`pnpm-shadow` and `search-shadow`.
+
+## Four answers of 2026-11-30 at about 07:50 on typed limits: Pi's defaults, the Qwen table, the flex limits and the Qwen rows
+
+Recorded 2026-11-30T07:42:04-05:00 by the session.
+The questions are those of
+`doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md`,
+put in the wording of its fourth gate read
+(a reviewer on Claude Sonnet,
+a second-pass read;
+`~/temp/agent/fourth-gate-read-of-the-typed-limits-planning-page-2026-11-30/keep/review.md`,
+scratch that expires),
+which found the page's own wording of two of them wrong and gave a corrected one for each.
+The page's Question 4 was answered at about 07:25.
+
+### Pi's default window and output cap, declared in five places: "Generate at build (Recommended)"
+
+The question stated that Pi gives a model that declares no window 128,000 tokens and an output cap of 16,384,
+that this repository types that pair in five declarations holding six numbers
+(the virtual writer's catalog entry,
+the Neuralwatt plugin,
+the Qwen listing package the DSH plugin shares),
+and that only the writer's copy is checked against Pi.
+
+- "Generate at build (Recommended)":
+  "a build step asks the installed Pi,
+  through its public `ModelRuntime`,
+  what window and cap it gives a model that declares neither,
+  and writes a file the package imports;
+  the file is not checked in."
+  Its text named what it gives up:
+  each of the three packages needs the installed Pi when it builds,
+  and the Qwen listing package gains that dependency.
+- "Keep typed,
+  add checks":
+  each package compares its copy with the installed Pi.
+
+The owner chose the first.
+
+### The Qwen facts table of thirteen rows: "Generate twelve rows (Recommended)"
+
+The question stated that the installed Pi (pi-ai 1.7.0) holds twelve of the table's thirteen rows with both numbers equal,
+has no row for `qwen4-max-preview`,
+holds one row the table lacks (`qwen4-max`),
+and carries the image-input limits the Qwen plugin types by hand.
+
+- "Generate twelve rows (Recommended)":
+  "a build step reads,
+  for the table's own twelve ids,
+  the name,
+  window,
+  output cap,
+  input kinds,
+  reasoning flag and image-input limits from the installed Pi's Qwen catalog,
+  and writes a file the package imports;
+  the file is not checked in.
+  `qwen4-max-preview` stays one typed row that cites the 2026-11-11 audit."
+  Its text named what it gives up:
+  the table follows Pi's catalog and not Alibaba's page,
+  and `qwen4-max` is not picked up unless the owner says so.
+- "Keep typed,
+  test against Pi":
+  a unit test compares the twelve rows.
+
+The owner chose the first.
+
+### The two Neuralwatt flex limits: "Read flex_floor at start (Recommended)"
+
+The question stated that the driver's limit of 20 runs on each flex lane is the owner's "Change flex concurrency to 22-2=20 per model" of 2026-11-11,
+that Neuralwatt's rate-limits endpoint publishes the account's `flex_floor` per model (22 for the DeepSeek model on 2026-11-09,
+the only reading on record),
+and that the number counts requests in flight and not runs.
+
+- "Read flex_floor at start (Recommended)":
+  "before it starts a run,
+  the driver reads the model's `flex_floor` from Neuralwatt's endpoint and sets that lane's limit to it minus 2;
+  the key comes from the Neuralwatt plugin's own credential chain."
+  Its text said the 2 stays typed as the owner's margin,
+  that the driver would use a credential for the first time,
+  and that a start gains a request and a new way to fail,
+  "so a stated fallback is needed".
+- "Keep 20,
+  correct comments":
+  the rows stay at 20.
+
+The owner chose the first.
+The fallback the option left unnamed is not decided by this answer.
+
+### The two rows on the Qwen Token Plan: "Only your word (Recommended)"
+
+The question stated that both rows stand at 5 runs at once,
+that a session lowered the `qwen4-max-preview` row from the owner's 18 to 5 on 2026-11-13 after eighteen quota refusals,
+that endings came in 2 of 297 minutes with five or fewer runs going against 8 of 67 with six or more,
+and that the owner chose "Keep 5" for the DeepSeek row on 2026-11-23.
+
+- "Only your word (Recommended)":
+  "both rows stay at 5 and change only when you say so;
+  a session that sees a quota ending reports it to you,
+  with the runs going counted by hand from the run feeds (no tool counts them)."
+- "A session may lower it":
+  a session lowers a row from endings it measured.
+
+The owner chose the first.
+So no session lowers either row;
+a quota ending is reported.

@@ -9,8 +9,11 @@
 import { setTimeout as wait, } from 'node:timers/promises';
 import {
   answer,
+  compactionStart,
   emit,
+  failedCompaction,
   finishRun,
+  finishedCompaction,
 } from './stand-in-pi-records-fixture.ts';
 
 /**
@@ -20,34 +23,10 @@ import {
 export const COMPACTION_MILLISECONDS = 1_000;
 
 /**
- Why Pi begins these compactions: the session is over the part of its model's window Pi keeps for a reply, which is the reason
- `compaction_start` reports as `threshold`.
- */
-const THRESHOLD_REASON = 'threshold';
-
-/**
  What Pi reports when its summarisation request is larger than its model will take, shaped as a failed `compaction_end` writes
  it.
  */
 export const COMPACTION_FAILURE_TEXT = 'Auto-compaction failed: the request is larger than the model window';
-
-/**
- Writes the `compaction_end` record of a compaction that finished.
- */
-function emitFinishedCompaction(): void {
-  emit({
-    type: 'compaction_end',
-    reason: THRESHOLD_REASON,
-    result: {
-      summary: 'a summary of the session',
-      firstKeptEntryId: 'kept-1',
-      tokensBefore: 900_000,
-      estimatedTokensAfter: 30_000,
-    },
-    aborted: false,
-    willRetry: false,
-  },);
-}
 
 /**
  Finishes the compaction and answers the prompt it held, once the compaction has run its course.
@@ -56,7 +35,7 @@ function emitFinishedCompaction(): void {
  */
 async function finishCompactionAndAnswer(id: unknown,): Promise<void> {
   await wait(COMPACTION_MILLISECONDS,);
-  emitFinishedCompaction();
+  emit(finishedCompaction(),);
   answer({ id, },);
   finishRun('done',);
 }
@@ -72,10 +51,7 @@ async function finishCompactionAndAnswer(id: unknown,): Promise<void> {
  ```
  */
 export function compactThenAnswer(id: unknown,): void {
-  emit({
-    type: 'compaction_start',
-    reason: THRESHOLD_REASON,
-  },);
+  emit(compactionStart(),);
   void finishCompactionAndAnswer(id,);
 }
 
@@ -88,10 +64,7 @@ export function compactThenAnswer(id: unknown,): void {
  ```
  */
 export function startCompactionNeverEnding(): void {
-  emit({
-    type: 'compaction_start',
-    reason: THRESHOLD_REASON,
-  },);
+  emit(compactionStart(),);
 }
 
 /**
@@ -101,13 +74,7 @@ export function startCompactionNeverEnding(): void {
  */
 async function failAfterWaiting(id: unknown,): Promise<void> {
   await wait(COMPACTION_MILLISECONDS,);
-  emit({
-    type: 'compaction_end',
-    reason: THRESHOLD_REASON,
-    aborted: false,
-    willRetry: false,
-    errorMessage: COMPACTION_FAILURE_TEXT,
-  },);
+  emit(failedCompaction({ errorMessage: COMPACTION_FAILURE_TEXT, },),);
   // Pi says nothing more: the session cannot be summarised, so its prompt is never taken.
   void id;
 }
@@ -124,10 +91,7 @@ async function failAfterWaiting(id: unknown,): Promise<void> {
  ```
  */
 export function failCompactionThenStaySilent(id: unknown,): void {
-  emit({
-    type: 'compaction_start',
-    reason: THRESHOLD_REASON,
-  },);
+  emit(compactionStart(),);
   void failAfterWaiting(id,);
 }
 
@@ -145,7 +109,7 @@ const SPLIT_REPORT_MILLISECONDS = 250;
  */
 async function finishSplitCompactionAndAnswer(id: unknown,): Promise<void> {
   await wait(COMPACTION_MILLISECONDS,);
-  emitFinishedCompaction();
+  emit(finishedCompaction(),);
   answer({ id, },);
   finishRun('done',);
 }
@@ -161,16 +125,10 @@ async function finishSplitCompactionAndAnswer(id: unknown,): Promise<void> {
  ```
  */
 export function reportCompactionTwice(id: unknown,): void {
-  emit({
-    type: 'compaction_start',
-    reason: THRESHOLD_REASON,
-  },);
+  emit(compactionStart(),);
   void (async function reportAgain(): Promise<void> {
     await wait(SPLIT_REPORT_MILLISECONDS,);
-    emit({
-      type: 'compaction_start',
-      reason: THRESHOLD_REASON,
-    },);
+    emit(compactionStart(),);
     await finishSplitCompactionAndAnswer(id,);
   })();
 }

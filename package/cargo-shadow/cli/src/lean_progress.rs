@@ -70,8 +70,8 @@ pub const PROGRESS_FILE_NAME: &str = "lean-progress";
 pub const RETIRED_STAGING_FILE_NAME: &str = "lean-progress.new";
 
 /// What a staging name a run creates for itself starts with:
-/// the record's own name and a dot.
-const STAGING_PREFIX: &str = "lean-progress.";
+/// the name of the record it is staged for and a dot.
+const STAGING_SEPARATOR: &str = ".";
 
 /// What a staging name a run creates for itself ends with.
 const STAGING_SUFFIX: &str = ".new";
@@ -342,7 +342,54 @@ pub enum LongPass {
 }
 
 /// What:
-/// `fn staging_name(directory: &Path) -> PathBuf` is a name under the state directory that this run has not used before.
+/// `pub(crate) fn save_staged(directory: &Path, file_name: &str, text: &str) -> Result<(), String>` writes one of this tool's
+/// records,
+/// replacing what was there in one rename.
+/// Why:
+/// Three records are written this way
+/// (the progress of the long passes,
+/// the moment the age rule counts from,
+/// and the mount points a pass has seen),
+/// so the one careful write is written once:
+/// a record is staged in a name this run made for itself and created,
+/// so no link and no other name of a file is written through,
+/// and a run killed while writing leaves either the old record or the new one and never half of either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const saveStaged = (directory: string, fileName: string, text: string): void => { mkdirSync(directory, { recursive: true }); for (let attempt = 0; attempt < STAGING_TRIES; attempt += 1) { const staging = stagingName(directory, fileName); try { writeStaging(staging, text); } catch (error) { if (error.code === 'EEXIST') continue; throw error; } renameSync(staging, join(directory, fileName)); return; } throw new Error('no name this run made was free to stage the record under'); };
+/// ```
+pub(crate) fn save_staged(
+    directory: &Path,
+    file_name: &str,
+    text: &str,
+) -> Result<(), String> {
+    if let Err(error) = fs::create_dir_all(directory) {
+        return Err(format!("{}: {error}", directory.display()));
+    }
+    let path: PathBuf = directory.join(file_name);
+    for _try in 0..STAGING_TRIES {
+        let staging: PathBuf = staging_name(directory, file_name);
+        match write_staging(&staging, text) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(format!("{}: {error}", staging.display())),
+        }
+        return match fs::rename(&staging, &path) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(format!("{}: {error}", path.display())),
+        };
+    }
+    return Err(format!(
+        "{}: no name this run made was free to stage the record under",
+        directory.display()
+    ));
+}
+
+/// What:
+/// `fn staging_name(directory: &Path, file_name: &str) -> PathBuf` is a name under the state directory that this run has not
+/// used before,
+/// made from the name of the record it stages.
 /// Why:
 /// A name this run made up cannot be an entry that was already there,
 /// so the open that creates it never writes into a file that existed before the run,
@@ -353,12 +400,15 @@ pub enum LongPass {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stagingName = (directory: string): string => join(directory, `lean-progress.${process.pid}-${count++}.new`);
+/// const stagingName = (directory: string, fileName: string): string => join(directory, `${fileName}.${process.pid}-${count++}.new`);
 /// ```
-fn staging_name(directory: &Path) -> PathBuf {
+fn staging_name(
+    directory: &Path,
+    file_name: &str,
+) -> PathBuf {
     let count: u64 = STAGING_COUNT.fetch_add(1, Ordering::Relaxed);
     return directory.join(format!(
-        "{STAGING_PREFIX}{}-{count}{STAGING_SUFFIX}",
+        "{file_name}{STAGING_SEPARATOR}{}-{count}{STAGING_SUFFIX}",
         std::process::id()
     ));
 }
@@ -451,23 +501,7 @@ impl Progress {
         if let Some(units) = self.units.as_deref().and_then(Path::to_str) {
             text.push_str(&format!("{UNITS_TAG} {}\n", escape(units)));
         }
-        let path: PathBuf = directory.join(PROGRESS_FILE_NAME);
-        for _try in 0..STAGING_TRIES {
-            let staging: PathBuf = staging_name(directory);
-            match write_staging(&staging, &text) {
-                Ok(()) => {}
-                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
-                Err(error) => return Err(format!("{}: {error}", staging.display())),
-            }
-            return match fs::rename(&staging, &path) {
-                Ok(()) => Ok(()),
-                Err(error) => Err(format!("{}: {error}", path.display())),
-            };
-        }
-        return Err(format!(
-            "{}: no name this run made was free to stage the record under",
-            directory.display()
-        ));
+        return save_staged(directory, PROGRESS_FILE_NAME, &text);
     }
 }
 

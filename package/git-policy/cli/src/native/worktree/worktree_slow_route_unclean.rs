@@ -55,7 +55,7 @@ pub(crate) fn status_failed(
         sentence: format!(
             "Git could not list the uncommitted changes of {subject} ({}). Run `git -C {} status` to read its error and fix what it names, or wait if another Git command is running there, {THEN_QUICK}.",
             plain(reason),
-            plain(root.to_string_lossy().as_ref())
+            crate::shell_quote::shell_quote(root.as_os_str().as_encoded_bytes())
         ),
     };
 }
@@ -113,6 +113,19 @@ pub(crate) fn explain_unclean(
                 detail: reason.to_string(),
                 sentence: format!(
                     "{subject} has an index entry that no reset can undo, a skip-worktree, assume-unchanged, intent-to-add, unmerged or submodule entry ({}).",
+                    plain(reason)
+                ),
+            };
+        }
+        // A `modules` folder is no index entry, and Git refuses a worktree that holds one, so the sentence names the
+        // folder rather than an entry the person would look for in the index and not find.
+        CleanRefusalKind::SubmoduleRepository => {
+            return SlowRoute {
+                lead: LEAD,
+                word: "not-restorable",
+                detail: reason.to_string(),
+                sentence: format!(
+                    "{subject} keeps a `modules` folder beside its own Git directory, where a submodule's own repository stands ({}). Copy whatever that repository holds out, remove the folder, {THEN_QUICK}.",
                     plain(reason)
                 ),
             };

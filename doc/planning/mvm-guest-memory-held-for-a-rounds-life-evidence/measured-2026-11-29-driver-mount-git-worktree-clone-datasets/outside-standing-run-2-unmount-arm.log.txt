@@ -1,0 +1,32 @@
+
+running 4 tests
+test zfs_unmount_guest::zfs_unmount_guest ... UNMOUNT attached clone=git-policy-cli-store/step8/monochromatic-git-worktree-clone-datasets/one
+UNMOUNT plain=unmounted receipt=done destroy=ok
+UNMOUNT busy=reattached holder=ended
+UNMOUNT reattach-then-unmounted=true
+UNMOUNT two-at-once=both-unmounted
+UNMOUNT done
+ok
+test zfs_unmount_guest::zfs_unmount_guest_handle_child ... ok
+test zfs_unmount_guest::zfs_unmount_guest_handle_round_trip ... UNMOUNT handle-reopened=true
+ok
+test zfs_unmount_guest::zfs_unmount_guest_kill_points ... umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-16935693915716543360: no mount point specified.
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-16935693915716543360: no mount point specified.
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-16935693915716543360: no mount point specified.
+UNMOUNT kill=staged finished=unmounted
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-4375859080388762263: no mount point specified.
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-4375859080388762263: no mount point specified.
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-4375859080388762263: no mount point specified.
+UNMOUNT kill=between-unmounts finished=unmounted
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-14844540810094464782: no mount point specified.
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-14844540810094464782: no mount point specified.
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-14844540810094464782: no mount point specified.
+UNMOUNT kill=bind-over-slot finished=unmounted
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-7801532769089851184: no mount point specified.
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-7801532769089851184: no mount point specified.
+umount: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-7801532769089851184: no mount point specified.
+UNMOUNT kill=none finished=unmounted
+UNMOUNT kill-points=done
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1394 filtered out; finished in 3.00s

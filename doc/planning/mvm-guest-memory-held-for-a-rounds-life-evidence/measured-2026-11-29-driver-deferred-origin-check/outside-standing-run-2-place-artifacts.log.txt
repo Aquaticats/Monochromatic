@@ -1,0 +1,14 @@
+artifacts-start 1796015221721
+artifacts-end 1796015222619
+./ARM-BINARY.txt
+./container-build.sh
+18376968 package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/83b236b2a85c03d1/out/native_binary-83b236b2a85c03d1
+32550984 package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+8602104 package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/c8a1d0d7c34027e9/out/native_candidates-c8a1d0d7c34027e9
+873576 package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6128a4d45dacb840/out/monochromatic_git_policy_cli-6128a4d45dacb840
+92797888 package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2
+b42beabdb840…  package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/83b236b2a85c03d1/out/native_binary-83b236b2a85c03d1
+2333b2216283…  package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/c8a1d0d7c34027e9/out/native_candidates-c8a1d0d7c34027e9
+a5d08a6f277e…  package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2
+ff22bd990397…  package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/6128a4d45dacb840/out/monochromatic_git_policy_cli-6128a4d45dacb840
+a59b97a5ed53…  package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli

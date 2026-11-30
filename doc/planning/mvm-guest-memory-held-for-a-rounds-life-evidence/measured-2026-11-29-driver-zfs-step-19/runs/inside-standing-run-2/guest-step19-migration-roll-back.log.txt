@@ -1,0 +1,26 @@
+STEP19-MIGRATION section=Roll back, if a check fails step=roll-back
+----i----------------- /home/zfs-step19-migration/Monochromatic
+---------------------- /home/zfs-step19-migration/Monochromatic
+zfsstep19mig
+zfsstep19mig/ROOT
+zfsstep19mig/ROOT/cos
+zfsstep19mig/ROOT/cos/home
+zfsstep19mig/ROOT/cos/home/monochromatic-git-worktree-clone-datasets
+zfsstep19mig/nosnap-vm-builder-output
+STEP19-MIGRATION rolled-back=yes+ zfs unmount /home/zfs-step19-migration/Monochromatic
++ zfs set mountpoint=/mnt/checkout-migration zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout
++ zfs destroy zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout
++ test -f /home/zfs-step19-migration/Monochromatic/.git/HEAD
++ git -C /home/zfs-step19-migration/Monochromatic status --porcelain=v1 --untracked-files=all --ignored=matching
++ diff --unified /root/step19-migration-source-status.txt -
++ lsattr -d /home/zfs-step19-migration/Monochromatic
++ chattr -i /home/zfs-step19-migration/Monochromatic
++ lsattr -d /home/zfs-step19-migration/Monochromatic
++ zfs list -H -o name -r zfsstep19mig
++ printf %s\n {   "cloneMounts": {     "checkout": "/home/zfs-step19-fixture/home/monochromatic-git-checkout",     "checkoutDataset": "zfsstep19/ROOT/home/monochromatic-git-checkout",     "parent": "zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets"   } }
++ chmod 0644 /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc
++ rm --force /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json
++ /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/zfs-step19-fixture/home/monochromatic-git-checkout
+the start-time ZFS compatibility gate is compatible: target x86_64, module release text 2.4.4-1, kernel type information 6101041 bytes (header 24), module type information 579806 bytes (header 24), so the loaded module's declared layout and request numbers match this build and raw requests may be made
+recorded: /home/zfs-step19-fixture/home/monochromatic-git-checkout is zfsstep19/ROOT/home/monochromatic-git-checkout (GUID 9085630374055680061), in pool zfsstep19, beside container zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets; the record is /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json
++ echo STEP19-MIGRATION rolled-back=yes

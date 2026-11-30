@@ -1,0 +1,9 @@
+yj-rlp-o1                active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yz-c2                    active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yf-i2                    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yr-b2                    active  (2 vCPUs, 8 GiB)  in DE1
+yg-inside-2              active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+ym-out1                  active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yz-c2                    active  (2 vCPUs, 8 GiB)  in DE1
+yk-o1                    active  (2 vCPUs, 8 GiB)  in DE1
+ys-inside-r2             active  (4 vCPUs, 8 GiB)  in BHS5

@@ -54,8 +54,9 @@ use crate::worktree_clone_removal_cancel::cancel_arguments::{
 };
 use std::path::PathBuf;
 
-/// The dataset this machine keeps inside the checkout,
-/// as the owner's answer V4 names it.
+/// The dataset this machine kept inside the checkout until 2026-11-30,
+/// as the owner's answer V4 names it;
+/// the name stands in these fixtures only now.
 const NESTED_DATASET: &str = "zpcachyos/nosnap/vm-builder-output";
 
 /// The mountpoint that dataset is mounted at.

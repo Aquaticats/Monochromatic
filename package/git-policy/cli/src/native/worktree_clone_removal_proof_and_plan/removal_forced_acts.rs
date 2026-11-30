@@ -29,13 +29,6 @@
 //! acts.lines.push(deleteThePersonsLock(registration));
 //! ```
 
-use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    AHolderTheScanNamed,
-    TheHoldersAForceAsksAbout,
-    TheHoldersAForceEnds,
-};
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use std::path::{
     Path,
@@ -165,119 +158,6 @@ pub fn forced_past_a_plan(plan_path: &Path) -> ForcedActs {
         recorded_guid: None,
         answered_guid: None,
     };
-}
-
-/// What:
-///  The clone one scan is about,
-///  and the scan that saw the holders.
-/// Why:
-///  The sentence names the slot and the dataset,
-///  and the holders come with the scan,
-///  so one value keeps a sentence about one clone from listing another's holders.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheHoldersToHandOver = { slot; dataset; scan };
-/// ```
-pub(crate) struct TheHoldersToHandOver<'a> {
-    /// The slot the removal is about.
-    pub(crate) slot: &'a str,
-    /// The clone's dataset name.
-    pub(crate) dataset: &'a str,
-    /// The scan that saw the holders.
-    pub(crate) scan: &'a HolderScan,
-}
-
-/// What:
-///  The holders one two-force removal hands the forced arm,
-///  and the arm's own answer folded into what this run says it did.
-/// Why:
-///  The removal's own scan is what sees a holder,
-///  and only two forces end one:
-///  so the scan's answer and the force count meet here,
-///  and the arm is asked once per scan that saw a holder rather than by the
-///  order's own code knowing what an ending is.
-///  An arm that made endings answers with their lines,
-///  which the report prints,
-///  and an arm that made none answers with the sentence the removal stops on,
-///  so no caller can print a removal that ended nothing as one that ended a holder.
-///
-/// # Throws
-/// The arm's own refusal,
-/// carried as the stop that names every holder and what each kind owes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// theHoldersTwoForcesHandOver(arm, { slot, dataset, scan }, acts);
-/// ```
-pub(crate) fn the_holders_two_forces_hand_over(
-    arm: &dyn TheHoldersAForceEnds,
-    over: &TheHoldersToHandOver<'_>,
-    acts: &mut ForcedActs,
-) -> Result<(), RemovalStop> {
-    // What: one row per holder namespace the scan found, as the arm's own seam names it.
-    // Why:  the scan's line and the task it read the namespace through are the two facts the arm
-    //  cannot read for itself.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rows = over.scan.holders.map((holder) => ({ at: theScanLine(holder), task: holder.task }));
-    // ```
-    let mut rows: Vec<AHolderTheScanNamed> = Vec::with_capacity(over.scan.holders.len());
-    for holder in &over.scan.holders {
-        rows.push(AHolderTheScanNamed {
-            at: the_scan_line(holder),
-            task: holder.task.clone(),
-        });
-    }
-    // What: the arm's answer, with its refusal read as the stop this removal takes.
-    // Why:  the arm says what it did or why it made no ending, and the removal's own vocabulary is
-    //  the one the report and the person read.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let made;
-    // try { made = arm.endTheHolders({ slot: over.slot, dataset: over.dataset, holders: rows }); }
-    // catch (refusal) { throw theForcedArmMadeNoEnding(refusal.said); }
-    // acts.lines.push(...made.lines);
-    // ```
-    let made = arm
-        .end_the_holders(&TheHoldersAForceAsksAbout {
-            slot: over.slot,
-            dataset: over.dataset,
-            holders: rows.as_slice(),
-        })
-        .map_err(|refusal| {
-            return RemovalStop::TheForcedArmMadeNoEnding {
-                said: refusal.said,
-            };
-        })?;
-    acts.lines.extend(made.lines);
-    return Ok(());
-}
-
-/// What:
-///  One holder namespace as the scan wrote it,
-///  in the one line a sentence lists it by.
-/// Why:
-///  A holder is a namespace and the mounts of this clone it keeps,
-///  and a person reads where the copy is rather than a namespace's number alone,
-///  so the line names both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const line = `namespace ${holder.namespace} holds it at ${holder.mounts.map((m) => m.mountPoint).join(', ')}`;
-/// ```
-fn the_scan_line(holder: &NamespaceHolder) -> String {
-    let mut points: Vec<String> = Vec::with_capacity(holder.mounts.len());
-    for mount in &holder.mounts {
-        points.push(mount.mount_point.display().to_string());
-    }
-    return format!(
-        "namespace {} holds it at {}",
-        holder.namespace,
-        points.join(", ")
-    );
 }
 
 /// What:

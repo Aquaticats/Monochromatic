@@ -2,6 +2,7 @@
 //!  The words a found record becomes:
 //! the text of a failed backup push,
 //! of a push that did not finish,
+//! of a push the server refused while the retry plan keeps trying it,
 //! of a push the service did not make,
 //! and of
 //!  a push lost with its worktree,
@@ -40,13 +41,18 @@ use crate::service_messages::RESTART_COMMAND;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PushOutcome = 'refused' | 'unfinished' | 'unfinished-with-no-retry';
+/// type PushOutcome = 'refused' | 'refused-with-retry' | 'unfinished' | 'unfinished-with-no-retry';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PushOutcome {
     /// Git refused the push,
-    /// so the commit did not reach the remote.
+    /// so the commit did not reach the remote,
+    /// and nothing tries it again by itself.
     Refused,
+    /// The server refused the push,
+    /// so the commit did not reach the remote,
+    /// and the retry plan keeps it.
+    RefusedWithRetry,
     /// The push was stopped or failed for a reason that can pass,
     /// so whether the remote took the commit is not known,
     /// and the service keeps it in its retry plan.
@@ -95,6 +101,9 @@ pub(crate) fn worded(
     ) {
         return worded_unfinished(branch, shown, outcome, reason);
     }
+    if outcome == PushOutcome::RefusedWithRetry {
+        return worded_refused_with_retry(branch, shown, reason);
+    }
     let detail: String = if reason.is_empty() {
         NO_REASON.to_string()
     } else {
@@ -128,6 +137,44 @@ pub fn push_failure_text(
     said: &str,
 ) -> String {
     return worded(branch_ref, commit, outcome, clean_reason(said).as_str());
+}
+
+/// What:
+///  The text shown for a push the server refused while the retry plan keeps trying it.
+/// Why:
+///   The remote provably took nothing,
+/// so the words say the server refused the push and nothing of it was delivered,
+/// and they say it in the voice every other notice of a failed push uses;
+/// the commit is saved here,
+/// and the retry the plan keeps is named as what happens next,
+/// with the promise left to the plan's own words,
+///  which follow with the server's lines.
+///  It promises no stop of its own:
+/// this refusal is tried until the push lands or the branch moves,
+/// which is what the plan's sentence says and all this notice may repeat.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// wordedRefusedWithRetry(branch, shown, reason)
+/// ```
+pub(crate) fn worded_refused_with_retry(
+    branch: &str,
+    shown: &str,
+    reason: &str,
+) -> String {
+    let detail: String = if reason.is_empty() {
+        NO_REASON.to_string()
+    } else {
+        format!(
+            "monochromatic-git-policy-cli and the server said:\n{}",
+            indented(reason)
+        )
+    };
+    return format!(
+        "The backup push of branch {branch} for commit {shown} was refused by the server, so that commit exists only on this computer for now. \
+         It is saved in this repository and nothing was lost, and the commit service keeps trying this push by itself.\n{detail}\n\
+         That account is what monochromatic-git-policy-cli found and what the server said when it refused the push; if it does not show the commit on the remote, run `git push`."
+    );
 }
 
 /// What:
@@ -250,7 +297,8 @@ pub(crate) fn worded_skipped(
         "The backup push of branch {branch} for commit {shown} was not made, so that commit exists only on this computer for now. \
          It is saved in this repository and nothing was lost.\n{detail}\n\
          Either give the branch a destination the commit service can name (the `push.default` setting of `git help config` says \
-         which values do), or push it yourself with `git push <remote> {branch}`."
+         which values do), or push it yourself with `git push <remote> {quoted_branch}`.",
+        quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
     );
 }
 
@@ -270,7 +318,8 @@ pub(crate) fn worded_lost(
     return format!(
         "The backup push of branch {branch} for commit {shown} had not finished when the worktree that made the commit was \
          removed, so that commit may exist only on this computer for now. It is saved in this repository and nothing was lost. \
-         Run `git push` in a worktree that has branch {branch} checked out, or `git push <remote> {branch}` from any worktree."
+         Run `git push` in a worktree that has branch {branch} checked out, or `git push <remote> {quoted_branch}` from any worktree.",
+        quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
     );
 }
 

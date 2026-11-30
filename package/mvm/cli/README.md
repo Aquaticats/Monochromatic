@@ -141,6 +141,9 @@ mvm --backend libvirt shell dev-01
 # List all managed VMs
 mvm --backend libvirt list
 
+# List only one round's own machines, and count the others without naming them
+mvm --backend ovh list --prefix yd-
+
 # See what a create would take, and what an hour of it costs, without making one
 mvm --backend ovh sizes --vcpus 2 --memory 8
 
@@ -448,6 +451,19 @@ and what a guest will touch later is not something it can prove.
 read from the metadata mvm wrote beside its disk.
 A guest made before mvm recorded them shows no size at all
 rather than a default it never had.
+
+One round reads its own machines only,
+with `mvm list --prefix <yours>`.
+That listing counts the machines of other rounds,
+and names none of them:
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend ovh list --prefix yd-
+```
+
+That count is the whole of what the line says about another round,
+so a log of a round's own listing may be committed where a whole one may not.
 
 ### On the hetzner backend
 
@@ -981,8 +997,22 @@ On a host whose libvirt exists only in the Flatpak,
 mvm therefore works without any configuration,
 and so does the MCP server,
 which shares this code.
-The Flatpak must be able to read and write mvm's data directory;
-its default permissions include the home directory.
+The Flatpak must be able to read and write mvm's data directory,
+where a guest's disk is,
+and its images folder under the account's cache,
+where a template is.
+The host this route was worked out on ran mvm with no configuration,
+so the sandbox there could open the data folder
+(`doc/handover/mvm-flatpak-libvirt.md`).
+Whether the permissions a Flatpak runs with hold that folder,
+mvm reads at run time,
+and when they do not,
+it names the `flatpak override` command that grants it.
+See `doc/where-mvm-keeps-images-and-guests.md`,
+"A Flatpak that runs the libvirt tools".
+`--filesystem=xdg-cache` is not that grant,
+because Flatpak points a sandbox's `XDG_CACHE_HOME` at the application's own folder,
+below `~/.var/app`.
 
 ### Command variables
 
@@ -1328,6 +1358,261 @@ on the backend whose machine it was:
   and on a cloud backend the folders no instance or server carries any more.
   It never removes a folder that holds another backend's machine.
 
+## Scanning a branch before it is pushed
+
+A branch is public the moment it is pushed,
+so what it adds is read before the push,
+by a command this package carries beside `mvm`:
+
+```sh
+# package/mvm/cli/README.md
+mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh
+```
+
+It is started from any folder of the checkout a round works in,
+which is the folder a round is already in,
+and it asks Git at that checkout's top:
+the nearest folder above it,
+that folder itself included,
+holding `.git`.
+It has to,
+because this repository's `git` is its own wrapper,
+whose `require-root` policy refuses every Git command whose working folder is not the top of the repository,
+and `mise` runs a package task in the package's own folder
+(`package/git-policy/cli/README.md`,
+"Rules before forwarding";
+`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`).
+So the reads name that top with `-C`,
+which the policy allows,
+and they cover the branch checked out in that worktree:
+the whole of its tree,
+and never the tree of the checkout the worktree was made from.
+`src/folder-git-reads-run-in.ts` finds the top,
+and `src/the-scan-reads-the-checkout-it-was-started-in.unit.test.ts` holds that read.
+
+The rule it holds is the project's
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"A destroyed machine's label may stay in evidence"):
+never the label of a machine that is alive,
+never an address,
+never a provider's identifier of a machine,
+an image,
+a volume or a key,
+never a project's or an account's own identifier,
+never a key,
+and never a listing of rented machines.
+The label of a machine that no longer exists may stand,
+and so may a region's public name.
+
+### What it reads
+
+Four things a push publishes:
+
+- every line of the branch's tree that holds a live machine's name,
+  asked with one `git grep --line-number --fixed-strings --word-regexp`,
+  over the whole tree,
+  and printed as a place of the class `live-machine-label`,
+  with nothing of the line.
+  This is the read a label that came alive again needs.
+  A round's own evidence is committed while its own machine stands.
+  A branch carries `main`'s six kept listings along untouched.
+  Neither is a line a diff adds;
+- the lines the branch adds,
+  read from `git diff --unified=0 <base>...<head>`,
+  each numbered as the file it lands in numbers it;
+- the names of the files the branch makes,
+  read from `git diff --name-only --diff-filter=A <base>...<head>`,
+  because a name reaches the remote as soon as it does,
+  and a file a round makes is often named after the machine it recorded;
+- the lines of the messages the branch commits,
+  read from `git log --format=@%h%n%B <base>..<head>`,
+  because a message stands in the branch's history for good.
+
+A line the branch removes is not read:
+it already stands in the base,
+which the remote holds.
+
+The tree read answers one question:
+`git grep -w` finds a standing machine's name wherever it stands in the branch,
+so the tree is walked once per push,
+and a branch of a few thousand files answers in a second or two.
+
+### The six classes
+
+- **`live-machine-label`**:
+  a name the listing of live machines holds,
+  whether it stands bare or behind the tool's own `mvm-` prefix.
+  A name counts when it stands unbroken:
+  punctuation may stand beside it,
+  and so may a path separator or a hyphen,
+  so a file called `<a round's label>-guest-build.log.txt` is reported,
+  while a letter or a digit beside it makes it another machine's name,
+  which is no finding.
+- **`address`**:
+  a version-4 or version-6 address outside every range that reaches nothing.
+  A private address reaches nothing,
+  and so does a loopback address,
+  a link-local address,
+  a shared address,
+  a documentation address,
+  the benchmarking range,
+  and everything multicast or reserved,
+  so a branch may carry them.
+- **`machine-identifier`**:
+  a version-4 identifier of a provider's object,
+  a run of thirty-two hexadecimal digits that the line names,
+  with a word for a machine,
+  an image,
+  a volume,
+  a snapshot,
+  or a key,
+  and the reverse name a provider gave a machine to answer under.
+  A longer run of hexadecimal digits is a digest,
+  and names nothing.
+- **`project-or-account`**:
+  the handle a provider gives an account,
+  a number the line names as a project's or an account's,
+  and thirty-two hexadecimal digits the line names with those words.
+  A number counts when such a word stands in front of it,
+  with at most one word between them,
+  which is the word that says what the number is,
+  as in `the account number <digits> billed it`.
+  A line that names an account and prints a count in another clause holds none:
+  the forced act's arm prints its account as a word and its own timing last,
+  and a quota answer names the project in its URL
+  and prints the mebibytes of memory after a colon.
+- **`key`**:
+  a public key's material,
+  a key's fingerprint,
+  a private key's own header,
+  and the name a run gave the key it made for one machine.
+- **`kept-listing`**:
+  one line of a listing of rented machines kept in the branch,
+  read by its shape and never by whether its machine is alive:
+  a label of a round's own shape,
+  the state `mvm list` prints,
+  and either the size the machine was given or the place it stands in.
+  A label's own shape is two lowercase letters,
+  a hyphen,
+  and a body of lowercase letters,
+  digits and hyphens,
+  so a prefix a new round is given is read from that shape,
+  and never from a list of the prefixes in use.
+
+The last class exists because a machine's life is not a fact of the branch.
+Six files on `main` on 2026-11-30 held whole listings of the project's machines,
+one round's own listing each,
+and each of them passed a scan whose own listing of live machines was empty then.
+A label that was gone when a branch was merged can stand again when a round gives a
+machine a name another round used before,
+so the class that reads a listing reads its shape,
+and asks nothing about a machine's life.
+A round that reads a listing puts a count in its place instead:
+`mvm list --prefix <yours>` prints its own machines and the count of the others.
+
+A made-up value of an identifier's shape is no finding,
+where a test file or a fixture assigns it to a name.
+The same digits in an evidence document are a finding still,
+and so are the same digits in an answer a fixture records.
+
+### What it prints
+
+One line per finding:
+the place first,
+the class second,
+and nothing of the value it matched.
+A place the tree read named says `in the tree`.
+An added line needs no word.
+
+```text
+doc/planning/example/README.md:37	address
+doc/planning/example/zz-gone-three-guest-build.log.txt	live-machine-label	new file name
+doc/planning/example/list-before-create.log.txt:2	live-machine-label	in the tree
+commit 1a2b3c4d5e:2	key	commit message
+```
+
+A file's name has no line of its own,
+and a commit's message line names the commit it stands in,
+so the third column says which of the two a place is.
+A place that holds the label of a live machine masks that label,
+printing `[a live machine's label]` in its stead,
+because the place itself may name the machine the scan reported.
+
+Beside the findings it counts what it read,
+how many machines were alive in the listing,
+and how many findings each class holds.
+No line of that report holds a name from the listing.
+
+### The status it exits with
+
+- `0`:
+  nothing of a refusing class stands in what the branch adds.
+- `1`:
+  at least one finding stands there,
+  which is the status a round's own script tests.
+- `2`:
+  the scan could not be made,
+  because a word was unknown,
+  a handed listing could not be read,
+  no backend was named to make one,
+  or git could not read the range.
+  So a scan that failed never reads as a clean branch.
+
+### Where it learns which machines are alive
+
+Two ways,
+and neither prints what it learned:
+
+- `--live-listing <file>` hands it a file of live machine names,
+  one per line.
+  A line beginning `#` is a note,
+  and an empty line is skipped.
+  The scan calls no provider when it is handed a listing,
+  so it runs where no credentials reach it;
+- `--backend <kind>`,
+  or `MVM_BACKEND`,
+  makes the listing through that backend's own `list`.
+  That is the way a round runs it before its first push.
+
+The listing of a round's own machines is the one this package prints for it,
+and it is `mvm list --prefix <yours>`.
+The scan prints the count of the names it read,
+and never one of them.
+
+### What it does not catch
+
+- A label that a letter or a digit continues is another machine's name,
+  so a live label that stands as the start of a longer word is not reported.
+- Thirty-two hexadecimal digits with no word beside them are not reported,
+  because a digest and a cache key are written the same way.
+- A project's or an account's display name of arbitrary shape is not reported:
+  the class reads the handle and the number a provider gives it.
+  The project's own identifier is one of them,
+  and is reported.
+- A number whose line names a project or an account away from it is not reported,
+  because a count a line prints in another clause is not the account's:
+  the class reads a number only where the word about a project or an account stands in front of it.
+- A commit message already pushed cannot be mended by editing a file,
+  because mending it means rewriting the branch's history,
+  so a finding in one is a branch to rewrite,
+  and not a file to edit.
+- A round's own label in its own evidence is refused,
+  for as long as that machine stands,
+  because the tree read asks the provider's listing at the moment it runs.
+  A round that commits evidence naming its machine and pushes at once therefore
+  meets a finding until it destroys that machine.
+  The durable way out is not this scan:
+  a log written with every label reduced to its two-letter prefix and a short tag
+  made for that log would name no machine at all,
+  and that belongs to the helper a round runs a guest command through.
+
+A scan reads what a branch adds,
+and nothing else.
+So it says nothing about what already stands in `main`,
+and it is no substitute for the round's own rule:
+a machine's label leaves the branch before the machine exists,
+if the round never writes it down.
+
 ## Running commands
 
 `mvm exec` and `mvm run` start the command through the QEMU guest agent and wait for it.
@@ -1392,7 +1677,7 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   The file is written when an image's template is baked,
   so a template baked by an earlier mvm keeps the default
   until it is baked again with `mvm update`,
-  or by deleting `~/.local/share/mvm/images/template-ubuntu.qcow2`
+  or by deleting `~/.cache/mvm/images/template-ubuntu.qcow2`
   once no running guest's disk is backed by it.
   `doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md` in the repository root
   holds the readings,
@@ -1432,10 +1717,25 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
    user:
    `Administrator`
 
-Each image is downloaded once and cached in `~/.local/share/mvm/images/`.
-A per-image template with qemu-guest-agent pre-installed is baked on first use
-(e.g. `template-ubuntu.qcow2`,
- `template-fedora.qcow2`).
+Each image is downloaded once and cached in `~/.cache/mvm/images/`,
+which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
+A per-image template with qemu-guest-agent pre-installed is baked on first use,
+beside the image it was made from,
+such as `template-ubuntu.qcow2` and `template-fedora.qcow2`.
+
+These are the files mvm can make again,
+so they sit in the account's cache folder:
+deleting them costs a download and a bake,
+never work of yours.
+`doc/where-mvm-keeps-images-and-guests.md` says which file is where,
+what an earlier mvm's images in the old folder are moved to,
+and what a cache wipe costs.
+
+Any capture of a command's own output from before 2026-11-30 names the old folder,
+`~/.local/share/mvm/images/`,
+because that is where mvm kept these files then.
+It stays as the producer printed it,
+and the file it names is in the cache folder now.
 
 ### Fedora guests and SELinux
 
@@ -1458,7 +1758,7 @@ Bake it again once no running guest's disk is backed by it:
 
 ```sh
 # package/mvm/cli/README.md
-rm ~/.local/share/mvm/images/template-fedora.qcow2
+rm ~/.cache/mvm/images/template-fedora.qcow2
 ```
 
 The next `mvm create --image fedora` bakes it again.
@@ -2006,7 +2306,10 @@ To use an image not in the built-in registry:
    mvm relies on the guest agent for command execution via `mvm exec`
 3. Shut down the guest cleanly
 4. Place the resulting qcow2 disk image in `~/.local/share/mvm/images/` with a descriptive name
-   (e.g. `my-custom.qcow2`)
+   (e.g. `my-custom.qcow2`).
+   A template you made stays in the data folder,
+   beside the guests' disks;
+   only what mvm downloads or bakes lives in the cache folder.
 5. Create VMs from it with `mvm --backend libvirt create --image my-custom dev-01`
 
 A custom template is the local backend's own:
@@ -2054,8 +2357,12 @@ measurement.
 
 ## Architecture
 
-- **Base images** are cached in `~/.local/share/mvm/images/`
+- **Base images** are cached in `~/.cache/mvm/images/`
+  (`$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path)
 - **Per-image templates** are stored alongside base images (e.g. `template-ubuntu.qcow2`)
+- **A template you build by hand** stays in `~/.local/share/mvm/images/`,
+  which is where `--image <name>` looks for it,
+  and `doc/where-mvm-keeps-images-and-guests.md` has the two folders and what a cache wipe costs
 - **Per-VM storage** lives in `~/.local/share/mvm/vms/<name>/`
   and holds `disk.qcow2`,
    `seed.iso`,

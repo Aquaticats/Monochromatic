@@ -1,6 +1,6 @@
 //! What:
 //!  The sentences a forced removal prints:
-//!  one for each half of the caller's protected set,
+//!  one for each half of the processes a removal never ends,
 //!  one for a holder the act could not end,
 //!  one for a locked holder,
 //!  one for the holders a two-force removal reaches the forced arm with while this build makes no ending,
@@ -31,15 +31,23 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! console.error(callerHoldsInItsWorkingDirectory({ slot, pid, command, session }));
+//! console.error(callerHoldsInItsWorkingDirectory({ slot, pid, command, sparedBy, unit }));
 //! ```
 
 use crate::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::worktree_clone_forced_removal::holder_endings::KindEvidence;
+// What: the half of the never-end set that spared a holder, which each sentence's reason names.
+// Why:  the halves are different next acts for a person, and a sentence that named the wrong one would send them to a
+//       process the removal may end after all.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SparedBy } from './the_never_end_set.js';
+// ```
 use crate::worktree_clone_forced_removal::the_acts_journal_lines::quoted;
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
 
 /// What:
@@ -64,18 +72,25 @@ pub struct TheHolder<'a> {
 ///  Why a locked holder was not stopped,
 ///  in the sentence's own words.
 /// Why:
-///  A holder that is not the account's own unit and one whose stop failed are
-///  two different next acts for a person,
-///  and the design gives each its own clause.
+///  A locked namespace whose tasks are no unit of this account's own manager and
+///  that holds no task the endability read proved endable,
+///  and one whose own unit the manager would not stop,
+///  are two different next acts for a person,
+///  so each takes its own clause.
+///  A locked namespace that is no such unit and does hold a proved task is no refusal at all:
+///  the act ends those tasks and the copy goes with the namespace
+///  (`holder_endings.rs`,
+///  `HolderKind::LockedHolder`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhyNotStopped = { kind: 'not-a-unit' } | { kind: 'the-stop-failed'; said: string };
+/// type WhyNotStopped = { kind: 'no-task-the-act-may-end' } | { kind: 'the-stop-failed'; said: string };
 /// ```
 pub enum WhyNotStopped<'a> {
-    /// It is not a service unit of this account's own user manager,
-    /// so this removal may not stop it.
-    NotAUnitOfThisAccountsManager,
+    /// It is no service unit of this account's own user manager,
+    /// and the endability read proved no task of it that this act may end,
+    /// so nothing frees the copy.
+    NoTaskTheActMayEnd,
     /// It is that unit and the manager's stop failed,
     /// left its cgroup or came back,
     /// with what the read answered.
@@ -86,11 +101,40 @@ pub enum WhyNotStopped<'a> {
 }
 
 /// What:
-///  The sentence for a holder in the caller's protected set that holds the
-///  clone through its working directory.
+///  The reason a sentence gives for a holder the removal never ends,
+///  in the half's own words.
 /// Why:
-///  It names the process,
-///  its session and the reason the removal never ends it,
+///  A task of the requester's own unit is a process the person can release by leaving the folder,
+///  while the machine's first process and the manager that runs the unit are never ended by any count,
+///  so the two read differently and the reason is built once here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(whyNoCountEndsIt(SparedBy.TheFirstProcess, 'run-1.scope'));
+/// ```
+pub fn why_no_count_ends_it(
+    spared_by: SparedBy,
+    unit: &str,
+) -> String {
+    return match spared_by {
+        SparedBy::Caller | SparedBy::RequesterUnit => format!(
+            "that process is a task of the unit {}, which runs the removal and whose tasks a removal never ends",
+            quoted(unit)
+        ),
+        SparedBy::AboveTheRequesterUnit => format!(
+            "that process is this account's own user manager, or a process of a control group above {}, and no force count ends it",
+            quoted(unit)
+        ),
+        SparedBy::TheFirstProcess => String::from(
+            "that process is the first process of the machine, and no force count ends it",
+        ),
+    };
+}
+
+/// What:
+///  The sentence for a holder in the never-end set that holds the clone through its working directory.
+/// Why:
+///  It names the process and the reason the removal never ends it,
 ///  and then the one act that frees the folder.
 ///  The command's name is shown through the escape for the parenthesis the
 ///  sentence puts around it,
@@ -100,7 +144,8 @@ pub fn caller_holds_in_its_working_directory(
     slot: &str,
     pid: i32,
     command: &str,
-    session: i32,
+    spared_by: SparedBy,
+    unit: &str,
 ) -> String {
     // What: the command's name as this line may show it: one parenthesis wrapping, escaped.
     // Why:  the name is the one field of the sentence another program wrote,
@@ -113,16 +158,17 @@ pub fn caller_holds_in_its_working_directory(
     let shown_command: String =
         shown_so_it_cannot_rewrite_the_line(command, TheWrappingAroundTheName::Parentheses);
     return format!(
-        "the clone at {} is held by the removal's own protected set, and a removal never ends it.\n\
-         process {pid} ({shown_command}) holds it in its working directory, in session {session}, and that process is the caller, or is in the caller's session or its ancestor chain.\n\
+        "the clone at {} is held by the processes a removal never ends, and a removal never ends it.\n\
+         process {pid} ({shown_command}) holds it in its working directory, and {}.\n\
          Nothing was moved, unmounted or destroyed: the clone, its snapshots and the Git registration are as they were, and the folder is still mounted.\n\
          Leave the folder (end that job, or run the command from another shell) and run the removal again.\n",
-        quoted(slot)
+        quoted(slot),
+        why_no_count_ends_it(spared_by, unit)
     );
 }
 
 /// What:
-///  The sentence for a mount namespace of the caller's protected set.
+///  The sentence for a mount namespace of the never-end set.
 /// Why:
 ///  Leaving the folder does not release a namespace's copy,
 ///  which is the one thing a person would otherwise try first.
@@ -137,7 +183,8 @@ pub fn the_callers_namespace_holds(
     mount_id: u64,
     pid: i32,
     command: &str,
-    session: i32,
+    spared_by: SparedBy,
+    unit: &str,
 ) -> String {
     // What: the command's name as this line may show it: one parenthesis wrapping, escaped.
     // Why:  the escape is the last step before the name reaches the person,
@@ -150,12 +197,13 @@ pub fn the_callers_namespace_holds(
     let shown_command: String =
         shown_so_it_cannot_rewrite_the_line(command, TheWrappingAroundTheName::Parentheses);
     return format!(
-        "the clone at {} is held by the removal's own protected set, and a removal never ends it.\n\
-         mount namespace {namespace} keeps a copy at {} (mount {mount_id}), and process {pid} ({shown_command}) in session {session} is the caller, or is in the caller's session or its ancestor chain.\n\
-         Leaving the folder does not release a namespace's copy: end that session or its unit, or run the removal from a session that never entered the clone.\n\
+        "the clone at {} is held by the processes a removal never ends, and a removal never ends it.\n\
+         mount namespace {namespace} keeps a copy at {} (mount {mount_id}), and process {pid} ({shown_command}) holds it there, where {}.\n\
+         Leaving the folder does not release a namespace's copy: end that job or its unit, or run the removal from a unit that never entered the clone.\n\
          Nothing was moved, unmounted or destroyed: the clone, its snapshots and the Git registration are as they were.\n",
         quoted(slot),
-        quoted(mount_point)
+        quoted(mount_point),
+        why_no_count_ends_it(spared_by, unit)
     );
 }
 
@@ -185,9 +233,9 @@ pub fn a_holder_that_would_not_end(
 /// Why:
 ///  It says the kernel locked every mount the namespace received,
 ///  why neither way reaches the copy,
-///  and,
-///  for a unit of the account's own manager,
-///  the exact command that stops it.
+///  and what the person's next act is:
+///  the tasks of that namespace are not this act's to end,
+///  or the unit of theirs the manager would not stop.
 pub fn a_locked_holder(
     slot: &str,
     holder: &TheHolder<'_>,
@@ -197,8 +245,8 @@ pub fn a_locked_holder(
     why: &WhyNotStopped<'_>,
 ) -> String {
     let reason: String = match why {
-        WhyNotStopped::NotAUnitOfThisAccountsManager => String::from(
-            "it is not a service unit of this account's own user manager, so this removal may not stop it",
+        WhyNotStopped::NoTaskTheActMayEnd => String::from(
+            "it is no service unit of this account's own user manager, and the endability read proved no task of it that this act may end, so the tasks of that namespace, which are the one thing that frees the copy, are not this removal's to end",
         ),
         WhyNotStopped::TheStopFailed {
             said,
@@ -208,19 +256,18 @@ pub fn a_locked_holder(
             )
         }
     };
-    let remedy: String = match (why, holder) {
-        (
-            WhyNotStopped::TheStopFailed {
-                ..
-            },
-            named,
-        ) => {
+    let remedy: String = match why {
+        WhyNotStopped::TheStopFailed {
+            ..
+        } => {
             format!(
                 "stop it with `systemctl --user stop {}` and run the removal again.\n",
-                quoted(named.named)
+                quoted(holder.named)
             )
         }
-        (WhyNotStopped::NotAUnitOfThisAccountsManager, _holder) => String::new(),
+        WhyNotStopped::NoTaskTheActMayEnd => String::from(
+            "end the sandbox or the container that holds the copy, which is the process or unit named above, and run the removal again.\n",
+        ),
     };
     return format!(
         "the removal of {} was refused before anything was ended, because one of the holders has a user namespace of its own.\n\
@@ -233,45 +280,6 @@ pub fn a_locked_holder(
         holder.noun,
         quoted(holder.named),
         quoted(mount_point)
-    );
-}
-
-/// What:
-///  The sentence for the holders a two-force removal handed the forced arm,
-///  while this build makes no ending.
-/// Why:
-///  Two forces are the count that ends holders,
-///  so a person who gave them must not read a sentence that says the removal ends no holder whatever force it carried.
-///  The sentence names the kind each holder was named by and the arm that kind still owes,
-///  because a person's next step differs:
-///  a same-account task is this act's own owed arm,
-///  and another account's is a different one.
-///  It says that nothing was ended and nothing was destroyed,
-///  which is what this build can say about it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.error(theHoldersNoEndingWasMadeFor(slot, dataset, named));
-/// ```
-pub(super) fn the_holders_no_ending_was_made_for(
-    slot: &str,
-    dataset: &str,
-    named: &[(String, KindEvidence)],
-) -> String {
-    let mut lines: Vec<String> = Vec::with_capacity(named.len());
-    for (at, row) in named {
-        lines.push(format!(
-            "- {at}: a holder of kind {}, whose ending this build's table gives as {}, and what that ending still owes is: {}",
-            row.kind.word(),
-            row.ending.word(),
-            row.owed_arm
-        ));
-    }
-    return format!(
-        "the removal of {} carried two forces, so it asked the forced arm to end the holders a fresh all-namespace scan saw, and this build makes no ending:\n{}\nNothing was ended and nothing was destroyed: every holder, the clone {}, its snapshots, its bookmarks and the Git registration are as they were, and the plan keeps every line it had.\nWays forward: end what holds the clone yourself and run the removal again. The act that ends a holder of each kind is what the rounds still owed build, and `SPEC.md`'s forced-arm section says which arm each kind owes.\n",
-        quoted(slot),
-        lines.join("\n"),
-        quoted(dataset)
     );
 }
 

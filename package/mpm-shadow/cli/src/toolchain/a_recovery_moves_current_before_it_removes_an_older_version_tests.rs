@@ -716,6 +716,7 @@ fn the_run_a_control_kills_between_the_two_steps() {
     let host: Host = Host {
         platform: "linux-x64".to_string(),
         family: Some(OsFamily::Linux),
+    rustup_host: std::cell::RefCell::new(None),
     };
     let context: Context = Context {
         scope: &scope,
