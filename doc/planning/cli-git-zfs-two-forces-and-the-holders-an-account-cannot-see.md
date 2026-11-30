@@ -765,7 +765,10 @@ Another account's rootless container holds a copy of the clone in a mount namesp
 The identity link is refused,
 the table is readable,
 and the row names the clone's dataset at a mount number the person's own table does not carry.
-The removal stops before it writes a destruction plan and says which task and which mount point.
+The removal stops before it writes a destruction plan and says which task and which mount point,
+provided the copy is in another namespace:
+a copy in the person's own namespace reaches the removal's own unmount step first,
+which then answers busy and names no holder.
 Today the same removal destroys the clone's snapshots and then meets `dataset is busy`,
 with the holder named nowhere.
 
@@ -1118,6 +1121,9 @@ at a mount number your own table does not carry.
 A row that matches is a copy of the clone in another namespace:
 the removal stops before it writes a destruction plan and names the task,
 the account it runs as and the mount point as that task sees it.
+A copy in your own namespace rather than another one is not this option's case:
+the removal's own unmount step meets it first and answers busy,
+so the stop is the unmount's and names no holder.
 A table that cannot be opened,
 in number,
 is reported and not refused.
