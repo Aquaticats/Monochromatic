@@ -1222,7 +1222,7 @@ and configured excludes files.
 The source set includes ignored regular files,
 directories,
 and symbolic links,
-and an ignored entry that stands on another file system than the source root's own is left out whole:
+and an ignored entry that a copy would have to read real blocks from another file system for is left out whole:
 a checkout can hold the mount point of another dataset,
 and a copy that read behind it costs what that dataset holds,
 which is a disk image of 3,966,238,720 bytes on the checkout measured on 2026-11-29
@@ -1235,10 +1235,23 @@ and one copy of that image raised the pool's allocated space by 3,744,153,600 by
 2026-11-30;
 OpenZFS refuses a clone between data sets whose master keys differ,
 `module/zfs/zfs_vnops.c` of 2.4.4).
-The walk reads each entry's file system from the metadata it already took,
-so the rule costs no second lookup,
-and one stderr line names the first mount points it left out and says that the new worktree stays on the
+An entry that answers the device number the walk's root answers is copied,
+which settles every ordinary entry and every bind mount of the checkout's own file system with one comparison of two numbers
+the metadata already holds,
+and only an entry that answers a different number is asked about further:
+an entry of the walk's own mount is copied,
+which keeps every object of an overlay whose layers lie on two file systems
+(the kernel's `Documentation/filesystems/overlayfs.rst` says a non-directory there reports the layer's `st_dev`)
+and a btrfs subvolume nested in a checkout
+(a subvolume has a device number of its own and a clone crosses it,
+`subvolume/fs_beneath_identity.rs` and `worktree/worktree_clone_domain.rs`);
+two mounts are still one file system when both are btrfs and the mount table names one source for them;
+every other pair is two file systems and the entry is left out.
+The mount table is read once for the walk and only when an entry first answers another device number.
+One stderr line names the first mount points it left out and says that the new worktree stays on the
 checkout's own file system.
+An entry the walk cannot place because the mount table could not be read is left out as well,
+and a separate line names the state that made the copy leave it out rather than calling the entry another file system's.
 Ignored sockets,
 FIFOs and device nodes cannot be copied into another worktree and mean nothing there,
 so the walk leaves each of them out before anything is opened,
