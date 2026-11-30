@@ -91,12 +91,10 @@ pub(crate) fn toplevel_of(stdout: &[u8]) -> PathBuf {
 /// the word-level second pass over its conflicted files.
 /// Why:
 ///   Git's line merge and the subsumption rules have both had their say;
-/// what is left is conflicts of adjacent lines and
-///  of different words,
+/// what is left is conflicts of adjacent lines and of different words,
 /// which the owner decided (2026-11-03) the wrapper's own merges re-merge by word,
 /// all or none.
-/// The
-///  attributes of the landed tip apply,
+/// The attributes of the landed tip apply,
 /// because the merge reads no worktree.
 /// The repository the command line named is resolved once,
 ///  from the directory the command ran in,

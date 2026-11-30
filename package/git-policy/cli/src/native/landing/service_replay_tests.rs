@@ -963,8 +963,7 @@ fn beside_corpus_world(
             git_dir.to_str().expect("a text path"),
         ],
     );
-    std::fs::create_dir_all(work_tree.join(path).parent().expect("a parent"))
-        .expect("directories");
+    std::fs::create_dir_all(work_tree.join(path).parent().expect("a parent")).expect("directories");
     std::fs::write(work_tree.join(path), corpus(input, "base")).expect("file");
     // The fixture's own staging and commit name both places absolutely, so its history never depends on a discovery
     //  the command line under test makes.
@@ -1029,8 +1028,12 @@ fn beside_corpus_sides(
     std::fs::write(work_tree.join(path), corpus(input, "theirs")).expect("captured text");
     git(
         work_tree,
-        in_the_named_repository(git_dir, work_tree, &["commit", "--quiet", "--all", "--message=mine"])
-            .as_slice(),
+        in_the_named_repository(
+            git_dir,
+            work_tree,
+            &["commit", "--quiet", "--all", "--message=mine"],
+        )
+        .as_slice(),
     );
     let tree: String = git_text(
         work_tree,
@@ -1112,8 +1115,8 @@ fn the_word_pass_reads_the_repository_the_command_line_named() {
         Merged::Conflict(paths) => {
             let named: Vec<String> = paths
                 .iter()
-                .map(|path| {
-                    return crate::path_bytes::path_message_text(path.as_slice());
+                .map(|conflicted| {
+                    return crate::path_bytes::path_message_text(conflicted.as_slice());
                 })
                 .collect();
             panic!(
@@ -1121,10 +1124,16 @@ fn the_word_pass_reads_the_repository_the_command_line_named() {
             );
         }
         Merged::Tree(unchanged) => {
-            panic!("the conflicted file is decided by the word pass, and the tree stands as it was: {unchanged}")
+            panic!(
+                "the conflicted file is decided by the word pass, and the tree stands as it was: {unchanged}"
+            )
         }
     };
-    assert_eq!(files.len(), 1, "the one file the word pass merged is reported");
+    assert_eq!(
+        files.len(),
+        1,
+        "the one file the word pass merged is reported"
+    );
     assert_eq!(files[0].path, path.as_bytes().to_vec());
     let mut showing: Vec<String> = named_absolutely(git_dir, work_tree);
     showing.push(String::from("show"));
