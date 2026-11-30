@@ -156,19 +156,15 @@ export async function buildOne({
    */
   const after = await fingerprintOf({ path: plugin.builtFile, },);
   /**
-   The first thing the bundler complained about, when it complained at all.
+   Every line the program complained on, which is where what it said is found.
    */
   const complaints = answered.stderr
     .trim()
     .split('\n',);
   /**
-   The first complained line, cut to the bytes a line keeps.
+   What the program said, taken from both ends of its complaint.
    */
-  const complaint = complaints.at(0,)
-    ?.slice(
-    0,
-    COMPLAINT_BYTES,
-    );
+  const complaint = complaintOf({ complaints, },);
   /**
    Why this build failed, which is empty when it did not.
    */
@@ -183,6 +179,51 @@ export async function buildOne({
     after: after.fingerprint,
     reason,
   };
+}
+
+/**
+ Reads what a failed program said from the two ends of what it printed, which is where a bundler and a program that ended before it
+ printed anything each put it: rolldown announces a failure first and names the file and the line last.
+
+ @param complaints - every line the program printed on its standard error
+
+ @returns the first and last lines that hold anything, cut to the bytes a line keeps, or no text when it printed nothing
+
+ @example
+ ```ts
+ const complaint = complaintOf({ complaints: answered.stderr.split('\n',) },);
+ ```
+ */
+function complaintOf({ complaints, }: { readonly complaints: readonly string[] },): string {
+  /**
+   The lines that hold anything, in the order the program printed them.
+   */
+  const said = complaints
+    .map(function trimmed(line: string,): string {
+      return line.trim();
+    },)
+    .filter(function holdsSomething(line: string,): boolean {
+      return line.length > 0;
+    },);
+  /**
+   The first line and the last, which are one line when the program printed one.
+   */
+  const first = said.at(0,);
+  /**
+   The last line that holds anything, which names the file and the line for a bundler that printed several.
+   */
+  const last = said.at(-1,);
+  if ((first === undefined) || (last === undefined)) {
+    return '';
+  }
+  /**
+   What a reader is given, which names one line once when the last is the first.
+   */
+  const told = first === last ? first : `${first} ... ${last}`;
+  return told.slice(
+    0,
+    COMPLAINT_BYTES,
+  );
 }
 
 //endregion Building one plugin
@@ -386,10 +427,14 @@ export async function refreshWithTheClaimHeld({
     refreshedAt: new Date().toISOString(),
     files,
   };
-  await keepTheStamp({
-    mainCheckout,
-    stamp,
-  },);
+  // A refresh that could not rebuild every plugin records nothing: a record naming this commit would tell the next start that the
+  // files are the ones this commit would produce, and the plugin whose build failed would never be tried again.
+  if (failed.length === 0) {
+    await keepTheStamp({
+      mainCheckout,
+      stamp,
+    },);
+  }
   return {
     lines: [
       ...unreadable,
