@@ -28,7 +28,6 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_act_that_could_not_end_every_holder;
 use crate::test_support::{
     fixture,
     spawn_owned,
@@ -40,6 +39,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
     read_process_record,
 };
+use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_act_that_could_not_end_every_holder;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::path::{
     Path,

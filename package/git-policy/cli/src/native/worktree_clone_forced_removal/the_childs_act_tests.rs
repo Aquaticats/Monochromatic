@@ -87,8 +87,7 @@ fn the_child() -> TheDetachedChild {
 ///  because "changed nothing else" was false of that slot and named no record to read next.
 #[test]
 fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
-    let receipt: PathBuf =
-        PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
+    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
     let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
     for expected in [

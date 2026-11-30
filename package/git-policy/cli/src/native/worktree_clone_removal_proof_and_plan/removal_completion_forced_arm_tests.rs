@@ -27,6 +27,9 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForce
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
+use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
@@ -47,9 +50,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     the_budget,
     the_checks_pool,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
-use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
     CLONE_GUID,
@@ -57,14 +57,14 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     ORIGIN_SNAPSHOT_GUID,
     RemovalFixture,
 };
-use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
-    RemovalUnmount,
-    UnmountAnswer,
-};
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
 use crate::worktree_clone_removal_proof_and_plan::removal_report::TheRemovalDone;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
+    RemovalUnmount,
+    UnmountAnswer,
+};
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::process::Child;
@@ -309,11 +309,7 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
         clone_guid: whole.fixture.recorded().clone_guid,
     };
     let stop: RemovalStop = whole
-        .completed_with_unmount(
-            RemovalForce::of_count(2),
-            &arm,
-            &unmount,
-        )
+        .completed_with_unmount(RemovalForce::of_count(2), &arm, &unmount)
         .expect_err("an unmount the slot refuses stops the removal");
     assert!(
         matches!(stop, RemovalStop::UnmountFailed { .. }),

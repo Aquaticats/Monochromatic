@@ -183,7 +183,10 @@ fn the_stop_that_sees_a_holder_again_says_what_the_act_was_asked_and_what_ends_i
         "run `git worktree remove --force --force` again",
         "holds the clone through its working directory or an open file",
     ] {
-        assert!(said.contains(expected), "the sentence says {expected:?}: {said}");
+        assert!(
+            said.contains(expected),
+            "the sentence says {expected:?}: {said}"
+        );
     }
     assert!(
         !said.contains("after the forced act ended the holders the scan before it saw"),
@@ -212,7 +215,10 @@ fn the_unmounts_stop_says_no_force_count_ends_the_holder_that_stopped_it() {
         "no read of this release names one, and no force count ends one",
         "that act runs only after this step has proved the clone unmounted",
     ] {
-        assert!(said.contains(expected), "the sentence says {expected:?}: {said}");
+        assert!(
+            said.contains(expected),
+            "the sentence says {expected:?}: {said}"
+        );
     }
     assert!(
         !said
