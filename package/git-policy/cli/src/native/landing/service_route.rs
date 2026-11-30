@@ -270,9 +270,11 @@ pub fn choose_route(inputs: &RouteInputs<'_>) -> Option<Route> {
 /// ```
 #[derive(Debug)]
 pub(crate) enum NoRoute {
-    /// The session names no runtime directory, so a service has no place to listen in and no unit has a place to live.
+    /// The session names no runtime directory,
+    /// so a service has no place to listen in and no unit has a place to live.
     NoRuntimeDirectory,
-    /// The worktree's Git directory cannot be resolved, so no service instance can be named for the worktree.
+    /// The worktree's Git directory cannot be resolved,
+    /// so no service instance can be named for the worktree.
     GitDirectoryUnresolvable,
     /// Nothing listened at the address a service of this worktree would listen at,
     /// and no service manager could be asked to start one,

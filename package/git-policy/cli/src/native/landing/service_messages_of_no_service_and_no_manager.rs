@@ -9,11 +9,13 @@
 //!  because the program the manager starts cannot load at all under the limit on open files it is given.
 //!  A program that cannot open its own files never reaches its first line,
 //!  so the manager reports a unit that failed and the wrapper sees an address nothing listens at,
-//!  which is the same state a session with no manager leaves (measured 2026-11-30:
-//!  `RLIMIT_NOFILE=3` on the commit service of a fixture,
-//!  where the person read "This account has no user service manager"
-//!  while the service's own standard error held
-//!  "error while loading shared libraries: libgcc_s.so.1: cannot open shared object file: Error 24").
+//!  which is the same state a session with no manager leaves,
+//!  measured 2026-11-30 with `RLIMIT_NOFILE=3` on the commit service of a fixture,
+//!  where the person read "This account has no user service manager",
+//!  and the service's own standard error blamed error 24,
+//!  the kernel's "too many open files",
+//!  for not opening `libgcc_s.so.1`,
+//!  the file that holds the C library's own code.
 //!  Nothing here says which of the two it is:
 //!  the program is named so the person can run it themselves,
 //!  both limits are named with the command that reads each,

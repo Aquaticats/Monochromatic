@@ -1747,7 +1747,8 @@ fn the_program_a_manager_would_start(fixture: &Fixture) -> String {
 ///   A program that cannot open the files it needs to load never reaches its first line,
 ///  so its log holds nothing of its own and the fixture sees a service that ended without a word.
 ///  The line's head is the constant the service writes with
-///  (`service_timing_line_text::LOG_PREFIX`), so this reads the producer's own output and not a copy of it.
+///  (`service_timing_line_text::LOG_PREFIX`),
+///  so this reads the producer's own output and not a copy of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1760,7 +1761,8 @@ fn the_service_program_ran(outcome: &StartOutcome) -> bool {
 }
 
 /// The lowest descriptor limit the searches here start from:
-/// a process is handed the three standard streams, so a limit below three leaves nothing to start with.
+/// a process is handed the three standard streams,
+/// so a limit below three leaves nothing to start with.
 const LOWEST_DESCRIPTOR_LIMIT: u64 = 3;
 
 /// What:
@@ -1796,13 +1798,16 @@ fn smallest_descriptor_limit_the_service_program_loads_under(high: u64) -> Optio
 ///  is answered with that program and the limit that can keep it from loading,
 ///  and never with an account that has no user service manager.
 /// Why:
-///   The program fails before its first line, so nothing binds the address this command looks for and no
-///  manager answers a session that has none to ask:
+///   The program fails before its first line,
+///  so nothing binds the address this command looks for,
+///  and no manager answers a session that has none to ask:
 ///  the person read "This account has no user service manager" (measured 2026-11-14 and again here),
 ///  which sends them after a manager they have instead of at the limit that refused the program.
-///  The sentence names the program, both limits and every way forward,
+///  The sentence names the program,
+///  both limits and every way forward,
 ///  because the command cannot tell a manager that was never there from one whose program could not load.
-///  The repository recovers afterwards, as every control of this family requires.
+///  The repository recovers afterwards,
+///  as every control of this family requires.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
