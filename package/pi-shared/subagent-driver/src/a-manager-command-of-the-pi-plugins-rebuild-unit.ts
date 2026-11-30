@@ -29,7 +29,7 @@ export const COMMAND_MILLISECONDS = 60_000;
 
  Measured in a container whose user manager was its own on 2026-12-01: after the path unit was stopped and the service's last run was
  cleared, the manager listed neither unit at the first question, 68 to 152 ms after the stop
- (`../README.md`, "The unit that rebuilds them when main moves").
+ (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
  Five seconds is that delay many times over, so a manager busy with other work fits, and a copy that is still held after it is one no
  wait of a few seconds will free: a service run that is going takes as long as its own bound, which the service's
  `TimeoutStartSec=360s` allows.
@@ -154,7 +154,7 @@ export async function resetTheLastRun({ run, }: { readonly run: RunCommand },): 
  `is-active` load a unit whose file exists, and the copy they make is written in the run that asks, so they answer `loaded` whatever the
  manager held before. Measured in a container whose user manager was its own on 2026-12-01: `list-units` named the units the manager
  held and nothing else, `show --property=LoadState` answered `loaded` for a unit the manager held nothing of, and `list-units` named
- none of it after that question had ended (`../README.md`, "The unit that rebuilds them when main moves").
+ none of it after that question had ended (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
 
  @param unitNames - the units to ask about, named exactly, which `list-units` matches as patterns
 
@@ -237,16 +237,25 @@ export async function waitForTheManagerToLetGo({
     /**
      What the manager holds now.
      */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one look, then one wait, then the next look is what a bound on a manager's hold is; a promise per look would ask again and again while the manager is busy with one answer; see doc/lint/sequential-awaits.md
     const held = await heldUnits({
       unitNames,
       run,
     },);
-    if ((held.answered.status !== 0) || (held.lines.length === 0)) {
+    /**
+     The lines the manager listed, and what its answer was.
+     */
+    const {
+      lines,
+      answered,
+    } = held;
+    if ((answered.status !== 0) || (lines.length === 0)) {
       return held;
     }
-    if (((performance.now() - began)) > MANAGER_LET_GO_MILLISECONDS) {
+    if ((performance.now() - began) > MANAGER_LET_GO_MILLISECONDS) {
       return held;
     }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the wait between two looks is the bound itself, not work that another look could share; see doc/lint/sequential-awaits.md
     await wait(MANAGER_LOOK_AGAIN_MILLISECONDS,);
   }
 }
