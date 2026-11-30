@@ -229,9 +229,11 @@ pub struct Meter {
 /// What:
 ///  What one look at the tree's sockets learned about the connection to the remote.
 /// Why:
-///   The clock that judges a push must tell a remote that closed the connection from a look that could not read the
-///  kernel's socket list (`push_progress.rs`): only the first is a moment the stall window can start at, and reading
-///  the second as a close is what made a push's window all but spent when its remote hung up (issue 6350).
+///   The clock that judges a push must tell a remote that closed the connection,
+///  from a look that could not read the kernel's socket list (`push_progress.rs`).
+///  Only the first is a moment the stall window can start at,
+///  and reading the second as a close is what made a push's window all but spent when its remote hung up
+///  (issue 6350).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -319,9 +321,11 @@ impl Meter {
     }
 
     /// What the last sample found the connection to the remote to be (`RemoteConnection`):
-    /// open, shut, or a look that could not read the kernel's socket list.
+    /// open,
+    /// shut,
+    /// or a look that could not read the kernel's socket list.
     /// The clock starts a push's stall window at the look that finds it shut (`push_progress.rs`),
-    /// so it has to tell that look from one that could not say.
+    /// so the clock has to tell that look from one that could not say.
     pub(crate) fn connection(&self) -> RemoteConnection {
         return self.connection;
     }
