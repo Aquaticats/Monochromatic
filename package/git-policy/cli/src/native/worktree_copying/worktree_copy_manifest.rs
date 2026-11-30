@@ -394,7 +394,9 @@ pub(crate) fn collect_manifest_on(
             continue;
         }
         if verdict == Verdict::MountTableUnreadable {
-            left_out.mount_table_unreadable.push(item.relative_path.clone());
+            left_out
+                .mount_table_unreadable
+                .push(item.relative_path.clone());
             continue;
         }
         let Some(kind) = entry_kind(metadata.file_type()) else {

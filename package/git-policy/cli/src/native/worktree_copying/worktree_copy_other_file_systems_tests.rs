@@ -493,7 +493,10 @@ fn the_kernels_own_files_are_another_file_system_and_a_file_inside_one_mount_is_
     let own: u64 = device_of(file.as_path()).expect("the fixture's file has a file system");
     let foreign: PathBuf = Path::new("/proc/self/status").to_path_buf();
     let foreign_device: u64 = device_of(foreign.as_path()).expect("/proc answers a file system");
-    assert_ne!(own, foreign_device, "this machine's /proc is another file system");
+    assert_ne!(
+        own, foreign_device,
+        "this machine's /proc is another file system"
+    );
     let mut reads: ThisMachinesFileSystems = ThisMachinesFileSystems::default();
     assert_eq!(
         leaves_out_another_file_system(

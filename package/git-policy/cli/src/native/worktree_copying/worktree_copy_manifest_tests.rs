@@ -445,7 +445,8 @@ fn a_walk_copies_every_entry_of_its_own_mount_though_each_answers_another_device
     let root: PathBuf = fixture("manifest-one-mount-many-devices");
     std::fs::create_dir_all(root.join("output")).expect("output");
     std::fs::write(root.join("output/manifest.json"), b"{}").expect("manifest");
-    let table: Vec<MountFacts> = a_table_putting_output_on_a_mount_of_its_own(root.as_path(), false);
+    let table: Vec<MountFacts> =
+        a_table_putting_output_on_a_mount_of_its_own(root.as_path(), false);
     let own: u64 = the_fixtures_own_device(root.as_path());
     let mut left_out: LeftOut = LeftOut::default();
     let mut reads: PlantedFileSystems = PlantedFileSystems {
@@ -469,10 +470,7 @@ fn a_walk_copies_every_entry_of_its_own_mount_though_each_answers_another_device
         .iter()
         .map(|entry| return entry.relative_path.as_slice())
         .collect();
-    assert_eq!(
-        paths,
-        vec![b"output".as_slice(), b"output/manifest.json"]
-    );
+    assert_eq!(paths, vec![b"output".as_slice(), b"output/manifest.json"]);
     remove(root.as_path());
 }
 
@@ -551,7 +549,10 @@ fn a_walk_names_the_entries_it_could_not_place_apart_from_the_ones_it_proved_for
         &mut reads,
     )
     .expect("manifest of a walk whose table cannot be read");
-    assert!(entries.is_empty(), "an entry it could not place is left out");
+    assert!(
+        entries.is_empty(),
+        "an entry it could not place is left out"
+    );
     assert_eq!(left_out.mount_table_unreadable, vec![b"output".to_vec()]);
     assert!(left_out.other_file_system.is_empty());
     remove(root.as_path());
