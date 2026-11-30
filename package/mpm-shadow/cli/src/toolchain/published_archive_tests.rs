@@ -603,7 +603,8 @@ fn a_release_is_observed_as_the_newest_finished_install_and_an_unfinished_one_is
         None,
         "an unfinished install is not counted"
     );
-    let before = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools);
+    let before = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools)
+        .expect("the observer answers");
     assert!(!before[0].in_sync);
     assert_eq!(before[0].observed, None);
 
@@ -624,7 +625,8 @@ fn a_release_is_observed_as_the_newest_finished_install_and_an_unfinished_one_is
         Some("0.2.1"),
         "a program without the marker is not finished"
     );
-    let after = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools);
+    let after = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools)
+        .expect("the observer answers");
     assert!(
         after[0].in_sync,
         "the newer install satisfies an older lock"
@@ -633,10 +635,8 @@ fn a_release_is_observed_as_the_newest_finished_install_and_an_unfinished_one_is
 
     // Rejected fixture: an older install does not satisfy a newer lock.
     let lock_newer = lock_at(&rig, "0.3.0");
-    let behind = observe_all(
-        &context_of(&rig, &rig.scope, &lock_newer),
-        &lock_newer.tools,
-    );
+    let behind = observe_all(&context_of(&rig, &rig.scope, &lock_newer), &lock_newer.tools)
+        .expect("the observer answers");
     assert!(!behind[0].in_sync);
 }
 
@@ -1139,7 +1139,8 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
     );
 
     // A newer install does not satisfy an older pin as drift-free, and no warning names the tool.
-    let behind = observe_all(&context_of(&rig, &rig.scope, &old_lock), &old_lock.tools);
+    let behind = observe_all(&context_of(&rig, &rig.scope, &old_lock), &old_lock.tools)
+        .expect("the observer answers");
     assert_eq!(
         behind[0].observed.as_deref(),
         Some("0.2.0"),
