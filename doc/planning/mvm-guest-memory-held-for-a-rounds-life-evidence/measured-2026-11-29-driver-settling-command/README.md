@@ -77,7 +77,8 @@ number the job-count rule divides.
 - `steps.tsv`: one line a step, with this host's clock at each end, and a second line where the guest timed the step
   itself.
 - `summary.tsv`: one line an arm and run, with its billed window, its wall clock, its build and its ratios to the control.
-- `logs/`: the logs behind every line, masked.
+- `readings/`: the logs behind every line, masked. The folder is named `readings` and not `logs` because this
+  repository's `.gitignore` ignores any folder called `logs`.
 
 ## Nothing in this folder names a machine that is alive
 
@@ -125,3 +126,34 @@ arm's build is those lines at `--jobs 1`, which is the driver's own count.
 The guest's sampler is the one the proposal's evidence describes: `AnonPages`, `MemAvailable`, `SwapFree` and
 `SwapTotal` from `/proc/meminfo` every five seconds, started detached through the driver's own detached-script helper
 and stopped by removing the file its loop tests.
+
+## The arms, one at a time
+
+Each arm's steps are in `steps.tsv`, one line a step; the figures below are read from that table and from the logs beside
+it.
+
+### `inside-standing`, run 1, `b3-8-flex`, one job
+
+The machine `yl-i1`, created 2026-11-29T20:53:22-05:00 and destroyed 2026-11-29T21:44:22-05:00.
+
+- create: 127.1 s;
+- the guest's own facts: 7.0 s, `Ubuntu 24.04.4 LTS`, kernel `6.8.0-136-generic`, `MemTotal` 7,937,936 kB, 2 vCPUs;
+- prepare: 784.4 s, after which the machine answered `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`;
+- the sampler's start: 41.5 s;
+- the source push: 38.8 s;
+- the crate's build: 1,938.5 s on this host's clock, and the guest's own clock reads 2026-11-30T02:11:03+00:00 to
+  2026-11-30T02:42:11+00:00, with `cargo`'s own line `Finished \`release\` profile [optimized] target(s) in 31m 06s`;
+- the sampler's stop and pull: 32.1 s;
+- the arm: 43.2 s;
+- the pull of the arm's own log: 10.3 s;
+- destroy: 29.4 s.
+
+The build's peak, from the sampler's 374 samples inside that window: `AnonPages` 7,240,300 kB (6.90 GiB) at
+2026-11-30T02:34:31+00:00, `MemAvailable` down to 216,052 kB (0.21 GiB) at 2026-11-30T02:33:16+00:00, and the 6 GiB swap
+file written to by 210,644 kB at its low point.
+
+The arm passed: all four marker lines were read in the pulled log, no `SKIPPED` line, and the test binary's own summary
+reads `test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.61s`.
+
+The billed window is 3,060.0 s (51.0 minutes), and it is also the arm's wall clock, because the machine is created first
+and destroyed last.
