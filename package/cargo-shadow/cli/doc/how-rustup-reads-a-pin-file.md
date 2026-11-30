@@ -160,8 +160,9 @@ and it reads the pin files of five kinds of directory:
   A manifest that cannot be read,
   is not TOML,
   names a member entry that is not a path,
-  or holds a pattern the `glob` crate refuses
-  keeps every dated nightly with the manifest's path in the line,
+  or holds a pattern the `glob` crate refuses.
+  Any of those keeps every dated nightly,
+  and the line names the manifest's path,
   because it may name a directory that would have been read;
 - rustup's own settings file,
   read as TOML so that an override whose key holds `=` keeps its value,
@@ -218,12 +219,13 @@ The member reading expands a member pattern the way cargo's own reader does:
 `**`,
 `[...]` and `[!...]` with ranges,
 `?` as one character and not one byte,
-and an absolute pattern read from the root of the file system rather than joined under the
-workspace.
+and an absolute pattern read from the root of the file system,
+not joined under the workspace.
 cargo hands each pattern to the `glob` crate
 (`rust-lang/cargo`,
 `src/workspace/workspace.rs`,
-`members_paths` and `expand_member_path`, commit `dbaabd2d3c`),
+`members_paths` and `expand_member_path`,
+commit `dbaabd2d3c`),
 keeps each match `is_dir()` calls a directory,
 which follows a symbolic link,
 and adds the path dependencies of the root and of every member that stay inside the workspace.
@@ -236,35 +238,42 @@ and each entry is a nightly the retirement rule may treat as unpinned:
   because a link back to a folder above would make the walk endless.
   A wildcard component other than `**` does count a link to a folder as a member,
   so `crates/*` over `crates/linked` is read.
-  The cost of a pin behind such a link: that nightly may be retired,
+  The cost of a pin behind such a link:
+  that nightly may be retired,
   and its trees go at the seven-day bar with a line that says the toolchain is retired.
 - **A build whose start directory is inside a member's own directory.**
   rustup reads a pin in the directory the build runs in and in every folder above it,
   and this reading stops at the member's directory.
-  A pin in a folder below a member, such as `crates/m/inner`,
-  is not read, though a build started there would read it.
-  The cost is that nightly, and the same removal line as above.
+  A pin in a folder below a member,
+  such as `crates/m/inner`,
+  is not read,
+  though a build started there would read it.
+  The cost is that nightly,
+  and the same removal line as above.
 - **A workspace nested inside a member's directory.**
   Its own root is read only when a ledger names it,
   which happens when something has built in it through this Cargo home.
   cargo refuses a member that holds its own `[workspace]`
   (`src/workspace/workspace.rs`,
-  `validate_members`, which answers
-  "package ... is a member of the wrong workspace"),
+  `validate_members`,
+  whose refusal says "is a member of the wrong workspace"),
   so no cargo build of the outer workspace runs there;
-  a nested workspace that people build in has a ledger of its own, which is read.
+  a nested workspace that people build in has a ledger of its own,
+  which is read.
 - **A path dependency outside the workspace root.**
   cargo adds one outside the root only when its own workspace root is this one,
   which is a directory the `members` list already names,
   so this reading follows only the dependencies that stay inside the root.
   A pin in a path dependency that lives outside the workspace is not read.
 - **A workspace whose member patterns pass the cap of 4,096 folders.**
-  The reading stops, keeps every dated nightly,
+  The reading stops,
+  keeps every dated nightly,
   and the line names the manifest and says what a person does to end it.
   The cap counts the folders the patterns visit or match,
   not the entries of one folder.
 - **A folder under a member pattern that cannot be listed.**
-  The reading stops, keeps every dated nightly,
+  The reading stops,
+  keeps every dated nightly,
   and the line names the folder that could not be listed and why.
 
 The following two are the other direction,

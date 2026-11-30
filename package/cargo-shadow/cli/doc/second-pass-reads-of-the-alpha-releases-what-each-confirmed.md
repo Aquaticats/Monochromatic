@@ -2564,23 +2564,27 @@ in a process namespace of its own.
 
 The read's heading,
 quoted:
-"member patterns are not \"expanded as cargo expands them\", so a pin in a member that cargo builds in can still go".
-What cargo does was read from its own source at
-`rust-lang/cargo` `dbaabd2d3c045323c87087dcb31f05bdef67aaad`:
+"member patterns are not \"expanded as cargo expands them\",
+so a pin in a member that cargo builds in can still go".
+What cargo does was read from its own source at `rust-lang/cargo` `dbaabd2d3c045323c87087dcb31f05bdef67aaad`:
 `src/workspace/workspace.rs` `members_paths` and `expand_member_path` join each pattern to the
 workspace root with `Path::join`
 (a pattern that starts at the root stays there),
 expand it with the `glob` crate,
 and keep a match when `is_dir()` says it is a directory,
-which follows a symbolic link;
-`find_members` then adds the path dependencies of the root and of every member that stay inside
-the workspace.
+which follows a symbolic link
+(`src/workspace/workspace.rs:2036-2083`);
+`find_members` then adds the path dependencies of the root and of every member
+that stay inside the workspace
+(`find_path_deps`,
+`src/workspace/workspace.rs:927-980`).
 The `glob` crate at `rust-lang/glob` `057cef2824f5a96f738e52d7d8ca3e024381bcc6` reads `?` as one
-character (`src/lib.rs:528`),
+character (`src/lib.rs:528`,
+`matches_with` at `src/lib.rs:783`),
 `[...]` and `[!...]` as character classes with ranges (`src/lib.rs:541-547`),
 and refuses a third `*` in a row,
 a `**` that is not a whole component,
-and an unclosed class (`src/lib.rs:614-720`).
+and an unclosed class (`src/lib.rs:612-720`).
 
 The fixtures are one per shape,
 made twice by one function so the two binaries read the same bytes,
@@ -2596,7 +2600,8 @@ A shape the release does not read ends in one line:
 cargo-shadow lean: would remove tree <base>/toolchain/nightly-2026-11-15/52/4a7630dd111d61 (5120 disk bytes): its toolchain is retired and its workspace <FX>/live/ws exists; idle for 950400 s, longer than 604800 s
 ```
 
-What each shape did on the release, on a dry run and then a real pass:
+What each shape did on the release,
+on a dry run and then a real pass:
 
 - **an absolute member** (case 06 of the read),
   `members = ["<FX>/outside/abs-nightly-2026-11-15"]`:
@@ -2613,7 +2618,7 @@ What each shape did on the release, on a dry run and then a real pass:
   because its listing asked whether the entry was a folder itself.
   Now a wildcard component counts an entry `is_dir()` calls a directory,
   which is the ask the `glob` crate makes
-  (`src/lib.rs:340-357`),
+  (`src/lib.rs:341-357`),
   and the tree is kept.
   The control in the same file,
   a link to a regular file,
@@ -2643,7 +2648,8 @@ What each shape did on the release, on a dry run and then a real pass:
   Now every member directory is read with the same four files a checkout root is,
   and both trees are kept,
   with the line naming the member's own lock and the member's own record.
-- **a registered checkout's member with no keyed folder** (the read's `t32`, case c81):
+- **a registered checkout's member with no keyed folder** (the read's `t32`,
+  case c81):
   `pinned_by` read the member directories only for a workspace a ledger named.
   Now every registered checkout's member directories are read too,
   and the tree is kept;
@@ -2664,7 +2670,27 @@ What each shape did on the release, on a dry run and then a real pass:
   Now a pattern the `glob` crate refuses is refused here too,
   and the manifest is named as a file this pass could not read.
   The release aborted on this shape at 250,000 stars and did not end on it at 1,600
-  (Low 2, below).
+  (Low 2,
+  below).
+
+Each fix has its red on the code as this round found it,
+and the tests are the controls that hold each one:
+
+- the released binary over the fixtures above is the red of seven of the eight shapes,
+  because it is the code as the read found it,
+  and the four controls the read named keep their trees on the same fixtures in the same run;
+- the two tests of a member's own record and of a registered checkout's member were run against
+  this branch with those two changes taken back
+  (`git checkout 7a415ac7d7 -- pins.rs pin_sources.rs workspace_members.rs`):
+  `a_members_own_lock_and_environment_record_pin_the_nightly_they_name` failed with
+  `a member's own lock names its nightly: {}` and
+  `a_registered_checkouts_member_directory_is_read_without_a_keyed_folder` with
+  `a registered checkout's member directory is read: {}`,
+  and each passes with the change;
+- the two guards of the expansion were removed one at a time and their controls failed:
+  `an_absolute_member_is_read_where_it_names_rather_than_under_the_workspace_root` with the
+  pattern joined under the root again,
+  and `a_match_that_is_a_symbolic_link_to_a_folder_is_a_member` with the listing back to `file_type().is_dir()`.
 
 The controls the read named are unchanged in both binaries:
 a literal member,
@@ -2680,24 +2706,28 @@ the trees are in `summary-t40-shapes.txt`,
 the nights are in `summary-t41-retire.txt`,
 where the release would retire eight dated nightlies and this round retires the two whose pins
 the release also cannot read
-(the glob-matched link, which the release drops, and the folder the manifest does not name,
+(the glob-matched link,
+which the release drops,
+and the folder the manifest does not name,
 which is no member by either).
 One probe tells the two apart in one line:
-`members = ["crates/**a"]` prints the removal line on the release and the manifest's name on this
-round.
+`members = ["crates/**a"]` prints the removal line on the release and the manifest's name on this round.
 
 ### Low 2: the matcher is one loop, and a manifest cargo refuses is named rather than matched
 
 The read's heading,
 quoted:
-"the member pattern matcher is recursive and backtracking, and a manifest's pattern is bounded only by 1 MiB".
+"the member pattern matcher is recursive and backtracking,
+and a manifest's pattern is bounded only by 1 MiB".
 `component_matches` called itself once per byte of the pattern,
 `descend` called itself once per folder,
 and neither was bounded but by the manifest and the cap.
 
 `member_pattern.rs` now reads one pattern component into tokens
-(`?`, `*`, a class, a character)
-in one pass,
+(`?`,
+`*`,
+a class,
+a character) in one pass,
 refuses the three shapes the `glob` crate refuses,
 and matches with one loop over the name's characters,
 with a single place to start over from:
@@ -2714,14 +2744,18 @@ That argument is written in the function's own documentation.
 `descend` keeps the folders still to read on a list of its own,
 so a chain of folders as deep as the cap does not grow the stack either.
 
-Red, on the release,
+Red,
+on the release,
 one run per arm in its own scope with `RuntimeMaxSec=90`
 (`summary-t43-pathological-pattern.txt`):
 
-- a manifest of 250,000 `*` then `b`, 250,001 bytes and inside the 1 MiB bound:
-  the release exited `-6` (SIGABRT, the stack overflow the read saw),
+- a manifest of 250,000 `*` then `b`,
+  250,001 bytes and inside the 1 MiB bound:
+  the release exited `-6` (SIGABRT,
+  the stack overflow the read saw),
   this round exits `0` and names the manifest.
-- a manifest of 1,600 `*` then `b`, the read's pattern that did not end:
+- a manifest of 1,600 `*` then `b`,
+  the read's pattern that did not end:
   the release exited `-15` (the scope's own bound),
   this round exits `0` and names the manifest.
 
@@ -2749,13 +2783,13 @@ a path dependency outside the workspace root,
 a workspace whose patterns pass the cap,
 and a folder under a pattern that cannot be listed.
 It also lists the two directions that read more than cargo builds
-(an excluded directory, and a `[workspace.dependencies]` path no member uses),
+(an excluded directory,
+and a `[workspace.dependencies]` path no member uses),
 which keep a nightly rather than retiring one.
 The README's sentence now names that section,
 and so does this record.
 
-The cap's line said every dated nightly is kept "until that file is read" and named the workspace
-root,
+The cap's line said every dated nightly is kept "until that file is read" and named the workspace root,
 a folder.
 It now names the manifest and says what a person does:
 
@@ -2763,9 +2797,11 @@ It now names the manifest and says what a person does:
 no tree is judged on a retired toolchain: a pin file or a ledger this pass could not read may name any dated nightly, so every dated nightly is kept until that file is read: <FX>/live/ws/Cargo.toml: its `members` and `default-members` patterns visited or matched more than 4096 folders, so the pin files in the folders they name were not all read; a person ends this by narrowing those patterns in this manifest so they visit and match at most 4096 folders, and the next pass then reads them
 ```
 
-The same shape prints, on the release,
+The same shape prints,
+on the release,
 `... kept until that file is read: <FX>/live/ws: its member patterns name more than 4096 directories ...`
-(`summary-t40-shapes.txt`, the `cap` row).
+(`summary-t40-shapes.txt`,
+the `cap` row).
 The cap counts the folders the patterns visit or match rather than the entries of a folder,
 and the line says so.
 The number is the release's own 4,096,
@@ -2792,55 +2828,70 @@ and the ratio of two arms of the same round,
 then its median and range
 (`summary-t44-member-timing.txt`):
 
-- 60 workspace roots of 60 member folders each, `crates/*`:
+- 60 workspace roots of 60 member folders each,
+  `crates/*`:
   0.027 s without the reading and 0.073 s with it,
   ratio 3.07 (2.37 to 4.10),
   where two arms of identical input differ by 1.00 (0.54 to 1.22).
-  The release reads 0.043 s, ratio of this round to it 1.66 (0.52 to 3.25),
+  The release reads 0.043 s,
+  ratio of this round to it 1.66 (0.52 to 3.25),
   which is the two more files a member directory is read for.
-- one root over 4,095 folders, `crates/**`:
-  0.029 s and 0.079 s, ratio 3.53 (1.24 to 22.28),
+- one root over 4,095 folders,
+  `crates/**`:
+  0.029 s and 0.079 s,
+  ratio 3.53 (1.24 to 22.28),
   spread 1.02 (0.38 to 1.97);
   against the release 0.85 (0.66 to 1.10).
-- one root with a chain of 1,500 nested folders, `crates/**`:
-  0.026 s and 0.309 s, ratio 12.52 (8.53 to 18.48),
+- one root with a chain of 1,500 nested folders,
+  `crates/**`:
+  0.026 s and 0.309 s,
+  ratio 12.52 (8.53 to 18.48),
   spread 0.98 (0.90 to 1.15);
   against the release 1.90 (1.34 to 2.08),
-  which is the manifest each of the 1,500 folders is asked for while the path dependencies are
-  followed.
-- one root whose `crates` folder holds 100,000 files and one member folder, `crates/*`:
-  0.023 s and 0.042 s, ratio 2.04 (0.55 to 2.66),
+  which is the manifest each of the 1,500 folders is asked for while the path dependencies are followed.
+- one root whose `crates` folder holds 100,000 files and one member folder,
+  `crates/*`:
+  0.023 s and 0.042 s,
+  ratio 2.04 (0.55 to 2.66),
   spread 0.99 (0.80 to 1.66);
   against the release 0.85 (0.53 to 1.09).
-  The first measurement of this shape was 9.53 (3.25 to 53.53) and 6.70 (5.53 to 19.12) against
-  the release,
+  The first measurement of this shape was 9.53 (3.25 to 53.53) and 6.70 (5.53 to 19.12) against the release,
   because this round asked the kernel whether every entry was a folder:
   it now reads the kind the listing carries and asks about a symbolic link alone,
   the pair of asks the `glob` crate makes.
 
-In absolute terms the reading costs at most about a third of a second per workspace root in the
-deepest shape here,
+In absolute terms the reading costs at most about a third of a second per workspace root in the deepest shape here,
 and a base of many such roots would add seconds.
 A cold cache was not measured.
 
 ### What this round did not run
 
-- cargo itself: its member expansion is read from its source, not run,
+- cargo itself:
+  its member expansion is read from its source,
+  not run,
   so the shapes above rest on its text and on the release's own answer to each fixture.
 - A real `cargo metadata` over an absolute or a symlinked member.
-- A mount, a clock change, or anything under the real `~/.cargo`, the real build folder or this
-  repository's checkouts.
-- The toolchains pass on the host: it reads another process's environment,
+- A mount,
+  a clock change,
+  or anything under the real `~/.cargo`,
+  the real build folder or this repository's checkouts.
+- The toolchains pass on the host:
+  it reads another process's environment,
   so it ran only inside a container with a process namespace of its own.
-- A base of hundreds of workspace roots, and a cold cache.
+- A base of hundreds of workspace roots,
+  and a cold cache.
 
 ### What is open
 
-- The cap of 4,096 folders is the release's number and was not measured against this round's
-  wider reading; raising it, or sizing it from a measurement, is a decision nobody has made.
+- The cap of 4,096 folders is the release's number:
+  it was not measured against this round's wider reading,
+  and raising it,
+  or sizing it from a measurement,
+  is a decision nobody has made.
 - The ledger could record the folder each build started in,
   which would remove most of the shapes above at once
-  (Medium 1's own suggestion, weighed in this round's report and not built,
+  (Medium 1's own suggestion,
+  weighed in this round's report and not built,
   because the ledger's format is read by other rounds at the same time).
 - A member reached only through a symbolic link below a `**` component is not read,
   and the pin document now says so rather than the code reading it.
