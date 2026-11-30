@@ -39,9 +39,8 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    something was created.
    `network` says what the guest's network is:
    `user` is the default,
-   the guest's outbound internet access through QEMU user-mode networking
-   (SLIRP),
-   and `none` gives it no network device at all,
+   QEMU user-mode networking (SLIRP) for outbound internet access;
+   `none` gives the guest no network device at all,
    so nothing inside it can reach a network while the exec channel,
    the serial console and the file share keep working.
    `none` is refused on hetzner and ovh,
