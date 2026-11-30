@@ -248,7 +248,8 @@ pub fn prune_toolchain(
     if scope.lock_file.symlink_metadata().is_err() {
         return Err(super::super::load::the_missing_lock_refusal(&scope.lock_file));
     }
-    let names: NamedByTheLocks = named_by_all(&locks.discovered, &locks.explicit)?;    // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
+    let names: NamedByTheLocks = named_by_all(&locks.discovered, &locks.explicit)?;
+    // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
     // Why: the link decision below has to know which versions really stay, and that forward is one way one stays.
     let mut planned: Vec<(String, String, PathBuf)> = Vec::new();
     for (crate_name, version) in plan_prune(&present, &names.crates) {
