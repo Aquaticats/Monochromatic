@@ -155,6 +155,21 @@ use std::process::{
 /// ```
 use std::rc::Rc;
 /// What:
+/// `use std::time::Duration;` imports a span of time.
+/// Why:
+/// The scope's deadline is carried from the caller's bound to the launcher as a span.
+/// Its siblings are `Instant`,
+/// a point in time,
+/// and the raw `u64` counts a system call takes;
+/// a span is wanted here because the deadline is a length the caller chose,
+/// not a moment this process reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a number of milliseconds
+/// ```
+use std::time::Duration;
+/// What:
 /// `fn program_resolves(command: &Command) -> bool` says whether the program of the command exists as an executable file,
 /// searched on the `PATH` the command will have when its name has no slash.
 /// Why:
@@ -301,18 +316,21 @@ pub(crate) fn group_announcement_failed(error: io::Error) -> RunError {
 }
 
 /// What:
-/// `fn start_contained(command, containment, scope, has_input, clean_environment) -> Result<Child, RunError>` records the
+/// `fn start_contained(command, containment, scope, has_input, clean_environment, runtime_max) -> Result<Child, RunError>` records the
 /// containment in the journal and starts the child inside it.
 /// Why:
 /// For a scope the record is forced to disk before the program starts,
 /// and a record that cannot be written means the program is not started.
+/// The scope also gets `runtime_max`,
+/// the deadline the manager enforces on it,
+/// which is why this function carries it from the caller's bound.
 /// For the weaker path the process group is only known once the child exists,
 /// so a `pgroup starting` line is forced to disk first and the group's line follows the start;
 /// a child whose group cannot be recorded is stopped at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startContained(command: Command, containment: Containment, scope: ScopeState | undefined, hasInput: boolean, cleanEnvironment: boolean): ChildProcess  // throws RunError
+/// function startContained(command: Command, containment: Containment, scope: ScopeState | undefined, hasInput: boolean, cleanEnvironment: boolean, runtimeMaxMs: number): ChildProcess  // throws RunError
 /// ```
 pub(crate) fn start_contained(
     command: &mut Command,
@@ -320,6 +338,7 @@ pub(crate) fn start_contained(
     scope: Option<&Rc<ScopeState>>,
     has_input: bool,
     clean_environment: bool,
+    runtime_max: Duration,
 ) -> Result<Child, RunError> {
     match containment {
         Containment::Scope {
@@ -336,7 +355,7 @@ pub(crate) fn start_contained(
                 append_record(&state.log, &group.record()).map_err(scope_record_failed)?;
             }
             run_start_hook();
-            let mut launch: Command = group.launcher(route, command, clean_environment);
+            let mut launch: Command = group.launcher(route, command, clean_environment, runtime_max);
             configure_stdio(&mut launch, has_input);
             // The text computes a file name, so this statement exists in a test build only.
             #[cfg(test)]

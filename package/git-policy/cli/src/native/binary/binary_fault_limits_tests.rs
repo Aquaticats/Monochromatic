@@ -904,11 +904,46 @@ fn process_limit_bites() -> bool {
     return !String::from_utf8_lossy(output.stdout.as_slice()).contains("started");
 }
 
-/// A process limit that is exhausted for the commit service:
-/// the commit fails with a message and ends;
-/// once the limit is raised
-///  in place (the service is not restarted),
-/// the next commit lands through the same service and nothing is left behind.
+/// What:
+///  A process limit that is exhausted for a commit service that has already answered a client:
+///  the commit fails with a message and ends,
+///  the service still runs,
+///  and once the limit is raised in place (the service is not restarted) the next commit lands through the same service
+///  and nothing is left behind.
+/// Why the order and not a wait:
+///   A service that has only listened has starts left,
+///  and a refused thread or process ends it with status 4 by design,
+///  so a limit lowered before its greeting settles nothing about a service under pressure:
+///  the fixture's start therefore hands this control back only after the service greeted it
+///  (`the_fixture_hands_back_a_service_only_after_it_has_greeted`,
+///  beside the fixture's own controls).
+///  Measured on this host on 2026-11-30 in a `systemd-run --user --scope --slice=agent-work.slice` at `CPUQuota=300%`,
+///  `MemoryMax=6G`,
+///  `TasksMax=512` and `IOWeight=1`,
+///  with the fixture's start counting a listener instead of a greeting:
+///  three runs of three failed,
+///  the service saying `cannot start the acceptor of connections: this process has no worker thread to run it on`
+///  and a further commit finding no service at its socket,
+///  which is the failure the gate of the repository-lint branch met once on 2026-11-07.
+///  With the greeting required the same arm passes:
+///  the family's own threaded run landed it in 20.820 s at `CPUQuota=600%`,
+///  and two runs at `CPUQuota=25%`,
+///  `MemoryMax=6G` and `TasksMax=512` took 18.44 s and 17.99 s and passed,
+///  the service saying what a refused blocking step was,
+///  `the instance of a Git directory could not be looked at: the system refused a thread for a blocking step`,
+///  after which it lands the commit the recovery runs.
+///  What the control does not claim is that the service can never end at its limit:
+///  a service that ends is the manager's to start again,
+///  and this fixture holds a service it started,
+///  so a service that ended here shows as a commit that found no service,
+///  with the service's own last lines carried by the failure (`with_service_log`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serviceRuntime(fixture); // only after the service greeted a client
+/// lowerTheProcessLimitOf(service, 1); await limitedCommit(); // fails with a message
+/// raiseTheProcessLimitOf(service); await verifyRecovery(); // the same service lands it
+/// ```
 #[test]
 fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_is_raised() {
     if !process_limit_bites() {
@@ -918,7 +953,8 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
     let fixture: Fixture = fixture("nproc-service");
     let repo: PathBuf = staged_repository(&fixture, "repo");
     // The service starts first and meets the limit while it serves: a service that cannot start a thread at all has nothing to
-    //  answer with, and the manager reports it as a failed unit.
+    //  answer with, and the manager reports it as a failed unit. `service_runtime` starts it and hands it back only once it
+    //  has answered a client's greeting, which is the order the limit is lowered after.
     super::support::service_runtime(&fixture);
     let services: Vec<u32> = fixture
         .service

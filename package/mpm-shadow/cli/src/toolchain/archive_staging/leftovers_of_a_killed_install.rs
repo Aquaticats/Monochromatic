@@ -153,7 +153,7 @@ pub(crate) use self::what_a_recovery_answers::{
 /// Re-exports which copy a failed recovery named,
 /// which the module above re-exports for the controls that read it.
 #[cfg(test)]
-pub(crate) use self::what_a_recovery_answers::WhatTheFailureNamed;
+pub(in crate::toolchain) use self::what_a_recovery_answers::WhatTheFailureNamed;
 
 /// Imports `fs` from `std`.
 use std::fs;

@@ -1,9 +1,13 @@
 //! What:
-//! The cleanup step for `cargo-binstall` installs:
+//! The cleanup step for the installs that keep one version per directory:
 //! `mpm-shadow prune --toolchain` deletes the version directories under `<toolchain root>/cargo` that no known lock
 //! names,
 //! and for a crate this repository publishes keeps only the newest installed version;
-//! the same holds for a release archive of this repository that a lock names (`published_archive.rs`).
+//! the same holds for a release archive of this repository that a lock names (`published_archive.rs`),
+//! and for the version directories the `archive`,
+//! `cargo-git`,
+//! `go-install` and `android-sdk` routes install into directly under the toolchain root
+//! (`the_version_directories_under_the_toolchain_root.rs`).
 //! Why:
 //! Version-keyed installs let trees with different locks coexist,
 //! so nothing removes a version when the last lock naming it moves on.
@@ -23,6 +27,7 @@
 //! the rule that decides what goes (`the_rule_that_decides_what_goes`),
 //! what the known locks name (`what_the_known_locks_name`),
 //! the versions on disk (`the_versions_on_disk`),
+//! the version directories the other routes install into (`the_version_directories_under_the_toolchain_root`),
 //! what a failed run says it removed (`what_a_failed_run_says_it_removed`),
 //! the prune itself (`the_prune_itself`),
 //! and the command a person runs (`the_prune_command`).
@@ -37,6 +42,7 @@
 //! export * from './prune_cargo/the_rule_that_decides_what_goes.ts';
 //! export * from './prune_cargo/what_the_known_locks_name.ts';
 //! export * from './prune_cargo/the_versions_on_disk.ts';
+//! export * from './prune_cargo/the_version_directories_under_the_toolchain_root.ts';
 //! export * from './prune_cargo/what_a_failed_run_says_it_removed.ts';
 //! export * from './prune_cargo/the_prune_itself.ts';
 //! export * from './prune_cargo/the_prune_command.ts';
@@ -46,6 +52,8 @@
 mod the_prune_command;
 /// The deletion of the versions no lock names.
 mod the_prune_itself;
+/// The removal of the version directories the routes that keep one copy per version install into.
+mod the_version_directories_under_the_toolchain_root;
 /// The rule that decides which versions go,
 /// and which version of one crate the link may keep.
 mod the_rule_that_decides_what_goes;

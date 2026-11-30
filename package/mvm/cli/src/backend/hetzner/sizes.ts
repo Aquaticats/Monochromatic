@@ -162,9 +162,13 @@ export async function hetznerSizes({
    The type a person named, or `''` when mvm picks one.
    */
   const explicitType = serverTypeOverride(serverType,);
+  /**
+   How the calling command can name a type outright: the flag it parses, if it
+   parses one, and the environment variable every command reads.
+   */
   const overrideOptions = overrideWords({
     environmentVariable: SERVER_TYPE_ENV,
-    flag: overrideFlag,
+    ...((overrideFlag === undefined) ? {} : { flag: overrideFlag, }),
   },);
   refuseSizeAndOverride({
     override: explicitType,

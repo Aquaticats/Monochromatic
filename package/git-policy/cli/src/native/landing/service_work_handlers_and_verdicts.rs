@@ -52,6 +52,20 @@ pub enum Verdict {
     /// The work failed;
     /// the text is what the person should be told.
     Failed(String),
+    /// What:
+    ///  The push went to an address that holds no repository,
+    ///  so no try of it can ever land.
+    /// Why:
+    ///   That failure stops the retry like a conflict does,
+    /// and the notice that says so is worded from the address,
+    /// so the proof travels with the verdict rather than being asked for again where the notice is written.
+    NoRemoteAtTheAddress {
+        /// The address the push went to,
+        /// exactly as the repository's configuration gives it.
+        address: String,
+        /// Git's own words for the refusal.
+        said: String,
+    },
     /// Nothing was done and nothing is left to retry,
     /// but the person should be told why;
     /// the text is what they are told.

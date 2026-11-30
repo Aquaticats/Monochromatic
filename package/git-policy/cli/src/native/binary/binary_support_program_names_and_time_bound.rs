@@ -33,6 +33,35 @@ pub const REAL_GIT: &str = "/usr/bin/git";
 /// so sixty seconds is more than ten times either.
 pub const NATIVE_GIT_BOUND_SECONDS: &str = "60";
 
+/// What:
+///  The bound of one Git query,
+///  in seconds as the text `timeout` takes,
+///  where the query is one a control makes while it checks that a killed or failed run left the repository
+///  recoverable.
+///  The text is a borrowed slice of bytes (`&str` rather than an owned `String`):
+/// `timeout` reads it once as an argument and needs no buffer of its own.
+/// Why ten:
+///  the twelve queries one sweep of
+///  `fault_trace::a_merge_killed_at_each_pwrite64_leaves_a_recoverable_checkout` made took 3.05 ms to 62.4 ms,
+///  measured 2026-11-30T10:38:14-05:00 on this host at a load average of 226 to 260,
+///  where the same query on a checkout no kill touched took 3.61 ms to 4.35 ms,
+///  so ten seconds is more than a hundred and sixty times the slowest of them.
+/// Why not `NATIVE_GIT_BOUND_SECONDS`:
+///  the shared sixty is sized for a command that writes its bytes and waits for a flush,
+///  more than ten times the 4.74 s the longest disk stall one `fsync` of a trivial command showed here
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  and a recovery's query writes nothing and waits for no flush:
+///  a sixth of the shared window keeps every fixture command that does write on the shared bound,
+///  and a query that hangs fails in a window of its own,
+///  which names the query instead of the fixture's window
+///  (cause P of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const RECOVERY_QUERY_BOUND_SECONDS = '10';
+/// ```
+pub const RECOVERY_QUERY_BOUND_SECONDS: &str = "10";
+
 /// The wall-clock backstop,
 /// in seconds,
 /// of the shared bound:

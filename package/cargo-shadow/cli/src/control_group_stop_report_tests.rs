@@ -441,10 +441,27 @@ fn empty_the_nested_group(
     // ```ts
     // const emptied = waitUpTo(bound, () => readFileSync(path.join(nested, 'cgroup.procs'), 'utf8').trim() === '')
     // ```
+    // What:     `wait_up_to(bound, ...)` waits for the group below the scope to list no process.
+    // Why:      A group the kernel has already taken away lists nothing either, and that is the state this wait must read as empty:
+    //           `ENOENT` is a name that is gone with the group, and `ENODEV` is what a read of a removed group's file answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const emptied = waitUpTo(bound, () => {
+    //   try { return readFileSync(path.join(nested, 'cgroup.procs'), 'utf8').trim() === '' }
+    //   catch (error) { if (error.code === 'ENOENT' || error.code === 'ENODEV') return true; throw error }
+    // })
+    // ```
     let emptied: bool = wait_up_to(bound, &|| {
-        return fs::read_to_string(nested.join("cgroup.procs")).is_ok_and(|text| {
-            return text.trim().is_empty();
-        });
+        return match fs::read_to_string(nested.join("cgroup.procs")) {
+            Ok(text) => text.trim().is_empty(),
+            // A group the kernel removed lists no process: `ENODEV` is the answer of a removed group's own file,
+            // and `ENOENT` says the directory itself is gone (the race the group's removal runs, recorded in `doc/troubleshooting/`).
+            Err(error) => {
+                error.raw_os_error() == Some(rustix::io::Errno::NODEV.raw_os_error())
+                    || error.kind() == std::io::ErrorKind::NotFound
+            }
+        };
     });
     assert!(
         emptied,

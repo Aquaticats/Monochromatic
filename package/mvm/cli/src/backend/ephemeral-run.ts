@@ -109,10 +109,35 @@ function generateEphemeralName(): string {
 }
 
 /**
+ Removes the listeners an ephemeral run registered for the two signals an
+ interruption arrives as.
+
+ It stands at module level because it closes over nothing: the listener it
+ removes is the caller's.
+
+ @param listener - handler one run registered for both signals
+ */
+function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
+  process.removeListener(
+    'SIGINT',
+    listener,
+  );
+  process.removeListener(
+    'SIGTERM',
+    listener,
+  );
+}
+
+/**
  Creates an ephemeral VM, executes a command inside it, and destroys the VM.
  When `from` is provided, the VM is cloned from that source; otherwise a fresh
  VM is created. Registers SIGINT/SIGTERM handlers and an `await using` guard so
  the VM is destroyed even on interruption or thrown errors.
+
+ An interruption destroys the VM once and then ends the process the way the
+ signal asks: the handlers are gone before the signal is re-raised, so the
+ process keeps the signal's default action instead of re-entering its own
+ listener.
  
  @param command - shell command to run inside the VM
  
@@ -201,22 +226,46 @@ export async function ephemeralRun(
   }
 
   /**
-   Signal handler that runs cleanup then re-raises the signal.
-   
+   The one teardown of this run, kept in an object so the guard and the signal
+   handler reach the same promise. The field is absent until a caller asks.
+   */
+  const teardown: { started?: Promise<void>; } = {};
+
+  /**
+   Starts this run's one teardown, or answers the one already running.
+
+   An interrupted run takes its machine down twice unless both callers share one
+   teardown: the signal handler starts it while `ephemeralRun` is still pending,
+   and the guard's `asyncDispose` runs it again on the way out.
+   */
+  function teardownOnce(): Promise<void> {
+    teardown.started ??= cleanup();
+    return teardown.started;
+  }
+
+  /**
+   Signal handler that takes this run's machine down and ends the process.
+
+   The listeners go before the teardown, and both of them: this run is the only
+   thing in the process that speaks for SIGINT and SIGTERM, so with them gone
+   the re-raised signal keeps the default action and ends the process, which is
+   the status a shell and a manager read as an interrupted program. A handler
+   that re-raised with these listeners still attached re-entered itself, ran the
+   teardown again, and never let the process die.
+
+   A second signal during the teardown needs no handler at all: with none left
+   attached it ends the process at once, which is what a person pressing Ctrl+C
+   twice is asking for, and it leaves the destroy already asked for in flight.
+
    @param signal - signal name (`SIGINT` or `SIGTERM`)
    */
   function onSignal(signal: NodeJS.Signals,): void {
     rl.info(`received ${signal}, cleaning up...`,);
-    void (async function cleanupAndReraise(): Promise<void> {
-      try {
-        await cleanup();
-      }
-      catch (error) {
-        if (!(Error.isError(error,)))
-          throw error;
-
-        // cleanup() already logs errors internally
-      }
+    detachSignals(onSignal,);
+    void (async function cleanUpThenReraise(): Promise<void> {
+      // `cleanup` logs its own failures and never rejects, so this wait ends with
+      // the machine's fate settled either way, and the signal is re-raised after it.
+      await teardownOnce();
       process.kill(
         process.pid,
         signal,
@@ -238,15 +287,8 @@ export async function ephemeralRun(
    */
   await using _guard = {
     async [Symbol.asyncDispose](): Promise<void> {
-      process.removeListener(
-        'SIGINT',
-        onSignal,
-      );
-      process.removeListener(
-        'SIGTERM',
-        onSignal,
-      );
-      await cleanup();
+      detachSignals(onSignal,);
+      await teardownOnce();
     },
   };
 

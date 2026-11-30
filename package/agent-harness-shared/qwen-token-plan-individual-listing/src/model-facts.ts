@@ -41,6 +41,40 @@ export const QWEN_TOKEN_PLAN_MEDIA_NAME_MARKERS = [
 export type QwenTokenPlanModelInput = 'text' | 'image';
 
 /**
+ Resize options one image-input row pins, mirrored field for field from
+ `@earendil-works/pi-ai` `providers/model-schema.ts` `ModelImageResizeOptionsSchema`,
+ so a value read out of Pi's catalog copies straight back into a Pi model.
+ Any field Pi omits stays absent rather than guessed.
+ */
+export type QwenTokenPlanImageResizeOptions = {
+  readonly maxWidth?: number;
+  readonly maxHeight?: number;
+  readonly maxBytes?: number;
+  readonly jpegQuality?: number;
+};
+
+/**
+ One model's image-input limits, mirrored from Pi's
+ `ModelImageInputLimitsSchema`: the resize block plus the per-message and
+ per-request counts Pi's schema allows.
+ */
+export type QwenTokenPlanImageInputLimits = {
+  readonly resize?: QwenTokenPlanImageResizeOptions;
+  readonly maxPerMessage?: number;
+  readonly maxPerRequest?: number;
+};
+
+/**
+ The input limits one row pins, mirrored from Pi's `ModelInputLimitsSchema`.
+ Both harness projections copy it only where the row names image input, so a
+ text-only row carries no block at all.
+ */
+export type QwenTokenPlanModelInputLimits = {
+  readonly maxRequestBytes?: number;
+  readonly images?: QwenTokenPlanImageInputLimits;
+};
+
+/**
  Wire-compat pins copied verbatim by both harness projections: the builtin
  catalog's own pins, measured on all 10 rows it carries
  (`doc/planning/qwen-token-plan-individual-provider.md` section "Settled
@@ -85,6 +119,7 @@ export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS: QwenTokenPlanCompatPin
  One curated facts row: identity, the kind that decides serviceability, and
  the capabilities the table documents for the id. Optional fields stay absent
  rather than guessed, so the sibling walk can tell "unknown" from "known".
+ `imageInputLimits` is present exactly where the row names image input.
  */
 export type QwenTokenPlanModelFacts = {
   readonly id: string;
@@ -95,6 +130,7 @@ export type QwenTokenPlanModelFacts = {
   readonly input: readonly QwenTokenPlanModelInput[];
   readonly reasoning: boolean;
   readonly efforts?: QwenTokenPlanEffortsDict;
+  readonly imageInputLimits?: QwenTokenPlanModelInputLimits;
   readonly compat: QwenTokenPlanCompatPins;
 };
 
@@ -114,23 +150,30 @@ export type QwenTokenPlanResolvedModelFacts = {
   readonly input: readonly QwenTokenPlanModelInput[];
   readonly reasoning: boolean;
   readonly efforts?: QwenTokenPlanEffortsDict;
+  readonly imageInputLimits?: QwenTokenPlanModelInputLimits;
   readonly compat: QwenTokenPlanCompatPins;
 };
 
 /**
- Context window an id with no family falls back to: pi's schema default,
- owner-settled beside the value in
- `doc/planning/qwen-token-plan-individual-provider.md` sections "Settled
- decisions" (facts priority) and "Model facts table" (the `auto` row).
+ One catalog row as the generated file carries it: the facts the installed
+ Pi's own Qwen catalog owns, with no effort map and no compat pins, because Pi's
+ catalog states neither in the shape the table serves.
  */
-export const QWEN_TOKEN_PLAN_DEFAULT_CONTEXT_WINDOW = 128_000;
+export type QwenTokenPlanCatalogFactsFromPi = {
+  readonly name: string;
+  readonly contextWindow: number;
+  readonly maxTokens: number;
+  readonly input: readonly QwenTokenPlanModelInput[];
+  readonly reasoning: boolean;
+  readonly imageInputLimits?: QwenTokenPlanModelInputLimits;
+};
 
 /**
- Max output an id with no family falls back to: pi's schema default,
- owner-settled beside the value in
- `doc/planning/qwen-token-plan-individual-provider.md` sections "Settled
- decisions" (facts priority) and "Model facts table" (the `auto` row).
+ One generated row: the facts the installed Pi states for a table id, under the
+ id the table names them by.
  */
-export const QWEN_TOKEN_PLAN_DEFAULT_MAX_TOKENS = 16_384;
+export type QwenTokenPlanCatalogRowFacts = QwenTokenPlanCatalogFactsFromPi & {
+  readonly id: string;
+};
 
 //endregion Public API

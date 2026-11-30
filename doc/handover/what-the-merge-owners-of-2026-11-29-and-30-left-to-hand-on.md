@@ -592,24 +592,15 @@ from forced-act round 6 and the removal-order round.
 and the second:
 `Keeping the ancestor half beside the unit's tasks` is `the pick nobody has made`.
 
-### 63. The typed-limits page's five questions
+### 63. The typed-limits page's questions
 
-Digest lines 3132,
-4841,
-4849 and 5231,
-from the round `planning-every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-1` and its revision.
-The questions stand in `doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md` from line 2775,
-and are:
-
-- `### Question 1: may a typed copy of Pi's own default window stay in the code, held to Pi by a check?` (line 2793)
-- `### Question 2: what sets how many Pi runs the driver puts on one provider account at once?` (line 2878)
-- `### Question 3: which governs the Qwen Token Plan facts table, the 2026-11-11 decision that a Pi catalog row wins, or the rule that a limit someone else owns is never typed?` (line 2981)
-- `### Question 4: do the goal reviewer's and the advisor's own typed reserves count under your rule?` (line 3048)
-- `### Question 5: does the rule reach this account's own Pi configuration?` (line 3107)
-
-Two first steps need the owner's own credential,
-as the digest says at line 4841:
-`the account's own Neuralwatt readings and whether its Token Plan key may call Model Studio's `GET /api/v1/models`: both need the owner's credential`.
+Every question of `doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md` is answered:
+the answers of 2026-11-30,
+the wording each was put in,
+and what each left are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+and the page's section "The eight questions as they were put,
+the answers of 2026-11-30,
+and what each left" carries them with the page's own account of what follows.
 
 ### 64. The polkit proposal's three questions
 

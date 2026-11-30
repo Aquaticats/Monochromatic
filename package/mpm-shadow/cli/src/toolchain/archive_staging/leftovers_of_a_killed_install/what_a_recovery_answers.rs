@@ -76,7 +76,7 @@ use super::super::{
 /// type WhatTheFailureNamed = 'nothing' | 'a-finished-copy' | 'the-copy-that-was-moved-aside';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum WhatTheFailureNamed {
+pub(in crate::toolchain) enum WhatTheFailureNamed {
     /// The failure named no copy at all,
     /// which is the tool directory's listing that could not be read.
     Nothing,
@@ -109,7 +109,7 @@ pub(crate) struct ARecoveryThatFailed {
     pub(crate) error: ToolchainError,
     /// Which copy that error named,
     /// which decides what the warning around it may say.
-    pub(crate) named: WhatTheFailureNamed,
+    pub(in crate::toolchain) named: WhatTheFailureNamed,
 }
 
 /// The methods of `ARecoveryThatFailed`.
