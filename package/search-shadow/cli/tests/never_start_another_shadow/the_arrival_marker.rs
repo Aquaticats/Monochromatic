@@ -248,7 +248,7 @@ fn gnu_egrep_and_fgrep_run_their_search_through_the_shadowed_grep() {
     copy_program(Path::new(SHADOW_EXECUTABLE), &shadow.join("search-shadow"));
     link_as(&shadow, "grep");
     write_real_script(&real, "grep");
-    // GNU's `/usr/bin/egrep` and `/usr/bin/fgrep`, both three lines: they say the name is obsolescent on standard error and
+    // GNU's `/usr/bin/egrep` and `/usr/bin/fgrep`, both four lines: they say the name is obsolescent on standard error and
     // hand the search to `grep`, which PATH resolves to the shadow's own link (a stand-in for the installed script, written
     // from the installed `/usr/bin/egrep` and `/usr/bin/fgrep`).
     for (name, flavour) in [("egrep", "E"), ("fgrep", "F")] {

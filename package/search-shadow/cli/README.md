@@ -144,16 +144,24 @@ so the rule has three parts that do not depend on either:
 - Arrival.
   Every start of the real tool that the shim makes sets `MONOCHROMATIC_SHADOW_STARTED_BY` to the starter's mode (`exec` or `spawn`),
   process number,
-  birth identity (the start time in `/proc/<pid>/stat`) and crate name and version.
+  birth identity (the start time in `/proc/<pid>/stat`),
+  crate name and version,
+  the name of the tool that start looked up,
+  and how many shadow starts this chain of starts has made.
   A shadow that finds the marker left for its own process (after `exec`) or for its direct parent (after a child start)
-  was started by a shadow:
-  it does nothing,
+  was started by a shadow,
+  and it stops when the name it runs as is the name the marker holds:
+  looking the real tool up again would reach this very program once more.
+  It does nothing,
   prints one line naming both shadows and the tool,
   and exits with status 2.
+  A chain that keeps changing names stops the same way once it has made eight shadow starts,
+  which is what ends a ring of programs that hand the search to one another.
   This stops what no check of a file sees (a script that runs a shadow,
   a launcher with no record).
   A script the real tool runs is further down and passes,
-  so `grep` called from inside `rg`'s own children still works.
+  so `grep` called from inside `rg`'s own children still works,
+  and a script that reaches another tool of the family passes too.
 - Cost.
   Measured 2026-11-07 with `hyperfine` (500 runs per arm,
   `rg x` through a link to `true`,
@@ -176,6 +184,23 @@ a change to the copy in `cargo-shadow`,
 `mpm-shadow` or `pnpm-shadow` fails all four suites,
 and a change to `search-shadow`'s own copy alone fails only its own.
 
+### `egrep` and `fgrep` are scripts that run `grep`
+
+GNU installs `egrep` and `fgrep` as four-line shell scripts
+whose last line is `exec grep -E "$@"` and `exec grep -F "$@"`.
+`exec` keeps the process number and birth identity,
+so the `grep` the script reaches is the very process the marker names,
+and the `grep` on `PATH` is this shadow's own link.
+That arrival runs under another name of the family,
+so the shadow runs it: the search goes through the shadow's `grep`,
+which finds the real `grep` and applies its own refusals.
+The warning the script prints on standard error,
+the match on standard output and the exit status are what a direct run of the same script gives.
+A lone `--version` or `--help` of `egrep` or `fgrep` still adds one line or one section,
+and the shadow of the name you typed adds it, not the `grep` the script reaches.
+A marker that names no tool, as one written by an older release does,
+still stops the shadow: its shape cannot be told apart from a loop.
+
 ## Version and help
 
 A shadow is invisible by default,
@@ -184,6 +209,9 @@ When the whole argument list is exactly one version flag or one help flag of the
 the shadow runs the real tool as a child (not by replacing itself),
 waits,
 and then adds text after the real tool's own output.
+A shadow that a script of the family reached adds nothing there:
+the text comes from the shadow of the name you typed,
+so one run adds one line or one section.
 The real tool's standard output,
 standard error and exit status are otherwise untouched:
 `ugrep --help` still exits 2,
@@ -211,8 +239,12 @@ and what the shadow adds for that tool:
 - `rg`:
   the `rg -r` refusal,
   the piped-input refusal and the wide-walk refusal.
-- `grep` / `egrep` / `fgrep`:
+- `grep`:
   the wide recursive refusal.
+- `egrep` / `fgrep`:
+  the wide recursive refusal,
+  and that the real script's last line runs `grep`,
+  so the search goes through this shadow's `grep`.
 - `find` / `bfs`:
   the `-maxdepth` refusal.
 - Every other tool:
@@ -286,7 +318,9 @@ which holds the locked ripgrep.
 - `2`:
   the policy refused the walk (or a bad `search-shadow` command line).
 - `2` also:
-  a shadow started this one as the real tool (the arrival stop above).
+  a shadow started this one as the real tool under the same name,
+  or a chain of starts changed names as many times as one chain may
+  (the arrival stop in "Never starts a shadow").
 - `126`:
   the real tool was found but could not be started
   (or,
