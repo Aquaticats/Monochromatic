@@ -160,3 +160,10 @@ fn unescaped(field: &str) -> String {
     }
     return String::from_utf8_lossy(&out).into_owned();
 }
+
+/// The tests of the mount table reader.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "the_mounts_this_process_sees_tests.rs"]
+mod the_mounts_this_process_sees_tests;

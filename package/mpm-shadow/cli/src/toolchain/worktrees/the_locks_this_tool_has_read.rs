@@ -306,3 +306,10 @@ fn the_record_text(locks: &BTreeSet<PathBuf>) -> String {
     }
     return text;
 }
+
+/// The tests of the record's own text.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "the_locks_this_tool_has_read_tests.rs"]
+mod the_locks_this_tool_has_read_tests;
