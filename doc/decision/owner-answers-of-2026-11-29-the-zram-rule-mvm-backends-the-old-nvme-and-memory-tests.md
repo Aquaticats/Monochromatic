@@ -1753,7 +1753,58 @@ so it comes from outside this repository;
 a provider's published number is therefore not enough by itself,
 since that member refuses below it.
 
-Not asked yet:
-whether this becomes a rule in `AGENTS.md`,
-stays in the Pi packages' own documents,
-or neither.
+### The rule text: `OLR`, for any limit someone else owns
+
+Recorded 2026-11-29T22:30:56-05:00.
+The session asked through the question tool whether the sentence becomes rule text,
+ranked:
+context limits only,
+any limit someone else owns,
+package documents only.
+The owner's answer:
+"Any limit someone else owns",
+with the note
+"build time is fine too.
+Example:
+Rust macros."
+
+The option's text:
+"How:
+the same place in AGENTS.md,
+with wider words:
+context windows,
+quotas and a tool's maximum alike.
+Stores:
+one rule.
+Gives up:
+it reaches further than your sentence,
+so the driver's pool table of how many runs each provider takes at once becomes a finding too,
+and that table holds numbers you gave or that a refusal measured."
+
+The rule as written,
+with the note's "build or run time" in it:
+
+```text
+OLR:
+ A limit someone else owns (a model's context window,
+ a provider's quota,
+ a tool's maximum) is read from its owner at build or run time
+ or learned from its refusal;
+ never typed as a number.
+```
+
+It stands in `AGENTS.md` after `LQM`,
+under "Package completeness".
+The session's question placed `MGN` under "Before editing code";
+`MGN` and `LQM` are under "Package completeness",
+and the rule went beside them,
+which is the place the option named.
+
+What follows from the wider words,
+as the question said it would:
+the driver's table of how many runs each provider takes at once
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`)
+is in the rule's reach,
+and so is every typed quota,
+rate and output cap.
+The planning round's list is widened to all of them.

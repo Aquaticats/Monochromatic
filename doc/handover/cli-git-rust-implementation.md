@@ -3566,7 +3566,37 @@ never typed),
 a round on the driver
 (a run goes on after Pi's compaction),
 and a planning round that lists every typed window and how each would be read from its owner.
-Whether the owner's sentence becomes rule text is put to them through the question tool.
+The owner chose the wider rule text:
+`OLR` stands in `AGENTS.md` after `LQM` since 2026-11-29T22:33:03-05:00,
+with "at build or run time" from their note.
+The planning round's list was widened to every limit someone else owns,
+the driver's typed pool sizes among them,
+and its name changed to say so.
+
+Also since 22:30:
+three refused rounds were resumed from their sessions to merge `main` into their own branches
+(the model-selection eight-packages round,
+the 6319 real-child control round and forced-act round 5);
+the compaction-control round is resumed the same way once the 6319 branch is on `main`;
+a fourth merge owner on Claude Sonnet runs,
+with its notes at the end of `~/temp/agent/merge-owner-digest-2026-11-29/keep/digest.md`.
+
+#### A resume that did not start, and the starter that said it had, written 2026-11-29T22:35:23-05:00
+
+The round resumed after its model error did not start at 22:12:45:
+the batch's `sessionOf` held a whole path,
+and the launcher wants the finished run's folder name alone.
+The starter script reported it as started,
+because it took the first run's folder for a start.
+Both are mended:
+the two resume batches name runs by folder name,
+and new starts use
+`~/temp/agent/briefs-script-of-2026-11-29/start-batches-in-turn-and-say-which-rounds-did-not-start.sh.txt`,
+which counts a round as started only when its unit is active or it gained a run folder,
+and prints `FAILED TO START` for a start that left a failure log.
+The record queue and the three fix rounds were started by the older script,
+which is right for a round's first run.
+Read each start unit's log before saying a round runs.
 
 #### The wrapper's gate and its next release
 
