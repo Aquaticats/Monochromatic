@@ -397,7 +397,8 @@ fn answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fai
 /// and on kernel 7.0.0-28 in the guest of 2026-11-30,
 /// where the control printed no zero line in any of its four runs
 /// (`package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`);
-/// what v7.2 and later answer is read from the source, and no guest of that kernel ran.
+/// what v7.2 and later answer is read from the source,
+/// and no guest of that kernel ran.
 /// Why:
 ///   A reader that takes any nonzero answer as an error cannot read the record of a subvolume whose answer is 1,
 /// so this control requires the wrapper to answer with the record the kernel wrote,

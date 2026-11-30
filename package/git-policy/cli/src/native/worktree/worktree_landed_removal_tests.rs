@@ -3018,7 +3018,8 @@ fn a_btrfs_landed_worktree(name: &str) -> Option<Landed> {
 ///  program made.
 ///  The sweep removes the worktree in place only where the mount allows the destroy;
 ///  on any other mount it hands the removal to the commit service
-///  (`remove_here_or_hand_over`, `worktree_landed_removal_one_candidate.rs`),
+///  (`remove_here_or_hand_over`,
+///  `worktree_landed_removal_one_candidate.rs`),
 ///  so the pool's own fate there is the service's and not this control's.
 #[test]
 fn btrfs_a_swept_worktree_takes_a_pool_a_killed_clear_left_with_it() {
