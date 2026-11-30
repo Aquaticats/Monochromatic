@@ -64,25 +64,35 @@ It replaces an existing `monochromatic-dev` VM as described in Re-running.
 mise run //package/vm-builder/cli:run
 ```
 
-The script runs four steps in sequence:
+The script runs five steps in sequence:
 
 1. **Build**:
     `sudo podman build` produces `localhost/monochromatic-dev:latest`
    from `Containerfile` in rootful storage for bootc-image-builder compatibility
 2. **Convert**:
-    `bootc-image-builder` converts the image to
-   `output/qcow2/disk.qcow2` (rootful `sudo podman`,
+    `bootc-image-builder` converts the image into a staging folder of this run's own,
+   `$XDG_CACHE_HOME/monochromatic-dev/vm-builder/building/<identifier>/qcow2/disk.qcow2`
+   (rootful `sudo podman`,
     privileged,
     at the lowest disk weight,
    with 12 GiB,
    8 CPUs and 2048 processes,
    from `src/container-arguments.ts`)
-3. **Fix ownership**:
-    restores `output/` from root:
-   root to current user
-4. **Import**:
+3. **Hand back ownership**:
+    gives `$XDG_CACHE_HOME/monochromatic-dev/vm-builder` back to the account,
+   which the rootful steps left `root`-owned
+4. **Promote**:
+    renames the finished image, and the manifest beside it,
+   to `$XDG_CACHE_HOME/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2`
+5. **Import**:
     `virsh --connect qemu:///session define` registers the qcow2 as a libvirt domain,
-   from the document rendered into `output/domain.xml`
+   from the document rendered into
+   `$XDG_CACHE_HOME/monochromatic-dev/vm-builder/output/domain.xml`
+
+Every artifact stays in the account's cache folder, outside every checkout and worktree;
+ the copy QEMU boots is the only file the run writes anywhere else,
+and that goes into `/var/lib/libvirt/images/`.
+See [Where the build's output lives](#where-the-builds-output-lives).
 
 After the script finishes,
  start the VM:
@@ -101,7 +111,111 @@ whatever state it is in:
 `virsh undefine` removes the definition of an active domain and leaves it running,
 so only a domain with no QEMU process behind it skips the stop
 ([`libvirt-undefine-leaves-an-active-domain-running.md`](../../../doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md)).
-The `output/` directory is recreated if absent.
+The cache folder's `output` directory is created when a run needs it, and a run that
+built an image replaces the one an earlier run promoted.
+
+## Where the build's output lives
+
+The owner decided on 2026-11-29 that the builder writes its output under `$XDG_CACHE_HOME`,
+in a folder named for the package,
+from any checkout or worktree,
+while the copy for libvirt keeps going to libvirt's own folder
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The VM builder's output").
+A build used to write several gigabytes into the `output/` folder beside this package's
+sources, so every worktree grew by a disk image.
+
+### The path
+
+The run resolves `$XDG_CACHE_HOME` the way the XDG Base Directory Specification states it,
+so a relative value is ignored and an unset or empty one means `<home>/.cache`:
+
+- The build's artifacts are under
+  `$XDG_CACHE_HOME/monochromatic-dev/vm-builder/output/`,
+  which is `~/.cache/monochromatic-dev/vm-builder/output/` by default.
+- A run builds in `building/<identifier>/` beside it, one folder per run.
+- `src/cache-directory.ts` owns both the resolution and the folder names, and
+  `src/dev-vm.ts` owns every path below them.
+
+The folder names follow the sibling tools that keep theirs under
+`~/.cache/monochromatic-dev/<tool>` (`wg-quicker`, `pnpr`, `mutation-test`,
+`git-clone-size`), so the family name says which project made the folder and the
+second segment says which tool.
+
+### What a cache wipe costs
+
+Everything under the folder is a build artifact:
+ `qcow2/disk.qcow2`, `manifest-qcow2.json`
+and `domain.xml`.
+Emptying `~/.cache` therefore costs one build,
+which the builder makes again,
+and no file only a person can make.
+The guest's disk image in `/var/lib/libvirt/images/` is not in the cache folder and
+survives a wipe;
+ `:import` copies it again from a rebuilt image.
+
+### Who owns what lands there
+
+Both rootful steps run through `sudo podman`,
+and `podman run` maps container root to host root when no user namespace is asked for
+(`podman-run(1)`, `--userns`: "Otherwise, --userns=host is assumed"),
+so the image and the manifest arrive owned by `root:root`.
+The folder itself is made by the account,
+and the run hands the whole folder back with
+`sudo chown --recursive <user>:<user> <folder>` once the rootful steps are done,
+including when the converter failed,
+so the account can list and delete everything under it without `sudo`.
+A run the account stops with `SIGKILL` cannot run that step,
+so the folder can hold root-owned files until the next run hands it back;
+ `sudo chown --recursive <user>:<user> <folder>` repairs it in between.
+
+### Two builds at once
+
+Two runs from two checkouts now write one cache folder.
+Each converts into `building/<identifier>/` of its own and then renames the finished
+image onto `output/qcow2/disk.qcow2`:
+a rename inside one filesystem replaces the name atomically,
+so a reader finds one whole image or the other and never a half-written file,
+and the run that finishes last is the one `:import` copies.
+No lock is taken, so a run that crashes leaves none behind.
+The manifest is renamed after the image,
+ which means two runs finishing close together can leave a manifest from
+one run beside the other's image;
+the image itself is always whole.
+Both runs still define the same libvirt domain name,
+so the domain they leave behind is the last definition, as it was before.
+
+### The `output` folder in a checkout
+
+Nothing is moved or deleted.
+A checkout that ran the old build keeps its `output/` folder,
+with whatever image it last built,
+and no command in this package writes there any more.
+`:import` names that path when it finds no image in the cache folder,
+and prints the `sudo cp` that promotes an older image by hand,
+because from a worktree that folder is a copy of whatever the checkout held when the
+worktree was made.
+The ZFS dataset mounted at one machine's `package/vm-builder/cli/output` has no use left;
+destroying it is a separate decision the owner has not made.
+
+### The virt-manager Flatpak grant
+
+When virt-manager is installed as a Flatpak,
+`flatpak override --user --filesystem=<output folder> org.virt_manager.virt-manager`
+lets it read the built image.
+The grant names the cache folder by absolute path,
+which `flatpak-override(1)` allows (`--filesystem`, "an absolute path") and
+`flatpak-metadata(5)` lists as `/path`, "An arbitrary absolute path":
+the `xdg-cache` keyword is not used because `flatpak-run(1)` documents that the sandbox's
+`XDG_CACHE_HOME` points at `~/.var/app/<app id>/cache`.
+
+Older versions granted a checkout's `output` folder instead.
+That grant is removed when `flatpak override --user --show` names it,
+because a `--nofilesystem` for a folder nobody granted also writes a lasting denial,
+which would collect one entry per worktree.
+A grant made from a different checkout is left alone;
+ `flatpak override --user --show org.virt_manager.virt-manager` lists the grants and
+`flatpak override --user --nofilesystem=<folder> org.virt_manager.virt-manager` removes one.
 
 ## Configuration
 
@@ -112,8 +226,9 @@ VM defaults (edit `src/dev-vm.ts` to change):
 - vCPUs:
    8
 - Disk:
-   `output/qcow2/disk.qcow2` (qcow2,
-   grown from 40 GiB root)
+   `$XDG_CACHE_HOME/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2` (qcow2,
+   grown from 40 GiB root) as the build artifact,
+  and `/var/lib/libvirt/images/monochromatic-dev.qcow2` as the copy QEMU opens
 - Network:
    `default` (NAT via libvirt)
 - Display:
@@ -136,10 +251,25 @@ See the TODO comments in that file for ZFS encryption status.
    bootc-image-builder disk layout
 - `src/build-and-import.ts`:
    orchestration script
+- `src/import.ts`:
+   imports an image an earlier run built, from the cache folder
 - `src/dev-vm.ts`:
    domain name,
    guest size,
-   image tags and disk paths shared by the three entry scripts
+   image tags and disk paths shared by the three entry scripts,
+   including the cache folder's own folders and the retired checkout folder
+- `src/cache-directory.ts`:
+   the account's cache home by the XDG rules,
+   and this package's folder in it
+- `src/build-staging.ts`:
+   one run's own building folder,
+   the promotion of a finished image onto the shared path,
+   and what a failed run gives up
+- `src/output-ownership.ts`:
+   the `sudo chown` that hands the cache folder back to the account
+- `src/built-image.ts`:
+   the image `:import` copies,
+   and the refusal naming both places it looked
 - `src/libvirt-import.ts`:
    copy into the libvirt images directory,
    `virsh define`,
@@ -156,8 +286,10 @@ See the TODO comments in that file for ZFS encryption status.
    or spawn failure;
    optional `timeoutMs`),
    and its streaming variant that leaves the child on the terminal
-- `output/`:
-   build artifacts (gitignored)
+
+No build artifact is kept in this folder any more:
+ every one of them is under the account's cache folder,
+and a `output/` folder a checkout still holds is left as it was.
 
 ## Owner answers of 2026-11-10
 
