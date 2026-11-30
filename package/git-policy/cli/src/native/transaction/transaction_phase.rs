@@ -118,7 +118,7 @@ pub enum Phase {
     /// so a control needs the instant between the answer and the read.
     ServiceSentBack,
     /// A command that moved a branch wrote the push record of that move,
-    /// and has not yet woken the service with the programs its push must run with.
+    /// and has not yet asked the service whether it can be reached or woken it with the programs its push must run with.
     /// Why:
     ///   A running service can claim the record in that window,
     ///   which is the one instant a control of the programs a moved branch's push needs has to stand in

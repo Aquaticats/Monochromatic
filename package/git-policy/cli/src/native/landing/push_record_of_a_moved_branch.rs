@@ -129,13 +129,6 @@ pub fn write_push_record(
         this_process().as_str(),
     )
     .map_err(ClientFailure::WorkNotHandedOver)?;
-    // What: The record is on disk and the programs that push must run with are still this process's.
-    // Why:  A control of what a running service does with the record in that window stands at this instant
-    //  (`transaction_phase.rs`, `PushRecordWritten`); a release build reads no marker and one environment lookup is the cost.
-    let _reached = crate::transaction_phase::reach_transaction_phase(
-        crate::transaction_phase::Phase::PushRecordWritten,
-        None,
-    );
     return Ok(Some(id));
 }
 
