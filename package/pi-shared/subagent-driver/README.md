@@ -207,7 +207,8 @@ because a merge can land while the worktree is made.
   after whatever the package declares must run before it bundles.
   A package's `mise.toml` declares that as the `depends` of its `build` task and of its `build:js:node` task,
   in the order mise runs them,
-  and the refresh reads both from `mise tasks --hidden --json`, asked in the package's own folder,
+  and the refresh reads both from `mise tasks --hidden --json`,
+  asked in the package's own folder,
   rather than from a list of package names kept here
   (`src/steps-a-plugin-declares-before-its-bundle.ts`).
   Each step is run as `mise run --raw --quiet <the task the package named>`,
@@ -229,7 +230,8 @@ because a merge can land while the worktree is made.
   A gate a package hangs anywhere else,
   in another task's `run` list for one,
   does not run here:
-  this repeats the bundling task and what the package declares as its dependency, and nothing else of its build.
+  this repeats the bundling task and what the package declares as its dependency,
+  and nothing else of its build.
   A build that answers 0 and leaves no file is a failure,
   because Pi loads a folder's entry only when the file exists and otherwise drops the plugin with no line of its own.
 - One refresh at a time is claimed through `.cache/pi-plugin-built-files.claim` of that checkout.
@@ -264,7 +266,8 @@ because a merge can land while the worktree is made.
   - a manifest no reader could read:
     the line names it and says a plugin it names was not rebuilt;
   - a step the package declares before it bundles that did not end at 0:
-    the line names the step, what it said and the package's own build command,
+    the line names the step,
+    what it said and the package's own build command,
     and nothing is bundled,
     because a bundle made without the file the step writes either fails on the import or replaces the file Pi loads with bytes
     the package's own build would not produce.
@@ -306,22 +309,30 @@ pi plugins: could not rebuild <package> in <checkout> for main at <commit> (<why
 loads the file built before it at <file>; mend it by hand with mise run //<package>:build
 ```
 
-says four things, in the order a person acts on them:
+says four things,
+in the order a person acts on them:
 
-- which plugin package is on an older file, by its folder below the checkout;
-- which checkout and which commit its built file does not come from, so a reader can tell a main checkout from a worktree;
-- why, which is one of the states this section lists:
+- which plugin package is on an older file,
+  by its folder below the checkout;
+- which checkout and which commit its built file does not come from,
+  so a reader can tell a main checkout from a worktree;
+- why,
+  which is one of the states this section lists:
   the bundler's own complaint,
   the step a package declares before it bundles and what that step said,
   a commit or a manifest no reader could read,
   a working tree holding changes no commit covers,
   or an install that was not made from the lock file;
-- the file this start loads instead, and the command that mends it by hand: the package's own `build` task, which runs the steps and
-  then the bundler exactly as the package declares them.
+- the file this start loads instead,
+  and the command that mends it by hand:
+  the package's own `build` task,
+  which runs the declared steps and then the bundler,
+  exactly as the package declares them.
 
 The refresh records nothing when any rebuild failed,
 so the next start tries those packages again rather than reading a record that says this commit's files are in place.
-Once the mend succeeds, the next start says the files were rebuilt and records what they hold.
+Once the mend succeeds,
+the next start says the files were rebuilt and records what they hold.
 The same line is written to `pi-plugins-refresh.txt` of the run folder,
 so a run that ended hours ago still says which code it loaded.
 
