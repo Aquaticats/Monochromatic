@@ -118,9 +118,10 @@ KEEP=${KEEP:-1}            # newest snapshots that are never deleted
   if ! zfs destroy "${snaps[0]}"; then
 ```
 
-It runs every five minutes (`journalctl --unit=zfs-space-guard.service`) and did nothing on the night in question:
-the pool stood at 61 percent
-(`zpool list -o name,capacity,free,alloc APS`).
+It runs every five minutes (`journalctl --unit=zfs-space-guard.service`) and destroyed nothing on the night in question:
+at 02:12:19 on 2026-11-30 the pool stood at 61 percent and at 02:40:43 at 62
+(`zpool list -Hpo name,capacity zpcachyos`),
+and the journal of its unit holds no `destroying` line for the night.
 So between 19:00 and 23:00 on 2026-11-29 nothing could free a block that a snapshot held,
 and the guard does not touch the mounted cache datasets at all,
 whose deletions do free space at once.
@@ -703,7 +704,7 @@ the four snapshots' `used` values are 76.07 GiB,
 243.74 GiB together,
 because a block shared with a neighbouring snapshot is freed only
 when the last snapshot holding it goes.
-A read at 02:35 on 2026-11-30 shows the outcome of the first of those prunings:
+A list at 02:33 on 2026-11-30 shows the outcome of the first of those prunings:
 `zfs list -t snapshot zpcachyos/ROOT/cos/home` no longer lists `autosnap_2026-11-29_06:00:00_hourly`.
 
 Sooner than that,
