@@ -4,7 +4,7 @@
 //! The decision of 2026-11-30
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //! "What clears a scope a `cargo-shadow` run leaves")
-//! says the recovery "finds the launcher recorded as gone and the scope empty"
+//! says the recovery "finds the launcher recorded as gone and the scope empty",
 //! and then runs the stop once.
 //! Each control here makes those two facts true or false over a journal of its own,
 //! with a stand-in handed in for the manager and the kernel's files written by the test,
@@ -170,7 +170,8 @@ fn calls(log: &Path) -> Vec<String> {
 /// What:
 /// `fn a_scope_that_exists(directory: &Path, name: &str, populated: &str) -> PathBuf` is the parent directory of a scope and the scope's
 /// own directory,
-/// holding the one file the stop reads, with the `populated` line the control names.
+/// holding the one file the stop reads,
+/// with the `populated` line the control names.
 /// Why:
 /// The stop reads the kernel's own `populated` line and whether the directory is there,
 /// and a real scope always has a member,
@@ -343,7 +344,9 @@ fn a_journal_that_names_no_unit_asks_nothing() {
 /// the manager answers exit status 5,
 /// which is what it answers for a unit it does not load,
 /// and that counts as done:
-/// one request, one line, and no warning about a stop that failed.
+/// one request,
+/// one line,
+/// and no warning about a stop that failed.
 #[test]
 fn a_manager_that_does_not_load_the_unit_counts_as_done() {
     let directory = scratch();

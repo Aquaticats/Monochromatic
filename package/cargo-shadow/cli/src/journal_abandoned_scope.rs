@@ -86,7 +86,8 @@ const SYSTEMCTL: &str = "systemctl";
 #[cfg(test)]
 thread_local! {
     /// What:
-    /// `PROGRAM_FOR_TEST` holds the program a test of the recovery hands in, in place of `systemctl`.
+    /// `PROGRAM_FOR_TEST` holds the program a test of the recovery hands in,
+    /// in place of `systemctl`.
     /// Why:
     /// A recovery control must be able to show what the step asked the manager,
     /// and must never ask this machine's manager with a journal of its own making.
