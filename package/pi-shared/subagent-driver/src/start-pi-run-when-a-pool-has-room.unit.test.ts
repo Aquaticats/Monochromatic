@@ -22,7 +22,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-for-tests.ts';
+import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-fixture.ts';
 import {
   ALREADY_RUNNING_EXIT_STATUS,
   BYTES_IN_A_GIBIBYTE,

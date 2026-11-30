@@ -107,7 +107,8 @@ export function flexFloorReadMillisecondsOf({
   /**
    What the environment names, when it names anything.
    */
-  const named = environment[FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]?.trim();
+  const named = environment[FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]
+    ?.trim();
   if ((named === undefined) || (named === '')) {
     return FLEX_FLOOR_READ_MILLISECONDS;
   }
@@ -232,11 +233,21 @@ function aBoundOf({ milliseconds, }: { readonly milliseconds: number },): {
   readonly promise: Promise<never>;
   readonly [Symbol.dispose]: () => void
 } {
+  /**
+   The promise the read races, and the rejection the bound passes to it.
+   */
   const bound = Promise.withResolvers<never>();
-  const timer = setTimeout(bound.reject, milliseconds, new FlexFloorReadBoundError(`the read did not answer within ${String(milliseconds,)} ms`),);
+  /**
+   The timer that settles the bound, which the read clears when it ends first.
+   */
+  const timer = setTimeout(
+    bound.reject,
+    milliseconds,
+    new FlexFloorReadBoundError(`the read did not answer within ${String(milliseconds,)} ms`,),
+  );
   return {
     promise: bound.promise,
-    [Symbol.dispose]: function clearTheTimer() {
+    [Symbol.dispose]: function clearTheTimer(): void {
       clearTimeout(timer,);
     },
   };
@@ -492,7 +503,7 @@ export async function readFlexFloorOfAModel({
   catch (error) {
     // The transport rejects with the signal's own reason when the bound passes, which is a `TimeoutError` and not a floor: a read
     // that reached its bound is named as that, whichever of the two clocks passed first.
-    if ((error instanceof FlexFloorReadBoundError) || (error instanceof Error) && (error.name === TIMEOUT_ERROR_NAME)) {
+    if ((error instanceof FlexFloorReadBoundError) || ((Error.isError(error,)) && (error.name === TIMEOUT_ERROR_NAME))) {
       return { failed: `the read did not answer within ${String(milliseconds,)} ms`, };
     }
     return { failed: kindOfReadFailure(error,), };

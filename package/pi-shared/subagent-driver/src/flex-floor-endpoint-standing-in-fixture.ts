@@ -11,8 +11,13 @@
  @module
  */
 
-import { createServer, } from 'node:http';
-import type { AddressInfo, } from 'node:net';
+import { once, } from 'node:events';
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from 'node:http';
 
 //region Types
 
@@ -48,6 +53,11 @@ export type FlexFloorStandIn = {
 };
 
 /**
+ The status a stand-in answers with when a test asks for none, which is the endpoint's own answer.
+ */
+const ANSWERED = 200;
+
+/**
  What the stand-in answers on its next request.
  */
 export type AnswerOfTheStandIn = {
@@ -72,6 +82,68 @@ export type AnswerOfTheStandIn = {
 //region One server
 
 /**
+ One stand-in answer, and the response it goes out on.
+ */
+type AnsweredRequest = {
+  /**
+   The answer this request gets.
+   */
+  readonly given: AnswerOfTheStandIn;
+
+  /**
+   What the answer goes out on.
+   */
+  readonly response: ServerResponse;
+};
+
+/**
+ Writes one answer: a body that carries the floor a test asked for, or none at all.
+
+ @param given - the answer this request gets
+
+ @param response - what the answer goes out on
+
+ @example
+ ```ts
+ answerThrough({ given: { floor: 22 }, response, });
+ ```
+ */
+function answerThrough({
+  given,
+  response,
+}: AnsweredRequest,): void {
+  response.writeHead(
+    given.status ?? ANSWERED,
+    { 'content-type': 'application/json', },
+  );
+  response.end(
+    JSON.stringify((given.floor === undefined) ? { models: [], } : { models: [{ flex_floor: given.floor, },], },),
+  );
+}
+
+/**
+ Stops one stand-in server and lets its port go.
+
+ @param server - the server to stop
+
+ @returns the call that stops it
+
+ @example
+ ```ts
+ await closeTheStandIn({ server, },)();
+ ```
+ */
+function closeTheStandIn({ server, }: { readonly server: Server }): () => Promise<void> {
+  return async function close(): Promise<void> {
+    server.close();
+    await once(
+      server,
+      'close',
+    );
+  };
+}
+
+/**
  Starts a server that answers as Neuralwatt's endpoint does, with the answer a test asks for.
 
  @param first - the answer of the first request, and of every request until another is asked for
@@ -92,64 +164,73 @@ export async function startAFlexFloorStandIn(first: AnswerOfTheStandIn,): Promis
    The answer the next request gets.
    */
   const answer: { current: AnswerOfTheStandIn } = { current: first, };
-  const server = createServer(function answerOne(request, response,) {
+  /**
+   The server, which answers one request per call with the answer a test asked for.
+   */
+  const server = createServer(function answerOne(
+    request: IncomingMessage,
+    response: ServerResponse,
+  ) {
     /**
      The model the request asked about, which the reader scopes its lookup with.
      */
     const model = new URL(
       request.url ?? '/',
       'http://127.0.0.1',
-    ).searchParams.get('model',)
+    ).searchParams
+      .get('model',)
       ?? '';
     asked.push(model,);
     /**
      The answer this request gets.
      */
     const given = answer.current;
-    /**
-     What the endpoint writes once the hold is over, or immediately when it holds nothing.
-     */
-    const write = function write(): void {
-      response.writeHead(given.status ?? 200, { 'content-type': 'application/json', },);
-      response.end(
-        JSON.stringify((given.floor === undefined) ? { models: [], } : { models: [{ flex_floor: given.floor, },], },),
-      );
-    };
     if (given.holdMilliseconds === undefined) {
-      write();
+      answerThrough({
+        given,
+        response,
+      },);
       return;
     }
-    setTimeout(write, given.holdMilliseconds,);
-  },);
-  await new Promise<void>(function listen(done,) {
-    server.listen(
-      0,
-      '127.0.0.1',
-      done,
+    // A request the test holds open, which is how a read's bound is reached without a network that never answers.
+    setTimeout(
+      answerThrough,
+      given.holdMilliseconds,
+      {
+        given,
+        response,
+      },
     );
   },);
+  server.listen(
+    0,
+    '127.0.0.1',
+  );
+  await once(
+    server,
+    'listening',
+  );
   /**
    The port the server was given.
    */
-  const address = server.address() as AddressInfo;
+  const address = server.address();
+  if ((address === null) || ((typeof address) === 'string')) {
+    throw new Error('the stand-in endpoint holds no port',);
+  }
   /**
-   Stops the server and lets the port go.
+   Says what the next request is answered with, which a test asks when it needs a second answer without a second server.
+
+   @param next - the answer the next request gets
    */
-  const close = async function close(): Promise<void> {
-    await new Promise<void>(function end(done,) {
-      server.close(function closed() {
-        done();
-      },);
-    },);
-  };
+  function answerWith(next: AnswerOfTheStandIn,): void {
+    answer.current = next;
+  }
   return {
     url: `http://127.0.0.1:${String(address.port,)}/v1/rate_limits`,
     asked,
-    answer: function answerNext(next,) {
-      answer.current = next;
-    },
-    close,
-    [Symbol.asyncDispose]: close,
+    answer: answerWith,
+    close: closeTheStandIn({ server, },),
+    [Symbol.asyncDispose]: closeTheStandIn({ server, },),
   };
 }
 

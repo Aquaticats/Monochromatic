@@ -54,9 +54,7 @@ function answering({
   readonly seen?: { authorization?: string; url?: string }[];
 },): typeof globalThis.fetch {
   return function standIn(input,) {
-    seen.push({
-      ...((input instanceof URL) ? { url: input.href, } : {}),
-    },);
+    seen.push((input instanceof URL) ? { url: input.href, } : {},);
     return Promise.resolve(new Response(
       (body === undefined) ? '' : JSON.stringify(body,),
       {

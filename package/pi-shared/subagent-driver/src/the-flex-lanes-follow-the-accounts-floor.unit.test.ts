@@ -39,7 +39,7 @@ import {
   PROVIDER_POOLS,
   roomIn,
 } from '../dist/final/node/index.mjs';
-import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-for-tests.ts';
+import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-fixture.ts';
 
 /**
  The gate's entry, run from source so the test exercises the same file the task runs.

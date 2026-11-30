@@ -285,7 +285,7 @@ async function keyInTheCheckoutStore({
     // A store that is there and cannot be read is a home this code cannot reach, which is not a store that is not there: the
     // reader's own errors are built for a reader and hold no value, and another failure is named by its class only. A read that
     // reached its bound is named as that, so a stalled sops call is told from a store that cannot be decrypted.
-    if ((error instanceof Error) && (error.name === TIMEOUT_ERROR_NAME)) {
+    if ((Error.isError(error,)) && (error.name === TIMEOUT_ERROR_NAME)) {
       return { cause: `the store did not answer within ${String(milliseconds,)} ms`, };
     }
     return { cause: plainCauseOf(error,), };

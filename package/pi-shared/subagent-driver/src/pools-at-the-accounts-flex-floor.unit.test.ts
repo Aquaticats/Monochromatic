@@ -418,9 +418,9 @@ await describe({
             /**
              What the read would answer, which this start must not ask.
              */
-            const neverRead = function readALane(): Promise<FlexFloorReading> {
+            function neverRead(): Promise<FlexFloorReading> {
               throw new Error('no lane of this start may be read',);
-            };
+            }
             expect(await poolsAtTheAccountsFlexFloor({
               lanes: [],
               pools: PROVIDER_POOLS,
