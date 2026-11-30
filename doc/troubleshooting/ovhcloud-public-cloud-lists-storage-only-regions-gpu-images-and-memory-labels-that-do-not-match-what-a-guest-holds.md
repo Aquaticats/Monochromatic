@@ -278,10 +278,12 @@ return error.message
 A refusal worded another way is reported as the failure it is and never retried in the next region
 (`quota-refusal.ts:1-24`).
 
-The provider's quota is read per region before anything is made,
-which the [guide to increasing a quota][quota] states as
-"This tab shows a summary of your project's current quotas by region",
-and the local room check charges a size its label in gibibytes
+The quota is the provider's,
+and each region holds its own:
+OVHcloud's [guide to increasing a quota][quota] shows the console's quotas
+"This tab shows a summary of your project's current quotas by region".
+This backend reads it with `GET /cloud/project/{serviceName}/quota` before anything is made,
+and its local room check charges a size its label in gibibytes
 (`package/mvm/cli/src/backend/ovh/room.ts:36`,
 `room.ts:160`):
 
@@ -390,8 +392,9 @@ the answers quoted here are the `/v1/cloud/project/` answers of 2026-11-28 and 2
 read through `ca.api.ovh.com`.
 The client under test is `@monochromatic-dev/mvm-cli` 0.0.2,
 an unpublished workspace package,
-at this branch's base `af5673fa8d` (2026-11-29T22:10:35-05:00);
-`origin/main` was `ca5413de6c` when the record was last checked.
+which this branch started from at `af5673fa8d` (2026-11-29T22:10:35-05:00)
+and which `origin/main` had reached at `ca5413de6c` (2026-11-29T23:13:44-05:00);
+every line this record cites was checked again after that merge.
 The provider's pages cited here were read on 2026-11-30.
 
 ### The harness
