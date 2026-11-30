@@ -13494,3 +13494,8 @@ worktree_clone_forced_removal::the_refusal_sentences fn why_no_count_ends_it
 #   publishes the command that reads the number of open files the user's service manager gives a program it starts,
 #       which the binary control of that sentence reads beside `LINGER_COMMAND` and the words the sentence itself writes
 landing::service_messages_what_a_failure_gives_a_person const DEFAULT_OPEN_FILES_COMMAND
+# New code of the stop-that-meets-its-bound round, published because the round's own code is, one reason per name:
+#   the round that makes a stopped service end by its own signal, whatever the step after its line does
+#   publishes the variable a control arms to hold a making inside the step the service's last sweep takes, so a
+#       control of that sweep meets a step another thread holds rather than a file system a probe may not hold here
+landing::service_index_prestage_making_control_window const PARK_VARIABLE

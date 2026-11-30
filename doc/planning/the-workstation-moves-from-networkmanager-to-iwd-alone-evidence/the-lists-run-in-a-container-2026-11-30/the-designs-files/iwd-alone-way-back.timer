@@ -1,5 +1,4 @@
 # /etc/systemd/system/iwd-alone-way-back.timer
-# /etc/systemd/system/iwd-alone-way-back.timer
 [Unit]
 Description=Judge once, half a minute after boot, whether iwd alone brought the machine up
 

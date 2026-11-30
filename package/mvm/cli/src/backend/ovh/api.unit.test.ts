@@ -352,7 +352,7 @@ await describe({
     //region Reads
 
     it({
-      name: 'ovhList returns the owned instances with their status lower-cased and the region each stands in',
+      name: 'ovhList returns the owned instances with their identifier, their status lower-cased and the region each stands in',
       fn: async () => {
         await using _env = await installEnv();
         forgetServerClockOffset();
@@ -368,6 +368,7 @@ await describe({
           },
         ],),);
         expect(await ovhList(),).toEqual([{
+          identifier: 'instance-1',
           name: 'dev',
           region: 'bhs5',
           state: 'active',

@@ -438,7 +438,7 @@ await describe({
         },),);
         const error = await errorFrom({ run: () => ovhCreate({ name: 'dev', },) },);
         expect(caughtValueText(error,),).toBe(
-          'OVHcloud already lists mvm-dev as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev would leave two machines of that name and every command that finds one by name would refuse: end that machine with mvm --backend ovh destroy dev.',
+          'OVHcloud already lists mvm-dev as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev would leave two machines of that name, and exec, push, pull, shell and a clone\'s source would refuse that name until one of them is gone: end that machine with mvm --backend ovh destroy dev.',
         );
         // The listing is the only read a refused create makes, so the walk never
         // starts and no request that would make a machine is sent.
@@ -1248,7 +1248,7 @@ await describe({
           },),
         },);
         expect(caughtValueText(error,),).toBe(
-          'OVHcloud already lists mvm-dev-2 as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev-2 would leave two machines of that name and every command that finds one by name would refuse: end that machine with mvm --backend ovh destroy dev-2.',
+          'OVHcloud already lists mvm-dev-2 as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev-2 would leave two machines of that name, and exec, push, pull, shell and a clone\'s source would refuse that name until one of them is gone: end that machine with mvm --backend ovh destroy dev-2.',
         );
         // Nothing that would bill was made: no snapshot of the source and no
         // second machine under the destination's name.
@@ -1468,7 +1468,7 @@ await describe({
           ],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
         },),);
-        await ovhDestroy({ name: 'dev', },);
+        await ovhDestroy({ word: 'dev', },);
         /**
          Requests in the order they were made, by method and path.
          */
@@ -1503,7 +1503,7 @@ await describe({
           ],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
         },),);
-        await ovhDestroy({ name: 'dev', },);
+        await ovhDestroy({ word: 'dev', },);
         expect(matching({
           calls: standIn.calls,
           method: 'DELETE',
@@ -1531,7 +1531,7 @@ await describe({
           ],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
         },),);
-        await ovhDestroy({ name: 'dev', },);
+        await ovhDestroy({ word: 'dev', },);
         expect(matching({
           calls: standIn.calls,
           method: 'DELETE',
@@ -2078,6 +2078,7 @@ await describe({
         const vms = await ovhList();
         expect(vms,).toEqual([
           {
+            identifier: 'instance-1',
             memoryGiB: 4,
             name: 'dev',
             region: 'bhs5',
@@ -2085,6 +2086,7 @@ await describe({
             vcpus: 2,
           },
           {
+            identifier: 'instance-2',
             memoryGiB: 8,
             name: 'build',
             region: 'bhs5',
@@ -2140,6 +2142,7 @@ await describe({
         },),);
         expect(await ovhList(),).toEqual([
           {
+            identifier: 'instance-dev',
             memoryGiB: 8,
             name: 'dev',
             region: 'bhs5',
@@ -2147,6 +2150,7 @@ await describe({
             vcpus: 2,
           },
           {
+            identifier: 'instance-build',
             memoryGiB: 8,
             name: 'build',
             region: 'eu-west-par',
@@ -2186,6 +2190,7 @@ await describe({
           [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([flavorAnswer(),],),],
         },),);
         expect(await ovhList(),).toEqual([{
+          identifier: 'instance-1',
           name: 'dev',
           region: 'bhs5',
           state: 'active',

@@ -170,9 +170,9 @@ const ops: EphemeralOps = {
     await writeRecord();
     return { sizeLine: THE_SIZE_LINE, };
   },
-  destroy: async function destroy({ name, },) {
+  destroy: async function destroy({ word, },) {
     record.destroys
-      .push(name,);
+      .push(word,);
     await writeRecord();
     if (destroyWaits)
       await delay(DESTROY_WAIT_MS,);

@@ -684,7 +684,7 @@ await describe({
             },);
 
             expect(destroy.callCount,).toBe(1,);
-            expect(destroy.firstCall.args,).toEqual([{ name: 'dev-01', },],);
+            expect(destroy.firstCall.args,).toEqual([{ word: 'dev-01', },],);
             expect(destroyAll.callCount,).toBe(0,);
             expect(firstText(response,),).toBe('VM dev-01 destroyed.',);
           },
