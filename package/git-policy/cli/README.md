@@ -2898,25 +2898,31 @@ With `--force`,
 a removal ends the holders other than the caller and its session,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 the removal's order asks it once,
-after the entry wrote the plan and before its first unmount request,
-holder scan or destroy,
+after the entry unmounted the clone and wrote the plan,
+and before this removal's first destroy,
 and it reads every holder the fresh scan named,
 refuses the whole act when a record cannot be read or a kind's ending is not the blockers' end,
 and otherwise sends `SIGTERM` through each holder's own pin,
 waits `T_wait`,
 and sends `SIGKILL` to a survivor.
+The unmount comes first:
+a holder that refuses it stops the removal before the act is asked,
+and every holder the act meets is one that did not refuse the unmount.
 The requester's own pin is the authority read before every signal,
 so a request whose command has gone ends nothing.
 A holder that is the command's own session leader or one of its ancestors is ended by a child of the
 command's own session
-(`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
+(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+over `the_detached_child.rs`):
 the command forks,
 the child starts a session of its own,
 rereads the plan,
 makes the act and the rest of the removal,
 and files its receipt,
-and the command stops with the line that names the child and the receipt's file,
-ending `0`.
+and the command stops with the line that names the child,
+what the command had already done
+(unmounting the clone and writing the plan),
+the receipt's file and the status it ends with.
 The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
@@ -2931,8 +2937,13 @@ which is the account's own user manager,
 an enclosing unit,
 or a control group the unit's own sits inside;
 the machine's first process is in the set by its number.
-A holder there refuses the removal in both arms,
+A holder there refuses the removal where the preflight is read,
 and with `--force` the word it answers is `caller-protected-holds`.
+No command reads that set in this release:
+`TheNeverEndSet` answers no caller,
+and what a command's own act spares in place is the command,
+its session leader and its ancestors,
+which is the last entry below.
 The caller's session and the ancestors of the command are no longer the set:
 a removal started in a scope spares the scope's own tasks and not the shell that launched it,
 and the ancestors are walked for the set the request records of the processes the detached child may end
@@ -2942,11 +2953,14 @@ the last component of that line must end `.service` or `.scope`,
 and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
 A line whose last component names no unit refuses only where the account's service manager started the command,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
-a command no manager started, such as one inside a container that reads `0::/`, keeps its removal.
+a command no manager started,
+such as one inside a container that reads `0::/`,
+keeps its removal.
 What this caller does not reach is the structural stage of one holder namespace,
-and its unmount stage,
-and the `T_release` wait the destroy is re-asked under;
-the rounds beside this one build those.
+and its unmount stage;
+the `T_release` wait the destroy is re-asked under it does reach,
+because every removal asks that seam;
+and the rounds beside this one build the two stages.
 
 The child the act runs in is reached by a command whose holder is the command's own session
 leader or one of its ancestors
@@ -2999,19 +3013,23 @@ prints nothing.
 The preflight's refusal for a holder that is the command's own session or an ancestor is a route for
 that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded.
-The two kinds only another account's privilege reaches,
-a task of another account and a task of a unit,
-take one mechanism:
+The one mechanism every holder the act ends takes,
+and the kinds it tells apart,
+(`src/native/worktree_clone_forced_removal/blocker_end.rs`):
 a request naming each holder by its number,
 its start time and its kind,
 a `pidfd` taken before any signal,
 and `SIGTERM`,
-the wait and `SIGKILL` through that descriptor alone
-(`src/native/worktree_clone_forced_removal/blocker_end.rs`).
+the wait and `SIGKILL` through that descriptor alone.
 Two host controls show it over children this account started in place of such tasks,
 and two more show a locked namespace's tasks ending the same way,
 over a child this account started in a user namespace and a mount namespace of its own,
 so each row says a stand-in showed its ending and names the guest arm still owed.
+The signal is the wrapper's own call from its own process,
+with no root handler in the path,
+so another account's task and a system unit's task are signalled by an unprivileged caller,
+which the kernel answers `EPERM` for,
+and a task whose mount-namespace link this account cannot read is never named as a holder at all.
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
 takes one of two routes,
@@ -3023,7 +3041,8 @@ so the tasks of its namespace are what frees it:
 the preflight hands the act each task of that namespace the endability read proved endable,
 the signal stage ends them through their pins,
 and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
-A locked namespace that holds no task the act may end still refuses `holder-locked`,
+A locked namespace that holds no task the act may end still refuses `holder-locked`
+where the preflight is read,
 and its sentence names the act a person can take instead.
 The stop is built and was measured in a guest on 2026-11-27
 (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
@@ -3048,8 +3067,10 @@ the wait a stop is given has a value and no caller spends it,
 so this fallback is reached by no line of this release.
 A typed `git worktree remove --force --force` does reach the signal stage,
 through the act's own caller (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`),
-so a holder the table ends by ending its blockers is ended by a command of this release,
-and a locked holder of either kind is still met by a refusal.
+so a holder the table ends by ending its blockers is ended by a command of this release.
+A locked holder is met by no refusal there:
+the act weighs each holder the scan named by the account its task runs as and reads no lock,
+so a locked namespace's copy goes when the act ends the task the scan named there.
 
 
 Before a `git worktree prune` the wrapper compares each managed clone's pointer with the bytes the add recorded,
@@ -5438,7 +5459,7 @@ When every conflicted file resolves,
 the operation is finished the way Git finishes it after a clean run (through the wrapper's
  own command path,
 so the commit policies apply):
-a merge commits with its prepared message,
+a merge commits with its prepared message and the lines of every part the pass settled (see below),
 a cherry-pick or revert commits and
  continues,
 a rebase continues,
@@ -5479,6 +5500,45 @@ your side and the other side,
 ```text
 monochromatic-git-policy-cli: word-level merge: notes.md: part 1 of 1: base line 3, ours line 3, theirs lines 3 to 4 became "Flags are optional, see below.\nExit code is zero on success.\n"
 ```
+
+The commit that ends a merge the pass settled carries those same lines,
+after the message Git prepared or the message you gave (`-m`,
+`-F`,
+an edited one),
+which is kept byte for byte and separated from them by one blank line.
+The example is one run of this package's build on 2026-11-30,
+in a throwaway repository whose `HOME` and `XDG_RUNTIME_DIR` are its own:
+real Git stopped on the merge,
+the pass settled the file,
+and the commit was made with the words the finish's own commit carries.
+
+```text
+Merge branch 'topic'
+
+word-level merge: notes.md: part 1 of 1: base lines 3 to 4, ours lines 3 to 4, theirs lines 3 to 5 became "Flags are required.\nExit code is zero on success.\nRetries are bounded.\n" from base blob 6db139ac510a8e7ae02ffeba07fc2116a0b360f5, ours blob d9ad5bc16a03387ef62311a080e2e5deef4db70e, theirs blob 6d19a4e67e4fe239af900ed1f4142aac35172555
+Each part line ends with the three blobs it came from; `git cat-file blob <oid>` shows one.
+```
+
+The lines are written into `MERGE_MSG`,
+the message every command that concludes the merge reads,
+so a `git commit` you type after `--no-commit` or `--squash`,
+the editor `--edit` opens
+and a commit you make after resolving the remaining files by hand all carry them,
+and so does the finish's own commit,
+which writes them after cutting Git's conflict hint from that file.
+A `git commit -m` or `git commit -F` you type after `--no-commit` or `--squash` names a message of its own,
+which Git reads in place of the prepared one,
+and that message carries no line.
+A path in those lines is written the way Git writes a path into a message
+(`core.quotePath` on,
+as `git ls-tree` does),
+so a name holding a line feed,
+a tab or a quote stays on the one line that names it
+and no part of it reads as a comment or as the scissors line.
+A merge the pass did not touch keeps exactly the message it had,
+and a cherry-pick's,
+a revert's and a rebase's commit message keeps the picked commit's,
+without these lines.
 
 The journal gets one entry per merged file (`journalctl --identifier=monochromatic-git-policy-cli`),
 with the fields
@@ -7831,7 +7891,10 @@ so it is copied);
 `test-results` and `.serena/cache`.
 The run records follow the constant `COPY_RUN_RECORDS` in `src/native/worktree_copying/worktree_copy_prune.rs`,
 which is `false`.
-A linked or bare source copies everything it ignores except its nested registered worktrees.
+A linked or bare source copies everything it ignores except its nested registered worktrees,
+and except what a copy may not read,
+which is the same for every source:
+an entry on another file system (see "What a copy leaves out because it stands on another file system").
 An ignored file or directory that the user cannot read,
 such as a log written by `root`,
 is left out of any copy instead of
@@ -7849,16 +7912,49 @@ and one stderr line
  says which ones:
 `monochromatic-git-policy-cli: left out 1 ignored entry that cannot be copied into a worktree from
  "/path/to/source": "node_modules/dev.sock"`.
-The rest of the ignored state is copied,
-and a directory that another file system is mounted on is left out whole:
+The rest of the ignored state is copied.
+
+## What a copy leaves out because it stands on another file system
+
+A directory that another file system is mounted on is left out whole:
 the copy stays on the checkout's own file system,
 so an image or another data set mounted inside a checkout costs a new worktree nothing to read,
 because a copy that crossed into another data set would pay for every byte
-(`FICLONE` answers `EXDEV` across two of them and `copy_file_range` copies the whole file),
-and one stderr line says which mount points were left out:
+(`FICLONE` answers `EXDEV` across two of them and `copy_file_range` copies the whole file).
+A directory is left out only when copying it would read real blocks from another file system into the checkout's:
+
+- an entry of the walk's own mount is copied,
+  whatever device number it answers:
+  a file of an overlay whose layers lie on two file systems reports the layer's device number and is the checkout's own file,
+  and a btrfs subvolume nested in a checkout reports a device number of its own while a clone still crosses it;
+- a second mount of the checkout's own file system is copied:
+  a bind mount,
+  and any mount of the same btrfs file system,
+  whose clone crosses its subvolumes and whose mounts name one source in the mount table;
+- everything else is another file system:
+  a ZFS dataset,
+  a tmpfs,
+  a disk or another btrfs file system mounted inside the
+  checkout,
+  and an entry of the checkout's own overlay that lies in a layer the checkout's own new files are not written to if
+  that layer is a different file system.
+
+The walk reads the mount table once for the whole walk,
+and only when an entry answers a device number other than the walk
+root's own,
+so a checkout whose ignored files are all its own reads no table at all.
+One stderr line says which entries were left out:
 `monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than
  "/path/to/source" does: "package/vm-builder/cli/output".
-The new worktree stays on the checkout's own file system, and those entries stay where they are.`
+The new worktree stays on the checkout's own file system, so the bytes behind it are not read; that entry stays where it is,
+and copying one by hand from "/path/to/source" is how the new worktree gets it.`
+
+An entry the wrapper cannot place is left out too,
+and the line says what failed rather than calling the entry another file
+system's:
+`monochromatic-git-policy-cli: left out 1 ignored entry from "/path/to/source" because this machine's mount table could not be
+read, so the copy could not tell whether it stands on another file system than the checkout's: "cache/data".
+It stays where it is, and copying one by hand from "/path/to/source" is how the new worktree gets it.`
 The copy clones files with a copy-on-write request,
 in parallel on a large tree,
 and trusts the clone:
@@ -8328,7 +8424,8 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and `--refresh` first re-resolves only the entries a raised floor made unsatisfiable,
   which writes a lockfile before it checks again.
   It exits nonzero when any locked check failed.
-- `native:ts-checks` runs this package's TypeScript unit tests and type checks,
+- `native:ts-checks` runs this package's TypeScript unit tests,
+  its type check and its lint,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -8507,14 +8604,39 @@ mise run //package/git-policy/cli:native:gate:verdict -- <log path> <deadline se
   or `GIT_POLICY_GATE_WORKTREE`)
   at the commit `main` points at now,
   then starts a gate there labelled `<worktree name minus gate->-on-<sha>`,
-  so the log names the commit it tested.
+  so the log names the commit it tested,
+  and starts the package's three TypeScript checks on that same worktree:
+  `test:unit`,
+  `lint:types`,
+  and `lint:oxlint`,
+  which is the owner's answer of 2026-11-30
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Where the wrapper package's TypeScript checks start").
+  The checks are their own transient unit,
+  `<gate unit>-ts-checks`,
+  capped at 200 per cent CPU,
+  1G of memory,
+  256 tasks and disk weight 1,
+  and each of the three runs in a capped scope of its own inside it,
+  so the checks take about a minute beside a gate that takes the better part of an hour.
+  What the gate itself runs is unchanged.
+  The checks' log is `<gate unit>-ts-checks.log` beside the gate's,
+  and their answers lie in `<gate unit>-ts-checks/`,
+  a folder named after the gate's own unit,
+  which carries the commit:
+  answers another gate or another commit wrote are never read as this gate's.
   The worktree has to exist already:
   the task moves it and never makes one,
   so a checkout without one fails before a gate starts.
-  It prints `gate worktree at <sha>` and `launch status <n>`,
+  It prints `gate worktree at <sha>`,
+  `launch status <n>`,
+  and `checks status <n>`,
   and a worktree holding uncommitted work is not moved:
   the status is printed and the command exits 2,
   because another session's work is never thrown away (rule `EC1`).
+  Without a gate there are no checks beside it:
+  a refused gate start queues no checks and leaves no answer folder,
+  and the command exits 1.
   Run it from a folder inside the checkout,
   or name the checkout with `--repository <path>`.
 - `native:gate:verdict` waits,
@@ -8527,11 +8649,23 @@ mise run //package/git-policy/cli:native:gate:verdict -- <log path> <deadline se
   (`doc/troubleshooting/systemd-run-collect-reports-success-for-a-failed-unit.md`).
   The unit therefore writes its own exit status as the log's last line,
   `gate-exit-status=<n>`,
-  and that line is part of the printed verdict.
-  The exit status of this command says whether a verdict arrived,
-  never whether the gate passed:
-  a passing run and a failing one both earn a zero,
-  and the printed line and summary carry the difference.
+  and that line is part of the printed verdict,
+  whatever that status was:
+  the gate's own answer is that line,
+  never this command's exit status.
+  After the gate's lines come the answers of the three TypeScript checks started beside it,
+  read from the folder the gate's own unit names,
+  so a gate with no checks beside it,
+  which is every gate started by hand or by an older command,
+  prints that none were started and never earns a zero.
+  For each check the reader prints `passed`,
+  `failed` with the lines the check named,
+  `still running`,
+  or that the run ended without an answer for it.
+  Its exit status is 0 only when a verdict arrived and every check passed,
+  2 when a verdict arrived but a check is red,
+  still running or missing,
+  and 1 when no verdict arrived at all.
   `--poll-milliseconds` sets the interval between two looks
   (default 20 seconds,
   shortened to what the deadline leaves).
@@ -8574,9 +8708,21 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   A check that passed prints its status alone;
   a check that failed prints its status and then the lines that name the failure and the tail of its output,
   which is what a person reads.
-  The tasks are this package's `test:unit` and `lint:types` when the command line names none,
-  and every positional argument is a task to run instead,
+  The tasks are this package's three checks when the command line names none:
+  `test:unit`,
+  `lint:types`,
+  and `lint:oxlint`,
+  which are the three a batch gate's launcher starts beside the gate.
+  Every positional argument is a task to run instead,
   so the same run serves any package a change touched.
+  `--results-directory <path>` makes the run leave its answer where a gate's verdict reads it:
+  one file per check with its task,
+  its scope,
+  whether the run counts it as passed and the lines it printed,
+  written as that check ends,
+  and the record of how the run itself ended once every check has.
+  A run that names no folder writes nothing at all.
+  The answers' files and the gate they belong to live in `bin/native-check-answers.ts`.
   `--worktree <path>` names the checkout
   (the caller's own folder by default)
   and its commit is printed above the checks,
@@ -8584,7 +8730,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   Every check has a deadline,
   `--deadline-seconds`
   (900 by default,
-  ten times the 91 seconds the two default checks took in one full run on 2026-11-11),
+  7.1 times the 126.1 seconds one full run of all three took on 2026-11-30),
   and a check still running then has its scope ended by name and is reported as stopped at its deadline
   rather than waited on:
   killing the `systemd-run` client alone would leave the command running in the scope.
@@ -8600,22 +8746,37 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   which ended that check with status 2 without running it.
   The caps the scopes carry are sized from readings of these checks' own control groups
   (`bin/native-capped-scope-command.ts`),
-  taken on 2026-11-27 on this host:
+  taken on 2026-11-27 and again on 2026-11-30 on this host:
   `CPUQuota=800%`,
-  `MemoryMax=4G`,
+  `MemoryMax=5G`,
   `TasksMax=1024`
   and `IOWeight=1`.
-  `TasksMax` was 400 until this round,
-  below the 434 to 463 tasks the unit suite peaks at,
+  The suite's peak memory and tasks grew with the package,
+  from 63 to 101 unit test files:
+  the readings of 2026-11-30 put it at 2,393.8 to 2,519.3 MiB and 506 to 541 tasks,
+  against 1,820.6 to 2,218.8 MiB and 434 to 463 tasks three days before,
+  while the type check peaked at 402.7 to 465.7 MiB and the lint at 872.6 to 1,117.7 MiB.
+  So `MemoryMax` moves from 4G to 5G,
+  2.03 times the highest peak charged and 2,601 MiB above it,
+  which keeps the margin above twice the peak that a bound met would otherwise spend as a memory kill.
+  `TasksMax` was 400 until the round of 2026-11-27,
+  below the tasks the unit suite peaks at,
   so a loaded host turned that bound into six test failures (issue 6605);
-  1024 is 2.2 times the highest peak measured.
-  `MemoryMax=4G` is 1.85 times the highest charge those runs reached (2,218.8 MiB).
-  At the 200% every earlier run carried,
-  the same round took 2.66 to 2.79 times the wall time for the unit suite
-  (37.81 to 39.06 s against 13.72 to 14.46 s at 800%),
+  1024 is 1.89 times the highest peak measured.
+  The quota stays 800%:
+  the round of 2026-11-27 took 2.66 to 2.79 times the wall time for the unit suite at the 200% every earlier run
+  carried (37.81 to 39.06 s against 13.72 to 14.46 s at 800%),
   2.6 to 3.4 times for the type check and 1.4 to 2.4 times for the lint,
-  and the suite's tasks waited 8.77 to 9.19 times as long for the quota as they ran;
-  at 800% they waited 1.35 to 1.59 times.
+  and the suite's tasks waited 8.77 to 9.19 times as long for the quota as they ran,
+  against 1.35 to 1.59 times at 800%;
+  the same two arms on 2026-11-30,
+  on a host whose load average was 13.7 to 19.3,
+  measured the suite at 1.14 to 1.15 times,
+  the type check at 1.70 to 3.11 times,
+  and the lint with the 200% arm faster than the 800% one,
+  while the lint's two rounds at one quota differed by 2.3 times:
+  a spread wider than the arms' difference sizes nothing,
+  so that reading left the value as it was.
   The disk weight is 1 rather than the scratch script's 30,
   because a per-command control group never carries more than 10 (rule `RXS`).
   `--unit-cpu-quota`,

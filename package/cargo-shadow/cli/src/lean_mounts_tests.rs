@@ -327,4 +327,304 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
             "{why:?} is a state no removal rests on"
         );
     }
+    // What: the empty folder is the one fact whose remedy is the folder itself: removing it is what lifts the keep, and what the line keeps is
+    // not what a person removes.
+    // Why: the sentence told a person to "delete what this line keeps", which on this account named every dated nightly while the empty folder
+    // that froze them kept its place (Medium 5 of the second-pass read of `0.1.5-alpha.27`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sentence = { kind: 'maybe-not-mounted', folder, why: 'the-folder-holds-nothing' }.whyNotConfirmed(); assert(sentence.includes('remove that empty folder') && sentence.includes('reads the file it held as absent'));
+    // ```
+    let empty: String = Absence::MaybeNotMounted {
+        folder,
+        why: WhyNotConfirmed::TheFolderHoldsNothing,
+    }
+    .why_not_confirmed()
+    .expect("a sentence for the empty folder");
+    assert!(
+        empty.contains("remove that empty folder") && empty.contains("reads the file it held as absent"),
+        "the remedy names the folder a person removes and what the next pass then reads: {empty}"
+    );
 }
+
+//region The mount point is the fact, wherever it stands above the missing path
+
+/// What:
+/// `fn stray_below(mount_point: &Path, folders: &[&str]) -> PathBuf` builds a folder that holds one stray file,
+/// which is what something writes into a bare mount point while its file system is away.
+/// Why:
+/// Every state of this region differs from the next only in where that folder stands,
+/// so the state is one helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const strayBelow = (mountPoint: string, folders: string[]): string => { const folder = join(mountPoint, ...folders); mkdirSync(folder, { recursive: true }); writeFileSync(join(folder, 'cargo-cache'), ''); return folder; };
+/// ```
+fn stray_below(
+    mount_point: &Path,
+    folders: &[&str],
+) -> PathBuf {
+    let mut folder: PathBuf = mount_point.to_path_buf();
+    for name in folders {
+        folder = folder.join(name);
+    }
+    fs::create_dir_all(&folder).expect("what was written while the file system was away");
+    fs::write(folder.join("cargo-cache"), "").expect("an entry in the stray folder");
+    return folder;
+}
+
+#[test]
+fn a_recorded_mount_point_under_a_stray_folder_keeps_an_absence_unconfirmed() {
+    // What: the record names the mount point, the mount point holds a stray folder, and the missing workspace lies in that stray folder.
+    // Why: the deepest folder that is there is the stray one, which no fact names, and a rule that asks only about it reads the absence as
+    // gone and removes the tree under a file system that is away
+    // (Medium 2 of the second-pass read of `0.1.5-alpha.27`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(mountPoint, ['a']); install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(stray, 'ws')) === MaybeNotMounted(mountPoint, APassSawItMounted));
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let stray: PathBuf = stray_below(&mount_point, &["a"]);
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absence_of(&stray.join("ws")),
+        Absence::MaybeNotMounted {
+            folder: mount_point.clone(),
+            why: WhyNotConfirmed::APassSawItMounted,
+        },
+        "the mount point is the fact, not the folder the pass happens to stop at"
+    );
+    assert!(!super::confirmed_gone(&stray.join("ws")));
+}
+
+#[test]
+fn a_recorded_mount_point_several_folders_above_a_stray_folder_keeps_an_absence_unconfirmed() {
+    // What: the same state with three folders between the mount point and the workspace.
+    // Why: what a build recreates below a mount point is as deep as the workspace it builds in, so one folder is not the shape to hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(mountPoint, ['a']); install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(stray, 'b/c/ws')).why === 'a-pass-saw-it-mounted');
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let stray: PathBuf = stray_below(&mount_point, &["a"]);
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absence_of(&stray.join("b").join("c").join("ws")),
+        Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::APassSawItMounted,
+        }
+    );
+}
+
+#[test]
+fn a_registered_mount_point_above_a_stray_folder_keeps_an_absence_unconfirmed() {
+    // What: the register names the mount point and the record is empty.
+    // Why: a row of `/etc/fstab` is the same fact as a line of the record, and the folder it names is as often above the path as it is at it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(mountPoint, ['a']); install({ mounted: names([]), declared: names([mountPoint]), remembered: names([]) }); assert(absenceOf(join(stray, 'ws')).why === 'a-register-names-it');
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let stray: PathBuf = stray_below(&mount_point, &["a"]);
+    install(MountTable::from_parts(nothing(), names(&[&mount_point]), nothing()));
+    assert_eq!(
+        super::absence_of(&stray.join("ws")),
+        Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::ARegisterNamesIt,
+        }
+    );
+}
+
+#[test]
+fn a_recorded_mount_point_that_is_not_there_at_all_keeps_an_absence_below_it_unconfirmed() {
+    // What: the record names a mount point whose own folder was removed with the dataset, and a folder above it holds a stray.
+    // Why: a mount point that is not there at all reads as gone, and the record is the only file that still names it
+    // (`0.1.5-alpha.26`'s second-pass read recorded that state as one the rule could not cover).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(parent, ['a']); install({ mounted: names([]), declared: names([]), remembered: names([join(parent, 'volume')]) }); assert(absenceOf(join(parent, 'volume/ws')).folder === join(parent, 'volume'));
+    // ```
+    let root = scratch();
+    let parent: PathBuf = root.path().join("datasets");
+    let mount_point: PathBuf = parent.join("volume");
+    // What: the folder that is there holds a stray, so nothing about it alone says a file system is missing above it.
+    // Why: with an empty parent this state would be kept by the empty-folder arm and the test would hold nothing about the record.
+    fs::create_dir_all(&parent).expect("the folder above the mount point");
+    fs::write(parent.join("cargo-cache"), "").expect("an entry beside the mount point");
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absence_of(&mount_point.join("ws")),
+        Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::APassSawItMounted,
+        },
+        "the record still names a mount point whose own folder went with the dataset"
+    );
+}
+
+#[test]
+fn an_entry_under_a_recorded_mount_point_nothing_is_mounted_at_is_not_present() {
+    // What: the mount point holds a folder a build recreated, and that folder is itself the path the pass asks about.
+    // Why: a bare mount point is an ordinary folder that is there, so an entry in it answered `Present` and a build base whose dataset was
+    // away was judged by what had been written into it with no file system behind it
+    // (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(join(mountPoint, 'toolchain')); install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(mountPoint, 'toolchain')) === MaybeNotMounted(mountPoint, APassSawItMounted));
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    let toolchain: PathBuf = mount_point.join("toolchain");
+    fs::create_dir_all(&toolchain).expect("a folder something recreated in the bare mount point");
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absence_of(&toolchain),
+        Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::APassSawItMounted,
+        }
+    );
+}
+
+#[test]
+fn a_mounted_folder_above_a_stray_folder_is_still_a_folder_a_workspace_was_deleted_from() {
+    // What: the mount point answers in the mount table, so its file system is there and the stray folder below it stands on it.
+    // Why: the widened rule may only keep what it cannot prove unwanted, and the state it was written for must still be judged: this is the
+    // control that shows an absence under a mounted file system is still confirmed gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(mountPoint, ['a']); install({ mounted: names([mountPoint]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(stray, 'ws')).kind === 'gone');
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let stray: PathBuf = stray_below(&mount_point, &["a"]);
+    install(MountTable::from_parts(
+        names(&[&mount_point]),
+        nothing(),
+        names(&[&mount_point]),
+    ));
+    assert_eq!(super::absence_of(&stray.join("ws")), Absence::Gone);
+    assert!(super::confirmed_gone(&stray.join("ws")));
+}
+
+#[test]
+fn a_folder_that_is_there_is_a_file_system_nothing_is_mounted_at_when_a_pass_saw_it_mounted() {
+    // What: the question about a folder that is there answers the record, the table it could not read and the record it could not read,
+    // and answers nothing when the folder is a mount point of the table now.
+    // Why: the build base is such a folder, and asking whether an entry is there said nothing about the file system meant to hold it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(fileSystemNotMountedAt(mountPoint).folder === mountPoint);
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(mount_point.join("toolchain")).expect("the mount point holds what a build wrote into it");
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absent_file_system_at(&mount_point),
+        Some(Absence::MaybeNotMounted {
+            folder: mount_point.clone(),
+            why: WhyNotConfirmed::APassSawItMounted,
+        })
+    );
+    assert_eq!(
+        super::absent_file_system_at(&mount_point.join("toolchain")),
+        Some(Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::APassSawItMounted,
+        }),
+        "a folder below the mount point is judged by the same question"
+    );
+}
+
+#[test]
+fn a_folder_that_is_a_mount_point_of_a_file_system_mounted_now_is_no_absent_file_system() {
+    // What: the control of the question above: a folder the mount table names is mounted, so nothing is absent about its file system.
+    // Why: a rule that kept every base would never retire a nightly on a machine whose base is mounted and in use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ mounted: names([mountPoint]), declared: names([]), remembered: names([mountPoint]) }); assert(fileSystemNotMountedAt(mountPoint) === undefined);
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    install(MountTable::from_parts(
+        names(&[&mount_point]),
+        nothing(),
+        names(&[&mount_point]),
+    ));
+    assert_eq!(super::absent_file_system_at(&mount_point), None);
+}
+
+#[test]
+fn a_record_this_pass_could_not_read_answers_the_question_about_a_folder_that_is_there() {
+    // What: the record an earlier pass kept could not be read, and the folder is there.
+    // Why: a folder that is there is answered before that reading is reached by the rule about a missing path, so the question about the
+    // build base has to ask it itself; a pass that did not would retire a nightly on a record it could not read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ mounted: names([]), declared: names([]), remembered: { kind: 'not-read', why: 'denied' } }); assert(fileSystemNotMountedAt(mountPoint).why === 'the-record-could-not-be-read');
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    install(MountTable::from_parts(
+        nothing(),
+        nothing(),
+        DeclaredMounts::NotRead(String::from("lean-mount-points: Permission denied (os error 13)")),
+    ));
+    assert_eq!(
+        super::absent_file_system_at(&mount_point),
+        Some(Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::TheRecordCouldNotBeRead,
+        })
+    );
+}
+
+#[test]
+fn a_mount_table_this_pass_could_not_read_answers_the_question_about_a_folder_that_is_there() {
+    // What: the table of the file systems mounted in this process could not be read, and the folder is there.
+    // Why: the same silence as the record's, and the stronger one: with no table no folder can be told from a mount point.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ mounted: { kind: 'not-read', why: 'denied' }, declared: names([]), remembered: names([]) }); assert(fileSystemNotMountedAt(mountPoint).why === 'the-mount-table-could-not-be-read');
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    install(MountTable::from_parts(
+        DeclaredMounts::NotRead(String::from("/proc/self/mountinfo: Permission denied (os error 13)")),
+        nothing(),
+        nothing(),
+    ));
+    assert_eq!(
+        super::absent_file_system_at(&mount_point),
+        Some(Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::TheMountTableCouldNotBeRead,
+        })
+    );
+}
+
+//endregion

@@ -97,26 +97,22 @@ use std::time::{
 };
 
 /// What:
-/// `use rustix::event::{PollFd, PollFlags, Timespec, poll};` imports the wait on `cgroup.events` for the next change.
+/// The wait on `cgroup.events` is no longer imported here:
+/// it moved to `control_group_stop_reading.rs` with the rest of what the stop reads from the world,
+/// so a control can hand in a wait that spends no real time.
 /// Why:
-/// The stop sleeps on the kernel's own notification rather than polling in a loop,
-/// so it costs nothing while it waits.
+/// The stop's loop asks the interface and never the system call,
+/// which is what lets one test drive it without sleeping.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { poll, PollFd, PollFlags, Timespec } from 'rustix/event';
+/// // the wait is a method of the reading the stop was handed
 /// ```
-use rustix::event::{
-    PollFd,
-    PollFlags,
-    Timespec,
-    poll,
-};
 /// What:
-/// `use rustix::io::Errno;` imports the error code of a removed group and of an interrupted wait.
+/// `use rustix::io::Errno;` imports the error code of a removed group.
 /// Why:
 /// A removed group reads as unpopulated (`ENODEV`),
-/// and `EINTR` ends one wait without ending the stop.
+/// which is what `populated_through` answers for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -227,6 +223,62 @@ mod report_tests;
 use self::report::{
     Listing,
     StopReport,
+};
+/// What:
+/// `mod stall;` declares the question the stop asks past its bound and the line it says while it keeps waiting.
+/// Why:
+/// The decision and its words are a subject of their own,
+/// and `#[path]` keeps its file beside this one and named for what it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { membersTheKernelAloneCanRelease, theWaitGoesOn } from './control_group_stop_stall.ts';
+/// ```
+#[path = "control_group_stop_stall.rs"]
+pub(crate) mod stall;
+/// What:
+/// `mod reading;` declares the clock,
+/// the member reading and the wait a stop is handed,
+/// so that a control states them instead of waiting out a ceiling.
+/// Why:
+/// Those three are the stop's whole contact with the world outside this process,
+/// and `#[path]` keeps their file beside this one and named for what it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KernelReading, StopReading } from './control_group_stop_reading.ts';
+/// ```
+#[path = "control_group_stop_reading.rs"]
+pub(crate) mod reading;
+/// What:
+/// `use self::stall::{members_the_kernel_alone_can_release, the_wait_goes_on};` imports the question the stop asks past its
+/// bound and the line it says while it goes on waiting.
+/// Why:
+/// Both are used inside the stop's own loop,
+/// and both answer whether the wait may go on and what a person is told about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { membersTheKernelAloneCanRelease, theWaitGoesOn } from './control_group_stop_stall.ts';
+/// ```
+use self::stall::{
+    members_the_kernel_alone_can_release,
+    the_wait_goes_on,
+};
+/// What:
+/// `use self::reading::{KernelReading, StopReading};` imports the interface a stop reads the world through and its ordinary
+/// answer.
+/// Why:
+/// `stop` hands the ordinary answer to `stop_reading`,
+/// and a control hands its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KernelReading, StopReading } from './control_group_stop_reading.ts';
+/// ```
+use self::reading::{
+    KernelReading,
+    StopReading,
 };
 /// What:
 /// `use crate::control_group::ControlGroup;` imports the scope this stop acts on.
@@ -385,17 +437,60 @@ impl ControlGroup {
         &self,
         bound: Duration,
     ) -> io::Result<StopReport> {
-        let started: Instant = Instant::now();
+        return self.stop_reading(bound, &KernelReading);
+    }
+
+    /// What:
+    /// `pub(crate) fn stop_reading(&self, bound: Duration, reading: &dyn StopReading) -> io::Result<StopReport>` is the stop
+    /// itself,
+    /// with the clock and the reader of each member's record handed in.
+    /// Why:
+    /// A control cannot put a real process into an uninterruptible disk wait and cannot wait the ceiling out,
+    /// so it hands in a clock that runs fast and a record that stands for what it is testing;
+    /// the production stop hands in the kernel's own clock and its own reading of `/proc`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stopReading(boundMs: number, reading: StopReading): StopReport
+    /// ```
+    pub(crate) fn stop_reading(
+        &self,
+        bound: Duration,
+        reading: &dyn StopReading,
+    ) -> io::Result<StopReport> {
+        // What:     `let now = (reading.now)()` reads the clock the stop was handed, and every moment below comes from it.
+        // Why:      A control's clock runs faster than the wall clock, and the stop's own bounds must be judged against the one
+        //           clock it was given, never against two mixed ones.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const now = (): number => reading.now();
+        // ```
+        let started: Instant = reading.now();
         #[cfg(test)]
         {
             if crate::failpoints::fires(crate::failpoints::Point::ContainmentStopError) {
                 return Err(io::Error::other("injected failure to stop the scope"));
             }
             if crate::failpoints::fires(crate::failpoints::Point::ContainmentStopStuck) {
-                return Ok(self.report_now(started));
+                return Ok(self.report_now(started, reading));
             }
         }
         let deadline: Instant = started + bound;
+        // What:     `let ceiling: Instant = started + STALL_CEILING` is the point at which the stop refuses even while every
+        //           member is held, and `next_look` is the moment it next reads the members' records.
+        // Why:      The ceiling is counted from the start of the stop, so the whole wait of one call is bounded;
+        //           and each look costs a walk of the scope, so they are spaced out rather than made on every pass.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ceiling = started + STALL_CEILING;
+        // let nextLook = deadline;
+        // let lastLine: number | undefined;
+        // ```
+        let ceiling: Instant = started + crate::bounded_run::STALL_CEILING;
+        let mut next_look: Instant = deadline;
+        let mut last_line: Option<Instant> = None;
         // A test makes a member survive every signal, so the loop below runs to its deadline as it would for a member in an
         // uninterruptible wait (round 16, V6: an unsuccessful shutdown has a deadline).
         #[cfg(test)]
@@ -417,7 +512,7 @@ impl ControlGroup {
                     self.absence_is_verified()?;
                     #[cfg(test)]
                     crate::bounded_run::trace(format_args!("scope proved absent"));
-                    return Ok(StopReport::absent(started.elapsed()));
+                    return Ok(StopReport::absent(elapsed_since(reading, started)));
                 }
                 // The signal pass below does the stopping when the kill file cannot be written.
                 Err(error) => eprintln!(
@@ -432,20 +527,30 @@ impl ControlGroup {
                 self.absence_is_verified()?;
                 #[cfg(test)]
                 crate::bounded_run::trace(format_args!("scope proved absent"));
-                return Ok(StopReport::absent(started.elapsed()));
+                return Ok(StopReport::absent(elapsed_since(reading, started)));
             }
             Err(error) => return Err(error),
         };
         loop {
             let populated: bool = populated_through(&events)?;
-            if !populated && !survivor && !unkillable {
+            // What:     `if !populated && !survivor` is the kernel's own proof that nothing is left, and `survivor` is the one
+            //           failpoint that overrides it, because that member really outlives every signal and the control is about the
+            //           deadline the loop then reaches.
+            // Why:      `unkillable` no longer overrides it: that failpoint sends no signal at all, so its member is really alive and
+            //           the kernel reports it populated, and if something else ends that member the stop can report the truth.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!populated && !survivor) { return emptyReport }
+            // ```
+            if !populated && !survivor {
                 // The authoritative proof: the kernel reports the scope unpopulated after the kill (a test build traces it, so a
                 // test sees that a successful stop went through this check and not through a snapshot of the members).
                 #[cfg(test)]
                 crate::bounded_run::trace(format_args!("scope proved empty"));
                 // The scope was proved unpopulated, so a listing of it would name no member; none is made here.
                 return Ok(StopReport::new(
-                    started.elapsed(),
+                    elapsed_since(reading, started),
                     true,
                     Some(false),
                     Listing::Read(Vec::new()),
@@ -454,23 +559,100 @@ impl ControlGroup {
             if !unkillable {
                 self.signal_members()?;
             }
-            let now: Instant = Instant::now();
-            if now >= deadline {
-                // The wait is the time up to the deadline; the listing that follows is its own bounded step and is not part of it.
-                let waited: Duration = started.elapsed();
-                let listing: Listing = self.listings();
-                return Ok(StopReport::new(waited, false, Some(populated), listing));
+            let now: Instant = reading.now();
+            // What:     `if now >= next_look || now >= ceiling` looks at the members at the next look, and once more at the moment
+            //           the ceiling is reached even when the look was not yet due.
+            // Why:      The ceiling can fall between two looks, and a pass that reached it must refuse on a reading taken at that
+            //           moment rather than wait for a look that would come after it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (now >= nextLook || now >= ceiling) { ... }
+            // ```
+            if now >= next_look || now >= ceiling {
+                // What:     `let waited: Duration = started.elapsed()` is the time the stop has waited so far, and the listing is
+                //           the same walk a refusal has always made, read for two things at once.
+                // Why:      The question past the bound is asked of the members the kernel still lists, and their records are
+                //           the only thing that can tell a member the kernel is holding from one that will act on the stop.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const waited = started.elapsed();
+                // const listing = this.listings(reading);
+                // const held = membersTheKernelAloneCanRelease(listing);
+                // ```
+                let waited: Duration = elapsed_since(reading, started);
+                let listing: Listing = self.listings(reading);
+                let Some(held) = members_the_kernel_alone_can_release(&listing) else {
+                    // A member that can act on the stop, a listing that could not read one, and a scope the kernel does not report
+                    // empty are refused on the bound that already passed, exactly as before this wait existed.
+                    return Ok(StopReport::new(waited, false, Some(populated), listing));
+                };
+                if now >= ceiling {
+                    // The ceiling passed with every member still held: the scope is not shown empty, and the report names the members
+                    // the stop waited for and the state it found them in.
+                    return Ok(StopReport::new(waited, false, Some(populated), listing));
+                }
+                // What:     `if last_line.is_none_or(...)` says the line when no line was said yet or the last one is
+                //           `STALL_NOTICE_INTERVAL` old.
+                // Why:      The owner's answer asks for a line every few seconds and not for one per look, and a person who is not
+                //           reading standard error for a minute still learns, when they look, how long the wait has lasted.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (lastLine === undefined || now - lastLine >= STALL_NOTICE_INTERVAL) {
+                //   const line = theWaitGoesOn(this.directory, waited, held);
+                //   console.error(line);
+                //   lastLine = now;
+                // }
+                // ```
+                if last_line.is_none_or(|said| {
+                    return now.duration_since(said) >= crate::bounded_run::STALL_NOTICE_INTERVAL;
+                }) {
+                    let line: String = the_wait_goes_on(&self.directory, waited, held);
+                    // A test build keeps the line in this thread's trace, so a control reads what a person was told.
+                    #[cfg(test)]
+                    crate::bounded_run::trace_text(format!("notice {line}"));
+                    eprintln!("{line}");
+                    last_line = Some(now);
+                }
+                // What:     `next_look = now + STRAGGLER_INTERVAL` spaces the looks of the members by one ordinary wait of this
+                //           stop.
+                // Why:      A look walks the scope and reads every thread's two records, so it is the one cost of waiting that grows
+                //           with the number of members; the kernel's own notification still wakes the loop the moment the scope
+                //           empties.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // nextLook = now + STRAGGLER_INTERVAL;
+                // ```
+                next_look = now + STRAGGLER_INTERVAL;
             }
-            let wait: Duration = STRAGGLER_INTERVAL.min(deadline - now);
-            let timeout: Timespec = Timespec {
-                tv_sec: i64::try_from(wait.as_secs()).unwrap_or(0),
-                tv_nsec: i64::from(wait.subsec_nanos()),
-            };
-            let mut watched = [PollFd::new(&events, PollFlags::PRI)];
-            match poll(&mut watched, Some(&timeout)) {
-                Ok(_) | Err(Errno::INTR) => {}
-                Err(error) => return Err(io::Error::from(error)),
+            // What:     `let mut next: Instant = next_look.min(ceiling)` is the moment this pass waits for, and it is never later
+            //           than one straggler interval while the stop is still inside its bound.
+            // Why:      The stop's bound and the ceiling are the two moments this loop must not sleep past, and the kernel's own
+            //           notification of the scope emptying wakes the wait before either.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let next = Math.min(nextLook, ceiling);
+            // if (now < deadline) next = Math.min(next, now + STRAGGLER_INTERVAL);
+            // ```
+            let mut next: Instant = next_look.min(ceiling);
+            if now < deadline {
+                next = next.min(now + STRAGGLER_INTERVAL);
             }
+            let wait: Duration = next.saturating_duration_since(now);
+            // What:     `reading.wait(&events, wait)` passes up to `wait` of the handed clock's time, or less when the scope
+            //           changes.
+            // Why:      The kernel's own notification wakes the stop the moment the scope empties, and a control's wait spends no
+            //           real time at all.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // reading.wait(events, wait);
+            // ```
+            reading.wait(&events, wait)?;
         }
     }
 
@@ -483,15 +665,25 @@ impl ControlGroup {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// reportNow(started: number): StopReport
+    /// reportNow(started: number, reading: StopReading): StopReport
     /// ```
     #[cfg(test)]
     fn report_now(
         &self,
         started: Instant,
+        reading: &dyn StopReading,
     ) -> StopReport {
-        let listing: Listing = self.listings();
-        return StopReport::new(started.elapsed(), false, self.population(), listing);
+        // What:     `self.listings(reading)` walks the scope with the clock and the member reading this stop was handed.
+        // Why:      A stop that answered at once has no question about a held member to ask, and the walk still reads what is
+        //           really in the scope.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const listing = this.listings(reading);
+        // ```
+        let listing: Listing = self.listings(reading);
+        let waited: Duration = elapsed_since(reading, started);
+        return StopReport::new(waited, false, self.population(), listing);
     }
 
     /// What:
@@ -623,4 +815,28 @@ pub(crate) fn pids_peak_at(directory: &Path) -> io::Result<u64> {
             format!("pids.peak holds {text:?} ({error})"),
         );
     });
+}
+
+/// What:
+/// `fn elapsed_since(reading: &dyn StopReading, started: Instant) -> Duration` is how much of the handed clock's time has passed
+/// since the stop began.
+/// Why:
+/// The stop's own clock is the one it was given,
+/// so the time it reports is measured on the same clock its bound and its ceiling are,
+/// and a control's clock can make five seconds pass without waiting five seconds.
+/// `saturating_duration_since` answers zero where the clock reads earlier than the start,
+/// which a monotonic clock never does,
+/// so no subtraction here can panic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function elapsedSince(reading: StopReading, started: number): number {
+///   return Math.max(0, reading.now() - started);
+/// }
+/// ```
+fn elapsed_since(
+    reading: &dyn StopReading,
+    started: Instant,
+) -> Duration {
+    return reading.now().saturating_duration_since(started);
 }

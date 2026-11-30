@@ -265,15 +265,31 @@ await describe({
           fn: async () => {
             const line = lineOfAFailedRebuild({
               mainCheckout: '/repo',
-              name: NAME,
+              plugin: {
+                name: 'package/pi-plugin/statusline',
+                folder: FOLDER,
+                builtFile: BUILT_FILE,
+              },
               head: HEAD,
               reason: 'exit status 1',
             },);
 
-            expect(line,).toContain(NAME,);
+            expect(line,).toContain('package/pi-plugin/statusline',);
             expect(line,).toContain('exit status 1',);
             expect(line,).toContain('mise run //package/pi-plugin/statusline:build',);
             expect(line,).toContain('so this start loads the file',);
+            // The task path comes from the plugin's own folder, so a plugin outside the folder the refresh used to read mends from its
+            // own place: `package/search-fetch/pi-plugin` owes `//package/search-fetch/pi-plugin:build`.
+            expect(lineOfAFailedRebuild({
+              mainCheckout: '/repo',
+              plugin: {
+                name: 'package/search-fetch/pi-plugin',
+                folder: '/repo/package/search-fetch/pi-plugin',
+                builtFile: '/repo/package/search-fetch/pi-plugin/dist/final/node/index.mjs',
+              },
+              head: HEAD,
+              reason: 'exit status 1',
+            },),).toContain('mise run //package/search-fetch/pi-plugin:build',);
           },
         },),
       ],
@@ -286,8 +302,7 @@ await describe({
           name: 'names the manifest and what the reader answered',
           fn: async () => {
             const line = lineOfAnUnreadableManifest({
-              mainCheckout: '/repo',
-              name: NAME,
+              folder: FOLDER,
               reason: 'Unexpected token',
             },);
 

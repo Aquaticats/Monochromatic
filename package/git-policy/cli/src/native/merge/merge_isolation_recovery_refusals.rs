@@ -95,10 +95,11 @@ pub fn no_commit_names_the_merges_parent(
 ) -> RecoveryError {
     return RecoveryError(format!(
         "{target} names no commit although the interrupted merge in {} expected {}. Nothing was changed and the record {} was \
-         kept. Check `git status` and `git log {target}`; remove the record when {target} is as you want it.",
+         kept. Check `git status` and `git log {quoted_target}`; remove the record when {target} is as you want it.",
         root.display(),
         intent.old_oid,
-        record.display()
+        record.display(),
+        quoted_target = crate::shell_quote::shell_quote(target.as_bytes())
     ));
 }
 

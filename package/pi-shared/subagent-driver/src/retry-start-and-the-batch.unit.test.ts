@@ -357,6 +357,12 @@ await describe({
              */
             let asked = 0;
             /**
+             The clock the wait reads, which this case moves and no wall clock does: a deadline of one real second ends the wait
+             between the first ask and the second whenever the machine keeps this process off a processor for that second, which it
+             did in the suite on 2026-11-30 (rule `SUF`).
+             */
+            const clock = { at: 0, };
+            /**
              What asking for a slot ended with.
              */
             const retried = await retryStartUntilAPoolHasRoom({
@@ -364,11 +370,13 @@ await describe({
                 asked += 1;
                 return (asked < 3) ? answered(NO_SLOT_EXIT_STATUS, 'NO SLOT: full',) : answered(0, 'slot free',);
               },
-              now: Date.now,
-              wait: async function noWait() {
-                // The wait passes without spending time.
+              now: function readTheClock(): number {
+                return clock.at;
               },
-              deadline: Date.now() + 1_000,
+              wait: async function noWait(milliseconds: number,) {
+                clock.at += milliseconds;
+              },
+              deadline: 1_000,
               periodMilliseconds: 10,
               words: ['--name=a',],
               report: function report() {

@@ -1,0 +1,139 @@
+```text
+NAME: mpm-shadow-the-install-reports-two-sentences-say-what-the-run-read-at-the-version-name-and-not-a-cause
+KIND: fix
+ISSUES: none
+TITLE: Two sentences of mpm-shadow's install report say what the run read, not who wrote a copy or whether an older directory was ever installed
+ CPU: 800
+MEMORY: 24G
+QUOTE: package/mpm-shadow/cli/src/toolchain/the_sentences_about_a_killed_install_tests.rs :: the sentence says what went and only what the run read at the version's name: {report:?}
+QUOTE: package/mpm-shadow/cli/src/toolchain/sync/what_the_sync_did.rs :: dropped the copy of {id} {version} that an earlier install left, because another install published that version meanwhile
+QUOTE: package/mpm-shadow/cli/src/toolchain/sync/what_the_sync_did.rs :: that was installed before this run
+QUOTE: package/mpm-shadow/cli/README.md :: A removed finished copy is either a second one, when the run reads the version's own name as finished, or the one copy the version had here.
+QUOTE: package/mpm-shadow/cli/README.md :: The report names each version it removed that way and says what that version was in this run: the one the recovery published, or one that was installed before the run.
+QUOTE: package/mpm-shadow/cli/src/toolchain/published_archive.rs :: and a marker alone is not enough for a route that declares programs:
+QUOTE: package/mpm-shadow/cli/src/toolchain/published_archive.rs :: if let Err(error) = fs::remove_dir_all(&directory) {
+QUOTE: package/mpm-shadow/cli/src/toolchain/archive_staging.rs :: whether the copy this rename just moved aside is a finished install, which says another install published
+QUOTE: package/mpm-shadow/cli/src/toolchain/a_recovery_moves_current_before_it_removes_an_older_version_tests.rs :: removed the older {ID} {THE_VERSION_INSTALLED_BEFORE} that was installed before this run, because a newer one is installed and an older repository tool is never kept
+QUOTE: AGENTS.md :: User-facing diagnostics: name the affected input and calls plainly; explain uncertainty and every valid remediation path; no unexplained implementation terms; length is unconstrained.
+QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail:
+REPORT: for each of the two sentences: the words before and after, the read the new words rest on with its path and line, and its control's red and green; every README passage and exact-sentence test changed; the versions whose older directory was unfinished in a real run and what was printed; what you did not verify, and why
+```
+BODY:
+## What this is
+
+`package/mpm-shadow/cli` builds `mpm-shadow`, the program that stands in for `mpm` in this repository: it resolves
+`toolchain.plan.jsonc` into `toolchain.lock.json` and installs every tool the lock names into a version directory
+under a toolchain root. An install also recovers what an interrupted install left: a hidden copy of a version, a
+finished copy another install published, a directory an install moved aside. It prints one sentence per version a
+recovery touched, and that sentence is the whole account a person gets of what happened on disk.
+
+A finished copy is one that holds its completion marker and every program the tool declares
+(`is_finished_holding`, `package/mpm-shadow/cli/src/toolchain/published_archive.rs:175`).
+An unfinished one is a version directory a kill left, or one a person made.
+
+The round merged as `a49bf155cd` (2026-11-27T16:18:39-05:00, branch
+`fix/mpm-shadow-cli-mpm-shadow-alpha-15-release-pass-the-sentences-about-a-leftover-say-only-what-the-run-read`)
+made the report's sentences about a leftover say only what the run read. Its own commit `0a6caffe73`
+(2026-11-27T16:01:35-05:00) gives the reason: no run reads that an install was killed, so four sentences named a
+cause the run could not know. Its control states the rule in its own words
+(`package/mpm-shadow/cli/src/toolchain/the_sentences_about_a_killed_install_tests.rs:728`):
+"the sentence says what went and only what the run read at the version's name: {report:?}".
+
+Two sentences were left as they were, and each still names something the run did not read. Both are on `main`
+today:
+
+- `package/mpm-shadow/cli/src/toolchain/sync/what_the_sync_did.rs:381`, printed when this run drops a copy because
+  the version's name already holds a finished one:
+  "dropped the copy of {id} {version} that an earlier install left, because another install published that version meanwhile".
+  What the run read is that a finished copy stood at the name which this run did not put there
+  (`FinishedCopy::PublishedByAnotherInstall`, and the two-rename path in
+  `package/mpm-shadow/cli/src/toolchain/archive_staging.rs:591`, which answers `Published::AlreadyThere`).
+  A copy a person put there by hand reads as an install's.
+- `package/mpm-shadow/cli/src/toolchain/sync/what_the_sync_did.rs:448`, printed by
+  `older_version_removed_sentence` (`:432`) for every version directory the newest-only rule removed:
+  "that was installed before this run". The rule is `remove_older_archives`
+  (`package/mpm-shadow/cli/src/toolchain/published_archive.rs:334`), and it removes every version directory below
+  the newest without reading whether it held a finished copy (`fs::remove_dir_all`, `:348`),
+  so "installed" is one step past what the run read.
+  The sentence is called from `package/mpm-shadow/cli/src/toolchain/sync/the_sync_itself.rs:298`.
+
+The package's README quotes both sentences as the report's own words
+(`package/mpm-shadow/cli/README.md:1964` for the first, `:2049` for the rule behind the second), and one test
+asserts the second exactly
+(`package/mpm-shadow/cli/src/toolchain/a_recovery_moves_current_before_it_removes_an_older_version_tests.rs:827`).
+The README also states the principle the fix rests on, at `:2003`:
+"A removed finished copy is either a second one, when the run reads the version's own name as finished, or the one
+copy the version had here.
+The sentence says what that read at the version's name was, and never what a start of either copy does".
+
+## The pick, as the project's own, and open to a veto
+
+The project's own rule, from the round above and from `AGENTS.md` rule `DGT`
+("User-facing diagnostics: name the affected input and calls plainly; explain uncertainty and every valid
+remediation path; no unexplained implementation terms; length is unconstrained."), is that a sentence names what
+the run read and not a cause it cannot see. Two sentences of the install report break it, and the pick is:
+
+**Both sentences say what the run read.
+The dropped-copy sentence says a finished copy of that version appeared at its name meanwhile,
+claiming nothing about who wrote it.
+The removed-older-version sentence says whether that directory held a finished copy:
+"installed" when it did, and "an unfinished copy that was there before this run" when it did not.**
+
+It is open to the owner's veto.
+
+The second sentence's two possible exactnesses are not equal in what they deliver, which is why the informative
+one is picked and no question is put for it: saying which it was keeps the fact that the older version had been
+working, where one wording for both ("that was there before this run") loses that fact, and the only cost is one
+more read of a directory that is about to be removed.
+
+## Your task
+
+One thing: these two sentences say what the run read.
+
+1. **The dropped-copy sentence** (`what_the_sync_did.rs:381`). Its new words claim nothing about who put the copy
+   there, and they keep naming the version and the copy this run dropped. Check what the run actually read at that
+   point, from `FinishedCopy::PublishedByAnotherInstall` and the two renames in `archive_staging.rs`, and write the
+   sentence from that. If the read cannot tell "a finished copy appeared" from something narrower, say so and
+   write the narrower words.
+2. **The removed-older-version sentence** (`what_the_sync_did.rs:432`, printed at `:448`). The run must read
+   whether the directory it is about to remove held a finished copy, by the test the rest of the crate uses
+   (`is_finished_holding`, and the programs the tool declares), and the sentence must say which it read.
+   `remove_older_archives` (`published_archive.rs:334`) is where the directory is removed and where the read
+   belongs, so that the answer travels back with the directory the caller names; keep the removal's own error
+   text as it is, and keep the read's cost to one read of a directory that is going anyway.
+   A version this run recovered keeps its own words ("that this run recovered"), because that fact is one the run
+   did read.
+3. **Every place that quotes either sentence** changes with it: the README's blocks and prose
+   (`package/mpm-shadow/cli/README.md`, the list of the report's sentences and the paragraph at `:2049`), the
+   exact-sentence assertions in the crate's tests, and the doc comments that state the sentence. Find them by
+   searching the README and the tests for the words of each sentence, and give the search in your report.
+4. **Do not change any other sentence of the report.** The round before yours weighed each of the four and took
+   its own decision on the other two; leave them.
+
+## What the build has to meet
+
+- **A control per sentence, shown red first**: on the code as it stands, the control reads the old words and
+  fails. For the dropped-copy sentence, the fixture is a version whose name already holds a finished copy this run
+  did not publish. For the older-version sentence, two fixtures: an older version directory that held a finished
+  copy, and one that did not (a directory with a marker and no program, which the crate's own tests already build).
+- **What a person sees afterwards**: one sentence per version, still one line, still naming the version, and its
+  claim is one the run's own reads support.
+- **The removal still removes**: `remove_older_archives` removes the same directories it removed before, and its
+  error text for a refused removal is unchanged. A control that the removal still happens, with its own
+  assertion.
+- **Once, after your last change**, from your worktree's root:
+  `mise run //package/mpm-shadow/cli:lint:clippy` and `mise run //package/mpm-shadow/cli:test`.
+  For the red-and-green loop, `mise run //package/mpm-shadow/cli:test:filter -- <a test name or a filter>`.
+- **How this package's code and tests are written**: `.agents/skills/dum-dum-non-ts/SKILL.md`, read whole before
+  your first change. The crate's tests build their own toolchain roots under a fixture folder and drive the real
+  binary; follow `package/mpm-shadow/cli/src/toolchain/a_recovery_moves_current_before_it_removes_an_older_version_tests.rs`
+  and `package/mpm-shadow/cli/src/toolchain/the_sentences_about_a_killed_install_tests.rs`.
+  `AGENTS.md` rule `GFP`: "A guard test proves nothing until shown to fail:".
+
+## What the report must say
+
+For each of the two sentences: the words before and after, the read the new words rest on with its path and line,
+and its control's red output and its green.
+Every README passage and every exact-sentence test you changed, with the line each now matches.
+Which versions' older directories were unfinished in a real run, and what was printed for each.
+What you did not verify, and why.

@@ -37,7 +37,7 @@ const CHILD = join(import.meta.dirname, 'fixtures', 'watcher-as-a-child.ts',);
  machine-check tree, with the poller running.
  */
 const HOST: Readonly<Record<string, string>> = {
-  '/proc/sys/kernel/random/boot_id': 'e3a5152b-aa5c-4ebc-be74-921bb86ea809\n',
+  '/proc/sys/kernel/random/boot_id': '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f\n',
   '/proc/stat': 'cpu 1 2 3\nbtime 1795947535\n',
   '/proc/uptime': '2562.16 70941.80\n',
   '/proc/interrupts': 'MCE: 0 0 x\nMCP: 6 6 y\nTHR: 0 0 z\nDFR: 0 0 w\n',

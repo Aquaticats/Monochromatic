@@ -354,7 +354,26 @@ pub fn sync_tools(
             report.recovered.push(sentence);
         }
         settle_the_newest_only_rule(ctx, tool, &recovered, &mut report);
-        let observed: Option<String> = observe_tool(ctx, tool);
+        // What:
+        // this tool's installed version, or the tool failed with the sentence of a `rustup` question this command ended.
+        // Why:
+        // An absent version below means "not installed", which is what makes the sync install a toolchain;
+        // a question nobody answered must not stand for that, so the tool is reported failed and nothing is installed for it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let observed: string | undefined;
+        // try { observed = observeTool(ctx, tool); } catch (error) { report.failed.push([tool.id, error.message]); continue; }
+        // ```
+        let observed: Option<String> = match observe_tool(ctx, tool) {
+            Ok(observed) => observed,
+            Err(error) => {
+                report
+                    .failed
+                    .push((tool.declaration.id.clone(), error.message));
+                continue;
+            }
+        };
         // A cargo-binstall install lives in a version directory of its own, so nothing shared is replaced;
         // a repository-published tool is never replaced by an older one (it keeps the newest and warns instead).
         if tool.declaration.route != Route::CargoBinstall

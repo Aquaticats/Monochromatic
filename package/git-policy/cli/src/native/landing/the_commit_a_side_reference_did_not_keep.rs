@@ -112,12 +112,16 @@ pub(crate) fn keep_unlanded(
         return AKeptCommit {
             named: true,
             line: format!(
-                "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again when the program above is done.\n"
+                "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {quoted_name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again when the program above is done.\n",
+                quoted_name = crate::shell_quote::shell_quote(name.as_bytes())
             ),
         };
     };
     let stays: String = match the_batch_reference_names(git, repository, held, tip) {
-        true => format!("so it stays at {held} (see it with `git log {held}`)"),
+        true => format!(
+            "so it stays at {held} (see it with `git log {quoted_held}`)",
+            quoted_held = crate::shell_quote::shell_quote(held.as_bytes())
+        ),
         false => crate::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names(tip),
     };
     return AKeptCommit {
@@ -162,12 +166,16 @@ pub(crate) async fn keep_unlanded_awaiting(
         return AKeptCommit {
             named: true,
             line: format!(
-                "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again when the program above is done.\n"
+                "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {quoted_name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again when the program above is done.\n",
+                quoted_name = crate::shell_quote::shell_quote(name.as_bytes())
             ),
         };
     };
     let stays: String = match the_reference_itself_names_awaiting(git, repository, held, tip).await {
-        true => format!("so it stays at {held} (see it with `git log {held}`)"),
+        true => format!(
+            "so it stays at {held} (see it with `git log {quoted_held}`)",
+            quoted_held = crate::shell_quote::shell_quote(held.as_bytes())
+        ),
         false => crate::the_clause_a_commit_no_reference_proves::the_words_for_a_commit_no_reference_names(tip),
     };
     return AKeptCommit {
@@ -375,10 +383,12 @@ fn keep_the_tip_a_side_reference_did_not_hold(
     let refused: Option<String> = keep_the_batches_commit(git, repository, seq, tip);
     let Some(words) = refused else {
         return format!(
-            "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again.\n"
+            "monochromatic-git-policy-cli: the commit built for you is kept at {name} (see it with `git log {quoted_name}`); nothing lands later by itself, and your staged changes and your worktree are as they were. Run the commit again.\n",
+            quoted_name = crate::shell_quote::shell_quote(name.as_bytes())
         );
     };
     return format!(
-        "monochromatic-git-policy-cli: the commit built for you, {tip}, could not be kept on a side reference either ({words}), and no reference is proven to name it, so a maintenance that drops what no reference names would take it; keep it with `git update-ref refs/heads/<the name you want> {tip}`, and your staged changes and your worktree are as they were. Run the commit again.\n"
+        "monochromatic-git-policy-cli: the commit built for you, {tip}, could not be kept on a side reference either ({words}), and no reference is proven to name it, so a maintenance that drops what no reference names would take it; keep it with `git update-ref refs/heads/<the name you want> {quoted_tip}`, and your staged changes and your worktree are as they were. Run the commit again.\n",
+        quoted_tip = crate::shell_quote::shell_quote(tip.as_bytes())
     );
 }

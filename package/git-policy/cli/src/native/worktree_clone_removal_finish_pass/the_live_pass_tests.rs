@@ -29,7 +29,6 @@ use crate::worktree_clone_binding_record::registration_home::{
     plans_folder,
 };
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
-use crate::worktree_clone_removal_finish_pass::pass_fixtures::the_folder_no_act_filed_in;
 use std::cell::Cell;
 use std::path::PathBuf;
 
@@ -71,7 +70,6 @@ fn a_repository_with_no_plan_folder_prints_nothing_and_asks_no_reader() {
     let reader: TheReaderThatRecords = TheReaderThatRecords::new();
     let said: Vec<String> = finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
         common_dir: common.as_path(),
-        receipts: &the_folder_no_act_filed_in(common.as_path()),
         reader: &reader,
     });
     assert!(
@@ -98,7 +96,6 @@ fn the_look_reads_the_configured_plan_folder_and_no_other() {
     let asked: TheReaderThatRecords = TheReaderThatRecords::new();
     let said: Vec<String> = finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
         common_dir: configured.as_path(),
-        receipts: &the_folder_no_act_filed_in(configured.as_path()),
         reader: &asked,
     });
     assert!(
@@ -122,7 +119,6 @@ fn the_look_reads_the_configured_plan_folder_and_no_other() {
     let unasked: TheReaderThatRecords = TheReaderThatRecords::new();
     let quiet: Vec<String> = finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
         common_dir: elsewhere.as_path(),
-        receipts: &the_folder_no_act_filed_in(elsewhere.as_path()),
         reader: &unasked,
     });
     assert!(

@@ -318,3 +318,9 @@ pub(crate) mod a_planted_plans_snapshot_line;
 #[cfg(test)]
 #[path = "the_destruction_plan_a_control_plants_tests.rs"]
 pub(crate) mod the_destruction_plan_a_control_plants_tests;
+
+/// The values a control prints inside a command a person pastes,
+/// and the parser that reads such a command back as the words a shell gives the program;
+/// never part of the release executable.
+#[cfg(test)]
+pub(crate) mod a_printed_command_and_its_words;

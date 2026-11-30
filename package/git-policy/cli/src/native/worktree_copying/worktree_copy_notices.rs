@@ -330,12 +330,14 @@ pub(crate) fn unsettled_notice(
 /// and the copy never read them,
 /// so the person sees how many and which first ones,
 /// knows why the worktree has no mount point of its own,
-///  and knows where the files they hold still are;
+///  and knows how to reach what was left if the worktree needs it;
 /// a disc image or another data set's files cost every worktree a copy no worktree builds anything from.
+///  The noun and its verb are written together,
+///  because one entry is "an entry that stands".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `monochromatic-git-policy-cli: left out ${count} ignored ${noun} that stand on another file system than ${source} does: ${first.join(', ')}${more}. A copied worktree stays on the checkout's own file system, and those entries stay where they are.\n`
+/// `monochromatic-git-policy-cli: left out ${count} ignored ${noun} that ${verb} on another file system than ${source} does: ${first.join(', ')}${more}. The new worktree stays on the checkout's own file system, and ${they} ${stay} where ${theyAre}.\n`
 /// ```
 pub(crate) fn another_file_system_notice(
     source_root: &Path,
@@ -351,16 +353,88 @@ pub(crate) fn another_file_system_notice(
     } else {
         format!(" and {rest} more")
     };
-    let noun: &str = if other_file_system.len() == 1 {
-        "entry"
+    let one: bool = other_file_system.len() == 1;
+    let noun: &str = if one { "entry" } else { "entries" };
+    // What: the verb, the pronoun and where the entry stays, so the one line reads for one entry as it does for many.
+    // Why:  `left out 1 ignored entry that stand` was the line's defect (`doc/release-pass-findings-2026-11-27.md`), and the
+    //       sentence after the colon inflects the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verb = one ? 'stands' : 'stand'; const they = one ? 'that entry' : 'those entries';
+    // ```
+    let verb: &str = if one { "stands" } else { "stand" };
+    let they: &str = if one { "that entry" } else { "those entries" };
+    let stays: &str = if one {
+        "stays where it is"
     } else {
-        "entries"
+        "stay where they are"
     };
+    // What: the pronoun of the clause about the bytes behind the entries, which names them a second time.
+    // Why:  one entry's bytes are "it" and two entries' are "them", so the clause follows the count the line opens with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const them = one ? 'it' : 'them';
+    // ```
+    let them: &str = if one { "it" } else { "them" };
     return format!(
-        "monochromatic-git-policy-cli: left out {} ignored {noun} that stand on another file system than {} does: {}{more}. The new worktree stays on the checkout's own file system, and those entries stay where they are.\n",
+        "monochromatic-git-policy-cli: left out {} ignored {noun} that {verb} on another file system than {} does: {}{more}. The new worktree stays on the checkout's own file system, so the bytes behind {them} are not read; {they} {stays}, and copying one by hand from {} is how the new worktree gets it.\n",
         other_file_system.len(),
         quote(source_root.to_string_lossy().as_ref()),
-        named.join(", ")
+        named.join(", "),
+        quote(source_root.to_string_lossy().as_ref())
+    );
+}
+
+/// What:
+///  The one notice line for ignored entries the walk left out because this machine's mount table could not be read,
+///  so it could not tell whether they stand on another file system.
+/// Why:
+///   A person told "another file system" about an entry the wrapper never proved to be one
+///  has been told something untrue,
+/// so this line says what failed instead,
+///  and it still names what was left and how to reach it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: left out ${count} ignored ${one ? 'entry' : 'entries'} from ${source} because this machine's mount table could not be read, so the copy could not tell whether ${one ? 'it stands' : 'they stand'} on another file system than the checkout's: ${first.join(', ')}${more}. ${one ? 'It stays where it is' : 'They stay where they are'}, and copying one by hand from ${source} is how the new worktree gets it.\n`
+/// ```
+pub(crate) fn mount_table_unreadable_notice(
+    source_root: &Path,
+    mount_table_unreadable: &[Vec<u8>],
+) -> String {
+    let mut named: Vec<String> = Vec::new();
+    for path in mount_table_unreadable.iter().take(NOTICE_PATHS) {
+        named.push(quote(shown_repository_path(path.as_slice()).as_str()));
+    }
+    let rest: usize = mount_table_unreadable.len().saturating_sub(NOTICE_PATHS);
+    let more: String = if rest == 0 {
+        String::new()
+    } else {
+        format!(" and {rest} more")
+    };
+    let one: bool = mount_table_unreadable.len() == 1;
+    let noun: &str = if one { "entry" } else { "entries" };
+    // What: the verb, the pronoun and where the entry stays, as the line about another file system inflects them.
+    // Why:  the two lines are read in the same breath, so `left out 1 ignored entry ... whether they stand` would read as a fault.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verb = one ? 'it stands' : 'they stand'; const stays = one ? 'it stays where it is' : 'they stay where they are';
+    // ```
+    let subject: &str = if one { "it stands" } else { "they stand" };
+    let stays: &str = if one {
+        "It stays where it is"
+    } else {
+        "They stay where they are"
+    };
+    return format!(
+        "monochromatic-git-policy-cli: left out {} ignored {noun} from {} because this machine's mount table could not be read, so the copy could not tell whether {subject} on another file system than the checkout's: {}{more}. {stays}, and copying one by hand from {} is how the new worktree gets it.\n",
+        mount_table_unreadable.len(),
+        quote(source_root.to_string_lossy().as_ref()),
+        named.join(", "),
+        quote(source_root.to_string_lossy().as_ref())
     );
 }
 
@@ -453,3 +527,8 @@ pub(crate) fn registered_by_another_notice(
         "monochromatic-git-policy-cli: {shown} was registered by another `git worktree add` ({owner}) while this one ran, so this command copied nothing into it. `git worktree list` shows the worktrees of this repository.\n"
     );
 }
+
+/// Controls for the words of these notices stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_copy_notices_tests.rs"]
+mod tests;

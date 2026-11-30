@@ -14,7 +14,7 @@ import {
  This boot's clock, as a start reads it.
  */
 const CLOCK = {
-  bootId: 'e3a5152b-aa5c-4ebc-be74-921bb86ea809',
+  bootId: '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f',
   bootTimeSeconds: 1_795_947_535,
   uptimeSeconds: 5_449,
 };

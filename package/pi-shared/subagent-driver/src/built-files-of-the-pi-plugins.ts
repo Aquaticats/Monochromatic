@@ -11,18 +11,50 @@
  @module
  */
 
-import { join, } from 'node:path';
+import {
+  join,
+  sep,
+} from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { isRecord, } from './read-pi-fields.ts';
 
 //region Constants
 
 /**
- The path parts, below the main checkout, that hold every package whose built file Pi loads.
+ The path parts, below the main checkout, a plugin package of this repository is found under: every package of this repository lives
+ below `package/`, and a plugin is a package wherever in that folder it lies. The folder `package/pi-plugin/` holds most of them and
+ not all: `package/search-fetch/pi-plugin/` names a built file Pi loads and sits outside it
+ (`../../doc/troubleshooting/a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md`).
  */
-export const PI_PLUGIN_FOLDER_PARTS: readonly string[] = [
+export const PLUGIN_SEARCH_ROOT_PARTS: readonly string[] = [
   'package',
-  'pi-plugin',
+];
+
+/**
+ The file a plugin folder declares what Pi loads in.
+ */
+export const MANIFEST_FILE_NAME = 'package.json';
+
+/**
+ The lock file that decides which third-party versions a build of this repository reads, and the workspace file beside it that decides
+ catalog versions.
+ */
+export const LOCK_FILE_NAME = 'pnpm-lock.yaml';
+
+/**
+ The workspace file that holds every catalog version the lock file installs.
+ */
+export const WORKSPACE_FILE_NAME = 'pnpm-workspace.yaml';
+
+/**
+ The path parts, below a checkout, of the lock file pnpm writes when it installs the dependencies of the checked-out lock file. A
+ build reads `node_modules`, so a copy of these two that have drifted apart is a build made from a dependency set the commit does not
+ name.
+ */
+export const INSTALLED_LOCK_FILE_PARTS: readonly string[] = [
+  'node_modules',
+  '.pnpm',
+  'lock.yaml',
 ];
 
 /**
@@ -51,7 +83,8 @@ export const BUILD_TASK_OF_A_PLUGIN = 'build';
  */
 export type PiPluginBuiltFile = {
   /**
-   The package's own name, without its scope, which is the last part of its folder and the word a reader is given.
+   The package's folder below the checkout, which names it in a line and in the record, because one plugin's folder name alone does not
+   tell two packages of different categories apart.
    */
   readonly name: string;
 
@@ -99,7 +132,7 @@ export class PluginManifestUnreadableError extends Error {
  An entry that is TypeScript source owes no build, and a folder that names no entry owes none either: Pi would discover nothing for it,
  and nothing this repository could rebuild would change what a start loads.
 
- @param name - the package's own name, which the line naming it uses
+ @param name - the package's folder below the checkout, which the line naming it uses
 
  @param folder - the package folder the manifest sits in
 
@@ -111,7 +144,7 @@ export class PluginManifestUnreadableError extends Error {
 
  @example
  ```ts
- const built = builtFilesOfPluginFolder({ name: 'statusline', folder: '/repo/package/pi-plugin/statusline', manifestText, },);
+ const built = builtFilesOfPluginFolder({ name: 'package/pi-plugin/statusline', folder: '/repo/package/pi-plugin/statusline', manifestText, },);
  ```
  */
 export function builtFilesOfPluginFolder({
@@ -417,6 +450,24 @@ export function linesOfTheFilesRebuilt({
 }
 
 /**
+ The `mise` task path that builds one plugin by hand, as this repository spells a package's tasks: `//` and the package's folder below
+ the checkout, with forward slashes whatever the platform's separator is.
+
+ @param name - the plugin's folder below the checkout
+
+ @returns the task path without the task name after the colon
+
+ @example
+ ```ts
+ const path = taskPathOfPlugin({ name: 'package/search-fetch/pi-plugin', },);
+ ```
+ */
+export function taskPathOfPlugin({ name, }: { readonly name: string },): string {
+  return `//${name.split(sep,)
+    .join('/',)}`;
+}
+
+/**
  The line naming one plugin whose rebuild failed, which says why and the command that mends it by hand.
 
  The start goes ahead on the file that was there: a broken source in `main` stops no run, and the line is what a person needs to know
@@ -424,7 +475,7 @@ export function linesOfTheFilesRebuilt({
 
  @param mainCheckout - the checkout the rebuild was asked of
 
- @param name - the plugin whose build failed
+ @param plugin - the plugin whose build failed, which the line names and whose task mends it
 
  @param head - the commit the rebuild was asked to bring the files to
 
@@ -434,30 +485,29 @@ export function linesOfTheFilesRebuilt({
 
  @example
  ```ts
- const line = lineOfAFailedRebuild({ mainCheckout: '/repo', name: 'statusline', head: 'deadbeef', reason: 'exit status 1', },);
+ const line = lineOfAFailedRebuild({ mainCheckout: '/repo', plugin, head: 'deadbeef', reason: 'exit status 1', },);
  ```
  */
 export function lineOfAFailedRebuild({
   mainCheckout,
-  name,
+  plugin,
   head,
   reason,
 }: {
   readonly mainCheckout: string;
-  readonly name: string;
+  readonly plugin: PiPluginBuiltFile;
   readonly head: string;
   readonly reason: string;
 },): string {
-  return `pi plugins: could not rebuild ${name} in ${mainCheckout} for main at ${head} (${reason}), so this start loads the file`
-    + ` built before it; mend it by hand with mise run //package/pi-plugin/${name}:${BUILD_TASK_OF_A_PLUGIN}`;
+  return `pi plugins: could not rebuild ${plugin.name} in ${mainCheckout} for main at ${head} (${reason}), so this start loads the file`
+    + ` built before it at ${plugin.builtFile}; mend it by hand with`
+    + ` mise run ${taskPathOfPlugin({ name: plugin.name, },)}:${BUILD_TASK_OF_A_PLUGIN}`;
 }
 
 /**
  The line naming a plugin whose own manifest cannot be read, which no build can mend.
 
- @param mainCheckout - the checkout the manifest sits in
-
- @param name - the plugin whose manifest cannot be read
+ @param folder - the package folder whose manifest cannot be read
 
  @param reason - what the reader answered
 
@@ -465,26 +515,138 @@ export function lineOfAFailedRebuild({
 
  @example
  ```ts
- const line = lineOfAnUnreadableManifest({ mainCheckout: '/repo', name: 'statusline', reason: 'Unexpected token', },);
+ const line = lineOfAnUnreadableManifest({ folder: '/repo/package/pi-plugin/statusline', reason: 'Unexpected token', },);
  ```
  */
 export function lineOfAnUnreadableManifest({
-  mainCheckout,
-  name,
+  folder,
   reason,
 }: {
-  readonly mainCheckout: string;
-  readonly name: string;
+  readonly folder: string;
   readonly reason: string;
 },): string {
   return `pi plugins: ${join(
-    mainCheckout,
-    'package',
-    'pi-plugin',
-    name,
-    'package.json',
+    folder,
+    MANIFEST_FILE_NAME,
   )} cannot be read (${reason}),`
-    + ' so this start loads whatever file that folder named before';
+    + ' so a plugin that manifest names, if any, was not rebuilt, and this start loads whatever file that folder named before';
+}
+
+/**
+ The line naming a commit no reader could read, which leaves the refresh unable to tell whether any built file is older than the sources
+ it was made from.
+
+ @param mainCheckout - the checkout whose commit could not be read
+
+ @param reason - what git answered
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = lineOfACommitThatCouldNotBeRead({ mainCheckout: '/repo', reason: 'fatal: not a git repository', },);
+ ```
+ */
+export function lineOfACommitThatCouldNotBeRead({
+  mainCheckout,
+  reason,
+}: {
+  readonly mainCheckout: string;
+  readonly reason: string;
+},): string {
+  return `pi plugins: could not read the commit ${mainCheckout} stands at (${reason}), so no built file was checked or rebuilt,`
+    + ' and this start loads the files that are there';
+}
+
+/**
+ The line naming a checkout whose working tree holds changes no commit covers, so a build there would put another writer's unfinished
+ work into the file every Pi on the machine loads.
+
+ @param mainCheckout - the checkout whose working tree holds the changes
+
+ @param changedPaths - how many paths the checkout reports as changed under the folders a bundle is made from
+
+ @param recorded - the commit the record names, which is what the files this start loads were built for, when the record names one
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = lineOfAWorkingTreeWithChanges({ mainCheckout: '/repo', changedPaths: 3, recorded: 'deadbeef', },);
+ ```
+ */
+export function lineOfAWorkingTreeWithChanges({
+  mainCheckout,
+  changedPaths,
+  recorded,
+}: {
+  readonly mainCheckout: string;
+  readonly changedPaths: number;
+  readonly recorded?: string;
+},): string {
+  return `pi plugins: the working tree of ${mainCheckout} holds ${String(changedPaths,)} changed path(s) under package,`
+    + ` ${LOCK_FILE_NAME} or ${WORKSPACE_FILE_NAME}, so nothing was rebuilt and this start loads the files built for`
+    + ` ${recorded === undefined ? 'no commit this refresh knows' : `main at ${recorded}`};`
+    + ' commit or discard those changes, and the next start builds them in';
+}
+
+/**
+ The line naming a checkout whose installed dependencies were not installed from the lock file the checkout holds, so a build there
+ would put versions the commit does not name into the file every Pi on the machine loads.
+
+ @param mainCheckout - the checkout whose install and lock disagree
+
+ @param recorded - the commit the record names, which is what the files this start loads were built for, when the record names one
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = lineOfAnInstallThatDoesNotMatchTheLock({ mainCheckout: '/repo', recorded: 'deadbeef', },);
+ ```
+ */
+export function lineOfAnInstallThatDoesNotMatchTheLock({
+  mainCheckout,
+  recorded,
+}: {
+  readonly mainCheckout: string;
+  readonly recorded?: string;
+},): string {
+  return `pi plugins: the dependencies installed in ${join(
+    mainCheckout,
+    'node_modules',
+  )} were not installed from ${join(
+    mainCheckout,
+    LOCK_FILE_NAME,
+  )}, so nothing was rebuilt and this start loads the files built for`
+    + ` ${recorded === undefined ? 'no commit this refresh knows' : `main at ${recorded}`};`
+    + ` install them again in ${mainCheckout} and the next start builds them in`;
+}
+
+/**
+ The line naming a checkout whose working tree state no reader could read, which leaves the refresh unable to tell whether a build there
+ would put changes no commit covers into the files.
+
+ @param mainCheckout - the checkout whose state could not be read
+
+ @param reason - what git answered
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = lineOfAWorkingTreeThatCouldNotBeRead({ mainCheckout: '/repo', reason: 'fatal: index file smaller than expected', },);
+ ```
+ */
+export function lineOfAWorkingTreeThatCouldNotBeRead({
+  mainCheckout,
+  reason,
+}: {
+  readonly mainCheckout: string;
+  readonly reason: string;
+},): string {
+  return `pi plugins: could not read whether the working tree of ${mainCheckout} holds changes no commit covers (${reason}),`
+    + ' so nothing was rebuilt and this start loads the files that are there';
 }
 
 /**

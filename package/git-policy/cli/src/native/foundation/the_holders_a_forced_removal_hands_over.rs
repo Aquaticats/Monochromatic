@@ -20,8 +20,9 @@
 //!  in the one folder every frame between the crate root and the removal's completion already names,
 //!  and the value is threaded down from the crate root that builds the arm.
 //!  Nothing here ends anything:
-//!  the one method is answered by the arm,
-//!  and the arm this build has makes no ending.
+//!  the methods are answered by the arm,
+//!  and the arm this build has answers `before_the_removal_acts` with the act's own caller
+//!  and answers the destroy's re-ask bound with its own two numbers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -200,6 +201,60 @@ pub struct TheActToMake<'a> {
     /// The tree the kernel's process records are read under,
     /// which a release names as `/proc` and a control states.
     pub records_root: &'a std::path::Path,
+    /// The claim the command holds on the slot,
+    /// which the child takes over before it acts.
+    pub(crate) claim: TheClaimTheChildTakesOver,
+    /// The two files the child files its answer and its own lines in,
+    /// and the request its answer names.
+    pub(crate) trace: TheForcedActsTrace<'a>,
+}
+
+/// What:
+///  The two files a forced removal's detached child leaves for a person,
+///  and the request its answer names.
+/// Why:
+///  The receipt's folder the mount handler writes is root's,
+///  so an account without privilege cannot file there,
+///  and the child's answer and the lines its own steps made live in the wrapper's own record
+///  home instead.
+///  The request the answer names is the plan's own unmount nonce,
+///  which is what the next command matches the answer against:
+///  a nonce the act made for itself would answer no plan and print nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheForcedActsTrace = { receipt: string; lines: string; nonce: string };
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct TheForcedActsTrace<'a> {
+    /// The file the act's answer is filed in.
+    pub(crate) receipt: &'a std::path::Path,
+    /// The file the act's own lines are filed in.
+    pub(crate) lines: &'a std::path::Path,
+    /// The request the answer names,
+    /// which is the plan's own unmount nonce.
+    pub(crate) nonce: &'a str,
+}
+
+/// What:
+///  The claim file a command holds on the slot,
+///  and the prefix its generations are named under.
+/// Why:
+///  The command ends before the act does,
+///  so a claim that named it would say the slot is free while the child still destroys,
+///  and the child needs both facts to write its own record over that one file and to see whether
+///  another command has taken the slot since the fork.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheClaimTheChildTakesOver = { file: string; prefix: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct TheClaimTheChildTakesOver {
+    /// The claim file the command created.
+    pub(crate) file: std::path::PathBuf,
+    /// The prefix that file's generation number follows.
+    pub(crate) prefix: std::ffi::OsString,
 }
 
 /// What:

@@ -595,6 +595,24 @@ Before the first commit on any branch other than the one the worktree came with,
 `git rev-parse --abbrev-ref @{upstream}` either fails or names that same branch on the remote.
 Quote each new test's failing output in the report.
 
+Nothing a run commits holds an identifier of the machine it ran on:
+its host name,
+its `/etc/machine-id`,
+a boot id of it (`/proc/sys/kernel/random/boot_id`,
+the `boot=` field of its journal),
+an address of it,
+or a hardware address.
+Read a journal with `--no-hostname` or `--output=cat`,
+write `<host name>`,
+`<machine id>` and `<boot id>` where a line kept as evidence held one,
+and give a test that needs a boot id a made-up one.
+A guest that no longer exists is another matter:
+its boot ids and unit invocation ids may stand.
+On 2026-11-30 nine files on `main` were found to hold this workstation's host name,
+machine id and boot id,
+committed between 2026-11-18 and 2026-11-29,
+five of them tests that used the boot id of the day as their fixture.
+
 A branch that adds a workspace package (a new `package.json` under `package/`),
 or changes the dependencies a `package.json` names,
 regenerates `pnpm-lock.yaml` with `mise exec -- pnpm install --lockfile-only` from the worktree's root

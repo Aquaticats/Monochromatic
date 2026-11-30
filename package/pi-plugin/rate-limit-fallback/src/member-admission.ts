@@ -10,7 +10,7 @@ import {
 } from './member-capacity.ts';
 import {
   exceedsLearnedBound,
-  UNREACHABLE_MEMBER_HOLD_MS,
+  FAILED_REQUEST_HOLD_MS,
 } from './rate-limit-evidence.ts';
 
 //region One admission decision
@@ -62,8 +62,8 @@ export type Admission = {
  asked as before, and a member whose refusal came with no learned size is not covered at all.
 
  The provider's own statements come next: a hold it named, then the ceiling its refusal or quota
- reading reported. Only then does the pool's own unreachability hold apply, because that one is a
- guess the pool may set aside when nothing else can answer.
+ reading reported. Only then does the pool's own hold apply, because that one is a guess the pool may
+ set aside when nothing else can answer.
 
  @param capacity - member state this session holds
 
@@ -73,7 +73,7 @@ export type Admission = {
 
  @param label - exact provider and model the decision is about
 
- @param askHeld - whether a member held for unreachability is asked anyway
+ @param askHeld - whether a member the pool holds after a failure that named no time is asked anyway
 
  @param memberWindow - window that member reports, or zero when it reports none
 
@@ -152,11 +152,12 @@ export function admissionOf({
       tooLarge: false,
     };
   }
-  if ((!askHeld) && (capacity.unreachableUntil > now)) {
-    // The provider named no time, because its request never arrived: the pool holds the member for a
-    // while of its own so the next request does not pay the same wall, and asks it last when nothing
-    // else can answer, so an outage no member survived still returns that member's own refusal.
-    rl.debug(`${id}: ${label} could not be reached within the last ${UNREACHABLE_MEMBER_HOLD_MS} ms; asking it last`,);
+  if ((!askHeld) && (capacity.holdUntil > now)) {
+    // The provider named no time, because its request never arrived or its own serving failed: the
+    // pool holds the member for a while of its own so the next request does not hand it the attempt,
+    // and asks it last when nothing else can answer, so a failure no member survived still returns
+    // that member's own refusal.
+    rl.debug(`${id}: ${label} failed its last request and is held for ${FAILED_REQUEST_HOLD_MS} ms; asking it last`,);
     return {
       deferMember: true,
       stop: '',

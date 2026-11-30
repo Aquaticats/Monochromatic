@@ -5,7 +5,7 @@
 The daily update's check of `package/git-policy/cli.fuzz` reported a timeout where a compile error was expected at once:
 
 ```text
-2026-11-28T17:34:18-05:00 cachyos-pc1 mise[2050749]: daily-update: check timed-out in 600.5 s: package/git-policy/cli.fuzz lint:types
+2026-11-28T17:34:18-05:00 <host name> mise[2050749]: daily-update: check timed-out in 600.5 s: package/git-policy/cli.fuzz lint:types
 ```
 
 That line is from `journalctl --user --unit toolchain-daily-update --since '2026-11-27' --lines 200000`,
