@@ -317,6 +317,8 @@ Bash shell and CLI tool quirks that cause confusing behavior:
 - [GitHub REST Issue creation should be serial and paced](github-issue-creation-concurrency.md)
 - [GitHub REST omits its Issue title length limit](github-issue-title-length.md)
 - [nano-spawn timeout is not a hard child-process deadline](nano-spawn-timeout-is-not-a-hard-deadline.md)
+- [Node cannot pass on a call's bytes or its standard descriptors](node-cannot-pass-on-a-calls-bytes-or-descriptors.md),
+   so a Node program that stands in front of a tool truncates pipes at one buffer and turns bytes that are not UTF-8 into `U+FFFD`
 - [OpenCodeReview does not create regular GitHub Issues from findings](open-code-review-github-issue-routing.md)
 
 ### [CLI bin entries](cli-bin.md)
