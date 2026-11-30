@@ -159,13 +159,17 @@ fn named_by_refspecs_of(
                 branch,
                 &format!(
                     "no `remote.{remote}.push` refspec sends it anywhere, so Git pushes other refs or nothing for it. Add a refspec for it, or push it \
-             with `git push {remote} {branch}`."
+             with `git push {quoted_remote} {quoted_branch}`.",
+                    quoted_remote = crate::shell_quote::shell_quote(remote.as_bytes()),
+                    quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
                 ),
             ),
             Judged::Refused(reason) => skip(
                 branch,
                 &format!(
-                    "{reason} Fix `remote.{remote}.push`, or push it with `git push {remote} {branch}`."
+                    "{reason} Fix `remote.{remote}.push`, or push it with `git push {quoted_remote} {quoted_branch}`.",
+                    quoted_remote = crate::shell_quote::shell_quote(remote.as_bytes()),
+                    quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
                 ),
             ),
             Judged::Unjudged(text) => skip(
