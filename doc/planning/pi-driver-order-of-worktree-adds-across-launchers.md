@@ -2132,7 +2132,7 @@ So the fifteen minutes now bounds the `git worktree remove --force` that clears 
 `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:69`,
 and the add itself is bounded by the wrapper's two windows.
 
-> Keep the add's fifteen minutes as a backstop and stop killing an add that is working:
+Keep the add's fifteen minutes as a backstop and stop killing an add that is working:
 an add is ended only after it has shown no sign of work for a window,
 which is the rule the wrapper already applies to the Git processes it starts,
 `CLI_GIT_CHILD_WAIT_SECONDS` of "default `60` for a quick query step and `300` for a bulk step"
@@ -2539,10 +2539,7 @@ an add is ended only after it has shown no sign of work for a whole window,
 the wrapper's own 60 seconds for a quick query step and 300 for a bulk one,
 and `CLI_GIT_CHILD_WAIT_SECONDS` changes both
 (`package/pi-shared/subagent-driver/src/quiet-windows-of-the-git-wrapper.ts:43` and `:49`).
-An add that keeps working is waited for however long it takes,
-and an add that waits on another launcher's slot,
-having shown nothing,
-is ended after its window like any other.
+An add that keeps working is waited for however long it takes.
 The fifteen minutes is now the bound of the clearing alone,
 `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts:69`,
 so the clearing of what an ended attempt left waits no longer than that.
