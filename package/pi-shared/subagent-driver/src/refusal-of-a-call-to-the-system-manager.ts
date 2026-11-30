@@ -62,9 +62,10 @@ const THE_REFUSAL_COMES_FROM_THE_GUARD =
 export type DecisionOfACallToTheSystemManager =
   | {
     /**
-     The words to hand the real tool, the program's own name first.
+     The words this guard puts in front of the call's own words when the real tool is handed them, which is none for a call it lets
+     through untouched and `--no-ask-password` for a read of a system manager.
      */
-    readonly runs: readonly string[];
+    readonly inFrontOfTheWords: readonly string[];
 
     /**
      The manager client those words are for, which is never a name that only ends the machine: no such name ever runs.
@@ -130,10 +131,7 @@ export function decisionOfACallToTheSystemManager({
   }
   if (reading.printsAndExits) {
     return {
-      runs: [
-        program,
-        ...words,
-      ],
+      inFrontOfTheWords: [],
       program,
     };
   }
@@ -160,10 +158,7 @@ export function decisionOfACallToTheSystemManager({
   }
   if (reading.scope === 'user') {
     return {
-      runs: [
-        program,
-        ...words,
-      ],
+      inFrontOfTheWords: [],
       program,
     };
   }
@@ -192,11 +187,7 @@ export function decisionOfACallToTheSystemManager({
   }
   if ((reading.verb === undefined) || VERBS_OF_SYSTEMCTL_THAT_ONLY_READ.includes(reading.verb,)) {
     return {
-      runs: [
-        program,
-        NO_ASK_PASSWORD,
-        ...words,
-      ],
+      inFrontOfTheWords: [NO_ASK_PASSWORD,],
       program,
     };
   }
