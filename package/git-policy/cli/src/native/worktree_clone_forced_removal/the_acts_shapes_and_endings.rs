@@ -149,10 +149,8 @@ pub(super) fn end_here(
             said: refusal.to_string(),
         };
     })?;
-    let endable: Vec<AHolderProvedEndable> = weighed
-        .iter()
-        .map(|holder| return holder.proved)
-        .collect();
+    let endable: Vec<AHolderProvedEndable> =
+        weighed.iter().map(|holder| return holder.proved).collect();
     let stage: SignalStage = end_the_holders_the_request_names(
         &TheRequestThatEndsHolders {
             requester: Blocker {
@@ -319,9 +317,7 @@ fn the_signals_of(result: EndResult) -> &'static [&'static str] {
     return match result {
         EndResult::Killed => THE_ASK_AND_THE_KILL,
         EndResult::Gone => &[],
-        EndResult::ExitedAfterTheAsk | EndResult::Survived | EndResult::Unproven => {
-            THE_ASK_ALONE
-        }
+        EndResult::ExitedAfterTheAsk | EndResult::Survived | EndResult::Unproven => THE_ASK_ALONE,
     };
 }
 

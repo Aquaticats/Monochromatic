@@ -108,7 +108,9 @@ impl AHolderNamespacesTasks for AReadThisModuleNeverAsks {
         &self,
         _namespace: &str,
     ) -> Result<Vec<PathBuf>, String> {
-        return Err(String::from("this module's subject ends what the weighing named"));
+        return Err(String::from(
+            "this module's subject ends what the weighing named",
+        ));
     }
 
     fn why_this_task_holds(
@@ -123,14 +125,18 @@ impl AHolderNamespacesTasks for AReadThisModuleNeverAsks {
         &self,
         _task: &Path,
     ) -> Result<String, String> {
-        return Err(String::from("this module's subject ends what the weighing named"));
+        return Err(String::from(
+            "this module's subject ends what the weighing named",
+        ));
     }
 
     fn the_control_group_line_of(
         &self,
         _task: &Path,
     ) -> Result<String, String> {
-        return Err(String::from("this module's subject ends what the weighing named"));
+        return Err(String::from(
+            "this module's subject ends what the weighing named",
+        ));
     }
 
     fn is_locked(
@@ -327,13 +333,9 @@ fn a_holder_the_never_end_set_spared_refuses_the_whole_act() {
     let (mut holder, proved) = a_holder_of_this_control();
     let mut spared: AHolderTheActWeighed = weighed(proved, "bash");
     spared.spared = Some(SparedBy::RequesterUnit);
-    let refused: AHolderItCannotEnd = end_here(
-        &the_act(common.as_path()),
-        &[spared],
-        &a_requester(),
-        false,
-    )
-    .expect_err("a holder the removal never ends refuses the act");
+    let refused: AHolderItCannotEnd =
+        end_here(&the_act(common.as_path()), &[spared], &a_requester(), false)
+            .expect_err("a holder the removal never ends refuses the act");
     for part in [
         "(bash)",
         "holds the clone at /srv/holder through its working directory",
@@ -426,7 +428,11 @@ fn the_line_names_the_process_and_the_journal_holds_the_same() {
     else {
         panic!("the holder is ended here, not {made:?}");
     };
-    assert_eq!(lines.len(), 2, "one line a person reads and one journal line");
+    assert_eq!(
+        lines.len(),
+        2,
+        "one line a person reads and one journal line"
+    );
     for part in [
         format!("ended process {pid} (sleep)"),
         String::from("mount namespace mnt:[4026532011]"),

@@ -19,8 +19,8 @@
 //! ```
 
 use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
+use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderTheScanNamed,
@@ -193,15 +193,10 @@ pub(crate) fn the_act_the_removal_asks_for(
 fn the_scan_fell_short(read: &IncompleteRead) -> bool {
     return matches!(
         read,
-        IncompleteRead::Listing {
-            ..
-        } | IncompleteRead::TableUnreadable {
-            ..
-        } | IncompleteRead::NoLiveMember {
-            ..
-        } | IncompleteRead::NamespacesPastTheBound {
-            ..
-        }
+        IncompleteRead::Listing { .. }
+            | IncompleteRead::TableUnreadable { .. }
+            | IncompleteRead::NoLiveMember { .. }
+            | IncompleteRead::NamespacesPastTheBound { .. }
     );
 }
 
@@ -232,9 +227,7 @@ fn the_blind_line(read: &IncompleteRead) -> String {
             namespace,
             tasks_tried,
             reason,
-        } => format!(
-            "{word} in {namespace} after {tasks_tried} tasks: {reason}"
-        ),
+        } => format!("{word} in {namespace} after {tasks_tried} tasks: {reason}"),
         IncompleteRead::NamespacesPastTheBound {
             bound,
         } => format!("{word} at {bound} namespaces"),

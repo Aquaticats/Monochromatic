@@ -255,24 +255,22 @@ where
             if now != holder.namespace {
                 continue;
             }
-            let how: HowItHolds = match namespaces.why_this_task_holds(
-                task.as_path(),
-                mount_points.as_slice(),
-            ) {
-                TaskHolds::Holds(how) => how,
-                TaskHolds::DoesNotHold if locked => HowItHolds::LockedNamespace,
-                TaskHolds::DoesNotHold => continue,
-                TaskHolds::Gone => continue,
-                TaskHolds::Unreadable(reason) => {
-                    return Err(cannot_end(
+            let how: HowItHolds =
+                match namespaces.why_this_task_holds(task.as_path(), mount_points.as_slice()) {
+                    TaskHolds::Holds(how) => how,
+                    TaskHolds::DoesNotHold if locked => HowItHolds::LockedNamespace,
+                    TaskHolds::DoesNotHold => continue,
+                    TaskHolds::Gone => continue,
+                    TaskHolds::Unreadable(reason) => {
+                        return Err(cannot_end(
                         holder.namespace.as_str(),
                         format!(
                             "what task {pid} of that namespace holds could not be read ({reason})"
                         )
                         .as_str(),
                     ));
-                }
-            };
+                    }
+                };
             // What: the control-group line the task printed, or nothing when the task ended before this read.
             // Why:  the sparing comparison must never be made against a line this act could not read: a task whose
             //  group is unknown could be one the removal never ends.
@@ -294,7 +292,9 @@ where
                 ));
             }
             let kind: HolderKind = the_kind_of(request.records_root, task.as_path(), locked);
-            let row = ending_of(kind).map_err(|missing| return cannot_end(holder.namespace.as_str(), missing.to_string().as_str()))?;
+            let row = ending_of(kind).map_err(|missing| {
+                return cannot_end(holder.namespace.as_str(), missing.to_string().as_str());
+            })?;
             if !ends_blockers(row.ending) {
                 return Err(cannot_end(
                     holder.namespace.as_str(),
@@ -314,8 +314,7 @@ where
             // ```ts
             // const whereItRuns = thePathTheLinePrints(line) ?? '';
             // ```
-            let where_it_runs: String =
-                the_path_the_line_prints(line.as_str()).unwrap_or_default();
+            let where_it_runs: String = the_path_the_line_prints(line.as_str()).unwrap_or_default();
             weighed.push(AHolderTheActWeighed {
                 at: holder.at.clone(),
                 namespace: holder.namespace.clone(),

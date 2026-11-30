@@ -106,7 +106,8 @@ fn the_parent_sits_in_a_unit_s_own_group(
     parent: i32,
 ) -> bool {
     let file: std::path::PathBuf = proc_root.join(parent.to_string()).join("cgroup");
-    let Ok(text) = crate::foundation::plain_file::read_plain_text_at(file.as_path(), THE_LINE_LIMIT)
+    let Ok(text) =
+        crate::foundation::plain_file::read_plain_text_at(file.as_path(), THE_LINE_LIMIT)
     else {
         return false;
     };

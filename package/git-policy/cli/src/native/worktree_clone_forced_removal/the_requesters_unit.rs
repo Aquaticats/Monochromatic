@@ -405,7 +405,8 @@ pub(crate) fn the_path_the_line_prints(text: &str) -> Option<String> {
 /// const own = readTheCommandOwnCgroupPath(); // undefined when the read failed
 /// ```
 pub(crate) fn read_the_command_own_cgroup_path() -> Option<String> {
-    let text: String = read_plain_text_at(Path::new(OWN_CONTROL_GROUP_LINE), THE_LINE_LIMIT).ok()?;
+    let text: String =
+        read_plain_text_at(Path::new(OWN_CONTROL_GROUP_LINE), THE_LINE_LIMIT).ok()?;
     return the_path_the_line_prints(text.as_str());
 }
 

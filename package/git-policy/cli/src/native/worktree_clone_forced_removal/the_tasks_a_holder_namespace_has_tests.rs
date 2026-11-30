@@ -46,7 +46,10 @@ fn a_task_of_the_control(name: &str) -> (PathBuf, PathBuf) {
 }
 
 /// One link under a task folder.
-fn link(target: &Path, at: &Path) {
+fn link(
+    target: &Path,
+    at: &Path,
+) {
     std::os::unix::fs::symlink(target, at).expect("a link of the control's own");
 }
 
@@ -285,7 +288,10 @@ fn a_process_folder_names_the_process_and_its_threads_are_that_process() {
             .expect("the thread's namespace folder");
         link(
             Path::new("mnt:[4026532001]"),
-            thread.join(NAMESPACES_FOLDER).join(MOUNT_NAMESPACE_LINK).as_path(),
+            thread
+                .join(NAMESPACES_FOLDER)
+                .join(MOUNT_NAMESPACE_LINK)
+                .as_path(),
         );
     }
     let table = TheLiveProcessTable {
@@ -318,7 +324,9 @@ fn the_processes_of_one_namespace_are_that_namespace_s_own() {
     }
     link(
         Path::new("mnt:[4026532001]"),
-        ours.join(NAMESPACES_FOLDER).join(MOUNT_NAMESPACE_LINK).as_path(),
+        ours.join(NAMESPACES_FOLDER)
+            .join(MOUNT_NAMESPACE_LINK)
+            .as_path(),
     );
     link(
         Path::new("mnt:[4026532002]"),

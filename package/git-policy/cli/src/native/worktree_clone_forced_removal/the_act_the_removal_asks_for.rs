@@ -175,18 +175,9 @@ where
             });
         }
     };
-    let set: TheNeverEndSet = TheNeverEndSet::of(
-        caller,
-        unit,
-        read_the_command_own_cgroup_path(),
-    );
-    let weighed: Vec<AHolderTheActWeighed> = the_weighing_the_act_makes(
-        request,
-        &read,
-        &chain,
-        &set,
-        request.namespaces,
-    )?;
+    let set: TheNeverEndSet = TheNeverEndSet::of(caller, unit, read_the_command_own_cgroup_path());
+    let weighed: Vec<AHolderTheActWeighed> =
+        the_weighing_the_act_makes(request, &read, &chain, &set, request.namespaces)?;
     if !request.detached && weighed.iter().any(|holder| return holder.protected) {
         return detach_the_act(request, &weighed, &read, &chain, &requester);
     }

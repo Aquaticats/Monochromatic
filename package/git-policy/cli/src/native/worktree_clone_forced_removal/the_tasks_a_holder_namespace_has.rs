@@ -47,8 +47,8 @@ use crate::mount_namespace_scan::mount_namespace_tasks::{
     MountNamespaceTasks,
     threads_by_mount_namespace,
 };
-use crate::worktree_clone_forced_removal::namespace_owner::read_the_owner;
 use crate::worktree_clone_forced_removal::blocker_end::MOST_BLOCKERS_ONE_ACT_HOLDS;
+use crate::worktree_clone_forced_removal::namespace_owner::read_the_owner;
 use crate::worktree_clone_forced_removal::the_requesters_unit::{
     THE_LINE_LIMIT,
     the_path_the_line_prints,
@@ -302,7 +302,11 @@ impl AHolderNamespacesTasks for TheLiveProcessTable<'_> {
             readers_root: None,
         })
         .map_err(|refusal| {
-            return format!("{} could not be listed ({})", refusal.path.display(), refusal.reason);
+            return format!(
+                "{} could not be listed ({})",
+                refusal.path.display(),
+                refusal.reason
+            );
         })?;
         for group in &listing.namespaces {
             if group.namespace != namespace {
@@ -409,9 +413,7 @@ impl AHolderNamespacesTasks for TheLiveProcessTable<'_> {
         &self,
         task: &Path,
     ) -> Result<String, String> {
-        let link: PathBuf = task
-            .join(NAMESPACES_FOLDER)
-            .join(MOUNT_NAMESPACE_LINK);
+        let link: PathBuf = task.join(NAMESPACES_FOLDER).join(MOUNT_NAMESPACE_LINK);
         return std::fs::read_link(link.as_path())
             .map(|target| return target.to_string_lossy().into_owned())
             .map_err(|error| return format!("{} ({error})", link.display()));
@@ -437,9 +439,7 @@ impl AHolderNamespacesTasks for TheLiveProcessTable<'_> {
         &self,
         task: &Path,
     ) -> bool {
-        let link: PathBuf = task
-            .join(NAMESPACES_FOLDER)
-            .join(MOUNT_NAMESPACE_LINK);
+        let link: PathBuf = task.join(NAMESPACES_FOLDER).join(MOUNT_NAMESPACE_LINK);
         return match read_the_owner(link.as_path()) {
             Ok(owner) => owner.locked(),
             Err(_refusal) => false,
@@ -507,7 +507,13 @@ fn the_path_one_link_names(
     let at: PathBuf = task.join(link);
     return std::fs::read_link(at.as_path())
         .map(|target| return without_the_removal_suffix(target))
-        .map_err(|error| return (at.clone(), format!("{} ({error})", at.display()), is_a_task_that_ended(&error)));
+        .map_err(|error| {
+            return (
+                at.clone(),
+                format!("{} ({error})", at.display()),
+                is_a_task_that_ended(&error),
+            );
+        });
 }
 
 /// What:
@@ -521,10 +527,7 @@ fn the_path_one_link_names(
 /// const ended = error.code === 'ENOENT' || error.code === 'ESRCH';
 /// ```
 fn is_a_task_that_ended(error: &std::io::Error) -> bool {
-    return matches!(
-        error.raw_os_error(),
-        Some(libc::ENOENT) | Some(libc::ESRCH)
-    );
+    return matches!(error.raw_os_error(), Some(libc::ENOENT) | Some(libc::ESRCH));
 }
 
 /// What:

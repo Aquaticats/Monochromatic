@@ -165,7 +165,10 @@ impl AProcessTable {
 
     /// One process's folder,
     /// which the scan names a holder by.
-    fn task_of(&self, pid: i32) -> PathBuf {
+    fn task_of(
+        &self,
+        pid: i32,
+    ) -> PathBuf {
         let process: PathBuf = self.root.join(pid.to_string());
         std::fs::create_dir_all(process.as_path()).expect("one process folder");
         return process;
@@ -316,7 +319,14 @@ fn a_chain(table: &AProcessTable) -> CallerChain {
 fn a_namespace_whose_lowest_thread_uses_nothing_of_the_clone_ends_nothing() {
     let table: AProcessTable = AProcessTable::under("the-weighing-copied-table");
     table.holding(1, 0, 1, 1, 1, "a fixture");
-    table.holding(A_HOLDER_PID, 1, A_HOLDER_PID, A_HOLDER_PID, A_START, "nobody");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "nobody",
+    );
     let task: PathBuf = table.task_of(A_HOLDER_PID);
     let namespaces = AStatedNamespaces {
         tasks: vec![task.clone()],
@@ -327,8 +337,11 @@ fn a_namespace_whose_lowest_thread_uses_nothing_of_the_clone_ends_nothing() {
         tasks_error: None,
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
-    let set: TheNeverEndSet =
-        TheNeverEndSet::of(the_record(&table, 1), None, Some(String::from(THE_HARNESS_GROUP)));
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
     let refused: AHolderItCannotEnd = the_weighing_the_act_makes(
         &the_act(&table, &namespaces, holders.as_slice()),
         &|pid| return read_process_record(table.root.as_path(), pid),
@@ -338,7 +351,9 @@ fn a_namespace_whose_lowest_thread_uses_nothing_of_the_clone_ends_nothing() {
     )
     .expect_err("a namespace no task of which holds the clone is a refusal");
     assert!(
-        refused.said.contains("no task of that namespace is shown to hold it"),
+        refused
+            .said
+            .contains("no task of that namespace is shown to hold it"),
         "the sentence says nothing of that namespace holds the clone: {}",
         refused.said
     );
@@ -354,22 +369,29 @@ fn a_namespace_whose_lowest_thread_uses_nothing_of_the_clone_ends_nothing() {
 fn a_process_with_an_open_file_under_the_clone_is_weighed() {
     let table: AProcessTable = AProcessTable::under("the-weighing-open-file");
     table.holding(1, 0, 1, 1, 1, "a fixture");
-    table.holding(A_HOLDER_PID, 1, A_HOLDER_PID, A_HOLDER_PID, A_START, "sleep");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "sleep",
+    );
     let task: PathBuf = table.task_of(A_HOLDER_PID);
     let namespaces = AStatedNamespaces {
         tasks: vec![task.clone()],
-        holds: vec![(
-            task.clone(),
-            TaskHolds::Holds(HowItHolds::OpenFile),
-        )],
+        holds: vec![(task.clone(), TaskHolds::Holds(HowItHolds::OpenFile))],
         cgroup_line: String::from("0::/user.slice/user-1000.slice/run-2.scope\n"),
         locked: false,
         moved: Vec::new(),
         tasks_error: None,
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
-    let set: TheNeverEndSet =
-        TheNeverEndSet::of(the_record(&table, 1), None, Some(String::from(THE_HARNESS_GROUP)));
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
     let weighed: Vec<AHolderTheActWeighed> = the_weighing_the_act_makes(
         &the_act(&table, &namespaces, holders.as_slice()),
         &|pid| return read_process_record(table.root.as_path(), pid),
@@ -380,7 +402,11 @@ fn a_process_with_an_open_file_under_the_clone_is_weighed() {
     .expect("a task shown to hold the clone is weighed");
     assert_eq!(weighed.len(), 1, "one task holds the clone");
     assert_eq!(weighed[0].proved.pid, A_HOLDER_PID, "the holder's process");
-    assert_eq!(weighed[0].how, HowItHolds::OpenFile, "an open file showed it");
+    assert_eq!(
+        weighed[0].how,
+        HowItHolds::OpenFile,
+        "an open file showed it"
+    );
     assert_eq!(weighed[0].command, "sleep", "the command word travels");
     assert_eq!(weighed[0].spared, None, "no half of the set spares it");
 }
@@ -402,18 +428,18 @@ fn the_requester_s_own_control_group_is_spared_when_its_line_names_no_unit() {
     let task: PathBuf = table.task_of(A_HOLDER_PID);
     let namespaces = AStatedNamespaces {
         tasks: vec![task.clone()],
-        holds: vec![(
-            task.clone(),
-            TaskHolds::Holds(HowItHolds::WorkingDirectory),
-        )],
+        holds: vec![(task.clone(), TaskHolds::Holds(HowItHolds::WorkingDirectory))],
         cgroup_line: format!("0::{THE_HARNESS_GROUP}\n"),
         locked: false,
         moved: Vec::new(),
         tasks_error: None,
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
-    let set: TheNeverEndSet =
-        TheNeverEndSet::of(the_record(&table, 1), None, Some(String::from(THE_HARNESS_GROUP)));
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
     let weighed: Vec<AHolderTheActWeighed> = the_weighing_the_act_makes(
         &the_act(&table, &namespaces, holders.as_slice()),
         &|pid| return read_process_record(table.root.as_path(), pid),
@@ -441,7 +467,14 @@ fn the_requester_s_own_control_group_is_spared_when_its_line_names_no_unit() {
 fn an_enclosing_unit_is_spared() {
     let table: AProcessTable = AProcessTable::under("the-weighing-enclosing-unit");
     table.holding(1, 0, 1, 1, 1, "a fixture");
-    table.holding(A_HOLDER_PID, 1, A_HOLDER_PID, A_HOLDER_PID, A_START, "systemd");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "systemd",
+    );
     let task: PathBuf = table.task_of(A_HOLDER_PID);
     let namespaces = AStatedNamespaces {
         tasks: vec![task.clone()],
@@ -457,8 +490,11 @@ fn an_enclosing_unit_is_spared() {
         cgroup: format!("/user.slice/user-1000.slice/{A_RUNS_UNIT}"),
         tasks: Vec::new(),
     };
-    let set: TheNeverEndSet =
-        TheNeverEndSet::of(the_record(&table, 1), Some(unit), Some(String::from(THE_HARNESS_GROUP)));
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        Some(unit),
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
     let weighed: Vec<AHolderTheActWeighed> = the_weighing_the_act_makes(
         &the_act(&table, &namespaces, holders.as_slice()),
         &|pid| return read_process_record(table.root.as_path(), pid),
@@ -491,22 +527,29 @@ fn an_enclosing_unit_is_spared() {
 fn a_number_reused_between_the_scan_and_the_signal_is_not_weighed() {
     let table: AProcessTable = AProcessTable::under("the-weighing-number-reused");
     table.holding(1, 0, 1, 1, 1, "a fixture");
-    table.holding(A_HOLDER_PID, 1, A_HOLDER_PID, A_HOLDER_PID, A_START, "another");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "another",
+    );
     let task: PathBuf = table.task_of(A_HOLDER_PID);
     let namespaces = AStatedNamespaces {
         tasks: vec![task.clone()],
-        holds: vec![(
-            task.clone(),
-            TaskHolds::Holds(HowItHolds::WorkingDirectory),
-        )],
+        holds: vec![(task.clone(), TaskHolds::Holds(HowItHolds::WorkingDirectory))],
         cgroup_line: String::from("0::/user.slice/user-1000.slice/run-3.scope\n"),
         locked: false,
         moved: vec![(task.clone(), String::from(ANOTHER_NAMESPACE))],
         tasks_error: None,
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
-    let set: TheNeverEndSet =
-        TheNeverEndSet::of(the_record(&table, 1), None, Some(String::from(THE_HARNESS_GROUP)));
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
     let refused: AHolderItCannotEnd = the_weighing_the_act_makes(
         &the_act(&table, &namespaces, holders.as_slice()),
         &|pid| return read_process_record(table.root.as_path(), pid),
@@ -546,8 +589,11 @@ fn a_namespace_whose_tasks_could_not_be_listed_refuses_the_act() {
         tasks_error: Some(String::from("the process table could not be listed")),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
-    let set: TheNeverEndSet =
-        TheNeverEndSet::of(the_record(&table, 1), None, Some(String::from(THE_HARNESS_GROUP)));
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
     let refused: AHolderItCannotEnd = the_weighing_the_act_makes(
         &the_act(&table, &namespaces, holders.as_slice()),
         &|pid| return read_process_record(table.root.as_path(), pid),
