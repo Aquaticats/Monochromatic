@@ -244,13 +244,19 @@ the same check and the same marker are in the other three shadows
 (`package/cargo-shadow/cli`,
 `package/mpm-shadow/cli`,
 `package/pnpm-shadow/cli`),
-as byte-identical copies of `src/shadow_identity.rs` and its parts under `src/shadow_identity/`:
+as byte-identical copies of `src/shadow_identity.rs`,
+`src/shadow_identity_tests.rs`,
+`tests/shadow_identity_copies.rs` and every part under `src/shadow_identity/`:
 the four crates share no dependency,
-and `tests/shadow_identity_copies.rs`, itself one of the copies,
-fails when they differ:
-a change to the copy in `cargo-shadow`,
-`mpm-shadow` or `pnpm-shadow` fails all four suites,
-and a change to `search-shadow`'s own copy alone fails only its own.
+and `tests/shadow_identity_copies.rs`,
+itself one of the copies,
+fails when they differ.
+The test reads its own crate's `src/shadow_identity/` rather than a list of that folder's names,
+and compares the folder with the same folder in each other crate,
+so a part added to one crate alone,
+a part renamed there,
+and a part whose bytes differ each fail,
+and a change to any of the four crates' copies fails all four suites.
 
 ### `egrep` and `fgrep` are scripts that run `grep`
 
@@ -446,9 +452,10 @@ mise run //package/search-shadow/cli:lint
 mise run //package/search-shadow/cli:lint:clippy
 mise run //package/search-shadow/cli:test
 # Installs the tools this host lacks inside a podman container (no network at run time, 2 GiB, 2 CPUs, the lowest
-# disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks
-# every shadow against its real tool
-# (a lone --version must equal the real tool's output plus the one announcement line).
+# disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks what the links and the shim do there:
+# every shadowed name but fdfind is linked, a lone --version prints the real tool's output plus exactly one last line
+# and leaves its stderr and exit code alone, a shadowed grep and a shadowed find run at best-effort level 7, and at a
+# repository root each refusal exits 2 while the tools that are only throttled are not refused.
 mise run //package/search-shadow/cli:test:container
 ```
 
