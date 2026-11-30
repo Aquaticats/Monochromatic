@@ -2,7 +2,8 @@
 
 Written by the round of 2026-11-30 that took the eleven open issues of `package/git-policy/cli`
 listed in issue 6735 to 6677,
-against `main` at `c9e72edd1c` (commit time 2026-11-30T05:53:20-05:00),
+against `main` at `2d88ede193` (commit time 2026-11-30T06:27:07-05:00),
+merged into this branch after the first reading and checked again there,
 in the worktree the round was started in.
 This triage and the briefs beside it are unapproved and not final;
 the owner declares completion.
@@ -275,7 +276,7 @@ so that this is done and not only attempted:
   whether the push refuses,
   and what it prints then.
 - The specification and the README say it:
-  `package/git-policy/cli/README.md:566` to `:583` ("A branch whose upstream has another name is not pushed")
+  `package/git-policy/cli/README.md:567` to `:583` ("A branch whose upstream has another name is not pushed")
   and `package/git-policy/cli/SPEC.md:14892` to `:14915`.
 - A control pins it:
   `a_branch_whose_upstream_has_another_name_is_not_pushed`

@@ -53,7 +53,7 @@ and what it wants:
 Wanted: the cause found in a guest; and an add the route declines after its gate says so in one line, with the reason, so a person does not take Git's own checkout for a clone.
 ```
 
-Where that stands on `main` at `c9e72edd1c`:
+Where that stands on `main` at `2d88ede193`:
 
 - `package/git-policy/cli/src/native/worktree_clone_add_route/add_route_run.rs:107` is `run_a_zfs_add`,
   and its `None` answers are the ordinary route.
