@@ -758,6 +758,17 @@ with the count of this round's own.
   and this round's first attempt at it waited 641 s for one;
   it never waited longer than the two hours the brief bounds a wait with,
   and the second attempt waited 1 s.
+- This round's own slot holder outlived the round that started it once:
+  the `flock`'s scope holds the slot and waits for the go file the round writes,
+  so a round killed between the two leaves a holder that holds its slot,
+  until the scope's own `RuntimeMaxSec` ends it,
+  which is an hour.
+  That happened once here,
+  from `2026-11-30T04:31-05:00` to the round's own stop of the scope at `05:24-05:00`,
+  and it held one of the two slots against every round for that hour.
+  The brief's expectation that a dead round frees its slot holds only if the holder dies with it,
+  and a route that keeps this discipline should have the holder watch its parent,
+  or take the lock itself at the moment the build starts.
 - Three attempts at `outside-standing` runs stopped before an arm,
   twice at the recipe's making of the guest's shared folder (`install --directory ... /mnt/shared` exited 1 on a machine whose create had just succeeded),
   and once when the sampler's own launcher was refused;
