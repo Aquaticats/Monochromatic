@@ -105,11 +105,45 @@ export {
   type WorktreeOutcome,
   WorktreeFolderOccupiedError,
   branchExists,
-  WORKTREE_ADD_TIMEOUT_MILLISECONDS,
+  WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
   makeWorktree,
   removeWorktree,
   worktreeOutcomeOf,
 } from './worktree-of-a-run.ts';
+export {
+  BULK_STEP_QUIET_SECONDS,
+  type GitStepClass,
+  QUICK_STEP_QUIET_SECONDS,
+  QUICK_STEP_SUBCOMMANDS,
+  QUIET_WINDOW_VARIABLE,
+  type QuietWindows,
+  classOfAGitRun,
+  classWordsOf,
+  quietWindowMillisecondsOf,
+  quietWindowsOf,
+} from './quiet-windows-of-the-git-wrapper.ts';
+export {
+  type LineMeaning,
+  type ReadingOfAnAdd,
+  aFreshReading,
+  meaningOfALine,
+} from './signs-of-work-an-add-shows.ts';
+export {
+  type ProcessOfAnAddsTree,
+  type TreeOfAnAdd,
+  aTreeNoLookHasSeen,
+  lookAtTheTreeOfAnAdd,
+  movedSinceTheLookBefore,
+} from './disk-bytes-an-add-moved.ts';
+export {
+  type WatchedCommandEnding,
+  type WatchedCommandRequest,
+  runWatchedCommand,
+} from './an-add-watched-while-it-runs.ts';
+export {
+  type QuietEnding,
+  theQuietEndingLine,
+} from './the-line-a-launcher-writes-when-an-add-shows-no-work.ts';
 export {
   GATE_OUTPUT_TAIL_CHARACTERS,
   type RetriedStart,

@@ -38,7 +38,8 @@ import {
   type GitRunner,
   finishedTurnsIn,
   kindOfRun,
-  WORKTREE_ADD_TIMEOUT_MILLISECONDS,
+  WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
+  quietWindowsOf,
   makeWorktree,
   nextRunNumber,
   parseWorktreeLauncherOptions,
@@ -88,12 +89,22 @@ function answered(status: number, stdout = '',): CommandOutput {
  */
 function standInGit(answers: readonly CommandOutput[],): {
   readonly git: GitRunner;
-  readonly asked: { readonly words: readonly string[]; readonly folder: string; readonly timeoutMilliseconds?: number }[];
+  readonly asked: {
+    readonly words: readonly string[];
+    readonly folder: string;
+    readonly timeoutMilliseconds?: number;
+    readonly silenceWindows?: unknown;
+  }[];
 } {
   /**
    What git was asked.
    */
-  const asked: { readonly words: readonly string[]; readonly folder: string; readonly timeoutMilliseconds?: number }[] = [];
+  const asked: {
+    readonly words: readonly string[];
+    readonly folder: string;
+    readonly timeoutMilliseconds?: number;
+    readonly silenceWindows?: unknown;
+  }[] = [];
   return {
     asked,
     git: async function gitIn(request,) {
@@ -101,6 +112,7 @@ function standInGit(answers: readonly CommandOutput[],): {
         words: request.words,
         folder: request.folder,
         ...(request.timeoutMilliseconds === undefined ? {} : { timeoutMilliseconds: request.timeoutMilliseconds, }),
+        ...(request.silenceWindows === undefined ? {} : { silenceWindows: request.silenceWindows, }),
       },);
       return answers[Math.min(asked.length, answers.length) - 1] ?? answered(0,);
     },
@@ -605,8 +617,10 @@ await describe({
               'rev-parse --verify --quiet refs/heads/feat/a',
               `worktree add ${worktree} feat/a`,
             ],);
-            expect(git.asked[1]?.timeoutMilliseconds,).toBe(WORKTREE_ADD_TIMEOUT_MILLISECONDS,);
-            expect(git.asked[2]?.timeoutMilliseconds,).toBe(WORKTREE_ADD_TIMEOUT_MILLISECONDS,);
+            // The add is bounded by the wrapper's windows and the clearing of what a killed add left by a clock of its own.
+            expect(git.asked[1]?.silenceWindows,).toEqual(quietWindowsOf({ environment: {}, },),);
+            expect(git.asked[1]?.timeoutMilliseconds,).toBeUndefined();
+            expect(git.asked[2]?.timeoutMilliseconds,).toBe(WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,);
           },
         },),
         it({

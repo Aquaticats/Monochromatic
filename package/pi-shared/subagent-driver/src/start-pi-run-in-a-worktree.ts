@@ -33,6 +33,7 @@ import {
 } from './checks-before-a-start.ts';
 import { finishTheRun, } from './finish-a-run.ts';
 import { gitRunnerOf, } from './git-command.ts';
+import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
 import { poolPlacementOfAWorktreeLaunch, } from './pool-placement-of-a-worktree-launch.ts';
 import { refuseUnlessTheWrapperAnswersGit, } from './git-wrapper-preflight.ts';
 import { nextRunNumber, } from './next-run-number.ts';
@@ -85,8 +86,17 @@ if (usageWasAsked({
 
 /**
  How git is asked a question in this command.
+
+ The lines of the one question whose bound is progress, the worktree add, go to this command's standard error as they arrive: an add
+ that works past every window the wrapper has printed a line for each step it entered, and a launcher that waited half an hour
+ silently would say nothing of what the machine is doing (issue 6563).
  */
-const git = gitRunnerOf(runCommandWithChildProcess,);
+const git = gitRunnerOf({
+  run: runCommandWithChildProcess,
+  onLine: function shown(line: string,) {
+    console.error(line,);
+  },
+},);
 
 /**
  The top of the checkout this command runs in, which is where a run's worktree is made unless the caller names another checkout.
@@ -294,12 +304,17 @@ for (const warning of warnings) {
 }
 
 if (!readOnlyInMain) {
+  /**
+   The wrapper's two quiet windows, which are the add's bound: the wrapper's own figures, or the one figure its variable names.
+   */
+  const silenceWindows = quietWindowsOf({ environment: env, },);
   console.log(await makeWorktree({
     git,
     checkoutFolder: options.checkoutFolder,
     worktree,
     branch: options.branch,
     base: options.base,
+    windows: silenceWindows,
   },),);
   // Nothing is installed here. The wrapper's `git worktree add` copies the checkout's ignored files, `node_modules` among
   // them, and relinks that copy: the commit service does it after the add returns, and the add itself does it where no service
