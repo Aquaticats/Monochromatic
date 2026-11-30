@@ -1,8 +1,8 @@
 /**
  The system-manager guard a run is armed with: the links that stand in front of `systemctl`, `systemd-run` and the four names this
- machine links to `systemctl`, the shell those links point at, the table of options those tools read, the reading of one call, the
- decision about it, and what a stand-in answers with. The entry itself is `system-manager-guard-stand-in.ts`, which is not exported: it
- runs a program, is answered, and let the shell become the tool.
+ machine links to `systemctl`, the table of options those tools read, the reading of one call, the decision about it, and what a
+ stand-in does with the call it was given. The entry itself is `system-manager-guard-stand-in.ts`, which is not exported: it runs a
+ program and replaces its process.
 
  Kept in a file of its own because `index-of-starting-a-run.ts` had come to the line budget a file is allowed, and this is the group
  that grows when the guard learns another name.
@@ -54,14 +54,9 @@ export {
 } from './reading-the-words-of-a-call-to-the-system-manager.ts';
 
 export {
+  type BecomingTheRealTool,
   type OutcomeOfAStandInCall,
   outcomeOfACallToTheSystemManager,
   pathOfTheRealTool,
   programOfThisStandIn,
 } from './the-call-a-stand-in-runs.ts';
-
-export {
-  PASSES_THE_CALL_ON_SCRIPT_NAME,
-  passesTheCallOnScript,
-  writeThePassesTheCallOnScript,
-} from './the-call-a-stand-in-passes-on.ts';

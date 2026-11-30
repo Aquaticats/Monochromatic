@@ -1,9 +1,9 @@
 /**
- The links this run's guard puts first on its `PATH`, the shell those links point at, the variables that name the real tools for
- them, and the file a refused call is noted in: the pieces the driver arms a run with and the stand-in reads.
+ The links this run's guard puts first on its `PATH`, the variables that name the real tools for them, and the file a refused call is
+ noted in: the pieces the driver arms a run with and the stand-in reads.
 
- One shell answers every link, and it runs one entry beside the driver: the shell reads the program's name out of the link's own path,
- so all six programs share one body and one folder.
+ One entry answers every link: it reads the program's name out of the link's own path, so all six programs share one body and one
+ folder.
 
  @module
  */
