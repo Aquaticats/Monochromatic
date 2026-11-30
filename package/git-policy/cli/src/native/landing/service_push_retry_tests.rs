@@ -4157,12 +4157,13 @@ fn a_plan_that_stands_for_an_address_that_cannot_be_a_remote_ends_on_its_next_tr
     let (root, git_dir, handlers, mut retries): (PathBuf, PathBuf, Arc<Scripted>, PushRetries) =
         scripted_world(
             "due-retry-address-that-cannot-be-a-remote",
+            // The script is read from its last verdict: the pending push is answered first, and the due retry second.
             vec![
-                Verdict::Retry(String::from("stalled")),
                 Verdict::NoRemoteAtTheAddress {
                     address: String::from("DISABLED"),
                     said: String::from("fatal: 'DISABLED' does not appear to be a git repository"),
                 },
+                Verdict::Retry(String::from("stalled")),
             ],
         );
     let wait: Duration =
@@ -4223,7 +4224,8 @@ const AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE: &str = "DISABLED";
 /// Why:
 ///   A plan kept for such an address spends one try after another for as long as the clone lives:
 /// the service's own journal of the reported clone climbed to try 5 and 600 s with no end,
-///  and a later, unrelated command of that clone printed the retry notice again for a commit already on the remote.
+///  and a later,
+/// unrelated command of that clone printed the retry notice again for a commit already on the remote.
 /// The owner's decision of 2026-11-13 is that the plan ends on the first refusal with one line,
 /// while an address that might come back keeps its retries.
 ///  The address is planted in the clone's own configuration,
@@ -4360,7 +4362,8 @@ fn a_push_to_a_path_that_is_not_there_keeps_its_plan_and_delivers_when_it_is_bac
     remove(stage.root.as_path());
 }
 
-/// The branch tip a bare remote holds, read from its own ref file.
+/// The branch tip a bare remote holds,
+/// read from its own ref file.
 fn remote_tip_at(remote: &Path) -> String {
     return std::fs::read_to_string(remote.join("refs").join("heads").join("main"))
         .map(|text| {
@@ -4373,13 +4376,16 @@ fn remote_tip_at(remote: &Path) -> String {
 ///  A push whose address holds no repository but whose failure is one that can pass keeps its plan.
 /// Why:
 ///   The reading asks the failure's own words as well as the address,
-/// because a stall, a login, a held lock and a server's answer say nothing about the address;
+/// because a stall,
+/// a login,
+/// a held lock and a server's answer say nothing about the address;
 /// a reading that ended every plan for that address would end one of them too,
 ///  and the owner's decision keeps every cause that can pass.
 ///  The words are a real capture of Git 2.56.1 refusing a push to a port nothing listens on
 /// (`arm-d-https-to-a-port-nothing-listens-on.log` of this run's kept report),
 /// printed by a stand-in Git because a push to a name that holds no repository cannot fail that way:
-/// the stand-in says so here, and no claim about the real push of that address rests on it.
+/// the stand-in says so here,
+/// and no claim about the real push of that address rests on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

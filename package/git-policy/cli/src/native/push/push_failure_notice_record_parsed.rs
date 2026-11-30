@@ -57,7 +57,8 @@ pub(super) struct ParsedRecord<'a> {
     /// The address a record of a push whose address holds no repository names,
     /// and empty for every other kind.
     pub(super) address: &'a str,
-    /// What the push came to, with the words the record carries.
+    /// What the push came to,
+    /// with the words the record carries.
     pub(super) kind: RecordKind<'a>,
 }
 

@@ -185,7 +185,8 @@ pub(crate) async fn record_push_failure_awaiting(
 ///   The record is a file written into the repository's directory,
 /// which can wait on storage like any other write,
 /// and it is the only thing that tells the person which address stopped the backup:
-/// the plan of the branch ends at once, so no later try says it again.
+/// the plan of the branch ends at once,
+/// so no later try says it again.
 ///  A refusal is said in the journal with the words it refused,
 /// and the caller leaves the work unsettled so that a later look writes it then.
 ///

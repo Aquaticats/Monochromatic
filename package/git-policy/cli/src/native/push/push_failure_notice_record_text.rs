@@ -110,7 +110,9 @@ pub(super) const UNFINISHED_NO_RETRY_MAGIC: &str =
 /// Why:
 ///   What the push came to is the record's own first line and never a reading of Git's words,
 /// and this is a fourth thing a push can come to:
-/// not refused by the server, not unfinished, and not skipped:
+/// not refused by the server,
+/// not unfinished,
+/// and not skipped:
 /// the address itself can never be a remote (the owner's decision of 2026-11-13).
 pub(super) const NO_REMOTE_AT_THE_ADDRESS_MAGIC: &str =
     "monochromatic-git-policy-cli push no-remote-at-the-address 1";

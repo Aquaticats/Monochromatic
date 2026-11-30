@@ -402,8 +402,8 @@ fn read_records_from(
             continue;
         };
         let parsed: Option<ParsedRecord<'_>> = parse_record(text.as_str(), REPORT_MAGIC);
-        if let (Some(record), Some(asking)) = (&parsed, worktrees)
-            && !is_for(asking, record.branch)
+        if let (Some(read), Some(asking)) = (&parsed, worktrees)
+            && !is_for(asking, read.branch)
         {
             continue;
         }
@@ -441,8 +441,8 @@ fn word_records_at(
         return Vec::new();
     };
     let parsed: Option<ParsedRecord<'_>> = parse_record(text.as_str(), REPORT_MAGIC);
-    if let (Some(record), Some(asking)) = (&parsed, worktrees)
-        && !is_for(asking, record.branch)
+    if let (Some(read), Some(asking)) = (&parsed, worktrees)
+        && !is_for(asking, read.branch)
     {
         // A claim of another worktree's branch goes back to its own name, where that worktree's command reads it.
         let record: String = file_name_of(path);
