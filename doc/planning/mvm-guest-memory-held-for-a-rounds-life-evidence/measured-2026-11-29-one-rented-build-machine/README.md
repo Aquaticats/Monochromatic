@@ -305,8 +305,8 @@ at one job:
   a machine of 15.25 GiB whose `MemAvailable` was never the figure that stopped it;
 - 12 executables,
   897,208,696 bytes of files,
-  which is 6 executables and 130,564,120 bytes more than the narrowed set
-  the proposal's part "One build for every driver" measured;
+  against the two executables and 20,544,814 bytes of the narrowed set,
+  which is what one driver's arm starts;
 - one archive of 220,680,240 and 220,682,957 bytes to hand over.
 
 **The job count the rule gives.**
