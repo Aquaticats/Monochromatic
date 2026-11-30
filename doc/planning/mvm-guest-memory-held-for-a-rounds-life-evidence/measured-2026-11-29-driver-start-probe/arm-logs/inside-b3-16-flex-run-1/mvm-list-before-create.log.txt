@@ -1,14 +1,14 @@
-yn-ss-inside-1           active  (2 vCPUs, 8 GiB)  in <region>
-yg-big-1                 active  (4 vCPUs, 16 GiB)  in <region>
-ya-cs-outside-2          active  (2 vCPUs, 8 GiB)  in <region>
-yq-ins-r1                active  (2 vCPUs, 8 GiB)  in <region>
-yr-b1                    active  (2 vCPUs, 8 GiB)  in <region>
-yb-doc-o3                active  (2 vCPUs, 8 GiB)  in <region>
-ym-in1                   active  (2 vCPUs, 8 GiB)  in <region>
-yz-t1                    active  (2 vCPUs, 8 GiB)  in <region>
-ye-inside-standing-4     active  (2 vCPUs, 8 GiB)  in <region>
-yu-ctl-1                 active  (2 vCPUs, 8 GiB)  in <region>
-yc-ib1                   active  (4 vCPUs, 16 GiB)  in <region>
-yz-b1                    active  (8 vCPUs, 16 GiB)  in <region>
-ys-inside-r1             active  (4 vCPUs, 8 GiB)  in <region>
-qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>           active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                 active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>          active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                   active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>     active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                 active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                   active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>                    active  (8 vCPUs, 16 GiB)  in <region>
+<another round's machine>             active  (4 vCPUs, 8 GiB)  in <region>
+<another round's machine>           active  (2 vCPUs, 8 GiB)  in <region>

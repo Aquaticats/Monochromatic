@@ -579,6 +579,9 @@ today's route:
   The masks were applied once,
   in place,
   so the logs now show a sample's values and its order but not its time of day;
+  the labels another round's listing printed are replaced as well,
+  because the brief allows only the label this round gave a machine,
+  and only once that machine is destroyed;
   `steps.tsv` is the record of every step's clock and was not touched,
   each `build-peak.txt` still states the peak its window held,
   and the two `container-build-finished` lines were written back from `steps.tsv`,

@@ -1,9 +1,9 @@
-ys-control-r1            active  (2 vCPUs, 8 GiB)  in <region>
-ye-inside-standing-3     active  (2 vCPUs, 8 GiB)  in <region>
-yc-os1d                  active  (2 vCPUs, 8 GiB)  in <region>
-yb-doc-b1                active  (4 vCPUs, 16 GiB)  in <region>
-yj-rlp-o1                active  (2 vCPUs, 8 GiB)  in <region>
-yd-i2                    active  (2 vCPUs, 8 GiB)  in <region>
-ya-cs-inside-2           active  (2 vCPUs, 8 GiB)  in <region>
-qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in <region>
-qt-release-wait          active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>            active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>     active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                  active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>                active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>           active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>           active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>          active  (2 vCPUs, 8 GiB)  in <region>

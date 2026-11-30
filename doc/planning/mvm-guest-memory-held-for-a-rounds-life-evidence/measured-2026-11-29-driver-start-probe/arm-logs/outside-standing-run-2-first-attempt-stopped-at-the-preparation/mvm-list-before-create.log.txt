@@ -1,11 +1,11 @@
-yz-t2                    active  (2 vCPUs, 8 GiB)  in <region>
-yg-outside-1             active  (2 vCPUs, 8 GiB)  in <region>
-yt-control-2             active  (2 vCPUs, 8 GiB)  in <region>
-yf-l1                    active  (4 vCPUs, 16 GiB)  in <region>
-ye-outside-standing-1    active  (2 vCPUs, 8 GiB)  in <region>
-yi-outside-standing-1    active  (2 vCPUs, 8 GiB)  in <region>
-ym-out1                  active  (2 vCPUs, 8 GiB)  in <region>
-yk-o1                    active  (2 vCPUs, 8 GiB)  in <region>
-yd-o1                    active  (2 vCPUs, 8 GiB)  in <region>
-yp-z19-i1                active  (2 vCPUs, 8 GiB)  in <region>
-yz-b2                    active  (8 vCPUs, 16 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>             active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>             active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                  active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (8 vCPUs, 16 GiB)  in <region>

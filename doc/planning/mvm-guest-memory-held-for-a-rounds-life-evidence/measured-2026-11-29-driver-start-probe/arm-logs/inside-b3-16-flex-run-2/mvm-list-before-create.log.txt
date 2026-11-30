@@ -1,10 +1,10 @@
-yr-c2                    active  (4 vCPUs, 16 GiB)  in <region>
-yl-o1                    active  (2 vCPUs, 8 GiB)  in <region>
-ym-big1                  active  (4 vCPUs, 16 GiB)  in <region>
-yj-rlp-l1                active  (4 vCPUs, 16 GiB)  in <region>
-yi-outside-standing-2    active  (2 vCPUs, 8 GiB)  in <region>
-yk-i2                    active  (2 vCPUs, 8 GiB)  in <region>
-yd-o2                    build  (2 vCPUs, 8 GiB)  in <region>
-ye-inside-b3-16-flex-2   active  (4 vCPUs, 16 GiB)  in <region>
-yu-out-1b                build  (16 vCPUs, 32 GiB)  in <region>
-ys-outside-r2            active  (4 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                  active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>                active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    build  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>   active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>                build  (16 vCPUs, 32 GiB)  in <region>
+<another round's machine>            active  (4 vCPUs, 8 GiB)  in <region>
