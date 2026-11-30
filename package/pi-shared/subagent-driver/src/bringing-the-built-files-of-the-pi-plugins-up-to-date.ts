@@ -21,27 +21,16 @@
  @module
  */
 
-import type { Dirent, } from 'node:fs';
-import {
-  readFile,
-  readdir,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
-import { errorCodeOf, } from './error-code-of.ts';
 import type { RunCommand, } from './run-command.ts';
 import {
-  builtFilesOfPluginFolder,
-  type PiPluginBuiltFile,
-  PluginManifestUnreadableError,
-  PI_PLUGIN_FOLDER_PARTS,
   lineOfAClaimThatCouldNotBeMade,
   lineOfARefreshThatStopped,
-  lineOfAnUnreadableManifest,
   lineOfAnUnreadableRecord,
   stampIsCurrentFor,
 } from './built-files-of-the-pi-plugins.ts';
+import { pluginPackagesOfACheckout, } from './reading-the-plugin-packages-of-a-checkout.ts';
 import {
   CLAIM_WAIT_SECONDS,
   claimTheRefresh,
@@ -53,19 +42,6 @@ import {
   refreshWithTheClaimHeld,
   waitForAnotherStartsRefresh,
 } from './building-every-pi-plugin-that-owes-a-build.ts';
-
-//region Constants
-
-/**
- The codes the operating system answers a path that is not there, which is a checkout of another shape: its parent is missing, or its
- parent is not a folder. Every other answer is a fault this module reports rather than one it reads as an empty folder.
- */
-const ABSENT_FOLDER_CODES: ReadonlySet<string> = new Set<string>([
-  'ENOENT',
-  'ENOTDIR',
-]);
-
-//endregion Constants
 
 //region What the refresh answers
 
@@ -106,154 +82,6 @@ export type PiPluginsRefresh = {
 //endregion What the refresh answers
 
 //region The main checkout
-
-/**
- What one plugin folder asked Pi to load, which is either a built file this repository owes or a line saying no reader could read the
- manifest.
- */
-type ManifestAnswer =
-  | {
-    readonly kind: 'plugin';
-    readonly plugin: PiPluginBuiltFile
-  }
-    | { readonly kind: 'no-build' }
-    | {
-      readonly kind: 'unreadable';
-      readonly line: string
-    };
-
-/**
- The built file of every plugin of this repository, the folders whose manifest cannot be read, and whether the folder of plugin
- packages was there at all.
-
- @param mainCheckout - the checkout whose packages are the plugins Pi loads
-
- @returns the plugins that owe a build, the lines naming the ones no reader could read, and whether that folder was there
-
- @example
- ```ts
- const { plugins, lines, folderIsThere } = await pluginBuiltFilesIn({ mainCheckout: '/repo', },);
- ```
- */
-async function pluginBuiltFilesIn({ mainCheckout, }: { readonly mainCheckout: string },): Promise<{
-  readonly plugins: readonly PiPluginBuiltFile[];
-  readonly lines: readonly string[];
-  readonly folderIsThere: boolean;
-}> {
-  /**
-   The folder every plugin package sits in.
-   */
-  const packagesFolder = join(
-    mainCheckout,
-    ...PI_PLUGIN_FOLDER_PARTS,
-  );
-  /**
-   Every entry of that folder, which holds one folder per package, or nothing at all when the checkout has no such folder.
-   */
-  const entries = await entriesOf({ packagesFolder, },);
-  if (entries === undefined) {
-    return {
-      plugins: [],
-      lines: [],
-      folderIsThere: false,
-    };
-  }
-  /**
-   Each package folder's answer, read at once because each answer is one small file and the answer for one folder owes nothing to
-   another's.
-   */
-  const answers = await Promise.all(
-    entries
-      .filter(function isAFolder(entry,): boolean {
-        return entry.isDirectory();
-      },)
-      .map(async function readOneFolder(entry,): Promise<ManifestAnswer> {
-        /**
-         The folder this package's own files live in.
-         */
-        const folder = join(
-          packagesFolder,
-          entry.name,
-        );
-        try {
-          /**
-           What this manifest asked Pi to load, when that is a file a build writes.
-           */
-          const built = builtFilesOfPluginFolder({
-            name: entry.name,
-            folder,
-            manifestText: await readFile(
-              join(
-                folder,
-                'package.json',
-              ),
-              'utf8',
-            ),
-          },);
-          /**
-           The package this folder owes a build for, when it owes one.
-           */
-          const plugin = built.at(0,);
-          return plugin === undefined ? { kind: 'no-build', } : {
-            kind: 'plugin',
-            plugin,
-          };
-        }
-        catch (error) {
-          if (!(error instanceof PluginManifestUnreadableError)) {
-            throw error;
-          }
-          return {
-            kind: 'unreadable',
-            line: lineOfAnUnreadableManifest({
-              mainCheckout,
-              name: entry.name,
-              reason: caughtValueText(error,),
-            },),
-          };
-        }
-      },),
-  );
-  return {
-    plugins: answers.flatMap(function pluginOf(answer: ManifestAnswer,): readonly PiPluginBuiltFile[] {
-      return answer.kind === 'plugin' ? [answer.plugin,] : [];
-    },),
-    lines: answers.flatMap(function lineOf(answer: ManifestAnswer,): readonly string[] {
-      return answer.kind === 'unreadable' ? [answer.line,] : [];
-    },),
-    folderIsThere: true,
-  };
-}
-
-/**
- Reads what a folder holds, answering nothing when the folder is not there.
-
- A checkout of another shape has no folder of plugin packages and owes no built file, so a run must start there and say nothing
- about plugins. Every other answer is a fault the caller reports, which is what keeps a start from being refused by this work.
-
- @param packagesFolder - the folder every plugin package sits in
-
- @returns its entries, or nothing when it is not there
-
- @example
- ```ts
- const entries = await entriesOf({ packagesFolder: '/repo/package/pi-plugin', },);
- ```
- */
-async function entriesOf({ packagesFolder, }: { readonly packagesFolder: string },): Promise<readonly Dirent[] | undefined> {
-  try {
-    return await readdir(
-      packagesFolder,
-      { withFileTypes: true, },
-    );
-  }
-  catch (error) {
-    if (!ABSENT_FOLDER_CODES.has(errorCodeOf(error,),)) {
-      throw error;
-    }
-    return undefined;
-  }
-}
 
 /**
  The commit the main checkout stands at.
@@ -466,7 +294,7 @@ async function refreshTheBuiltFiles({
     plugins,
     lines: unreadable,
     folderIsThere,
-  } = await pluginBuiltFilesIn({ mainCheckout, },);
+  } = await pluginPackagesOfACheckout({ mainCheckout, },);
   /**
    The commit the checkout stands at, without which no refresh knows what it would bring the files to.
    */
