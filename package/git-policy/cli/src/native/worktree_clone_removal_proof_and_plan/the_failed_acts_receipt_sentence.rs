@@ -34,7 +34,6 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     shown_so_it_cannot_rewrite_the_line,
 };
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::CloneMountReceipt;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 
 /// What:
 ///  The slot a person types and the receipt the act's child filed,
@@ -52,8 +51,14 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::
 pub(crate) struct TheActsReceiptAsAPersonReadsIt<'a> {
     /// The slot the command's own words name.
     pub(crate) slot: &'a str,
-    /// The receipt the act's child filed.
+    /// The answer the act's child filed.
     pub(crate) receipt: &'a CloneMountReceipt,
+    /// The lines the act filed beside its answer,
+    /// and nothing when it filed none.
+    pub(crate) lines: Option<&'a [String]>,
+    /// The file those lines stand in,
+    /// which the sentence names for the person who will read them.
+    pub(crate) lines_path: std::path::PathBuf,
 }
 
 /// What:
@@ -72,8 +77,8 @@ pub(crate) struct TheActsReceiptAsAPersonReadsIt<'a> {
 pub(crate) struct AReceiptNobodyCouldRead<'a> {
     /// The slot the command's own words name.
     pub(crate) slot: &'a str,
-    /// What the folder's reader answered about this clone's file.
-    pub(crate) refusal: &'a ReceiptsRefusal,
+    /// What the reader answered about this clone's file.
+    pub(crate) refusal: &'a str,
 }
 
 /// What:
@@ -139,8 +144,30 @@ pub(crate) fn the_failed_acts_receipt_sentence(ask: &TheActsReceiptAsAPersonRead
         Some(number) => format!(" and errno {number}"),
         None => String::from(" and no errno"),
     };
+    // What: the clause that says where the act's own lines stand, and how many it made.
+    // Why:  the answer names one bounded word and no holder and no step,
+    //  so a person who is owed the act's own sentences must be told the file they are in
+    //  (the alpha.58 read's finding 5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = ask.lines === undefined
+    //   ? ` The act filed no lines of its own at ${ask.linesPath}.`
+    //   : ` The lines the act's own steps made stand at ${ask.linesPath}, one to a line (${ask.lines.length} lines).`;
+    // ```
+    let lines: String = match ask.lines {
+        None => format!(
+            " The act filed no lines of its own at {}.",
+            ask.lines_path.display()
+        ),
+        Some(held) => format!(
+            " The lines the act's own steps made stand at {}, one to a line: which holders it ended and which step the rest of the removal stopped at ({} lines).",
+            ask.lines_path.display(),
+            held.len()
+        ),
+    };
     return format!(
-        "the forced removal of the slot `{slot}` did not finish: its child's receipt, filed under the clone GUID `{receipt}`, says `{outcome}` {at}{errno}. The word `{step}` is the act's own name for the step that stopped it, and this build's child files `holder-unendable` for every step of a detached act that did not finish. The destruction plan that still stands is what this line is read from, and a removal of this slot resumes it. Ways forward: `git worktree remove {slot}` resumes that plan, proves every name it records again, and carries what the act already destroyed into its report, and a removal that carries fewer than two forces ends no holder, so a clone that is still held needs `--force --force`; `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot where the plan records nothing destroyed, and neither command restores a process the act ended. Every command that reads this slot says this line again until that plan is gone, and nothing was written, moved or rewritten to say it.",
+        "the forced removal of the slot `{slot}` did not finish: its child's answer, filed under the clone GUID `{receipt}`, says `{outcome}` {at}{errno}.{lines} The word `{step}` is the act's own name for the step that stopped it, and this build's child files `holder-unendable` for every step of a detached act that did not finish. The destruction plan that still stands is what this line is read from, and a removal of this slot resumes it. Ways forward: `git worktree remove {slot}` resumes that plan, proves every name it records again, and carries what the act already destroyed into its report, and a removal that carries fewer than two forces ends no holder, so a clone that is still held needs `--force --force`; `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot where the plan records nothing destroyed, and neither command restores a process the act ended. Every command that reads this slot says this line again until that plan is gone, and nothing was written, moved or rewritten to say it.",
         receipt = ask.receipt.dataset.file_name(),
         outcome = ask.receipt.outcome.word(),
     );
@@ -173,7 +200,7 @@ pub(crate) fn the_receipt_that_could_not_be_read(ask: &AReceiptNobodyCouldRead<'
     // ```ts
     // const said = refusal.message().replaceAll('\n', ' ');
     // ```
-    let said: String = ask.refusal.message().replace('\n', " ");
+    let said: String = ask.refusal.replace('\n', " ");
     return format!(
         "the slot `{slot}` has a file where a forced removal's receipt is filed, and it cannot be read as one: {said} This line stops nothing: the plan that stands is what a removal of this slot resumes (`git worktree remove {slot}`), and `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot. Nothing was written, moved or rewritten to say it."
     );

@@ -146,7 +146,8 @@ fn two_trees_with_different_third_party_locks_keep_separate_versions_and_link_th
 
     // Rejected fixture: with only the other tree's version installed, this tree's lock is not satisfied.
     sync_tools(&context_of(&rig, &scope_b, &lock_b), None);
-    let before = observe_all(&context_of(&rig, &rig.scope, &lock_a), &lock_a.tools);
+    let before = observe_all(&context_of(&rig, &rig.scope, &lock_a), &lock_a.tools)
+        .expect("the observer answers");
     assert!(
         !before[0].in_sync,
         "1.3.0 does not satisfy a lock pinning 1.2.3"
@@ -328,7 +329,8 @@ fn status_counts_a_newer_repository_tool_as_satisfied_but_not_a_newer_third_part
         &["fd"],
     );
     let lock = lock_of(&rig, &[(PUBLISHED, "0.4.0"), (THIRD_PARTY, "1.2.3")]);
-    let observations = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools);
+    let observations =
+        observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools).expect("the observer answers");
     assert!(
         observations[0].in_sync,
         "the repository tool runs the newer install"

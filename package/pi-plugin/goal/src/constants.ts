@@ -50,19 +50,14 @@ const TRUNCATED_FOOTER_OBJECTIVE_GRAPHEMES = 9;
 const REVIEW_TIMEOUT_MS = 10_000;
 
 /**
- Output reserve used for reviewer ranking and request budgeting.
- */
-const REVIEW_OUTPUT_TOKENS = 16_384;
-
-/**
  Framing token reserve excluded from serialized reviewer transcript.
+
+ The reserve stays typed: the answer that derived the output reserve named no
+ owner for a framing allowance, so it waits on its own question
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "Whether our own reserves count as typed limits").
  */
 const REVIEW_FRAMING_TOKENS = 256;
-
-/**
- Character-per-token estimate used for reviewer context budgeting.
- */
-const ESTIMATED_CHARACTERS_PER_TOKEN = 4;
 
 /**
  Stable direct usage diagnostic for rejected command forms.
@@ -70,7 +65,6 @@ const ESTIMATED_CHARACTERS_PER_TOKEN = 4;
 const GOAL_USAGE = 'Usage: /goal <objective> or /goal clear';
 
 export {
-  ESTIMATED_CHARACTERS_PER_TOKEN,
   GOAL_COMPLETION_ENTRY_TYPE,
   GOAL_MESSAGE_TYPE,
   GOAL_REVIEW_UNAVAILABLE_ENTRY_TYPE,
@@ -80,7 +74,6 @@ export {
   MAX_FOOTER_OBJECTIVE_GRAPHEMES,
   MAX_OBJECTIVE_LENGTH,
   REVIEW_FRAMING_TOKENS,
-  REVIEW_OUTPUT_TOKENS,
   REVIEW_TIMEOUT_MS,
   TRUNCATED_FOOTER_OBJECTIVE_GRAPHEMES,
 };

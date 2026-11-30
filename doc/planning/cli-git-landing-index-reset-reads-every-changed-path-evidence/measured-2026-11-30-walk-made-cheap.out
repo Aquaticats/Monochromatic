@@ -1,0 +1,429 @@
+# shape a with the cache hunks of the patch applied, 6 passes
+cached-a pass=0 side=direct ms=1181.1
+cached-a pass=0 side=wrapped ms=1689.1
+cached-a pass=1 side=wrapped ms=1804.4
+cached-a pass=1 side=direct ms=365.6
+cached-a pass=2 side=direct ms=334.9
+cached-a pass=2 side=wrapped ms=2006.5
+cached-a pass=3 side=wrapped ms=1773.0
+cached-a pass=3 side=direct ms=1381.4
+cached-a pass=4 side=direct ms=850.5
+cached-a pass=4 side=wrapped ms=2140.3
+cached-a pass=5 side=wrapped ms=1983.9
+cached-a pass=5 side=direct ms=367.6
+{
+  "label": "cached-a",
+  "shape": "a",
+  "passes": 6,
+  "binary": "~/temp/agent/git-policy-cli-the-landings-cost-is-measured-beside-native-git-its-cause-found-and-the-pages-questions-rebuilt-on-it-scratch/bin-cached-walk/wrapper-walk-cached",
+  "binaryVersion": "git version 2.56.1",
+  "socket": "~/temp/agent/lc-xQg/monochromatic-git-policy-cli/5e58f8f813ccc060d4d5d2b3223a59ef.sock",
+  "direct": [
+    1181.119847,
+    365.59219,
+    334.945263,
+    1381.405069,
+    850.467464,
+    367.567394
+  ],
+  "wrapped": [
+    1689.074227,
+    1804.402312,
+    2006.52879,
+    1772.992656,
+    2140.257712,
+    1983.891254
+  ],
+  "deltas": [
+    507.9543800000001,
+    1438.8101219999999,
+    1671.583527,
+    391.587587,
+    1289.7902480000002,
+    1616.32386
+  ],
+  "ratios": [
+    1.4300616751891735,
+    4.935560335684413,
+    5.99061701015906,
+    1.2834705010047998,
+    2.5165662445612385,
+    5.397353754397486
+  ],
+  "deltaRange": [
+    391.587587,
+    1671.583527
+  ],
+  "ratioRange": [
+    1.2834705010047998,
+    5.99061701015906
+  ],
+  "boundPassed": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "landing": [
+    {
+      "index_update_ms": "738",
+      "landing_ms": "866",
+      "reads_ms": "32",
+      "reads_content_ms": "26",
+      "objects_ms": "91",
+      "lock_hold_ms": "743",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.400;git fast-import=84.873;git rev-parse=1.247;git update-ref=3.010",
+      "steps": "git config@19+2;git rev-parse@22+2;git fast-import@52+87;git update-ref@143+3",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "938",
+      "landing_ms": "1019",
+      "reads_ms": "12",
+      "reads_content_ms": "11",
+      "objects_ms": "63",
+      "lock_hold_ms": "942",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.170;git fast-import=61.455;git for-each-ref=1.123;git maintenance=501.547;git rev-parse=0.814;git update-ref=2.864",
+      "steps": "git config@0+1;git rev-parse@0+1;git config@0+2;git maintenance@0+743;git for-each-ref@0+1;git config@4+1;git rev-parse@5+1;git fast-import@16+61;git update-ref@81+3",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "1040",
+      "landing_ms": "1140",
+      "reads_ms": "13",
+      "reads_content_ms": "10",
+      "objects_ms": "81",
+      "lock_hold_ms": "1046",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.138;git fast-import=78.495;git for-each-ref=0.636;git maintenance=1.250;git rev-parse=1.098;git update-ref=3.647",
+      "steps": "git config@0+1;git maintenance@0+1;git for-each-ref@0+0;git config@3+2;git rev-parse@5+2;git fast-import@16+79;git update-ref@98+4",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "843",
+      "landing_ms": "948",
+      "reads_ms": "12",
+      "reads_content_ms": "10",
+      "objects_ms": "82",
+      "lock_hold_ms": "848",
+      "lock_wait_ms": "4",
+      "quiet_steps": "git config=0.906;git fast-import=80.147;git for-each-ref=1.002;git maintenance=1.640;git update-ref=3.263",
+      "steps": "git config@0+1;git maintenance@0+2;git for-each-ref@0+1;git fast-import@14+81;git update-ref@103+3",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "1137",
+      "landing_ms": "1257",
+      "reads_ms": "15",
+      "reads_content_ms": "12",
+      "objects_ms": "97",
+      "lock_hold_ms": "1143",
+      "lock_wait_ms": "1",
+      "quiet_steps": "git config=0.944;git fast-import=94.358;git for-each-ref=1.633;git maintenance=500.345;git update-ref=4.796",
+      "steps": "git config@0+1;git maintenance@0+862;git for-each-ref@0+2;git fast-import@19+95;git update-ref@119+5",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "968",
+      "landing_ms": "1078",
+      "reads_ms": "13",
+      "reads_content_ms": "10",
+      "objects_ms": "86",
+      "lock_hold_ms": "974",
+      "lock_wait_ms": "5",
+      "quiet_steps": "git config=1.235;git fast-import=83.861;git for-each-ref=1.310;git maintenance=415.478;git update-ref=3.159",
+      "steps": "git config@0+2;git maintenance@0+416;git for-each-ref@0+2;git fast-import@16+84;git update-ref@109+3",
+      "size": "1"
+    }
+  ]
+}
+# shape b with the cache hunks of the patch applied, 6 passes
+cached-b pass=0 side=direct ms=685.0
+cached-b pass=0 side=wrapped ms=1572.7
+cached-b pass=1 side=wrapped ms=1429.4
+cached-b pass=1 side=direct ms=80.7
+cached-b pass=2 side=direct ms=30.8
+cached-b pass=2 side=wrapped ms=1648.7
+cached-b pass=3 side=wrapped ms=1784.7
+cached-b pass=3 side=direct ms=1125.6
+cached-b pass=4 side=direct ms=474.6
+cached-b pass=4 side=wrapped ms=1430.3
+cached-b pass=5 side=wrapped ms=1311.6
+cached-b pass=5 side=direct ms=32.3
+{
+  "label": "cached-b",
+  "shape": "b",
+  "passes": 6,
+  "binary": "~/temp/agent/git-policy-cli-the-landings-cost-is-measured-beside-native-git-its-cause-found-and-the-pages-questions-rebuilt-on-it-scratch/bin-cached-walk/wrapper-walk-cached",
+  "binaryVersion": "git version 2.56.1",
+  "socket": "~/temp/agent/lc-xQg/monochromatic-git-policy-cli/43aeaf8ecd58c2a3296b168286ee0a92.sock",
+  "direct": [
+    684.992288,
+    80.730368,
+    30.816257,
+    1125.564227,
+    474.626589,
+    32.274133
+  ],
+  "wrapped": [
+    1572.740192,
+    1429.435694,
+    1648.73662,
+    1784.724666,
+    1430.305811,
+    1311.551144
+  ],
+  "deltas": [
+    887.747904,
+    1348.705326,
+    1617.920363,
+    659.160439,
+    955.679222,
+    1279.2770110000001
+  ],
+  "ratios": [
+    2.295996932450136,
+    17.706294786120633,
+    53.50216997476364,
+    1.5856266778812613,
+    3.0135391572004826,
+    40.63784281982107
+  ],
+  "deltaRange": [
+    659.160439,
+    1617.920363
+  ],
+  "ratioRange": [
+    1.5856266778812613,
+    53.50216997476364
+  ],
+  "boundPassed": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "landing": [
+    {
+      "index_update_ms": "948",
+      "landing_ms": "971",
+      "reads_ms": "1",
+      "reads_content_ms": "0",
+      "objects_ms": "15",
+      "lock_hold_ms": "954",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=0.730;git rev-parse=1.076;git update-ref=4.079",
+      "steps": "git config@1+2;git rev-parse@4+2;git update-ref@18+5",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "930",
+      "landing_ms": "958",
+      "reads_ms": "2",
+      "reads_content_ms": "0",
+      "objects_ms": "16",
+      "lock_hold_ms": "937",
+      "lock_wait_ms": "2",
+      "quiet_steps": "git config=1.468;git for-each-ref=1.329;git maintenance=501.342;git rev-parse=2.279;git update-ref=3.795",
+      "steps": "git config@0+4;git rev-parse@0+2;git config@0+2;git maintenance@0+817;git config@0+2;git rev-parse@3+3;git for-each-ref@5+2;git update-ref@21+5",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "1029",
+      "landing_ms": "1053",
+      "reads_ms": "1",
+      "reads_content_ms": "0",
+      "objects_ms": "16",
+      "lock_hold_ms": "1035",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.563;git for-each-ref=1.774;git maintenance=2.492;git rev-parse=1.588;git update-ref=4.511",
+      "steps": "git config@0+2;git rev-parse@0+3;git config@0+2;git maintenance@0+3;git for-each-ref@0+2;git config@1+1;git rev-parse@3+2;git update-ref@19+5",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "1170",
+      "landing_ms": "1192",
+      "reads_ms": "2",
+      "reads_content_ms": "0",
+      "objects_ms": "14",
+      "lock_hold_ms": "1176",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=2.556;git for-each-ref=1.507;git maintenance=2.584;git rev-parse=1.562;git update-ref=3.735",
+      "steps": "git config@0+4;git rev-parse@0+2;git config@0+2;git maintenance@0+3;git for-each-ref@0+2;git config@0+2;git rev-parse@3+2;git update-ref@17+4",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "887",
+      "landing_ms": "914",
+      "reads_ms": "1",
+      "reads_content_ms": "0",
+      "objects_ms": "18",
+      "lock_hold_ms": "894",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.936;git for-each-ref=1.314;git maintenance=501.522;git rev-parse=2.016;git update-ref=4.157",
+      "steps": "git config@0+3;git rev-parse@0+3;git config@0+2;git maintenance@0+886;git for-each-ref@0+2;git config@0+1;git rev-parse@2+1;git update-ref@21+6",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "821",
+      "landing_ms": "843",
+      "reads_ms": "2",
+      "reads_content_ms": "0",
+      "objects_ms": "15",
+      "lock_hold_ms": "826",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.510;git for-each-ref=1.148;git maintenance=488.513;git rev-parse=1.200;git update-ref=3.259",
+      "steps": "git config@0+2;git rev-parse@0+2;git config@0+2;git maintenance@0+489;git for-each-ref@0+2;git config@1+2;git rev-parse@3+1;git update-ref@19+3",
+      "size": "1"
+    }
+  ]
+}
+# shape c with the cache hunks of the patch applied, 6 passes
+cached-c pass=0 side=direct ms=62.0
+cached-c pass=0 side=wrapped ms=1686.0
+cached-c pass=1 side=wrapped ms=1699.8
+cached-c pass=1 side=direct ms=26.2
+cached-c pass=2 side=direct ms=1160.0
+cached-c pass=2 side=wrapped ms=1647.1
+cached-c pass=3 side=wrapped ms=1547.7
+cached-c pass=3 side=direct ms=63.2
+cached-c pass=4 side=direct ms=734.9
+cached-c pass=4 side=wrapped ms=1628.7
+cached-c pass=5 side=wrapped ms=1418.1
+cached-c pass=5 side=direct ms=497.2
+{
+  "label": "cached-c",
+  "shape": "c",
+  "passes": 6,
+  "binary": "~/temp/agent/git-policy-cli-the-landings-cost-is-measured-beside-native-git-its-cause-found-and-the-pages-questions-rebuilt-on-it-scratch/bin-cached-walk/wrapper-walk-cached",
+  "binaryVersion": "git version 2.56.1",
+  "socket": "~/temp/agent/lc-xQg/monochromatic-git-policy-cli/77330d156d946250b999d37e556fbcc5.sock",
+  "direct": [
+    62.035272,
+    26.155258,
+    1159.98437,
+    63.153509,
+    734.944811,
+    497.206727
+  ],
+  "wrapped": [
+    1685.962119,
+    1699.817977,
+    1647.136821,
+    1547.663228,
+    1628.727505,
+    1418.088576
+  ],
+  "deltas": [
+    1623.926847,
+    1673.662719,
+    487.15245100000016,
+    1484.509719,
+    893.7826940000001,
+    920.8818490000001
+  ],
+  "ratios": [
+    27.17747604943201,
+    64.98953200920442,
+    1.4199646681446236,
+    24.506369519388066,
+    2.216122191248453,
+    2.8521105990587294
+  ],
+  "deltaRange": [
+    487.15245100000016,
+    1673.662719
+  ],
+  "ratioRange": [
+    1.4199646681446236,
+    64.98953200920442
+  ],
+  "boundPassed": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "landing": [
+    {
+      "index_update_ms": "892",
+      "landing_ms": "919",
+      "reads_ms": "3",
+      "reads_content_ms": "0",
+      "objects_ms": "15",
+      "lock_hold_ms": "897",
+      "lock_wait_ms": "3",
+      "quiet_steps": "git config=0.736;git rev-parse=0.875;git update-ref=2.693",
+      "steps": "git config@1+1;git rev-parse@3+1;git update-ref@25+3",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "911",
+      "landing_ms": "928",
+      "reads_ms": "1",
+      "reads_content_ms": "0",
+      "objects_ms": "11",
+      "lock_hold_ms": "915",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.172;git for-each-ref=0.739;git maintenance=1.428;git rev-parse=0.998;git update-ref=2.897",
+      "steps": "git config@0+1;git rev-parse@0+1;git config@0+2;git maintenance@0+2;git for-each-ref@0+1;git config@2+1;git rev-parse@3+1;git update-ref@14+3",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "943",
+      "landing_ms": "961",
+      "reads_ms": "1",
+      "reads_content_ms": "0",
+      "objects_ms": "11",
+      "lock_hold_ms": "948",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.457;git for-each-ref=0.844;git maintenance=1.488;git rev-parse=0.701;git update-ref=2.932",
+      "steps": "git config@0+1;git rev-parse@0+0;git config@0+2;git maintenance@0+2;git for-each-ref@0+1;git config@0+1;git rev-parse@2+1;git update-ref@14+3",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "854",
+      "landing_ms": "874",
+      "reads_ms": "1",
+      "reads_content_ms": "0",
+      "objects_ms": "13",
+      "lock_hold_ms": "859",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=0.874;git for-each-ref=0.867;git maintenance=517.885;git rev-parse=0.861;git update-ref=3.058",
+      "steps": "git config@0+1;git rev-parse@0+1;git config@0+1;git maintenance@0+1106;git for-each-ref@0+1;git config@3+1;git rev-parse@5+1;git update-ref@17+3",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "890",
+      "landing_ms": "912",
+      "reads_ms": "1",
+      "reads_content_ms": "0",
+      "objects_ms": "13",
+      "lock_hold_ms": "896",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.028;git for-each-ref=0.694;git maintenance=1.560;git rev-parse=0.688;git update-ref=3.292",
+      "steps": "git config@0+1;git rev-parse@0+0;git config@0+2;git maintenance@0+2;git for-each-ref@0+1;git config@0+1;git rev-parse@1+0;git update-ref@16+4",
+      "size": "1"
+    },
+    {
+      "index_update_ms": "786",
+      "landing_ms": "805",
+      "reads_ms": "1",
+      "reads_content_ms": "0",
+      "objects_ms": "13",
+      "lock_hold_ms": "790",
+      "lock_wait_ms": "0",
+      "quiet_steps": "git config=1.464;git for-each-ref=1.161;git maintenance=479.782;git rev-parse=1.077;git update-ref=2.449",
+      "steps": "git config@0+2;git rev-parse@0+2;git config@0+1;git maintenance@0+480;git for-each-ref@0+1;git config@1+1;git rev-parse@3+1;git update-ref@16+2",
+      "size": "1"
+    }
+  ]
+}

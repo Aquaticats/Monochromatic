@@ -96,6 +96,10 @@ pub mod journal_recover;
 /// its roots and the temporaries a killed run left (split out of `journal_recover.rs`).
 pub(crate) mod journal_recover_one;
 
+/// The stop of the scope unit an earlier run's open journal names,
+/// made by the run that recovers it (split out of the journal recovery module).
+pub(crate) mod journal_abandoned_scope;
+
 /// Reads of a journal directory:
 /// index,
 /// ready record and listing (split out of the journal recovery module).
