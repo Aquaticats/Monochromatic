@@ -332,7 +332,8 @@ pub(crate) fn unsettled_notice(
 /// knows why the worktree has no mount point of its own,
 ///  and knows how to reach what was left if the worktree needs it;
 /// a disc image or another data set's files cost every worktree a copy no worktree builds anything from.
-///  The noun and its verb are written together, because one entry is "an entry that stands".
+///  The noun and its verb are written together,
+///  because one entry is "an entry that stands".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

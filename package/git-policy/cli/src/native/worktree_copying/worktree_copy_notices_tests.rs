@@ -12,8 +12,13 @@ use std::path::PathBuf;
 ///  and for more entries than it names.
 /// Why:
 ///   The line is the whole of what a person is told about that state,
-///  so its count, its noun, its verb, the pronoun of its second clause and its remedy are each part of the promise:
-///  one entry is "an entry that stands", its bytes are not read, and the line says how to reach what was left.
+///  so its count,
+///  its noun,
+///  its verb,
+///  the pronoun of its second clause and its remedy are each part of the promise:
+///  one entry is "an entry that stands",
+///  its bytes are not read,
+///  and the line says how to reach what was left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

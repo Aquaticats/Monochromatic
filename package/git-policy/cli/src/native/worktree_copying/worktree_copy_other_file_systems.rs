@@ -114,8 +114,7 @@ pub(crate) fn device_of_entry(_metadata: &std::fs::Metadata) -> Option<u64> {
 ///  the mount a path is in and the kind of file system that mount holds.
 /// Why:
 ///   The decision is about mounts and kinds and not about one number,
-///  and a control of it must be able to state a btrfs subvolume or an overlay
-///  on a machine that has neither,
+///  and a control of it must be able to state a btrfs subvolume or an overlay on a machine that has neither,
 ///  so the reading is asked through this trait and the decision knows nothing else
 ///  (the same shape `unclonable_filesystem_asked` takes in `worktree_clone_domain.rs`).
 ///  A reader keeps the mount table across the walk:
@@ -212,11 +211,16 @@ pub(crate) struct FileSystemSide {
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Verdict {
-    /// The entry is the checkout's own, or a reflink reaches it: copy it.
+    /// The entry is the checkout's own,
+    /// or a reflink reaches it:
+    /// copy it.
     Copy,
-    /// The entry stands on another file system than the checkout's: leave it out.
+    /// The entry stands on another file system than the checkout's:
+    /// leave it out.
     AnotherFileSystem,
-    /// The mount table could not be read, so the wrapper cannot tell: leave it out.
+    /// The mount table could not be read,
+    /// so the wrapper cannot tell:
+    /// leave it out.
     MountTableUnreadable,
 }
 
@@ -230,7 +234,8 @@ pub(crate) enum Verdict {
 ///  only an entry that answers a different number is asked about further,
 ///  so a checkout whose ignored files are all its own pays nothing for the rule.
 ///  An entry whose number cannot be read is copied:
-///  nothing was proven about it, a copy of it is always correct,
+///  nothing was proven about it,
+///  a copy of it is always correct,
 ///  and leaving out every entry of a root that cannot be read would empty the copy.
 ///
 /// In TS you'd write (pseudocode):
@@ -284,7 +289,8 @@ fn read_side(
 ///   One mount holds both sides for every object of an overlay
 ///  and for a nested btrfs subvolume nobody mounted at a point of its own,
 ///  and those are the checkout's own files whatever device number they answer;
-///  two mounts are still one btrfs file system, whose clone crosses its subvolumes,
+///  two mounts are still one btrfs file system,
+///  whose clone crosses its subvolumes,
 ///  and the mount table names it by one source for all of them;
 ///  every other pair is two file systems,
 ///  because a reflink shares data blocks inside one superblock and no further.

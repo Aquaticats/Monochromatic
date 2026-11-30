@@ -364,7 +364,8 @@ fn the_fixtures_own_device(root: &Path) -> u64 {
 
 /// What:
 ///  A walk leaves out every entry of a mount of another file system,
-///  names it once, whole,
+///  names it once,
+///  whole,
 ///  and keeps the entries of the walk's own mount.
 /// Why:
 ///   A mount point inside a checkout is a whole other file system,
@@ -428,7 +429,8 @@ fn a_walk_leaves_out_every_entry_that_stands_on_another_file_system() {
 }
 
 /// What:
-///  A walk whose own number differs from every entry's, and whose entries are all in the walk's own mount,
+///  A walk whose own number differs from every entry's,
+///  and whose entries are all in the walk's own mount,
 ///  copies every entry.
 /// Why:
 ///   This is the shape of a checkout on an overlay or holding a nested subvolume:
@@ -606,11 +608,12 @@ fn the_walk_the_copy_runs_copies_every_entry_of_a_fixture() {
 }
 
 /// What:
-///  A tmpfs the control mounted, which unmounts itself however the control ends.
+///  A tmpfs the control mounted,
+///  which unmounts itself however the control ends.
 /// Why:
 ///   A state the rule is about is a real mount below an ignored directory,
-///  and a control that made one must put the machine's mount table back even when an
-///  assertion fails, or every later test of the run walks a mount of a dead fixture.
+///  and a control that made one must put the machine's mount table back even when an assertion fails,
+///  or every later test of the run walks a mount of a dead fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -638,9 +641,12 @@ impl Drop for MountedTmpfs {
 ///  A tmpfs mounted at `path`,
 ///  or nothing when this machine refuses one to this process.
 /// Why:
-///   The state needs a mount, and the brief of this round says a mount is made where that needs no privilege the host gives
-///  a run: in a container, where this process is root with `CAP_SYS_ADMIN` in the container's own mount namespace.
-///  A host run gets `EPERM` here and says the control did not run, rather than mounting on the owner's machine.
+///   The state needs a mount,
+///  and the brief of this round says a mount is made where that needs no privilege the host gives a run:
+///  in a container,
+///  where this process is root with `CAP_SYS_ADMIN` in the container's own mount namespace.
+///  A host run gets `EPERM` here and says the control did not run,
+///  rather than mounting on the owner's machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -675,7 +681,8 @@ fn mount_a_tmpfs_at(path: &Path) -> Option<MountedTmpfs> {
 ///  A real tmpfs mounted below an ignored directory that is itself on the checkout's own file system is left out,
 ///  and its siblings are copied.
 /// Why:
-///   This is the state the rule exists for, made by the kernel and not by a stated table,
+///   This is the state the rule exists for,
+///  made by the kernel and not by a stated table,
 ///  and it is the one a round may not make on the owner's machine:
 ///  the control mounts the tmpfs itself and reports that it did not run where the machine refuses the mount.
 ///

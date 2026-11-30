@@ -16,7 +16,8 @@ use std::path::{
 /// Why:
 ///   The rule's subject is a pair of mounts and two kinds of file system,
 ///  and a machine that has an overlay over two file systems is one this round may not make
-///  (the mount is refused without privilege here: `keep/01-kernel-states-in-a-container.txt`);
+///  (the mount is refused without privilege here:
+///  `keep/01-kernel-states-in-a-container.txt`);
 ///  the table is read by the same parser the machine's table is read by,
 ///  so a control states mounts without stating a parser's answer.
 ///
@@ -149,7 +150,8 @@ impl FileSystemReads for NothingCanBeRead {
 }
 
 /// What:
-///  A file of the fixture, so the control's own path is a real one on this machine's checkout file system.
+///  A file of the fixture,
+///  so the control's own path is a real one on this machine's checkout file system.
 /// Why:
 ///   One arm of this file asks the machine itself,
 ///  and that arm needs a path whose file system is the one a checkout is on here.
@@ -239,7 +241,8 @@ fn a_bind_mount_of_the_checkouts_own_file_system_is_copied() {
 ///  while its directory reports the overlay's own,
 ///  so a rule that compared device numbers alone left every file of a lower layer out of every copy
 ///  and named a reason that is not true of the state;
-///  one mount holds both sides, and that is what the copy reads.
+///  one mount holds both sides,
+///  and that is what the copy reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -304,7 +307,8 @@ fn a_subvolume_nested_in_the_checkout_is_copied_though_it_answers_a_device_of_it
 /// Why:
 ///   Two mounts of one btrfs filesystem carry one source in the mount table,
 ///  and a clone crosses them;
-///  the mounts differ here, so the decision has to read the source to keep the entry.
+///  the mounts differ here,
+///  so the decision has to read the source to keep the entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -334,7 +338,8 @@ fn a_subvolume_mounted_at_a_point_of_its_own_file_system_is_copied() {
 ///  and it is left out.
 /// Why:
 ///   This is the state the rule was written for:
-///  a copy across two datasets pays for every byte, which is what the image of 2026-11-29 cost.
+///  a copy across two datasets pays for every byte,
+///  which is what the image of 2026-11-29 cost.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -450,7 +455,8 @@ fn two_mounts_whose_kinds_cannot_be_read_are_not_proven_foreign() {
 /// What:
 ///  An entry whose file system number cannot be read is copied.
 /// Why:
-///   Nothing was proven about it, a copy of it is always correct,
+///   Nothing was proven about it,
+///  a copy of it is always correct,
 ///  and leaving out every entry of a root whose own number cannot be read would empty the copy.
 ///
 /// In TS you'd write (pseudocode):
