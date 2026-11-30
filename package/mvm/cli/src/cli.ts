@@ -22,6 +22,7 @@ import {
   type SizeRequest,
 } from './backend/size-request.ts';
 import { parser, } from './index-parsers.ts';
+import { machinesOfRound, } from './machines-of-round.ts';
 import { machineFolder, } from './vm-folder.ts';
 
 
@@ -235,15 +236,29 @@ async function dispatch(): Promise<void> {
      All managed VMs queried from the selected backend.
      */
     const vms = await backend.list();
-    if (vms.length
+    /**
+     The machines this listing shows, and the count of the machines it leaves out:
+     a round that names its own prefix reads only its own, and the count says how
+     many other rounds shared the listing without naming one of them.
+     */
+    const listing = (args.prefix === undefined)
+      ? {
+        leftOut: 0,
+        shown: vms,
+      }
+      : machinesOfRound({
+        machines: vms,
+        prefix: args.prefix,
+      },);
+    if (listing.shown.length
       === 0)
-      console.error('no VMs found',);
+      console.error((args.prefix === undefined) ? 'no VMs found' : 'no VM begins this round\'s prefix',);
     else {
       /**
        Column width for aligned output.
        */
       const NAME_COL_WIDTH = 24;
-      vms.forEach(function printVm(vm: ReadonlyDeep<(typeof vms)[number]>,) {
+      listing.shown.forEach(function printVm(vm: ReadonlyDeep<(typeof listing.shown)[number]>,) {
         /**
          The place the machine stands in, when the backend has more than one, so
          one listing says where each machine is.
@@ -262,6 +277,11 @@ async function dispatch(): Promise<void> {
             .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}${region}`,
         );
       },);
+      if (listing.leftOut > 0) {
+        console.error(
+          `${String(listing.leftOut,)} other machines are not shown, because their names do not begin this round's prefix`,
+        );
+      }
     }
   }
   else if (args.cmd
