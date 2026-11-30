@@ -78,8 +78,7 @@ Option 3 (lines 249 to 296),
 and the ranking (lines 502 to 508).
 
 What is wrong:
-the owner was asked on 2026-11-17 which folders get a snapshot-free dataset and chose
-"A:
+the owner was asked on 2026-11-17 which folders get a snapshot-free dataset and chose "A:
 ~/.cargo/build only (Recommended)",
 recorded as "`~/.cargo/build` gets a snapshot-free dataset;
 `~/temp/agent` stays snapshotted."
@@ -195,8 +194,7 @@ Evidence:
   which the proposal leans on,
   sit under "The retention template's own body":
   the "policy for checkout underlays,
-  clone snapshots and pinned origins is measured in plan step 22"
-  is the template's counts and retention,
+  clone snapshots and pinned origins is measured in plan step 22" is the template's counts and retention,
   not whether clones are snapshotted.
   Plan step 22 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md` lines 3038 to 3052) sizes "waits and retention".
 
@@ -276,8 +274,7 @@ What is wrong:
   Lines 337 to 341 say 48 is the difference of two directory counts (59 less 11) and "not a count of copies",
   so "48 is a count of files" contradicts them.
   The numerator is the net change of worktree images standing at two instants (not a count of files made,
-  and not the 95 the page itself counts)
-  times the apparent size;
+  and not the 95 the page itself counts) times the apparent size;
   the denominator is the sum of four snapshots' `written`.
   The page's own count of files caught is 95 (lines 462 to 464 and 907 to 911),
   so 48 is not the page's count of anything,
@@ -316,8 +313,7 @@ What is wrong:
 
 - "The largest single round's growth in one hour was 2.07 GiB" (Question 1,
   Option 3 line 288 "No round's scratch grew more than 2.07 GiB in any hour of the window",
-  and record lines 715 to 716 "no other round passed 0.23 GiB")
-  is false.
+  and record lines 715 to 716 "no other round passed 0.23 GiB") is false.
   From the five `scratch-<snapshot>.tsv` files the hour from 19:00 to 20:00 shows
   `monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch`
   growing 2.69 GiB;
@@ -561,8 +557,7 @@ By the page's own entrant split
 (`second-read-recompute-worktrees-entrants-and-shares.py`:
 rounds' entries 200.99 GiB of which the 31 images are 114.51,
 leaving 86.5;
-stage folders 70.24)
-the 156.5 is 86.5 GiB of worktree content plus 70.24 GiB of stage folders,
+stage folders 70.24) the 156.5 is 86.5 GiB of worktree content plus 70.24 GiB of stage folders,
 and the stage folders hold image files by the recount
 (17 more stage folders with an image at 20:00 than at 19:00).
 The sentence misnames 70 GiB.
@@ -600,8 +595,7 @@ What is wrong:
   29.00,
   30.72 and 107.95 GiB,
   243.74 GiB;
-  reproduced from `zfs list -t snapshot -Hp` at 05:50)
-  is space referenced by exactly one snapshot each,
+  reproduced from `zfs list -t snapshot -Hp` at 05:50) is space referenced by exactly one snapshot each,
   so their sum is a floor on what those snapshots hold
   (space shared with a neighbouring snapshot is in neither `used` and joins one when the other is pruned),
   up to the clone caveat.
@@ -797,12 +791,10 @@ What is wrong:
   The page does not say why the decided rule has not removed them.
 - Option 1:
   "Option 1's rule is not asked ... the rule is on `main`" and "a decided remedy" settle a behaviour change
-  (any file system mounted in a checkout stops being copied)
-  that the session started and the owner did not decide;
+  (any file system mounted in a checkout stops being copied) that the session started and the owner did not decide;
   the decision record's own words about the image's move are "The owner did not decide this" (line 2127),
   and its mention of the round is an open item (lines 2191 to 2194).
-  The page notes the behaviour change under Option 1's "Disqualifying problems"
-  but still calls it decided.
+  The page notes the behaviour change under Option 1's "Disqualifying problems" but still calls it decided.
 
 What would mend it:
 say "the session's pick,
@@ -822,8 +814,7 @@ lines 1021 to 1026 (and 574 to 577).
 What is wrong:
 the sentence "The sampler two minutes apart shows the same thing without this run's `rm`:
 `allocated` fell 2.76 GiB between 02:24:42 and 02:26:42" names a window that contains the `rm` at 02:25:45
-(line 998)
-and the 02:26:10 reading.
+(line 998) and the 02:26:10 reading.
 The same page says at lines 1025 to 1026 that the fall is the two probe files.
 The window is a second instrument watching the same deletion,
 which is worth saying,
@@ -1129,8 +1120,7 @@ Nothing in the pages is 107.93.
   I read `zfs_clone_range` past the key check
   (`module/zfs/zfs_vnops.c` 1651 to 1900) and `zfs_grow_blocksize` (`zfs_znode_os.c` 1458 to 1482):
   no refusal on the destination dataset's record size appears,
-  although the manual's sentence the record quotes names "equal recordsize"
-  and home is 32K against 128K.
+  although the manual's sentence the record quotes names "equal recordsize" and home is 32K against 128K.
   The master-key refusal is the first one reached,
   which is what the record says;
   "only" needs "that I found in the path".
@@ -1239,8 +1229,7 @@ the clone was in this read's scratch and is deleted):
   So four different `keyguid` values (the record's lines 425 to 428;
   I re-read home 10106188370578227706,
   `user-cache` 16824159053655465352 and `cargo-build` 6214031945240693122 at 05:5x,
-  and `encryption` `aes-256-gcm` for the last two)
-  mean different master keys,
+  and `encryption` `aes-256-gcm` for the last two) mean different master keys,
   and `EXDEV` is what `zfs_clone_range` returns for them.
 - `module/os/linux/zfs/zpl_file_range.c` 93 to 135:
   `zpl_copy_file_range` tries `zfs_clone_range` and,
@@ -1264,8 +1253,7 @@ the clone was in this read's scratch and is deleted):
   (`FICLONE failed EXDEV`,
   then a two-call `copy_file_range` copy of 3,966,238,720 bytes,
   `allocated` +3,744,153,600,
-  `bclonesaved` unchanged)
-  is consistent with that reading.
+  `bclonesaved` unchanged) is consistent with that reading.
 
 What this does not show:
 no clone was attempted between two datasets that share a master key,
@@ -1310,8 +1298,7 @@ finding by finding" (lines 1301 to 1717).
 - Finding 6 (the times were an hour early):
   the times are right
   (creation plus 25 hours to plus 25 hours 15 minutes;
-  20:00:30 gives 21:00:30 to 21:15:30 on 2026-11-30)
-  and the 02:15:00 pruning is named separately.
+  20:00:30 gives 21:00:30 to 21:15:30 on 2026-11-30) and the 02:15:00 pruning is named separately.
   The reason given for `used` contradicts the manual (finding 11 here).
   The answer stands in part.
 - Finding 7 (the sampler windows):

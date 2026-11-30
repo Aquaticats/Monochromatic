@@ -664,8 +664,10 @@ and that is a chain of two orders and not a measurement of the pair.
 
 "Both,
 in this order" is reachable:
-Option 1 then Option 2 covers the writes and the hold,
-and Option 3 can follow either.
+Option 1's rule is already in a release and changes nothing here,
+Option 2 covers the hold for worktrees,
+and the one question's answer covers it for scratch,
+so the two are separable and neither waits on the other.
 
 ## What would have to be measured before any of this is built
 
@@ -693,6 +695,8 @@ and Option 3 can follow either.
   not about the wrapper.
 - What one removed worktree gives back at removal under destroy-at-once,
   which is the quantity Option 2's delivery needs and no file holds.
+- Whether a `sync=disabled` dataset for scratch is acceptable to the owner,
+  which is their choice and not a measurement.
 
 ## The one question for the owner, and the note that replaces the second
 
@@ -726,8 +730,13 @@ and you chose,
 in `doc/decision/cachyos-zfs-desktop.md` lines 340 to 344:
 
 - "A:
-  ~/.cargo/build only (Recommended)":
+  the cache folder the caches dataset mounts on,
+  and that folder only (Recommended)":
   `~/temp/agent` stays snapshotted.
+
+The option's label as the record prints it is `A: ~/.cargo/build only (Recommended)`;
+the folder it names is the one the caches dataset mounts on,
+and this page does not repeat that path because it is not this project's.
 
 Nothing recorded since then changes that answer,
 and two things measured since are new to it:

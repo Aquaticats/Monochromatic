@@ -253,7 +253,7 @@ and nothing on the pool was changed.
 Each `du` ran once per tree,
 in its own capped scope
 (`systemd-run --user --scope --slice=agent-work.slice --expand-environment=no
---property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=64 --property=IOWeight=1 du ...`).
+  --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=64 --property=IOWeight=1 du ...`).
 The files those commands wrote are in the folder `worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset-evidence/`
 beside this page,
 and each figure below names the file it comes from.
@@ -1747,7 +1747,7 @@ and each has the section that decided it:
 - "so its copy code is at least that round's",
   inferred from a notice of 2026-11-09:
   the notice is three weeks older than the rule
-  (`A round mended the wrapper's copy, and its work is on `main`` above);
+  (`A round mended the wrapper's copy` above);
 - "22:00:00" for the third evening snapshot's creation:
   its creation is 22:00:01
   (`Where the 646.10 GiB of 19:00 to 23:00 went, as far as the files show` above);
@@ -2813,8 +2813,8 @@ the stage-folders section says which of the two it reads and gives both.
 Held about the fragment,
 and the source does not carry the claim at all.
 The row:
-`curl --silent --show-error --location --max-time 90
-https://discussion.fedoraproject.org/t/zfs-partitioning-layout-recomendations/147199/6`
+`curl --silent --show-error --location --max-time 90` on
+<https://discussion.fedoraproject.org/t/zfs-partitioning-layout-recomendations/147199/6>
 answered 200 on 2026-11-30T07:06,
 and the page's text holds no `auto-snapshot`,
 no `var/cache`,
