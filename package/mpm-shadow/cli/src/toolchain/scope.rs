@@ -189,6 +189,17 @@ pub struct Scope {
     pub toolchain_bin_dir: PathBuf,
     /// The `bin` CLI's configuration file.
     pub bin_config_file: PathBuf,
+    /// Where this tool keeps its own records between runs:
+    /// `<data home>/monochromatic-dev/mpm-shadow`.
+    /// It is not the scope's own folder,
+    /// because what it holds is about the account rather than about one scope's lock,
+    /// and a machine-wide run and a checkout's run have to read the same records.
+    /// It hangs off the data home rather than the state home,
+    /// because this tool's `XDG_STATE_HOME` is unset on this machine and a folder it invented would be one nobody
+    /// looks in;
+    /// the data home already holds the toolchain roots,
+    /// so both scopes find it the same way.
+    pub state_dir: PathBuf,
     /// The user's home directory.
     pub home: PathBuf,
 }
@@ -227,6 +238,25 @@ fn data_home(
     };
 }
 
+/// What:
+/// Where this tool keeps the records it reads again on the next run,
+/// which is `<data home>/monochromatic-dev/mpm-shadow`.
+/// Why:
+/// A record of the locks this tool has read belongs to the account and not to a scope,
+/// so a machine-wide run and a run in a checkout read the same one,
+/// and it hangs off the data home beside the toolchain roots so both scopes compute it the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const toolStateDir = (env: EnvMap, home: string): string => join(dataHome(env, home), 'monochromatic-dev', 'mpm-shadow')
+/// ```
+pub fn tool_state_dir(
+    env: &EnvMap,
+    home: &Path,
+) -> PathBuf {
+    return data_home(env, home).join("monochromatic-dev").join("mpm-shadow");
+}
+
 /// `${XDG_CONFIG_HOME:-$HOME/.config}`.
 fn config_home(
     env: &EnvMap,
@@ -259,6 +289,7 @@ pub fn repo_scope(
     let other_toolchain_root: PathBuf = data_home(env, &home)
         .join("monochromatic-dev")
         .join("toolchain-global");
+    let state_dir: PathBuf = tool_state_dir(env, &home);
     // What: the machine-wide scope's lock, which the same account's managers install for as well as this checkout's.
     // Why: a pnpm package, a uv tool, a rustup toolchain and a `bin` program are one install for the account,
     //  so a checkout that drops a row must not take the install a machine-wide plan still declares.
@@ -275,6 +306,7 @@ pub fn repo_scope(
         kind: ScopeKind::Repo,
         root: root.to_path_buf(),
         other_scope_lock: Some(other_scope_lock),
+        state_dir,
         plan_file: root.join(PLAN_FILE_NAME),
         lock_file: root.join(LOCK_FILE_NAME),
         guard_file: root.join(".cache").join("toolchain.guard"),
@@ -314,6 +346,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
     let other_toolchain_root: PathBuf = data_home(env, &home)
         .join("monochromatic-dev")
         .join("toolchain");
+    let state_dir: PathBuf = tool_state_dir(env, &home);
     return Ok(Scope {
         kind: ScopeKind::Global,
         root: config_dir.clone(),
@@ -321,6 +354,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         // Why: a machine-wide scope knows no checkout,
         //  and a person who wants one read names it with `--lock`.
         other_scope_lock: None,
+        state_dir,
         plan_file: config_dir.join(PLAN_FILE_NAME),
         lock_file: config_dir.join(LOCK_FILE_NAME),
         guard_file: config_dir.join(".toolchain.guard"),
