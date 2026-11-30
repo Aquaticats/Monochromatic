@@ -464,6 +464,12 @@ and never this repository's wrapper,
 whose own half of the same trap is a record of this repository;
 it also sets a throwaway `HOME` and `GIT_CONFIG_NOSYSTEM=1`,
 so no configuration of this machine reaches it.
+Run once as written,
+its whole output is the record's evidence;
+an identical run on 2026-11-29T23:13:34-05:00,
+after this record's branch merged `origin/main`,
+printed the same forms and the same endings,
+with new fixture commit hashes.
 
 ```sh
 #!/bin/sh
