@@ -1,0 +1,469 @@
+//! What:
+//! Tests of the record of read locks,
+//! the mount table reader,
+//! and the rule that decides what a missing machine-wide lock means.
+//! Why:
+//! The rule decides whether `install`,
+//! `prune --managers` and `prune --toolchain` keep what only a lock that cannot be reached still names,
+//! so each of its states is planted here and none of them may be read as "the lock names nothing".
+//! The fixtures use ordinary folders and ordinary symbolic links:
+//! no test mounts anything,
+//! so a mount point whose file system is away is planted the way this tool sees it,
+//! as a folder the record of read locks names.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! describe('the machine-wide lock that is not there', () => { it('keeps what a lock behind a link to nothing names', ...); });
+//! ```
+
+/// Imports the rule under test,
+/// which is the module this test file belongs to.
+use super::{
+    TheFolderAbove,
+    the_folder_above,
+    the_word_for_a_machine_wide_lock_that_is_not_there,
+};
+/// Imports the record of read locks the rule asks about.
+use super::super::the_locks_this_tool_has_read::{
+    TheLocksThisToolHasRead,
+    read_apart,
+    record,
+    the_file_in,
+};
+/// Imports the mount table reader.
+use super::super::the_mounts_this_process_sees::{
+    TheMountsThisProcessSees,
+    read as read_the_mounts,
+};
+/// Imports the lock behind a link,
+/// which answers for itself before the rule is asked.
+use super::super::{
+    UnreadableLock,
+    the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
+};
+/// Imports the scratch-directory helper.
+use crate::test_scratch::scratch;
+/// Imports the environment a record's place is computed from,
+/// and the scope whose machine-wide lock the rule names.
+use crate::toolchain::scope::{
+    EnvMap,
+    ScopeKind,
+    global_scope,
+    repo_scope,
+};
+
+/// Imports the file-system module (folders,
+/// files and links).
+use std::fs;
+/// Imports the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+/// An account on disk:
+/// a home folder,
+/// a checkout with a plan,
+/// and the environment that names both.
+/// Why:
+/// The record of read locks lives under the state directory,
+/// and the machine-wide lock lives under the config directory,
+/// so both have to be inside the fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function anAccount(): { directory: TempDir; root: string; env: EnvMap; home: string }
+/// ```
+fn an_account() -> (tempfile::TempDir, PathBuf, EnvMap, PathBuf) {
+    let directory = scratch();
+    let home: PathBuf = directory.path().join("home");
+    let root: PathBuf = directory.path().join("work");
+    fs::create_dir_all(&home).expect("make the home");
+    fs::create_dir_all(&root).expect("make the checkout");
+    let env: EnvMap = EnvMap::from_pairs(&[
+        ("HOME", home.to_str().expect("utf-8")),
+        (
+            "XDG_CONFIG_HOME",
+            directory.path().join("config").to_str().expect("utf-8"),
+        ),
+        (
+            "XDG_STATE_HOME",
+            directory.path().join("state").to_str().expect("utf-8"),
+        ),
+    ]);
+    return (directory, root, env, home);
+}
+
+/// What:
+/// The text of a machine-wide lock that names one pnpm package.
+/// Why:
+/// The rule's answer is a state,
+/// not a name,
+/// so any well-formed lock stands for "a lock is here and names something".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aLockText = '{"schemaVersion":1,"digest":"sha256:0","tools":{}}\n'
+/// ```
+fn a_lock_text() -> String {
+    return String::from("{\"schemaVersion\":1,\"digest\":\"sha256:0\",\"tools\":{}}\n");
+}
+
+/// What:
+/// The folder the account's machine-wide lock lives in,
+/// made ready for a file.
+/// Why:
+/// Most states are about a folder that is there,
+/// so the fixture starts from the one state a person's run leaves behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theFoldersMade = (scope: { otherScopeLock?: string }): string => { mkdirSync(dirname(scope.otherScopeLock), { recursive: true }); return dirname(scope.otherScopeLock); }
+/// ```
+fn the_folders_made(lock: &Path) -> PathBuf {
+    let folder: PathBuf = lock.parent().expect("the lock has a folder").to_path_buf();
+    fs::create_dir_all(&folder).expect("make the machine-wide folder");
+    return folder;
+}
+
+/// A lock that is not there and that no fact names is a lock that names nothing.
+#[test]
+fn a_lock_that_was_never_there_names_nothing() {
+    // The state before anyone ran `install --global`: this tool's own folder tree was never made, and the tool has read
+    // no lock at that path, so the absence is the lock's own.
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    let config: PathBuf = lock
+        .parent()
+        .and_then(Path::parent)
+        .and_then(Path::parent)
+        .expect("the config folder")
+        .to_path_buf();
+    fs::create_dir_all(&config).expect("make the config folder and nothing below it");
+    fs::write(config.join("mimeapps.list"), "a file another program keeps here").expect("write a file");
+    let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &TheLocksThisToolHasRead::Names(Default::default()),
+        None,
+    );
+    assert!(word.is_none(), "a lock nobody wrote names nothing: {word:?}");
+}
+
+/// A lock this tool read before and cannot reach now keeps what it may name,
+/// even when the folder the lock was in is gone altogether.
+#[test]
+fn a_lock_this_tool_read_before_keeps_what_it_may_name_when_its_folder_is_gone() {
+    // What: the folder the lock lived in is removed, which is what a mount point whose file system went away leaves
+    //  when the mount point itself is a folder inside the tree.
+    // Why: nothing on the file system says a lock was ever there, so the record of read locks is the only witness,
+    //  and a run that read the absence as "names nothing" removes what that lock asks for.
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    let folder: PathBuf = the_folders_made(&lock);
+    fs::write(&lock, a_lock_text()).expect("write the lock");
+    let recorded: Option<String> = record(&scope.state_dir, &lock);
+    assert_eq!(recorded, None, "the record of read locks is written");
+    fs::remove_dir_all(&folder).expect("the folder is gone, its lock with it");
+    let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
+    let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &read_apart(record_file.as_deref()),
+        record_file.as_deref(),
+    );
+    let read_before: UnreadableLock = word.expect("a lock this tool read before is a lock it cannot read now");
+    assert!(
+        read_before.state.contains("this tool has read a lock below"),
+        "the line says the record is why: {}",
+        read_before.state
+    );
+    assert!(
+        read_before.remedy.contains("mount the file system that holds it"),
+        "the remedy names the way out: {}",
+        read_before.remedy
+    );
+}
+
+/// A mount point the record of read locks names is a file system this run cannot see,
+/// and one the mount table names now is a file system that is there.
+#[test]
+fn a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away() {
+    // What: the folder above the lock holds nothing (a file system that is not mounted leaves it empty) and the record
+    //  of read locks names a lock below it, which a run made while the file system was mounted.
+    // Why: this is the state the whole rule exists for, and the mount table is what tells the other direction: a folder
+    //  the table names is a file system that is there now, so a lock missing below it is a lock that is not there.
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    let folder: PathBuf = the_folders_made(&lock);
+    fs::write(&lock, a_lock_text()).expect("write the lock");
+    assert_eq!(record(&scope.state_dir, &lock), None, "the record of read locks is written");
+    fs::remove_file(&lock).expect("the lock is gone, its folder stays");
+    let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
+    let read_locks: TheLocksThisToolHasRead = read_apart(record_file.as_deref());
+    let kept: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &read_locks,
+        record_file.as_deref(),
+    );
+    assert!(
+        kept.is_some(),
+        "a lock read behind a folder with nothing mounted is a lock this run cannot read"
+    );
+    let mut mounted_now: std::collections::BTreeSet<PathBuf> = Default::default();
+    mounted_now.insert(folder);
+    let named: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(mounted_now),
+        &read_locks,
+        record_file.as_deref(),
+    );
+    assert!(
+        named.is_none(),
+        "a file system that is mounted there now holds no lock, which is the lock's own answer: {named:?}"
+    );
+}
+
+/// An empty folder where the tool's own config area sits is the state a person's folder and an unmounted disk share.
+#[test]
+fn an_empty_config_folder_keeps_what_the_lock_may_name() {
+    // What: the folder this tool's folders live in is there and holds nothing, and the tool has read no lock there.
+    // Why: a mount point whose disk is not mounted holds nothing, and so does a folder nothing was ever written into;
+    //  the two cannot be told apart, so the answer keeps what the lock may name and says what a person does about both.
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    let folder: PathBuf = the_folders_made(&lock);
+    let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &TheLocksThisToolHasRead::Names(Default::default()),
+        None,
+    );
+    let empty_keeps: UnreadableLock =
+        word.expect("an empty folder inside the tool's own area is not a lock that names nothing");
+    assert!(
+        empty_keeps.state.contains(&folder.display().to_string()) && empty_keeps.state.contains("is empty"),
+        "the line names the folder and what it holds: {}",
+        empty_keeps.state
+    );
+    assert!(
+        empty_keeps.remedy.contains("`mpm-shadow install --global`"),
+        "the remedy names the command that makes the lock: {}",
+        empty_keeps.remedy
+    );
+}
+
+/// A folder above the tool's own config area says nothing,
+/// so an empty home is not read as an unmounted disk.
+#[test]
+fn an_empty_home_folder_is_not_an_unmounted_disk() {
+    // What: the home folder is there and holds nothing, and every folder below it is missing.
+    // Why: a fresh account is exactly this, so keeping every install there would make the first run of the tool on a
+    //  new account keep every install for ever; the mount table and the record of read locks are the facts that can
+    //  still say a file system is away, and neither names this folder.
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &TheLocksThisToolHasRead::Names(Default::default()),
+        None,
+    );
+    assert!(word.is_none(), "a fresh account has no machine-wide lock: {word:?}");
+}
+
+/// A folder above the lock that is a file is a lock no run can read.
+#[test]
+fn a_file_where_a_folder_belongs_is_a_lock_that_cannot_be_read() {
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    let folder: PathBuf = lock.parent().expect("a folder").to_path_buf();
+    fs::create_dir_all(folder.parent().expect("a folder above")).expect("make the folder above");
+    fs::write(&folder, "not a folder").expect("a file stands where the folder belongs");
+    let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &TheLocksThisToolHasRead::Names(Default::default()),
+        None,
+    );
+    let a_file_in_the_way: UnreadableLock = word.expect("a file where a folder belongs is a state no run may pass");
+    assert!(
+        a_file_in_the_way.state.contains("is a file and not a folder"),
+        "the line says what stands in the way: {}",
+        a_file_in_the_way.state
+    );
+}
+
+/// A link whose target is not there is the same state in every role of a lock,
+/// so the rule leaves that state to the reader that names it.
+#[test]
+fn a_link_to_nothing_is_the_readers_state_and_not_the_rules() {
+    // What: the folders above the lock are replaced by a link whose target does not exist.
+    // Why: the reader of every lock names that state already (M1 of the read of `0.2.7-alpha.28`), so a second line
+    //  about the same file would say one thing twice.
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    let folder: PathBuf = lock.parent().expect("a folder").to_path_buf();
+    let area: PathBuf = folder.parent().expect("a folder above").to_path_buf();
+    fs::create_dir_all(area.parent().expect("the config folder")).expect("make the config folder");
+    std::os::unix::fs::symlink(fs::canonicalize(area.parent().expect("the config folder")).expect("the config folder resolves").join("a-disk-that-is-not-mounted"), &area)
+        .expect("link the area away");
+    let above: TheFolderAbove = the_folder_above(&lock);
+    assert!(
+        matches!(above, TheFolderAbove::LinkToNothing { .. }),
+        "the deepest folder above the lock is a link to nothing: {above:?}"
+    );
+    let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &TheLocksThisToolHasRead::Names(Default::default()),
+        None,
+    );
+    assert!(word.is_none(), "the reader names this state: {word:?}");
+    // What: the reader's own answer for the same path, which is the line a person reads.
+    // Why: `read_to_string` on a path below a link to nothing answers "no such file or directory", which is the answer
+    //  the reader has to tell from an absent lock.
+    let error: std::io::Error = fs::read_to_string(&lock).expect_err("the path reads as not there");
+    let state: Option<String> = the_state_of_a_lock_that_is_there_and_cannot_be_read_through(&lock, &error);
+    let readers_line: String = state.expect("the link is there, so the reader names it");
+    assert!(
+        readers_line.contains("which is a symbolic link whose target")
+            && readers_line.contains("is not there, so the lock behind it cannot be read"),
+        "the reader's line says which folder is the link, where it points and that the lock behind it cannot be read: \
+         {readers_line}"
+    );
+    assert!(
+        readers_line.contains("a-disk-that-is-not-mounted"),
+        "the line names what the link points at, so a person knows what to put back: {readers_line}"
+    );
+}
+
+/// A mount table this run could not read qualifies nothing.
+#[test]
+fn a_mount_table_that_cannot_be_read_keeps_what_the_lock_may_name() {
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    the_folders_made(&lock);
+    let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::CouldNotBeRead(String::from(
+            "/proc/self/mountinfo: Permission denied (os error 13)",
+        )),
+        &TheLocksThisToolHasRead::Names(Default::default()),
+        None,
+    );
+    let no_table: UnreadableLock = word.expect("a table this run cannot read is a state it may not pass");
+    assert!(
+        no_table.state.contains("whether a file system is mounted at")
+            && no_table.state.contains("cannot be told"),
+        "the line says which question went unanswered: {}",
+        no_table.state
+    );
+}
+
+/// A record of read locks this run could not read qualifies nothing either,
+/// and the line names the file and the way to mend it.
+#[test]
+fn a_record_of_read_locks_that_cannot_be_read_keeps_what_the_lock_may_name() {
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    let folder: PathBuf = the_folders_made(&lock);
+    let record_file: PathBuf = the_file_in(&scope.state_dir);
+    fs::create_dir_all(record_file.parent().expect("the state folder")).expect("make the state folder");
+    fs::write(&record_file, "a text that is not this tool's record\n").expect("write a record of another shape");
+    let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &read_apart(Some(&record_file)),
+        Some(&record_file),
+    );
+    let no_record: UnreadableLock = word.expect("a record this run cannot read is a state it may not pass");
+    assert!(
+        no_record.state.contains("record of the locks this tool has read cannot be read"),
+        "the line says which record and why: {}",
+        no_record.state
+    );
+    assert!(
+        no_record.remedy.contains(&record_file.display().to_string()),
+        "the remedy names the file to mend: {}",
+        no_record.remedy
+    );
+    // The mount table's answer for a folder that is empty but inside the tool's own area is the same state, and this
+    // asserts the fixture's folder is the empty one: the file the record names is a sibling of the lock's folder.
+    assert!(
+        folder.ends_with("toolchain"),
+        "the machine-wide lock lives in the toolchain folder: {}",
+        folder.display()
+    );
+}
+
+/// The record of read locks is a text with one line per lock,
+/// and a text of another shape is not read as one.
+#[test]
+fn the_record_of_read_locks_names_the_locks_a_run_read() {
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = PathBuf::from("/a/folder/toolchain.lock.json");
+    let state: PathBuf = scope.state_dir;
+    assert_eq!(record(&state, &lock), None, "the record is written");
+    let file: PathBuf = the_file_in(&state);
+    let text: String = fs::read_to_string(&file).expect("the record is readable");
+    assert!(
+        text.contains(&format!("lock {}\n", lock.display())),
+        "the record names the lock: {text}"
+    );
+    // A second run that read the same lock writes nothing: the file keeps its own modification time.
+    let before: std::time::SystemTime = fs::metadata(&file).expect("the record's metadata").modified().expect("a time");
+    assert_eq!(record(&state, &lock), None, "the second record is a no-op");
+    let after: std::time::SystemTime = fs::metadata(&file).expect("the record's metadata").modified().expect("a time");
+    assert_eq!(before, after, "a lock already recorded is not written again");
+    assert!(
+        matches!(read_apart(Some(&file)), TheLocksThisToolHasRead::Names(names) if names.contains(&lock)),
+        "the record reads back as the lock it names"
+    );
+}
+
+/// The mount table reader names the mount points of this process,
+/// and a name it holds an escape for is the folder with the space in it.
+#[test]
+fn the_mount_table_reader_names_the_mount_points_of_this_process() {
+    let mounts: TheMountsThisProcessSees = read_the_mounts();
+    let TheMountsThisProcessSees::Names(points) = mounts else {
+        panic!("this process's own mount table is readable: {mounts:?}");
+    };
+    assert!(
+        points.contains(&PathBuf::from("/")),
+        "the root file system is mounted in every namespace: {points:?}"
+    );
+    assert!(
+        points.iter().all(|point| return !point.to_string_lossy().contains("\\040")),
+        "a mount point whose name holds a space is read as the folder it is: {points:?}"
+    );
+}
+
+/// The empty-folder keep is inside this tool's own config area only,
+/// and the machine-wide scope of a fresh account names the same rule.
+#[test]
+fn the_global_scope_of_a_fresh_account_is_not_a_mount_point_state() {
+    // What: a machine-wide scope, whose own lock is the config folder's lock and whose record a global run writes.
+    // Why: a global run's scope names no other scope's lock, so the rule is asked for repository scopes only; this
+    //  asserts the fixture's own account answers the same way from either scope's environment.
+    let (_directory, _root, env, _home) = an_account();
+    let global = global_scope(&env).expect("a global scope");
+    assert_eq!(global.kind, ScopeKind::Global);
+    assert!(
+        global.other_scope_lock.is_none(),
+        "a machine-wide scope names no checkout's lock"
+    );
+}

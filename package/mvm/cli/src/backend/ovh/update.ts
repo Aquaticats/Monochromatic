@@ -22,7 +22,7 @@ import {
   listQuotas,
 } from './api-resources.ts';
 import { requireCredentials, } from './config.ts';
-import { orderFlavors, } from './flavors.ts';
+import { orderFlavors, } from './flavors-a-request-may-use.ts';
 import { listDefaultRegions, } from './regions.ts';
 import type { OvhQuotas, } from './types.ts';
 
