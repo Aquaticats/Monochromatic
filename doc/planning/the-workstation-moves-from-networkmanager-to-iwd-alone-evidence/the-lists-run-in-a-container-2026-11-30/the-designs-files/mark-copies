@@ -1,0 +1,19 @@
+#!/bin/sh
+# /usr/local/lib/iwd-alone/mark-copies
+# The hook's whole program: it records which packages the transaction touched and writes the marker
+# iwd-alone-copies.path watches.  It is the only part of the refresh that runs inside a transaction, and it
+# writes one file and reads nothing, because a hook cannot do more:
+# pacman holds its database lock for the whole of a transaction, so the copy step cannot run beside it, and
+# hooks run in a network namespace that holds only a loopback interface unless the hook sets
+# NetworkAccess = allowed (alpm-hooks(5), "NetworkAccess"), so a fetch from here would fail even without the
+# lock.  So the hook marks; iwd-alone-copies.service refreshes.
+set -eu
+
+install -d -m 0700 /var/lib/iwd-alone
+
+# NeedsTargets hands the hook every package the transaction touched, one name to a line; the time is there so
+# that two transactions in a row write different bytes, which is the change a path unit watches for.
+{
+	printf 'marked %s\n' "$(date --iso-8601=seconds)"
+	sed -e 's/^/touched /'
+} >/var/lib/iwd-alone/copies-wanted

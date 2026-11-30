@@ -30,22 +30,52 @@
 //! ```
 
 /// What:
+///  One mount of the clone as one holder namespace holds it.
+/// Why:
+///  The act's line names where a holder keeps the copy,
+///  and the removal's folder may not name the scan's own folder,
+///  so the kernel's mount number and the path the namespace shows it at
+///  travel as this value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AHeldMount = { mountId: number; mountPoint: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct AHeldMount {
+    /// The kernel's mount number.
+    pub(crate) mount_id: u64,
+    /// The path the namespace shows the mount at.
+    pub(crate) mount_point: std::path::PathBuf,
+}
+
+/// What:
 ///  One holder the removal's own scan named,
 ///  as the scan wrote it and as the kernel names its task.
 /// Why:
 ///  The removal has the scan's line and the task's own folder,
 ///  and the arm has the reads that tell a kind,
 ///  so the two facts travel together and neither side re-reads the other's.
+///  The namespace's identity and the mounts it holds travel too,
+///  because the act reads the tasks of that namespace and checks each one
+///  against it,
+///  and a line that named only the sentence could not do either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AHolderTheScanNamed = { at: string; task: string };
+/// type AHolderTheScanNamed = { at; namespace; mounts; task };
 /// ```
 pub struct AHolderTheScanNamed {
     /// The scan's own line about it:
     /// the namespace,
     /// and where that namespace holds the clone.
     pub at: String,
+    /// The namespace's kernel identity,
+    /// such as `mnt:[4026532001]`,
+    /// which every task the act reads is checked against.
+    pub(crate) namespace: String,
+    /// Every mount of the clone that namespace holds.
+    pub(crate) mounts: Vec<AHeldMount>,
     /// The live task whose mount table of the namespace the scan read,
     /// as the folder `/proc` keeps that task under.
     pub task: std::path::PathBuf,
@@ -192,6 +222,17 @@ pub struct TheActToMake<'a> {
     pub plan_path: std::path::PathBuf,
     /// One entry per holder namespace the scan found.
     pub holders: &'a [AHolderTheScanNamed],
+    /// The reads a scan could not make that say it did not read every
+    /// namespace it meant to,
+    /// one sentence each,
+    /// which the act refuses rather than ending what it happened to see.
+    /// Why:
+    ///  A read the scan could not make is a namespace whose mounts are unknown,
+    ///  so the act does not know what stands and force has nothing to pass
+    ///  (`ForcedRefusal::Blind`),
+    ///  while a namespace link this account may not read at all is the
+    ///  destroy-anyway residual the project accepted and is not one of these.
+    pub(crate) blind: &'a [String],
     /// The removal's own reader of the plan the detached child rereads,
     /// which the order supplies because only its folder knows the plan's grammar.
     pub reread: &'a dyn Fn(&ThePlanToReread<'_>) -> Result<(), String>,
