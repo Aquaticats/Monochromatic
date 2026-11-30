@@ -1,6 +1,6 @@
 /**
  Package constants for the NeuralWatt pi extension:
- pi's documented model defaults,
+ Pi's model defaults as a build reads them from the installed Pi,
  the identity pi displays,
  and the credential guidance text.
 
@@ -12,20 +12,19 @@ import { NEURALWATT_API_KEY_ENV, } from '@monochromatic-dev/agent-harness-shared
 //region Pi schema defaults
 
 /**
- pi's `models-configuration` documentation states these defaults for
- `contextWindow` and `maxTokens`,
- so the projection fills them exactly where a listing discloses no limit
- instead of inventing a ceiling the endpoint never stated.
-
- @see https://pi.dev/docs/latest/models-configuration
+ Pi's default context window for a model that declares none, and its default
+ output cap beside it: both are read from the installed Pi at build by
+ `mise run //package/pi-plugin/neuralwatt:generate:pi-default-limits`, through
+ Pi's public `ModelRuntime`, so this repository types neither number. The owner's
+ answer of 2026-11-30 ("Generate at build",
+ `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`)
+ decided this, and a build whose installed Pi cannot answer fails and says so
+ rather than falling back to a typed number.
  */
-export const PI_SCHEMA_DEFAULT_CONTEXT_WINDOW = 128_000;
-
-/**
- pi's documented default output ceiling,
- cited beside {@link PI_SCHEMA_DEFAULT_CONTEXT_WINDOW}.
- */
-export const PI_SCHEMA_DEFAULT_MAX_TOKENS = 16_384;
+export {
+  PI_DEFAULT_CONTEXT_WINDOW as PI_SCHEMA_DEFAULT_CONTEXT_WINDOW,
+  PI_DEFAULT_MAX_TOKENS as PI_SCHEMA_DEFAULT_MAX_TOKENS,
+} from './generated/pi-default-limits.ts';
 
 //endregion Pi schema defaults
 
