@@ -1061,6 +1061,19 @@ plus these:
 - `--session-of`:
   a finished run's folder,
   whose session this run resumes.
+  The value is the folder's own name
+  as `copy-route-4`,
+  or its path inside the runs folder,
+  as `${HOME}/temp/agent/pi-runs/copy-route-4`,
+  either of them with a trailing separator or without.
+  A relative path is read under the runs folder rather than from the folder the command was started in,
+  so the same words name the same folder wherever they are run.
+  Any other value is refused in one line naming the value and those two forms,
+  before anything is counted or started:
+  a path beside the runs folder,
+  the runs folder itself,
+  a folder below a run folder,
+  or an empty one.
 
 Every other word is the launcher's and is passed on untouched.
 
@@ -1604,6 +1617,14 @@ with a message naming the field and the entry,
 so a field is never dropped silently.
 A `prompt` that is not a path is read under the runs folder,
 and an entry with none reads `<name>-prompt.md` there.
+A `sessionOf` names the finished run's folder the way `--session-of` does:
+by the folder's own name,
+or by its path inside the runs folder,
+and the two name the same folder.
+Any other value is refused in one line naming the entry,
+the value and those two forms,
+and that entry's line carries the refusal,
+so an entry whose `sessionOf` names no run folder starts nothing.
 Entries start twenty seconds apart,
 and the command prints one line per entry once every run it started has ended.
 What each entry's start says while it waits,

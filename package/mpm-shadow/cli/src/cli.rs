@@ -91,6 +91,7 @@ fn prune_command(verb: &Verb) -> Command {
                 .conflicts_with("managers")
                 .help(
                     "Instead, clean the toolchain root: delete the cargo tool versions no known lock names, \
+                     the version directories of the archive, git-build, go and Android routes no known lock names, \
                      and the release-archive versions of this repository's tools that are older than the newest finished one",
                 ),
         )

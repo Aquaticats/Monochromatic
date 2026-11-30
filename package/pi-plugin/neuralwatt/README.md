@@ -2,11 +2,15 @@
 
 Pi extension that registers the NeuralWatt route as a first-class pi provider.
 
-It serves the checked-in NeuralWatt listing snapshot immediately,
-then refreshes
-the catalog from the bounded live listing fetch at session start,
-projecting each
-model through the shared listing core so pi sees the same ids,
+It reads the NeuralWatt live listing inside its asynchronous factory,
+which Pi awaits before it resolves `--model`,
+so a model the provider added since the last build resolves at this start.
+Only when that read fails,
+times out or maps to no serviceable model does the recording the listing package's build wrote serve the start,
+and one line on standard error says which of the three happened.
+The catalog is refreshed again from the same bounded fetch at session start,
+projecting each model through the shared listing core,
+so pi sees the same ids,
 effort wire values,
 and limits the DSH plugin reports.
 
@@ -34,9 +38,18 @@ which would persist model metadata this plugin refuses to write.
 
 ## What it does
 
-- Registers provider `neuralwatt` (API `openai-completions`) at extension load and
- lists the projected snapshot right away,
- so the model picker works before any network.
+- Reads the provider's live listing in the extension factory,
+  bounded at `NEURALWATT_LISTING_TIMEOUT_MS` which is 10,000 ms,
+  and registers provider `neuralwatt` (API `openai-completions`) with that catalog.
+  Pi 1.7.0 awaits an extension's asynchronous factory before startup model selection,
+  and before `pi --list-models`,
+  as measured 2026-11-30 in a disposable home against a stand-in provider on a local port,
+  so `--model neuralwatt/<id>` resolves against the list read now.
+- Serves the catalog generated at build only when that read fails,
+  times out or maps to no serviceable model,
+  and prints one line on standard error naming which:
+  `Neuralwatt: the live listing read failed (...), so the catalog generated at build serves this start.` Measured with no network (a network namespace whose positive control was `curl` exit 7),
+  a start lists the recording's models and prints that line.
 - On `session_start` with reason `startup` or `reload`,
  asks pi's model registry to refresh
  the route with network access;
@@ -46,7 +59,9 @@ which would persist model metadata this plugin refuses to write.
 - On `session_shutdown`,
  aborts the in-flight refresh and keeps the served catalog.
 - Projects each listing entry into pi's `Model`:
- declared context and output limits (pi schema defaults when the listing is silent),
+  declared context and output limits,
+  Pi's own defaults when the listing is silent,
+  read from the installed Pi at build,
  input modalities,
  pricing as the four pi cost rates (zero where the listing is silent),
  and reasoning efforts as pi's `thinkingLevelMap`.
@@ -117,7 +132,7 @@ so a provider cannot observe a rejected key through `onResponse`
  and never auto-enables a model:
  its registry publications carry an `update` and no `persist`.
 - A failed or empty refresh keeps the last served catalog;
- it never demotes the snapshot.
+it never demotes the recording the build wrote.
 
 ## Installation
 
@@ -140,9 +155,24 @@ Then supply the credential through one of the homes in
 The `install:global` task applies the same settings edit with a guard that refuses
 to touch unrelated settings or packages.
 
+## Pi's default model limits
+
+Pi gives a model that declares neither a window nor an output cap a default pair,
+and this package used to type both numbers.
+They are now read from the installed Pi at build,
+through `generate:pi-default-limits` and Pi's public `ModelRuntime`,
+into `src/generated/pi-default-limits.ts`,
+which Git ignores,
+and a build whose installed Pi cannot answer fails with one line naming the task instead of falling back to a typed number.
+The owner's answer of 2026-11-30,
+"Generate at build",
+decided this,
+as recorded in [`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md).
+
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks:
+[`mise.toml`](mise.toml) defines this package's tasks,
+and [`task.ts`](task.ts) mirrors the build and type-check ones for the mise-free CI:
 
 - `build`,
  `lint`,
@@ -151,6 +181,10 @@ to touch unrelated settings or packages.
 - `test:unit`
  (builds first,
  runs every `src/*.unit.test.ts` against the built entry)
+- `generate:pi-default-limits`,
+ which writes the Pi default pair from the installed Pi,
+ and which the build runs.
+- `check:pi-default-limits` (one line naming that task when a checkout has no generated pair)
 - `verify:extension`
  (imports `dist/final/node/index.mjs`,
  registers against a fake Pi API,
