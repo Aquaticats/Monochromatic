@@ -1102,23 +1102,26 @@ fn held_world(
     };
 }
 
-/// How long the stand-in slow work of one item stays inside its hold.
-/// Why:
-///   The alpha.10 service the coordinator measured on `2026-11-11T10:38:00-05:00` held two reviews and four trashes
-/// claimed while a fresh commit's push sat pending for more than nine minutes,
-/// so a hold that outlasts any push by minutes is what the control needs.
-const HOLD: Duration = Duration::from_secs(20);
+/// How long one slow item of the stand-ins stays inside its hold when nothing releases it:
+///  the backstop that stops a hang,
+///  sized as the code's own bound on one claim's life (`CLAIM_LEASE`).
+/// Why the claim lease:
+///   what holds a slow item is its claim,
+///   and the code takes a claim for a dead holder's once its lease has passed,
+///   so a stand-in held longer than one lease would show a state the service no longer has.
+/// Why not a number of the control's own:
+///   the finding is the state the push landed in,
+///   and a bound of the control's own over the push fails a body this host merely made slow
+///   (issue 6438's entry 4a met a ten-second bound with a forty-second push).
+const A_SLOW_ITEM_IS_HELD_AT_MOST: Duration = crate::service_work::CLAIM_LEASE;
 
-/// The longest a push may take while slow work of another worktree runs.
-/// Why:
-///   A push to a bare remote in this fixture takes about 0.1 s,
-/// and the control asks for the order of magnitude,
-/// not for a latency budget:
-/// ten seconds is two orders of magnitude under the hold and far above what the push itself takes.
-const PUSH_BOUND: Duration = Duration::from_secs(10);
+/// How many slow items of this control are inside their hold at once:
+///  one review and one trash,
+///  which the lane runs beside each other on `A_HOST_THAT_BOUNDS_NO_BATCH`.
+const SLOW_ITEMS_THIS_CONTROL_MAKES: usize = 2;
 
 /// What:
-///  Handlers whose review and trash work is held open for `HOLD`,
+///  Handlers whose review and trash work is held open until the control releases it,
 /// and whose push is the real one.
 /// Why:
 ///   The service the coordinator measured held a push behind a review and a trash that had nothing to do with it,
@@ -1128,25 +1131,42 @@ const PUSH_BOUND: Duration = Duration::from_secs(10);
 /// The slow kinds answer the same four verdicts whatever runs them,
 /// so a stand-in that holds them open says what a slow review and a slow trash say about the push beside them,
 /// and the push itself is real Git against a real bare remote.
+/// The hold ends on the control's own release rather than on a clock, so the state the push landed in is
+///  the same however slow this host made the round.
 struct StandIns {
     /// The real handlers,
     /// which run the push.
     real: GitHandlers,
     /// How many slow items are inside their hold now.
     inside: AtomicUsize,
+    /// The place the slow items' hold is released from.
+    released: tokio::sync::Semaphore,
 }
 
 impl StandIns {
-    /// The real push and a slow review and trash.
+    /// The real push and a slow review and trash,
+    /// held until this control releases them.
     fn new() -> StandIns {
         return StandIns {
             real: GitHandlers::new(git_context()),
             inside: AtomicUsize::new(0),
+            released: tokio::sync::Semaphore::new(0),
         };
     }
 
     /// What:
-    ///  Be inside one slow item's work for `HOLD`.
+    ///  Let the slow items of this stand-in out of their hold.
+    /// Why:
+    ///  the hold lasts until the control's round has answered, never for a length of time the control
+    ///  guessed at, so a push this host made slow is still a push made while the work was held;
+    ///  the backstop above is what ends a run the control never reaches the release in.
+    fn release_the_slow_work(&self) {
+        self.released.add_permits(SLOW_ITEMS_THIS_CONTROL_MAKES);
+    }
+
+    /// What:
+    ///  Be inside one slow item's work until the control releases it,
+    ///  or until a claim's own lease has passed.
     /// Why:
     ///   A review of a landed commit and a trash of a removed worktree take minutes on this repository
     /// (`doc/planning/git-policy-cli-push-jams-2026-11-10.md`),
@@ -1154,11 +1174,12 @@ impl StandIns {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// inside.fetchAdd(1); await sleep(HOLD); inside.fetchSub(1);
+    /// inside.fetchAdd(1); await released.takeOrLease(); inside.fetchSub(1);
     /// ```
     async fn hold(&self) {
         self.inside.fetch_add(1, Ordering::SeqCst);
-        tokio::time::sleep(HOLD).await;
+        let _released =
+            tokio::time::timeout(A_SLOW_ITEM_IS_HELD_AT_MOST, self.released.acquire()).await;
         self.inside.fetch_sub(1, Ordering::SeqCst);
     }
 }
@@ -1257,7 +1278,7 @@ fn stand_in_record(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// void lane(common); await inside(1); const began = now(); await round(common); expect(remoteTip()).toBe(landed); expect(now() - began).toBeLessThan(PUSH_BOUND); expect(inside(1)).toBe(true)
+/// void lane(common); await inside(1); await round(common); expect(remoteTip()).toBe(landed); expect(inside(SLOW_ITEMS_THIS_CONTROL_MAKES)).toBe(true); releaseTheSlowWork()
 /// ```
 #[test]
 fn a_push_goes_out_while_a_review_and_a_trash_are_held_claimed() {
@@ -1308,31 +1329,33 @@ fn a_push_goes_out_while_a_review_and_a_trash_are_held_claimed() {
         host: TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
     })
     .waits;
+    // What: how many of the lane's slow items were still inside their hold at the instant the round
+    //       answered, and where the remote stood then.
+    // Why:  this state is the finding, and it is read before the control lets the holds go, so the
+    //       answer does not depend on how long this host took over either the round or the slow work.
+    let slow_items_inside: usize = stand_ins.inside.load(Ordering::SeqCst);
+    let landed: String = remote_tip(&staged);
+    // The holds end here, on the control's own answer, so the lane's items are not held for ever.
+    stand_ins.release_the_slow_work();
     let waited: Duration = asked.elapsed();
     assert_eq!(
-        remote_tip(&staged),
-        staged.landed,
+        landed, staged.landed,
         "the push landed while the slow work was still held"
     );
     assert!(
-        waited < PUSH_BOUND,
-        "the push waited {waited:?} behind slow work of the same repository"
-    );
-    assert!(
-        stand_ins.inside.load(Ordering::SeqCst) > 0,
-        "the slow work was still running when the push landed"
+        slow_items_inside > 0,
+        "the push landed while the slow work was still held: it landed when {slow_items_inside} of the lane's slow items were inside their hold, so the round waited for work that has nothing to do with it (it took {waited:?})"
     );
     println!(
-        "measure push_beside_held_slow_work push_wait_ms={} hold_s={} slow_items_inside_when_it_landed={}",
+        "measure push_beside_held_slow_work push_wait_ms={} slow_items_inside_when_it_landed={slow_items_inside} backstop_s={}",
         waited.as_millis(),
-        HOLD.as_secs(),
-        stand_ins.inside.load(Ordering::SeqCst)
+        A_SLOW_ITEM_IS_HELD_AT_MOST.as_secs()
     );
     assert!(
         wait_until(&|| {
             return running.is_finished();
         }),
-        "the lane ends when its holds do"
+        "the lane ends when it is released"
     );
     remove(staged.root.as_path());
 }

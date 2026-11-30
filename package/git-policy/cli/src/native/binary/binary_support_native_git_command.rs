@@ -19,18 +19,18 @@
 //! so every read of native Git in this harness is bounded and says what it waited for.
 
 use super::support::hermetic;
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::TIMED_OUT_SIGNAL;
-use crate::support_program_names_and_time_bound::{
-    NATIVE_GIT_BOUND_SECONDS,
-    REAL_GIT,
-};
 /// The mark a thread of this process holds on a command while it waits for it,
 /// and the message of a kill the supervisor made.
 use crate::supervisor::{
     Occupied,
     take_kill,
     waiting_for,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::TIMED_OUT_SIGNAL;
+use crate::support_program_names_and_time_bound::{
+    NATIVE_GIT_BOUND_SECONDS,
+    REAL_GIT,
 };
 use std::ffi::OsStr;
 use std::io::{
@@ -139,7 +139,8 @@ pub fn native_git_output(
     // What: the child itself, rather than `status()`, which reaps it with no number to claim its kill by.
     // Why:  a kill the supervisor made must be reported by the thread that ran the command, so this wait
     //       keeps the number and claims the message before it reads any field of the answer.
-    let mut child: Child = command
+    //       `spawn_owned` owns the child for this test thread, so a control that fails still ends it.
+    command
         .current_dir(directory)
         .stdin(Stdio::null())
         .stdout(Stdio::from(
@@ -147,9 +148,8 @@ pub fn native_git_output(
         ))
         .stderr(Stdio::from(
             stderr.try_clone().expect("standard error file"),
-        ))
-        .spawn()
-        .expect("native Git starts");
+        ));
+    let mut child: Child = crate::support::spawn_owned(command).expect("native Git starts");
     let id: u32 = child.id();
     // What: the mark saying this thread is waiting for that command, held until its ending is read.
     // Why:  the monitor aborts the process over a kill nobody claims, and this thread is the one that
