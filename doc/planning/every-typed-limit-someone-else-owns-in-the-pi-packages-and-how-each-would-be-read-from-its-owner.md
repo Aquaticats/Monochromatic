@@ -1,7 +1,7 @@
 # Every typed limit the Pi packages stand on, who owns each, and how a read would arrive
 
 Unapproved and not final.
-Written 2026-11-30T00:12:41-05:00 by a Pi run from the branch's own reading of the worktree.
+Written 2026-11-29T23:36:05-05:00 by a Pi run from the branch's own reading of the worktree.
 The owner has not declared it complete,
 and nothing here is a decision:
 no code and no configuration is changed by it.
@@ -1559,45 +1559,48 @@ The request and response headers are kept in the run's scratch folder under `kee
   HTTP 200,
   37 entries.
 
-Provider documentation:
+Provider documentation.
+Each was read this round,
+after the endpoint reads above and before the time this page was written,
+in the order listed:
 
 - `https://www.alibabacloud.com/help/en/model-studio/deepseek-v4-1-flash`,
-  read 2026-11-29T23:19-05:00:
+  read:
   context limits,
   rate limits,
   and the `-1017` snapshot section.
 - `https://www.alibabacloud.com/help/en/model-studio/token-plan-faq`,
-  read 2026-11-29T23:35-05:00:
+  read:
   recommended concurrency by tier,
   "Rate limits are adjusted dynamically",
   the four failure classes.
 - `https://docs.synthetic.new/docs/openai/models`,
-  read through a search result 2026-11-29T23:19-05:00:
+  read through a search engine's copy of the page rather than fetched directly:
   the listing's shape and the `hf:moonshotai/Kimi-K3.1-Pro` example with `context_length: 524288`.
 - `https://dev.synthetic.new/docs/synthetic/quotas`,
-  read 2026-11-29T23:38-05:00:
+  read:
   `/v2/quotas` and its `subscription` fields.
 - `https://opencode.ai/docs/go/`,
-  read 2026-11-29T23:19-05:00:
+  read:
   the 5-hour,
   weekly and monthly allowance rules and the usage endpoint's shape.
 - `https://opencode.ai/docs/console/api/models`,
-  read 2026-11-29T23:36-05:00:
+  read:
   `limit.context`,
   `limit.input`,
   `limit.output` and the inference lists.
 - `https://docs.neuralwatt.com/guides/rate-limits.md`,
-  read 2026-11-29T23:20-05:00:
+  read:
   the account-level table,
   `/v1/rate_limits`' shape,
   "Do not hard-code the burst number".
 - `https://docs.neuralwatt.com/api/models.md`,
-  read 2026-11-29T23:21-05:00:
+  read:
   `max_context_length` is "Maximum tokens (prompt + completion) the API will accept",
   `max_output_tokens` lowers a larger `max_tokens`,
   and the `scope` field.
 - `https://pi.dev/docs/latest/models-configuration`,
-  read 2026-11-29T23:20-05:00:
+  read:
   `contextWindow` default 128000,
   `maxTokens` default 16384,
   `modelOverrides`.
