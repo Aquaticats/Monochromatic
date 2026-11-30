@@ -550,11 +550,11 @@ fn the_paths_the_descriptors_name(task: &Path) -> Result<Vec<PathBuf>, (PathBuf,
         );
     })?;
     let mut paths: Vec<PathBuf> = Vec::new();
-    for entry in listing {
-        let Ok(entry) = entry else {
+    for listed in listing {
+        let Ok(open) = listed else {
             continue;
         };
-        let at: PathBuf = folder.join(entry.file_name());
+        let at: PathBuf = folder.join(open.file_name());
         // A descriptor that ended between the listing and this read held nothing by then.
         let Ok(target) = std::fs::read_link(at.as_path()) else {
             continue;

@@ -300,10 +300,12 @@ impl TheNeverEndSet {
         // ```ts
         // if (self.unit?.tasks.includes(holder.pid)) return SparedBy.RequesterUnit;
         // ```
-        if let Some(unit) = &self.unit {
-            if unit.tasks.contains(&holder.pid) {
-                return Some(SparedBy::RequesterUnit);
-            }
+        if self
+            .unit
+            .as_ref()
+            .is_some_and(|unit| return unit.tasks.contains(&holder.pid))
+        {
+            return Some(SparedBy::RequesterUnit);
         }
         // What: a process in the command's own control group, or in one below it.
         // Why:  a command whose line names no unit still sits in a group, and that group is the one the removal must
@@ -313,10 +315,12 @@ impl TheNeverEndSet {
         // ```ts
         // if (self.ownCgroup && runsInTheUnitsCgroup(whereItRuns, self.ownCgroup)) return SparedBy.RequesterUnit;
         // ```
-        if let Some(own) = &self.own_cgroup {
-            if runs_in_the_units_cgroup(where_it_runs, own.as_str()) {
-                return Some(SparedBy::RequesterUnit);
-            }
+        if self
+            .own_cgroup
+            .as_deref()
+            .is_some_and(|own| return runs_in_the_units_cgroup(where_it_runs, own))
+        {
+            return Some(SparedBy::RequesterUnit);
         }
         // What: a process in the requester's unit's own control group or in one below it.
         // Why:  a holder that stands in the unit is one of its tasks, whether or not the kernel listed its number
@@ -326,10 +330,10 @@ impl TheNeverEndSet {
         // ```ts
         // if (self.unit && runsInTheUnitsCgroup(whereItRuns, self.unit.cgroup)) return SparedBy.RequesterUnit;
         // ```
-        if let Some(unit) = &self.unit {
-            if runs_in_the_units_cgroup(where_it_runs, unit.cgroup.as_str()) {
-                return Some(SparedBy::RequesterUnit);
-            }
+        if self.unit.as_ref().is_some_and(|unit| {
+            return runs_in_the_units_cgroup(where_it_runs, unit.cgroup.as_str());
+        }) {
+            return Some(SparedBy::RequesterUnit);
         }
         // What: the path a comparison with a control group above the requester reads, which is the unit's own where one
         //       is named and the command's own group otherwise.
@@ -351,10 +355,8 @@ impl TheNeverEndSet {
         // ```ts
         // if (reference && runsAboveTheUnit(whereItRuns, reference)) return SparedBy.AboveTheRequesterUnit;
         // ```
-        if let Some(reference) = reference {
-            if runs_above_the_unit(where_it_runs, reference) {
-                return Some(SparedBy::AboveTheRequesterUnit);
-            }
+        if reference.is_some_and(|above| return runs_above_the_unit(where_it_runs, above)) {
+            return Some(SparedBy::AboveTheRequesterUnit);
         }
         // What: nothing, which is the answer a holder outside the set gets.
         // Why:  a holder outside the set is one the act may end, by decisions 1 to 4.

@@ -69,7 +69,7 @@ fn a_task_with_its_working_directory_under_the_clone_holds_it() {
         records_root: Path::new("/proc"),
     };
     assert_eq!(
-        table.why_this_task_holds(task.as_path(), &[mount.clone()]),
+        table.why_this_task_holds(task.as_path(), std::slice::from_ref(&mount)),
         TaskHolds::Holds(HowItHolds::WorkingDirectory),
         "a working directory under the clone is a holder"
     );
@@ -251,7 +251,10 @@ fn a_path_the_kernel_calls_deleted_is_still_under_the_clone() {
         .expect("the clone's own folder has a parent")
         .join(format!("{THE_CLONES_FOLDER}-two"));
     assert!(
-        !is_under(beside.join("a-file").as_path(), &[mount.clone()]),
+        !is_under(
+            beside.join("a-file").as_path(),
+            std::slice::from_ref(&mount)
+        ),
         "a folder whose name merely begins with the clone's is not inside it"
     );
     assert_eq!(
