@@ -1,0 +1,24 @@
+STEP19-MIGRATION section=Write the route's root-owned files step=the-route-s-root-owned-files
+{
+  "version": 1,
+  "checkout": "/home/zfs-step19-migration/Monochromatic",
+  "dataset": "zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout",
+  "guid": "16533223504170851578",
+  "container": "zfsstep19mig/ROOT/cos/home/monochromatic-git-worktree-clone-datasets",
+  "pool": "zfsstep19mig"
+}
+
+canmount	noauto
+mountpoint	/home/zfs-step19-migration/Monochromatic/package/vm-builder-output
+STEP19-MIGRATION root-files=written+ mkdir --parents /etc/monochromatic-git-policy-cli
++ printf {\n  "cloneMounts": {\n    "checkout": "/home/zfs-step19-migration/Monochromatic",\n    "checkoutDataset": "zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout",\n    "parent": "zfsstep19mig/ROOT/cos/home/monochromatic-git-worktree-clone-datasets"\n  }\n}\n
++ chmod 0644 /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc
++ chown root:root /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc
++ rm --force /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json
++ /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/zfs-step19-migration/Monochromatic
+the start-time ZFS compatibility gate is compatible: target x86_64, module release text 2.4.4-1, kernel type information 6101041 bytes (header 24), module type information 579806 bytes (header 24), so the loaded module's declared layout and request numbers match this build and raw requests may be made
+recorded: /home/zfs-step19-migration/Monochromatic is zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout (GUID 16533223504170851578), in pool zfsstep19mig, beside container zfsstep19mig/ROOT/cos/home/monochromatic-git-worktree-clone-datasets; the record is /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json
++ cat /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json
++ zfs set canmount=noauto zfsstep19mig/nosnap-vm-builder-output
++ zfs get -H -o property,value canmount,mountpoint zfsstep19mig/nosnap-vm-builder-output
++ echo STEP19-MIGRATION root-files=written

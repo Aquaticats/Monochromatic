@@ -1,0 +1,29 @@
+{
+  "name": "@monochromatic-dev/pi-plugin-refresh-before-load",
+  "description": "Pi extension loaded from source that brings this repository's plugin built files up to the main checkout's commit before Pi imports the next plugin, and says in the session what it rebuilt or could not",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/pi-plugin/refresh-before-load"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/pi-plugin/refresh-before-load"
+}
