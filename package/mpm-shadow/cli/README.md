@@ -361,7 +361,7 @@ or a Java major line such as `21`).
   Nothing is written under `<toolchain root>` for such a row,
   because the parts live in rustup's own toolchain folder,
   so `rustup` is the record that `list` reads it from,
-  and one `rustup component list --installed --toolchain <channel>` answers both how many parts the row asks for:
+  and one `rustup component list --installed --toolchain <channel>` answers for every part the row asks for:
   a target is the `rust-std-<triple>` line of that same listing
   (`list_targets` in rustup 1.29.3's `src/cli/rustup_mode.rs` keeps exactly those components).
   Every part that answer names makes the row read `ok`,
