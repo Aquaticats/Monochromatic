@@ -45,6 +45,15 @@ Two slot files were held by other rounds' container builds when the first round 
 so the bigger arm ran before the first outside arm and the second round of each followed;
 every arm still ran inside the same hours as a control run of `inside-standing`.
 
+The driver runs against `ovh` as it stands:
+every one of its steps,
+the create included,
+was started by the driver's own command line,
+and the eight creates took 63 to 108 s.
+The page's part "What these rounds did not measure" says a driver's create cannot run on this backend because the recipe bounds it at 120 s;
+at this tree the bound is 300 s (`e2e/create-the-machine-step.ts`,
+`CREATE_BOUNDS.createMs`),
+so that limit is gone.
 The clock of each step is in `steps.tsv`,
 read from this host with `date --iso-8601=seconds`,
 and the arm logs behind every line are in `arm-logs/`,
