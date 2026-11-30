@@ -12,6 +12,7 @@
 //! The work is one file per step,
 //! named for what it holds:
 //! the order the tools are installed in (`the_install_order`),
+//! the parts step of one row (`the_parts_step`),
 //! what one run did (`what_the_sync_did`),
 //! the install itself (`the_sync_itself`),
 //! the frozen policy and its refusal (`the_frozen_policy`),
@@ -24,9 +25,11 @@
 //! ```ts
 //! // sync.ts
 //! export function syncOrder(tools: LockedTool[]): LockedTool[]
+//! export function thePartsStep(ctx: Context, tool: LockedTool, recovered: Recovered, report: SyncReport): void
 //! export function syncTools(ctx: Context, only?: string[]): SyncReport
 //! export function runSync(scope, env, runner, http, host): SyncReport  // throws when plan and lock disagree
 //! export * from './sync/the_install_order.ts';
+//! export * from './sync/the_parts_step.ts';
 //! export * from './sync/what_the_sync_did.ts';
 //! export * from './sync/the_sync_itself.ts';
 //! export * from './sync/the_frozen_policy.ts';
@@ -47,6 +50,9 @@ mod the_frozen_policy;
 mod the_install_entry_points;
 /// The order the tools are installed in.
 mod the_install_order;
+/// The parts step of one row,
+/// which a `rustup-components` row runs as its own install step.
+mod the_parts_step;
 /// The manager installs a full sync retires,
 /// and the programs a manager placed that no record names.
 mod the_manager_installs_it_retires;

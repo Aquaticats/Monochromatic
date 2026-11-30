@@ -49,6 +49,13 @@ mod test_process_owner;
 #[path = "../testing/child_test_process.rs"]
 mod child_test_process;
 
+/// The shape of a control whose child reports one line and then waits to be ended,
+/// which the plant over the processor-time readers needs:
+/// the same file the unit tests use,
+/// which this crate includes because the library's own modules are private to it.
+#[path = "../testing/a_child_that_reports_itself.rs"]
+mod a_child_that_reports_itself;
+
 /// The one place a test body runs in a child under a chosen umask;
 /// the same file the unit tests use,
 /// which this crate includes because the library's own modules are private to it.
@@ -237,6 +244,12 @@ mod support_process_cpu_counters;
 #[path = "binary_support_package_filling.rs"]
 mod support_package_filling;
 
+/// The moves a filling's record makes between the states of one work directory,
+/// the order a look at that queue reads them in,
+/// and the watch that says whether the queue moved while a look read.
+#[path = "binary_support_a_fillings_record_moves.rs"]
+mod support_a_fillings_record_moves;
+
 /// The user namespace a control needs when the files it judges must be root's,
 /// and the inner half that runs the same test there;
 /// the same file the unit tests use,
@@ -342,8 +355,9 @@ mod wrapper_store_guard;
 #[path = "binary_fixture_tests.rs"]
 mod fixture_guard;
 
-/// The reader of one process's processor time:
-/// a thread that ends between the listing and its own read is no process that ended.
+/// The readers of one process's processor time:
+/// a thread that ends between the listing and its own read is no process that ended,
+/// and the sum over live threads falls where the process-wide number does not.
 #[path = "binary_support_process_cpu_counters_tests.rs"]
 mod process_cpu_counters_guard;
 
@@ -416,8 +430,9 @@ mod shell_alias_acts_in_two_places;
 /// Taking one side of a conflicted file during a merge,
 /// rebase,
 /// cherry-pick or revert:
-/// saved first,
-/// conflicted paths only.
+/// what is refused by name,
+/// that nothing is saved,
+/// and conflicted paths only.
 #[path = "binary_conflict_side_tests.rs"]
 mod conflict_side;
 
@@ -883,6 +898,13 @@ mod fault_limits;
 #[path = "binary_fault_trace_tests.rs"]
 mod fault_trace;
 
+/// A Git query a fault sweep makes after a killed run,
+/// held by a pipe where a file it reads should be:
+/// the window it fails in,
+/// and the words a person reads when it does.
+#[path = "binary_fault_trace_a_query_after_a_kill_tests.rs"]
+mod fault_trace_a_query_after_a_kill;
+
 /// Standard streams that are closed,
 /// unread or full.
 #[path = "binary_fault_stream_tests.rs"]
@@ -1109,7 +1131,7 @@ mod service_landing_lock;
 
 /// The abort forms while the operation they undo waits for its conflicts:
 /// what runs,
-/// what is saved first,
+/// what is refused with nothing saved,
 /// and what is left to Git.
 #[path = "binary_abort_during_an_operation_tests.rs"]
 mod abort_during_an_operation;
@@ -1129,6 +1151,12 @@ mod native_git_bound;
 /// which split a slow commit by phase.
 #[path = "binary_commit_timing_tests.rs"]
 mod commit_timing;
+
+/// What a fresh commit service's first commit costs beside the later commits of that same service,
+/// read from the two records the wrapper and the service already write,
+/// and the two index-lock markers the service makes ahead.
+#[path = "binary_fresh_service_commit_timing_measurement_tests.rs"]
+mod fresh_service_commit_timing_measurement;
 
 /// A landing that waits for a foreign index lock in one repository,
 /// beside a landing in another.
@@ -1257,6 +1285,12 @@ mod client_service;
 /// gives up the index lock and keeps the commit's work on its side ref.
 #[path = "binary_service_stop_ends_its_gits_tests.rs"]
 mod service_stop_ends_its_gits;
+
+/// What a person reads from a commit the service refuses:
+/// the summary of a commit Git built,
+/// then a refusal that says what stands of it and names it.
+#[path = "binary_refused_commit_tells_what_stands_tests.rs"]
+mod refused_commit_tells_what_stands;
 
 /// The package-manager repair of a new worktree:
 /// pnpm,
@@ -1489,3 +1523,11 @@ mod zfs_removal_force_guest_plan;
 /// and a worktree holding a change.
 #[path = "binary_zfs_removal_force_guest_lock_and_changes_tests.rs"]
 mod zfs_removal_force_guest_lock_and_changes;
+
+/// The typed command against a clone a child of the run holds:
+/// a working directory in the clone,
+/// a file of the clone open,
+/// and a mount namespace of its own whose copy of the slot's mount is the only
+/// one left.
+#[path = "binary_zfs_removal_force_guest_holders_tests.rs"]
+mod zfs_removal_force_guest_holders;

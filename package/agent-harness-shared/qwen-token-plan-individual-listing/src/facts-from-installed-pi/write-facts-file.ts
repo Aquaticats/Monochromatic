@@ -1,0 +1,185 @@
+/**
+ The build step's write: take what the installed Pi said, render the generated
+ module and put it where the package imports it.
+
+ The write is atomic (a unique temporary file beside the target, then one
+ `rename`), so a bundle running beside a generation reads either the old file or
+ the new one, never half of either. Nothing about the content is decided by a
+ person: the rows come from the ids the table names, and the window and cap come
+ from Pi's own registry. @module
+ */
+
+import {
+  mkdir,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  relative,
+} from 'node:path';
+import { fileURLToPath, } from 'node:url';
+
+import type { InstalledPiFacts, } from './installed-pi.ts';
+import {
+  QWEN_TOKEN_PLAN_CATALOG_ROWS,
+  type QwenTokenPlanCatalogRow,
+} from '../model-facts.catalog-rows.ts';
+import { readQwenCatalogFacts, } from './catalog-facts.ts';
+import { renderPiOwnedFactsFile, } from './render-facts-file.ts';
+
+//region Public API
+
+/**
+ What the write produced, which the build prints and the tests read.
+
+ @example
+ ```ts
+ const { rowIds, ignoredIds } = await writePiOwnedFactsFile({ targetFile, facts });
+ ```
+ */
+export type PiOwnedFactsWrite = {
+  readonly rowIds: readonly string[];
+  readonly ignoredIds: readonly string[];
+  readonly installedPiVersion: string;
+};
+
+/**
+ Write the generated facts file from one read of the installed Pi.
+
+ @param targetFile - file URL of the module to write
+
+ @param facts - what the installed Pi said: its version, the catalog module read, the rows, the default pair
+
+ @param rows - the ids the table carries, with their effort maps
+
+ @returns the ids written, the ids Pi carried and left out, and the Pi version
+
+ @throws QwenCatalogRowDroppedError when Pi carries no row for an id the table names
+
+ @throws QwenCatalogRowShapeError when a row does not state a fact the table needs
+
+ @example
+ ```ts
+ await writePiOwnedFactsFile({ targetFile, facts });
+ ```
+ */
+export async function writePiOwnedFactsFile({
+  targetFile,
+  facts,
+  rows = QWEN_TOKEN_PLAN_CATALOG_ROWS,
+}: {
+  readonly targetFile: URL;
+  readonly facts: InstalledPiFacts;
+  readonly rows?: readonly QwenTokenPlanCatalogRow[];
+}): Promise<PiOwnedFactsWrite> {
+  /**
+   The rows the table takes and the ids Pi carries that it leaves out.
+   */
+  const {
+    facts: catalogFacts,
+    ignoredIds,
+  } = readQwenCatalogFacts({
+    catalogRows: facts.catalogRows,
+    rows,
+  },);
+  /**
+   The generated module's whole text.
+   */
+  const text = renderPiOwnedFactsFile({
+    installedPiVersion: facts.installedPiVersion,
+    catalogSpecifier: facts.catalogSpecifier,
+    defaultContextWindow: facts.defaultLimits
+      .contextWindow,
+    defaultMaxTokens: facts.defaultLimits
+      .maxTokens,
+    facts: catalogFacts,
+  },);
+  /**
+   Absolute path of the module, whose folder the write creates when a fresh
+   checkout has never generated it.
+   */
+  const targetPath = fileURLToPath(targetFile,);
+  await mkdir(
+    dirname(targetPath,),
+    { recursive: true, },
+  );
+  /**
+   Temporary file this write owns, unique per process so two generations running
+   side by side cannot interleave into one another's text.
+   */
+  const temporaryPath = `${targetPath}.${String(process.pid,)}.tmp`;
+  await writeFile(
+    temporaryPath,
+    text,
+  );
+  try {
+    await rename(
+      temporaryPath,
+      targetPath,
+    );
+  }
+  catch (error) {
+    await rm(
+      temporaryPath,
+      { force: true, },
+    );
+    throw error;
+  }
+  return {
+    rowIds: Object.keys(catalogFacts,),
+    ignoredIds,
+    installedPiVersion: facts.installedPiVersion,
+  };
+}
+
+/**
+ The one line a build prints after a write: how many rows came from which Pi,
+ and which catalog rows the table left out.
+
+ @param write - what the write produced
+
+ @param targetFile - file URL of the module written, for the line's own path
+
+ @param fromDirectory - directory the line shows the path relative to
+
+ @returns the line, without a line ending
+
+ @example
+ ```ts
+ console.log(writtenLine({ write, targetFile, fromDirectory: packageRoot }));
+ ```
+ */
+export function writtenLine({
+  write,
+  targetFile,
+  fromDirectory,
+}: {
+  readonly write: PiOwnedFactsWrite;
+  readonly targetFile: URL;
+  readonly fromDirectory: URL;
+}): string {
+  /**
+   The written module's path as the package sees it.
+   */
+  const shownPath = relative(
+    fileURLToPath(fromDirectory,),
+    fileURLToPath(targetFile,),
+  );
+  /**
+   The ids Pi carried that the table does not take, when it carried any.
+   */
+  const ignored = write.ignoredIds
+    .length
+    === 0
+    ? ''
+    : `; left out ${write.ignoredIds
+      .join(
+      ', ',
+    )}`;
+  return `wrote ${shownPath} with ${String(write.rowIds
+    .length,)} rows from @earendil-works/pi-ai ${write.installedPiVersion}${ignored}`;
+}
+
+//endregion Public API

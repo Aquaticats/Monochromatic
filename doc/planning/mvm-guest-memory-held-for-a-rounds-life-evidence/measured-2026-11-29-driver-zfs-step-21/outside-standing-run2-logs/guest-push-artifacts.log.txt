@@ -1,0 +1,1 @@
+pushed <round folder>/keep/logs/outside-standing-run2/container-out/artifacts.tar.gz -> /mnt/shared/artifacts.tar.gz in VM yq-out-r2-0652

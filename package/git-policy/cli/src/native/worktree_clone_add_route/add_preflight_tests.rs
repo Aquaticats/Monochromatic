@@ -6,6 +6,7 @@
 //!  in the stop's own words and with the command that ends the plan,
 //!  a checkout whose source the fill's own restore would refuse makes the
 //!  preflight decline,
+//!  in one line naming the check and the paths it found,
 //!  so the add takes the ladder and nothing of the route's is
 //!  written,
 //!  the clone container is refused before any write for each property the design
@@ -59,9 +60,14 @@
 //!  `Debug` value (issue 6450).
 
 use super::OpenedDevice;
+use super::Preflight;
 use super::TheDeviceOpened;
 use super::preflight_the_add;
 use super::refuse_a_container_that_cannot_serve_clones;
+use crate::worktree_clone_add_route::add_route_decline::{
+    Answered,
+    Decline,
+};
 use crate::doctor_zfs_route::route_test_facts::{
     self,
     CONTAINER_DATASET,
@@ -466,7 +472,7 @@ fn an_uncommitted_file_is_a_source_the_preflight_serves() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const word of PERSON_LOCK_WORDS) expect(preflight(nestedRepositoryCheckout, wordsWith(word))).toBeNull();
+/// for (const word of PERSON_LOCK_WORDS) expect(preflight(nestedRepositoryCheckout, wordsWith(word)).kind).toBe('declined');
 /// ```
 #[test]
 fn a_lock_word_from_a_declined_source_takes_the_ladder() {
@@ -481,22 +487,38 @@ fn a_lock_word_from_a_declined_source_takes_the_ladder() {
         std::fs::write(nested.join("inside.txt"), b"inside\n").expect("the repository's own file");
         let mut words: Vec<OsString> = the_adds_words(&route);
         words.insert(2, OsString::from(given));
-        match preflight_the_add(
+        let answered: Answered<Preflight> = match preflight_the_add(
             &route,
             &plan,
             &git_context(),
             words.as_slice(),
             &no_device(),
         ) {
-            Ok(None) => {}
-            Ok(Some(_)) => panic!(
-                "this fixture has no pool, so a served source would have been stopped by the pool's read, and `{given}` was not the reason"
-            ),
+            Ok(answered) => answered,
             Err(refusal) => panic!(
                 "the route fails an add from a source its own restore cannot prove, in a sentence about `{given}`: {}",
                 refusal.message
             ),
-        }
+        };
+        // What: the decline the preflight answered, or a panic naming the add it served, ...
+        let decline: Decline = match answered {
+            Answered::Declined(decline) => decline,
+            Answered::Served(_) => panic!(
+                "this fixture has no pool, so a served source would have been stopped by the pool's read, and `{given}` was not the reason"
+            ),
+        };
+        // What: the line the person reads for this decline, ...
+        let line: String = decline.line();
+        assert!(
+            line.starts_with("managed add declined: ")
+                && line.contains("the source the fill's own restore cannot prove")
+                && line.contains("nested/"),
+            "the decline names the check and the path it found, whatever lock word the add names (`{given}`): {line}"
+        );
+        assert!(
+            !line.contains(given),
+            "the decline says nothing of a lock rule this route is not serving the add under (`{given}`): {line}"
+        );
         assert!(
             !home_folder(route.common_dir.as_path()).exists(),
             "the claim, and the record written after it, stay unwritten for `{given}`"
@@ -578,7 +600,8 @@ fn a_lock_word_from_a_served_source_keeps_the_routes_own_sentence() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(preflight(nestedRepositoryCheckout)).toBeNull();
+/// expect(preflight(nestedRepositoryCheckout).kind).toBe('declined');
+/// expect(lineOf(preflight(nestedRepositoryCheckout))).toContain('nested/ holds a Git repository of its own, which `git clean --force -d` keeps');
 /// expect(existsSync(homeFolder(commonDir))).toBe(false);
 /// ```
 #[test]
@@ -588,22 +611,40 @@ fn an_untracked_repository_declines_the_preflight() {
     std::fs::create_dir(nested.as_path()).expect("the repository's directory");
     git(nested.as_path(), &["init", "--quiet"]);
     std::fs::write(nested.join("inside.txt"), b"inside\n").expect("the repository's own file");
-    match preflight_the_add(
+    let answered: Answered<Preflight> = match preflight_the_add(
         &route,
         &plan,
         &git_context(),
         the_adds_words(&route).as_slice(),
         &no_device(),
     ) {
-        Ok(None) => {}
-        Ok(Some(_)) => panic!(
-            "this fixture has no pool, so a served source would have been stopped by the pool's read"
-        ),
+        Ok(answered) => answered,
         Err(refusal) => panic!(
             "the route fails an add from a source its own restore cannot prove: {}",
             refusal.message
         ),
-    }
+    };
+    // What: the decline this source earns, or a panic naming the add it served, ...
+    let decline: Decline = match answered {
+        Answered::Declined(decline) => decline,
+        Answered::Served(_) => panic!(
+            "this fixture has no pool, so a served source would have been stopped by the pool's read"
+        ),
+    };
+    // What: the line the person reads for this decline, ...
+    let line: String = decline.line();
+    assert!(
+        line.contains("the source the fill's own restore cannot prove"),
+        "the line names the check that declined the add: {line}"
+    );
+    assert!(
+        line.contains("nested/ holds a Git repository of its own"),
+        "the line names the path the check found: {line}"
+    );
+    assert!(
+        line.ends_with("this slot takes the reflink or ordinary Git route.\n"),
+        "the line names the route the slot takes instead: {line}"
+    );
     assert!(
         !home_folder(route.common_dir.as_path()).exists(),
         "the claim, and the record written after it, stay unwritten"
@@ -627,7 +668,8 @@ fn an_untracked_repository_declines_the_preflight() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(preflight(directoryAtATrackedPath)).toBeNull();
+/// expect(preflight(directoryAtATrackedPath).kind).toBe('declined');
+/// expect(lineOf(preflight(directoryAtATrackedPath))).toContain('tracked.txt is a directory where the index records a file');
 /// expect(existsSync(homeFolder(commonDir))).toBe(false);
 /// ```
 #[test]
@@ -643,22 +685,32 @@ fn a_directory_where_the_index_records_a_file_declines_the_preflight() {
     std::fs::remove_file(tracked.as_path()).expect("the file goes");
     std::fs::create_dir(tracked.as_path()).expect("the directory takes its name");
     std::fs::write(tracked.join("inside.txt"), b"inside\n").expect("a file inside it");
-    match preflight_the_add(
+    let answered: Answered<Preflight> = match preflight_the_add(
         &route,
         &plan,
         &git_context(),
         the_adds_words(&route).as_slice(),
         &no_device(),
     ) {
-        Ok(None) => {}
-        Ok(Some(_)) => panic!(
-            "this fixture has no pool, so a served source would have been stopped by the pool's read"
-        ),
+        Ok(answered) => answered,
         Err(refusal) => panic!(
             "the route fails an add from a source its own restore cannot prove: {}",
             refusal.message
         ),
-    }
+    };
+    // What: the decline this source earns, or a panic naming the add it served, ...
+    let decline: Decline = match answered {
+        Answered::Declined(decline) => decline,
+        Answered::Served(_) => panic!(
+            "this fixture has no pool, so a served source would have been stopped by the pool's read"
+        ),
+    };
+    // What: the line the person reads for this decline, ...
+    let line: String = decline.line();
+    assert!(
+        line.contains("tracked.txt is a directory where the index records a file"),
+        "the line names the tracked path the check found: {line}"
+    );
     assert!(
         !home_folder(route.common_dir.as_path()).exists(),
         "the claim, and the record written after it, stay unwritten"

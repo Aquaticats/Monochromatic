@@ -1,14 +1,16 @@
 /**
- Runs this repository's own refresh of the built files Pi loads, before Pi imports the next plugin.
+ Runs this repository's own refresh of the built files Pi loads, from the session's `session_start` and without holding Pi's start.
 
- Pi imports one extension after another and awaits each one's factory
- (`loader.js:576-599` of the installed `@earendil-works/pi-coding-agent` 1.7.0), so a plugin whose factory finishes a rebuild has
- changed the file the next plugin is imported from. That is what lets this plugin close the window between a merge and the Pi a person
- starts by hand: the driver's start refreshes before it asks Pi anything, and a session a person types does not.
+ Pi awaits the factory of every extension before it continues starting (`docs/extensions.md` of the installed
+ `@earendil-works/pi-coding-agent` 1.7.0: "If the factory returns a `Promise`, Pi awaits it before continuing startup"), so a
+ rebuild finished inside a factory would hold the person's start. The plugin therefore starts this refresh from the session's
+ `session_start` handler, in a child process, and the session keeps the plugin code it loaded until the plugin reloads Pi's
+ extensions (`ctx.reload()`, sent from a command of its own once the agent is idle).
 
  The refresh is not reimplemented here. It is the same command by hand (`mise run
- //package/pi-shared/subagent-driver:refresh-pi-plugins`), which resolves the main checkout from the folder it is run in, reads the
- commit that checkout stands at, and rebuilds what owes a build. This module only starts it and turns what it said into one line.
+ //package/pi-shared/subagent-driver:refresh-pi-plugins`), which resolves the main checkout from the folder it is run in, reads
+ the commit that checkout stands at, and rebuilds what owes a build. This module only starts it, runs it in the checkout this plugin
+ was loaded from (whatever folder Pi was started in), and turns what it said into one line.
 
  @module
  */
@@ -17,8 +19,12 @@ import {
   execFile,
 } from 'node:child_process';
 import {
+  dirname,
   join,
 } from 'node:path';
+import {
+  fileURLToPath,
+} from 'node:url';
 import {
   promisify,
 } from 'node:util';
@@ -45,6 +51,19 @@ const REFRESH_ENTRY_IN_A_CHECKOUT: readonly string[] = [
 ];
 
 /**
+ The folders between this plugin's own `src` folder and the checkout it was loaded from.
+
+ `src`, the plugin's folder, `pi-plugin`, `package`, and there the checkout is. A session may be started anywhere, so the refresh is
+ given this folder and never the one Pi was started in.
+ */
+const FOLDERS_ABOVE_THE_PLUGIN_IN_ITS_CHECKOUT: readonly string[] = [
+  '..',
+  '..',
+  '..',
+  '..',
+];
+
+/**
  The word the refresh understands as "say nothing when every built file is already current", so a start that has nothing to do prints
  nothing at all.
  */
@@ -65,10 +84,10 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  One build is bounded at 120 seconds by the driver (`building-every-pi-plugin-that-owes-a-build.ts`), the plugins are built at once,
  and a start that meets another start's refresh waits up to 60 seconds for it (`the-record-and-the-claim-of-a-pi-plugins-refresh.ts`),
- which leaves 180 seconds for one round plus that wait. A person's start pays this only when a merge moved a source a bundle is made
- from.
+ which leaves 180 seconds for one round plus that wait. The person's start does not wait for this: the refresh runs after the session
+ exists, and its answer arrives when it ends.
 
- The refresh's own bound is the one that stops a build; this one only keeps a wedged start from holding a person's session.
+ The refresh's own bound is the one that stops a build; this one only keeps a wedged child process from outliving the session.
  */
 const REFRESH_SECONDS = 180;
 
@@ -134,6 +153,14 @@ export type RefreshBeforeLoad = {
    Empty when the refresh answered.
    */
   readonly problem: string;
+
+  /**
+   Whether the refresh changed a built file, which is the one state that buys a session a reload: the file this session imported is
+   older than the one now on disk, and re-reading it is what the session is for.
+
+   A refusal changes no file, so reloading on one would re-import the same stale code and tell the person nothing new.
+   */
+  readonly rebuilt: boolean;
 };
 
 //endregion Types
@@ -156,12 +183,9 @@ export function refreshEntryOf({ entryUrl, }: { readonly entryUrl: string; },): 
   /**
    The folder of the module that was loaded, which is this plugin's `src` folder.
    */
-  const folder = new URL(
-    '.',
-    entryUrl,
-  );
+  const folder = dirname(fileURLToPath(entryUrl,),);
   return join(
-    folder.pathname,
+    folder,
     ...REFRESH_ENTRY_IN_A_CHECKOUT,
   );
 }
@@ -179,7 +203,7 @@ export function refreshEntryOf({ entryUrl, }: { readonly entryUrl: string; },): 
 
  @example
  ```ts
- const answered = await runTheRefresh({ command: process.execPath, words: [entry, '--quiet-when-current'], folder: cwd, },);
+ const answered = await runTheRefresh({ command: process.execPath, words: [entry, '--quiet-when-current'], folder: checkout, },);
  ```
  */
 async function runTheRefresh({
@@ -268,6 +292,34 @@ function standardErrorIn({ error, }: { readonly error: unknown },): string {
 }
 
 /**
+ The checkout this plugin was loaded from, which is the one whose built files it refreshes.
+
+ The plugin sits at `<checkout>/package/pi-plugin/refresh-before-load/src/index.ts`, so the checkout is four folders above the folder the
+ loaded module sits in. It is read from the module's own URL rather than from `process.cwd()`, because the folder Pi was started in is
+ where the person was, not where this repository's plugins are: a session started in another repository, or in a folder with no
+ repository above it, owes the same refresh of this checkout.
+
+ @param entryUrl - the URL of the module that was loaded
+
+ @returns the absolute path of the checkout holding this plugin
+
+ @example
+ ```ts
+ const checkout = checkoutOf({ entryUrl: import.meta.url, },);
+ ```
+ */
+export function checkoutOf({ entryUrl, }: { readonly entryUrl: string; },): string {
+  /**
+   The module's own file, which is inside the checkout's `package/pi-plugin/refresh-before-load/src` folder.
+   */
+  const modulePath = fileURLToPath(entryUrl,);
+  return join(
+    dirname(modulePath,),
+    ...FOLDERS_ABOVE_THE_PLUGIN_IN_ITS_CHECKOUT,
+  );
+}
+
+/**
  Turns what the refresh printed into the lines a session shows.
 
  @param answered - what the command exited with and wrote
@@ -294,27 +346,58 @@ export function linesOfTheAnswer({ answered, }: { readonly answered: AnswerOfARe
     return {
       lines,
       problem: `the refresh of the Pi plugins ended with status ${String(answered.status,)} and said nothing`,
+      rebuilt: false,
     };
   }
   return {
     lines,
     problem: '',
+    rebuilt: saidItRebuilt({
+      answered,
+      lines,
+    },),
   };
+}
+
+/**
+ Says whether an answer means that a built file changed.
+
+ Asked to be quiet when every built file is current, the refresh prints a line only when it rebuilt one, and it exits zero only when
+ every file is the one the checkout's commit would produce (`refresh-the-built-files-of-the-pi-plugins.ts`, `NOT_CURRENT_STATUS`). So a
+ zero status with a line is a rebuild, and every other combination is a refusal or nothing at all.
+
+ @param answered - what the command exited with
+
+ @param lines - the lines it printed
+
+ @returns whether a built file changed
+
+ @example
+ ```ts
+ const rebuilt = saidItRebuilt({ answered: { status: 0, stderr: 'pi plugins: 1 of 18 …' }, lines: ['pi plugins: 1 of 18 …'], },);
+ ```
+ */
+function saidItRebuilt({
+  answered,
+  lines,
+}: {
+  readonly answered: AnswerOfARefresh;
+  readonly lines: readonly string[];
+},): boolean {
+  return (answered.status === 0) && (lines.length > 0);
 }
 
 /**
  Brings the built files of this repository's plugins up to date, before Pi imports the next one.
 
  A plugin is loaded from source, so this cannot itself be stale, and it is expected to be the first extension Pi imports: a plugin
- listed earlier in the settings is imported before it, and Pi awaits this factory before it imports the plugins listed after it. That
- ordering cannot be promised from here; `README.md` says what was measured and what it depends on.
+ listed earlier in the settings is imported before it. That ordering cannot be promised from here; `README.md` says what was measured
+ and what it depends on.
 
  Nothing here refuses a start. A folder that holds no refresh, a command that cannot be started, and a refresh that says nothing while
  exiting non-zero all end in a line for the session, and Pi then loads the plugins it was going to load.
 
  @param entryUrl - the URL of the module holding this plugin, which names the checkout whose refresh runs
-
- @param cwd - the folder Pi was started in, which the refresh reads to find the main checkout
 
  @param runRefresh - how the refresh is started, which a test replaces
 
@@ -322,20 +405,18 @@ export function linesOfTheAnswer({ answered, }: { readonly answered: AnswerOfARe
 
  @example
  ```ts
- const outcome = await refreshThePiPluginsBeforePiLoadsThem({ entryUrl: import.meta.url, cwd: process.cwd(), },);
+ const outcome = await refreshThePiPluginsBeforePiLoadsThem({ entryUrl: import.meta.url, },);
  ```
  */
 export async function refreshThePiPluginsBeforePiLoadsThem({
   entryUrl,
-  cwd,
   runRefresh = runTheRefresh,
 }: {
   readonly entryUrl: string;
-  readonly cwd: string;
   readonly runRefresh?: RunARefresh;
 },): Promise<RefreshBeforeLoad> {
   /**
-   The driver's by-hand refresh, which is run in the folder Pi was started in.
+   The driver's by-hand refresh, which is run in the checkout this plugin was loaded from.
    */
   const entry = refreshEntryOf({ entryUrl, },);
   try {
@@ -348,7 +429,7 @@ export async function refreshThePiPluginsBeforePiLoadsThem({
         entry,
         QUIET_WHEN_CURRENT,
       ],
-      folder: cwd,
+      folder: checkoutOf({ entryUrl, },),
     },);
     return linesOfTheAnswer({ answered, },);
   }
@@ -357,6 +438,7 @@ export async function refreshThePiPluginsBeforePiLoadsThem({
     return {
       lines: [],
       problem: `the refresh of the Pi plugins could not be started: ${String(error,)}`,
+      rebuilt: false,
     };
   }
 }

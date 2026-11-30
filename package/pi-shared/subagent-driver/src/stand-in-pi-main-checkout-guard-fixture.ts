@@ -21,6 +21,7 @@ import {
   armTheMainCheckoutGuard,
   MAIN_CHECKOUT_GUARD_COMMAND,
   type MainCheckoutGuard,
+  MainCheckoutGuardUnreadableError,
   mainCheckoutGuardOfPiEnvironment,
   type PiRecord,
 } from '../dist/final/node/index.mjs';
@@ -108,8 +109,12 @@ function guardOfTheStandInsEnvironment(): MainCheckoutGuard {
     return mainCheckoutGuardOfPiEnvironment({ environment: env, },);
   }
   catch (error) {
-    // A driver that handed nothing over is a run whose guard cannot be in place, which the stand-in plays rather than dies of.
-    void error;
+    // A driver that handed nothing over is a run whose guard cannot be in place, which the stand-in plays rather than dies of. A
+    // word that names no folder, and a word that is not the JSON this package writes, are the only ways here, so anything else is
+    // thrown as the failure it is.
+    if (!(error instanceof MainCheckoutGuardUnreadableError)) {
+      throw error;
+    }
     return {
       armed: false,
       why: 'the driver handed this Pi no folders to guard',

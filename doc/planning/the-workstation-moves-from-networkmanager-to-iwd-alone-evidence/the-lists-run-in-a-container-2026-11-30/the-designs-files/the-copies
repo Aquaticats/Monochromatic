@@ -23,7 +23,7 @@ pacman --query --info |
 	awk '
 	BEGIN {
 		split("plasma-nm networkmanager-qt networkmanager-openvpn networkmanager-vpn-plugin-openvpn " \
-			"libnma-gtk4 libnma-common networkmanager wpa_supplicant", removal, " ")
+			"libnma-gtk4 libnma-common networkmanager wpa_supplicant libnm lib32-libnm", removal, " ")
 		for (i in removal) removed[removal[i]] = 1
 	}
 	/^Name *:/ { name = $3; names[++count] = name; next }
@@ -61,6 +61,10 @@ pacman --query --info |
 
 		print "networkmanager"
 		print "wpa_supplicant"
+		# libnm is in the closure above; lib32-libnm is not, because no dependency of NetworkManager names
+		# it, and the stand-in that provides the two names goes when the real libraries come back, so both
+		# files are kept.
+		print "lib32-libnm"
 		for (pkg in seen) if ((pkg in removed) && pkg != "networkmanager" && pkg != "wpa_supplicant")
 			print pkg
 	}

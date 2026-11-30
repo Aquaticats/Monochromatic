@@ -319,6 +319,24 @@ Every emitted file is renamed into place by the package's own rolldown config
 (`package/config/rolldown/src/atomic-output-dir.ts`),
 so a Pi that loads a plugin while a build runs reads one whole file and never half of one.
 
+That held only for builds through `nodeConfig` until 2026-11-30T15:59:07-05:00,
+commit `f6e8f27e9f`.
+Five plugins built through `perEntryNodeConfig` instead,
+and that config handed the bundler the output directory itself:
+`ask-user-question`,
+`model-retirement`,
+`neuralwatt`,
+`qwen-token-plan-individual` and `rate-limit-fallback`.
+A real build of `rate-limit-fallback` opened the path a Pi imports with
+`openat(AT_FDCWD, ".../dist/final/node/index.mjs", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666)`,
+and wrote the whole bundle into it.
+A reader that opened that path while the build was held at its write read 0 bytes,
+where the bundle is 72,393 bytes.
+Every per-entry config now stages into a folder of its own,
+inside the output directory's sibling staging directory (`dist/final/.node.building/<chunk name>`),
+and renames each emitted file into place.
+`package/config/rolldown/src/per-entry-atomic-output.unit.test.ts` guards it.
+
 The record is a cache of one question and not a lock on the answer:
 a refresh another start holds is waited for,
 and the wait is bounded

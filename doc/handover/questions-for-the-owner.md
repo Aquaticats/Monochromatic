@@ -1237,150 +1237,43 @@ which wrapper `0.6.1-alpha.56` does;
 the page still says no release carries that reaping,
 which was true when it was written and is not true of `0.6.1-alpha.56`.
 
-### A push the server refuses with GH009 (issue 6559)
-
-`doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`,
-revised 2026-11-29 against its gate read.
-Nothing in it is a decision,
-it changes no code,
-and the owner declares completion.
-
-What the page says about today.
-A readable refusal arrives with the reason `pre-receive hook declined`,
-and the wrapper reads that reason as a decline the service must not retry
-(owner decision,
-2026-11-03),
-unless the push's output also holds GitHub's `GH006` words.
-A refusal whose reason is a bare `failed` is retried with no count.
-Every push the service makes already uploads the LFS objects it references,
-so a refusal of a push that references none is not the cause GitHub's page names.
-One timed clearance is an upper bound of `204` seconds:
-one `git push origin main` with nothing changed landed the merge of 2026-11-27T17:43:56.
-
-Its ranking is C > B > E > A,
-and option D is no longer an answer to this question:
-it repeated B's retry,
-so it is now question 4,
-an upload laid on top of any answer.
-
-The questions,
-in the order they must be answered.
-
-1. What should the service do with a readable `GH009` refusal:
-   stay final and rewrite the record (A),
-   one more try after the first pause,
-   about `14` seconds (E),
-   five tries over about two and a half minutes,
-   the last about `164` seconds after the
-   refusal (B),
-   or the schedule every unclassified refusal gets,
-   with pauses up to ten minutes,
-   until the push lands or something moves the branch (C)?
-   C tells nobody and pushes every ten minutes while the branch stays refused;
-   B's bound ends inside the one timed interval;
-   A leaves the publication to a person's hand push,
-   which the handover already asks a session to make for `main`.
-2. Should a plan born of a bare `(failed)` refusal be bounded too:
-   with whatever count question 1 gives and the same last-try rule,
-   left uncounted as it is today,
-   or the readable shape made uncounted instead?
-   `46` of the `49` recorded bare refusals were followed by a later landed push of the
-   branch,
-   which is not shown to be the retry itself.
-3. If question 1 is not C,
-   what should the stop record name besides the server's words:
-   that a push by hand has cleared every refusal whose end the record holds,
-   the server's words alone,
-   or also GitHub's page's steps,
-   `git lfs install` and `git lfs push --all origin`,
-   whose page names no error code and whose cause no measured push had?
-4. Should the service offer the repository's LFS objects again on a refusal,
-   `git lfs push --all <remote>`:
-   no,
-   once before the first try,
-   or before every try?
-
-Not the owner's:
-accepting the sightings,
-which the LFS note records,
-its one-time marks on the figures of a boot's journal that is no longer retained,
-and the tabulation of the two shapes by target ref and by whether the ref was new on origin.
-The page's "Work that is not the owner's" lists them,
-and its "What a person can check" names the script that checks every quotation and citation.
-
-Carried over on 2026-11-29T07:05:13-05:00 from the report of the round that revised the page,
-which merged as `ea372227ed`.
-The page's ranking changed in that revision,
-so one more gate read comes before these are put to the owner.
-
-
-3 > 1 > 2.
-3 beats 1 because it alone keeps the notice said when it is said today without changing a signature.
-1 beats 2 because a returned answer is more local than a flag another file has to take.
-
 ### What a landing writes for a path it has not read (issue 6566)
 
-A landing records a path's stat data only when the file provably holds the bytes the commit stores,
-and the proof reads and hashes the file.
-For a change list of 4,097 paths that was 33.5 s and 34.9 s through the service,
-against native Git's 0.595 s and 0.607 s for the same change,
-measured once on 2026-11-27 on a loaded host
-(`doc/troubleshooting/git-policy-cli-landing-index-reset-reads-every-changed-path.md`).
-A proposal round wrote the options (`5bf07aef72`,
-`doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`),
-with Git's own behaviour cited from its source at `v2.56.1`.
-It found the form the issue named changes nothing:
-the entries it would spare are the ones the reset already leaves alone,
-and a staged change list already costs no read.
-The shapes that do read are `git commit -a`,
-an amend,
-a merge,
-a rebase,
-an import,
-and every commit past `MAX_CHANGES` that real Git builds.
+Superseded by the page,
+which now carries the question and its ranking:
+`doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`,
+section "The questions only the owner can answer".
+The figures and the ranking this entry carried are withdrawn:
 
-- A:
-  today's proof,
-  one read and one hash for every path the reset writes.
-- B:
-  keep the live index's stat data where the blob already matches,
-  the form the issue named.
-- C:
-  carry the stat data of the index the commit was staged through.
-  A landing costs one `lstat` a path and the next command finds the entries clean;
-  it needs a field on the wire and in the journal.
-- D:
-  write the zero value,
-  as `git reset --no-refresh` does,
-  and let the person's next command pay the hash.
-- E:
-  write the zero value,
-  then refresh through Git after the lock is released,
-  which adds a second writer of the live index.
-- F:
-  a flag that picks between the proof and the zero value for one commit.
+- the 33.5 s and 34.9 s for a change list of 4,097 paths,
+  measured once on 2026-11-27 on a loaded host,
+  are not a cost of this read:
+  the release build of 2026-11-30 measured the same shape at 2.8 to 7.6 s of landing,
+  and the proof in it reads one written path in about 17 microseconds,
+  with a cap of 32 MiB of reading for a whole landing.
+  The record's figure is compatible with the per-name tree walk this page files as issue 6744,
+  which is a defect apart from this question.
+- the shapes that read are `git commit -a`,
+  an amend,
+  a merge,
+  a rebase and an import,
+  and not "every commit past `MAX_CHANGES` that real Git builds":
+  the staged shape of 4,200 paths that past-`MAX_CHANGES` commit builds writes no entry and reads no file,
+  measured 2026-11-30.
+- the ranking is the page's `C > A > D > E > F > B`,
+  not this entry's `C > D > E > A > F > B`.
+  Carrying and the proof reach the same clean entries for the wrapper's own next commit,
+  and carrying does it with one `lstat` a path instead of a read,
+  and describes the paths past the proof's 32 MiB cap,
+  while a recorded entry spares a plain `git status` nothing after a `git commit -a`
+  (measured 2026-11-30 on seven shapes).
 
-Ranking,
-the round's:
-C > D > E > A > F > B.
-C beats D because both hold a landing to one `lstat` a path and only C leaves entries the next command finds clean.
-D beats E because E buys the same speed with a writer that races what the person stages next.
-E beats A because E hashes outside the index lock,
-so another client's commit is not held behind a vendor drop.
-A beats F because F is A plus a switch only a person who knows it gains from.
-F beats B because B changes nothing for anyone.
-
-The proposal's own questions,
-which the choice rests on:
-which measurement is the cost to beat (the record's 30 s,
-or the round's 3.06 s and 7.00 s);
-whether the landing may take stat data from the staging index (without that,
-C cannot be built);
-whether the zero value is acceptable for a path the landing cannot prove;
-whether any of it is a flag;
-which entries' stat data the differential controls must pin;
-and whether `SPEC.md` gains the fifth condition the source has and it lacks
-(the file's change time carries nanoseconds).
+The second question this entry listed,
+what a landing writes where the staging index cannot be used,
+is no longer asked:
+the page adopts today's proof for those paths with the owner's veto open.
+The question that remains is the page's first one,
+and the owner decides it there.
 
 ### Two bounds no round may size (issue 6556)
 
@@ -1747,53 +1640,6 @@ and its price is the unrelated aliases.
 ## Open: five choices and three proposals from the rounds that ended by 09:45 on 2026-11-27 (recorded 2026-11-27T09:53:22-05:00)
 
 None holds a merge or a release.
-
-### Whether `mpm-shadow` repeats a start refused as busy
-
-`0.2.7-alpha.13` explains a start refused with "Text file busy" and does not repeat it (issue 6585,
-`c513ee060c`).
-That was recorded here as a pick,
-on the round's finding that every writer the tool starts publishes by rename.
-The release pass of alpha.13 then showed the grounds were wider than the evidence:
-this repository's own records measure a window of 0.5 to 3 ms in which a forked child holds a copied write descriptor
-(`doc/troubleshooting/shadow-tests-that-write-a-program-and-start-it-are-refused-with-etxtbsy.md`,
-`doc/troubleshooting/git-policy-cli-a-fixture-git-is-refused-with-etxtbsy.md`),
-the round's probe was single-threaded and could not see it,
-and `go install` writes its published path in place across file systems,
-though no start of the shadow or the launcher resolves that path.
-The record is corrected since
-(`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`),
-and it ends with the same two options and the same ranking.
-What its round measured:
-with one thread writing a program and another forking,
-5 to 12 of 20 starts were refused,
-and none of 20 without the forking thread;
-`go install` held its published path open for 3.5 ms across file systems,
-and a prober starting that path was refused seven times in that interval;
-`uv tool upgrade`,
-which the self-upgrade runs,
-stages the script and renames it.
-Its counter-argument stands beside the ranking:
-the window is measured in probes and test processes,
-never in a production writer.
-
-- B:
-  repeat the start within a bound sized from the measured windows,
-  then explain.
-  The one cause anyone measured ends by itself in milliseconds,
-  so the person's command works with no second try.
-  It needs a bound with its measurement beside it,
-  and a start held by a real writer waits that bound before it is explained.
-- A:
-  explain only,
-  as released.
-  Nothing waits;
-  the person runs the command again by hand for a cause that was gone before they read the line.
-
-Ranking:
-B > A,
-because B turns the only measured cause into a start that works and still explains the rest,
-and A hands a transient to the person.
 
 ### What the five seconds of the start retry rest on
 
@@ -2489,43 +2335,6 @@ the second because one check serves both reads and the other read needs it;
 the third because a control that passes under the edit it guards protects nothing.
 Not measured:
 how often a real run's read meets a removal.
-
-### The driver: who makes a run's scratch folder, and who clears one a launcher never reached
-
-Issue 6618 is merged (`a40a99467c`):
-the launcher clears a finished run's scratch folder beside `keep/`.
-Two points of the record's sentence it left,
-each a choice:
-
-- The launcher does not make the folder;
-  the brief tells the round to.
-  A,
-  leave it:
-  nothing more to build,
-  and a round that never makes one costs nothing.
-  B,
-  the launcher makes it and names it to the round in its prompt:
-  the record's sentence becomes true as written,
-  and a round cannot choose another place.
-  Ranking:
-  B > A,
-  because a folder the launcher made is one it can always find and clear,
-  where a round that writes somewhere else leaves a folder nothing clears.
-- A launcher killed before its unit ends,
-  and a run started by hand,
-  clear nothing;
-  those folders stay until `~/temp` expires them.
-  A,
-  `remove-finished-worktrees` also clears such folders,
-  by the same conditions:
-  nothing is left,
-  at the price of a second owner of the same folder.
-  B,
-  leave them to the daily expiry.
-  Ranking:
-  A > B,
-  because the conditions are already one function both can call,
-  and a killed launcher is an ordinary event on this machine.
 
 ### The linter: a byte order mark is named, not taken off (pick, veto open)
 

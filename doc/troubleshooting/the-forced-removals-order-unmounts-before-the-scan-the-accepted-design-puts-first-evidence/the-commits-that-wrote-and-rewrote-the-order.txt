@@ -1,0 +1,166 @@
+The messages of the commits that wrote and rewrote the order statement.
+Read with: git log --format='%H%n%cI%n%B' <commit>
+Captured 2026-11-30 by the round that read them (see the record beside this file).
+
+=== 168507d8652a8bdf6e43def6663423282950a703
+committed 2026-11-30T02:19:34-05:00
+docs(git-policy/cli): the sentences that said the act has no caller, and the published names it now takes
+
+`SPEC.md`'s forced-arm section and `README.md`'s forced-arm passage say what a
+typed `git worktree remove --force --force` reaches after this round and what it
+does not, the module docs and the arm's own sentence say the act ends the
+holders it names, and the source guard's pin of the seven `dead_code` reasons
+loses those seven with its comment because the act reaches them.  Sixteen names
+the seam publishes take lines in the published-name list under one reason.
+
+No allow-list line is added, and no `rust/folder-uses-links` finding is gained:
+the new files sit in the two folders that already hold the act's work and the
+seam, and the one loop the file-order rule would report was untangled by moving
+the act's shapes and endings into a file that both the act and its child use.
+
+Unapproved and non-final.
+
+=== d87262453cf3cb3735770850bdee5800ece51864
+committed 2026-11-30T02:19:09-05:00
+feat(git-policy/cli): the forced act gets its caller, and a typed two-force removal ends the holders it names
+
+The removal's order asks the act once, after the entry wrote the destruction
+plan and before its first unmount request, holder scan or destroy, through a
+trait whose shapes live in `foundation` because the removal's folder may not
+name the forced folder.  The act reads the requester's own unit (decision 6,
+narrowed by the answers record to a command the service manager started),
+records and pins the requester, weighs every holder one fresh scan named,
+refuses whole when a record cannot be read or a kind's ending is not the
+blockers' end, and otherwise sends SIGTERM through each holder's own pin, waits
+T_wait and sends SIGKILL to a survivor.  A holder that is the command's own
+session leader or one of its ancestors is ended in a child of the command's own
+session, which rereads the plan, ends those holders, makes the rest of the
+removal through `TheRestOfTheRemoval`, and files its receipt; the command then
+stops with the line naming the child and ends 0.
+
+The receiver's unit guard is asked only where the service manager started the
+command, because the gate's own container reads `0::/` as its whole
+control-group line and no manager started it there.
+
+Picks, each with the owner's veto open:
+- the never-end set this round spares is the fifth answer's (the command, its
+  session leader, its ancestors), not the older session-wide set, so a plain
+  child of the test process is endable; the cost is that a session leader's
+  other tasks are not spared until the never-end-set round lands;
+- `records_root` travels in the act's request so a control can state a process
+  table; the cost is one more field in the seam;
+- the child files its receipt under the live receipts folder and files nothing
+  when that folder refuses, because receipts are round 9's; the cost is a child
+  whose answer a person reads only from the plan;
+- a failed step of the child files `holder-unendable`, the nearest word the
+  design gives; the cost is round 9 sharpening it.
+
+Unapproved and non-final.
+
+=== 648bfc72bfdccabe065af5c0917fd232602970ca
+committed 2026-11-30T02:22:43-05:00
+docs(planning): the two-forces design's paragraph for the round that gave the act its caller
+
+A paragraph of its own after round 10's, because the list does not number this
+round, written from its touches to what was built as the built rounds did:
+what stood in the three built rounds' own words,
+the searches that show each of the four pieces had no caller outside its tests,
+the act's order step by step with the item that does each and the two stages
+still unreached,
+where the call lives and why the seam carries it,
+the record's narrowing of the unit guard with the gate's own `0::/` line read
+for it,
+the two answers no round wrote,
+the refusals that survive,
+what a command reaches now,
+what rounds 8, 9 and 10 can stand on,
+and its own entry under Revisions.
+
+Unapproved and non-final.
+
+=== 82ae61e6c7185ef0f8e5721ecbc87278b3badeb3
+committed 2026-11-30T02:44:10-05:00
+docs(planning): this round's paragraph again, after the merge kept main's side of the file
+
+The merge took main's sentences for the passages the two rounds share, and this
+paragraph is this round's own: it is restored whole before the Revisions heading,
+where the built rounds' paragraphs sit.
+
+Unapproved and non-final.
+
+=== d61309e6e9431582abba32268dc5648e9dd51ed3
+committed 2026-11-30T06:22:21-05:00
+docs(git-policy/cli): the records say where the act is asked, and what it reads
+
+The alpha.58 second-pass read's Findings 3 and 16, shown first and then
+corrected to the code.
+
+Finding 3 held. The SPEC, the README, `removal_act_the_order_asks_for.rs` and
+`the_act_the_removal_asks_for.rs` all put the act "before the removal's first
+unmount request"; the entry's `unmount_and_write_the_plan` asks the unmount
+first and publishes the plan last, and the order asks the act after both. Those
+four sentences now say so, with what follows from it: a holder that refuses that
+unmount stops the removal before the act is asked.
+
+The same pass found the records saying the act "reads the command's own unit and
+spares that unit's tasks" and that "nothing of this release starts a child,
+detaches one, or ends a holder". `end_here` weighs every holder by the account
+its task runs as, `TheNeverEndSet` answers no caller, `the_command_may_not_end`
+spares the command, its session leader and its ancestors, and a holder there is
+what makes the act fork. The SPEC, the README and the module docs of
+`worktree_clone_forced_removal/` and of `foundation/` now say that instead.
+Three more sentences corrected to the code: the destroying re-ask's bound is
+asked by every removal and `before_the_removal_acts` at two forces alone; the
+signal is the wrapper's own call, so another account's task and a system unit's
+task are signalled unprivileged and a link this account cannot read is never
+named; and no command reads a lock, so `holder-locked` and both locked routes
+answer no caller.
+
+Finding 16 held. The design decides the holder that blocks the unmount is ended
+under two forces (its holder table gives a task whose working directory is in
+the clone the blockers' end, and the act's signal stage sits before every
+unmount), but the design also decides that a holder held through a path in the
+command's own namespace is named by no namespace scan, and no force count ends
+one. Building a read of every process's descriptor table on this host is barred
+and marks nothing signalable by the rule that no control may end a process it
+did not start, so the order is not changed this round and the sentence is: the
+unmount's stop now says the act is asked after it, that no read of this release
+names such a holder, and that no force count ends one.
+
+The order control, over a scripted slot and a child this control started, holds
+the unmount's refusal stops the removal before the act is asked: it ran red with
+the unmount's outcome check planted out, where the removal went on to destroy the
+clone while the act still was asked nothing, and green with the check in.
+
+Unapproved and non-final: the owner declares completion.
+
+=== 3ed258550e6f94e7f62a7b1bb57bebdf61f7936d
+committed 2026-11-30T06:23:09-05:00
+docs(planning): the two-forces design says where the act is asked
+
+The design's own paragraph for the round that gave the act its caller put the
+call "after the entry wrote the plan and before its first unmount request",
+which the entry's order cannot do: `unmount_and_write_the_plan` asks the
+unmount and publishes the plan last, and the removal's order asks the act after
+both.
+
+The paragraph now says that, and says what it means for a holder that refuses
+the unmount. Its revisions list gains this round's entry.
+
+Unapproved and non-final: the owner declares completion.
+
+=== 7bcc73c8e49a68af3e3c99a88ebbdbfddc1d8fab
+committed 2026-11-30T06:25:42-05:00
+docs(git-policy/cli): the alpha.58 second pass's Findings 3, 6, 10 and 16 in the findings record
+
+A part of the package's own account of every release read, headed by what it
+covers: what the removal prints and records around the forced act, and the
+holder that blocks the unmount.
+
+Each finding's claim is stated in this round's words, then whether it held and
+the lines that showed it, then what changed and where, then the control that
+holds it, red and green. Every sentence of the read the part rests on is quoted
+and checked against that file by a script; the read itself is scratch and
+expires.
+
+Unapproved and non-final: the owner declares completion.

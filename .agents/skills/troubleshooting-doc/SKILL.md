@@ -605,6 +605,12 @@ HQP:
  attempt the authorized fix prototype and report its test result.
 Report-only handoffs need an explicit scope choice or a concrete prototype blocker.
 
+RNW:
+ A readiness item written as not run is owed work,
+ started that turn,
+ whoever files and whether anyone does;
+ never ask the owner whether to run it.
+
 Run this whenever the user asks whether a draft is ready,
  and run it before marking any draft fileable.
  Record each item with the date,
