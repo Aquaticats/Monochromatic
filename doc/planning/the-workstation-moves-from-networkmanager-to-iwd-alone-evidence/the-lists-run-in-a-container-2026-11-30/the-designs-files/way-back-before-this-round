@@ -1,0 +1,295 @@
+#!/bin/sh
+# /usr/local/lib/iwd-alone/way-back
+# Puts NetworkManager back when iwd alone has not brought the wireless device's IPv4 default route in
+# time, puts iwd back when NetworkManager cannot be brought back either, and finishes a way back that
+# an earlier run was interrupted in.  Its inputs are unit-file state, the files under
+# /var/lib/iwd-alone and the copies under /var/cache/iwd-alone-way-back, and no answer depends on the
+# order an earlier run reached them in.
+#
+# Words it takes:
+#   (none)           judge this boot, and act only if iwd brought no IPv4 default route in time
+#   --force          act now whatever the link is doing: the hand undo, and a boot whose window is over
+#   --packages-only  install the copies and nothing else, which needs no network
+#
+# Not `set -e`: once iwd has been stopped, a step that fails must not end this script before the
+# machine has a daemon again.  Every step says in the journal what it did or could not do.
+#
+# Every deletion below writes its path literally, because a variable in a deletion path is a path a
+# reader cannot check and an empty value widens it.
+set -u
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+# How long the link is given before NetworkManager is put back, and how long NetworkManager is given to
+# claim its bus name before iwd is started again.  Both are the bounds "The bound and the measurement
+# behind it" describes.
+ipv4_bound=90
+networkmanager_bound=90
+
+# How many boots this guard judges, counted from the switch's own commands.  The count is under /var, so
+# closing this window lasts across boots: a boot months later is never judged by it.
+armed_boots=5
+
+state=/var/lib/iwd-alone
+copies=/var/cache/iwd-alone-way-back
+
+force=false
+packages_only=false
+for word in "$@"; do
+	case $word in
+	--force)
+		force=true
+		;;
+	--packages-only)
+		packages_only=true
+		;;
+	*)
+		echo "way-back: '$word' is not a word this script takes; it takes --force and --packages-only" >&2
+		exit 2
+		;;
+	esac
+done
+
+install -d -m 0700 "$state" || echo "way-back: $state could not be created"
+
+# The two packages and the libraries they need, from the copies and from nothing else.  This needs no
+# network, and every path that has to put NetworkManager back runs it first, while iwd still runs, so a
+# copy that cannot be installed changes nothing else.
+install_the_copies() {
+	if command -v NetworkManager >/dev/null 2>&1; then
+		echo "way-back: NetworkManager is installed, so the copies are not needed"
+		return 0
+	fi
+	found=
+	for file in "$copies"/*.pkg.tar.zst; do
+		[ -e "$file" ] && found=$file
+	done
+	if [ -z "$found" ]; then
+		echo "way-back: NetworkManager is not installed and $copies holds no package file, so" >&2
+		echo "way-back: nothing can be reinstalled; nothing was changed and iwd keeps running" >&2
+		return 3
+	fi
+	# The stand-in the second moment installs provides the names `libnm` and `lib32-libnm` and holds no file,
+	# which is what keeps an update from fetching the two libraries back.  NetworkManager's daemon needs the
+	# library itself rather than a name, so the stand-in goes before the copies come in, and the copies hold
+	# both real libraries.
+	if pacman --query libnm-stand-in >/dev/null 2>&1; then
+		echo "way-back: removing the stand-in, so the two real libraries can be installed from the copies"
+		if ! pacman --remove --noconfirm libnm-stand-in; then
+			echo "way-back: the stand-in did not go; nothing else was touched and iwd keeps running" >&2
+			return 3
+		fi
+	fi
+	echo "way-back: NetworkManager is not installed; installing it and the libraries it needs"
+	if ! pacman --upgrade --noconfirm "$copies"/*.pkg.tar.zst; then
+		echo "way-back: the copies did not install; nothing else was touched and iwd keeps running" >&2
+		return 3
+	fi
+	echo "way-back: installed $(pacman --query networkmanager wpa_supplicant 2>/dev/null | tr '\n' ' ')"
+	return 0
+}
+
+if [ "$packages_only" = true ]; then
+	install_the_copies
+	exit $?
+fi
+
+iwd_state=$(systemctl is-enabled iwd.service 2>&1)
+networkmanager_state=$(systemctl is-enabled NetworkManager.service 2>&1)
+
+# 1. iwd masked is the move being off, whichever list left it so: a way back that finished, or the hand
+#    undo.  Nothing is judged, and the two units that only matter while iwd is the daemon are turned off,
+#    so a boot after a run that was interrupted at its own masking step ends tidy.
+if [ "$iwd_state" = masked ] && [ "$force" = false ]; then
+	rm -f /var/lib/iwd-alone/way-back-in-progress
+	systemctl disable iwd-wait-online.service || echo "way-back: iwd-wait-online.service was not disabled"
+	systemctl disable --now iwd-alone-way-back.timer ||
+		echo "way-back: this guard's timer was not disabled"
+	echo "way-back: iwd.service is masked, so this boot is NetworkManager's and nothing is judged"
+	if ! command -v NetworkManager >/dev/null 2>&1; then
+		echo "way-back: iwd.service is masked and NetworkManager is not installed, so this machine has" >&2
+		echo "way-back: no network daemon; install the copies by hand, or unmask iwd and run the switch" >&2
+	fi
+	exit 0
+fi
+
+act=false
+
+# 2. A run that was interrupted after it began taking things away left its marker: the boot it was
+#    mending is the boot this one is, so it is finished rather than judged again.
+if [ -e /var/lib/iwd-alone/way-back-in-progress ] && [ "$force" = false ]; then
+	echo "way-back: a way back was interrupted before it finished, so it is finished now"
+	act=true
+fi
+
+# 3. NetworkManager unmasked with iwd enabled is a boot with both daemons enabled, and it happens for
+#    one boot in one window: this script enables NetworkManager's units and stops iwd a moment later, so a
+#    power cut between those two steps leaves both enabled with the marker present.  It is also a switch
+#    that was interrupted before its masks, or a way back interrupted before it stopped iwd.  It ends on
+#    NetworkManager: iwd may have no configuration at all, and two daemons fight for the one radio.
+if [ "$act" = false ] && [ "$force" = false ] &&
+	[ "$networkmanager_state" != masked ] && [ "$iwd_state" = enabled ]; then
+	echo "way-back: NetworkManager is not masked and iwd is enabled, so the switch never finished;"
+	echo "way-back: iwd is turned off and NetworkManager keeps the machine"
+	systemctl disable --now iwd.service || echo "way-back: iwd.service was not stopped"
+	systemctl disable iwd-wait-online.service || echo "way-back: iwd-wait-online.service was not disabled"
+	echo "way-back: run the switch's command list again to put iwd alone back"
+	exit 0
+fi
+
+# 4. The judging branch: the switch is complete, so this boot was iwd's to carry.
+if [ "$act" = false ] && [ "$force" = false ]; then
+	if [ "$networkmanager_state" != masked ]; then
+		echo "way-back: NetworkManager is not masked and iwd is not enabled, so no switch is waiting"
+		echo "way-back: to be judged; nothing changes"
+		exit 0
+	fi
+	judged=$(cat "$state/boots-judged" 2>/dev/null || echo unknown)
+	case $judged in
+	'' | *[!0-9]*) judged=0 ;;
+	esac
+	if [ "$judged" -ge "$armed_boots" ]; then
+		echo "way-back: this guard judged $judged boots and its window of $armed_boots is over, so"
+		echo "way-back: nothing is judged.  To judge again, run the switch's command list, or run this"
+		echo "way-back: script with --force to put NetworkManager back now."
+		exit 0
+	fi
+	printf '%s\n' "$(( judged + 1 ))" >"$state/boots-judged" ||
+		echo "way-back: $state/boots-judged could not be written"
+
+	device=
+	for link in /sys/class/net/*; do
+		if [ -e "$link/phy80211" ]; then
+			device=${link##*/}
+		fi
+	done
+
+	start=$(cut -d. -f1 /proc/uptime)
+	ipv4_deadline=$(( start + ipv4_bound ))
+	fail=
+	route_after=none
+
+	if [ -z "$device" ]; then
+		fail="no wireless device in /sys/class/net"
+	else
+		while [ "$(cut -d. -f1 /proc/uptime)" -lt "$ipv4_deadline" ]; do
+			if [ "$(cat "/sys/class/net/$device/carrier" 2>/dev/null || echo 0)" = 1 ] &&
+				ip -4 route show default dev "$device" | grep -q .; then
+				route_after=$(cut -d. -f1 /proc/uptime)
+				break
+			fi
+			sleep 2
+		done
+		if ! ip -4 route show default dev "$device" | grep -q .; then
+			fail="$device has no IPv4 default route after $ipv4_bound s"
+		fi
+	fi
+
+	# IPv6 is recorded and never a trigger.  iwd's library gives the IPv6 family ten seconds and then
+	# stops listening for router advertisements for that connection, so waiting longer cannot mend a lost
+	# advertisement, and an IPv4-only network is not a failure of this link.
+	ipv6_route=none
+	if [ -n "$device" ]; then
+		if ip -6 route show default dev "$device" | grep -q .; then
+			ipv6_route=default
+			echo "way-back: $device has an IPv6 default route"
+		else
+			echo "way-back: $device has no IPv6 default route; recorded, not acted on"
+		fi
+	fi
+
+	# The baseline boot this design used to take is gone: no boot on NetworkManager with the library fix of
+	# 2026-11-29 comes before the switch.  The first boot this guard judges is therefore the first boot of
+	# the whole move, and it records in one file what that baseline's journal would have been read for:
+	# when the IPv4 route appeared, whether IPv6 appeared at all, and which daemon was in charge.
+	if [ "$judged" -eq 1 ]; then
+		{
+			printf 'recorded %s\n' "$(date --iso-8601=seconds)"
+			printf 'device %s\n' "${device:-none}"
+			printf 'ipv4-default-route-after-s %s\n' "$route_after"
+			printf 'ipv4-default-route %s\n' "${fail:-present}"
+			printf 'ipv6-default-route %s\n' "$ipv6_route"
+			printf 'iwd %s\n' "$iwd_state"
+			printf 'networkmanager %s\n' "$networkmanager_state"
+		} >/var/lib/iwd-alone/first-boot ||
+			echo "way-back: $state/first-boot could not be written"
+	fi
+
+	if [ -z "$fail" ]; then
+		echo "way-back: iwd alone brought $device its IPv4 default route"
+		exit 0
+	fi
+
+	echo "way-back: $fail; putting NetworkManager back"
+	act=true
+fi
+
+# 5. The way back itself.  The marker goes down before the first step that takes anything away, so a run
+#    killed from here on is finished by the next boot instead of being judged from the start again.
+printf 'started %s\n' "$(date --iso-8601=seconds)" >/var/lib/iwd-alone/way-back-in-progress ||
+	echo "way-back: the marker could not be written, so a killed run will not be recognised"
+
+install_the_copies || exit 3
+
+# NetworkManager's units ready to start, and a daemon-reload so the manager sees the files a reinstall
+# has just written.
+systemctl unmask NetworkManager.service NetworkManager-wait-online.service \
+	NetworkManager-dispatcher.service || echo "way-back: some NetworkManager units were not unmasked"
+systemctl enable NetworkManager.service NetworkManager-wait-online.service ||
+	echo "way-back: some NetworkManager units were not enabled"
+systemctl daemon-reload || echo "way-back: daemon-reload failed"
+
+# iwd out and NetworkManager in.  iwd's waiter goes first, because it wants iwd.service: a boot that
+# starts the waiter starts iwd, and iwd must not come back that way after this boot.  iwd's runtime mask
+# comes off next, because `systemctl disable` refuses a masked unit, and its persistent mask goes on
+# before it is stopped, so that no bus call can start it again in the gap before NetworkManager answers.
+# NetworkManager is then started without waiting, and the wait is this script's own, so a start that
+# hangs cannot hold the script past the bound.  There is a gap between the stop and NetworkManager
+# claiming the radio, and that gap is what the fallback below is for.
+systemctl disable iwd-wait-online.service || echo "way-back: iwd-wait-online.service was not disabled"
+systemctl unmask --runtime iwd.service || echo "way-back: iwd.service's runtime mask stayed on"
+systemctl disable iwd.service || echo "way-back: iwd.service was not disabled"
+systemctl mask iwd.service || echo "way-back: iwd.service was not masked"
+systemctl stop iwd.service || echo "way-back: iwd.service was not stopped"
+systemctl start --no-block NetworkManager.service ||
+	echo "way-back: NetworkManager.service was not started"
+
+networkmanager_deadline=$(( $(cut -d. -f1 /proc/uptime) + networkmanager_bound ))
+while [ "$(cut -d. -f1 /proc/uptime)" -lt "$networkmanager_deadline" ]; do
+	if [ "$(systemctl is-active NetworkManager.service 2>&1)" = active ]; then
+		break
+	fi
+	sleep 2
+done
+
+if [ "$(systemctl is-active NetworkManager.service 2>&1)" != active ]; then
+	echo "way-back: NetworkManager did not become active, so iwd is put back: the machine keeps a daemon"
+	echo "way-back: it had, NetworkManager's units are masked again, and the next boot tries this again"
+	systemctl unmask iwd.service || echo "way-back: iwd.service was not unmasked"
+	systemctl enable iwd.service || echo "way-back: iwd.service was not enabled"
+	systemctl enable iwd-wait-online.service || echo "way-back: iwd-wait-online.service was not enabled"
+	systemctl start iwd.service || echo "way-back: iwd.service did not start again"
+	systemctl mask NetworkManager.service || echo "way-back: NetworkManager.service was not masked again"
+	rm -f /var/lib/iwd-alone/way-back-in-progress
+	exit 4
+fi
+
+# 6. The rest, which is also what finishes a way back that was interrupted after NetworkManager came up.
+#    iwd.service was masked above, before it was stopped.  iwd-wait-online.service is this design's own
+#    regular file under /etc/systemd/system, and `systemctl mask` refuses a regular file there, so it is
+#    disabled and never masked; it was disabled above, before iwd was stopped.
+systemctl disable --now iwd-alone-way-back.timer || echo "way-back: this guard's timer was not disabled"
+
+# 7. The owner's connectivity setting, in case the switch moved it aside instead of leaving it in place.
+if [ -e "$state/20-connectivity.conf.moved-aside" ]; then
+	install -D -m 0644 "$state/20-connectivity.conf.moved-aside" \
+		/etc/NetworkManager/conf.d/20-connectivity.conf &&
+		echo "way-back: the owner's connectivity setting is back where NetworkManager reads it"
+fi
+
+printf 'reverted %s; %s\n' "$(date --iso-8601=seconds)" "${fail:-a way back was asked for}" \
+	>"$state/reverted"
+rm -f /var/lib/iwd-alone/way-back-in-progress
+echo "way-back: NetworkManager is carrying the machine and iwd is masked; the way back is complete"
+exit 0

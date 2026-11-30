@@ -1,0 +1,17 @@
+# /etc/systemd/system/iwd-alone-copies.service
+[Unit]
+Description=Refresh the way back's package copies and prepare the way back's transaction
+Wants=network-online.target
+After=network-online.target
+# A path unit starts its service again as soon as it ends, so a refresh that fails while the network is down
+# would be started over and over.  Two attempts, then the path unit fails as well and stops trying until the
+# next boot, which starts it again with the marker still in place.
+StartLimitIntervalSec=1min
+StartLimitBurst=2
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/iwd-alone/refresh-copies
+# The set is under 10 MB and one fetch of it took a few seconds in a container of these versions; this ends a
+# wedged run instead of leaving it.
+TimeoutStartSec=900
