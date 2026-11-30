@@ -26,6 +26,7 @@ import {
   pullCmd,
   pushCmd,
 } from './index-parsers-transfer.ts';
+import type { NetworkMode, } from './network-mode.ts';
 
 //region Result types: discriminated union for subcommand dispatch
 
@@ -39,6 +40,7 @@ export type MvmArgs =
     name: string;
     from?: string;
     memoryGiB?: number;
+    network?: NetworkMode;
     serverType?: string;
     location?: string;
     vcpus?: number;
@@ -68,6 +70,7 @@ export type MvmArgs =
       command: string;
       from?: string;
       memoryGiB?: number;
+      network?: NetworkMode;
       vcpus?: number;
     }
     | {

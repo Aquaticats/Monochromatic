@@ -20,6 +20,7 @@ import {
 } from './guest-allocation.ts';
 import { chooseFileTransferRoute, } from './file-transfer-route.ts';
 import { writeVmMeta, } from './meta.ts';
+import type { NetworkMode, } from './network-mode.ts';
 import {
   DEFAULT_IMAGE,
   resolveImage,
@@ -106,9 +107,13 @@ async function setWindowsHostname({
  @param image - Image identifier (defaults to `ubuntu`)
 
  @param memoryGiB - Memory the guest gets, in gibibytes, or omitted for the default
-
+ 
  @param name - VM name (alphanumeric, hyphens, underscores)
-
+ 
+ @param network - Whether the guest gets a network device: `user` for QEMU user-mode
+ networking, or `none` for a guest with no network device at all; omitted for today's
+ user-mode interface
+ 
  @param vcpus - Virtual CPUs the guest gets, or omitted for the default
 
  @returns the line naming what the guest was allocated
@@ -122,17 +127,20 @@ async function setWindowsHostname({
  await create({ image: 'windows', name: 'win-test' });
  await create({ image: 'my-custom', name: 'special' });
  await create({ memoryGiB: 8, name: 'big', vcpus: 4 });
+ await create({ name: 'isolated', network: 'none' });
  ```
  */
 export async function create({
   image = DEFAULT_IMAGE,
   memoryGiB,
   name,
+  network,
   vcpus,
 }: {
   readonly image?: string;
   readonly memoryGiB?: number;
   readonly name: string;
+  readonly network?: NetworkMode;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   validateName(name,);
@@ -265,6 +273,7 @@ export async function create({
     diskPath,
     memoryMiB: allocation.memoryMiB,
     name,
+    ...(network === undefined ? {} : { network, }),
     osFamily: guest.osFamily,
     vcpus: allocation.vcpus,
     ...(fileTransfer === 'virtiofs' ? { sharedDir, } : {}),
