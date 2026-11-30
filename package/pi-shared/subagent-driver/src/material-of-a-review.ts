@@ -1,10 +1,13 @@
 /**
- What a review of a change reads: the range that names what changed, the diff of it under the reviewed source folder, and the
- files a reviewer is given.
+ What a review of a change reads: the range that names what changed, the diff of it under the reviewed source folder, the files a
+ reviewer is given, and the tests it touched.
 
  A reviewer given no file reports nothing, which reads as a clean review although it reviewed nothing, so a change that leaves
  nothing to read under the source folder is answered as nothing to review rather than started. A manifest or a configuration
- that decides how the code beside it is built, checked or run is something to read, so a change of one is reviewed.
+ that decides how the code beside it is built, checked or run is something to read, so a change of one is reviewed. A change to
+ tests alone has no code to read, and a reviewer can still show something about it: whether each changed test fails under a break
+ planted beneath it. The tests are therefore answered beside the files, and a caller that reads no file decides what to do with
+ them.
 
  @module
  */
@@ -155,6 +158,13 @@ export type ReviewMaterial = {
    The files the reviewer is given, each a path from the top of the checkout, in the order git named them.
    */
   readonly files: readonly string[];
+
+  /**
+   The tests the change touched that the reviewed commit still holds, each a path from the top of the checkout, in the order git
+   named them: what a reviewer of a change to tests alone judges, which is whether each of them fails under a break planted
+   beneath it.
+   */
+  readonly tests: readonly string[];
 };
 
 /**
@@ -412,6 +422,24 @@ function isABuildDecisionAReviewerReads(path: string,): boolean {
 }
 
 /**
+ Says whether a path is one of the tests that check the change beside it, which a review does not read as the change itself.
+
+ @param path - a path from the top of the checkout
+
+ @returns whether the path is a test
+
+ @example
+ ```ts
+ const isATest = isATestFile('src/gate_tests.rs',);
+ ```
+ */
+function isATestFile(path: string,): boolean {
+  return TEST_FILE_SUFFIXES.some(function endsWith(extension,) {
+    return path.endsWith(extension,);
+  },);
+}
+
+/**
  Says whether a path is one of the files a review leaves out beside the change: the tests that check it, which a reviewer cannot
  judge as the change itself, and the fixtures and stand-in programs they use.
 
@@ -425,12 +453,33 @@ function isABuildDecisionAReviewerReads(path: string,): boolean {
  ```
  */
 function isATestOrAFixture(path: string,): boolean {
-  return TEST_FILE_SUFFIXES.some(function isATest(extension,) {
-    return path.endsWith(extension,);
-  },)
+  return isATestFile(path,)
     || TEST_FIXTURE_PATH_PARTS.some(function isAFixture(part,) {
       return path.includes(part,);
     },);
+}
+
+/**
+ Filters the paths a change touched down to the tests it changed: the files a review leaves out of what it reads, and the change
+ itself when nothing else under the source folder was touched.
+
+ A test file is one named by a test suffix (`gate_tests.rs`, `gate.unit.test.ts`). The fixtures and stand-in programs those tests
+ use are not tests: they are named by a path fragment rather than by what they do, and no run of a fixture says whether a test
+ still catches anything.
+
+ @param paths - the paths a change touched under the source folder
+
+ @returns the tests among them, in the order given
+
+ @example
+ ```ts
+ const tests = testFilesAmong({ paths: ['src/gate.rs', 'src/gate_tests.rs'], },);
+ ```
+ */
+export function testFilesAmong({ paths, }: { readonly paths: readonly string[] },): readonly string[] {
+  return paths.filter(function isATest(path,) {
+    return isATestFile(path,);
+  },);
 }
 
 /**
@@ -454,8 +503,8 @@ export function codeFilesAmong({ paths, }: { readonly paths: readonly string[] }
 }
 
 /**
- Reads what a review of one change reads: the diff of every range under the source folder, and the code files and build
- decisions among what those ranges touched that the reviewed commit still holds.
+ Reads what a review of one change reads: the diff of every range under the source folder, the code files and build decisions
+ among what those ranges touched that the reviewed commit still holds, and the tests among them it still holds.
 
  @param git - how one git question is run
 
@@ -467,7 +516,7 @@ export function codeFilesAmong({ paths, }: { readonly paths: readonly string[] }
 
  @param commit - the commit under review, whose tree says which files a reviewer can read
 
- @returns the diff and the files to read
+ @returns the diff, the files to read, and the tests the change touched
 
  @throws ReviewGitError when git did not answer with a success
 
@@ -546,11 +595,21 @@ export async function materialOfAReview({
     .filter(function isPath(line,) {
       return line !== '';
     },),);
+  /**
+   Says whether the reviewed commit still holds a path a range touched.
+
+   @param path - the path, from the top of the checkout
+
+   @returns whether the commit's tree holds it
+   */
+  function isHeldByTheCommit(path: string,): boolean {
+    return held.has(path,);
+  }
   return {
     diff: diffs.join('\n',),
     files: codeFilesAmong({ paths: touched, },)
-      .filter(function isHeldByTheCommit(path,) {
-        return held.has(path,);
-      },),
+      .filter(isHeldByTheCommit,),
+    tests: testFilesAmong({ paths: touched, },)
+      .filter(isHeldByTheCommit,),
   };
 }
