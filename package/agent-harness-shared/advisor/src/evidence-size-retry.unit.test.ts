@@ -3,8 +3,8 @@
 
  Every provider answer here is a stand-in built by this file: no request leaves
  the machine, and no claim about a real provider's behaviour rests on them.
- The estimator is a stand-in too, counting a fixed number of characters per
- token, so a budget can be checked by arithmetic over the text this file builds.
+ The estimator is the shared text-only one, so a budget is read from an
+ estimator rather than typed here.
 
  @module
  */
