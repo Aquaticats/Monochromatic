@@ -4769,9 +4769,8 @@ Each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
 `TasksMax` of 2,048 and `IOWeight=1`:
 
 - `mise run //package/git-policy/cli:native:check` over the whole crate and its test targets,
-  twice,
-  green both times;
-  the second run is the one after every change of this round.
+  after every change of this round and again after each merge of `origin/main`,
+  green every time.
 - `mise run //package/git-policy/cli:native:test:host` over the modules this round touched,
   threaded:
   `the_act_the_removal_asks_for::tests`,
@@ -4807,8 +4806,8 @@ Each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
 - `cargo fmt --check` in the crate,
   printing nothing.
 
-The round merged `origin/main` twice,
-the second time at the end,
+The round merged `origin/main` three times,
+the last time at the end,
 and ran every check above again after the last merge:
 `fmt`,
 `check`,
