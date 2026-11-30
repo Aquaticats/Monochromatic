@@ -57,11 +57,12 @@ const ABSENT_FOLDER_CODES: ReadonlySet<string> = new Set<string>([
 const FOLDERS_A_WALK_SKIPS: ReadonlySet<string> = new Set<string>(['node_modules',],);
 
 /**
- How many folders below `package/` a walk enters before it stops, measured from the search root. Every package of this repository sits
- two folders down (`package/<category>/<name>`), and the bound is wide enough for a plugin nested one category deeper while keeping a
- damaged tree from walking forever.
+ How many folders below `package/` a walk enters before it stops, measured from the search root, which only keeps a damaged tree from
+ walking forever: the folders a walk enters are decided by where a manifest is, not by depth, because a package of this repository sits
+ two folders down (`package/<category>/<name>`) and nothing says a deeper one could not, while a package's own `src/` tree holds
+ thousands of folders no package sits in.
  */
-const SEARCH_DEPTH = 4;
+const SEARCH_DEPTH = 6;
 
 //endregion Constants
 
@@ -371,12 +372,15 @@ export async function pluginPackagesOfACheckout({
       return entry.isFile() && (entry.name === MANIFEST_FILE_NAME);
     },);
     if (manifest !== undefined) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- a folder is read, then its manifest, then the folders below it: the walk has one order and each step needs the one before; see doc/lint/sequential-awaits.md
+      // oxlint-disable-next-line eslint/no-await-in-loop -- a folder is read, then its manifest, then the folders beside it: the walk has one order and each step needs the one before; see doc/lint/sequential-awaits.md
       answers.push(await answerOfFolder({
         mainCheckout,
         folder: next.folder,
         manifestName: manifest.name,
       },),);
+      // A folder that holds a manifest is a package, and what lies below a package is its sources: a walk that entered them would read
+      // thousands of folders that hold no package and make every start pay for them.
+      continue;
     }
     if (next.depth >= SEARCH_DEPTH) {
       continue;

@@ -1726,8 +1726,12 @@ await describe({
         expect(answered.unitWasReached,).toBe(true,);
         // The build this checkout has no bundler for fails, and the start goes ahead on the file that was there: one line names the
         // plugin, what the build answered and the command that mends it by hand.
-        expect(answered.stderr,).toContain(`could not rebuild ${PLUGIN_THAT_OWES_A_BUILD.name}`,);
+        expect(answered.stderr,).toContain(`could not rebuild package/pi-plugin/${PLUGIN_THAT_OWES_A_BUILD.name}`,);
         expect(answered.stderr,).toContain(`mise run //package/pi-plugin/${PLUGIN_THAT_OWES_A_BUILD.name}:build`,);
+        // The line stands twice because a start asks twice: once before it makes the worktree and once just before its unit starts, so
+        // a merge that lands while the worktree is made is built before Pi loads the files. A single answer here would be the window
+        // this start closes.
+        expect(answered.stderr.split('could not rebuild',).length - 1,).toBe(2,);
       },
     },),
     it({

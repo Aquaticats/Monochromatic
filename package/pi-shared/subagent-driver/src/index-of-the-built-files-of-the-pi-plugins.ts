@@ -45,6 +45,10 @@ export {
   bringTheBuiltFilesOfThePiPluginsUpToDate,
 } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
 export {
+  type PluginPackagesOfACheckout,
+  pluginPackagesOfACheckout,
+} from './reading-the-plugin-packages-of-a-checkout.ts';
+export {
   type BuildAnswer,
   buildOne,
   refreshWithTheClaimHeld,
