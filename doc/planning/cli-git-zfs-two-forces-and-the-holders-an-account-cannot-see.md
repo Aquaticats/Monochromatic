@@ -295,7 +295,7 @@ keeps its own ownership and carries one capability in `CapEff` (`000000080000000
 where three of the other four carry none (`0000000000000000`) and one carries one of its own (`0000000000800000`).
 The scan's specification names both causes in one sentence:
 
-<!-- quote: package/git-policy/cli/SPEC.md:10383-10388 -->
+<!-- quote: package/git-policy/cli/SPEC.md:10384-10389 -->
 > - a thread whose namespace link the scan may not read:
 >   the kernel shows `ns/mnt` only to a caller that may ptrace the thread,
 >   so a handler without `CAP_SYS_PTRACE` cannot see another account's threads or
@@ -410,7 +410,7 @@ Neither document says which.
 The specification says the opposite of the design's list,
 in one sentence:
 
-<!-- quote: package/git-policy/cli/SPEC.md:10368-10372 -->
+<!-- quote: package/git-policy/cli/SPEC.md:10369-10373 -->
 > A result whose own mounts,
 > holders and incomplete reads are all empty is the only one reported as clear.
 > An incomplete read makes the result not clear without refusing a removal by
@@ -475,7 +475,7 @@ and a reader can tell them apart by what each does with a link it could not read
   This is a refusal about a carrier and not about a link,
   and this build has no carrier at all
   ("How root's finding reaches the account's wrapper is step 17's and unbuilt;",
-  `package/git-policy/cli/SPEC.md:10499`).
+  `package/git-policy/cli/SPEC.md:10500`).
 - **Reading 3,
   the built release.**
   An unreadable link is reported and never refuses,
@@ -570,7 +570,7 @@ and it cannot end anyone.
 
 One defect stays beside these records and is not this page's to fix:
 the specification says the act is asked "after the entry wrote the destruction plan and before the
-removal's first unmount request" (`package/git-policy/cli/SPEC.md:6935`),
+removal's first unmount request" (`package/git-policy/cli/SPEC.md:6936`),
 and the built order asks it after the unmount proof and after the plan,
 as the code above shows.
 The act's own file says the same wrong thing in its doc comment
@@ -1463,7 +1463,7 @@ V2 at `:3051-3057` of the forced design,
 and decision 9's cancel at `:2346-2351` of the design.
 A clone cannot exist on a machine with no handler installed,
 because the add's preflight needs a readiness report for this boot
-(`package/git-policy/cli/SPEC.md:5052`).
+(`package/git-policy/cli/SPEC.md:5053`).
 
 **What changed.**
 The question is withdrawn,
@@ -1484,7 +1484,7 @@ the record names "the holder scans" among the four proof checks the guards keep
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:833-842`),
 the record says the eight extra states "are covered by the question's text and by nothing more" (`:1277-1280`),
 and the specification says an incomplete read does not refuse by itself
-(`package/git-policy/cli/SPEC.md:10368-10372`).
+(`package/git-policy/cli/SPEC.md:10369-10373`).
 The finding's extra facts hold too:
 `plan_the_forced_removal` has no production caller
 (`holder_preflight.rs:445`,
@@ -1688,7 +1688,7 @@ and from which words".
 
 **Holds.**
 The grammar is `holder-scan --dataset <name> [--nonce <32 hex digits>]`
-(`package/git-policy/cli/SPEC.md:10477`),
+(`package/git-policy/cli/SPEC.md:10478`),
 the owner's choice 6 keeps no short name on the account's `PATH`
 (`doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md:119-129`),
 and the repository's own sentences print the words "after the root-owned file's path,
@@ -1772,7 +1772,7 @@ the committed guest evidence shows a namespace no task holds and a detached moun
 (`package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md:214-216`),
 and `holder-scan` is a read that "mounts,
 unmounts,
-destroys and records nothing" (`package/git-policy/cli/SPEC.md:10489-10491`).
+destroys and records nothing" (`package/git-policy/cli/SPEC.md:10489-10492`).
 No mode of the handler sends a signal,
 and the request kinds are `mount` and `unmount`
 (`package/git-policy/cli/src/native/worktree_clone_mount_protocol/clone_mount_intent.rs:58-63`).
