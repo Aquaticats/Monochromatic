@@ -94,10 +94,37 @@ each file alone in a capped scope:
   its three suites pass,
   `wall 3 s`.
 
-The refusal's own sentence is held by the third case,
+The whole package suite,
+run once after that change at the checks' own caps
+(`MemoryMax=4G`,
+`CPUQuota=800%`,
+`TasksMax=1024`,
+at the suite's default concurrency),
+reported both files green:
+
+```text
+[info] [2026-11-30T15:57:09.853Z] [mvm-guest-detached-script] [PASS] refuses at once when the launcher exited nonzero, naming the guest and the status, says at once that a driver program the kernel refused to start was never started, waits for the script when the launcher exited zero, which is what the refusal case is told apart from (1.2s)
+[info] [2026-11-30T15:57:11.359Z] [mvm-guest-step-command] [a step command the kernel has started and this driver has not recorded] [PASS] watches its signals from before the command is started to the wait for it, so no signal in that stretch ends it unheard (961ms)
+[info] [2026-11-30T15:57:11.367Z] [mvm-guest-step-command] [a step that has already ended] [PASS] stops and names no step that had already ended (969ms)
+[info] [2026-11-30T15:57:11.670Z] [mvm-guest-step-command] [a signal that ends a driver] [PASS] stops the step it started when SIGINT ends the driver, and names what it stopped, stops the step it started when SIGTERM ends the driver, and names what it stopped (1.3s)
+[info] [2026-11-30T15:57:11.670Z] [mvm-guest-step-command] [PASS] a signal that ends a driver, a step command the kernel has started and this driver has not recorded, a step that has already ended (1.3s)
+```
+
+That run held 225 `[PASS]` lines for the package's 102 unit files,
+and one failing file that this round did not touch:
+`bin/native-planted-controls-harness.unit.test.ts` fails on the digest literal
+`f4e251255abff559e003786ddf5152a80a2c32909368b8dc59f94d2eba2776f6`,
+and the three sources it digests now answer another digest:
+`ec3fb53c011a3bee2966b46252f7788edeaf9940549bb35123bfe3f56e4f2120`.
+The last of those three sources changed at `9a81713144` (2026-11-29T19:35:19-05:00),
+which is after the commit that wrote the literal.
+That staleness is another record's to write,
+and this round left it alone.
+
+The refusal's own sentence is held by the third case:
 `says at once that a driver program the kernel refused to start was never started`.
-Its red arm ran the same file with the `error` registration taken out again,
-and failed at 60.9 s with
+Its red arm ran the same file with the `error` registration taken out again.
+That run failed at 60.9 s with
 `expected 'this case waited 60000 ms for the dri…' to include 'the driver program was never started'`.
 
 The refusals themselves are the host's,
