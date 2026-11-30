@@ -260,9 +260,7 @@ fn a_child_whose_working_directory_is(slot: &Path) -> Child {
         .current_dir(slot)
         .spawn()
         .unwrap_or_else(|error| {
-            return panic!(
-                "the child whose working directory is the clone starts: {error}"
-            );
+            panic!("the child whose working directory is the clone starts: {error}");
         });
 }
 
@@ -298,7 +296,7 @@ fn a_child_holding_a_file_in(slot: &Path) -> Child {
         .current_dir(Path::new("/"))
         .spawn()
         .unwrap_or_else(|error| {
-            return panic!("the child holding a file of the clone open starts: {error}");
+            panic!("the child holding a file of the clone open starts: {error}");
         });
 }
 
@@ -329,7 +327,7 @@ fn a_child_in_a_mount_namespace_of_its_own() -> Child {
         ])
         .spawn()
         .unwrap_or_else(|error| {
-            return panic!("the child in a mount namespace of its own starts: {error}");
+            panic!("the child in a mount namespace of its own starts: {error}");
         });
 }
 
