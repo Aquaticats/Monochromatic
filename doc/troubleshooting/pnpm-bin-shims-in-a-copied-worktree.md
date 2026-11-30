@@ -95,6 +95,16 @@ Recorded because they were met in the same session and named different faults:
   `No files found to format with the specified plugins at <package folder>.`
   so no dprint formatting could run there;
   `format:oxlint` did run.
+  Corrected 2026-11-30:
+  that message was not a fact about the copy.
+  The TypeScript plugin is disabled in `package/config/dprint/index.json`,
+  and the package's `src` holds only `.ts` files,
+  so `dprint fmt src` found nothing to format in every checkout,
+  not only in a copied worktree.
+  The five packages whose task ran `dprint fmt src` now run `dprint fmt .`,
+  which reaches the three files dprint claims in each of them:
+  `mise.toml`,
+  `package.json` and `tsconfig.json` (issue 6417).
 - The repo-wide Markdown linter `monochromatic-lint` has no executable in that worktree,
   so the README's Markdown was not linted.
 
