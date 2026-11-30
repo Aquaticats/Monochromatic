@@ -13,8 +13,10 @@
 //! export function sampleLock(): Lock { ... }
 //! ```
 
-/// Imports what this module uses from `super::lock`.
+/// Imports `ScopeKind` from `super::scope`,
+/// the scope every fixture reads its plan and its lock as.
 use super::scope::ScopeKind;
+/// Imports what this module uses from `super::lock`.
 use super::lock::{
     Lock,
     render_lock,

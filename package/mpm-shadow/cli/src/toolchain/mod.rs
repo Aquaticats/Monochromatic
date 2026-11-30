@@ -235,7 +235,8 @@ pub mod published_archive;
 /// The names the plan and the lock may use as directory names.
 pub mod segment;
 
-/// The program, the verb and the scope word of the command a printed remedy names.
+/// The program,
+/// the verb and the scope word of the command a printed remedy names.
 pub mod the_command_a_remedy_prints;
 
 /// Readers for the text other tools print,
