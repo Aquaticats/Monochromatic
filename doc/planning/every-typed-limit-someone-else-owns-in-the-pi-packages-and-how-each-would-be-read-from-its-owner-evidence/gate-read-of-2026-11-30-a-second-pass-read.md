@@ -41,8 +41,7 @@ three are minor.
 The five questions cannot go to the owner as they stand.
 Two of them ask for what the repository already shipped or already measured (questions 1 and 4),
 one rests on facts that files the page itself cites settle the other way (question 2),
-one is built on a "live count" that the provider's own guide contradicts and on a row that does not exist (question
-3),
+one is built on a "live count" that the provider's own guide contradicts and on a row that does not exist (question 3),
 and one asks the owner to bless what the page's own text calls "deferring,
 not reading from the owner" (question 5).
 The largest typed block on the list,
@@ -89,11 +88,9 @@ The record changed under me:
 the version first read was 557 lines (the commit `e92d18b9af` text),
 at `e0dbf4d325` it is 597.
 The added text (the driver's own part,
-and a note that the plugin merge took effect only after a rebuild)
-changes no finding.
+and a note that the plugin merge took effect only after a rebuild) changes no finding.
 The page itself was written against an older record (its quoted sentence "most likely because the answer's room counts
-against the same window"
-is in the record at `ce4b3b1b0c` and `840cd1d7c3` and is not in the current file).
+against the same window" is in the record at `ce4b3b1b0c` and `840cd1d7c3` and is not in the current file).
 
 Also read:
 every source file the page cites at the cited lines,
@@ -205,8 +202,7 @@ so I do not count the difference as an error.
 
 Page:
 "Question 4" (page lines 1351 to 1405),
-the sentence at 1361 ("the router already has Pi's output cap in
-`options.maxTokens`"),
+the sentence at 1361 ("the router already has Pi's output cap in `options.maxTokens`"),
 the ranking reason at 1401 ("it closes the gap the record measured"),
 and 864 to 905.
 
@@ -215,8 +211,7 @@ the option adds Pi's output cap to the comparison `input + cap <= window`.
 The plugin README now says the opposite,
 with a measurement:
 "Adding that output limit to the comparison would decide nothing,
-because Pi derives the limit from the same window"
-(`package/pi-plugin/rate-limit-fallback/README.md` lines 483 to 497,
+because Pi derives the limit from the same window" (`package/pi-plugin/rate-limit-fallback/README.md` lines 483 to 497,
 measured 2026-11-30),
 and the record lists it under "What does not work" (record lines 363 to 376):
 at 513,994,
@@ -242,18 +237,15 @@ Three further defects stand on their own.
   `model-runtime.js:519-526`,
   which clamps an `options.maxTokens` only when one is present,
   and `agent-session.js:2542`).
-  The cap is computed inside the member's own adapter from the member's model (`pi-ai`
-  `dist/api/simple-options.js:36`,
+  The cap is computed inside the member's own adapter from the member's model (`pi-ai` `dist/api/simple-options.js:36`,
   `buildBaseOptions`).
   "Not found in the source read",
   not "false":
   I ran nothing.
 - The page's account of Pi's margin at 879 to 889 ("15% of the input") is not the margin in force at these sizes.
-  `clampMaxTokensToContext` drops the 15% margin when it would leave under 32,768 tokens and keeps only the fixed
-  4,096
+  `clampMaxTokensToContext` drops the 15% margin when it would leave under 32,768 tokens and keeps only the fixed 4,096
   (`simple-options.js` lines 3 to 21);
-  the record's measured caps match the 4,096 branch exactly (524,288 minus
-  513,994 minus 4,096 is 6,198).
+  the record's measured caps match the 4,096 branch exactly (524,288 minus 513,994 minus 4,096 is 6,198).
   Fifteen percent of 519,384 is about 77,900,
   not "of the order of" the roughly 10,000 gap.
 
@@ -313,8 +305,7 @@ in four parts:
   "`--provider=rate-limit-fallback --model=writer` resolves the model before `session_start`,
   so the session holds the catalog entry the pool carried then".
   I did not run that control;
-  it is the repository's own recorded statement of a behaviour its test asserts through a
-  real Pi session.
+  it is the repository's own recorded statement of a behaviour its test asserts through a real Pi session.
   Option A (register the pool from `session_start` only) would therefore remove the pool from the very command the
   driver uses to start a writer run.
   The region title in `src/index.ts` lines 195 and 371,
@@ -374,9 +365,7 @@ in five parts:
   admission may temporarily enforce as low as `floor` while this field still reads the ceiling"
   and that the burst ceiling is "an upper bound,
   not a guarantee.
-  Plan your steady-state concurrency around your
-  floor"
-  (`keep/provider-reads/neuralwatt-guide-rate-limits.md`,
+  Plan your steady-state concurrency around your floor" (`keep/provider-reads/neuralwatt-guide-rate-limits.md`,
   "Burst Ceilings" and "Checking your current limit").
   The only guaranteed number is `floor`.
   Ranking reason 1346 to 1349 ("a published endpoint costs one request") rests on the word "live".
@@ -408,8 +397,7 @@ in five parts:
 - Synthetic has no row.
   The page says "Qwen,
   OpenCode and Synthetic have no such endpoint,
-  so their counts stay in the table" (1310)
-  and counts "four of the six rows" over four providers (810 to 812).
+  so their counts stay in the table" (1310) and counts "four of the six rows" over four providers (810 to 812).
   `package/pi-shared/subagent-driver/src/pool-limits.ts` lines 301,
   312 and 333 say Synthetic's member "belongs to no pool of this table".
   The six rows cover three providers.
@@ -425,8 +413,7 @@ in five parts:
   `effective_concurrency` counts requests in flight per model.
   A run may hold more than one request.
   The page equates them without saying so,
-  and does not say whether the driver can read the Neuralwatt key (I did not
-  establish that).
+  and does not say whether the driver can read the Neuralwatt key (I did not establish that).
 
 Mend:
 rewrite as in "The five questions,
@@ -453,16 +440,14 @@ in four parts:
   and the page says whether that endpoint returns it "is not verified here" because it needs a credential (page 682 to
   690).
   The audit the page cites for that very shape had already measured the answer on 2026-11-11:
-  "`GET /models` on both Token Plan `/compatible-mode/v1` endpoints returned the same 21 bare model ids with only
-  `id`,
+  "`GET /models` on both Token Plan `/compatible-mode/v1` endpoints returned the same 21 bare model ids with only `id`,
   `created`,
   `owned_by`,
   `object`",
   and "no Token Plan document describes a per-model metadata endpoint on `token-plan.maas.qwencloudapi.com`"
   (`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` lines 165 to 183).
   The `ListModels` documentation is for another host,
-  and whether a Token Plan key may call it is recorded there as
-  unknown (lines 186 to 190,
+  and whether a Token Plan key may call it is recorded there as unknown (lines 186 to 190,
   again at 705).
   So the field the build-time read would need is,
   on the evidence the page cites,
@@ -472,13 +457,11 @@ in four parts:
   a pi-ai catalog row wins... Known rows keep the builtin's numbers byte for byte... the research
   report documents 393,216 max output for the `deepseek-v4.1-flash` family while pi-ai's sibling catalog records
   384,000;
-  the catalog row wins"
-  (`doc/planning/qwen-token-plan-individual-provider.md` lines 251 to 267).
+  the catalog row wins" (`doc/planning/qwen-token-plan-individual-provider.md` lines 251 to 267).
   The 2026-11-29 rule `OLR` and that decision are in tension,
   and only the owner can say which governs.
   The page prints both numbers (page 168 to 183 and 666 to 670) but never says that the typed 384_000 for
-  `deepseek-v4.1-flash-1017`
-  disagrees today with the owner-published 393216 (I read the Alibaba page:
+  `deepseek-v4.1-flash-1017` disagrees today with the owner-published 393216 (I read the Alibaba page:
   "Max Output Length 393216",
   `keep/provider-reads/alibaba-ds41flash.txt`),
   which is the clearest evidence it has that a typed copy drifted.
@@ -488,8 +471,7 @@ in four parts:
   (`package/agent-harness-shared/qwen-token-plan-individual-listing/mise.toml` lines 55 and 107 to 108).
   models.dev is an aggregator,
   not the owner,
-  which the page should say before offering "a build-time read would have
-  to grow a step".
+  which the page should say before offering "a build-time read would have to grow a step".
 - There is no question.
   The page classifies the table "a typed number" (1056) and moves on;
   the decision record of 2026-11-29,
@@ -526,8 +508,7 @@ or `DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` and `DEFAULT_CONTEXT_OVERHEAD_TO
 (`package/agent-harness-shared/advisor/src/constants.ts` lines 51 and 56),
 although the page itself says a reserve "is exactly what the owner's sentence rules out typing" (page 383).
 None of these cites a measurement or an owner decision beside the value,
-which rule `LQM` (`AGENTS.md` line 1619)
-requires of shipped limits;
+which rule `LQM` (`AGENTS.md` line 1619) requires of shipped limits;
 the one-line docstrings say only what the number is for.
 The page applies `OLR` to them and never `LQM`.
 Their owners are ours,
@@ -600,8 +581,7 @@ and has a named owner:
 - `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts:51`,
   `QWEN_REQUEST_RATE_WAIT_MS = 60_000`:
   "Alibaba Cloud's suggested pause for a request-rate error";
-  the Token Plan FAQ says "Wait about 1 minute before
-  retrying" (I read it).
+  the Token Plan FAQ says "Wait about 1 minute before retrying" (I read it).
 - the same file,
   line 607,
   `BODY_DELAY_CAP_MS = 60_000`:
@@ -642,8 +622,7 @@ the decision record says the planning list "is widened to all of them" (decision
 after "every typed quota,
 rate and output cap" at lines 1808 to 1809).
 The page concedes `QUOTA_READ_INTERVAL_MS = 1_000` (`member-capacity.ts:162`)
-"belongs to the list by the letter of `OLR`"
-and leaves it out because "counting it twice would double the question".
+"belongs to the list by the letter of `OLR`" and leaves it out because "counting it twice would double the question".
 Convenience for the question set is not a reason to shorten a list that the owner's choice of "Any limit someone else
 owns" widened.
 The same sentence says the fix "follows the same path as the last question's answer";
@@ -712,8 +691,7 @@ Page:
 Wrong:
 
 - "No fix types a window,
-  a margin or a reserve" and "a refusal for size is handed to the next member" are listed as
-  settled.
+  a margin or a reserve" and "a refusal for size is handed to the next member" are listed as settled.
   The decision record gives them as "What the session takes from that,
   as the project's decision",
   in a record marked "Unapproved and non-final",
@@ -798,8 +776,7 @@ The plugin's source changed on 2026-11-30 after the page was written (the page c
 Where the page's account of that plugin is out of date:
 
 - `model-pools.ts` lines 128 to 131 (`PROVISIONAL_LIMITS`) are now 141 to 144;
-  line 206 (`return PROVISIONAL_LIMITS`)
-  is now 219;
+  line 206 (`return PROVISIONAL_LIMITS`) is now 219;
   the docstring the page quotes was rewritten (it now names what reads the value and when,
   and the control that holds it).
 - `src/index.ts` "around line 108" (`memberLimitsReader`) is now line 130;
@@ -823,8 +800,7 @@ Where the page's account of that plugin is out of date:
   The page's picture (the pool "does not hand a size refusal on",
   and the router compares only the input with nothing kept) is the pre-merge one.
   Everything the page says in "What the pool advertises,
-  and what the run actually meets" (644 to 653)
-  is a description of the failure before the merge.
+  and what the run actually meets" (644 to 653) is a description of the failure before the merge.
 
 Mend:
 refresh the citations and say in the preamble which commit of the plugin the page describes.
@@ -869,8 +845,7 @@ per rule `OPA`,
   unreachable.
 - Question 5's recommended option A changes no code and writes a note.
   That is a documentation change the page's author can make unasked,
-  and the page's own Option B text (line 971)
-  calls reading Pi's copy "deferring,
+  and the page's own Option B text (line 971) calls reading Pi's copy "deferring,
   not reading from the owner",
   so the recommendation asks the owner to accept as "read from its owner" the very thing the page's own Option B text
   says is not.
@@ -900,8 +875,7 @@ Question 3's inputs (the account's `floor`,
 `flex_floor`,
 `effective_concurrency`) are one authenticated call away,
 which only the owner's session can make;
-the page asks the owner to rank readings before anyone has seen what number a
-reading would give.
+the page asks the owner to rank readings before anyone has seen what number a reading would give.
 Rule `QF1` and `QAB` say measure first.
 
 Mend:
@@ -953,8 +927,7 @@ The page's mend ("the fixture reads the same table the shipped code reads") is i
 
 Mend:
 say the two rows have no shipped table to read from,
-and put them under the same policy as the opencode-go and
-Synthetic windows (question 5).
+and put them under the same policy as the opencode-go and Synthetic windows (question 5).
 
 ### Finding 17: smaller wording points
 
@@ -1056,8 +1029,7 @@ question 3 option A keeps 5,
 20,
 20,
 20 and 5 as "a setting" without saying whether that satisfies `OLR` (a read,
-or learned from a refusal)
-or only `LQM` (an owner decision cited beside the value);
+or learned from a refusal) or only `LQM` (an owner decision cited beside the value);
 and option E keeps the recorded snapshots.
 Question 4 option A leans on Pi's own margin constants (4,096,
 0.15,
@@ -1086,8 +1058,7 @@ Replacement:
 a report line to the owner,
 not a question:
 "A member's size refusal now teaches the pool the size it refused for the rest of the session,
-and nothing lets a provider that raises its window be asked at that size again until a new session (merge
-`d4d72a0c5a`,
+and nothing lets a provider that raises its window be asked at that size again until a new session (merge `d4d72a0c5a`,
 record lines 292 to 327).
 Say if a learned size should lapse."
 
@@ -1214,11 +1185,9 @@ Proposed,
 not verified:
 the driver has no code today that reads a cap a 429 names
 (a search of the driver's non-test sources for "in flight",
-"slots in use" and "Concurrent limit" finds only comments
-in `pool-limits.ts`);
+"slots in use" and "Concurrent limit" finds only comments in `pool-limits.ts`);
 the refusal lands in the router,
-so this would be new work that carries the cap from a run's summary or events to the
-pool table.
+so this would be new work that carries the cap from a run's summary or events to the pool table.
 
 #### Option B: Keep your numbers and labels, and learn nothing
 
@@ -1295,8 +1264,7 @@ one sentence in the plugin README where the members are named;
 no code change.
 Example:
 if OpenCode raised the window to 2,000,000 tomorrow,
-the writer would keep advertising 1,000,000 until a Pi release
-carried the new row.
+the writer would keep advertising 1,000,000 until a Pi release carried the new row.
 Stores:
 a note.
 Gives up:
@@ -1310,8 +1278,7 @@ How:
 a test,
 run by a person or by CI,
 fetches the list and fails when `limit.context` or `limit.output` for
-`deepseek-v4.1-flash`
-differs from what Pi's registry reports for `opencode-go`.
+`deepseek-v4.1-flash` differs from what Pi's registry reports for `opencode-go`.
 Example:
 with the list at 2,000,000 and Pi at 1,000,000 the check fails and the owner decides whether to wait for Pi or
 override.
@@ -1327,8 +1294,7 @@ Pi's number still serves until someone acts.
 How:
 the plugin registers the provider `opencode-go` with a `models` list built from OpenCode's own list,
 so the window and output cap come from `limit.context` and `limit.output`.
-Pi replaces a provider's whole model list with the one an extension supplies (`provider-composer.js` lines 189 to
-196),
+Pi replaces a provider's whole model list with the one an extension supplies (`provider-composer.js` lines 189 to 196),
 so every opencode-go model,
 not only this one,
 would have to be re-declared from the listing.
@@ -1441,8 +1407,7 @@ Do they count?"
 
 How:
 keep the values,
-and write beside each the measured length of past reviewer verdicts or advisor answers that justifies
-it,
+and write beside each the measured length of past reviewer verdicts or advisor answers that justifies it,
 as the rule for shipped limits asks.
 Example:
 beside 16,384 would stand the longest verdict measured in the recorded goal reviews.
@@ -1490,8 +1455,7 @@ as the router already does (`src/request-size.ts`).
   the listed window lines,
   caps five,
   two,
-  five and one)
-  and the Neuralwatt snapshot counts (27,
+  five and one) and the Neuralwatt snapshot counts (27,
   27,
   15,
   69 literals) are right,
@@ -1514,14 +1478,11 @@ as the router already does (`src/request-size.ts`).
   `main.js` 326 and 810 to 813,
   `list-models.js` 24 to 47,
   `overflow.js` has no pattern for "Context limit exceeded",
-  the Synthetic package's lines 265 and 266 and its
-  fallback row).
+  the Synthetic package's lines 265 and 266 and its fallback row).
 - The page is candid about what it did not verify (the Alibaba host,
-  the plan tier)
-  and marks itself unapproved and not final.
+  the plan tier) and marks itself unapproved and not final.
 - Its central diagnosis,
-  that reading a number is necessary but not sufficient and the refusal path has to carry the
-  run,
+  that reading a number is necessary but not sufficient and the refusal path has to carry the run,
   agrees with the record and was the right frame.
 - The test-literal triage (boundary values that cannot be confused with a real window,
   small windows that reach a clamp) is reasonable;
@@ -1552,8 +1513,7 @@ as the router already does (`src/request-size.ts`).
   `member-capacity.ts`,
   `member-admission.ts`) were read for the points in the findings only.
 - I did not open the Pi source repository on GitHub,
-  only the installed 1.7.0 `dist` (the Qwen table's header names
-  pi-ai 1.5.2,
+  only the installed 1.7.0 `dist` (the Qwen table's header names pi-ai 1.5.2,
   which I did not read).
 - I did not establish whether the driver can read the Neuralwatt key.
   I did read `applyExtension` (`provider-composer.js` lines 189 to 196),
