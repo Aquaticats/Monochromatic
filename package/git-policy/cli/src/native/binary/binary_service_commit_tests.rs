@@ -757,22 +757,331 @@ fn git_with_lfs(
     );
 }
 
-/// Whether a program is on the search path,
-/// so a control that needs it can say plainly why it did not run.
-fn on_path(program: &str) -> bool {
-    return std::env::var_os("PATH").is_some_and(|paths| {
-        return std::env::split_paths(&paths).any(|directory| {
-            return directory.join(program).is_file();
-        });
-    });
+/// The switches `unshare` takes before the program it runs in the namespace this control needs.
+/// Why:
+///  The PID namespace is the control's subject,
+///  and the mount namespace is what lets it put the namespace's own procfs at `/proc`;
+///  `private` keeps that mount inside the child,
+///  and `--fork` makes the child the first process of the new PID namespace.
+const NAMESPACE_SWITCHES: &[&str] = &[
+    "--user",
+    "--map-root-user",
+    "--pid",
+    "--fork",
+    "--mount",
+    "--propagation",
+    "private",
+];
+
+/// The variable a run sets to state that this host lets no unprivileged user namespace.
+/// Why:
+///  A control that needs a namespace and quietly returns passes a run in which it never ran,
+///  which is what every gate did with this one until 2026-11-29;
+///  the repository's other namespace controls fail unless the run acknowledges the missing capability,
+///  and this is the same rule for the kernel's namespaces
+///  (`testing/root_namespace_test_support.rs`,
+///  which holds the same variable name for the same refusal).
+const NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_TEST_NO_USER_NAMESPACES";
+
+/// The variable that says a run of this test is the half inside the namespace.
+const IN_THE_NAMESPACE_VARIABLE: &str = "CLI_GIT_TEST_IN_A_PID_NAMESPACE";
+
+/// The variable that names the file holding the repository the outer half prepared,
+/// and the runtime directory its service listens in.
+/// Why:
+///  One value whose two lines name both arrives with both or with neither,
+///  and a path's bytes travel in that file rather than in an environment value.
+const THE_WORK_VARIABLE: &str = "CLI_GIT_TEST_PID_NAMESPACE_WORK";
+
+/// The subject the commit from inside the namespace is made with.
+const THE_SUBJECT: &str = "from a namespace";
+
+/// What:
+///  Mount the procfs of this PID namespace at `/proc`,
+///  as the restricted view `subset=pid` shows it.
+/// Why:
+///   Every process record the wrapper reads is a file of `/proc`,
+///  and the numbers in it are this namespace's,
+///  so this namespace's own procfs has to stand at that path before the commit runs.
+///  The gate's container lets a user namespace mount this view and no full one:
+///  podman overmounts parts of the container's `/proc`
+///  (`/proc/sys` among them,
+///  read-only),
+///  so the kernel's visibility check refuses a full procfs mount there
+///  (`proc(5)`,
+///  "Mount restrictions",
+///  and `doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`).
+///  A full instance is what this control asked for until 2026-11-29,
+///  and the gate refused it in every run,
+///  so the control passed without checking anything there.
+fn mount_the_proc_of_this_pid_namespace() {
+    let kind: std::ffi::CString =
+        std::ffi::CString::new("proc").expect("a file system type holds no NUL");
+    let target: std::ffi::CString = std::ffi::CString::new("/proc").expect("a path holds no NUL");
+    let options: std::ffi::CString =
+        std::ffi::CString::new("subset=pid").expect("a mount option holds no NUL");
+    // SAFETY: all three values are NUL-terminated and outlive the call, and `mount` reads no other memory of ours.
+    let mounted: libc::c_int = unsafe {
+        libc::mount(
+            std::ptr::null(),
+            target.as_ptr(),
+            kind.as_ptr(),
+            0,
+            options.as_ptr().cast(),
+        )
+    };
+    assert_eq!(
+        mounted,
+        0,
+        "the restricted procfs of this PID namespace mounts at {}: {}; \
+         the kernel allows this view where it refuses a full procfs in a user namespace the mounter made \
+         (`proc(5)`, \"Mount restrictions\")",
+        target.to_string_lossy(),
+        std::io::Error::last_os_error()
+    );
 }
 
-/// A commit from inside a PID namespace reaches the service and lands:
-/// nothing about the commit depends on process ids.
+/// What:
+///  Assert that the `/proc` this process now reads is the restricted view of its own PID namespace.
+/// Why:
+///  The mount above could be a full procfs or no mount at all and the commit would still land,
+///  so the state this control is about has to be proved and not assumed:
+///  the view holds no `/proc/sys`,
+///  and it numbers this process as the operating system does,
+///  which is the one fact the wrapper's own process records rest on
+///  (`holder_identity_parts_and_the_readers_own_facts`,
+///  `check_procfs_view`).
+fn assert_the_procfs_of_this_namespace_is_the_restricted_one() {
+    assert!(
+        std::fs::symlink_metadata("/proc/sys").is_err(),
+        "the restricted view of a PID namespace holds no /proc/sys, so the files a commit would read there are absent \
+         and not merely empty"
+    );
+    let stat: String =
+        std::fs::read_to_string("/proc/self/stat").expect("this process's own record reads");
+    let recorded: i64 = stat
+        .split(' ')
+        .next()
+        .and_then(|field| {
+            return field.parse::<i64>().ok();
+        })
+        .expect("the first field of /proc/self/stat is a process number");
+    assert_eq!(
+        recorded,
+        i64::from(std::process::id()),
+        "/proc/self/stat numbers this process as the operating system does, so the process records the commit \
+         reads name the processes the commit started"
+    );
+}
+
+/// What:
+///  Whether `unshare` this run starts is there and may make the namespace the control needs,
+///  and what it said when it may not.
+/// Why:
+///  A program that is not installed and a capability the kernel refuses are two facts,
+///  and the refusal of either names one thing a person does next.
+fn the_namespace_of_this_host(said: &mut String) -> bool {
+    let probe: Output = match Command::new("unshare")
+        .args(NAMESPACE_SWITCHES)
+        .arg("/bin/true")
+        .output()
+    {
+        Ok(ran) => ran,
+        Err(error) => {
+            said.push_str(format!("`unshare` could not be started: {error}").as_str());
+            return false;
+        }
+    };
+    if probe.status.success() {
+        return true;
+    }
+    said.push_str(String::from_utf8_lossy(probe.stderr.as_slice()).trim());
+    return false;
+}
+
+/// What:
+///  Run the commit from inside a PID namespace of this run's own,
+///  or answer that this host let no such namespace be made.
+/// Why:
+///  The client runs in the namespace,
+///  with the restricted procfs mounted there,
+///  while the fixture's service answers it from outside,
+///  which is the side a person's commit service runs on.
+///  The outer half is the child's own pass:
+///  a child that ran nothing or failed makes this control fail,
+///  so no run can report a namespace that never held its commit.
+///
+/// # Panics
+///
+/// When the host refuses an unprivileged user namespace and the run does not state that it has none,
+/// and when the child the namespace runs fails or runs no test.
+fn entered_a_pid_namespace(work: &Path) -> bool {
+    let mut said: String = String::new();
+    if !the_namespace_of_this_host(&mut said) {
+        let acknowledged: bool = std::env::var_os(NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE)
+            .is_some_and(|value| {
+                return !value.is_empty();
+            });
+        assert!(
+            acknowledged,
+            "the control needs an unprivileged user namespace and a PID namespace of its own, and this host allowed \
+             neither: {said}; set {NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE}=1 to state that this host has none"
+        );
+        eprintln!("USER NAMESPACE CONTROL NOT RUN: a_commit_from_a_pid_namespace_lands ({said})");
+        return false;
+    }
+    let environment: [(&str, &OsStr); 2] = [
+        (IN_THE_NAMESPACE_VARIABLE, OsStr::new("1")),
+        (THE_WORK_VARIABLE, work.as_os_str()),
+    ];
+    let done: Output = crate::child_test_process::passed(crate::child_test_process::ChildTest {
+        exact_test: "service_commit::a_commit_from_a_pid_namespace_lands",
+        environment: environment.as_slice(),
+        running_program: Some(crate::child_test_process::ProgramRunningTheTest {
+            program: "unshare",
+            arguments_before_the_test_binary: NAMESPACE_SWITCHES,
+        }),
+        ..crate::child_test_process::ChildTest::default()
+    });
+    // What: the inner half's own error lines, printed here once it passed.
+    // Why: a line written inside the namespace would otherwise die in this child's captured output,
+    //  and the gate asks nextest for a passing test's output (`--success-output=final`).
+    let inner_errors: String = String::from_utf8_lossy(done.stderr.as_slice())
+        .trim()
+        .to_string();
+    if !inner_errors.is_empty() {
+        eprintln!("{inner_errors}");
+    }
+    return true;
+}
+
+/// What:
+///  The inner half:
+///  put this namespace's own restricted procfs at `/proc`,
+///  and make the commit the outer half prepared a repository for,
+///  through the service that answers from outside this namespace.
+/// Why:
+///  The commit runs in this process's namespace,
+///  and the wrapper's process records are read from the `/proc` this half mounts;
+///  the repository and the runtime directory are the outer half's,
+///  because the service that lands the commit must stay outside the namespace.
+fn commit_from_inside_the_namespace() {
+    mount_the_proc_of_this_pid_namespace();
+    assert_the_procfs_of_this_namespace_is_the_restricted_one();
+    // What: the identity this client would record for itself, as its own `/proc` answers for it.
+    // Why: a view that holds no `/proc/sys/kernel/random/boot_id` is one whose boot ID cannot be named,
+    //  so the client is the process whose own identity is unreadable here,
+    //  and a commit from that client must land all the same.
+    let identity: Result<String, git_policy_cli::process_identity::ProcessIdentityError> =
+        git_policy_cli::service_index_identity::own_identity();
+    assert!(
+        matches!(
+            identity,
+            Err(git_policy_cli::process_identity::ProcessIdentityError::BootUnavailable)
+        ),
+        "the client's own identity cannot name a boot ID here, because the restricted view holds no \
+         /proc/sys/kernel/random/boot_id: {identity:?}"
+    );
+    // What: the repository and the service's runtime directory the outer half named, one per line.
+    // Why: a line that is not there is a value that half did not write, which the read refuses rather than guesses.
+    let written: String = std::fs::read_to_string(
+        std::env::var_os(THE_WORK_VARIABLE).expect("the outer half names the file it worked in"),
+    )
+    .expect("the work file the outer half wrote reads");
+    let mut lines = written.lines();
+    let repo: PathBuf = PathBuf::from(lines.next().expect("the first line is the repository"));
+    let runtime: PathBuf = PathBuf::from(
+        lines
+            .next()
+            .expect("the second line is the runtime directory"),
+    );
+    // What: the fixture this half's wrapper link and environment come from.
+    // Why: the outer half's fixture is named for the process that made it,
+    //  so this half makes its own under its own name and never writes the outer half's tree.
+    let fixture: Fixture = fixture("service-pidns-commit");
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "-m", THE_SUBJECT, "--", "a.txt"],
+    );
+    command.env("XDG_RUNTIME_DIR", runtime.as_path());
+    let ran: Output = command.output().expect("the wrapped commit runs");
+    let stderr: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
+    assert!(
+        ran.status.success(),
+        "the commit made inside the PID namespace lands: status {:?}, stdout {:?}, stderr {stderr:?}",
+        ran.status,
+        String::from_utf8_lossy(ran.stdout.as_slice())
+    );
+    // What: the one line a passing run of this control leaves, so a log says the body ran and where.
+    // Why: the gate asks nextest for a passing test's output (`--success-output=final`), and a control that
+    //  skipped prints `NAMESPACE CONTROL NOT RUN` instead;
+    //  a log holding this line and no such line is one where the commit from the namespace was asserted.
+    eprintln!(
+        "PID NAMESPACE CONTROL RAN: the commit client read /proc as subset=pid of its own PID namespace, its own \
+         identity named no boot ID, and its commit landed through the service outside the namespace"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A commit made from inside a PID namespace of its own,
+///  with the restricted procfs that namespace may mount,
+///  reaches the commit service and lands.
+/// Why:
+///  Nothing about a commit depends on process ids:
+///  the client's own record of itself comes from the `/proc` it sees,
+///  and the service that lands the commit matches no process number of the client's.
+///  That `/proc` is the restricted view `subset=pid`:
+///  the process directories of this namespace and their files,
+///  and nothing else.
+///  It holds no `/proc/sys`,
+///  no `/proc/locks`,
+///  and no `/proc/stat`,
+///  `/proc/meminfo` or `/proc/loadavg` of any namespace,
+///  and its `/proc/<pid>` entries are this namespace's and no other's.
+///  This namespace's client reads its own records and those of the processes it starts there,
+///  and nothing of any other namespace.
+///  That view is what the gate's container lets a control mount
+///  (`doc/how-to-write-this-packages-code-and-tests.md`,
+///  "A control that wants a namespace of its own holds in the gate's container"),
+///  and this is the state a commit meets where the client's procfs is its namespace's alone.
+///  The service answers from outside the namespace,
+///  as the commit service of a container's repository answers from the host side of its socket.
+///
+/// What this proves here:
+///  The client made the commit with every process record it read taken from that restricted view,
+///  the service landed it,
+///  and the branch moved to the commit with a clean worktree.
+///  What the missing files cost this client is asserted beside the commit,
+///  so the claim is about the client this control ran:
+///  its own identity has no boot ID to name,
+///  because `/proc/sys` is not there (measured 2026-11-29 with `strace` on this host:
+///  `/proc/sys/kernel/random/boot_id` answers `ENOENT`),
+///  and `service_index_identity::own_identity` answers `BootUnavailable` as a result;
+///  a record it cannot write is one it leaves alone,
+///  so the client writes no holder record of itself
+///  (`lock_holder_records::record_this_process`).
+///  The figures its host reading would take are absent the same way,
+///  and a figure a reader cannot read is no bound
+///  (`runtime_limits`).
+///
+/// Limits:
+///  The service is this host's and reads this host's procfs,
+///  not a container's,
+///  so only the client's side of the commit is restricted here.
+///  A full procfs of the namespace is not tested:
+///  the gate's container refuses that mount
+///  (`doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`).
+///  A container's own `/proc` holds more than this view:
+///  `/proc/sys` and `/proc/meminfo` of the container are there.
+///  So this control proves a commit that lands with less than a container gives it,
+///  apart from the `/proc/locks` a commit meets when another process holds the lock,
+///  which this control's commit does not meet.
 #[test]
 fn a_commit_from_a_pid_namespace_lands() {
-    if !on_path("unshare") {
-        eprintln!("skipped: unshare is not installed, so no namespace was entered");
+    if std::env::var_os(IN_THE_NAMESPACE_VARIABLE).is_some() {
+        commit_from_inside_the_namespace();
         return;
     }
     let fixture: Fixture = fixture("service-pidns");
@@ -787,56 +1096,53 @@ fn a_commit_from_a_pid_namespace_lands() {
     );
     std::fs::write(repo.join("a.txt"), "base\nnamespaced\n").expect("edit");
     let name: String = format!("pidns-{}", std::process::id());
+    // What: the file the inner half reads its two lines from.
+    // Why: a repository's or a runtime directory's text need not be UTF-8,
+    //  and a fixture's path is this half's to name, so neither travels as a variable's value.
+    let work: PathBuf = fixture.root.join("pid-namespace-work");
+    std::fs::write(
+        work.as_path(),
+        format!(
+            "{}\n{}\n",
+            repo.display(),
+            runtime_for(name.as_str()).display()
+        ),
+    )
+    .expect("the work file this half writes");
+    // The service runs here, outside the namespace the commit is made in, until this half ends it.
     let mut service: Running = start(&fixture, name.as_str());
-    let inner: Command = wrapped_commit(
-        &fixture,
-        &repo,
-        &["commit", "--quiet", "-m", "from a namespace", "--", "a.txt"],
-    );
-    let mut command: Command = Command::new("unshare");
-    command
-        .args([
-            "--user",
-            "--map-root-user",
-            "--pid",
-            "--fork",
-            "--mount-proc",
-            "--",
-        ])
-        .arg(fixture.root.join("bin/git"))
-        .args(["commit", "--quiet", "-m", "from a namespace", "--", "a.txt"]);
-    // The bound's `timeout` program is left out: as the first process of a new namespace it cannot manage its child.
-    command.env_clear();
-    for (key, value) in inner.get_envs() {
-        if let Some(set) = value {
-            command.env(key, set);
-        }
-    }
-    command
-        .env("XDG_RUNTIME_DIR", runtime_for(name.as_str()))
-        .current_dir(&repo);
-    let ran: Output = command.output().expect("unshare runs");
-    let stderr: String = String::from_utf8_lossy(&ran.stderr).into_owned();
-    if !ran.status.success() && stderr.contains("unshare:") {
-        eprintln!(
-            "skipped: this system does not allow the namespace: {}",
-            stderr.trim()
-        );
-    } else {
-        assert!(
-            ran.status.success(),
-            "status {:?}, stdout {:?}, stderr {stderr:?}",
-            ran.status,
-            String::from_utf8_lossy(&ran.stdout)
-        );
-        assert_eq!(
-            query(&fixture, &repo, &["log", "-1", "--format=%s"]),
-            "from a namespace"
-        );
-        assert_eq!(query(&fixture, &repo, &["status", "--short"]), "");
-    }
+    let entered: bool = entered_a_pid_namespace(work.as_path());
     let _killed = service.kill();
     let _waited = service.wait();
+    if !entered {
+        remove_settled(&fixture);
+        return;
+    }
+    assert_eq!(
+        query(&fixture, &repo, &["log", "-1", "--format=%s"]),
+        THE_SUBJECT,
+        "the commit made inside the namespace is the branch's tip"
+    );
+    assert_eq!(
+        query(&fixture, &repo, &["status", "--short"]),
+        "",
+        "the worktree is clean after it"
+    );
+    // What: the one finished batch the service that answered the commit leaves in the fixture's journal.
+    // Why: it is the file proof that the commit reached the service, and not some other writer.
+    let finished: usize = std::fs::read_dir(fixture.root.join("journal"))
+        .expect("journal")
+        .flatten()
+        .filter(|entry| {
+            return entry.path().extension().is_some_and(|extension| {
+                return extension == git_policy_cli::service_journal::DONE_EXTENSION;
+            });
+        })
+        .count();
+    assert_eq!(
+        finished, 1,
+        "the service landed it: one finished batch in its journal"
+    );
     remove_settled(&fixture);
 }
 
