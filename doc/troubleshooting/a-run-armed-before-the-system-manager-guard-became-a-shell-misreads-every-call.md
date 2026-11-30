@@ -168,6 +168,32 @@ and every call through that folder was refused with status 77 and an empty answe
 A run that builds such a folder watches for the interface's shape,
 never only for its own success.
 
+## What the guard as it stands still does to a call's bytes and its pipes
+
+Measured 2026-11-30 on the tree of `origin/main` `e5d586ad71`,
+in this round's worktree,
+with the run's own guard on `PATH` and then with a folder of links to the real tools in front of it:
+
+- with the guard,
+  `mise run //package/cargo-shadow/cli:test` reported `1209 tests run: 1207 passed, 2 failed`.
+  One was `bounded_run::bounded_run_tests::large_input_and_output_do_not_deadlock`,
+  whose child read 65536 bytes of the 1000000 it was written,
+  which is one pipe buffer.
+  The other was `quiescence_failure_tests::arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged`,
+  whose two bytes `\xff\xfe` arrived as `\xef\xbf\xbd\xef\xbf\xbd`,
+  which is `U+FFFD` twice.
+- with the real tools,
+  the same run reported `1209 tests run: 1209 passed`,
+  and the same two tests passed on their own in 0.075 s and 0.076 s.
+
+So both failures belong to the guard's Node entry and to nothing else in either test's subject,
+which is what the reverted branch above was written for:
+a Node process cannot keep a call's bytes,
+and reaching one `node:process` stream puts every inherited pipe into non-blocking mode.
+The guard as it stands is therefore why the suite has two red tests on a host where the run's guard answers
+`systemd-run`,
+and nothing else was changed to make them pass than the program the answer is handed to.
+
 ## What a fix would be
 
 A run's guard is armed once and then read by every program of the run,
