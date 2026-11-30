@@ -3727,8 +3727,15 @@ with the same force:
   (`validate_no_submodules`,
   called from
   `check_clean_worktree`),
-  so a forced removal leaves a populated submodule to the destroy exactly as Git leaves it to
+  and it refuses a worktree whose own Git directory holds a `modules` folder before it
+  reads any gitlink,
+  because that folder is where `git submodule update` puts each submodule's own repository,
+  so a forced removal leaves both to the destroy exactly as Git leaves them to
   `remove_dir_recursively`.
+  This route's own proof refuses both as well,
+  in the kinds "a submodule" and "a `modules` folder",
+  and leaves the removal to Git there,
+  which refuses it in Git's own words.
   A second force stays Git's own:
   `if (force < 2) reason = worktree_lock_reason(wt)` is what lets `-f -f` remove a locked worktree,
   and the wrapper
@@ -5982,6 +5989,17 @@ and the slot's per-slot claim is its first step and its last:
    the matching registration and the slot's pointer removed,
    and the leftover underlay folder removed only when it has the recorded identity and holds
    nothing.
+   The registration's `modules` folder,
+   where `git submodule update` keeps each submodule's own repository,
+   is asked about before the recipe's first name goes:
+   a command that carried no force keeps it and the settle refuses,
+   naming the folder to copy each repository out of and the one force that takes it,
+   and a command that carried a force deletes it with the registration,
+   which is what Git's own forced removal does
+   (`validate_no_submodules` in Git's `builtin/worktree.c` runs only while the count is
+   zero).
+   A resume of a plan carries no force of its own and so keeps the folder,
+   because a plan records no force count.
 14. The removal's own records and its report:
    the two inventories,
    then the binding,
@@ -6080,6 +6098,10 @@ and each kind names what a person ends it with:
   named with the abort of the operation that made it;
 - a submodule in the index or in the commit of `HEAD`,
   named as a submodule whose own worktree nothing here reads;
+- a `modules` folder in the worktree's own Git directory,
+  where `git submodule update` keeps each submodule's own repository,
+  named as that folder and with the instruction to copy each repository out of it first,
+  because the one force that passes the refusal takes the folder with the registration;
 - a state the proof could not read,
   such as an index or object store of a layout the reader does not know,
   or a commit a replace ref or a graft moves,
@@ -6222,10 +6244,14 @@ the owner's answer and not this proof's own reading:
 four of the nine issue 6689 measured pass,
 and the other five stay refused even where their files are clean,
 as an unpopulated gitlink's are.
-Git's proof is `git status --porcelain --ignore-submodules=none` and nothing else
+Git's proof is two questions
 (`check_clean_worktree`,
-`builtin/worktree.c:1372` to `:1407` at Git `v2.56.1`),
-so it never asks whether a bisect is in progress,
+`builtin/worktree.c:1372` to `:1407` at Git `v2.56.1`):
+`validate_no_submodules` refuses a worktree whose own Git directory holds a `modules` folder,
+or whose index holds a gitlink,
+before Git reads anything else,
+and `git status --porcelain --ignore-submodules=none` at the worktree decides the rest.
+Neither question asks whether a bisect is in progress,
 whether a rebase is stopped on a clean tree,
 whether `HEAD` names a commit at all,
 or how a repository keeps its references.
@@ -6276,7 +6302,20 @@ each passed by one force:
   the untracked files are listed by `git ls-files --others --exclude-standard`,
   which no such configuration moves;
 - an `index.lock` another Git command holds:
-  the mark is refused as the running command it is.
+  the mark is refused as the running command it is;
+- a `modules` folder in the worktree's own Git directory:
+  that folder is where `git submodule update` keeps each submodule's own repository,
+  and Git refuses a worktree holding one before it reads any gitlink,
+  so this proof refuses it first,
+  as the one reading of the folder both of its faces and the route's own guard share
+  (`worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository`);
+  a worktree that once populated a submodule and then went back to a commit that
+  names none is otherwise clean,
+  so an index-based proof passed it and an unforced removal deleted the one copy of
+  a commit made in that submodule (the alpha.57 read's High finding).
+  One force passes it,
+  as it passes Git's refusal,
+  and the settle deletes the folder only under that force.
 
 The route's own refusals run in this order,
 and this is the order the release code has:
@@ -6380,6 +6419,10 @@ and a binding that cannot be read,
 one that names another clone,
 or one whose origin fields disagree with the plan's
 leaves both records standing with one line for a person.
+Such a settle carries no force of its own,
+so a registration holding a `modules` folder is kept rather than emptied,
+with the folder named,
+and the plan stands for the command that will carry the force.
 
 The plan is the route's one reader for version 1:
 `worktree_clone_removal_proof_and_plan::plan_reading::{read_the_plan, read_the_plan_at, read_an_existing_plan}`,
