@@ -4119,9 +4119,16 @@ which this release is the first to give a caller
 The installed wrapper is `0.6.1-alpha.57`.
 Owed:
 read both reviews and route their findings;
-then install `0.6.1-alpha.58` through `mise run toolchain:update` when neither names a loss in a state this machine can be in,
-and otherwise leave it to a fixed release.
-The daily update's timer would install it unread at about 01:50 on 2026-12-01.
+then install `0.6.1-alpha.58` through `mise run toolchain:update` when neither names a loss in a state this machine can be in.
+The daily update's timer installs whatever release is newest at about 01:50 on 2026-12-01,
+and a tool this repository publishes is never pinned,
+so the only thing that keeps a release with a High off this machine is a newer release:
+when a read names one,
+a release that mends it,
+or one that takes the act's caller back out (a revert of merge `81e4b6ba9f`,
+the gate,
+and a release take under an hour by the times of this page),
+is published before that hour.
 
 #### Releases of 2026-11-29
 
