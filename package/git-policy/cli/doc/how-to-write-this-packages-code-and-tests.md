@@ -1325,10 +1325,9 @@ never descends a link,
 and gives the files in code unit order.
 A fixture folder a script makes itself is not the source tree,
 so a reader of one may list it directly:
-two readers of this package list a folder recursively and each follows a link it meets,
-`e2e/observation-fixture.ts` (a fixture repository's common directory) and
-`perf/fence-size-read-beside-the-check-2026-11-21-control-identical-fence.ts` (the fixture trees it compares),
-and neither fixture holds a link as of 2026-11-27,
+one reader of this package lists a folder recursively and follows a link it meets,
+`e2e/observation-fixture.ts` (a fixture repository's common directory),
+and its fixture holds no link as of 2026-11-27,
 because no script of the package makes one there.
 
 A Rust test that reads this crate's sources walks them through the shared scan of `source_guard`:
