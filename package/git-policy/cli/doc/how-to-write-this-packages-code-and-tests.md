@@ -1413,6 +1413,12 @@ and those arms run;
 that commit is older than `0.6.1-alpha.51`,
 so the quoting is not one of the merges of the release after it.
 
+## A unit file beside a guest driver needs no backend named
+
+A unit file written beside a guest driver needs no backend named in its environment to load,
+so the guest text it reads is built by a helper handed the backend,
+never by a module that resolves one as it loads.
+
 ## A round runs no whole container gate
 
 A branch merges into `main` when its round has ended and its report is read:
