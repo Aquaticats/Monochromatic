@@ -385,6 +385,12 @@ a failed group never stops the next one.
     The tail is a hard step:
     if it fails,
     every dependency file is put back and nothing from the group lands.
+    A pnpm command that fails with `ERR_PNPM_PEER_DEP_ISSUES` is retried once with the package it names put back to the version the lock's `catalogs.default` record holds,
+    and the declared value is written back before the group's files are read for the commit;
+    the tail's plain `pnpm install` then re-records the declarations and the frozen install proves the pair.
+    The lock keeps the held version and no file the commit carries holds a pin,
+    so the next night tries the move again.
+    Section "A family that cannot move" has the words and the record.
 
 ### Failure, dirty files and reporting
 
@@ -1461,6 +1467,52 @@ on the branch with the new locks:
   the Git wrapper's container gate,
   fuzz and mutation tasks,
   Android and Windows and macOS tasks.
+
+## A family that cannot move
+
+A night can meet one family of packages that cannot move together while everything else can.
+On 2026-11-30 the nightly run's `deps:update` resolved `@luma.gl/engine` 10.0.0 while `@deck.gl/layers` 9.4.2,
+`@deck.gl/mesh-layers` 9.4.2 and `@luma.gl/gltf` 9.4.2 still wanted `@luma.gl/engine` `~9.4.0`,
+pnpm refused the resolution with `ERR_PNPM_PEER_DEP_ISSUES`,
+and because the tail is a hard step the group landed nothing at all,
+the Cargo locks included.
+What happened,
+why,
+and every workaround that was tried is `doc/troubleshooting/the-daily-updates-dependency-group-fails-whole-on-one-peer-conflict-luma-gl-10-against-deck-gl-9-4.md`.
+
+The group now answers that case itself (built 2026-11-30,
+commit `e547e4f2bd`,
+unapproved and non-final):
+
+- It reads pnpm's block,
+  which names both sides of the conflict.
+- It takes the package pnpm says stands at a version,
+  and reads the version the lock's own `catalogs.default` record holds for it.
+- It writes that version into the package's default-catalog value in `pnpm-workspace.yaml`,
+  runs the failed command once more,
+  and writes the declared value back.
+- It leaves the rest of the group to run:
+  the tail's plain `pnpm install` re-records the declarations in the lock while keeping the held version,
+  and the frozen install proves the pair before anything lands.
+- It says the hold once,
+  in the journal,
+  the notification and the commit body:
+  which packages were kept,
+  what each package around them needs,
+  and what would end the hold.
+- It keeps the night the hold started in `.cache/toolchain-daily-update-holds.json`,
+  and deletes that file on a night that held nothing.
+
+Nothing the commit carries says the family may not move.
+The lock keeps the version and the catalog keeps its floor,
+so the next night's `pnpm update` tries the move again by itself,
+and the night deck.gl ships a stable release that accepts luma.gl 10 the family moves with no file to clean up.
+A conflict that names no package the lock records a catalog version for is not held:
+the group fails as it did before and says what it could not trace.
+
+The controls are `package/monorepo-task/core-exec/src/daily-update-peer-hold.unit.test.ts`:
+five nights over a scripted pnpm that answers the way 12.23.0 does,
+red on `main`'s code at `3aa78a078a` and green after the change.
 
 ## Fix-forward items
 

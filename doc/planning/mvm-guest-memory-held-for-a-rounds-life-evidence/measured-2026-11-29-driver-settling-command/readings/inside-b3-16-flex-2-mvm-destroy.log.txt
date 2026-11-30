@@ -1,0 +1,4 @@
+[info] [2026-11-30T10:11:47.405Z] [mvm] [ovhDestroy] destroying yl-l2 (id <instance id>)
+[info] [2026-11-30T10:11:47.620Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yl-l2; waiting for the project's listing to let it go
+[info] [2026-11-30T10:11:52.641Z] [mvm] [waitUntilDeleted] instance yl-l2 is DELETING
+[info] [2026-11-30T10:12:01.536Z] [mvm] [ovhDestroy] VM yl-l2 destroyed and gone from the project's listing

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "checkout": "/home/zfs-step19-fixture/home/monochromatic-git-checkout",
+  "dataset": "zfsstep19/ROOT/home/monochromatic-git-checkout",
+  "guid": "7113894398711580054",
+  "container": "zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets",
+  "pool": "zfsstep19"
+}
+the start-time ZFS compatibility gate is compatible: target x86_64, module release text 2.4.4-1, kernel type information 6101041 bytes (header 24), module type information 580298 bytes (header 24), so the loaded module's declared layout and request numbers match this build and raw requests may be made
+recorded: /home/zfs-step19-fixture/home/monochromatic-git-checkout is zfsstep19/ROOT/home/monochromatic-git-checkout (GUID 7113894398711580054), in pool zfsstep19, beside container zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets; the record is /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json

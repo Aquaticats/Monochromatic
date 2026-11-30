@@ -1,0 +1,3 @@
+guest script step19-install-release.sh sha256 d2669f43906f7b330bb7400084c90b69035b84a05549970977f2ee2c1b5a47d9
+pushed /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/guest/step19-install-release.sh -> /mnt/shared/step19-install-release.sh in VM yp-z19-o1
+monochromatic-git-policy-cli zfs-root 0.6.1-alpha.57

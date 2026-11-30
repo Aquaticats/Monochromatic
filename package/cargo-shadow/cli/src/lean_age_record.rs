@@ -310,32 +310,31 @@ pub fn read_record(directory: &Path) -> Option<AccessRecord> {
 
 /// What:
 /// `pub fn save_record(directory: &Path, record: &AccessRecord) -> Result<(), String>` writes the record,
-/// replacing what was there in one rename.
+/// replacing what was there in one rename,
+/// in a staging name this pass made for itself and created.
 /// Why:
 /// A pass killed while writing leaves either the old record or the new one,
 /// and never a half of either,
-/// so the wait cannot start again from a truncated line.
+/// so the wait cannot start again from a truncated line;
+/// and a fixed staging name could be a link to a file of a person's,
+/// which an open that follows it would write the record through,
+/// and two passes writing at once would take each other's.
+/// The write is this tool's one careful write of a record (`crate::lean_progress::save_staged`),
+/// so the three records cannot drift apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const saveRecord = (directory: string, record: AccessRecord): void => { mkdirSync(directory, { recursive: true }); writeFileSync(join(directory, NAME + '.new'), recordText(record)); renameSync(join(directory, NAME + '.new'), join(directory, NAME)); };
+/// const saveRecord = (directory: string, record: AccessRecord): void => saveStaged(directory, ACCESS_RECORD_FILE_NAME, recordText(record));
 /// ```
 pub fn save_record(
     directory: &Path,
     record: &AccessRecord,
 ) -> Result<(), String> {
-    if let Err(error) = fs::create_dir_all(directory) {
-        return Err(format!("{}: {error}", directory.display()));
-    }
-    let staging: PathBuf = directory.join(format!("{ACCESS_RECORD_FILE_NAME}.new"));
-    if let Err(error) = fs::write(&staging, record_text(record)) {
-        return Err(format!("{}: {error}", staging.display()));
-    }
-    let path: PathBuf = directory.join(ACCESS_RECORD_FILE_NAME);
-    return match fs::rename(&staging, &path) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(format!("{}: {error}", path.display())),
-    };
+    return crate::lean_progress::save_staged(
+        directory,
+        ACCESS_RECORD_FILE_NAME,
+        &record_text(record),
+    );
 }
 
 /// What:

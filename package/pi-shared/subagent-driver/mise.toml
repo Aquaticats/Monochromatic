@@ -57,7 +57,7 @@ description = "Build the library, then run unit tests; the unit tests import the
 run = ["mise run build", "mise run test:unit"]
 
 [tasks."refresh-pi-plugins"]
-description = "Bring the built file Pi loads of every plugin of this repository up to the commit the main checkout stands at, say which changed or could not be rebuilt, and exit non-zero when one could not: the same work a start does before it asks Pi whether it loads them"
+description = "Bring the built file Pi loads of every plugin of this repository up to the commit the main checkout stands at, say which changed or could not be rebuilt, and exit non-zero when it could not bring them there: the same work a start does before it asks Pi whether it loads them"
 run = "node src/refresh-the-built-files-of-the-pi-plugins.ts"
 
 [tasks."start-pi-run-when-a-pool-has-room"]

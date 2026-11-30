@@ -1,0 +1,4 @@
+<sha256>  /opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/81b02654cad473e9/out/native_binary-81b02654cad473e9
+total 32016
+drwxr-xr-x 3 root root     4096 Nov 30 09:58 build
+-rwxr-xr-x 1 root root 32777792 Nov 30 09:49 monochromatic-git-policy-cli

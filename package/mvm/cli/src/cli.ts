@@ -22,6 +22,7 @@ import {
   type SizeRequest,
 } from './backend/size-request.ts';
 import { parser, } from './index-parsers.ts';
+import { machinesOfRound, } from './machines-of-round.ts';
 import { machineFolder, } from './vm-folder.ts';
 
 
@@ -235,15 +236,33 @@ async function dispatch(): Promise<void> {
      All managed VMs queried from the selected backend.
      */
     const vms = await backend.list();
-    if (vms.length
-      === 0)
-      console.error('no VMs found',);
+    /**
+     This round's own machines and the count left out: a round that names its own
+     prefix reads only its own, and the count says how many machines of other
+     rounds shared the listing without naming one of them.
+     */
+    const listing = (args.prefix === undefined)
+      ? {
+        leftOut: 0,
+        shown: vms,
+      }
+      : machinesOfRound({
+        machines: vms,
+        prefix: args.prefix,
+      },);
+    /**
+     The machines this listing shows, which is every machine of the backend's when
+     the caller named no prefix.
+     */
+    const { shown, } = listing;
+    if (shown.length === 0)
+      console.error((args.prefix === undefined) ? 'no VMs found' : 'no VM begins this round\'s prefix',);
     else {
       /**
        Column width for aligned output.
        */
       const NAME_COL_WIDTH = 24;
-      vms.forEach(function printVm(vm: ReadonlyDeep<(typeof vms)[number]>,) {
+      shown.forEach(function printVm(vm: ReadonlyDeep<(typeof shown)[number]>,) {
         /**
          The place the machine stands in, when the backend has more than one, so
          one listing says where each machine is.
@@ -262,6 +281,13 @@ async function dispatch(): Promise<void> {
             .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}${region}`,
         );
       },);
+      if (listing.leftOut > 0) {
+        console.error(
+          `other rounds' machines are not shown: their names do not begin this round's prefix (${String(
+            listing.leftOut,
+          )} left out)`,
+        );
+      }
     }
   }
   else if (args.cmd

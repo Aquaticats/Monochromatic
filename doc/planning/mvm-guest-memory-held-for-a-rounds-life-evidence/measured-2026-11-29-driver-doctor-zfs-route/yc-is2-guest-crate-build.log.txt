@@ -1,0 +1,4 @@
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-doctor-route/package/git-policy/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 57s
+  Executable unittests src/native/lib.rs (target/debug/build/monochromatic-git-policy-cli/44fe808e7474f110/out/git_policy_cli-44fe808e7474f110)
+DONE=0

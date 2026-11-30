@@ -1,0 +1,16 @@
+yg-inside-1              active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yj-rlp-i1                active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yi-inside-standing-1     active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yr-a1                    active  (2 vCPUs, 8 GiB)  in RBX-A
+ya-cs-outside-1          active  (2 vCPUs, 8 GiB)  in GRA11
+yd-i1                    active  (2 vCPUs, 8 GiB)  in GRA11
+yk-i1                    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yf-i1                    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+ye-inside-standing-1     active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yl-i1                    active  (2 vCPUs, 8 GiB)  in GRA11
+yz-s1                    active  (2 vCPUs, 8 GiB)  in DE1
+yb-doc-i1                active  (2 vCPUs, 8 GiB)  in DE1
+yc-os1                   build  (2 vCPUs, 8 GiB)  in DE1
+qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in BHS5
+qt-release-wait          active  (2 vCPUs, 8 GiB)  in BHS5
+qr-removal-resume-2026-11-29 active  (2 vCPUs, 8 GiB)  in BHS5

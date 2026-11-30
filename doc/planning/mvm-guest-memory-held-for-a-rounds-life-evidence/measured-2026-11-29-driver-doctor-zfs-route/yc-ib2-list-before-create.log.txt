@@ -1,0 +1,13 @@
+yz-t2                    active  (2 vCPUs, 8 GiB)  in <region>
+yb-doc-b2                active  (4 vCPUs, 16 GiB)  in <region>
+yi-outside-standing-1    active  (2 vCPUs, 8 GiB)  in <region>
+yp-z19-i1                active  (2 vCPUs, 8 GiB)  in <region>
+ys-control-r2            active  (2 vCPUs, 8 GiB)  in <region>
+yu-ctl-2                 active  (2 vCPUs, 8 GiB)  in <region>
+yr-a2                    active  (2 vCPUs, 8 GiB)  in <region>
+yf-o1                    active  (2 vCPUs, 8 GiB)  in <region>
+yk-o1                    active  (2 vCPUs, 8 GiB)  in <region>
+yq-out-r1                active  (2 vCPUs, 8 GiB)  in <region>
+yo-probe-in-2            active  (2 vCPUs, 8 GiB)  in <region>
+yz-b2                    active  (8 vCPUs, 16 GiB)  in <region>
+yg-outside-1             active  (2 vCPUs, 8 GiB)  in <region>

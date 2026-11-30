@@ -146,7 +146,10 @@ pub enum Command {
 pub enum MechanismName {
     /// Idle trees of the host build base.
     Trees,
-    /// The older-compiler sweep and the size caps of profile directories.
+    /// The older-compiler sweep,
+    /// the removal of a unit nothing read for two days,
+    /// and the size caps of profile
+    /// directories.
     Units,
     /// Verification run records.
     Records,

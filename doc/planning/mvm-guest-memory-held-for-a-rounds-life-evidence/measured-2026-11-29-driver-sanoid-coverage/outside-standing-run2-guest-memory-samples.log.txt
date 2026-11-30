@@ -1,0 +1,150 @@
+TS 2026-11-30T08:19:45+00:00
+MemTotal 7937928
+MemAvailable 7402344
+SwapTotal 0
+SwapFree 0
+AnonPages 69744
+Committed_AS 398400
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:19:50+00:00
+MemTotal 7937928
+MemAvailable 7413444
+SwapTotal 0
+SwapFree 0
+AnonPages 67204
+Committed_AS 394136
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:19:55+00:00
+MemTotal 7937928
+MemAvailable 7401232
+SwapTotal 0
+SwapFree 0
+AnonPages 73336
+Committed_AS 401980
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:00+00:00
+MemTotal 7937928
+MemAvailable 7404876
+SwapTotal 0
+SwapFree 0
+AnonPages 67264
+Committed_AS 394136
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:05+00:00
+MemTotal 7937928
+MemAvailable 7404632
+SwapTotal 0
+SwapFree 0
+AnonPages 68596
+Committed_AS 396988
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:11+00:00
+MemTotal 7937928
+MemAvailable 7385380
+SwapTotal 0
+SwapFree 0
+AnonPages 72788
+Committed_AS 401536
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:16+00:00
+MemTotal 7937928
+MemAvailable 7414016
+SwapTotal 0
+SwapFree 0
+AnonPages 72936
+Committed_AS 401692
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:21+00:00
+MemTotal 7937928
+MemAvailable 7415120
+SwapTotal 0
+SwapFree 0
+AnonPages 73364
+Committed_AS 402236
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:26+00:00
+MemTotal 7937928
+MemAvailable 7412604
+SwapTotal 0
+SwapFree 0
+AnonPages 73548
+Committed_AS 402428
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:31+00:00
+MemTotal 7937928
+MemAvailable 7422192
+SwapTotal 0
+SwapFree 0
+AnonPages 67220
+Committed_AS 394136
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:36+00:00
+MemTotal 7937928
+MemAvailable 7205544
+SwapTotal 0
+SwapFree 0
+AnonPages 71900
+Committed_AS 402784
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:41+00:00
+MemTotal 7937928
+MemAvailable 7252156
+SwapTotal 0
+SwapFree 0
+AnonPages 67236
+Committed_AS 394136
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:46+00:00
+MemTotal 7937928
+MemAvailable 7260276
+SwapTotal 0
+SwapFree 0
+AnonPages 75308
+Committed_AS 409432
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:51+00:00
+MemTotal 7937928
+MemAvailable 7238732
+SwapTotal 0
+SwapFree 0
+AnonPages 74640
+Committed_AS 406916
+RUSTC 0
+CARGO 0
+RUSTC_RSS 
+TS 2026-11-30T08:20:56+00:00
+MemTotal 7937928
+MemAvailable 7268056
+SwapTotal 0
+SwapFree 0
+AnonPages 67720
+Committed_AS 394392
+RUSTC 0
+CARGO 0
+RUSTC_RSS 

@@ -38,10 +38,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_destruction::{
     refuse_a_marked_or_replaced_origin,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
-use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
-    HeadDestroyRequest,
-    HeadDestroyed,
-    destroy_the_head,
+use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::HeadDestroyed;
+use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy_the_act_asks_again::{
+    TheHeadDestroyTheRemovalReaches,
+    the_head_destroy_the_act_asks_again,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_origin_of_an_unproved_clone::{
     the_origin_of_a_clone_the_pool_did_not_prove,
@@ -182,12 +182,22 @@ pub(super) fn the_head_present_path(
         )?,
     );
     refuse_a_marked_or_replaced_origin(input.check, &planned, &plan)?;
-    let head: HeadDestroyed = destroy_the_head(&mut HeadDestroyRequest {
-        plan: &mut plan,
-        folder: &folder,
-        probe: input.probe,
-        device: input.head,
-    })?;
+    // What: the destroy is asked under the two numbers the forced act answers, and that step is the destruction step's.
+    // Why:  the removal may not name the folder that sets the bound, so the arm the crate root threads down answers it,
+    //  and a build whose bound is unset stops here rather than reading one refusal as final.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const head = theHeadDestroyTheActAsksAgain({ plan, folder, probe: input.probe, device: input.head, forcedArm: input.forcedArm });
+    // ```
+    let head: HeadDestroyed =
+        the_head_destroy_the_act_asks_again(TheHeadDestroyTheRemovalReaches {
+            plan: &mut plan,
+            folder: &folder,
+            probe: input.probe,
+            device: input.head,
+            forced_arm: input.forced_arm,
+        })?;
     // The last stop point the design names: a holder outlasts the head destroy. The kernel answers `EBUSY` with every
     //  one of the clone's own snapshots already gone, which is a holder and not a name this run left.
     if head.head == HeadWord::Refused {
@@ -204,6 +214,21 @@ pub(super) fn the_head_present_path(
             if let Some(stopped) = cancelled_at(&the) {
                 return Err(stopped);
             }
+            // What: the destroy answered a holder through every ask the act's own bound allowed, so the stop names that
+            //  word and the pool's answer rather than only an errno.
+            // Why:  a mount's last reference can be released a moment after the task that held it goes, and a person
+            //  reads here that the act already kept asking and what the pool said instead.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return stop('holder-still-holds', plan.facts.cloneDataset, head.said, head.asks, head.waited);
+            // ```
+            return Err(RemovalStop::TheDestroyStillMetAHolder {
+                clone: plan.facts.clone_dataset.clone(),
+                said: head.said.clone(),
+                asks: head.asks,
+                waited_milliseconds: head.waited.as_millis(),
+            });
         }
         return Err(RemovalStop::TheHeadDestroyWasRefused {
             errno: head.errno,
