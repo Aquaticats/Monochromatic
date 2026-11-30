@@ -2273,3 +2273,14 @@ fn phase_taskless(fixture: &Fixture) -> String {
     );
     return phase_line("taskless-namespace", fields.as_slice());
 }
+
+/// What:
+///  The guest arm's phase for the destroy the act asks again after the last holder has left,
+///  with the positive control that reads a refusal while the holder still holds.
+/// Why:
+///  The phase continues this arm's own endings,
+///  and its module is declared here rather than in the folder's index,
+///  which is at the linter's bound of 300 code lines.
+#[cfg(test)]
+#[path = "the_forced_act_guest_arms_release_tests.rs"]
+pub(super) mod the_forced_act_guest_arms_release;

@@ -364,11 +364,6 @@ mod the_stops_answer;
 #[path = "the_forced_act_guest_arms_locked_unit_tests.rs"]
 mod the_forced_act_guest_arms_locked_unit;
 
-/// The guest arm's phase for the destroy the act asks again after the last holder has left.
-#[cfg(test)]
-#[path = "the_forced_act_guest_arms_release_tests.rs"]
-mod the_forced_act_guest_arms_release;
-
 /// The guest arm that proves every kernel call of the act in a throwaway guest.
 #[cfg(test)]
 #[path = "the_forced_act_guest_arms_tests.rs"]
