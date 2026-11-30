@@ -17,6 +17,30 @@ use crate::link::link_shadows;
 /// Imports the file-system module (read links / write files).
 use std::fs;
 
+/// What:
+/// `use std::ffi::OsStr;` imports the borrowed operating-system text type,
+/// which names a directory whose bytes need not be valid UTF-8
+/// (its sibling `&str` can only hold valid UTF-8).
+/// Why:
+/// One test hands the link function a directory name the file system may refuse, byte by byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A Buffer is the closest sibling of a UTF-8 string here.
+/// ```
+use std::ffi::OsStr;
+
+/// What:
+/// `use std::os::unix::ffi::OsStrExt;` imports the trait that adds `from_bytes` to `OsStr`.
+/// Why:
+/// The test builds a directory name from a list of bytes, and no string literal can hold the byte `0xFF`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Buffer.from([0x6c, 0xff]) needs no import.
+/// ```
+use std::os::unix::ffi::OsStrExt;
+
 /// Imports the trait that adds `from_mode` to permissions (marks a fixture tool executable).
 use std::os::unix::fs::PermissionsExt;
 
@@ -240,4 +264,82 @@ fn takes_over_a_dangling_link_that_points_at_a_search_shadow_program() {
     );
     assert_eq!(report.linked, vec![links_directory.join("rg")]);
     assert!(report.left_alone.is_empty());
+}
+
+/// A directory argument whose last byte is `0xFF` is acted on as those bytes, or not acted on at all:
+/// the function never builds a name from a text form that replaced the byte,
+/// so no directory of a name the person did not write can appear.
+/// On a file system that refuses such a name (this development machine's stores the home folder on ZFS,
+/// which answers `EILSEQ`), the function reports the file system's own refusal of those exact bytes.
+#[test]
+fn a_directory_name_the_file_system_may_refuse_is_never_replaced_by_a_different_name() {
+    let world = crate::test_scratch::scratch();
+    let executable = world.path().join("search-shadow");
+    write_tool(world.path(), "search-shadow");
+    // What:     `OsStr::from_bytes(b"linkdir\xff")` builds the directory name from its bytes; `world.path().join(...)`
+    // then puts it under the scratch directory.
+    // Why:      The byte `0xFF` is not valid UTF-8, so no `&str` can hold this name and it reaches the file system as a
+    // list of bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const argument = path.join(world.path(), Buffer.from([0x6c, 0x69, 0x6e, 0x6b, 0x64, 0x69, 0x72, 0xff]));
+    // ```
+    let argument = world.path().join(OsStr::from_bytes(b"linkdir\xff"));
+
+    // What:     `.err()` turns the probe's `io::Result` into `Option<io::Error>`: `Some` when the file system refused
+    // to make the directory, `None` when it made it.
+    // Why:      Whether a file system holds such a name is the file system's answer, so the test asks it once and
+    // checks what the link function does against that answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal = (() => { try { fs.mkdirSync(argument); return undefined; } catch (error) { return error; } })();
+    // ```
+    let refusal = fs::create_dir(&argument).err();
+    // A file system that made the directory holds the name, so the directory is removed again and the argument is
+    // free for the link run below.
+    if refusal.is_none() {
+        fs::remove_dir(&argument).expect("remove the probe directory");
+    }
+
+    // What:     `if let Some(probe_refusal) = refusal` runs the first block when the file system refused the name and
+    // the second one otherwise; the pattern names the error value on the way in.
+    // Why:      Each file system gets the assertion its own answer allows: a refusal is reported as the same refusal,
+    // and a name the file system holds is linked into.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (refusal !== undefined) { ... } else { ... }
+    // ```
+    if let Some(probe_refusal) = refusal {
+        // `.expect_err(...)` asks for the error case and stops the test with that message when the call succeeded.
+        let error = link_shadows(&argument, &executable, "")
+            .expect_err("the file system refused the name, so the link run cannot make the directory");
+        // The link run must fail for the very same reason the file system gave the probe: the bytes reached it.
+        assert_eq!(error.raw_os_error(), probe_refusal.raw_os_error());
+        assert!(
+            argument.symlink_metadata().is_err(),
+            "no directory is left where the file system refused the name"
+        );
+    } else {
+        let report = link_shadows(&argument, &executable, "").expect("link into the directory");
+        assert!(report.linked.is_empty());
+        assert!(argument.is_dir(), "the directory the bytes name was made");
+    }
+
+    // What:     `OsStr::from_bytes(b"linkdir\xef\xbf\xbd")` is the same name with the byte `0xFF` replaced by the
+    // replacement character `U+FFFD`, whose UTF-8 form is those three bytes.
+    // Why:      That is the name a text conversion invents, and it must never appear: a person who typed one byte must
+    // not receive a folder named after three others.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inventedName = world.path() + '/linkdir\uFFFD';
+    // ```
+    let invented_name = world.path().join(OsStr::from_bytes(b"linkdir\xef\xbf\xbd"));
+    assert!(
+        invented_name.symlink_metadata().is_err(),
+        "no directory named with the replacement character is made"
+    );
 }
