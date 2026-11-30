@@ -2,8 +2,8 @@
  Starts the TypeScript checks beside one gate, on the worktree the gate was just moved to, as their own capped unit.
 
  This is the second thing `native:gate:main-tip` does, and it is the owner's answer of 2026-11-30: "the command that
- starts each batch gate also starts the three checks on the worktree it just moved to `main`'s newest commit, in capped
- scopes of their own beside the gate"
+ starts each batch gate (`native:gate:main-tip`) also starts the three checks on the worktree it just moved to `main`'s
+ newest commit, in capped scopes of their own beside the gate"
  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "Where the
  wrapper package's TypeScript checks start"). Nothing waits for them: the unit is queued the way the gate's is, and
  `native:gate:verdict` reads what they left (`bin/native-gate-check-lines.ts`).
