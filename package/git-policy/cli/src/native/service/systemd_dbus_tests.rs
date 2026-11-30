@@ -1412,3 +1412,46 @@ fn the_scan_flags_a_socket_in_a_receiver_file() {
         "a second call of a builder in the file the entry excuses fails, because the entry names one line: {excused:?}"
     );
 }
+
+/// What:
+///  An address variable that names the machine's system manager answers no session bus,
+///  and the stop this crate sends answers its own refusal instead of asking it.
+/// Why:
+///  The wrapper asks only the account's own session manager,
+///  and the removal's stop of a worktree's units reads its socket from an address variable
+///  nothing else checks;
+///  a socket named there could be the system manager's, which a person's command never asks
+///  (the alpha.58 read's finding 15).
+#[test]
+fn an_address_that_names_the_system_bus_is_no_session_bus() {
+    let runtime: &Path = Path::new("/run/user/1000");
+    let system: &str = "unix:path=/run/dbus/system_bus_socket";
+    assert!(
+        is_the_system_bus(Path::new("/run/dbus/system_bus_socket")),
+        "the machine's system bus socket is named by its own path"
+    );
+    assert_eq!(
+        session_bus_path(Some(system), Some(runtime)),
+        None,
+        "an address that names the system manager is no session bus, and no route falls back to the runtime directory"
+    );
+    // The stop this crate sends refuses by name, before it connects.
+    let refused =
+        crate::process::a_service_unit_stopped_through_the_accounts_manager::stop_the_unit(
+            Path::new("/run/dbus/system_bus_socket"),
+            &crate::process::a_service_unit_stopped_through_the_accounts_manager::TheUnitsStop {
+                unit: "a-unit.service",
+                cgroup: "/user.slice/a-unit.service",
+                tasks_cgroup: Path::new("/proc/1/cgroup"),
+                namespace: Path::new("/proc/1/ns/mnt"),
+                identity: "mnt:[4026531840]",
+            },
+            std::time::Duration::from_millis(1),
+        );
+    let refusal = refused.expect_err("the system bus is not the account's own manager");
+    assert!(
+        refusal.said().contains("system manager"),
+        "the refusal says which manager the socket belongs to: {}",
+        refusal.said()
+    );
+}

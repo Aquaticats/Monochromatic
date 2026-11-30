@@ -67,6 +67,18 @@ pub fn format_sync_report(report: &SyncReport) -> String {
     for line in &report.manager_installs_forgotten {
         text.push_str(&format!("toolchain install: {line}\n"));
     }
+    // What: the notices about what this run could not read, before any line about an install it removed.
+    // Why: `install` prints its removals and then the lines about what stays, so a notice about a question that held
+    //  every rustup entry back has to be printed first, or it explains a removal a person already read
+    //  (F2 of the second-pass read of `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of report.managerInstallNotices) text += `toolchain install: ${line}\n`;
+    // ```
+    for line in &report.manager_install_notices {
+        text.push_str(&format!("toolchain install: {line}\n"));
+    }
     for line in &report.removed_manager_installs {
         text.push_str(&format!("toolchain install: {line}\n"));
     }

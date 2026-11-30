@@ -960,6 +960,9 @@ or start a run it would refuse.
   and so does the driver when it is given that folder,
   because whatever is there is another attempt's record,
   whether that attempt finished its summary or was killed before it,
+  with one entry neither of them counts:
+  `pi-plugins-refresh.txt`,
+  the note the launcher itself writes there before it starts the driver,
   and no run writes over one.
   The refusal names the folder and what it found there,
   and offers three ways out:
@@ -2055,6 +2058,12 @@ before it makes anything
   (the section "The built files Pi loads"),
   because a batch entry that succeeded keeps nothing of what it printed;
   absent when the refresh owed none.
+  The launcher writes it before the driver starts,
+  so the driver's check for an earlier attempt's records leaves it out
+  (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).
+  From the merge `8a5b19f582` on 2026-11-30 until `ff81032163` the check counted it,
+  and every start whose refresh owed a line was refused before Pi started
+  (issue 6746).
 - `summary.json`:
   appears whole and last,
   so its presence means the driver has finished.

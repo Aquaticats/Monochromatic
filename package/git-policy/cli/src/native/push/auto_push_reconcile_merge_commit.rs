@@ -46,7 +46,6 @@ use crate::merge_second_pass::{
 use crate::merge_second_pass_tree::{
     AttributeProbe,
     attribute_tree_variables,
-    report,
     resolve_tree,
 };
 use crate::path_bytes::path_message_text;
@@ -293,8 +292,11 @@ pub(crate) async fn commit_merge_awaiting(
     }
     let mut full_message = message.to_owned();
     if !second_pass_files.is_empty() {
-        full_message.push_str("\n\n");
-        full_message.push_str(report("", &second_pass_files).join("\n").as_str());
+        full_message.push_str(
+            crate::merge_second_pass_message::part_lines_block(&second_pass_files)
+                .unwrap_or_default()
+                .as_str(),
+        );
     }
     let mut commit_tree: Vec<String> = vec![String::from("commit-tree")];
     if signs_commits_awaiting(git).await? {

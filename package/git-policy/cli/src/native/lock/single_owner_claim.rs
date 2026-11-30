@@ -66,13 +66,16 @@ use crate::single_owner_claim_files::{
     path_of,
     publish_new,
     read_record,
+    rewrite_as_owned,
     rewrite_as_released,
 };
 /// Whether the owner a claim names still runs,
 ///  and this process's own record.
 use crate::single_owner_claim_liveness::{
+    forced_act_since_of,
     live_owner,
     own_record,
+    own_record_of_a_forced_acts_child,
 };
 /// The text a claim this command plants is written as,
 ///  which only a control plants.
@@ -132,11 +135,13 @@ pub struct OwnerClaim {
 ///  The live owner that stopped a claim.
 /// Why:
 ///   The refusal names the process and the file,
-/// so the person can see which command runs and where its claim is.
+/// so the person can see which command runs and where its claim is,
+/// and a claim a forced removal's child holds also says when that act began,
+/// which is the wait a second command on the slot is asked to sit out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BusyOwner = { pid: number; path: string };
+/// type BusyOwner = { pid: number; path: string; forcedActSince?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BusyOwner {
@@ -144,6 +149,18 @@ pub struct BusyOwner {
     pub pid: i64,
     /// The claim file that records the owner.
     pub path: PathBuf,
+    /// What:
+    ///  The moment the owner took the claim over as a forced removal's detached child,
+    ///  and nothing when the owner is a command's own removal.
+    /// Why:
+    ///  The sentence a refused command prints must say that a forced act is in flight and since when,
+    ///  and this is the one read that knows it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forcedActSince?: string;
+    /// ```
+    pub(crate) forced_act_since: Option<String>,
 }
 
 /// What:
@@ -212,6 +229,7 @@ pub fn take_claim_seamed(
                 if let Some(pid) = live_owner(&found, newest_path.as_path())? {
                     return Ok(ClaimOutcome::Busy(BusyOwner {
                         pid,
+                        forced_act_since: forced_act_since_of(&found).map(String::from),
                         path: newest_path,
                     }));
                 }
@@ -283,6 +301,7 @@ pub fn live_owner_of(
         Some(pid) => Ok(Some(BusyOwner {
             pid,
             path,
+            forced_act_since: forced_act_since_of(&found).map(String::from),
         })),
         None => Ok(None),
     };
@@ -293,6 +312,24 @@ impl OwnerClaim {
     /// which a caller names in a line about the item's owner.
     pub(crate) fn path(&self) -> &Path {
         return self.path.as_path();
+    }
+
+    /// What:
+    ///  Give the item back as if it had been released,
+    ///  without rewriting the claim file.
+    /// Why:
+    ///  A forced removal's detached child takes this claim over by rewriting that file to name
+    ///  itself,
+    ///  so this process must not write a released record over the child's own:
+    ///  the claim now belongs to a process that goes on working.
+    ///  The file already says what is true, and the child ends the claim it holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// claim.handOver();   // the file already names the child; drop must not rewrite it
+    /// ```
+    pub(crate) fn hand_over(&mut self) {
+        self.released = true;
     }
 
     /// Give the item back:
@@ -326,6 +363,90 @@ impl Drop for OwnerClaim {
     }
 }
 
+/// What:
+///  Take one claim over from the process that holds it,
+///  for a forced removal's detached child,
+///  or refuse when the claim has already gone to another command.
+/// Why:
+///  The command that forked the child ends before the act does,
+///  so a claim that named it would say the slot is free while the child still destroys;
+///  and the child may take the claim only where the file the command held is still the newest
+///  generation,
+///  because a newer one means another command took the slot after the fork and two writers must
+///  never both go on.
+///  The moment the child writes is the one a second command's refusal names.
+///
+/// # Errors
+/// A claim that is no longer the newest generation,
+/// a claim file that cannot be read or rewritten,
+/// or this process's own identity that cannot be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// takeClaimOver(directory, prefix, held, moment);   // throws when another command took the slot
+/// ```
+pub(crate) fn take_claim_over(
+    directory: &Path,
+    prefix: &OsStr,
+    held: &Path,
+    moment: &str,
+) -> Result<(), MigrateError> {
+    let record: ClaimRecord = own_record_of_a_forced_acts_child(moment)?;
+    // What: the generations the folder holds now, which decide whether this claim is still the one.
+    // Why:  the file the command handed over names the newest generation at the fork, and a newer one
+    //  is another command's claim on the same slot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const existing = generations(directory, prefix);
+    // ```
+    let existing: Vec<u64> = generations(directory, prefix)?;
+    let Some(newest) = existing.last() else {
+        return Err(MigrateError::Journal(format!(
+            "no claim on this slot stands in {} any more, so another command gave it back and the forced act does not go on",
+            directory.display()
+        )));
+    };
+    if path_of(directory, prefix, *newest) != held {
+        return Err(MigrateError::Journal(format!(
+            "another command took the claim on this slot after the fork, so the forced act does not go on; its claim is {}",
+            path_of(directory, prefix, *newest).display()
+        )));
+    }
+    // What: the record written over the one the command held, which names this child from now on.
+    // Why:  a rename puts the whole owner where the old one stood, so a second command reads one
+    //  owner and never a half-written claim.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rewriteAsOwned(directory, held, record);
+    // ```
+    rewrite_as_owned(directory, held, &record)
+        .map_err(|error| return MigrateError::io("take the claim over", held, &error))?;
+    // What: the generations read once more, because a command that judged the command gone may have
+    //       published a newer one while this record was written.
+    // Why:  a newer generation means this child lost the slot and must not act;
+    //  the record it wrote names a generation nothing reads as the newest, which the next claim
+    //  removes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const after = generations(directory, prefix);
+    // if (after.last() !== newest) throw new Error('lost the slot');
+    // ```
+    let after: Vec<u64> = generations(directory, prefix)?;
+    if after.last() != Some(newest) {
+        return Err(MigrateError::Journal(format!(
+            "another command took the claim on this slot while the forced act took it over, so the forced act does not go on; its claim is {}",
+            match after.last() {
+                Some(number) => path_of(directory, prefix, *number).display().to_string(),
+                None => String::from("gone"),
+            }
+        )));
+    }
+    return Ok(());
+}
+
 /// Plant a claim file as another process would have left it.
 #[cfg(test)]
 pub(crate) fn plant_claim_for_tests(
@@ -339,6 +460,7 @@ pub(crate) fn plant_claim_for_tests(
         pid,
         birth: birth.to_string(),
         namespace: current_pid_namespace(),
+        forced_act_since: None,
     };
     std::fs::write(path_of(directory, prefix, generation), encode(&record)).expect("planted claim");
 }

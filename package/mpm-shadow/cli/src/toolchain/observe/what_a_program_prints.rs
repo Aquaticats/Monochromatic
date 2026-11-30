@@ -19,7 +19,7 @@
 //! export function observeBinSourced(ctx: Context, tool: LockedTool): string | undefined
 //! export function observeMpmPnpm(ctx: Context, tool: LockedTool): string | undefined
 //! export function observeMpmUvx(ctx: Context, tool: LockedTool): string | undefined
-//! export function observeRustupToolchain(ctx: Context, tool: LockedTool): string | undefined
+//! export function observeRustupToolchain(ctx: Context, tool: LockedTool): string | undefined  // throws when the question ended
 //! ```
 
 /// Imports `Value` from `serde_json`.
@@ -32,6 +32,12 @@ use std::path::{
 
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
+/// Imports `ToolchainError` from `super::super::error`,
+/// which carries the failure of a question this command ended at its deadline.
+use super::super::error::ToolchainError;
+/// Imports `the_deadline_failure` from `super::super::install_support`,
+/// the sentence such a question becomes.
+use super::super::install_support::the_deadline_failure;
 /// Imports `LockedTool` from `super::super::model`.
 use super::super::model::LockedTool;
 /// Imports what this module uses from `super::super::parse_output`.
@@ -74,8 +80,21 @@ fn uv_key(tool: &LockedTool) -> String {
 pub(super) fn observe_bin_sourced(
     ctx: &Context,
     tool: &LockedTool,
-) -> Option<String> {
-    let cli: PathBuf = ctx.find_bin_of("bin", "bin", &[])?;
+) -> Result<Option<String>, ToolchainError> {
+    // What:
+    // the `bin` CLI's own path from the manager lookup,
+    // and nothing to report when the row or the program is absent.
+    // Why:
+    // A lookup that found no program is one more reason this route has no version to report,
+    // while a `rustup` question this command ended travels out as the failure it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cli = findBinOf(ctx, 'bin', 'bin', []); if (cli === undefined) return undefined;
+    // ```
+    let Some(cli): Option<PathBuf> = ctx.find_bin_of("bin", "bin", &[])? else {
+        return Ok(None);
+    };
     let mut env = ctx.path_env();
     env.insert(
         "BIN_CONFIG".to_string(),
@@ -86,15 +105,15 @@ pub(super) fn observe_bin_sourced(
     // A listing that failed proves nothing about what is installed, and only the rows `bin list` writes on standard
     // output are a listing: a diagnostic on standard error that looks like a row is not one.
     if !outcome.succeeded() {
-        return None;
+        return Ok(None);
     }
     let versions = parse_bin_list(&outcome.stdout);
     for name in &tool.declaration.bins {
         if let Some(version) = versions.get(name) {
-            return Some(version.clone());
+            return Ok(Some(version.clone()));
         }
     }
-    return None;
+    return Ok(None);
 }
 
 /// `pnpm list --global --depth=0 --json`,
@@ -102,8 +121,20 @@ pub(super) fn observe_bin_sourced(
 pub(super) fn observe_mpm_pnpm(
     ctx: &Context,
     tool: &LockedTool,
-) -> Option<String> {
-    let pnpm: PathBuf = ctx.find_bin_of("pnpm", "pnpm", &[])?;
+) -> Result<Option<String>, ToolchainError> {
+    // What:
+    // `pnpm`'s own path from the manager lookup, and nothing to report when it is absent.
+    // Why:
+    // A missing manager is one more reason this route has no version to report,
+    // while a `rustup` question this command ended travels out as the failure it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pnpm = findBinOf(ctx, 'pnpm', 'pnpm', []); if (pnpm === undefined) return undefined;
+    // ```
+    let Some(pnpm): Option<PathBuf> = ctx.find_bin_of("pnpm", "pnpm", &[])? else {
+        return Ok(None);
+    };
     let outcome: RunOutcome = ctx.run(&ctx.pnpm_request(
         &pnpm.to_string_lossy(),
         &["list", "--global", "--depth=0", "--json"],
@@ -111,11 +142,21 @@ pub(super) fn observe_mpm_pnpm(
     let parsed: Value = match serde_json::from_str(&outcome.stdout) {
         Ok(value) => value,
         // Not JSON: pnpm failed or printed something else, so the tool is read as absent.
-        Err(_) => return None,
+        Err(_) => return Ok(None),
     };
-    return global_pnpm_versions(&parsed)
+    // What:
+    // the version the listing holds for this tool,
+    // wrapped as the success of a question that could be asked.
+    // Why:
+    // A manager's listing that did not name the tool is a real answer, not a failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return globalPnpmVersions(parsed).get(packageName(tool));
+    // ```
+    return Ok(global_pnpm_versions(&parsed)
         .get(&package_name(tool))
-        .cloned();
+        .cloned());
 }
 
 /// `uv tool list`,
@@ -123,12 +164,24 @@ pub(super) fn observe_mpm_pnpm(
 pub(super) fn observe_mpm_uvx(
     ctx: &Context,
     tool: &LockedTool,
-) -> Option<String> {
-    let uv: PathBuf = ctx.find_bin_of("uv", "uv", &[])?;
+) -> Result<Option<String>, ToolchainError> {
+    // What:
+    // `uv`'s own path from the manager lookup, and nothing to report when it is absent.
+    // Why:
+    // A missing manager is one more reason this route has no version to report,
+    // while a `rustup` question this command ended travels out as the failure it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const uv = findBinOf(ctx, 'uv', 'uv', []); if (uv === undefined) return undefined;
+    // ```
+    let Some(uv): Option<PathBuf> = ctx.find_bin_of("uv", "uv", &[])? else {
+        return Ok(None);
+    };
     let outcome: RunOutcome = ctx.run(&ctx.request(&uv.to_string_lossy(), &["tool", "list"]));
-    return parse_uv_tool_list(&outcome.stdout)
+    return Ok(parse_uv_tool_list(&outcome.stdout)
         .get(&uv_key(tool))
-        .cloned();
+        .cloned());
 }
 
 /// What:
@@ -147,9 +200,24 @@ pub(super) fn observe_mpm_uvx(
 pub(super) fn observe_rustup_toolchain(
     ctx: &Context,
     tool: &LockedTool,
-) -> Option<String> {
+) -> Result<Option<String>, ToolchainError> {
     let channel: &str = tool.rustup_channel();
-    let rustc: PathBuf = resolved_rustc(ctx, channel)?;
+    // What:
+    // the `rustc` the channel resolves to,
+    // and the question this command ended reported as a failure rather than as an absent toolchain.
+    // Why:
+    // `None` from the question below means `rustup` said the channel is not installed,
+    // which is an answer the caller acts on by installing the toolchain,
+    // while a question nobody answered must stop the command instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rustc = resolvedRustc(ctx, channel);  // throws the deadline failure
+    // if (rustc === undefined) return undefined;
+    // ```
+    let Some(rustc): Option<PathBuf> = resolved_rustc(ctx, channel)? else {
+        return Ok(None);
+    };
     // What: a row whose channel text differs from its version also asks that toolchain's compiler which release
     // it holds.
     // Why: `which` proves the channel is installed, not that it still holds the release the lock records;
@@ -161,32 +229,65 @@ pub(super) fn observe_rustup_toolchain(
         && names_a_release(&tool.version)
         && !compiler_reports(ctx, &rustc, &tool.version)
     {
-        return None;
+        return Ok(None);
     }
-    return Some(channel.to_string());
+    // What:
+    // the channel this toolchain is, wrapped as the success of the question that was answered.
+    // Why:
+    // The caller compares this text with the lock, and an answer that came from `rustup` is not a failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return channel;
+    // ```
+    return Ok(Some(channel.to_string()));
 }
 
 /// What:
 /// The `rustc` a channel resolves to,
 /// from `rustup which --toolchain <channel> rustc`,
-/// or `None` when rustup says that channel is not installed.
+/// or `None` when rustup says that channel is not installed,
+/// with a question this command ended at its deadline reported as a failure.
 /// Why:
 /// The path is what the version question runs,
-/// and its absence is the answer that the channel is not installed.
+/// and its absence is the answer that the channel is not installed;
+/// a question nobody answered is neither of those, so it travels out as the failure it is.
 fn resolved_rustc(
     ctx: &Context,
     channel: &str,
-) -> Option<PathBuf> {
-    let outcome: RunOutcome =
-        ctx.run(&ctx.rustup_query(&["which", "--toolchain", channel, "rustc"]));
+) -> Result<Option<PathBuf>, ToolchainError> {
+    // What:
+    // the request for the first question, which carries the deadline, and its answer.
+    // Why:
+    // The request is kept because the failure sentence names the question a person can run themselves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const request = ctx.theToolchainAChannelNames(channel); const outcome = ctx.run(request);
+    // ```
+    let request: RunRequest = ctx.the_toolchain_a_channel_names(channel);
+    let outcome: RunOutcome = ctx.run(&request);
+    // What:
+    // whether a deadline ended the question, which is a failure and not "that channel is not installed".
+    // Why:
+    // The two are the same exit code and would be the same `None` here,
+    // and reading the second as the first is what makes an install act on an answer nobody gave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (outcome.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(request, outcome.endedAtTheDeadlineAfter);
+    // ```
+    if let Some(waited) = outcome.ended_at_the_deadline_after {
+        return Err(the_deadline_failure(&request, waited));
+    }
     if !outcome.succeeded() {
-        return None;
+        return Ok(None);
     }
     let path: &str = outcome.stdout.trim();
     if path.is_empty() {
-        return None;
+        return Ok(None);
     }
-    return Some(PathBuf::from(path));
+    return Ok(Some(PathBuf::from(path)));
 }
 
 /// What:

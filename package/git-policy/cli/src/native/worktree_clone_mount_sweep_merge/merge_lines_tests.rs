@@ -36,6 +36,7 @@ fn owner() -> BusyOwner {
     return BusyOwner {
         pid: 4242,
         path: PathBuf::from("/run/git-worktree-clone-mount-sweeps/run.7"),
+        forced_act_since: None,
     };
 }
 

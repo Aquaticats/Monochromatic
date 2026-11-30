@@ -4,7 +4,10 @@
  */
 
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
-import extension from '../dist/final/node/index.mjs';
+import extension, {
+  PI_FALLBACK_CONTEXT_WINDOW,
+  PI_FALLBACK_MAX_TOKENS,
+} from '../dist/final/node/index.mjs';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   collect,
@@ -14,14 +17,6 @@ import {
   poolModel,
   TRANSCRIPT,
 } from './stand-in-pi-fixture.ts';
-
-/**
- Window and output limit Pi itself falls back to for a model that declares none
- (`@earendil-works/pi-coding-agent` dist/core/provider-composer.js, `modelFromJson`), which the pool
- advertises until a session registry binds.
- */
-const PROVISIONAL_CONTEXT_WINDOW = 128_000;
-const PROVISIONAL_MAX_TOKENS = 16_384;
 
 /** States that cannot legally reach inference. */
 const UNDISPATCHABLE = {
@@ -156,11 +151,16 @@ const CATALOG = [
     },
   },),
   it({
-    name: 'falls back to Pi’s own window when no member is registered',
+    name: 'falls back to the pair the build read from Pi when no member is registered',
     fn: async function noMembers() {
       const writerEntry = await writerEntryFor([],);
-      expect(writerEntry?.contextWindow,).toBe(PROVISIONAL_CONTEXT_WINDOW,);
-      expect(writerEntry?.maxTokens,).toBe(PROVISIONAL_MAX_TOKENS,);
+      // The pair comes from the module the build step wrote out of the installed Pi
+      // (`src/generate-pi-fallback-limits.ts`), which the bundle carries, so this case fails when
+      // dist was built before that module last moved.
+      expect(PI_FALLBACK_CONTEXT_WINDOW,).toBeGreaterThan(0,);
+      expect(PI_FALLBACK_MAX_TOKENS,).toBeGreaterThan(0,);
+      expect(writerEntry?.contextWindow,).toBe(PI_FALLBACK_CONTEXT_WINDOW,);
+      expect(writerEntry?.maxTokens,).toBe(PI_FALLBACK_MAX_TOKENS,);
     },
   },),
 ];

@@ -34,6 +34,37 @@ each once whatever it waits for has returned.
 What was started is in `doc/handover/cli-git-rust-implementation.md`,
 "Rounds running".
 
+### Carried from the questions file on 2026-11-30: the rule on the holds a session carries
+
+The heading `Proposed: an AGENTS.md rule on the holds a session carries` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because `AGENTS.md` now carries that rule as `HLD`:
+"A precaution that makes work wait (a hold,
+a freeze,
+a serial order,
+a stopped run) names the recorded failure it prevents;
+none on record:
+read the source,
+then drop it or file the defect."
+This section's own reading is the same one:
+every item that waits for nothing starts in the same turn.
+
+What found the gap was the owner's "Can we parallelize better?"
+of 2026-11-29.
+It turned up three holds the coordinating session had kept with no failure on record:
+`main` held still through every release,
+one command at a time,
+and the ZFS route's next step sequenced behind rounds that had merged.
+Both of the first two were dropped in the section before this one,
+which records that "A hold names the failure on record that it prevents,
+and neither had one".
+
+The wording the entry proposed,
+and which `HLD` now carries in shorter form,
+its code to be chosen when accepted:
+"A hold a session carries in its notes or summary is read against its recorded failure each time it makes work wait;
+a hold with none is dropped that turn."
+
 ## `mvm` itself refuses a command that names no backend: "Merge the branch (Recommended)"
 
 Asked and answered through the question tool between 05:55:34 and 05:57:54 on 2026-11-29.
@@ -57,6 +88,135 @@ and the built command with no backend answered
 and ended 1.
 The round's whole suite was not run again on the merged tree.
 
+### Carried from the questions file on 2026-11-30: `mvm`'s refusal of a command that names no backend
+
+The heading "Mvm refuses a command that names no backend" left the questions file,
+`doc/handover/questions-for-the-owner.md`,
+on 2026-11-30,
+because this section answers it.
+What the round reported is kept here;
+the image cache it rebuilt,
+and the guest it started,
+stand in that file under the report of a round that rebuilt the cache by accident.
+
+Round:
+`mvm-cli-a-command-that-names-no-backend-is-refused-and-names-both-ways-of-naming-one`,
+ended 2026-11-28T23:23:35-05:00.
+
+What its red demonstration did,
+by the round's own report:
+it restored `main`'s `package/mcp/mvm/src/backend.ts` over the branch's,
+and ran the MCP suites;
+`package/mcp/mvm/src/tool-handlers.unit.test.ts` replaced one registry entry,
+`hetzner`,
+so the new case "list_vms refuses a call that names no backend" resolved the default,
+reached the real `libvirt` backend,
+and `update_templates`' own new case ran a real `update()` in the real home.
+Between 22:51 and 23:02 local on 2026-11-28 it deleted and downloaded again every registered image:
+`nocloud_alpine-3.23.3-x86_64-bios-cloudinit-r0.qcow2` at 22:51:54,
+`template-alpine.qcow2` at 22:52:31,
+`Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2` at 22:55:52,
+`template-fedora.qcow2` at 22:56:10,
+`noble-server-cloudimg-amd64.img` at 22:56:23,
+`template-ubuntu.qcow2` at 22:56:56,
+`winfsp.msi` at 22:56:57,
+`windows-server-2025-eval.iso` at 23:01:34,
+and `virtio-win.iso` at 23:02:41.
+It then defined and started a real `libvirt` guest named `template-setup`,
+and was waiting for its guest agent when the scope's `RuntimeMaxSec` ended it at 23:02.
+The ~8.7 GB of image files it left stand as the owner's cache;
+the section "mvm's images" of this record says what may move.
+
+The remedy,
+and the only `libvirt` commands that round ran:
+
+```text
+mise run //package/mvm/cli:run -- --backend libvirt list
+template-setup           running
+mise run //package/mvm/cli:run -- --backend libvirt destroy template-setup
+[info] [2026-11-29T04:06:58.114Z] [mvm] [destroy] VM template-setup destroyed
+mise run //package/mvm/cli:run -- --backend libvirt list
+no VMs found
+```
+
+Earlier,
+in the first CLI red run,
+`create` and `run` downloaded 443 MiB of the Ubuntu image into the test's own `HOME` under
+`~/.cache/mochromatic-dev/test-scratch/mvm-no-backend-home`,
+before the probe's 20 s bound ended them.
+That folder (717 MB with the partial template) was deleted,
+and the tests were then changed to hand refused runs a home under `/dev/null`:
+a file,
+so a command that regressed stops at its first write instead of downloading.
+
+Fixed so that no branch can repeat it:
+`tool-handlers.unit.test.ts` replaces every registered kind with its inert stand-in,
+and a case holds that each loads it (commit `73400bff81`);
+`package/mcp/mvm/README.md` records why.
+The incident's own log is the round's `keep/main-source-mcp-suite-run.log`,
+whose last lines are `mvm`'s `ensureVirtioWin saved to .../virtio-win.iso`,
+`ensureWindowsTemplate creating empty disk for Windows installation`,
+and `waitForGuestAgent waiting for guest agent on template-setup`.
+
+One separate slip of that round:
+two `monochromatic-lint` logs were written to `/tmp` in one command,
+and they were deleted with `rm -f /tmp/lint-cli.log /tmp/lint-mcp.log`.
+
+The eight choices its brief did not decide,
+each with the way not taken and its cost:
+
+- `DEFAULT_BACKEND_KIND` is deleted,
+  and the ZFS check's claim was rewritten to what is now true.
+  Way not taken:
+  keep the constant unused,
+  which leaves a value a later call site could reach for while every test still passed.
+  Cost:
+  the ZFS check and two READMEs had to change in the same round.
+- On the MCP path nothing fills an absent backend:
+  the argument is the only thing that may name one,
+  so a call that names none is an error naming the argument.
+  Way not taken:
+  let `MVM_BACKEND` fill in an absent argument,
+  which would keep such a call working,
+  and would make it succeed while naming no backend.
+  Cost:
+  a client that relied on the server's environment now has to send `backend`,
+  documented in the package README.
+- The kinds are listed alphabetically (`hetzner, libvirt, ovh`),
+  so no list ranks any of them.
+  Way not taken:
+  registry order (which puts `libvirt` last),
+  or the help's old `libvirt` first.
+  Cost:
+  the help footer's order changed.
+- The flag word lives in `BACKEND_FLAG` in `registry.ts`,
+  imported by `cli.ts`,
+  so the refusal and the parser cannot spell `--backend` two ways.
+  Way not taken:
+  the literal twice.
+  Cost:
+  an edit in `cli.ts`;
+  the merge of `origin/main` conflicted nowhere.
+- The 48 CLI test call sites name `libvirt` through a harness that prepends `LOCAL_BACKEND_WORDS`,
+  and a case passes `backendWords: []` to name none.
+  Way not taken:
+  the word at each call site,
+  48 edits that would each restate the same decision.
+  Cost:
+  a reader of one test file must look in the harness to see the word.
+- The flag word in the CLI unit tests is spelled as a person types it rather than imported,
+  so a suite about the words of a refusal reports a missing claim instead of failing to load.
+  Cost:
+  the literal appears in two test files.
+- The MCP suites' stand-ins were widened to every kind,
+  which the brief did not ask for,
+  because the incident proved the gap;
+  the alternative was to leave the hazard and only report it.
+- `cli-session-daemon.unit.test.ts`'s timing was left alone,
+  being outside the files that brief scoped to the refusal.
+  A later round derives the expected count of refused starts in the deadline from
+  `RETRY_START_TIMEOUT_MS` (`STARTS_IN_THE_DEADLINE`),
+  so the four failures in six full-suite runs are closed.
 ## The old NVMe's Btrfs file system is discarded: "Discard it, no need to even preserve old boot parts."
 
 Asked and answered in the same call.
@@ -2428,6 +2588,29 @@ against the session's recommendation.
 So rounds of this session take work only in those five packages,
 and unused capacity is no reason to take another package's issue.
 
+### Carried from the questions file on 2026-11-30: the test tasks whose tests read a built copy
+
+The heading `The test tasks: packages whose tests read a built copy the task does not build`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this record's answer names the packages rounds work,
+and the packages in that state are not among them.
+
+The entry's measurement:
+96 more packages are in the state issue 6635 cured for the driver,
+which issue 6637 lists,
+and the root aggregate `test:unit` builds nothing.
+
+Its ranking:
+give each package's `test:unit` the same line,
+over making the root aggregate build,
+over leaving it,
+because the fault is quiet wherever the stale copy still exports every name a test asks for,
+and a per-package line keeps a package's own task right when it is run alone.
+No round ran on it,
+because it changes packages the work of that session did not own,
+and this answer keeps it that way:
+`mvm`'s and the four other named packages' tasks are the only ones rounds repair.
+
 ### The cleanup timer's bar: "Keep the bar, ask less (Recommended)"
 
 The question stated that three reads in a row had each named new removals that should not happen,
@@ -2554,6 +2737,109 @@ and that the round that built the line recommends no deadline.
   a deadline per program.
 
 The owner chose the first.
+
+### Carried from the questions file on 2026-11-30: the four options each wait's question put
+
+Four headings left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this record's answers settle them.
+Each entry's own text,
+kept here so the option a person did not choose is still readable beside the one taken.
+
+`The open choice: a deadline for a wait`,
+on `mpm-shadow`'s waits:
+`mpm-shadow` starts other programs and waits for each,
+`rustup` to ask which parts a toolchain holds,
+`cargo binstall`,
+`tar`,
+`unzip`,
+`gh`,
+and no deadline ended any of those waits.
+Since `da10506b07` one line goes to standard error when a wait passes 2 s,
+naming the program,
+and saying that no deadline ends the wait.
+The round measured what an ordinary answer costs,
+on this machine under load,
+as ratios to a real `rustup --version` run in the same rounds:
+a stand-in's answer to the two questions took about 2.9 times that control at the median,
+and the slowest answer of all three arms was 45.61 ms.
+No run recorded a real `rustup` that never answered;
+the second pass built the state with a stand-in that sleeps.
+Its four options were:
+no deadline,
+which is what shipped,
+where a program that never answers makes the command wait until a person interrupts it
+and an unattended run can hang for ever;
+a deadline for the two read-only questions to `rustup` alone,
+where `rustup` writes nothing for them so ending it costs no state,
+at the risk of reporting a slow answer on a loaded machine as unreadable;
+a deadline for every program,
+the installers included,
+where a crate that compiles for minutes would be ended
+and an ended `cargo install` leaves a partial build;
+and a deadline for `install`'s questions and none for `list`,
+where two commands disagree about one question.
+Its ranking was 2 > 1 > 4 > 3,
+2 over 1 because it ends the one hang that costs nothing to end while 1 leaves every hang to a person,
+1 over 4 because 4 adds a deadline and still leaves the command a loop runs without one,
+and 4 over 3 because 3 ends work that is slow and right.
+The round that built the line recommended 1,
+because its measurement says what an answer costs and not where a late one should be cut off.
+
+`Open: how long cargo-shadow's stop waits for a killed scope`:
+on 2026-11-26 `cargo-shadow`'s install step refused a command with "a process started by cargo could not be stopped",
+on a host with about sixty rounds building and a disk stall near `some avg10=75`,
+and left the lockfile change cargo had written (issue 6528).
+The round for it measured that the kernel does not count a member that has exited and waits to be reaped,
+so the zombie the issue named was not the cause,
+and made the refusal say how long the stop waited and name each member left (`41b9597adf`).
+What refused that day is not known and cannot be recovered.
+The bound,
+`QUIESCE_BOUND` in `package/cargo-shadow/cli/src/bounded_run.rs`,
+is 5 s,
+a delegated pick with the veto open,
+sized from probes of 2026-11-04 that took 1 ms to 5 ms on a host without that load.
+A live member past the bound is what was left:
+a killed process inside an uninterruptible disk wait does not end until that wait returns.
+Its options,
+none measured,
+were keeping 5 s and relying on the message,
+which recurs under the load normal on this host and fails a command each time;
+and keeping waiting while every listed member has the kill pending and is in an uninterruptible wait,
+which is what this record's answer chose.
+
+`Whether pnpm-shadow and search-shadow are released as alphas now`:
+`mpm-shadow`'s copies of the rule the four shadow tools share had changed alone,
+so the comparison in `search-shadow`'s tests failed on `main`.
+The round for issue 6609 carried the change into the other three crates (merged as `7e215a38c2`):
+each package's own test task now runs the comparison,
+and `pnpm-shadow` and `search-shadow` print a refused start with the system's own answer and its kind,
+`could not start <path>: No such file or directory (os error 2)`,
+where the path stood twice before.
+The text that marks a program as a shadow did not change,
+so the installed shadows still know each other,
+and `cargo-shadow` and `mpm-shadow` take the change in their next alphas.
+
+`Where a merge the word-level pass finished says so`:
+the fix merged (`5914dd3810`),
+so the pass no longer writes back a line one side deleted,
+and the issue's third request asks what the commit says.
+The pass already printed one line per merged part on standard error and wrote a journal entry,
+and the auto-push reconcile merge already appended those lines to its commit message,
+while `SPEC.md` fixed the message as "the prepared message as it is",
+so each option changed the SPEC.
+Its options were appending the part lines,
+as the reconcile merge does,
+where a reader of `git show` gets the path,
+the three line spans and the blob names,
+and an `--edit` finish opens an editor holding them;
+one trailer line naming the pass and the paths,
+smaller in the log,
+which drops the spans and the blobs and uses a form this repository uses nowhere;
+and leaving the commit alone,
+where a person reading the history still cannot tell the pass finished a merge.
+Its ranking was A > B > C,
+A over B because the spans and blob names are what let a reader check the resolution,
+and B over C because any durable record on the commit beats a line on standard error nobody kept.
 
 ## Three answers of 2026-11-30 at about 07:25: the leftover scope, where the TypeScript checks start, and our own reserves
 
@@ -2938,3 +3224,36 @@ The owner chose the first.
 The owner chose the first.
 So neither plugin keeps a typed margin,
 and both gain a path that shortens and asks again after a refusal for size.
+
+## This workstation's identifiers in the public history: "Leave everything"
+
+Recorded 2026-11-30T08:11:27-05:00 by the session.
+On 2026-11-30 at about 08:05 `main` was found to hold this workstation's host name on twenty lines of three documents
+(the oldest committed 2026-11-18),
+its machine id on three lines,
+and its boot id of that day on eleven lines
+(one evidence page and five unit test files of the hardware-error watcher,
+committed 2026-11-29).
+The session replaced all of them with placeholders (`e4acf1739f`),
+added a paragraph to the rules every Pi brief carries,
+and the session that merges rounds counts the three values in every branch's added lines.
+The old values stay readable in `main`'s history.
+
+The owner was asked what should be done about that,
+and could choose several:
+
+- "Replace the machine id (Recommended)":
+  a new machine id at a reboot the owner chooses,
+  so the published one belongs to no machine.
+- "Rename the host":
+  a new host name.
+- "Leave everything":
+  "nothing more than the redaction already made;
+  as you chose for the home-folder listings."
+- "Rewrite main's history":
+  filter the values out of every commit since 2026-11-18 and force-push.
+
+The owner chose "Leave everything",
+against the session's recommendation.
+So the machine id and the host name are not changed,
+and the history is not rewritten.
