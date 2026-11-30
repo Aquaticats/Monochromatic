@@ -218,6 +218,13 @@ export {
   sentenceOfARemoval,
 } from './an-entry-the-operating-system-refused-to-remove.ts';
 export {
+  type EntriesOfTheScratchFolder,
+  detailOfTheLine,
+  entriesOrTheAnswer,
+  entriesTextOf,
+  removedClauseOf,
+} from './words-of-a-cleared-scratch-folder.ts';
+export {
   type BitsOfAFolder,
   type OwnerBitsGivenBack,
   type OwnerBitsInsideAnEntry,

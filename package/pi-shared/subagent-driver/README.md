@@ -1358,6 +1358,25 @@ and what stays:
   only the entry named exactly `keep` is kept.
 - The folder itself goes when it holds no `keep/`,
   so a run that left nothing worth keeping leaves no folder behind at all.
+- An entry the operating system will not remove is tried once more
+  after the owner bits of the folders inside it are given back:
+  a container build leaves its mount folder as a folder of mode `0o100`,
+  which holds no read of what is inside it,
+  so a removal cannot list it,
+  `rm -r` over the folder answers `Permission denied`,
+  and so does the removal this launcher makes,
+  with `EACCES: permission denied, scandir`.
+  Issue 6331 holds the capture.
+  `doc/troubleshooting/a-container-build-leaves-a-folder-no-removal-can-enter.md` says what was done about it.
+  Every owner bit the folder lacks is added to the mode it already carries,
+  and only where this account owns the folder,
+  on the filesystem the run's folder is on.
+  Nothing is granted to the group or to another account,
+  no symbolic link is ever followed,
+  and the run's scratch folder is given the same bits first,
+  so a scratch folder a run left of mode `0o500` or `0o000` is cleared too.
+  The line says which folders were given their bits back,
+  with the mode before and after when one folder was.
 - A scratch folder that is a symbolic link is kept and never followed,
   and a symbolic link inside the folder is removed as the link it is:
   what it named is not touched.
@@ -1379,16 +1398,42 @@ the run's own work still runs,
 a process still works in the folder,
 a newer run of the same name has started since this one ended,
 the path is a link or is not a folder,
-or the folder could not be read at all,
-naming what the operating system answered.
-An entry the operating system refuses to remove is reported as it is:
-the line says the folder is cleared only in part,
-how many entries went,
-and what was answered for those that stayed.
+the folder could not be read at all,
+or the folder itself would not be removed once its entries went.
+An entry the operating system refuses to remove is reported with all three of these:
+which entry stayed,
+what was tried of it,
+and the exact command that removes it,
+with the path as one shell word so a copied command names the path the line named and no other.
+The count of entries that went comes first,
+so a line never reports a folder as removed when it stayed.
 None of them fails the launch:
 the run ended the way its unit ended.
 A run that is resumed is the one case where the folder is not cleared,
 and only because the launcher of the resumed run clears it when that launch ends.
+
+Two states of a folder are left to a person,
+because their modes are not this launcher's to give back:
+a folder this account does not own,
+and a folder on another filesystem,
+which a mount put inside the run's own folder.
+Such a folder keeps its mode,
+and the line names it with whose folder it is,
+or that nothing of it was touched,
+together with the command that removes it.
+That command needs the account that owns the folder:
+
+```sh
+chmod --recursive u+rwX -- '<the folder>'
+rm --recursive --force -- '<the folder>'
+```
+
+A folder the launcher may not read at all is kept whole,
+with what the operating system answered.
+Its bits are not given back either when it is not the run's own folder:
+the folder that holds every run's scratch belongs to no run,
+so a mode taken away from it stays in the line for a coordinator,
+who gives it back with `chmod u+rwx` on that one folder.
 
 A launcher killed before its unit ends clears nothing,
 so that run's scratch folder stays whole until `~/temp` expires it,

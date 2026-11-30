@@ -43,6 +43,11 @@ const OWNER_BITS_OF_A_FOLDER = 0o700;
  */
 const MODE_BITS = 0o7777;
 
+/**
+ The base a mode is written in, which is what `stat` prints one as: a mode written in decimal reads as nothing a person recognises.
+ */
+const OCTAL_RADIX = 8;
+
 //endregion Constants
 
 //region Types
@@ -85,23 +90,23 @@ export type BitsOfAFolder =
      */
     readonly bits: OwnerBitsGivenBack;
   }
-  | {
+    | {
     /**
      The folder needed no bits of its own: it already carries them, or it is a file or a link a removal never reads the mode of.
      */
-    readonly kind: 'settled';
-  }
-  | {
+      readonly kind: 'settled';
+    }
+    | {
     /**
      Why the folder keeps its mode, naming the folder, in words a reader of the launcher's line acts on.
      */
-    readonly kind: 'stands';
+      readonly kind: 'stands';
 
     /**
      The sentence that says why.
      */
-    readonly stands: string;
-  };
+      readonly stands: string;
+    };
 
 /**
  What became of the folders inside one entry: the bits given back, and a sentence for each folder that kept its mode.
@@ -135,7 +140,7 @@ export type OwnerBitsInsideAnEntry = {
  ```
  */
 export function modeShownAs({ mode, }: { readonly mode: number },): string {
-  return `0o${mode.toString(8,)}`;
+  return `0o${mode.toString(OCTAL_RADIX,)}`;
 }
 
 //endregion Deciding
@@ -202,7 +207,10 @@ export async function giveBackOwnerBitsOf({
    */
   const now = was | OWNER_BITS_OF_A_FOLDER;
   try {
-    await chmod(folder, now,);
+    await chmod(
+      folder,
+      now,
+    );
   }
   catch (error) {
     return {
@@ -271,14 +279,15 @@ export async function giveBackOwnerBitsInside({
     /**
      What this folder is and what it carries, read without following anything.
      */
-    let shown: Stats;
-    try {
-      shown = await lstat(folder,);
-    }
-    catch (error) {
-      stands.push(`${folder} could not be read: ${caughtValueText(error,)}`,);
+    const read = await recordOf({ folder, },);
+    if ('answered' in read) {
+      stands.push(`${folder} could not be read: ${read.answered}`,);
       continue;
     }
+    /**
+     What the folder is.
+     */
+    const {shown} = read;
     // A file and a symbolic link hold nothing a removal must list, and a link carries no mode a removal reads.
     if (!shown.isDirectory()) {
       continue;
@@ -304,18 +313,12 @@ export async function giveBackOwnerBitsInside({
     /**
      What the folder holds.
      */
-    let children: Dirent[];
-    try {
-      children = await readdir(
-        folder,
-        { withFileTypes: true, },
-      );
-    }
-    catch (error) {
-      stands.push(`${folder} could not be listed: ${caughtValueText(error,)}`,);
+    const listing = await listingOf({ folder, },);
+    if ('answered' in listing) {
+      stands.push(`${folder} could not be listed: ${listing.answered}`,);
       continue;
     }
-    for (const child of children) {
+    for (const child of listing.children) {
       // A removal unlinks a link and a file by naming the folder they are in, so only folders are walked.
       if (child.isDirectory()) {
         pending.push(join(
@@ -330,6 +333,87 @@ export async function giveBackOwnerBitsInside({
     given,
     stands,
   };
+}
+
+/**
+ What reading one folder's own record answered: what it is, or the operating system's words for why it could not be read.
+ */
+type ReadOfAFolder =
+  | {
+    /**
+     What the folder is and what it carries.
+     */
+    readonly shown: Stats;
+  }
+    | {
+    /**
+     What the operating system answered, in the words a reader acts on.
+     */
+      readonly answered: string;
+    };
+
+/**
+ What listing one folder answered: what it holds, or the operating system's words for why it could not be listed.
+ */
+type ListingOfAFolder =
+  | {
+    /**
+     The folder's own entries.
+     */
+    readonly children: readonly Dirent[];
+  }
+    | {
+    /**
+     What the operating system answered, in the words a reader acts on.
+     */
+      readonly answered: string;
+    };
+
+/**
+ Reads what one folder is, without following anything it stands for.
+
+ @param folder - the folder to read
+
+ @returns what the folder is, or what the operating system answered
+
+ @example
+ ```ts
+ const read = await recordOf({ folder: '/home/a/temp/agent/a-scratch/build' });
+ ```
+ */
+async function recordOf({ folder, }: { readonly folder: string },): Promise<ReadOfAFolder> {
+  try {
+    return { shown: await lstat(folder,), };
+  }
+  catch (error) {
+    return { answered: caughtValueText(error,), };
+  }
+}
+
+/**
+ Lists what one folder holds, saying what kind of path each entry is.
+
+ @param folder - the folder to list
+
+ @returns its own entries, or what the operating system answered
+
+ @example
+ ```ts
+ const listing = await listingOf({ folder: '/home/a/temp/agent/a-scratch/build' });
+ ```
+ */
+async function listingOf({ folder, }: { readonly folder: string },): Promise<ListingOfAFolder> {
+  try {
+    return {
+      children: await readdir(
+        folder,
+        { withFileTypes: true, },
+      ),
+    };
+  }
+  catch (error) {
+    return { answered: caughtValueText(error,), };
+  }
 }
 
 //endregion Giving back

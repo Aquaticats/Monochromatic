@@ -415,16 +415,14 @@ await describe({
     },),
     describe({
       name: modeShownAs.name,
-      children: [
-        ...([0o100, OWNER_BITS, 0o000,] as const).map(function ofAMode(mode,) {
-          return it({
-            name: `writes ${mode.toString(8,)} the way stat prints it`,
-            fn: async () => {
-              expect(modeShownAs({ mode, },),).toBe(`0o${mode.toString(8,)}`,);
-            },
-          },);
-        },),
-      ],
+      children: [0o100, OWNER_BITS, 0o000,].map(function ofAMode(mode,) {
+        return it({
+          name: `writes ${mode.toString(8,)} the way stat prints it`,
+          fn: async () => {
+            expect(modeShownAs({ mode, },),).toBe(`0o${mode.toString(8,)}`,);
+          },
+        },);
+      },),
     },),
   ],
 },);

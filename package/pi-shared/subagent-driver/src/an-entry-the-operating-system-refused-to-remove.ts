@@ -22,6 +22,20 @@ import {
 } from './giving-back-the-owner-bits-of-a-refused-folder.ts';
 import { shellWordOf, } from './shell-word-of-a-path.ts';
 
+//region Constants
+
+/**
+ The command that gives a folder back the mode bits a removal needs of it, with the path still to come as one shell word.
+ */
+const MODE_COMMAND = 'chmod --recursive u+rwX --';
+
+/**
+ The command that removes a folder and everything in it, with the path still to come as one shell word.
+ */
+const REMOVAL_COMMAND = 'rm --recursive --force --';
+
+//endregion Constants
+
 //region Types
 
 /**
@@ -80,6 +94,28 @@ export type AnEntryThatStayed = {
 };
 
 /**
+ What one removal of one path came to: the entry went, or the operating system answered.
+ */
+type AnAnswerToARemoval =
+  | {
+    /**
+     The removal took the entry.
+     */
+    readonly went: true;
+  }
+    | {
+    /**
+     The removal did not take the entry, and this is what the operating system answered.
+     */
+      readonly went: false;
+
+    /**
+     What the operating system answered, in the words a reader acts on.
+     */
+      readonly answer: string;
+    };
+
+/**
  What the removal of one entry came to.
  */
 export type RemovalOfAnEntry = EntryTheRemovalTook | AnEntryThatStayed;
@@ -122,7 +158,7 @@ export async function removeAnEntry({
    What the first removal answered, or nothing when the entry went.
    */
   const first = await answerOfARemoval({ path, },);
-  if (first === undefined) {
+  if (first.went) {
     return {
       entry,
       path,
@@ -144,7 +180,7 @@ export async function removeAnEntry({
    What the second removal answered, or nothing when it took the entry.
    */
   const second = await answerOfARemoval({ path, },);
-  if (second === undefined) {
+  if (second.went) {
     return {
       entry,
       path,
@@ -156,7 +192,7 @@ export async function removeAnEntry({
     entry,
     path,
     went: false,
-    answer: second,
+    answer: second.answer,
     repair,
   };
 }
@@ -166,14 +202,14 @@ export async function removeAnEntry({
 
  @param path - the entry's whole path
 
- @returns what the operating system answered, or nothing when the removal took the entry
+ @returns whether the removal took the entry, and what the operating system answered when it did not
 
  @example
  ```ts
  const answer = await answerOfARemoval({ path: '/home/a/temp/agent/a-scratch/build' });
  ```
  */
-async function answerOfARemoval({ path, }: { readonly path: string },): Promise<string | undefined> {
+async function answerOfARemoval({ path, }: { readonly path: string },): Promise<AnAnswerToARemoval> {
   try {
     await rm(
       path,
@@ -182,10 +218,13 @@ async function answerOfARemoval({ path, }: { readonly path: string },): Promise<
         force: true,
       },
     );
-    return undefined;
+    return { went: true, };
   }
   catch (error) {
-    return caughtValueText(error,);
+    return {
+      went: false,
+      answer: caughtValueText(error,),
+    };
   }
 }
 
@@ -225,6 +264,9 @@ export function foldersTextOf({ count, }: { readonly count: number },): string {
  ```
  */
 function givenBackClauseOf({ given, }: { readonly given: readonly OwnerBitsGivenBack[] },): string {
+  if (given.length === 0) {
+    return 'no folder inside it lacked the owner\'s read, write and enter bits';
+  }
   /**
    The one folder given back its bits, when the walk found one.
    */
@@ -244,31 +286,67 @@ function givenBackClauseOf({ given, }: { readonly given: readonly OwnerBitsGiven
 
  @param removal - what the removal of the entry came to
 
- @returns the sentence, or nothing for an entry that went at once
+ @returns the sentence, or empty text for an entry that went at once
 
  @example
  ```ts
  const sentence = sentenceOfARemoval({ removal });
  ```
  */
-export function sentenceOfARemoval({ removal, }: { readonly removal: RemovalOfAnEntry },): string | undefined {
+export function sentenceOfARemoval({ removal, }: { readonly removal: RemovalOfAnEntry },): string {
   if (removal.went) {
-    return (removal.givenBack.length === 0)
-      ? undefined
-      : `${removal.entry} went only after ${givenBackClauseOf({ given: removal.givenBack, })}`;
+    /**
+     The folders given their owner bits back, and the entry's name.
+     */
+    const {
+      givenBack,
+      entry,
+    } = removal;
+    /**
+     How many folders were given their owner bits back before the entry went.
+     */
+    const givenBackCount = givenBack.length;
+    return (givenBackCount === 0)
+      ? ''
+      : `${entry} went only after ${givenBackClauseOf({ given: givenBack, })}`;
   }
   /**
    The entry's whole path as a shell reads it, so a person who copies the command gets the path the line named and no other.
    */
   const path = shellWordOf({ word: removal.path, },);
   /**
-   The folders inside it that keep their modes, when one does.
+   Every folder of the entry given back its owner bits, and every folder of it that kept its own.
    */
-  const { repair, } = removal;
-  const left = (repair.stands.length === 0) ? '' : `, and left as they are: ${repair.stands.join('; ',)}`;
-  return `${removal.entry}: a removal was refused, and a second removal was refused too (${removal.answer}) after ${
-    givenBackClauseOf({ given: repair.given, })
-  }${left}; to remove it, run: chmod --recursive u+rwX -- ${path} && rm --recursive --force -- ${path}`;
+  const {
+    given,
+    stands,
+  } = removal.repair;
+  /**
+   The clause for the folders given back their bits, when the walk found one.
+   */
+  const givenClause = (given.length === 0)
+    ? []
+    : [givenBackClauseOf({ given, }),];
+  /**
+   The clause for the folders that kept their modes, and why, when the walk found one.
+   */
+  const standsClause = (stands.length === 0)
+    ? []
+    : [`left as they are: ${stands.join('; ',)}`,];
+  /**
+   Every clause the walk gave, which says what was tried of the entry.
+   */
+  const tried = [
+    ...givenClause,
+    ...standsClause,
+  ];
+  /**
+   What was tried, or, when the walk gave no clause at all, that no folder of the entry lacked the owner bits.
+   */
+  const triedText = (tried.length === 0)
+    ? 'no folder inside it lacked the owner\'s read, write and enter bits'
+    : tried.join('; ',);
+  return `${removal.entry}: a removal was refused, and a second removal was refused too (${removal.answer}); ${triedText}; to remove it, run: ${MODE_COMMAND} ${path} && ${REMOVAL_COMMAND} ${path}`;
 }
 
 //endregion What a person reads

@@ -35,10 +35,15 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   type AnEntryThatStayed,
   removeAnEntry,
-  sentenceOfARemoval,
 } from './an-entry-the-operating-system-refused-to-remove.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { giveBackOwnerBitsOf, } from './giving-back-the-owner-bits-of-a-refused-folder.ts';
+import {
+  detailOfTheLine,
+  entriesOrTheAnswer,
+  entriesTextOf,
+  removedClauseOf,
+} from './words-of-a-cleared-scratch-folder.ts';
 import { folderSomeProcessWorksIn, } from './finished-worktrees.ts';
 import { attemptsOfARun, } from './newest-finished-run-of-a-name.ts';
 import { processesAtTheirFolders, } from './wake-a-run-whose-work-outlives-its-turn.ts';
@@ -231,38 +236,6 @@ function keptScratchFolderOf({
     reason,
     line: `the scratch folder ${folder} is kept: ${reason}`,
   };
-}
-
-/**
- Words a count of removed entries with its noun, so a line never reads `1 entries`.
-
- @param count - how many entries were removed
-
- @returns the count and its noun
-
- @example
- ```ts
- const text = entriesTextOf({ count: 1 });
- ```
- */
-function entriesTextOf({ count, }: { readonly count: number },): string {
-  return (count === 1) ? '1 entry' : `${String(count,)} entries`;
-}
-
-/**
- Reads what was removed beside `keep/`, in words for a reader.
-
- @param count - how many entries were removed
-
- @returns the clause the line carries
-
- @example
- ```ts
- const clause = removedClauseOf({ count: 0 });
- ```
- */
-function removedClauseOf({ count, }: { readonly count: number },): string {
-  return (count === 0) ? 'nothing was removed' : `${entriesTextOf({ count, })} removed`;
 }
 
 /**
@@ -508,21 +481,28 @@ async function clearBesideTheKeptFolder({
    */
   const ownModeStands = (ownMode.kind === 'stands') ? ownMode.stands : '';
   /**
-   Every entry of the folder.
+   Every entry of the folder, or the sentence saying why the folder could not be read.
    */
-  let entries: readonly string[];
-  try {
-    entries = await readdir(folder,);
-  }
-  catch (error) {
+  const listed = await entriesOrTheAnswer({
+    folder,
+    ownModeStands,
+  },);
+  if ('answered' in listed) {
     return keptScratchFolderOf({
       folder,
-      reason: `it could not be read: ${caughtValueText(error,)}${(ownModeStands === '') ? '' : `, and ${ownModeStands}`}`,
+      reason: listed.answered,
     },);
   }
   /**
    The entries that go, which are every entry but the one named `keep`: a folder named `keepsake` is no `keep/`, and goes with the
    rest.
+   */
+  /**
+   Every entry of the folder.
+   */
+  const { entries, } = listed;
+  /**
+   The entries that go, which is every entry but the one named `keep`.
    */
   const going = entries.filter(function isNotTheKeptFolder(entry,) {
     return entry !== KEPT_FOLDER_NAME;
@@ -545,9 +525,11 @@ async function clearBesideTheKeptFolder({
   /**
    How many entries went.
    */
-  const removed = removals.filter(function went(removal,) {
-    return removal.went;
-  },).length;
+  const removed = removals
+    .filter(function went(removal,) {
+      return removal.went;
+    },)
+    .length;
   /**
    Every entry that stayed.
    */
@@ -555,20 +537,12 @@ async function clearBesideTheKeptFolder({
     return removal.went ? [] : [removal,];
   },);
   /**
-   The sentences the line carries after its count: the folder's own mode when it stands as it is, what a removal that went had given
-   back, and what was tried of each entry that stayed.
+   What the line carries after its count: the folder's own mode when it stands, and what was tried of each entry.
    */
-  const sentences = [
-    ...((ownModeStands === '') ? [] : [`the folder's own mode stands: ${ownModeStands}`]),
-    ...removals.flatMap(function sentenceOf(removal,) {
-      const sentence = sentenceOfARemoval({ removal, },);
-      return (sentence === undefined) ? [] : [sentence,];
-    },),
-  ];
-  /**
-   What the line carries after its count.
-   */
-  const detail = (sentences.length === 0) ? '' : `. ${sentences.join('. ',)}`;
+  const detail = detailOfTheLine({
+    ownModeStands,
+    removals,
+  },);
   if (stayed.length > 0) {
     return {
       action: 'partly-cleared',
@@ -580,14 +554,31 @@ async function clearBesideTheKeptFolder({
       } stayed${detail}`,
     };
   }
-  if (entries.includes(KEPT_FOLDER_NAME,)) {
+  /**
+   Whether the folder keeps its `keep/`, which is read before the folder is removed and not after.
+   */
+  const keepsItsKeptFolder = entries.includes(KEPT_FOLDER_NAME,);
+  if (keepsItsKeptFolder) {
     return {
       action: 'cleared',
       removed,
       line: `the scratch folder ${folder} is cleared beside ${KEPT_FOLDER_NAME}/: ${removedClauseOf({ count: removed, },)}${detail}`,
     };
   }
-  await rmdir(folder,);
+  try {
+    await rmdir(folder,);
+  }
+  catch (error) {
+    // Every entry went and the folder itself would not: the folder's own name is still there for a person to remove, and the line
+    // says so rather than claiming the folder went.
+    return {
+      action: 'partly-cleared',
+      removed,
+      stayed: [],
+      reason: 'the folder itself could not be removed after its entries went',
+      line: `the scratch folder ${folder} is still there: ${removedClauseOf({ count: removed, },)}, and the folder itself could not be removed (${caughtValueText(error,)})${detail}`,
+    };
+  }
   return {
     action: 'cleared',
     removed,
