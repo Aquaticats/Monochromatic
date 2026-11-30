@@ -48,7 +48,10 @@ const DIGIT_END = '9';
 /**
  Digits a refusal may group with a comma or an underscore, as `262,144` is written.
  */
-const FIGURE_GROUPERS: readonly string[] = [',', '_',];
+const FIGURE_GROUPERS: ReadonlySet<string> = new Set([
+  ',',
+  '_',
+],);
 
 /**
  Whether one character is a plain decimal digit.
@@ -79,7 +82,7 @@ function isDigit(character: string,): boolean {
  ```
  */
 function isFigureGrouper(character: string,): boolean {
-  return FIGURE_GROUPERS.includes(character,);
+  return FIGURE_GROUPERS.has(character,);
 }
 
 /**
@@ -141,8 +144,12 @@ function refusalFigures(text: string,): readonly number[] {
       }
       break;
     }
-    if (start > 0)
-      figures.push(Number.parseInt(digits, 10,),);
+    /**
+     Value of one grouped run of digits, kept whole through its separators.
+     */
+    const figure = Math.trunc(Number(digits,),);
+    if ((start > 0) && Number.isFinite(figure,))
+      figures.push(figure,);
   }
   return figures;
 }
@@ -168,22 +175,26 @@ function refusalFigures(text: string,): readonly number[] {
  ```
  */
 type ProviderSizeRefusalReading =
+  | SizeNotRefused
+    | SizeRefused;
+
+/**
+ The provider did not refuse this request for its size, so nothing about shortening follows.
+ */
+type SizeNotRefused = {
+  readonly refusedForSize: false;
+};
+
+/**
+ The provider refused this request for its size.
+ */
+type SizeRefused = {
+  readonly refusedForSize: true;
   /**
-   The provider did not refuse this request for its size, so nothing about shortening follows.
+   Counts the refusal names, in the order they stand, without the leading status.
    */
-  | {
-    readonly refusedForSize: false;
-  }
-    /**
-     The provider refused this request for its size.
-     */
-  | {
-    readonly refusedForSize: true;
-    /**
-     Counts the refusal names, in the order they stand, without the leading status.
-     */
-    readonly figures: readonly number[];
-  };
+  readonly figures: readonly number[];
+};
 
 /**
  Build the assistant message shape Pi's overflow detector reads.
@@ -191,7 +202,11 @@ type ProviderSizeRefusalReading =
  Only `stopReason`, `errorMessage` and `provider` decide its answer when no window is compared,
  so the rest of the record carries the values a failed request leaves.
 
- @param failure - terminal stop reason, provider diagnostic, and the provider that answered
+ @param stopReason - terminal stop reason the provider reported
+
+ @param errorMessage - provider diagnostic it wrote
+
+ @param provider - provider that answered
 
  @returns assistant message holding the failure and nothing else
 
@@ -297,4 +312,8 @@ function readProviderSizeRefusal(
 //endregion Reading one terminal provider failure
 
 export { readProviderSizeRefusal, };
-export type { ProviderSizeRefusalReading, };
+export type {
+  ProviderSizeRefusalReading,
+  SizeNotRefused,
+  SizeRefused,
+};
