@@ -473,6 +473,43 @@ the rule's division gives one job,
 so the whole gain is the preparation's four cores,
 and the load average on this host when the build ran was the same order as the control's.
 
+### `inside-b3-16-flex`, run 2, four vCPUs, one job
+
+The machine `yl-l2`,
+created 2026-11-30T04:35:00-05:00 and destroyed 2026-11-30T05:12:09-05:00,
+with the same size line and the same `MemTotal` of 15,989,956 kB.
+
+- create:
+90.6 s;
+- the guest's own facts:
+8.3 s;
+- prepare:
+383.7 s,
+against run 1's 386.0 s;
+- the sampler's start:
+43.3 s;
+- the source push:
+15.4 s;
+- the crate's build:
+1,559.6 s on this host's clock,
+  with the guest's own clock reading 2026-11-30T09:44:45+00:00 to 2026-11-30T10:09:57+00:00
+  and `cargo`'s line `Finished ... in 25m 11s`;
+- the sampler's stop and pull:
+28.6 s;
+- the arm:
+54.7 s;
+- the pull:
+7.0 s;
+- destroy:
+30.1 s.
+
+The build's peak is `AnonPages` 7,437,960 kB (7.09 GiB).
+
+The arm passed with all four marker lines and no `SKIPPED` line.
+The billed window is 2,229.0 s (37.2 minutes),
+which is 6.0 s from run 1's 2,235.0 s:
+this arm's two runs agree to 0.3 percent.
+
 ## The three arms beside each other
 
 `summary.tsv` holds one line an arm and run,
@@ -489,18 +526,29 @@ run 1 bills 848.0 s,
 which is 0.28 of control run 1 and 0.32 of control run 2,
   and run 2 bills 873.0 s,
 which is 0.29 and 0.33.
-  The route's two runs spread by 25.0 s,
-which is 3 percent,
-  and both are far outside the control's own spread;
+  The route's own two runs spread by 25.0 s,
+which is 3 percent;
 - `inside-b3-16-flex`:
-run 1 bills 2,235.0 s,
-which is 0.73 of control run 1 and 0.85 of control run 2.
-  That sits inside the control's own 14 percent spread,
-so these runs do not establish a difference between this size
-  and the size rounds name,
-and its gain is stated as the parts that moved:
-  the preparation halved (386.0 s against 784.0 s) and the build is 5.0 minutes shorter (1,638.0 s against 1,938.0 s),
-  while the job count the rule gives stayed one.
+run 1 bills 2,235.0 s and run 2 bills 2,229.0 s,
+a spread of 6.0 s or 0.3 percent,
+  and they are 0.73 and 0.73 of control run 1 and 0.85 and 0.85 of control run 2.
+
+What each comparison carries:
+
+- the outside route is faster than the control in every pairing,
+by 71 to 72 percent,
+  and its own spread is 3 percent,
+so that difference is far outside this round's noise;
+- the bigger size is faster than the control in every pairing too,
+by 15 to 27 percent,
+  and its own two runs agree to 0.3 percent,
+  but the control's own spread is 14 percent,
+so 15 percent is at the margin of it:
+  the parts that moved are the preparation,
+halved (383.7 and 386.0 s against 784.0 and 640.8 s),
+and the build,
+  3.6 to 6.3 minutes shorter (1,560 and 1,638 s against 1,597 and 1,938 s),
+while the job count the rule gives stayed one.
 
 The wall clock follows the bill for every arm except the outside route's run 1,
 whose 1,240.7 s wait for a slot stands in it and in no machine's window.
@@ -596,11 +644,23 @@ because the rule divides the machine's memory by the one-job peak and this build
 
 ## What was not measured, and why
 
-- The second run of each arm:
-what stands here is one run of each arm,
-and each line says so.
-- The container build's own peak was read from the cgroup of the scope that held it,
-which is the scope the one `podman run` lived in,
-and not from a container-specific cgroup file.
-- No figure here weighs money against minutes;
-the owner's rule counts minutes.
+- The outside route's container peak for run 1:
+that run's figure is the systemd scope's own,
+which held only the `podman run` client,
+and the container's own `/sys/fs/cgroup/memory.peak` was read from run 2 onward.
+  Run 2's 9,802,140 KiB is the container's own.
+- A third run of any arm:
+two exist for each,
+and the spreads they give are stated above.
+- Any canonical build,
+lint or test of a package:
+this round changes no source file of any package.
+- A guest of any kind on this machine,
+and any command that opens `/dev/zfs` here:
+no local guest was made.
+- The money any route costs:
+the owner's rule counts minutes,
+and no figure here weighs money against them.
+- A container build at a job count other than four:
+the brief fixes four,
+and the round started no second build to compare.
