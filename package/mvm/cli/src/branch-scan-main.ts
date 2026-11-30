@@ -34,11 +34,13 @@ import {
   countOfClass,
   readReportOf,
 } from './branch-scan-report.ts';
+import { placesHoldingLiveNames, } from './branch-scan-tree.ts';
 import {
   CLEAN_EXIT_STATUS,
   FINDINGS_EXIT_STATUS,
   formatFinding,
   findingsIn,
+  type Finding,
   REFUSING_CLASSES,
 } from './branch-scan.ts';
 import {
@@ -158,6 +160,14 @@ export function parseBranchScanArguments({
 //region What the run reads and writes
 
 /**
+ One place the branch's tree holds a standing machine's name: its file and its line.
+ */
+type TreePlace = {
+  readonly path: string;
+  readonly line: number;
+};
+
+/**
  Everything the command reads and writes, so a control runs it without a process,
  a repository or a provider.
  */
@@ -181,6 +191,15 @@ export type BranchScanDependencies = {
     readonly repo: string;
   }) => Promise<BranchText>;
   /**
+   Reads the places in the branch's tree that hold a standing machine's name, which
+   is the one question the diff cannot ask.
+   */
+  readonly readTheTree: (args: {
+    readonly names: readonly string[];
+    readonly repo: string;
+    readonly revision: string;
+  }) => Promise<readonly TreePlace[]>;
+  /**
    Writes one line the scan reports.
    */
   readonly writeErr: (line: string) => void;
@@ -198,6 +217,7 @@ const DEFAULT_DEPENDENCIES: BranchScanDependencies = {
   readHandedListing: namesInAHandedListing,
   readProviderListing: namesFromTheBackend,
   readTheBranch: gitWhatTheBranchAdds,
+  readTheTree: placesHoldingLiveNames,
   writeErr(line,) {
     console.error(line,);
   },
@@ -209,6 +229,89 @@ const DEFAULT_DEPENDENCIES: BranchScanDependencies = {
 //endregion What the run reads and writes
 
 //region Running the scan
+
+/**
+ Every finding the branch's added text reports and every place its tree holds a
+ standing machine's name, with each place and class printed once.
+ 
+ The two reads overlap: a line the branch adds is a line of its tree too, so a label
+ in an added line is found twice. One line per place and class is what a person
+ mends, and a repeated line would send them to the same place twice.
+ 
+ @param additions - every piece of the branch's text, as the place it stands at
+ 
+ @param liveNames - every label the listing holds
+ 
+ @param treePlaces - every place the branch's tree holds a standing machine's name
+ 
+ @returns each finding, the diff's first and the tree's after it
+
+ @example
+ ```ts
+ findingsWithTreePlaces({ additions, liveNames, treePlaces });
+ ```
+ */
+function findingsWithTreePlaces({
+  additions,
+  liveNames,
+  treePlaces,
+}: {
+  readonly additions: readonly ScannedText[];
+  readonly liveNames: readonly string[];
+  readonly treePlaces: readonly TreePlace[];
+},): readonly Finding[] {
+  /**
+   The findings the branch's added text reports.
+   */
+  const fromTheDiff = findingsIn({
+    additions,
+    liveNames,
+  },);
+  /**
+   The tree's places as findings of the same class, whose text is never read.
+   */
+  const fromTheTree: readonly Finding[] = treePlaces.map(function asAFinding(place,) {
+    return {
+      class: 'live-machine-label',
+      location: {
+        kind: 'tree-line',
+        line: place.line,
+        path: place.path,
+      },
+    };
+  },);
+  /**
+   Each place and class found so far, as one key, so no line prints twice.
+   */
+  const seen = new Set<string>();
+  /**
+   The findings in the order they are printed.
+   */
+  const findings: Finding[] = [];
+  for (const finding of [
+    ...fromTheDiff,
+    ...fromTheTree,
+  ]) {
+    /**
+     The place and class the finding stands for.
+     */
+    const { location, } = finding;
+    /**
+     Where the place stands, which is the same for an added line and a tree line.
+     */
+    const place = (location.kind === 'commit-message-line')
+      ? `commit:${location.commit}:${String(location.line,)}`
+      : `${location.path}:${String((location.kind === 'new-file-name') ? 0 : location.line,)}`;
+    /**
+     The key this finding is deduplicated by.
+     */
+    const key = `${finding.class}\t${place}`;
+    if (seen.has(key,)) continue;
+    seen.add(key,);
+    findings.push(finding,);
+  }
+  return findings;
+}
 
 /**
  The labels of every machine that is alive, from the listing a caller handed or the
@@ -318,11 +421,22 @@ export async function runBranchScan({
     ...commitMessageLinesIn({ log: branch.log, },),
   ];
   /**
-   Everything the branch's text reports.
+   Every place in the branch's tree that holds a standing machine's name, which the
+   branch publishes whether or not it adds the line.
    */
-  const findings = findingsIn({
+  const treePlaces = await dependencies.readTheTree({
+    names: liveNames,
+    repo: cwd,
+    revision: parsed.head,
+  },);
+  /**
+   Everything the branch's text reports, and every tree place beside it, each place
+   and class once.
+   */
+  const findings = findingsWithTreePlaces({
     additions,
     liveNames,
+    treePlaces,
   },);
   for (const finding of findings) {
     dependencies.writeOut(formatFinding({

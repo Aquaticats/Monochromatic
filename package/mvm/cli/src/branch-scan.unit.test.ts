@@ -29,6 +29,9 @@ import {
   formatFinding,
   holdsIpv4Address,
   holdsIpv6Address,
+  isAListingLine,
+  keptListingsIn,
+  treeLabelPlacesIn,
   machinesOfRound,
   newFileNamesIn,
   REFUSING_CLASSES,
@@ -193,6 +196,182 @@ function classesInEvidence(line: string,): readonly string[] {
 
 //endregion The made-up lines and values these controls read
 
+//region A listing kept in the branch
+
+await describe({
+  name: isAListingLine.name,
+  children: [
+    it({
+      name: 'finds a line a whole listing prints: the label, the state, the size the machine was given',
+      fn: async () => {
+        /**
+         One machine's line, as a whole listing prints it.
+         */
+        const line = listingLine({
+          after: '(2 vCPUs, 8 GiB)',
+          label: A_GONE_LABEL,
+          state: 'active',
+        },);
+        expect(isAListingLine(line,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'finds the same line with the place the machine stands in, and no size',
+      fn: async () => {
+        /**
+         One machine's line, as a listing with no size and a place prints it.
+         */
+        const line = listingLine({
+          after: 'in BHS5',
+          label: A_GONE_LABEL,
+          state: 'deleting',
+        },);
+        expect(isAListingLine(line,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'finds a libvirt line, whose state is two words',
+      fn: async () => {
+        /**
+         One machine's line, as a libvirt listing prints a state of two words.
+         */
+        const line = listingLine({
+          after: '(4 vCPUs, 8 GiB)',
+          label: A_GONE_LABEL,
+          state: 'shut off',
+        },);
+        expect(isAListingLine(line,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'finds nothing for a command line that would print a listing',
+      fn: async () => {
+        expect(isAListingLine('mvm --backend ovh list --prefix yd-',),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'finds nothing for a virsh table row, whose identifier stands first',
+      fn: async () => {
+        expect(isAListingLine(' 1    mvm-foo    running',),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'finds nothing for a line that names a machine and gives no state or size',
+      fn: async () => {
+        expect(isAListingLine(`the log came from ${A_GONE_LABEL}`,),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'finds nothing for the count a round may commit instead of a listing',
+      fn: async () => {
+        expect(isAListingLine("other rounds' machines are not shown: their names do not begin this round's prefix (2 left out)",),)
+          .toBe(false,);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: keptListingsIn.name,
+  children: [
+    it({
+      name: 'finds a whole listing kept as evidence, one line among machines that are gone, with one that is alive',
+      fn: async () => {
+        /**
+         A whole listing as a guest round kept one, built here from its parts: the
+         first line is the machine of another round that is alive, and the two below
+         it are machines of rounds that no longer hold one.
+         */
+        const kept = [
+          listingLine({
+            after: '(2 vCPUs, 8 GiB)',
+            label: 'zz-live-one',
+            state: 'active',
+          },),
+          listingLine({
+            after: '(2 vCPUs, 8 GiB)',
+            label: A_GONE_LABEL,
+            state: 'active',
+          },),
+          listingLine({
+            after: '(4 vCPUs, 8 GiB)',
+            label: 'zz-gone-four',
+            state: 'active',
+          },),
+        ].join('\n',)
+          .concat('\n',);
+        /**
+         The branch's text, as the diff of one new evidence file.
+         */
+        const additions = addedLinesIn({
+          diff: [
+            'diff --git a/doc/planning/example/list-before-create.log.txt b/doc/planning/example/list-before-create.log.txt',
+            '--- /dev/null',
+            '+++ b/doc/planning/example/list-before-create.log.txt',
+            '@@ -0,0 +1,3 @@',
+            ...kept.trimEnd()
+              .split('\n',)
+              .map(function asAnAddedLine(line,) {
+                return `+${line}`;
+              },),
+          ].join('\n',),
+        },);
+        // Every line of a kept listing is refused, whatever became of its machine:
+        // that is what no liveness can answer and this class does not ask.
+        expect(keptListingsIn({ additions, },).length,).toBe(3,);
+        /**
+         The findings the whole branch reports, listing class included.
+         */
+        const findings = findingsIn({
+          additions,
+          liveNames: LIVE_NAMES,
+        },);
+        expect(findings.map(function printed(finding,) {
+          return formatFinding({
+            finding,
+            liveNames: LIVE_NAMES,
+          },);
+        },),).toEqual([
+          `doc/planning/example/list-before-create.log.txt:1\tlive-machine-label`,
+          `doc/planning/example/list-before-create.log.txt:1\tkept-listing`,
+          `doc/planning/example/list-before-create.log.txt:2\tkept-listing`,
+          `doc/planning/example/list-before-create.log.txt:3\tkept-listing`,
+        ],);
+      },
+    },),
+
+    it({
+      name: 'finds a single kept line naming the round\'s own one machine, which a listing read before a create prints',
+      fn: async () => {
+        /**
+         One line, as a round's own listing before it creates anything prints it.
+         */
+        const additions = addedLinesIn({
+          diff: [
+            '--- /dev/null',
+            '+++ b/doc/planning/example/zz-gone-three-list-before-create.txt',
+            '@@ -0,0 +1,1 @@',
+            `+${listingLine({
+              after: '(2 vCPUs, 8 GiB)',
+              label: A_GONE_LABEL,
+              state: 'active',
+            },)}`,
+          ].join('\n',),
+        },);
+        expect(keptListingsIn({ additions, },),).toHaveLength(1,);
+      },
+    },),
+  ],
+},);
+
+//endregion A listing kept in the branch
+
 //region The branch text a stand-in reader hands the scan
 
 /**
@@ -282,7 +461,13 @@ const RECORDED_BRANCH: BranchText = {
  Stand-in readers for the scan's own: each answers what it was given, so no
  process is started and no provider is asked.
  
- @param args - what each reader answers
+ @param branch - what the branch's added text is read to be
+ 
+ @param handedNames - the labels the handed listing holds, and half of the tree read
+ 
+ @param providerNames - the labels the backend's listing holds
+ 
+ @param treePlaces - the places the branch's tree is read to hold a standing name
  
  @returns the readers a scan is run with
 
@@ -295,10 +480,12 @@ function standInReaders({
   branch,
   handedNames = [],
   providerNames = [],
+  treePlaces = [],
 }: {
   readonly branch: BranchText;
   readonly handedNames?: readonly string[];
   readonly providerNames?: readonly string[];
+  readonly treePlaces?: readonly { readonly path: string; readonly line: number }[];
 },): BranchScanDependencies {
   return {
     readHandedListing: async function readHandedListing() {
@@ -309,6 +496,9 @@ function standInReaders({
     },
     readTheBranch: async function readTheBranch() {
       return branch;
+    },
+    readTheTree: async function readTheTree() {
+      return treePlaces;
     },
     writeErr: function writeErr() {
       // The scan's own report is not what these cases assert on.
@@ -345,11 +535,13 @@ async function scanWithStandIns({
   branch,
   handedNames,
   providerNames,
+  treePlaces,
 }: {
   readonly argv: readonly string[];
   readonly branch: BranchText;
   readonly handedNames?: readonly string[];
   readonly providerNames?: readonly string[];
+  readonly treePlaces?: readonly { readonly path: string; readonly line: number }[];
 },): Promise<CapturedScan> {
   /**
    Every line the scan wrote to standard output.
@@ -366,6 +558,7 @@ async function scanWithStandIns({
     branch,
     ...(handedNames === undefined ? {} : { handedNames, }),
     ...(providerNames === undefined ? {} : { providerNames, }),
+    ...(treePlaces === undefined ? {} : { treePlaces, }),
   },);
   /**
    The status the scan ended with.
@@ -391,13 +584,100 @@ async function scanWithStandIns({
 
 //endregion The branch text a stand-in reader hands the scan
 
+//region One line of a listing `mvm list` printed
+
+/**
+ Builds one line of a listing as `mvm list` prints it, from its own parts, so this
+ file holds no listing line and the scan of this branch reports none.
+ 
+ @param args - the label, the state, and what follows them
+ 
+ @returns the line a listing would print
+
+ @example
+ ```ts
+ listingLine({ label: 'zz-live-one', after: 'active (2 vCPUs, 8 GiB)', state: 'active' });
+ ```
+ */
+function listingLine({
+  after,
+  label,
+  state,
+}: {
+  readonly after: string;
+  readonly label: string;
+  readonly state: string;
+},): string {
+  return [
+    label,
+    state,
+    after,
+  ].join(' ',);
+}
+
+//endregion One line of a listing `mvm list` printed
+
+//region A git grep answer
+
+await describe({
+  name: treeLabelPlacesIn.name,
+  children: [
+    it({
+      name: 'keeps the file and the line of each match and drops the text git printed',
+      fn: async () => {
+        expect(treeLabelPlacesIn({
+          grepAnswer: [
+            `HEAD:doc/evidence.txt:3:${A_GONE_LABEL} active (2 vCPUs, 8 GiB)`,
+            `HEAD:src/list.ts:12:const name = '${A_GONE_LABEL}';`,
+          ].join('\n',),
+          revision: 'HEAD',
+        },),).toEqual([
+          {
+            line: 3,
+            path: 'doc/evidence.txt',
+          },
+          {
+            line: 12,
+            path: 'src/list.ts',
+          },
+        ],);
+      },
+    },),
+
+    it({
+      name: 'reads a path that itself holds a colon, which only the line number separates',
+      fn: async () => {
+        expect(treeLabelPlacesIn({
+          grepAnswer: `HEAD:doc/odd:name.txt:7:${A_GONE_LABEL} active`,
+          revision: 'HEAD',
+        },),).toEqual([{
+          line: 7,
+          path: 'doc/odd:name.txt',
+        },],);
+      },
+    },),
+
+    it({
+      name: 'ignores an answer whose revision is another one',
+      fn: async () => {
+        expect(treeLabelPlacesIn({
+          grepAnswer: `origin/main:doc/a.txt:3:${A_GONE_LABEL}`,
+          revision: 'HEAD',
+        },),).toEqual([],);
+      },
+    },),
+  ],
+},);
+
+//endregion A git grep answer
+
 //region The class set
 
 await describe({
   name: 'the refusing classes',
   children: [
     it({
-      name: 'are the rule\'s five: a live machine\'s label, an address, a provider identifier, a project or account, and a key',
+      name: 'are the rule\'s five, and the sixth the six files on main needed: a listing kept in the branch',
       fn: async () => {
         expect([...REFUSING_CLASSES,],).toEqual([
           'live-machine-label',
@@ -405,6 +685,7 @@ await describe({
           'machine-identifier',
           'project-or-account',
           'key',
+          'kept-listing',
         ],);
       },
     },),

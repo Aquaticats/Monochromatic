@@ -32,6 +32,16 @@ export type NewFileNameLocation = {
 };
 
 /**
+ A line of a file the branch carries, which the branch may add nothing to: one
+ round's own evidence, or a file `main` holds that the branch carries along.
+ */
+export type TreeLineLocation = {
+  readonly kind: 'tree-line';
+  readonly path: string;
+  readonly line: number;
+};
+
+/**
  A line of a commit's message, numbered as the message numbers it.
  */
 export type CommitMessageLineLocation = {
@@ -49,6 +59,7 @@ export type CommitMessageLineLocation = {
 export type ScanLocation =
   | AddedLineLocation
     | NewFileNameLocation
+    | TreeLineLocation
     | CommitMessageLineLocation;
 
 /**
@@ -78,6 +89,9 @@ export function locationText({
   readonly location: ScanLocation;
 },): string {
   if (location.kind === 'added-line') {
+    return `${location.path}:${String(location.line,)}`;
+  }
+  if (location.kind === 'tree-line') {
     return `${location.path}:${String(location.line,)}`;
   }
   if (location.kind === 'commit-message-line') {

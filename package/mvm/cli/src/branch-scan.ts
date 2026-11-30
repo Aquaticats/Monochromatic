@@ -32,6 +32,10 @@ import {
   identifierShapesIn,
 } from './branch-scan-identifiers.ts';
 import { holdsKeyMaterial, } from './branch-scan-keys.ts';
+import {
+  isAListingPlace,
+  keptListingsIn,
+} from './branch-scan-kept-listings.ts';
 import { holdsALiveName, } from './branch-scan-live-names.ts';
 import {
   holdsAProjectOrAccountShape,
@@ -46,8 +50,10 @@ import {
  `live-machine-label` is a label the listing holds; `address` is an address a
  machine answered on; `machine-identifier` is a provider's identifier of a machine,
  an image, a volume, a snapshot, a flavor, a key or a server; `project-or-account`
- is a project's or an account's own identifier; and `key` is a key, a key's digest
- or the name of the key a run made for one machine.
+ is a project's or an account's own identifier; `key` is a key, a key's digest or
+ the name of the key a run made for one machine; and `kept-listing` is one line of a
+ listing of rented machines kept in the branch, refused by its shape and not by
+ whether its machine is alive when the scan runs.
  */
 export const REFUSING_CLASSES = [
   'live-machine-label',
@@ -55,6 +61,7 @@ export const REFUSING_CLASSES = [
   'machine-identifier',
   'project-or-account',
   'key',
+  'kept-listing',
 ] as const;
 
 /**
@@ -321,6 +328,9 @@ function nameFormsOf({
 /**
  Everything one branch's text reports, one finding for each place and class.
  
+ The kept-listing class is decided for the whole branch first, because that class
+ answers a question about a listing's shape and never about a machine's life.
+ 
  @param additions - every piece of the branch's text, as the place it stands at
 
  @param liveNames - every label the listing holds
@@ -345,15 +355,31 @@ export function findingsIn({
    */
   const forms = nameFormsOf({ names: liveNames, },);
   /**
+   Every place a listing of rented machines stands at, decided once for the branch.
+   */
+  const listingPlaces = keptListingsIn({ additions, },);
+  /**
    The findings found so far, in the order the places were handed in.
    */
   const findings: Finding[] = [];
   for (const addition of additions) {
-    for (const refusingClass of refusingClassesInLine({
-      line: addition.text,
-      liveNames: forms,
-      path: pathOf({ location: addition.location, },),
-    },)) {
+    /**
+     The classes this piece of text holds, the kept-listing class last.
+     */
+    const classes = [
+      ...refusingClassesInLine({
+        line: addition.text,
+        liveNames: forms,
+        path: pathOf({ location: addition.location, },),
+      },),
+      ...(isAListingPlace({
+        place: addition.location,
+        places: listingPlaces,
+      },)
+        ? ['kept-listing' as const]
+        : []),
+    ];
+    for (const refusingClass of classes) {
       findings.push({
         class: refusingClass,
         location: addition.location,
@@ -448,6 +474,7 @@ export function formatFinding({
     text: locationText({ location, },),
   },);
   if (location.kind === 'added-line') return `${place}\t${finding.class}`;
+  if (location.kind === 'tree-line') return `${place}\t${finding.class}\tin the tree`;
   /**
    What kind of place stands where an added line would have a number, which a
    person reading the line needs to find it.

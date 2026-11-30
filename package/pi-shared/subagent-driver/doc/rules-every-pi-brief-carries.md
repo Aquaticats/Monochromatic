@@ -212,9 +212,18 @@ Each rule is the project's own requirement.
   before each push and mend what it names by file and line;
   it prints a place and a class and never the value it matched,
   so its own log may be committed.
+  It reads the branch's whole tree:
+  evidence that names your own machine is named while that machine stands,
+  and it goes quiet once the machine is destroyed.
   Commit no listing of rented machines but your own round's
   (`mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`),
-  which counts the machines of other rounds and names none of them.
+  which counts the machines of other rounds and names none of them,
+  and which a scan reads as a place to mend if you keep a listing of any kind.
+  Give every machine a name no round has used before:
+  a label that is gone when a branch is merged can stand again,
+  if a round gives a machine a name another round used before,
+  and six whole listings reached `main` on 2026-11-30 that way,
+  each passing a scan whose listing of live machines was empty at that moment.
 - AppArmor enforces on this machine.
   If a command fails with a permission error the run did not expect,
   write the command,

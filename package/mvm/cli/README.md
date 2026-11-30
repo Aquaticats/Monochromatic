@@ -1378,14 +1378,24 @@ never a provider's identifier of a machine,
 an image,
 a volume or a key,
 never a project's or an account's own identifier,
-and never a key.
+never a key,
+and never a listing of rented machines.
 The label of a machine that no longer exists may stand,
 and so may a region's public name.
 
 ### What it reads
 
-Three things a push publishes:
+Four things a push publishes:
 
+- every line of the branch's tree that holds a live machine's name,
+  asked with one `git grep --line-number --fixed-strings --word-regexp`,
+  over the whole tree,
+  and printed as a place of the class `live-machine-label`,
+  with nothing of the line.
+  This is the read a label that came alive again needs.
+  A round's own evidence is committed while its own machine stands.
+  A branch carries `main`'s six kept listings along untouched.
+  Neither is a line a diff adds;
 - the lines the branch adds,
   read from `git diff --unified=0 <base>...<head>`,
   each numbered as the file it lands in numbers it;
@@ -1401,7 +1411,12 @@ A line the branch removes is not read:
 it already stands in the base,
 which the remote holds.
 
-### The five classes
+The tree read answers one question:
+`git grep -w` finds a standing machine's name wherever it stands in the branch,
+so the tree is walked once per push,
+and a branch of a few thousand files answers in a second or two.
+
+### The six classes
 
 - **`live-machine-label`**:
   a name the listing of live machines holds,
@@ -1442,6 +1457,23 @@ which the remote holds.
   a key's fingerprint,
   a private key's own header,
   and the name a run gave the key it made for one machine.
+- **`kept-listing`**:
+  one line of a listing of rented machines kept in the branch,
+  read by its shape and never by whether its machine is alive:
+  a label of a round's own shape,
+  the state `mvm list` prints,
+  and either the size the machine was given or the place it stands in.
+
+The last class exists because a machine's life is not a fact of the branch.
+Six files on `main` on 2026-11-30 held whole listings of the project's machines,
+one round's own listing each,
+and each of them passed a scan whose own listing of live machines was empty then.
+A label that was gone when a branch was merged can stand again when a round gives a
+machine a name another round used before,
+so the class that reads a listing reads its shape,
+and asks nothing about a machine's life.
+A round that reads a listing puts a count in its place instead:
+`mvm list --prefix <yours>` prints its own machines and the count of the others.
 
 A made-up value of an identifier's shape is no finding,
 where a test file or a fixture assigns it to a name.
@@ -1453,11 +1485,14 @@ and so are the same digits in an answer a fixture records.
 One line per finding:
 the place first,
 the class second,
-and nothing of the value it matched:
+and nothing of the value it matched.
+A place the tree read named says `in the tree`.
+An added line needs no word.
 
 ```text
 doc/planning/example/README.md:37	address
 doc/planning/example/zz-gone-three-guest-build.log.txt	live-machine-label	new file name
+doc/planning/example/list-before-create.log.txt:2	live-machine-label	in the tree
 commit 1a2b3c4d5e:2	key	commit message
 ```
 
@@ -1523,6 +1558,15 @@ and never one of them.
   because mending it means rewriting the branch's history,
   so a finding in one is a branch to rewrite,
   and not a file to edit.
+- A round's own label in its own evidence is refused,
+  for as long as that machine stands,
+  because the tree read asks the provider's listing at the moment it runs.
+  A round that commits evidence naming its machine and pushes at once therefore
+  meets a finding until it destroys that machine.
+  The durable way out is not this scan:
+  a log written with every label reduced to its two-letter prefix and a short tag
+  made for that log would name no machine at all,
+  and that belongs to the helper a round runs a guest command through.
 
 A scan reads what a branch adds,
 and nothing else.
