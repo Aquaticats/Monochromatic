@@ -7,7 +7,7 @@ The owner has not declared it complete.
 Open:
 the upstream search and filing decision,
 which a round follows up,
-and which of Spectacle's own files sit on the home dataset.
+and whether saving a picture under the home dataset still waits long enough to notice.
 
 ## Symptom
 
@@ -336,6 +336,17 @@ so most of that change is taken to come from there.
 That attribution is an inference:
 the load itself moves from minute to minute,
 and no arm changed one dataset alone.
+
+The owner's own next opening of Spectacle,
+at 20:59:53,
+with the watcher running again:
+in the process's first six seconds it took four samples of a thread in uninterruptible wait,
+every one in `zio_wait < dmu_buf_hold_array_by_dnode < dmu_read_impl < dmu_read < zfs_fillpage`,
+a page of a program file read from the pool,
+with 0 to 51 ms of I/O stall charged in each of those seconds,
+and none in `zfs_link`.
+The watcher recorded nothing more in the three minutes after.
+So the files Spectacle names while it opens are under `~/.cache`.
 
 Undo:
 `sudo zfs inherit sync <dataset>` for each.
