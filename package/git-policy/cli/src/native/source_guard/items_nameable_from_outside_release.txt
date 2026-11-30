@@ -5032,6 +5032,11 @@ lock::stopped_git_locks struct LockLedger
 # The machine's ZFS route facts, gathered once from the live system: the binary test target's guest arm calls
 # the one entry and reads the value it answers, and the round that prints the report calls the same entry
 # (`machine_route_facts`, 2026-11-27).
+# Another crate can call the entry too, because the binary test target reaches it through the root's `pub mod`
+# chain. What that costs is stated where a person reads it: on a machine with `/dev/zfs` the call opens the
+# device and answers facts about this machine's pool, and no shipped command calls it yet (README.md, "`doctor`").
+# Whether it stays published that way or is narrowed behind a gate the guest arm needs is a decision no record
+# holds; `doc/release-pass-findings-2026-11-27.md`, "The points of the two alpha.55 reads", names it.
 machine_route_facts::the_machines_route_facts field MachineFactsRefusal::why
 machine_route_facts::the_machines_route_facts field MachineRouteFacts::route
 machine_route_facts::the_machines_route_facts field MachineRouteFacts::unread

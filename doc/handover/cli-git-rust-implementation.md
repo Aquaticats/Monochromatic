@@ -3427,6 +3427,73 @@ so a command waits for both rounds to end and then starts it again.
 The merge owner had merged six rounds by 20:23.
 The cleanup service's question is parked in `doc/handover/questions-for-the-owner.md` until the dry run ends.
 
+#### Spectacle, ZFS and the cache datasets, written 2026-11-29T21:00:00-05:00
+
+The owner reported Spectacle slow to open and suspected the old NVMe behind zram.
+The cause and the measurements are in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`.
+Five datasets that hold only caches have `sync=disabled` since 2026-11-29T20:57:22-05:00,
+by the owner's answer recorded in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+The home dataset keeps `sync=standard`.
+
+Open:
+
+- Spectacle was removed at 2026-11-29T21:17:33-05:00 by the owner's choice,
+  and LumineCapture took its keys,
+  so the watcher waiting for the next Spectacle start
+  (`~/temp/agent/spectacle-slow-while-zram-writes-back-to-the-old-nvme-2026-11-29/keep/where-spectacle-waits-after-sync-disabled-on-the-cache-datasets.txt`)
+  has nothing left to record and ends by itself.
+  What was done:
+  section "Spectacle removed: LumineCapture for screenshots, OBS for recordings" of
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+- The record's upstream search and filing decision are not made;
+  a round follows it.
+- The second-pass read of the wrapper's `0.6.1-alpha.57` found one High,
+  three Medium and four Low,
+  at `~/temp/agent/git-policy-cli-alpha-57-release-read-2026-11-29/keep/review.md`:
+  a worktree that once populated a submodule loses the submodule's own repository at the settle step.
+  Its findings are not routed yet.
+- The audit of troubleshooting records the session owes returned thirty-six entries,
+  three owed and twelve partly covered,
+  at `~/temp/agent/audit-of-troubleshooting-records-owed-by-the-session-2026-11-29/keep/ledger.md`.
+  Rounds for those fifteen are not started yet.
+- A second merge owner,
+  a fresh agent on Claude Sonnet with its brief at
+  `~/temp/agent/merge-owner-digest-2026-11-29/brief-for-the-next-merge-owner.md`,
+  reads and merges rounds as they end;
+  the first merged seven.
+
+#### mvm's images and the VM builder's output move to the cache folder, written 2026-11-29T21:17:21-05:00
+
+The owner's two answers and the session's narrowing are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+under "Where mvm's images and the VM builder's output live".
+Two rounds build them,
+`mvm-cli-what-mvm-downloads-and-bakes-lives-in-the-accounts-cache-folder` and
+`vm-builder-cli-build-output-goes-to-the-accounts-cache-folder-from-any-checkout`.
+
+Open:
+
+- Neither round may run a local guest,
+  a rootful container build or the virt-manager Flatpak,
+  so the libvirt path with the new folder,
+  a real builder run and the Flatpak grant stay unexercised until someone runs them.
+  Before the mvm round merges,
+  read whether the loaded `libvirtd` and `virtiofsd` AppArmor profiles (complain mode on 2026-11-29) would refuse the new folder.
+- After the builder round merges,
+  the question of destroying `zpcachyos/nosnap/vm-builder-output` and `zpcachyos/nosnap/libvirt-images` goes to the owner;
+  it waits in `doc/handover/questions-for-the-owner.md`.
+- The image of 2026-03-31 stays in the main checkout's `output/` until then.
+
+The first unit that started the queued batches waited for each batch's launcher unit to end,
+and a launcher stays active for as long as its rounds run,
+so four batches sat behind the first from 21:03 to 21:14.
+The script now waits for each named round's unit or run folder:
+`~/temp/agent/briefs-script-of-2026-11-29/start-batches-one-after-another-each-once-the-one-before-has-its-rounds-running.sh.txt`
+(scratch;
+its place is the driver package).
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
