@@ -589,7 +589,7 @@ An absent config uses the defaults.
 - `discardedCopies.maxAgeDays`:
   safe integer of at least 1,
   default `30`,
-  the days after which a saved copy of a conflicted file is removed.
+  the days after which a saved copy is removed.
 - `discardedCopies.maxSize`:
   safe integer of at least 1 (bytes) or text such as `"256m"`,
   default one gibibyte,
@@ -603,8 +603,10 @@ so the defaults stay at the coordinator's earlier values,
 and the coordinator's choice among the options in `doc/planning/cli-git-shipped-limits-audit.md`
 ("Defaults for saved conflict copies",
 open to the owner's veto) is pending.
-A saved copy can be the only copy of a person's work (the worktree file as it stood before the command replaced it),
-which is why that choice is open.
+A saved copy can be the only copy of a person's work,
+because a nested Git repository a clean would have deleted
+was the only place its own history and the uncommitted files inside it stood;
+that is why the choice is open.
 
 The pass that applies them is described under "The folder of saved copies".
 
@@ -27085,59 +27087,23 @@ and the record then says `hatch`.
 
 A clean that would delete a nested Git repository
 ("Nested Git repositories a clean would delete")
-copies what it would otherwise discard into
+moves each one into
 `<common-git-dir>/monochromatic-git-policy-cli/discarded/<UTC time as YYYY-MM-DDTHH-MM-SS>/<path from the top of the worktree>`,
 next to `monochromatic-git-policy-cli-audit.jsonl`;
 a second invocation in the same second gets `-1`,
 `-2` and so on after the time.
-The directories are private (`0700`),
-and the copy has the file's content and permission bits
-or the symbolic link's target.
-The command prints where each copy went before Git runs.
-A path with no file in the worktree has nothing to copy and is named as such.
-If a copy cannot be written (a full disk,
+The directories are private (`0700`).
+The command prints where each one went before Git runs.
+If a repository cannot be moved (a full disk,
 a refused permission,
 a place that is not a directory,
-a file that is neither a
-regular file nor a symbolic link),
+a repository on another file system),
 the command is rejected with a finding that names the path or place and the system's reason,
-no cut-short copy is left,
+every repository already moved is put back,
 and nothing is changed.
 
-An abort that lists a path with no file in the worktree is refused instead,
-because that content stands only in the index.
-
-The file is found without following a symbolic link.
-Each directory in front of the name is opened one component at a time below the worktree's top level,
-and a symbolic link or a regular file in front of the name stops the command:
-Git writes `dir/file` by replacing whatever stands at `dir` with a real directory,
-so that link or file would be lost unsaved.
-The finding names the directory (`dir`) and what it is,
-and says to move it out of the way or save it first.
-A directory in front of the name that does not exist means there is nothing to copy.
-The copy is read from the opened file,
-and only as far as the size that file had when it was opened:
-a writer that keeps appending cannot hold the copy open for good,
-the bytes added after that size are never read,
-and the comparison below rejects the changed source.
-Its device,
-inode,
-size,
-modification time and change time are compared before and after the read,
-the byte count must equal the size,
-and the name must still lead,
-without a link,
-to the object that was read.
-Any difference (an atomic save over the path,
-an append,
-a truncation or a rewrite in place) removes the copy,
-rejects the command with a finding that names the file and says to run it again once nothing is writing to it,
-and changes nothing.
-A write that lands after the last comparison and before Git starts cannot be seen from outside Git.
-A file that another program changes while the save runs is the user's risk.
-
-The folder is bounded after each save that wrote at least one copy,
-once the copy is complete and synced (so a kill while copying costs no older copy),
+The folder is bounded after each save that moved at least one repository,
+once the move is complete and synced (so a kill while moving costs no older copy),
 with nothing waiting on it.
 The folder is opened once without following a link at `monochromatic-git-policy-cli` or `discarded`
 (a link there,
@@ -27255,13 +27221,14 @@ so a command whose working directory or argument is not UTF-8 is still the comma
 the line exists to attribute a loss to it.
 The text fields hold what a reader of an earlier release read.
 A `saved-nested-repository` line also has `copies`,
-a list of `<path> => <place>` (`none` when there was nothing to copy),
+a list of `<path> => <place>`,
 whose places hold the repositories a clean would have deleted.
 No outcome of this release copies anything before an abort,
 a skip or a conflict-side line:
 those forms are refused instead.
 A file an earlier release wrote may still hold `saved-conflict`,
 `saved-abort` and `saved-skip` lines with their own `copies`,
+`none` in a place that had nothing to copy,
 because the record is append-only,
 and the retention reader below still honours them.
 A `logged` line also has `writtenBeforeGitRuns` set to `true`,

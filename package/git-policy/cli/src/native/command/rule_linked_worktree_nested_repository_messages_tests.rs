@@ -40,7 +40,6 @@ fn failure() -> SaveFailure {
     return SaveFailure {
         subject: String::from("nested"),
         reason: String::from("Permission denied (os error 13)"),
-        kind: crate::conflict_sides::FailureKind::Io,
     };
 }
 

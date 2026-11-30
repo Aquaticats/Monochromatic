@@ -4399,10 +4399,6 @@ noglob and literal forms)
  so `git restore --source -W --staged -- f` (a tag can be named `-W`) is an index-only restore and is refused
  as that form,
  not as a restore of file content.
- A symbolic link or a file where a directory in front of the name should be (`dir` for `dir/file`) is never
- replaced unsaved:
- Git would replace it with a real directory,
- so the refusal names `dir/file` and what stands at `dir` stays as you left it.
  A `GIT_` variable the in-process reader does not tolerate (such as `GIT_CONFIG_GLOBAL`) keeps the refusal
  and names no file,
  because which file the line would replace cannot then be read.
@@ -4506,8 +4502,8 @@ because nothing is copied.
 
 The folder is bounded,
 because it would otherwise grow for as long as the repository lives,
- and the copies are the only remaining content of replaced files.
- When a new copy has been written and synced,
+ and a saved copy is the only remaining content of what the command that saved it deleted.
+ When a new copy has been made and synced,
 the wrapper removes the saves older than 30 days,
  then,
 while the folder is over 1 GiB,
@@ -6421,7 +6417,7 @@ A policy whose protection `warn` would remove produces a configuration warning e
 - `discardedCopies.maxAgeDays`:
    positive integer,
    default `30`.
-  Saves older than this many days are removed when a new save is written.
+  Saves older than this many days are removed when a new save is made.
 - `discardedCopies.maxSize`:
    a number of bytes above zero or a string such as `"256m"`
    (`k`,
