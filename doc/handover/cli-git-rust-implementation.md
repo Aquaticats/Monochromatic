@@ -3899,6 +3899,74 @@ Rented machines:
 11 stood at 03:17:56,
 each prefix with a running round that owns it.
 
+#### What came back between 03:40 and 04:05 on 2026-11-30, and what it started, written 2026-11-30T04:04:32-05:00
+
+Unapproved and non-final;
+the session wrote it.
+Every check on a merged round is as that round reported it.
+
+- **`cargo-shadow` `0.1.5-alpha.26` is released** (published 03:32:57),
+  and its dry run on the real build folder runs in the unit `cargo-shadow-alpha-26-lean-dry-run-2026-11-30`
+  (log `~/temp/agent/cargo-shadow-alpha-26-lean-dry-run-2026-11-30.log`;
+  a command waits on its end and counts the two named trees).
+  Its second-pass read names two removals that should not happen,
+  in fault states this account does not hold today,
+  so the third part of the owner's condition does not hold and the service stays off.
+  The question to ask again is written at the top of `doc/handover/questions-for-the-owner.md`.
+- **The image copies were real space.**
+  The gate read of the free-space record made one copy with the wrapper's call sequence:
+  `allocated` rose 3,744,153,600 bytes and `bclonesaved` did not move.
+  Its reading of why:
+  each encrypted dataset has its own master key,
+  so OpenZFS refuses a clone across them.
+  The record's headline share (61.7 percent) does not hold as written:
+  the snapshots caught 101 distinct image files,
+  95 at full size,
+  against a net fall that includes five prunings.
+  A round revises the record and the proposal against that read
+  (`troubleshooting-the-free-space-record-and-its-proposal-are-revised-against-their-gate-read-finding-by-finding`,
+  started 04:00).
+- **The eighth merge owner** made ten merges between 03:38 and 03:53:
+  six guest rounds under the label ruling,
+  the two revised planning pages (typed limits `2c0b6b711c`,
+  polkit proposal `d340f3fb23`),
+  forced-act round 6 and the alpha-57 branch-pushed round.
+  It named no plugin to rebuild.
+  The round that stops a run from powering the machine off ended at 03:55:07,
+  two minutes past that owner's cap;
+  a ninth merge owner,
+  started at about 04:05,
+  merges it first.
+- **A ruling of the session's was too strict and is corrected.**
+  The note of 03:35 refused a region's name beside a machine's label;
+  the rule the project keeps allows a region's public name anywhere,
+  and the label of a machine that no longer exists whichever round rented it.
+  What refuses is the label of a machine alive at the merge,
+  an address,
+  a provider's identifier,
+  a project or account name,
+  or a key.
+- **A branch on the public remote names machines that were alive.**
+  The forced-act drivers round committed a whole listing of rented machines,
+  two of other rounds alive at 03:53,
+  and pushed it before any scan.
+  It is not merged.
+  The scan that would have caught it lives in scratch and runs only at the merge;
+  the round `mvm-cli-a-guest-rounds-branch-is-scanned-for-traces-of-rented-machines-by-a-repository-tool-before-it-is-pushed`,
+  started 04:04,
+  makes it a repository tool a round runs before it pushes.
+- **The driver's unit suites are red on `main`**,
+  by the power-off round's report,
+  since the plugin refresh reached the launcher;
+  runs start all the same.
+  The round `pi-shared-subagent-driver-the-unit-suites-pass-again-on-main-after-the-plugin-refresh-reached-the-launcher` was started at 04:04.
+- **Second gate reads on Claude Sonnet** of the revised typed-limits page and the revised polkit proposal were started at about 04:05,
+  beside the one of the iwd design started at 03:38.
+
+Rented machines:
+7 stood at 03:53:42,
+each prefix with a running round that owns it.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
