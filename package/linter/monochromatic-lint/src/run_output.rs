@@ -51,13 +51,15 @@ pub struct RunOutput {
 ///  The owner's answer of 2026-11-29 gives that cause a status of its own,
 ///  so no caller reads a run that checked nothing as a pass
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
-///  `3` is taken by no meaning the linter,
-///  its embedding callers (`2` is incomplete processing),
-///  `cargo` (`101` for a panic,
-///  `1` for a failed build),
-///  a shell (`126` and `127` for a program that cannot start,
-///  `128 + N` for a signal)
-///  or `systemd` (which propagates a program's own status) gives in this path,
+///  It is a number no meaning already in use takes:
+///  the linter's own `0`,
+///  `1` and `2`;
+///  `cargo`'s `101` for a panic and `1` for a failed build;
+///  a shell's `126` and `127` for a program that cannot start,
+///  and `128` plus a signal number;
+///  and `systemd`,
+///  which propagates a program's own status.
+///  `3` collides with none of them,
 ///  and it sits below `128`,
 ///  so a shell reports it as the program's own and not as a signal.
 ///
@@ -76,14 +78,14 @@ pub const DRIVER_GAP_STATUS: u8 = 3;
 /// Why:
 ///  The executable and an embedding caller classify a run by this one function,
 ///  so they cannot disagree about whether a run succeeded.
-///  The ladder keeps the precedence the processing failure already had
-///  over an ordinary finding:
+///  The ladder keeps the precedence the processing failure already had over an ordinary finding:
 ///  a run that could not be trusted at all outranks one with a known gap,
 ///  which outranks one whose only news is a finding.
 ///  A caller is better served by the gap over a finding because a finding is answered by changing the code
 ///  and a gap only by building the driver,
 ///  which no amount of reading the findings reveals.
-///  Output controls never reach this function: it is handed every finding,
+///  Output controls never reach this function.
+///  It is handed every finding,
 ///  so `--quiet` and `--silent` change what is printed and never the status.
 ///
 /// In TS you'd write (pseudocode):

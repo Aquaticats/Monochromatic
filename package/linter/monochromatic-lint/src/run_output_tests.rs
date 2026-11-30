@@ -164,7 +164,8 @@ fn a_driver_gap_ends_the_run_with_its_own_status() {
 }
 
 /// The statuses a run that meets both a driver gap and another cause ends with:
-///  a processing failure outranks the gap, which outranks findings,
+///  a processing failure outranks the gap,
+///  which outranks findings,
 ///  which is the ladder the processing failure already had over findings.
 #[test]
 fn a_driver_gap_outranks_findings_and_yields_to_a_processing_failure() {

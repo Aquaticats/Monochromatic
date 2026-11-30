@@ -3257,11 +3257,17 @@ in the order this file would weigh them:
   which today is not the lock's.
   It waits on the owner's answer and on the same unblock the section above names.
 - Decision 5 is what a skip returns.
-  Its four choices still wait for the owner.
-  This round settled nothing about them,
-  and its fifth part,
+  Its third part,
+  an exit status keyed by cause,
+  was taken from the owner's answer of 2026-11-29 and built;
+  its other three choices still wait for the owner.
+  The section "What Decision 5's third part became on 2026-11-29" says what was built,
+  which number the status took,
+  how it ranks against the other causes,
+  and which states of the rule end with which status.
+  The fifth part,
   the run that checked nothing and printed nothing,
-  is another round's.
+  is another round's and is built (`b7520ed980`).
   What this round did measure is that the warm step failing is not one of those silent passes.
   The run says `core/processing-failure` and exits `2`.
 - Decision 6 is `@latest` against a pin.
@@ -3273,3 +3279,98 @@ in the order this file would weigh them:
   It is untouched.
   No repository-wide count was taken this round.
   The 2026-11-07 count and M3's stand where they were.
+## What Decision 5's third part became on 2026-11-29
+
+Status:
+a dated record added by the round that built the pick;
+unapproved and non-final.
+The owner declares completion.
+
+The owner answered the four additions on 2026-11-29 at about 19:30 with "Exit status by cause (Recommended)".
+The option's text and the answer are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+The subsection that holds the answer:
+"What a skipped closure rule returns:
+an exit status by cause,
+and none of the other three".
+Its deciding lines:
+"a run that left the rule out because the Dylint driver is missing ends with a status of its own;
+a package skipped for its own missing prerequisite keeps status 0."
+For this one cause the answer gives up "Fetch then warn."
+It leaves the per-cause severity,
+the marker field and the closing count line unbuilt.
+
+### What was built
+
+- The exit status is `3`;
+  it is named `DRIVER_GAP_STATUS` in `package/linter/monochromatic-lint/src/run_output.rs`.
+- `exit_status` learns the cause from the finding itself.
+  `Diagnostic` carries `closure_driver_gap`,
+  a `#[serde(skip)]` mark beside the `processing_failure` mark it already carried for the same purpose,
+  so the fact that changes the status is never read back out of a message's words,
+  and nothing the run prints changes.
+- `skip_finding` in `package/linter/monochromatic-lint/src/closure_step_package.rs` sets the mark from a `SkipCause`.
+  The closure step passes `MissingDriver` for every `DriverState::Missing`,
+  and `PackagePrerequisite` for everything else.
+- The status ranks below a processing failure and above a finding,
+  which is `2` over `3`,
+  `3` over `1`,
+  and `1` over `0`.
+  That is the ladder the processing failure already had over a finding,
+  applied to the narrower incompleteness.
+- The way not taken is `3` only when nothing else failed.
+  Its cost is that a missing driver hides behind any error finding,
+  so a `--quiet` caller cannot learn from the status that a whole rule was left out.
+- `--quiet` and `--silent` change what is printed and never the status.
+  A control holds each of the two.
+- The number was checked against the meanings already in use:
+  the linter's own `0`,
+  `1` and `2`;
+  `cargo`'s `101` for an error and `1` for a failed build;
+  a shell's `126` and `127` for a program that cannot start,
+  and `128` plus a signal number;
+  and `systemd`,
+  which propagates a unit's own status and reserves `200` to `242` for itself.
+  `3` collides with none of them.
+  It sits below `128`,
+  so a shell reports it as the program's own status and not as a signal.
+
+### Which state of the rule ends with which status
+
+The design's own words name one gap,
+and they say the cause is known where the finding is built.
+So the status covers every `DriverState::Missing`:
+
+- The driver is absent or older than `cargo-dylint`,
+  and the offline copy holds nothing to build it from,
+  which is the state issue 6643 records.
+- The library's directory selects a toolchain this machine has not installed,
+  whether by a toolchain file,
+  by `rustup override set`,
+  or as this machine's default.
+- This machine has no `rustup` at all.
+
+The second is the state the README calls a missing prerequisite.
+The decision's word "prerequisite" meets the README's word there.
+It ends `3` because no driver can exist for a toolchain the machine has not installed,
+and what keeps `0` is a package's own prerequisite.
+
+Three states keep `0`:
+
+- a package skipped for its own prerequisite manifest;
+- a package skipped for a cold dependency cache,
+  its lockfile states and its git gaps;
+- a machine-wide gap,
+  which is no `cargo-dylint`,
+  no `cargo`,
+  or a compiler without `rustc-dev`.
+  The owner's sentence names neither side of this one,
+  and this round reads it narrowly.
+  The gap that has a status of its own is the driver gap,
+  so the machine-wide gap keeps the status a skip had.
+  What a machine with no `cargo-dylint` ends with is in the round's report,
+  so the wider reading can be decided from it.
+
+A processing failure keeps `2` in every combination,
+which the record of 2026-11-07 already said:
+"Failures that are not a missing prerequisite keep exiting with status 2."

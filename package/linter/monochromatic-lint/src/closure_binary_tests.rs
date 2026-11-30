@@ -651,7 +651,7 @@ fn run_on_machine(
 
 /// A missing Dylint driver that the cargo cache cannot build is a warning finding with the warm command,
 /// as a cold dependency cache is,
-/// and the run ends with the status the owner gave that cause on 2026-11-29
+/// and the run ends with the status the owner gave that cause on 2026-11-29,
 /// rather than `0`,
 /// because the rule checked nothing at all.
 /// What the run prints is unchanged,
