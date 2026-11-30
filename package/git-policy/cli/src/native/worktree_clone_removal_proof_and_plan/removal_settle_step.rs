@@ -16,6 +16,7 @@
 //! const settled = settleTheRegistration(input, plan);
 //! ```
 
+use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
 use crate::worktree_clone_managed_lock::clone_destruction_proof::{
     CloneDestructionProof,
     TheLiveCloneAnswer,
@@ -130,6 +131,13 @@ pub(crate) fn settle_the_registration(
         admin: plan.facts.admin.as_str(),
         slot_identity: record.slot_identity,
         proof: &proof,
+        // One force is Git's own way past the `modules` folder it refuses without one, so the settle of a command that
+        // carried it may delete that folder, and a command that carried none may not.
+        the_submodules_folder: if input.force.is_given() {
+            TheSubmodulesFolder::Goes
+        } else {
+            TheSubmodulesFolder::Kept
+        },
     });
 }
 

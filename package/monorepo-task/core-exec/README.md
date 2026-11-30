@@ -337,6 +337,29 @@ so what that move broke is reported by no run;
 the smallest design that closes this is a proposal in
 `doc/planning/toolchain-always-latest.md` ("An unfinished run's baseline").
 
+The dependency group answers one conflict that must not cost the night:
+when a pnpm command fails with `ERR_PNPM_PEER_DEP_ISSUES`,
+the update reads pnpm's block,
+puts the package it names as standing at a version back to the version the lock's own `catalogs.default` record holds,
+retries that command once,
+and writes the declared value back,
+so the packages that can move land and the lock keeps the family where it was.
+The hold is a retry and never a landed pin:
+the next night's update tries the move again with nothing to delete.
+What it held is said once in the journal,
+in the notification and in the commit body,
+with the packages,
+what each of them needs,
+and what would end the hold;
+`.cache/toolchain-daily-update-holds.json` keeps the night a hold started,
+and a night that held nothing deletes it.
+A conflict that names no package the lock records a catalog version for,
+or no catalog entry to put back,
+fails the group as it did before and says why.
+`src/daily-update-peer-hold.unit.test.ts` runs the night the 2026-11-30 journal captured,
+over a scripted pnpm that answers the way pnpm 12 does;
+the record of the conflict itself is `doc/troubleshooting/the-daily-updates-dependency-group-fails-whole-on-one-peer-conflict-luma-gl-10-against-deck-gl-9-4.md`.
+
 After the groups commit,
 the update tells the owner what the update broke:
 

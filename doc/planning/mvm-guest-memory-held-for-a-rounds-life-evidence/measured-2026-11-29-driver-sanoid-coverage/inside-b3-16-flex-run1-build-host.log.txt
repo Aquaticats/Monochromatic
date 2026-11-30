@@ -1,0 +1,5 @@
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-sanoid-coverage/package/git-policy/cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5m 21s

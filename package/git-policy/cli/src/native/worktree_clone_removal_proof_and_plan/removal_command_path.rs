@@ -64,6 +64,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_identities::read_the_r
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::LiveRemovalReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_settle::TheLiveSettle;
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::LiveRemovalStagingFolder;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;
 use crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::TheRemovalCancelling;
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::LiveRemovalUnmount;
@@ -224,6 +225,22 @@ pub fn complete_the_bound_clones_removal(
     return match complete_the_removal(&input) {
         Ok(done) => TheRemovalAnswer {
             lines: done.text(),
+            code: REMOVED_EXIT_CODE,
+        },
+        // What: the act went to a child of the command's own session, so this command's last line is the act's own
+        //       and its status says the act was handed on, not that the clone is gone.
+        // Why:  the owner's answer gives up the terminal's removal output and the exit status, because the shell
+        //       dies with the session the child ends; the plan and the receipt are where the removal's own lines
+        //       stand, and this line is the one thing a person whose terminal survives can read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (stop.kind === 'the-act-went-to-a-child-of-its-own-session') return { lines: stop.said, code: REMOVED_EXIT_CODE };
+        // ```
+        Err(RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        }) => TheRemovalAnswer {
+            lines: said,
             code: REMOVED_EXIT_CODE,
         },
         Err(stop) => TheRemovalAnswer::stopped(stop.message()),

@@ -31,11 +31,16 @@
 //! console.log(done.lines().join('\n'));
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    TheRestOfTheAct,
+    TheRestOfTheRemoval,
+};
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
+use crate::worktree_clone_removal_proof_and_plan::removal_act_the_order_asks_for::the_act_the_removal_asks_for;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_head_gone::the_head_gone_path;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_head_present::the_head_present_path;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
@@ -140,8 +145,28 @@ fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, 
             pool,
         } => the_head_gone_path(input, folder, plan, plan_path, lost, pool),
         TheStart::Present {
-            entered,
+            mut entered,
         } => {
+            // What: the act's own caller, once, before this removal's first act.
+            // Why:  a holder that is the command's own session or one of its ancestors can be ended by no
+            //  process this command started in place, and the plan the child rereads is the one the entry
+            //  just wrote, so the order asks before its first origin record, scan or destroy.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let forced = entered.forced;
+            // if (input.force.isTwice()) theActTheRemovalAsksFor(input, entered.plan, forced);
+            // ```
+            let mut forced: ForcedActs = entered.forced.clone();
+            if input.force.is_twice() {
+                let rest: TheRestOfOneRemoval<'_> = TheRestOfOneRemoval {
+                    input,
+                    folder: folder.clone(),
+                    entered: entered.clone(),
+                };
+                the_act_the_removal_asks_for(input, &entered.plan, &mut forced, &rest)?;
+                entered.forced = forced;
+            }
             let lost: NamesToBeLost = entered.lost.clone();
             // What: what force did travels out of a stop too, because the report that prints it is written only by a removal that finishes.
             // Why: a run that destroyed a clone the pool answered with another GUID has that line as its only trace of the object that went,
@@ -159,8 +184,47 @@ fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, 
     };
 }
 
-/// One live object's kind used by the report,
-/// so a bookmark and a snapshot never read alike.
+/// What:
+///  The rest of one removal after its act,
+///  which a detached child makes and the command makes only when no detach happened.
+/// Why:
+///  The plan,
+///  its folder and the entry were read before the fork,
+///  and the child is a copy of this process,
+///  so the child makes the same order's remaining steps from the same values
+///  and no step is written twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheRestOfOneRemoval implements TheRestOfTheRemoval { makeTheRest() { return theHeadPresentPath(input, folder, entered, lost); } }
+/// ```
+struct TheRestOfOneRemoval<'a> {
+    /// Everything the order drives.
+    input: &'a RemovalCompletion<'a>,
+    ///  The plan's own folder,
+    ///  opened before the act.
+    folder: PlanFolder,
+    /// The entry the order made before the act.
+    entered: crate::worktree_clone_removal_proof_and_plan::removal_entry::EnteredRemoval,
+}
+
+impl TheRestOfTheRemoval for TheRestOfOneRemoval<'_> {
+    fn make_the_rest(&self) -> TheRestOfTheAct {
+        let lost: NamesToBeLost = self.entered.lost.clone();
+        return match the_head_present_path(
+            self.input,
+            self.folder.clone(),
+            self.entered.clone(),
+            lost,
+        ) {
+            Ok(_done) => TheRestOfTheAct::Done,
+            Err(stop) => TheRestOfTheAct::Stopped {
+                said: stop.message(),
+            },
+        };
+    }
+}
+
 pub const BOOKMARK_KIND: EntryKind = EntryKind::Bookmark;
 
 /// Controls stay out of the release executable.

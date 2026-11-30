@@ -1,0 +1,39 @@
+$ mise run //package/mvm/cli:run -- --backend ovh exec yr-b2 -- sudo --non-interactive -- sh -c 'set -eu
+cd /opt/step22-measurement/package/git-policy/cli
+f=""
+if [ -f /home/ubuntu/yr/artifact-paths.txt ]; then f=$(grep native_binary /home/ubuntu/yr/artifact-paths.txt | head --lines=1 || true); fi
+if [ -z "$f" ]; then for candidate in target/release/deps/native_binary-* target/x86_64-unknown-linux-gnu/release/deps/native_binary-*; do if [ -f "$candidate" ]; then f="$candidate"; break; fi; done; fi
+if [ -z "$f" ]; then f=$(find /opt/step22-measurement -maxdepth 12 -type f -name "native_binary-*" 2>/dev/null | head --lines=1 || true); fi
+if [ -z "$f" ]; then f=$(find /opt /root /home -maxdepth 12 -type f -name "native_binary-*" 2>/dev/null | head --lines=1 || true); fi
+echo "binary=$f"
+echo "cargo on PATH: $(command -v cargo || echo none)"
+echo "rustc on PATH: $(command -v rustc || echo none)"
+echo "what target/release holds:"
+ls target/release 2>&1 | head --lines=5 || true
+echo "what the target triple folder holds:"
+ls target/x86_64-unknown-linux-gnu/release 2>&1 | head --lines=5 || true
+test -n "$f"
+ls -l "$f"
+ldd --version | head --lines=1 || true
+readelf --version-info "$f" 2>/dev/null | grep --max-count=3 GLIBC_ || true
+"$f" --list > /tmp/yr-list.log 2>&1 || { status=$?; tail --lines=20 /tmp/yr-list.log; exit "$status"; }
+wc --lines /tmp/yr-list.log
+tail --lines=3 /tmp/yr-list.log'
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yr-b2 -- 'sudo --non-interactive -- sh -c '\''set -eu
+binary=target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a11b094a9436ffc3/out/native_binary-a11b094a9436ffc3
+cargo on PATH: none
+rustc on PATH: none
+what target/release holds:
+ls: cannot access 'target/release': No such file or directory
+what the target triple folder holds:
+build
+-rwxr-xr-x 1 root root 18419136 Nov 30 06:51 target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a11b094a9436ffc3/out/native_binary-a11b094a9436ffc3
+ldd (Ubuntu GLIBC 2.39-0ubuntu8.8) 2.39
+  000:   0 (*local*)       2 (GLIBC_2.34)    3 (GLIBC_2.2.5)   3 (GLIBC_2.2.5)
+  004:   4 (GLIBC_2.14)    3 (GLIBC_2.2.5)   3 (GLIBC_2.2.5)   3 (GLIBC_2.2.5)
+  008:   3 (GLIBC_2.2.5)   3 (GLIBC_2.2.5)   3 (GLIBC_2.2.5)   3 (GLIBC_2.2.5)
+1400 /tmp/yr-list.log
+zfs_unmount_guest::zfs_unmount_guest_kill_points: test
+
+1398 tests, 0 benchmarks
+--- exit 0

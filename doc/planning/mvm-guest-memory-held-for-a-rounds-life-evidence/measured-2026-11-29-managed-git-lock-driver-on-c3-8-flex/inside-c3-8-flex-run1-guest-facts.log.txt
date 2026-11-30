@@ -1,0 +1,21 @@
+# mise run //package/mvm/cli:run -- --backend ovh exec ys-inside-r1 -- test "$(hostname)" = mvm-ys-inside-r1 && sudo --non-interactive -- timeout 240 sh -ec 'set -eu
+echo "== the release the machine boots"
+grep --fixed-strings PRETTY_NAME /etc/os-release
+uname --kernel-release
+echo "== the size the create made"
+nproc
+grep --fixed-strings MemTotal /proc/meminfo
+grep --fixed-strings "model name" /proc/cpuinfo | head --lines=1'
+# start 2026-11-29T23:12:45.298-05:00
+# end 2026-11-29T23:13:02.213-05:00
+# --- stdout
+== the release the machine boots
+PRETTY_NAME="Ubuntu 24.04.4 LTS"
+6.8.0-136-generic
+== the size the create made
+4
+MemTotal:        7937224 kB
+model name	: AMD EPYC-Milan Processor
+
+# --- stderr
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec ys-inside-r1 -- 'test "$(hostname)" = mvm-ys-inside-r1 && sudo --non-interactive -- timeout 240 sh -ec '\''set -eu

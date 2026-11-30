@@ -476,6 +476,162 @@ Command failed "Address family not supported by protocol"
 exit 1
 ```
 
+### Three sends under each network daemon's profile, 2026-11-29T19:46:44-05:00
+
+Run by the coordinating session after the owner asked "Would switching to iwd be better?"
+and "Should we eliminate NetworkManager?",
+to see which sender the refusal reaches.
+It is an imitation:
+a script makes the send each program's source makes,
+and none of the three daemons was run by it.
+
+The three shapes:
+
+- `inet6-family-zero`:
+  an ICMPv6 raw socket and a destination whose family is zero,
+  which is what libndp 1.9 does ([`libndp/libndp.c`, lines 202 to 222][libndp-send]).
+- `inet6-family-set`:
+  the same socket with the family set to `AF_INET6`,
+  which is what libndp does with the one-line change,
+  and what systemd 262.2 does for systemd-networkd
+  ([`src/libsystemd-network/icmp6-util.c`, lines 90 to 104][sd-icmp6-send],
+  reached for the solicitation from [`sd-ndisc.c`, lines 398 to 414][sd-ndisc-rs]).
+- `packet-link-layer`:
+  a packet socket and a link-layer destination,
+  which is what ell 0.83 does,
+  the library iwd configures a network with
+  ([`ell/icmp6.c`, line 124][ell-rs-socket] opens the socket,
+  and [line 219][ell-rs-send] builds the destination).
+
+systemd's send:
+
+```c
+// systemd v262.2, src/libsystemd-network/icmp6-util.c, lines 90 to 104
+int icmp6_send(int fd, const struct in6_addr *dst, const struct iovec *iov, size_t n_iov) {
+        struct sockaddr_in6 sa = {
+                .sin6_family = AF_INET6,
+                .sin6_addr = *ASSERT_PTR(dst),
+        };
+        struct msghdr msg = {
+                .msg_name = &sa,
+                .msg_namelen = sizeof(struct sockaddr_in6),
+                .msg_iov = (struct iovec*) iov,
+                .msg_iovlen = n_iov,
+        };
+
+        assert(fd >= 0);
+
+        if (sendmsg(fd, &msg, 0) < 0)
+```
+
+ell's socket and destination:
+
+```c
+// ell 0.83, ell/icmp6.c, line 124 and lines 219 to 229
+    s = socket(AF_PACKET, SOCK_DGRAM | SOCK_CLOEXEC, htons(ETH_P_IPV6));
+
+    struct sockaddr_ll dst = {
+        .sll_family = AF_PACKET,
+        .sll_protocol = htons(ETH_P_IPV6),
+        .sll_ifindex = ifindex,
+        .sll_addr = LLADDR_LINKLOCAL_ALLROUTERS_INIT,
+        .sll_halen = 6,
+    };
+    struct msghdr msg = {
+        .msg_name = &dst,
+        .msg_namelen = sizeof(dst),
+        .msg_iov = iov,
+```
+
+The script,
+fed on standard input because the enforced profiles refuse to open a file under the home folder:
+
+```python
+# send-one-router-solicitation-three-ways.py
+# One router solicitation on a throwaway link, sent the way libndp 1.9 sends it (an IPv6 raw socket and a
+# destination whose family is zero), the same with the family set, and the way ell 0.83 sends it (a packet
+# socket and a link-layer destination). Prints only the arm and the errno name.
+import ctypes, errno, socket, struct, sys
+
+arm, ifname = sys.argv[1], sys.argv[2]
+ifindex = socket.if_nametoindex(ifname)
+libc = ctypes.CDLL(None, use_errno=True)
+ALL_ROUTERS = socket.inet_pton(socket.AF_INET6, "ff02::2")
+solicitation = struct.pack("!BBHI", 133, 0, 0, 0)
+
+def send(fd, payload, sockaddr):
+    buf = ctypes.create_string_buffer(payload, len(payload))
+    sa = ctypes.create_string_buffer(sockaddr, len(sockaddr))
+    r = libc.sendto(fd, buf, len(payload), 0, sa, len(sockaddr))
+    if r < 0:
+        e = ctypes.get_errno()
+        return "refused: " + errno.errorcode.get(e, str(e))
+    return "sent %d bytes" % r
+
+if arm in ("inet6-family-zero", "inet6-family-set"):
+    s = socket.socket(socket.AF_INET6, socket.SOCK_RAW, socket.IPPROTO_ICMPV6)
+    s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_MULTICAST_HOPS, 255)
+    family = 0 if arm == "inet6-family-zero" else socket.AF_INET6
+    # struct sockaddr_in6: family, port, flowinfo, address, scope id
+    sockaddr = struct.pack("=HHI16sI", family, 0, 0, ALL_ROUTERS, ifindex)
+    print(arm, "->", send(s.fileno(), solicitation, sockaddr))
+elif arm == "packet-link-layer":
+    ETH_P_IPV6 = 0x86DD
+    s = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.htons(ETH_P_IPV6))
+    header = struct.pack("!IHBB16s16s", 6 << 28, len(solicitation), socket.IPPROTO_ICMPV6, 255, bytes(16), ALL_ROUTERS)
+    # struct sockaddr_ll: family, protocol, ifindex, hatype, pkttype, halen, addr[8]
+    sockaddr = struct.pack("=HHiHBB8s", socket.AF_PACKET, socket.htons(ETH_P_IPV6), ifindex, 0, 0, 6, bytes.fromhex("333300000002") + bytes(2))
+    print(arm, "->", send(s.fileno(), header + solicitation, sockaddr))
+else:
+    sys.exit("unknown arm")
+```
+
+The run,
+on a pair of virtual links in a network namespace that ended with its shell:
+
+```sh
+# as root, in one shell started with: unshare --net -- bash
+ip link add v0 type veth peer name v1 && ip link set v0 up && ip link set v1 up && sleep 3
+python3 -I - inet6-family-zero v0 < send-one-router-solicitation-three-ways.py
+aa-exec --profile=NetworkManager -- python3 -I - inet6-family-zero v0 < send-one-router-solicitation-three-ways.py
+# and so on, for each of the three shapes under each profile
+```
+
+What it printed,
+the profile first:
+
+```text
+unconfined         inet6-family-zero -> sent 8 bytes
+unconfined         inet6-family-set -> sent 8 bytes
+unconfined         packet-link-layer -> sent 48 bytes
+NetworkManager     inet6-family-zero -> refused: EAFNOSUPPORT
+NetworkManager     inet6-family-set -> sent 8 bytes
+NetworkManager     packet-link-layer -> sent 48 bytes
+systemd-networkd   inet6-family-zero -> refused: EAFNOSUPPORT
+systemd-networkd   inet6-family-set -> sent 8 bytes
+systemd-networkd   packet-link-layer -> sent 48 bytes
+iwd                inet6-family-zero -> refused: EAFNOSUPPORT
+iwd                inet6-family-set -> sent 8 bytes
+iwd                packet-link-layer -> sent 48 bytes
+```
+
+The profiles' modes at that moment:
+NetworkManager and systemd-networkd in enforce mode,
+iwd in complain mode.
+The positive control is the first line of each profile's three:
+the probe shows a refusal where one is expected,
+so its "sent" lines are not a probe that cannot fail.
+
+Limits:
+
+- It is the send's shape and no daemon.
+  iwd needs a radio,
+  and neither iwd nor systemd-networkd was started.
+- A send that returns its byte count left the socket;
+  nothing on the virtual link answered it.
+- A profile named `wpa_supplicant` was asked for and does not exist under that name,
+  so that arm did not run.
+
 ### Catalogue: what works
 
 - A send with the family zero from an unconfined task.
@@ -486,6 +642,15 @@ exit 1
 - libndp 1.9 built with `sin6.sin6_family = AF_INET6;` added,
   under the complain-mode profile
   ("libndp with the family set").
+- A send over a packet socket with a link-layer destination,
+  which is ell's and so iwd's way,
+  under NetworkManager's,
+  systemd-networkd's and iwd's profiles
+  ("Three sends under each network daemon's profile").
+- A send with the family set,
+  under NetworkManager's own profile and under systemd-networkd's,
+  both in enforce mode,
+  in the same run.
 
 ### Catalogue: what fails
 
@@ -501,6 +666,10 @@ error 97:
   under that profile.
 - libndp 1.9 built from its release source unchanged,
   under that profile.
+- A send with the family zero under NetworkManager's own profile and under systemd-networkd's,
+  both in enforce mode,
+  and under iwd's in complain mode,
+  from the script of "Three sends under each network daemon's profile".
 
 ### What the kernel probes saw
 
@@ -554,24 +723,41 @@ Each was taken as far as a run in a throwaway namespace or a read of the host al
 and each says where that stopped.
 
 Ranking,
-best first:
+best first,
+as the coordinating session set it on 2026-11-29 after reading iwd's and systemd's senders:
 
 1.  libndp with the family set;
 2.  the profile compiled without the newer network class;
-3.  a solicitation sent beside NetworkManager;
-4.  NetworkManager outside its profile;
-5.  leaving it.
+3.  systemd-networkd configuring the addresses in NetworkManager's place;
+4.  iwd configuring the addresses behind NetworkManager;
+5.  iwd alone;
+6.  a solicitation sent beside NetworkManager;
+7.  NetworkManager outside its profile;
+8.  leaving it.
 
-The first ranks over the second
+libndp with the family set ranks over the profile change
 because it mends the call that is wrong and leaves the profile whole,
-where the second gives up part of the profile's mediation to keep the wrong call working.
-The second ranks over the third
-because it restores every solicitation NetworkManager makes,
+where the profile change gives up part of the profile's mediation to keep the wrong call working.
+The profile change ranks over systemd-networkd
+because both restore every solicitation,
+and the profile change keeps the desktop's only network control,
+which systemd-networkd gives up on this machine.
+systemd-networkd ranks over iwd behind NetworkManager
+because its released sender sets the family,
+its profile is enforced,
+and it can keep an address that does not carry the hardware address,
+where ell forms the address from the hardware address and iwd's profile is in complain mode;
+iwd behind NetworkManager keeps the desktop's network control,
+so this pair turns on a preference no measurement here settles.
+iwd behind NetworkManager ranks over iwd alone
+because it keeps that control and the unit four services wait on for the network.
+iwd alone ranks over a solicitation sent beside NetworkManager
+because it restores every solicitation the configuring program makes,
 at the start and before a lifetime runs out,
-where the third covers only the moments it is hooked to.
-The third ranks over the fourth
+where the helper covers only the moments it is hooked to.
+The helper ranks over NetworkManager outside its profile
 because it keeps NetworkManager confined.
-The fourth ranks over leaving it
+NetworkManager outside its profile ranks over leaving it
 because it ends the wait.
 
 ### libndp with the family set, built and run in a namespace, not installed
@@ -629,6 +815,424 @@ Trade-offs:
   Waiting for the next boot avoids that and leaves the wait in place until then.
 - What was run is `ndptool` in a namespace.
   NetworkManager with the changed library was not run.
+
+### The distribution's package with the line, built and ready to install
+
+Prepared 2026-11-29T21:18:53-05:00,
+the second the build ended.
+Not installed and not approved:
+the owner declares completion.
+
+What was done:
+the distribution's own recipe was taken from its packaging repository,
+given the one line of the change above as a patch,
+built in a container from the distribution's own image as an unprivileged user with `makepkg`,
+proved to set the destination's family against the unchanged 1.9-1.1 as its control,
+and compared with that package field by field.
+What is open:
+it is not installed,
+NetworkManager has not run with it,
+and no AppArmor profile was touched.
+The install is the coordinating session's,
+and the commands for it and for the rollback are handed over beside the package.
+
+#### The recipe, and what the distribution's build adds to it
+
+The recipe is Arch Linux's,
+in `archlinux/packaging/packages/libndp`,
+at [commit `1626a3c7e6ab`, "Reduce differences to lib32-libndp"][pkg-commit],
+of 2024-07-03T09:48:10+02:00.
+That commit was the tip of the repository seven minutes before the package `cachyos-extra-znver4` ships was built
+(`1.9-1.1`,
+build date 1719993310,
+2024-07-03T07:55:10Z),
+and its `PKGBUILD` is still the file at the tip on 2026-11-29.
+The commit before it,
+[`59dcea27`, "1.9-1"][pkg-1-9-1],
+differs only in `cd $pkgname` becoming `cd libndp` and in the layout of `depends=(glibc)`,
+which the built files cannot show,
+so either names the same package.
+The recipe is one file at that commit,
+and [GitLab serves its `PKGBUILD` as plain text at that commit][pkg-file],
+which is the block below.
+An automated browser meets that site's Anubis challenge instead,
+so the block was checked against the file GitLab answered and against the
+commit's own object in a clone of the repository:
+
+```sh
+# Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+
+pkgname=libndp
+pkgver=1.9
+pkgrel=1
+pkgdesc="Library for Neighbor Discovery Protocol"
+url="http://libndp.org/"
+arch=(x86_64)
+license=(LGPL-2.1-or-later)
+depends=(
+  glibc
+)
+makedepends=(git)
+source=("git+https://github.com/jpirko/libndp#tag=v$pkgver")
+b2sums=('150f2bc4d0e67c44a694f6c6d0fb7f6927f7af2a8467b39fd77a41c0f5abb9df28d99432e444cff7328d0c8cd514516216d777cc416cfed3bb4cfa62007d6173')
+
+prepare() {
+  cd libndp
+  ./autogen.sh
+}
+
+build() {
+  local configure_options=(
+    --prefix=/usr
+    --sysconfdir=/etc
+    --localstatedir=/var
+    --libexecdir=/usr/lib
+    --disable-static
+  )
+
+  cd libndp
+  ./configure "${configure_options[@]}"
+  make
+}
+
+check() {
+  cd libndp
+  make check
+}
+
+package() {
+  cd libndp
+  make DESTDIR="$pkgdir" install
+}
+
+# vim:set sw=2 sts=-1 et:
+```
+
+`cachyos-extra-znver4` publishes no `libndp` directory of its own:
+`CachyOS/CachyOS-PKGBUILDs` has none,
+and `git log --all -- '*libndp*'` in that repository answers nothing.
+So the package is a rebuild of Arch's recipe,
+and what its build adds is on the package,
+not in the recipe.
+
+- The release number:
+  `1.9-1.1` where Arch builds `1.9-1`.
+  Arch's `extra` database,
+  fetched on 2026-11-29,
+  carries `libndp-1.9-1`,
+  and `cachyos-extra-znver4`'s carries `libndp-1.9-1.1`.
+  The suffix is CachyOS's habit for a rebuild of an Arch recipe,
+  measured on three packages the same day:
+  `libndp 1.9-1` against `libndp 1.9-1.1`,
+  `openssl 4.1.0-1` against `openssl 4.1.0-1.1`,
+  and `ncurses 6.6-2` against `ncurses 6.6-2.1`.
+  A package CachyOS builds from its own recipe carries no suffix:
+  `glibc 2.44+r78+gfcfb867c58ab-1` is the same version in both places.
+- The architecture the package records:
+  `x86_64_v4`,
+  where the recipe says `arch=(x86_64)`.
+  CachyOS's `makepkg` has a `PACKAGECARCH` knob for that field,
+  commented as `#PACKAGECARCH="x86_64"` in `/etc/makepkg.conf`,
+  which sets what the package records while the compile runs with the recipe's `CARCH`.
+  What the distribution's build server passes to it is not published.
+- The compile flags:
+  these are the build host's `/etc/makepkg.conf` and neither package records them.
+  What else built the distribution's is in its own `.BUILDINFO`,
+  and it was not the CachyOS image:
+  `buildtool = devtools`,
+  `buildtoolver = 1:1.2.0-2-any`,
+  `startdir = /startdir`,
+  `options = debug`,
+  and a set of Arch's generic packages,
+  among them `gcc-14.1.1+r58+gfc9fb69ad62-1-x86_64` and `glibc-2.39+r52+gf8e4623421-1-x86_64`.
+  The field says `x86_64_v4` and the compiler that filled it was Arch's own.
+
+#### The change, as the patch the recipe applies
+
+One line,
+the same one both open pull requests carry ([#32][ndp-32],
+[#33][ndp-33]),
+and nothing else in the source:
+
+```diff
+--- a/libndp/libndp.c
++++ b/libndp/libndp.c
+@@ -206,6 +206,7 @@ static int mysendto6(int sockfd, void *buf, size_t buflen, int flags,
+ 	ssize_t ret;
+ 
+ 	memset(&sin6, 0, sizeof(sin6));
++	sin6.sin6_family = AF_INET6;
+ 	memcpy(&sin6.sin6_addr, addr, sizeof(sin6.sin6_addr));
+ 	sin6.sin6_scope_id = ifindex;
+ resend:
+```
+
+It applies to the v1.9 tree
+(`git apply --check` against `2730638bf88984b09531813974f9bd14e1a50165`),
+and the build's `prepare()` prints `patching file libndp/libndp.c` once.
+The recipe's whole difference from the distribution's is this,
+a comment naming the source and a checksum line:
+
+```diff
+--- a/PKGBUILD
++++ b/PKGBUILD
+@@ -1,8 +1,20 @@
+ # Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
++#
++# The distribution's recipe, unchanged but for the release number and one
++# patch.  Source: archlinux/packaging/packages/libndp, commit
++# 1626a3c7e6ab724e403b313332ea6aa9eda76e38 (2024-07-03T09:48:10+02:00),
++# the tip of that repository when cachyos-extra-znver4 built 1.9-1.1
++# (its build date is 2024-07-03T07:55:10Z), and still the PKGBUILD at the
++# tip today.  pkgrel gains a level so pacman takes this package as newer
++# than 1.9-1.1 and still as older than any later release of the
++# distribution's.
++#
++# The patch sets the destination's address family in mysendto6, the one
++# line both open libndp pull requests carry (jpirko/libndp#32, #33).
+ 
+ pkgname=libndp
+ pkgver=1.9
+-pkgrel=1
++pkgrel=1.2
+ pkgdesc="Library for Neighbor Discovery Protocol"
+ url="http://libndp.org/"
+ arch=(x86_64)
+@@ -11,11 +23,14 @@
+   glibc
+ )
+ makedepends=(git)
+-source=("git+https://github.com/jpirko/libndp#tag=v$pkgver")
+-b2sums=('150f2bc4d0e67c44a694f6c6d0fb7f6927f7af2a8467b39fd77a41c0f5abb9df28d99432e444cff7328d0c8cd514516216d777cc416cfed3bb4cfa62007d6173')
++source=("git+https://github.com/jpirko/libndp#tag=v$pkgver"
++        "libndp-1.9-set-sin6-family.patch")
++b2sums=('150f2bc4d0e67c44a694f6c6d0fb7f6927f7af2a8467b39fd77a41c0f5abb9df28d99432e444cff7328d0c8cd514516216d777cc416cfed3bb4cfa62007d6173'
++        '6161e251defe38804ebb685d42974063b841948ad33272bab0c123707b896c16c6e1280974c657217dfde9f7aa6ada03c1c1ee5366b6f620c105aa574356263d')
+ 
+ prepare() {
+   cd libndp
++  patch --batch --forward --strip=1 --input="$srcdir/libndp-1.9-set-sin6-family.patch"
+   ./autogen.sh
+ }
+ 
+```
+
+#### The release number, and what the distribution's next release does to it
+
+`1.9-1.2`.
+The number has to be above `1.9-1.1` and below whatever the distribution ships next,
+and pacman's grammar for it admits one point only:
+the first number tried,
+`1.1.1`,
+was refused by `makepkg` with
+
+```text
+==> ERROR: pkgrel must be of the form 'integer[.integer]', not 1.1.1.
+```
+
+so `1.2` is the one step above `1.1` that stays under `2`.
+
+`vercmp`,
+which is what pacman compares versions with,
+on that number:
+
+```text
+vercmp 1.9-1.2 1.9-1.1  -> 1
+vercmp 1.9-1.2 1.9-1.2  -> 0
+vercmp 1.9-1.2 1.9-2    -> -1
+vercmp 1.9-1.2 1.9-2.1  -> -1
+vercmp 1.9-1.2 1.10-1   -> -1
+vercmp 1.9-1.2 1.10-1.1 -> -1
+```
+
+`1.9-2` is the next `pkgrel` Arch could give the same source,
+`1.9-2.1` the CachyOS rebuild of that,
+and `1.10-1` the next upstream release with Arch's rebuild of it as `1.10-1.1`.
+Any of them replaces this package on the next `pacman --sync --sysupgrade`,
+with or without the line,
+and nothing on the machine says which until the wait is seen again.
+
+#### The build
+
+- The image:
+  `docker.io/cachyos/cachyos-v4:latest`,
+  `sha256:bf95b0f6e8d7ca6f10008b6a3cd27b3613bbd3ca5e4984a47785270c85ff1a`,
+  the entry `doc/decision/container-base-distro.md` gives for a host whose CPU
+  reports `x86-64-v4 (supported, searched)`
+  (`/lib64/ld-linux-x86-64.so.2 --help`).
+- The run:
+  `podman run --rm --cpus=3 --memory=3g --pids-limit=512 --blkio-weight=10`,
+  inside a `systemd-run --user --scope` of this repository's agent slice,
+  with the recipe mounted read-only.
+  No host package was installed,
+  removed or changed.
+- As an unprivileged user:
+  the tools were installed as the container's own root,
+  and `makepkg` ran as the image's account `nobody`,
+  with `HOME` and `TMPDIR` in a folder of its own inside the container.
+- Two settings were written into the container's `/etc/makepkg.conf` and its flags were left as they are:
+  `PACKAGECARCH="x86_64_v4"`,
+  so both packages record the same architecture,
+  and `PACKAGER="local build of the distribution recipe"`,
+  the free-text line both packages carry.
+  The flags stayed the image's own,
+  `-march=native -O3` with `lto` in `OPTIONS`.
+- Wall time:
+  274 seconds from `podman run` to the container's exit.
+  The package's own clock puts the build at 1796004868
+  and its end at 2026-11-29T21:18:53-05:00.
+- Both sources passed their `b2sums`,
+  the patch applied once,
+  `make check` ran,
+  and `makepkg` ended with `==> Finished making: libndp 1.9-1.2 (Mon Nov 30 02:18:53 2026)`.
+- The package:
+  `libndp-1.9-1.2-x86_64_v4.pkg.tar.zst`,
+  23705 bytes,
+  sha256 `260efdcf66f56af3008f01492cd044dadfa104b175ff29126f88da0c47c7883b`.
+  The package it replaces is `libndp-1.9-1.1-x86_64_v4.pkg.tar.zst`,
+  20317 bytes,
+  sha256 `f8a1eadc4638e5e001e65cac97f6265e22f2dc3110b66d904199150b51c6b887`,
+  which is the sha256 `cachyos-extra-znver4`'s database gives for it.
+
+Two failures came before the package,
+both of this round's own:
+
+- `useradd` does not work in that image.
+  It answers `useradd: failure while writing changes to /etc/passwd`
+  while a plain `O_EXCL` create under `/etc` by the same process succeeds,
+  and `strace` shows its one failing call is
+  `openat(AT_FDCWD, "/etc/passwd.cioMaV3x8", O_RDWR|O_CREAT|O_EXCL, 0600) = -1 EACCES (Permission denied)`,
+  where the six letters after the point are `useradd`'s own random suffix.
+  The image's own `nobody` account carried the build instead.
+  Why that call is refused was not established:
+  `/var/log/audit/audit.log` is not readable by this account,
+  and `journalctl --dmesg` held no AppArmor line for the minutes around it.
+- `makepkg --log` writes no per-function log while `LOGDEST` is unset,
+  so the file the build script copied afterwards did not exist and that last line of the script failed;
+  the build itself had finished.
+  What is kept is the container's whole console output.
+
+#### The proof, with its control first
+
+One container with a network namespace of its own,
+its uplink brought down before either arm,
+and a `veth` pair created inside it whose link-local address the run waits for:
+without that address the kernel answers `EADDRNOTAVAIL` and no arm shows anything.
+
+The control is the distribution's package,
+unpacked into a prefix of its own and run first:
+
+```text
+--- control: the distribution's libndp 1.9-1.1, unchanged
+sendto(3, "\205\0\0\0\0\0\0\0", 8, 0, {sa_family=AF_UNSPEC, sa_data="\0\0\0\0\0\0\377\2\0\0\0\0\0\0\0\0\0\0\0\0\0\2\4\0\0\0"}, 28) = 8
++++ exited with 0 +++
+exit 0
+```
+
+and then this round's package the same way:
+
+```text
+--- this round's libndp 1.9-1.2, with the family set
+sendto(3, "\205\0\0\0\0\0\0\0", 8, 0, {sa_family=AF_INET6, sin6_port=htons(0), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "ff02::2", &sin6_addr), sin6_scope_id=if_nametoindex("v0")}, 28) = 8
++++ exited with 0 +++
+exit 0
+```
+
+Each arm ran
+`env LD_LIBRARY_PATH=<the arm's prefix>/usr/lib strace --trace=sendto --signal=none <the arm's prefix>/usr/bin/ndptool --msg-type=rs --ifname=v0 send`.
+
+Both arms return the byte count,
+so the only difference the probe shows is the destination it read,
+and the control is what proves the probe can show an unset family at all.
+AppArmor is not part of this proof and no profile was loaded:
+the send is refused by the kernel only for a confined task,
+and the task in this container is unconfined.
+The refusals under the profiles above are a separate run.
+
+#### Nothing else differs, and each difference found
+
+Measured on the two package files in the same container:
+
+- The file list is identical,
+  line for line:
+  `.BUILDINFO`,
+  `.MTREE`,
+  `.PKGINFO`,
+  `usr/bin/ndptool`,
+  `usr/include/ndp.h`,
+  `usr/lib/libndp.so`,
+  `usr/lib/libndp.so.0`,
+  `usr/lib/libndp.so.0.3.0`,
+  `usr/lib/pkgconfig/libndp.pc`,
+  `usr/share/man/man8/ndptool.8.gz`,
+  and the directories above them.
+  `diff` between the two sorted lists prints nothing.
+- The soname is `libndp.so.0` in both (`readelf --dynamic`).
+- The dynamic,
+  defined symbols are the same 78 names in both
+  (`nm --dynamic --defined-only`,
+  sorted,
+  `diff` prints nothing).
+- `depends` is `glibc` and `provides` is empty in both:
+  each package's `.PKGINFO` carries `depend = glibc` and no `provides` line.
+
+The differences,
+each with where it shows:
+
+- The version,
+  `1.9-1.1` and `1.9-1.2`,
+  as chosen above.
+- The compiler:
+  the built library's `.comment` says `GCC: (GNU) 16.2.1 20261122`,
+  the distribution's says `GCC: (GNU) 14.1.1 20240522`,
+  and their `.text` sections measure 0x1fda bytes and 0x1eea bytes.
+  So the machine code differs by more than the one line's,
+  for a reason neither package records:
+  the flags each compiler was given.
+  Neither library uses AVX-512 registers
+  (`objdump --disassemble` counts no `zmm` in either).
+- `.gnu_debuglink`:
+  the distribution's library has that section and this build's does not,
+  because its build ran with `options = debug` and this image's `/etc/makepkg.conf` has `!debug`.
+  The distribution ships no debug package of it,
+  so what that link pointed at is not in the repository either.
+- `builddate`,
+  `packager`,
+  `size` (58664 and 62616 bytes),
+  and `.BUILDINFO`'s `buildtool`,
+  `buildtoolver`,
+  `startdir`,
+  `pkgbuild_sha256sum`,
+  `options` and `installed` list:
+  build metadata,
+  and no part of it is read when the package is installed.
+- The architecture is `x86_64_v4` in both,
+  which is why `PACKAGECARCH` was set for this build.
+
+The install itself was rehearsed in a throwaway container that carries the two
+signature lines this machine's `/etc/pacman.conf` has,
+`SigLevel` at `Required DatabaseOptional`,
+`LocalFileSigLevel` at `Optional`.
+`pacman --upgrade` of 1.9-1.1 and then of 1.9-1.2 shows the second as an upgrade,
+`pacman --query libndp` answers `libndp 1.9-1.2`,
+and `pacman --query --check libndp` answers `libndp: 15 total files, 0 missing files`.
+So the package file needs no signature and no dependency change to install.
+
+#### What was not done
+
+- Not installed on this machine,
+  and no host package was installed or removed for the build,
+  the proof or the rehearsal.
+- NetworkManager has not run with this library.
+  The library reaches it when it next starts,
+  which the owner's answer puts at the next boot.
+- No AppArmor profile was loaded or recompiled,
+  and no profile was part of the proof.
+- No unit,
+  connection or setting was changed.
+- The distribution's build server's `makepkg.conf` was not read,
+  because it is not published.
+  The compile flags behind `1.9-1.1` are therefore stated as unrecorded and nothing is inferred from them.
 
 ### The profile compiled without the newer network class, shown on another profile only
 
@@ -688,6 +1292,132 @@ Trade-offs:
   ("What does not work").
 - Not run on NetworkManager.
 
+### Another program configures the addresses: read from source and imitated, never run
+
+Three forms.
+In each,
+the program that sends the solicitation is no longer libndp inside NetworkManager.
+None was run:
+each rests on the source cited here and on the imitation in
+"Three sends under each network daemon's profile".
+
+What decides who sends.
+NetworkManager builds its libndp sender for every device,
+whatever supplies Wi-Fi
+([`src/core/devices/nm-device.c`, lines 13105 to 13119][nm-ndisc-new]):
+
+```c
+// NetworkManager 1.58.1, src/core/devices/nm-device.c, line 13119
+priv->ipac6_data.ndisc = nm_lndp_ndisc_new(&config);
+```
+
+Its iwd device skips that only when iwd says it configures the network itself
+([`src/core/devices/wifi/nm-device-iwd.c`, lines 2499 to 2524][nm-iwd-stage3];
+the flag is read from iwd at [`nm-iwd-manager.c`, lines 1756 to 1775][nm-iwd-netconfig]):
+
+```c
+// NetworkManager 1.58.1, src/core/devices/wifi/nm-device-iwd.c, lines 2506 to 2513
+    if (!nm_iwd_manager_get_netconfig_enabled(nm_iwd_manager_get())) {
+        NMDeviceClass *device_class = NM_DEVICE_CLASS(nm_device_iwd_parent_class);
+
+        if (device_class->act_stage3_ip_config)
+            device_class->act_stage3_ip_config(device, addr_family);
+
+        return;
+    }
+```
+
+#### systemd-networkd in NetworkManager's place
+
+Wi-Fi stays with wpa_supplicant or goes to iwd,
+and systemd-networkd configures the addresses.
+systemd-networkd's sender sets the family,
+and that shape was sent under systemd-networkd's enforced profile.
+`systemd.network(5)` as installed gives `IPv6PrivacyExtensions=` and `Token=`
+for an address that does not carry the hardware address;
+left unset,
+`Token=` "means the EUI-64 algorithm will be used".
+
+Trade-offs,
+each measured on the host on 2026-11-29 unless it says otherwise:
+
+- The desktop loses its network control.
+  `plasma-nm` is the only one installed,
+  it requires `libnm`,
+  and `plasmashell` has `libnm` mapped.
+  `steam` has it mapped too;
+  what it uses it for was not read.
+- `NetworkManager-wait-online.service` is what four services wait on through `network-online.target`
+  (a keyring sync,
+  a mirror ranking,
+  a virus-signature update and `incus.service`).
+  `systemd-networkd-wait-online.service` exists and is disabled.
+- NetworkManager's connectivity check goes
+  (`20-connectivity.conf`).
+- NetworkManager holds one stored connection,
+  the Wi-Fi network,
+  whose secret it stores itself;
+  the VPN client's tunnel shows in it only as an interface made elsewhere.
+  The secret has to move into the Wi-Fi daemon's own store.
+- The switch drops the one physical link,
+  which every running agent,
+  round and rented machine's session uses.
+- No file under `package/` in this repository calls `nmcli` or NetworkManager.
+- The VPN client's daemon names neither NetworkManager nor `nmcli` in its source,
+  and sets DNS through `resolvectl` and `resolv.conf`.
+  How it behaves beside systemd-networkd was not run.
+
+#### iwd configuring the addresses behind NetworkManager
+
+`wifi.backend=iwd` in NetworkManager and `EnableNetworkConfiguration=true` in iwd.
+ell then sends the solicitation over a packet socket,
+and NetworkManager takes the addresses from iwd.
+
+Trade-offs:
+
+- ell forms the address from the hardware address and offers nothing else
+  ([`ell/netconfig.c`, line 744][ell-slaac];
+  the address is read from the interface at [line 1981][ell-mac]):
+
+  ```c
+  // ell 0.83, ell/netconfig.c, lines 760 to 768
+      /* EUI-64-based Interface Identifier (RFC2464 Section 4) */
+      addr[ 8] = nc->mac[0] ^ 0x02;
+      addr[ 9] = nc->mac[1];
+      addr[10] = nc->mac[2];
+      addr[11] = 0xff;
+      addr[12] = 0xfe;
+      addr[13] = nc->mac[3];
+      addr[14] = nc->mac[4];
+      addr[15] = nc->mac[5];
+  ```
+
+  On this machine the Wi-Fi link uses the card's permanent hardware address,
+  and neither of its global IPv6 addresses is formed from it today.
+  iwd's `AddressRandomization` changes the address ell reads,
+  and with it the hardware address the access point sees.
+- `NetworkManager.conf(5)` as installed calls the backend "iwd (experimental)".
+- iwd's profile is in complain mode,
+  where wpa_supplicant runs under an enforced one.
+- ell turns the kernel's own router handling off for the interface
+  (`netconfig.c`,
+  line 1379:
+  `netconfig_proc_write_ipv6_uint_setting(nc, "accept_ra", 0);`),
+  as NetworkManager does.
+- Its DHCPv6 send sets the family
+  ([`ell/dhcp6-transport.c`, line 89][ell-dhcp6]:
+  `addr.sin6_family = AF_INET6;` at line 93),
+  so a router that sets the managed flag does not bring the refusal back.
+
+#### iwd alone
+
+iwd with `EnableNetworkConfiguration=true` and no NetworkManager.
+The sender and the address are as in "iwd configuring the addresses behind NetworkManager",
+the losses as in "systemd-networkd in NetworkManager's place",
+and nothing then stands behind `network-online.target`.
+iwd's package ships `iwctl` and no graphical control,
+and none is installed.
+
 ### Leaving it
 
 IPv6 keeps arriving with the router's next unasked advertisement,
@@ -699,6 +1429,14 @@ and nothing else that starts in it is mended.
 
 ## What does not work
 
+- NetworkManager's Wi-Fi backend set to iwd,
+  with nothing else changed.
+  Read from source and not run:
+  NetworkManager's iwd device hands address configuration to its parent class unless iwd configures the network itself
+  ([`nm-device-iwd.c`, lines 2499 to 2524][nm-iwd-stage3]),
+  and the parent builds the libndp sender
+  ([`nm-device.c`, lines 13105 to 13119][nm-ndisc-new]),
+  so the same call is refused.
 - A rule in the profile's `local/` file.
   The profile already allows `network inet6 raw,`,
   and the refusal is returned before any rule is read:
@@ -990,6 +1728,85 @@ Since Linux 7.3 the refusing code is in mainline ([`map_addr()` in `security/app
 `SubmittingPatches` asks for patches by mail to the list; I have not checked whether this one was sent there. This comment was prepared with AI assistance.
 ~~~
 
+## Installed on this machine, 2026-11-29T22:08:09-05:00
+
+Unapproved and non-final.
+Written 2026-11-29T22:08:50-05:00 by the coordinating session,
+which installed the package the section
+"The distribution's package with the line,
+built and ready to install"
+describes,
+on the owner's answer of 2026-11-29,
+"Install the library fix (Recommended)".
+
+### What was checked before the install
+
+The session read the recipe,
+the patch,
+the build script and the round's report whole,
+and then checked for itself:
+
+- the distribution's recipe,
+  fetched again from Arch Linux's packaging repository at commit `1626a3c7e6ab724e403b313332ea6aa9eda76e38`,
+  with the round's recipe difference applied,
+  is byte for byte the recipe the package was built from;
+- the build log shows the source and the patch pass their checksums and the patch applied to `libndp/libndp.c`;
+- the package holds the same files,
+  modes and owners as the distribution's `1.9-1.1`,
+  and no install script;
+- the copy kept for rolling back is byte for byte the file in pacman's cache;
+- each package's `ndptool`,
+  unpacked into a folder of its own and run under `strace` in a throwaway user and network namespace on a `veth` pair,
+  the distribution's first as the control:
+
+```text
+--- old
+sendto(3, "\205\0\0\0\0\0\0\0", 8, 0, {sa_family=AF_UNSPEC, sa_data="\0\0\0\0\0\0\377\2\0\0\0\0\0\0\0\0\0\0\0\0\0\2\3\0\0\0"}, 28) = 8
++++ exited with 0 +++
+--- new
+sendto(3, "\205\0\0\0\0\0\0\0", 8, 0, {sa_family=AF_INET6, sin6_port=htons(0), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "ff02::2", &sin6_addr), sin6_scope_id=if_nametoindex("v0")}, 28) = 8
++++ exited with 0 +++
+```
+
+### The install
+
+```text
+sudo pacman --upgrade --noconfirm ~/aur/libndp-with-the-address-family-set/libndp-1.9-1.2-x86_64_v4.pkg.tar.zst
+
+[2026-11-29T22:07:49-0500] [PACMAN] Running 'pacman --upgrade --noconfirm ~/aur/libndp-with-the-address-family-set/libndp-1.9-1.2-x
+[2026-11-29T22:08:09-0500] [ALPM] upgraded libndp (1.9-1.1 -> 1.9-1.2)
+
+libndp 1.9-1.2
+libndp: 15 total files, 0 missing files
+installed library's sha256 equals the package's: yes
+NetworkManager: active, same process: yes, started Sun Nov 29 10:19:17 2026
+the library it has mapped: libndp.so.0.3.0 (deleted);
+network still up: 200
+```
+
+NetworkManager was not restarted:
+it keeps the old library mapped until it next starts,
+which the owner's answer puts at the next boot.
+
+### Where the files are kept
+
+`~/aur/libndp-with-the-address-family-set/` holds the recipe,
+the patch,
+both packages,
+the round's `install-and-roll-back.md` and its checksums.
+To go back:
+`sudo pacman --upgrade ~/aur/libndp-with-the-address-family-set/libndp-1.9-1.1-x86_64_v4.pkg.tar.zst`,
+which also takes effect when NetworkManager next starts.
+
+### Open
+
+- Read at the next boot whether NetworkManager's journal still holds "failure sending router solicitation"
+  (the boot of 2026-11-29 had 113 by 18:53:30)
+  and when the IPv6 default route arrives.
+- The distribution's next `libndp` replaces this package,
+  with or without the line;
+  the same reading after that upgrade says which.
+
 [nm-send-rs]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/ndisc/nm-lndp-ndisc.c#L91-L122
 [nm-maybe-warn]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/ndisc/nm-ndisc.c#L914-L926
 [nm-solicit-timer]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/ndisc/nm-ndisc.c#L947-L972
@@ -1010,4 +1827,17 @@ Since Linux 7.3 the refusing code is in mainline ([`map_addr()` in `security/app
 [ndp-31]: https://github.com/jpirko/libndp/issues/31
 [ndp-32]: https://github.com/jpirko/libndp/pull/32
 [ndp-33]: https://github.com/jpirko/libndp/pull/33
+[pkg-commit]: https://gitlab.archlinux.org/archlinux/packaging/packages/libndp/-/commit/1626a3c7e6ab724e403b313332ea6aa9eda76e38
+[pkg-file]: https://gitlab.archlinux.org/archlinux/packaging/packages/libndp/-/raw/1626a3c7e6ab724e403b313332ea6aa9eda76e38/PKGBUILD
+[pkg-1-9-1]: https://gitlab.archlinux.org/archlinux/packaging/packages/libndp/-/commit/59dcea27024fae11e22ca23ffd8a7e03f79f0fc2
 [ndp-submitting]: https://github.com/jpirko/libndp/blob/2730638bf88984b09531813974f9bd14e1a50165/SubmittingPatches
+[nm-ndisc-new]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/devices/nm-device.c#L13105-L13119
+[nm-iwd-stage3]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/devices/wifi/nm-device-iwd.c#L2499-L2524
+[nm-iwd-netconfig]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/devices/wifi/nm-iwd-manager.c#L1756-L1775
+[sd-icmp6-send]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd-network/icmp6-util.c#L90-L104
+[sd-ndisc-rs]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd-network/sd-ndisc.c#L398-L414
+[ell-rs-socket]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/icmp6.c#124
+[ell-rs-send]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/icmp6.c#219
+[ell-slaac]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/netconfig.c#744
+[ell-mac]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/netconfig.c#1981
+[ell-dhcp6]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/dhcp6-transport.c#89

@@ -1,0 +1,6 @@
+sudo --non-interactive -- timeout 300 sh -ec 'set -eu
+sleep 3
+printf "the detached script ran as %s on %s\n" "$(id --user --name)" "$(hostname)"
+exit 3' > /mnt/shared/smoke-detached.log 2>&1
+status=$?
+echo "DONE=$status" >> /mnt/shared/smoke-detached.log

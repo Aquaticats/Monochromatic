@@ -19,6 +19,7 @@
 
 use super::service_work_drained_and_replanning::Replanning;
 use crate::journald_native::Priority;
+use crate::push_failure_notice::PushOutcome;
 use crate::push_retry::{
     RetryChange,
     pause_before,
@@ -26,6 +27,7 @@ use crate::push_retry::{
 use crate::push_retry_cause_line::cause_or_silence;
 use crate::push_retry_failure::{
     PROTECTED_BRANCH_TRIES,
+    lfs_integrity_refusal,
     protected_branch_refusal,
 };
 use crate::service_timing::log_entry;
@@ -111,6 +113,14 @@ pub(crate) async fn planned_retry(
             PROTECTED_BRANCH_TRIES,
             PROTECTED_BRANCH_TRIES
         ),
+        // A refusal GitHub answered because it could not check the push's Git LFS objects says nothing about the commit, and
+        //  every one this repository recorded cleared unchanged, so this one cause is named in words that say why the service
+        //  cannot design it out: the check is the server's own (the owner's answer of 2026-11-29).
+        None if lfs_integrity_refusal(text).is_some() => format!(
+            "monochromatic-git-policy-cli: the commit service tries this push again by itself in {} seconds (try {}), and keeps trying with longer pauses until the push lands or something moves this branch. The server refused this push because it could not check the integrity of the Git LFS objects the push references: that check runs on the server, so nothing the commit service sends can make it pass, and trying the push again is all the service can do.",
+            pause.as_secs(),
+            attempt + 1
+        ),
         None => format!(
             "monochromatic-git-policy-cli: the commit service tries this push again by itself in {} seconds (try {}), and keeps trying with longer pauses until the push lands or a conflict needs you.",
             pause.as_secs(),
@@ -152,5 +162,38 @@ pub(crate) async fn planned_retry(
     return PlannedRetry {
         words,
         kept,
+    };
+}
+
+/// What:
+///  What a push that failed with these words came to,
+///  `planned_again` saying whether a plan tries it again.
+/// Why:
+///   Whether the push was refused decides what its record may say about the remote:
+/// a refusal proves nothing of the commit reached it,
+/// while a stall,
+/// an offline failure or a held lock proves
+///  neither that it did nor that it did not.
+///  It is read from the server's own code and words (`lfs_integrity_refusal`),
+/// and never from the push's status,
+/// because a status says only that the push failed.
+///  A refusal the service goes on trying is worded as one,
+/// so its record never says the remote may have the commit;
+/// every other cause keeps the words it had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// outcomeOf(text, plannedAgain) // PushOutcome
+/// ```
+pub(crate) fn outcome_of(
+    output: &str,
+    planned_again: bool,
+) -> PushOutcome {
+    let refused: bool = lfs_integrity_refusal(output).is_some();
+    return match (refused, planned_again) {
+        (true, true) => PushOutcome::RefusedWithRetry,
+        (true, false) => PushOutcome::Refused,
+        (false, true) => PushOutcome::Unfinished,
+        (false, false) => PushOutcome::UnfinishedWithNoRetry,
     };
 }

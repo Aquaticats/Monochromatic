@@ -106,7 +106,7 @@ pub(crate) mod tree_spellings;
 /// ```ts
 /// import * as unitProfileListing from './unit_profile_listing.ts'
 /// ```
-mod unit_profile_listing;
+pub(crate) mod unit_profile_listing;
 
 /// Re-exports the dispatch of one mechanism.
 pub(crate) use self::mechanism_dispatch::run_mechanism;
@@ -126,7 +126,10 @@ pub(crate) use self::report_and_context::RunContext;
 /// Imports the printing of each mechanism's result as that mechanism ends.
 use self::report_and_context::say;
 /// Re-exports the dated nightlies no checkout pins.
-pub(crate) use self::retired_toolchains::retired_toolchain_names;
+pub(crate) use self::retired_toolchains::{
+    Retirement,
+    retirement as retirement_of,
+};
 
 /// What:
 /// `pub(crate) fn deadline_note(options: &RunOptions, state: Option<&Path>) -> String` is the last line of a run whose deadline
@@ -237,6 +240,21 @@ pub fn run_lean(options: &RunOptions) -> i32 {
             )],
         ),
     }
+    // What: `remember_what_is_mounted(state.as_deref())` adds the mount points this pass sees to the record of the ones a pass
+    // has seen, and `reading_notes()` says which of the three files the rule reads could not be read.
+    // Why: the record is the only witness a file system that no register names leaves, so the pass keeps it before any mechanism
+    // decides anything, and a file it could not read is a silence a reader must not take for a finding
+    // (Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // say(summary, rememberWhatIsMounted(state)); say(summary, readingNotes());
+    // ```
+    say(
+        &mut summary,
+        crate::lean_mounts::remember_what_is_mounted(state.as_deref()),
+    );
+    say(&mut summary, crate::lean_mounts::reading_notes());
     // What: `pinned` is every name a checkout, a workspace of the base or rustup's settings pins, read before any mechanism runs.
     // Why: the trees pass and the toolchains pass ask the same set, and a pin read twice could answer two ways.
     //

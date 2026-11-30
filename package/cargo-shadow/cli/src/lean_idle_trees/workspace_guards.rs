@@ -19,10 +19,9 @@ use crate::lean_build_trees::{
     Workspace,
 };
 /// Imports the deadline that stops the reading and the check that an entry's absence is confirmed.
-use crate::lean_identity::{
-    Deadline,
-    missing,
-};
+use crate::lean_identity::Deadline;
+/// Imports the question whether a workspace's absence is one a removal may rest on.
+use crate::lean_mounts::confirmed_gone;
 /// Imports the ledger that names the workspace a tree was built for.
 use crate::lean_keyed_folder::read_ledger;
 /// Imports the borrowed and owned path types the guard list is made of.
@@ -91,7 +90,7 @@ pub(super) fn records_a_workspace_inside(
     };
     // A workspace whose absence is confirmed holds nothing, so its record guards nothing.
     // An answer other than absence (a directory this user may not search) may hide the workspace, so the record stays a guard.
-    if missing(root) {
+    if confirmed_gone(root) {
         return None;
     }
     for list in trees {

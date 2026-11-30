@@ -6,6 +6,8 @@
 //! the report of one that destroyed the files and could not remove the registration,
 //! the report of one
 //!  refused because the snapshots this program made ahead of an add cannot be taken,
+//! the report of one refused because the registration holds a submodule's own
+//! repository,
 //! and the reports of one refused because
 //!  the registration holds a volume it cannot empty.
 //! Why:
@@ -26,6 +28,8 @@
 //! const blocked = snapshotsAheadReport({ target, admin, reason });
 //! const incomplete = incompleteReport({ target, registration, commonDir, reason });
 //! const held = registrationVolumeReport({ target, admin, found });
+//! const submodule = aSubmoduleRepositoryReport({ target, folder });
+//! const left = aSubmoduleRepositoryLeftInTheRegistrationReport({ target, admin, folder });
 //! const unreadable = unwalkableRegistrationReport({ target, admin, reason });
 //! ```
 
@@ -44,6 +48,69 @@ pub(crate) fn prune_command(common_dir: &Path) -> String {
         Some(main) => format!("git -C {main} worktree prune"),
         None => format!("git --git-dir={} worktree prune", common_dir.display()),
     };
+}
+
+/// What:
+///  The report of a removal refused because the registration holds a `modules`
+///  folder,
+///  where a submodule's own repository stands.
+/// Why:
+///   Git refuses to move or remove such a worktree without a force.
+///  That folder is the one place a commit in that repository can be,
+///  so a pass that makes no cleanliness proof of its own,
+///  or that resumes one an earlier pass started,
+///  refuses here rather than emptying the registration.
+///  The person's way forward is to take the repository out first and then to use
+///  the one force that deletes the folder,
+///  and the report names both commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aSubmoduleRepositoryReport(target: string, folder: string): string;
+/// ```
+pub(crate) fn a_submodule_repository_report(
+    target: &Path,
+    folder: &Path,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the worktree {target} keeps the `modules` folder {folder} beside its own Git directory, where `git submodule update` puts each submodule's own repository, and this removal carried no force to delete it. Git refuses to move or remove a worktree holding one, and a commit in that repository may exist nowhere else, so nothing was removed. \n\
+         Copy each submodule's repository out of that folder first, then run `git worktree remove --force {target}`, whose one force takes that folder with the registration.",
+        target = target.display(),
+        folder = folder.display()
+    );
+}
+
+/// What:
+///  The report of a removal whose files are gone and whose registration holds a
+///  `modules` folder,
+///  where a submodule's own repository stands.
+/// Why:
+///   A forced removal that was cut short runs on as an unforced command,
+///  and the registration is emptied only with the force that removal carried,
+///  so the folder stands when the worktree's files are already gone.
+///  The general report for an unfinished removal sends the person to
+///  `git worktree prune`,
+///  which deletes the whole registration and that repository
+///  with it,
+///  so this one names the folder to copy out first and the removal that takes it
+///  afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aSubmoduleRepositoryLeftInTheRegistrationReport(target: string, admin: string, folder: string): string;
+/// ```
+pub(crate) fn a_submodule_repository_left_in_the_registration_report(
+    target: &Path,
+    admin: &Path,
+    folder: &Path,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the worktree {target} was removed (its subvolume was destroyed), but its registration {admin} was not: it keeps the `modules` folder {folder}, where `git submodule update` puts each submodule's own repository, and this command carried no force to delete it. \n\
+         Copy each submodule's repository out of that folder first, because a commit in one may exist nowhere else. Then remove the registration yourself (`rm --recursive {admin}`), which takes the folder with it. Do not run `git worktree prune` for this: it deletes the same folder. Git lists the worktree as missing until the registration goes.",
+        target = target.display(),
+        admin = admin.display(),
+        folder = folder.display()
+    );
 }
 
 /// What:

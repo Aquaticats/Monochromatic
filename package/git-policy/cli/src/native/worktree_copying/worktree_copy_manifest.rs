@@ -18,6 +18,11 @@
 use crate::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copy_error::raw_failure_of;
+use crate::worktree_copy_other_file_systems::{
+    device_of,
+    device_of_entry,
+    leaves_out_another_file_system,
+};
 use crate::worktree_copy_prune::Prune;
 use crate::worktree_copy_selection::{
     by_repository_path_order,
@@ -114,14 +119,16 @@ struct WalkItem {
 ///  The ignored entries a walk left out,
 /// by why.
 /// Why:
-///   A copy cannot hold what another checkout cannot read and cannot hold a socket,
-/// a named pipe or a device node;
+///   A copy cannot hold what another checkout cannot read,
+/// cannot hold a socket,
+/// a named pipe or a device node,
+/// and does not read what another file system was mounted over;
 /// the walk names each of them so one line can say what the new worktree lacks,
 /// and no two kinds share a sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LeftOut = { unreadable: Uint8Array[]; uncopiable: Uint8Array[] };
+/// type LeftOut = { unreadable: Uint8Array[]; uncopiable: Uint8Array[]; otherFileSystem: Uint8Array[] };
 /// ```
 #[derive(Debug, Default)]
 pub struct LeftOut {
@@ -131,6 +138,9 @@ pub struct LeftOut {
     /// sockets,
     /// FIFOs and device nodes.
     pub uncopiable: Vec<Vec<u8>>,
+    /// The entries that stand on a file system other than the walked root's own,
+    /// such as the mount point of another dataset inside a checkout.
+    pub(crate) other_file_system: Vec<Vec<u8>>,
 }
 
 /// What:
@@ -297,6 +307,42 @@ pub fn collect_pruned_manifest(
     left_out: &mut LeftOut,
     ceiling: &CopyCeiling,
 ) -> Result<Vec<WorktreeCopyEntry>, WorktreeCopyError> {
+    // The walked root's own file system is read once: every entry of the walk is compared with it, so a mount point inside
+    //  the tree is left out whole and a checkout of another file system costs the copy nothing of that file system's.
+    let own_device: Option<u64> = device_of(root);
+    return collect_manifest_on(
+        root,
+        selected_roots,
+        excluded_roots,
+        prune,
+        left_out,
+        ceiling,
+        own_device,
+    );
+}
+
+/// What:
+///  The manifest of a walk whose root's file system is stated,
+/// with the entries it left out and why.
+/// Why:
+///   One walk answers for the copy,
+/// the settling pass and the comparison,
+///  so the leave-out rule of another file system is written once;
+/// stating the root's file system lets a control hold both arms of that rule on one machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// collectManifestOn({ root, selectedRoots, excludedRoots, prune, leftOut, ceiling, ownDevice })
+/// ```
+pub(crate) fn collect_manifest_on(
+    root: &Path,
+    selected_roots: &[Vec<u8>],
+    excluded_roots: &[PathBuf],
+    prune: Prune,
+    left_out: &mut LeftOut,
+    ceiling: &CopyCeiling,
+    own_device: Option<u64>,
+) -> Result<Vec<WorktreeCopyEntry>, WorktreeCopyError> {
     // The stack is filled in reverse so the lexically first root is popped first.
     let mut pending: Vec<WalkItem> = Vec::new();
     for relative_path in selected_roots.iter().rev() {
@@ -322,6 +368,12 @@ pub fn collect_pruned_manifest(
         let Some(metadata) = lstat_or_absent(item.filesystem_path.as_path())? else {
             continue;
         };
+        // An entry on another file system than the walk's root is left out whole, with no entry of its own: a mount point
+        //  inside a checkout holds what that other file system holds, and no worktree builds anything from it.
+        if leaves_out_another_file_system(own_device, device_of_entry(&metadata)) {
+            left_out.other_file_system.push(item.relative_path.clone());
+            continue;
+        }
         let Some(kind) = entry_kind(metadata.file_type()) else {
             left_out.uncopiable.push(item.relative_path.clone());
             continue;
