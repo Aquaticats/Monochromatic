@@ -66,13 +66,14 @@ pub fn remember_unfilled(
     source: &Path,
     owner: Option<&str>,
 ) -> Result<(), WorktreeCopyError> {
-    return remember_unfilled_with(
+    return remember_the_copy(
         journal,
         destination,
         identity,
         source,
         owner,
         "the copy did not finish",
+        false,
     );
 }
 
@@ -99,12 +100,38 @@ pub fn remember_unfilled_with(
     owner: Option<&str>,
     reason: &str,
 ) -> Result<(), WorktreeCopyError> {
+    return remember_the_copy(journal, destination, identity, source, owner, reason, true);
+}
+
+/// What:
+///  The one write of a record,
+///  with the answer whether the copy it names ended.
+/// Why:
+///   The two callers differ in nothing else,
+///  and a copy that ends must be told apart from one a kill cut off:
+///  the first is never staged again,
+///  the second is finished by the first command run in its worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeAtomicUnsynced(unfilledPathOf(journal), encodeUnfilled({ destination, identity, source, reason, owner, ended }))
+/// ```
+fn remember_the_copy(
+    journal: &Path,
+    destination: &Path,
+    identity: crate::fs_beneath::ObjectId,
+    source: &Path,
+    owner: Option<&str>,
+    reason: &str,
+    ended: bool,
+) -> Result<(), WorktreeCopyError> {
     let copy: UnfilledCopy = UnfilledCopy {
         destination: destination.to_path_buf(),
         destination_identity: identity,
         source: source.to_path_buf(),
         reason: reason.to_string(),
         owner: owner.map(str::to_string),
+        ended,
     };
     let path: PathBuf = unfilled_path_of(journal);
     // Published whole by its rename and flushed by nobody: it names a worktree whose copy did not finish, and a power
@@ -128,6 +155,83 @@ pub fn remember_unfilled_with(
 /// ```
 pub fn forget_unfilled(journal: &Path) -> Result<(), WorktreeCopyError> {
     return remove_file_if_present(unfilled_path_of(journal).as_path());
+}
+
+/// What:
+///  Names one worktree whose ignored-state copy ended,
+///  unless a record already names it.
+/// Why:
+///   The command that ends a copy and the pass that ends a copy another command left both write this one record,
+///  so a late writer never replaces the reason an earlier one recorded;
+///  the record is what stops every later command from staging the same tree for a reason that has not changed.
+///  A worktree whose identity cannot be read gets no record:
+///  nothing would prove such a record still describes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (await endedCopyOf(commonDir, destination)) return; await rememberUnfilledWith({ journal, destination, identity, source, reason });
+/// ```
+pub fn remember_a_copy_that_ended(
+    common_dir: &Path,
+    journal: &Path,
+    destination: &Path,
+    source: &Path,
+    reason: &str,
+) -> Result<(), WorktreeCopyError> {
+    // A worktree whose identity cannot be read is named by no record, so nothing is written for it.
+    let Some(identity) = crate::worktree_add_binding::path_identity(destination) else {
+        return Ok(());
+    };
+    if ended_copy_of(common_dir, destination)?.is_some() {
+        return Ok(());
+    }
+    return remember_unfilled_with(
+        journal,
+        destination,
+        identity,
+        source,
+        None,
+        reason,
+    );
+}
+
+/// What:
+///  The record of a copy into this worktree that ended,
+///  while the worktree it names still stands,
+///  or nothing when no record names it.
+/// Why:
+///   A copy that ended will end the same way again,
+///  so no command stages the source for it a second time:
+///  the record already names the worktree,
+///  what ended the copy,
+///  and the two commands that settle it by hand,
+///  and one line about it is all a later command owes the person.
+///  A record a kill cut off is not one of these:
+///  its copy is finished by the first command run in the worktree it fills.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = await endedCopyOf(commonDir, destination); // undefined unless a record for that worktree says its copy ended
+/// ```
+pub fn ended_copy_of(
+    common_dir: &Path,
+    destination: &Path,
+) -> Result<Option<UnfilledCopy>, WorktreeCopyError> {
+    // A worktree whose identity cannot be read matches no record: nothing would prove the record still describes it.
+    let Some(asked) = crate::worktree_add_binding::path_identity(destination) else {
+        return Ok(None);
+    };
+    let root: PathBuf = journal_root(common_dir);
+    for name in unfilled_names(root.as_path())? {
+        let path: PathBuf = root.join(name.as_str());
+        let Some(copy) = read_unfilled(path.as_path())? else {
+            continue;
+        };
+        if copy.destination_identity == asked && copy.ended {
+            return Ok(Some(copy));
+        }
+    }
+    return Ok(None);
 }
 
 /// What:

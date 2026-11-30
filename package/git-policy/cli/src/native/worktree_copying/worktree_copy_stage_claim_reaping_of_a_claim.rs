@@ -37,6 +37,8 @@ use crate::worktree_copy_owed_taking::{
     the_command_filling_the_stage,
 };
 use crate::worktree_copy_recovery_destinations::RecoveryDestinations;
+use crate::worktree_copy_owed_copy_records::owed_add_of;
+use crate::worktree_copy_owed_copy_making_it::settle_unfilled;
 use crate::worktree_copy_stage_claim::{
     COMPLETE_SUFFIX,
     DESTINATION_SUFFIX,
@@ -67,6 +69,21 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  The reason the record of a worktree names when the stage its copy filled was removed while the copy's command was
+///  gone.
+/// Why:
+///   The person reads what ended the copy in one plain sentence,
+///  and no command stages the source again for it;
+///  what the copy had staged is gone,
+///  so resuming it is impossible and a second staging is the one thing the record forbids.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_COPY_ENDED_REASON = 'the command that was making the copy was gone, so what it had staged was removed';
+/// ```
+const THE_COPY_ENDED_REASON: &str = "the command that was making the copy was gone, so what it had staged was removed and nothing of that copy stands";
 
 /// What:
 ///  Whether a pending journal names the stage `container` now.
@@ -259,6 +276,20 @@ pub(crate) fn reap_the_stage_of_one_claim(
                 Err(error) => return Err(error),
             }
         }
+    }
+    // A stage that stood when this pass began and does not stand now was the copy's whole work on disk, and the command
+    // that made it is gone: the copy is over. Its worktree is named with that ending and the obligation goes with the claim,
+    // rather than a command in that worktree staging the same tree afresh for a reason that has not changed.
+    let stage_went: bool = present && !still_there(container)?;
+    if stage_went
+        && of_an_add
+        && copy_owed_to_another_worktree(common_dir, claim, record.as_path(), destinations)
+        && let Some(add) = owed_add_of(claim, container)
+    {
+        if let Some(notice) = settle_unfilled(&add, THE_COPY_ENDED_REASON)? {
+            notices.push(notice);
+        }
+        return Ok(());
     }
     // A claim that still owes a copy into another worktree is that worktree's own work: the first command run
     // there makes the copy, and the pending check has already named the worktree. Nothing here settles it, so the

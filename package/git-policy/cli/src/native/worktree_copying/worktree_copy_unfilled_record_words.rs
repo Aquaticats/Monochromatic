@@ -101,13 +101,28 @@ const SOURCE_FIELD: &str = "source";
 const REASON_FIELD: &str = "reason";
 
 /// What:
+///  The field of the record that says whether the copy it names ended,
+///  rather than being cut off by a kill.
+/// Why:
+///   A copy that ended will end the same way again,
+///  so no command stages the source for it a second time;
+///  a copy a kill cut off is finished by the first command run in the worktree it fills,
+///  which is what makes an interrupted add recoverable at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ENDED_FIELD = 'ended';
+/// ```
+const ENDED_FIELD: &str = "ended";
+
+/// What:
 ///  One record as written and as read back.
 /// Why:
 ///   The writer and the reader must agree on every field the reader acts on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type UnfilledCopy = { destination: string; destinationIdentity: ObjectId; source: string; reason: string; owner?: string };
+/// type UnfilledCopy = { destination: string; destinationIdentity: ObjectId; source: string; reason: string; owner?: string; ended: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UnfilledCopy {
@@ -122,6 +137,9 @@ pub struct UnfilledCopy {
     /// The owner that wrote the record,
     /// when the record names one.
     pub owner: Option<String>,
+    /// Whether the copy ended rather than being cut off;
+    /// a record written before this field existed reads as one whose copy did not end.
+    pub ended: bool,
 }
 
 /// What:
@@ -197,8 +215,9 @@ fn not_text(_undecodable: std::string::FromUtf8Error) -> &'static str {
 /// ```
 pub fn encode_unfilled(copy: &UnfilledCopy) -> String {
     let owner: String = copy.owner.clone().unwrap_or_default();
+    let ended: &str = if copy.ended { "1" } else { "0" };
     return format!(
-        "{DESTINATION_FIELD}={}\n{IDENTITY_FIELD}={}\n{SOURCE_FIELD}={}\n{REASON_FIELD}={}\n{OWNER_FIELD}={owner}\n",
+        "{DESTINATION_FIELD}={}\n{IDENTITY_FIELD}={}\n{SOURCE_FIELD}={}\n{REASON_FIELD}={}\n{OWNER_FIELD}={owner}\n{ENDED_FIELD}={ended}\n",
         hex_of_path(copy.destination.as_path()),
         copy.destination_identity.encode(),
         hex_of_path(copy.source.as_path()),
@@ -236,12 +255,24 @@ pub fn decode_unfilled(text: &str) -> Result<UnfilledCopy, String> {
         Some(token) if !token.is_empty() => Some(token.to_string()),
         _ => None,
     };
+    // A record written before this release holds no such line, and its copy is taken for one a kill cut off: the first
+    //  command run in that worktree finishes it, which is what every earlier release promised for every record.
+    let ended: bool = match field_of(text, ENDED_FIELD) {
+        Some("1") => true,
+        Some("0") | None => false,
+        Some(_other) => {
+            return Err(String::from(
+                "it says the copy ended with something other than 0 or 1",
+            ));
+        }
+    };
     return Ok(UnfilledCopy {
         destination,
         destination_identity: identity,
         source,
         reason,
         owner,
+        ended,
     });
 }
 

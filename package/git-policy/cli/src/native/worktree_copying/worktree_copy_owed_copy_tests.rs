@@ -721,6 +721,28 @@ fn a_copy_that_passes_its_ceiling_ends_named_and_is_not_staged_again() {
         said.contains("did not finish within the"),
         "the line says what ended it: {said}"
     );
+    // The journal and the stage go with the copy that ended: a second command would stage the same tree again and stop at
+    // the same ceiling, so what the copy had filled is removed rather than left for it.
+    assert!(
+        read_pending_journals(common.as_path())
+            .expect("pending")
+            .is_empty(),
+        "no journal outlives the copy that ended: {said}"
+    );
+    let stages: Vec<PathBuf> = std::fs::read_dir(root.as_path())
+        .expect("the fixture root")
+        .flatten()
+        .map(|entry| return entry.path())
+        .filter(|path: &PathBuf| {
+            return path
+                .file_name()
+                .is_some_and(|name| return name.to_string_lossy().starts_with(".cli-git-worktree-copy-"));
+        })
+        .collect();
+    assert!(
+        stages.is_empty(),
+        "no stage outlives the copy that ended: {stages:?}"
+    );
     let again: String = told_in(common.as_path(), destination.as_path());
     assert!(
         again.contains("git worktree remove --force"),
@@ -942,5 +964,132 @@ fn a_destination_that_holds_the_adds_snapshot_owes_no_copy_and_leaves_no_stage()
         !container.exists(),
         "the directory Git made is removed with them: {said}"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  A worktree a copy already ended in is named, and no command stages its source again.
+/// Why:
+///  A copy that ended ends the same way again:
+///  the ceiling a command holds for work it did not start does not move,
+///  and an entry the worktree holds with other bytes than the source's is still not replaced.
+///  So the record the ending copy left is what every later command reads,
+///  the claim that named the stage goes with the copy,
+///  and one plain line says what ended it and what settles it by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rememberUnfilledWith({ claim, destination, identity, source, reason }); const said = toldIn(common, destination); expect(said).not.toContain('finishing the ignored-state copy'); expect(claimsExist(common)).toBe(false);
+/// ```
+#[test]
+fn a_copy_that_ended_is_named_and_never_staged_again() {
+    let (root, repo, destination) = interrupted_add("owed-copy-ended-skip");
+    let common: PathBuf = repo.join(".git");
+    let claim_path: PathBuf =
+        claim_path_of(crate::worktree_copy_journal::journal_root(common.as_path()).as_path());
+    let identity: crate::fs_beneath::ObjectId =
+        crate::worktree_add_binding::path_identity(destination.as_path()).expect("identity");
+    crate::worktree_copy_unfilled_record::remember_unfilled_with(
+        claim_path.as_path(),
+        destination.as_path(),
+        identity,
+        repo.as_path(),
+        None,
+        "monochromatic-git-policy-cli: ignored-state copy would overwrite differing destination entry \"cache/data\".",
+    )
+    .expect("the record a copy that ended leaves");
+    let said: String = told_in(common.as_path(), destination.as_path());
+    assert!(
+        !said.contains("finishing the ignored-state copy"),
+        "nothing stages the source again: {said}"
+    );
+    assert!(
+        said.contains("would overwrite differing destination entry"),
+        "the line says what ended the copy: {said}"
+    );
+    assert!(
+        said.contains("git worktree remove --force"),
+        "and what settles the worktree by hand: {said}"
+    );
+    assert!(
+        !destination.join("cache/data").exists(),
+        "nothing was installed: {said}"
+    );
+    assert!(
+        !stage_claims_exist(common.as_path()).expect("claims"),
+        "the claim goes with the copy it named: {said}"
+    );
+    // A later command says the one same thing and starts nothing either.
+    let again: String = told_in(common.as_path(), destination.as_path());
+    assert!(
+        !again.contains("finishing the ignored-state copy"),
+        "{again}"
+    );
+    assert!(
+        again.contains("would overwrite differing destination entry"),
+        "{again}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A stage a dead copy left is removed by the next command in the repository,
+///  whichever worktree that command runs in,
+///  and the worktree the copy was made for is named instead of staged again.
+/// Why:
+///  A stage holds the whole copy,
+/// so a stage whose maker is gone is gigabytes nothing reads:
+///  measured under `.claude/worktrees/` at 02:50 on 2026-11-30 as two folders of 5,674 and 5,670 MiB,
+///  made at 20:29 and 20:30 the evening before
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "What was found").
+///  A stage a living copy owns is never taken from under it,
+///  which the controls of `worktree_copy_stage_claim` prove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mkdir(claim.container); const said = toldIn(common, other); expect(exists(container)).toBe(false); expect(said).toContain('git worktree remove --force');
+/// ```
+#[test]
+fn a_stage_a_dead_copy_left_is_removed_by_a_command_in_another_worktree() {
+    let (root, repo, destination) = interrupted_add("owed-copy-dead-stage");
+    let common: PathBuf = repo.join(".git");
+    git(
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "other", "../other"],
+    );
+    let other: PathBuf = std::fs::canonicalize(root.join("other")).expect("canonical other");
+    let claim_path: PathBuf =
+        claim_path_of(crate::worktree_copy_journal::journal_root(common.as_path()).as_path());
+    let (container, _owner): (PathBuf, Option<String>) = read_claim(claim_path.as_path())
+        .expect("a claim that reads")
+        .expect("one claim");
+    crate::private_storage::create_private_directory(container.as_path())
+        .expect("the stage the dead copy had filled");
+    std::fs::write(container.join("payload-data"), b"what the copy had staged").expect("staged");
+    let said: String = told_in(common.as_path(), other.as_path());
+    assert!(
+        !container.exists(),
+        "the stage a dead copy left goes at the next command in the repository: {said}"
+    );
+    assert!(
+        said.contains("git worktree remove --force"),
+        "the worktree the copy was made for is named: {said}"
+    );
+    assert!(
+        unfilled_records_exist(common.as_path()).expect("records"),
+        "and the record says the copy ended: {said}"
+    );
+    assert!(
+        !stage_claims_exist(common.as_path()).expect("claims"),
+        "the obligation goes with the stage it named: {said}"
+    );
+    // The worktree's own command stages nothing again.
+    let again: String = told_in(common.as_path(), destination.as_path());
+    assert!(
+        !again.contains("finishing the ignored-state copy"),
+        "{again}"
+    );
+    assert!(!destination.join("cache/data").exists(), "{again}");
     remove(root.as_path());
 }
