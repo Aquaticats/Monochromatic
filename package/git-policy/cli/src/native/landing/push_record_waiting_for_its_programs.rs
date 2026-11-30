@@ -55,7 +55,7 @@ use serde_json::{
 use std::path::Path;
 
 /// The record field naming the command whose programs a push record still waits for.
-pub const PROGRAMS_FROM_FIELD: &str = "programsFrom";
+const PROGRAMS_FROM_FIELD: &str = "programsFrom";
 
 /// What:
 ///  The identity of this process,
@@ -75,7 +75,7 @@ pub const PROGRAMS_FROM_FIELD: &str = "programsFrom";
 /// ```ts
 /// thisProcess() // `${bootId}/${process.pid}/${birthIdentity()}`, or ''
 /// ```
-pub fn this_process() -> String {
+pub(crate) fn this_process() -> String {
     let Ok(birth) = crate::process_identity::current_birth_identity() else {
         return String::new();
     };
@@ -96,7 +96,7 @@ pub fn this_process() -> String {
 /// ```ts
 /// withProgramsFrom(text, 'boot/42/linux:99') // one JSON line, or the text itself when the command is empty
 /// ```
-pub fn with_programs_from(
+pub(crate) fn with_programs_from(
     text: &str,
     command: &str,
 ) -> String {
@@ -132,7 +132,7 @@ pub fn with_programs_from(
 /// ```ts
 /// programsFromIn(text) // 'boot/42/linux:99' | undefined
 /// ```
-pub fn programs_from_in(text: &str) -> Option<String> {
+pub(crate) fn programs_from_in(text: &str) -> Option<String> {
     let value: Value = serde_json::from_str(text).ok()?;
     let command: String = String::from(value.get(PROGRAMS_FROM_FIELD)?.as_str()?);
     // The identity is `<boot>/<pid>/<birth>`, and every part is needed: the boot says whether the process can still run,
@@ -166,7 +166,7 @@ pub fn programs_from_in(text: &str) -> Option<String> {
 /// ```ts
 /// readingOf(workDir, id) // { item, command, waits } | undefined
 /// ```
-pub fn reading_of(
+pub(crate) fn reading_of(
     work_dir: &Path,
     id: &str,
 ) -> Option<Reading> {
@@ -196,14 +196,14 @@ pub fn reading_of(
 /// type Reading = { item: WorkItem; command: string; waits: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Reading {
+pub(crate) struct Reading {
     /// The record the queue wrote.
-    pub item: WorkItem,
+    pub(crate) item: WorkItem,
     /// The command its programs are coming from,
     /// as `<boot>/<pid>/<birth>`.
-    pub command: String,
+    pub(crate) command: String,
     /// Whether a round must leave the record where it is.
-    pub waits: bool,
+    pub(crate) waits: bool,
 }
 
 /// What:
@@ -220,7 +220,7 @@ pub struct Reading {
 /// ```ts
 /// waitingRecords(workDir) // every push record of pending whose programs a live command still owes: Reading[]
 /// ```
-pub fn waiting_records(work_dir: &Path) -> Vec<Reading> {
+pub(crate) fn waiting_records(work_dir: &Path) -> Vec<Reading> {
     let mut waiting: Vec<Reading> = Vec::new();
     for (name, _queued) in entries_oldest_first(work_dir, PENDING) {
         if !name.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
@@ -250,7 +250,7 @@ pub fn waiting_records(work_dir: &Path) -> Vec<Reading> {
 /// ```ts
 /// waitingPushLine(reading) // one sentence
 /// ```
-pub fn waiting_push_line(reading: &Reading) -> String {
+pub(crate) fn waiting_push_line(reading: &Reading) -> String {
     let from: String = match reading.item.branch_ref.is_empty() {
         true => String::new(),
         false => format!(" of {}", reading.item.branch_ref),
@@ -284,7 +284,7 @@ pub fn waiting_push_line(reading: &Reading) -> String {
 /// ```ts
 /// theLookLeftThemWaiting(waiting, lookAgainAfter) // one journal line
 /// ```
-pub fn the_look_left_them_waiting(
+pub(crate) fn the_look_left_them_waiting(
     waiting: &[Reading],
     look_again_after: std::time::Duration,
 ) -> String {
@@ -322,7 +322,7 @@ pub fn the_look_left_them_waiting(
 /// ```ts
 /// waitingLines(waiting) // [waitingPushLine(oldest)] plus a count of the rest
 /// ```
-pub fn waiting_lines(waiting: &[Reading]) -> Vec<String> {
+pub(crate) fn waiting_lines(waiting: &[Reading]) -> Vec<String> {
     let Some(oldest) = waiting.first() else {
         return Vec::new();
     };

@@ -416,17 +416,15 @@ pub fn queued_push_notices(
     wake: &dyn WakeTheService,
 ) -> Vec<String> {
     let work_dir: PathBuf = work_directory(git_dir);
-    // What: A push record that waits for the programs of a command that still lives is not one no service has taken.
+    // What: A push record that waits for the programs of a command that still lives is named as waiting for them.
     // Why:  A round of the service looks at it and leaves it, because that command may still hand its programs over
-    //  (`push_record_waiting_for_its_programs.rs`); the line that says no service looked would be false, and waking the service here
-    //  would ask for a look that cannot change the answer while that command lives.
+    //  (`push_record_waiting_for_its_programs.rs`); the line that says no service looked would be false, and the record is not
+    //  one this command's wake can help, so it is named here and left out of the line and the wake below.
     let waiting_for_programs: Vec<crate::push_record_waiting_for_its_programs::Reading> =
         crate::push_record_waiting_for_its_programs::waiting_records(work_dir.as_path());
-    if !waiting_for_programs.is_empty() {
-        return crate::push_record_waiting_for_its_programs::waiting_lines(
-            waiting_for_programs.as_slice(),
-        );
-    }
+    let mut lines: Vec<String> = crate::push_record_waiting_for_its_programs::waiting_lines(
+        waiting_for_programs.as_slice(),
+    );
     let mut waiting: Vec<(std::time::SystemTime, String, String)> = Vec::new();
     // The pending push records this command settles here, by the id the service holds their values against.
     let mut forgotten: Vec<String> = Vec::new();
@@ -434,6 +432,11 @@ pub fn queued_push_notices(
         crate::work_item::entries_oldest_first(work_dir.as_path(), crate::work_item::PENDING)
     {
         if !name.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
+            continue;
+        }
+        if waiting_for_programs.iter().any(|named| {
+            return named.item.id() == name;
+        }) {
             continue;
         }
         if now
@@ -473,16 +476,16 @@ pub fn queued_push_notices(
     // A record this command settled keeps no value: nothing runs it any more, and the service learns nothing else about it.
     wake.forget_programs(git_dir, forgotten.as_slice());
     let Some((queued, oldest_commit, oldest_reference)) = waiting.first() else {
-        return Vec::new();
+        return lines;
     };
     let waited: std::time::Duration = now
         .duration_since(*queued)
         .unwrap_or(std::time::Duration::ZERO);
-    let mut lines: Vec<String> = vec![queued_push_line(
+    lines.push(queued_push_line(
         oldest_reference.as_str(),
         oldest_commit.as_str(),
         waited,
-    )];
+    ));
     let more: usize = waiting.len() - 1;
     if more > 0 {
         let (subject, possessive): (&str, &str) = if more == 1 {

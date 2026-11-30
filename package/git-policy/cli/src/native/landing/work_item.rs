@@ -24,11 +24,15 @@
 //! ```
 
 pub use crate::work_item_claim_taking::{
-    ClaimsOfALook,
-    claim_all_of,
     claim_next,
     claim_next_of,
     find_claim,
+};
+/// The answer one look at the queue gives,
+/// which only this crate's drains and controls read.
+pub(crate) use crate::work_item_claim_taking::{
+    ClaimsOfALook,
+    claim_all_of,
 };
 /// Controls reach the claim step with a stamp they can refuse.
 #[cfg(test)]
@@ -40,8 +44,9 @@ pub use crate::work_item_enqueue::{
     Enqueued,
     enqueue,
     enqueue_all,
-    enqueue_waiting_for_its_programs,
 };
+/// The one producer of a record that names the command its programs come from.
+pub(crate) use crate::work_item_enqueue::enqueue_waiting_for_its_programs;
 pub use crate::work_item_holding::{
     block,
     forget_held,

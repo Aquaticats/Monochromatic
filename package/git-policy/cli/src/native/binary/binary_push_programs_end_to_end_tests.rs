@@ -967,7 +967,8 @@ fn a7_a_value_only_the_service_holds_is_unset_for_a_push_that_carries_a_list_and
 ///  which the fixture keeps in a file beside itself,
 ///  and a control quotes those words in a failure and prints them as evidence.
 ///  A copy of that stream lags behind the service,
-///  so no wait and no verdict of a control rests on a line: the queue's own state is what a control waits on.
+///  so no wait and no verdict of a control rests on a line:
+///  the queue's own state is what a control waits on.
 fn service_lines_naming(
     world: &World,
     needle: &str,
@@ -1018,7 +1019,8 @@ fn held_at_the_marker(
 /// Why:
 ///  A look claims every record of the kinds it holds in one step,
 ///  so this record's claim is the service's own statement that a claim step ran over the queue;
-///  its kind is upkeep, which the round claims beside the pushes and which nothing of this control reads.
+///  its kind is upkeep,
+///  which the round claims beside the pushes and which nothing of this control reads.
 fn a_marker_record(
     world: &World,
     oid: &str,
@@ -1100,7 +1102,8 @@ fn a_world_whose_merge_moves_main(name: &str) -> World {
 ///  so a service that is running and looking can claim it in the window,
 ///  and the push then runs with the service's own list or stops with the words that say its transport settings are gone.
 ///  The window is made by the control and races nothing:
-///  the merge is held at the marker between the record and the wake, which `PHASE_SIGNAL_VARIABLE` arms,
+///  the merge is held at the marker between the record and the wake,
+///  which `PHASE_SIGNAL_VARIABLE` arms,
 ///  the service's own look is waited for,
 ///  and the command is only then released to hand its programs over.
 #[test]
@@ -1132,7 +1135,9 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
         .stderr(std::process::Stdio::from(
             std::fs::File::create(said_path.as_path()).expect("the file the merge's words go to"),
         ));
-    let mut child: std::process::Child = merging.spawn().expect("the wrapped merge starts");
+    // The merge is the control's child however the control ends, as every helper of this target is.
+    let mut child: std::process::Child =
+        crate::test_process_owner::spawn_owned(&mut merging).expect("the wrapped merge starts");
     // The merge waits for a file this control writes, which the supervisor's idle rule cannot tell from an endless wait.
     let idle: IdleHold = hold_idle_judgment(child.id());
     held_at_the_marker(&mut child, markers.as_path(), phase, said_path.as_path());

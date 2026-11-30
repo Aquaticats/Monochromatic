@@ -151,7 +151,7 @@ pub fn enqueue_all(
 /// # Errors
 ///
 /// As `enqueue_all`.
-pub fn enqueue_waiting_for_its_programs(
+pub(crate) fn enqueue_waiting_for_its_programs(
     work_dir: &Path,
     item: &WorkItem,
     command: &str,

@@ -164,13 +164,13 @@ pub fn claim_next_of(
 /// type ClaimsOfALook = { claimed: Claimed[]; waitingForPrograms: Reading[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ClaimsOfALook {
+pub(crate) struct ClaimsOfALook {
     /// The records this look claimed,
     /// in the order it claimed them.
-    pub claimed: Vec<Claimed>,
+    pub(crate) claimed: Vec<Claimed>,
     /// The push records it left waiting,
     /// each one with the command whose programs it waits for.
-    pub waiting_for_programs: Vec<Reading>,
+    pub(crate) waiting_for_programs: Vec<Reading>,
 }
 
 /// What:
@@ -197,7 +197,7 @@ pub struct ClaimsOfALook {
 /// ```ts
 /// const { claimed, waitingForPrograms } = claimAllOf(workDir, kinds)
 /// ```
-pub fn claim_all_of(
+pub(crate) fn claim_all_of(
     work_dir: &Path,
     kinds: &[WorkKind],
 ) -> Result<ClaimsOfALook, String> {
