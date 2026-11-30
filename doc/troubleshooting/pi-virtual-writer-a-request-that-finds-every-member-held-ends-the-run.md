@@ -53,9 +53,9 @@ the request asked nobody,
 so there is no refusal of its own to hand back,
 and the dispatch throws.
 `package/pi-plugin/rate-limit-fallback/src/dispatch-request.ts`,
-at line 200 as it stood before this round's change;
-the failure it raises now carries the sentence the section
-"What changed, and what it leaves open" quotes,
+at line 200 as it stood before this round's change.
+The failure it raises now carries the sentence that names the window,
+which this page's section on what changed quotes,
 and the throw is reached only after the pool's one wait:
 
 ```ts
