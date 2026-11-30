@@ -1,0 +1,9 @@
+STEP19-MIGRATION section=Write the units step=read-what-the-manager-loaded
+TimeoutStartUSec=5min
+TimeoutStopUSec=1min
+DropInPaths=/etc/systemd/system/reconcile-git-worktree-clone-mounts.service.d/zz-checkout-stop-failure-mode.conf
+CanReload=yes
+STEP19-MIGRATION units=read-back+ systemctl daemon-reload
++ systemctl show --property=TimeoutStartUSec,TimeoutStopUSec,DropInPaths,CanReload reconcile-git-worktree-clone-mounts.service
++ systemd-analyze verify /etc/systemd/system/reconcile-git-worktree-clone-mounts.service
++ echo STEP19-MIGRATION units=read-back
