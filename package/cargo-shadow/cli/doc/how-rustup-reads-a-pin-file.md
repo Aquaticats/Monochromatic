@@ -143,6 +143,25 @@ and it reads the pin files of five kinds of directory:
   whose lock or environment record is the only pin it has
   (High 2 of the second-pass read of `0.1.5-alpha.24`);
   a past release read only the two `rust-toolchain` names here;
+- every folder above that workspace,
+  up to and including the folder that holds the project's `.git`,
+  read with the same four pin files (`pins_in_folders_above`).
+  This repository has no `Cargo.toml` at its root and every Rust package is its own workspace,
+  so the ledger of a build in a copy names `<copy>/package/<category>/<name>`
+  while the copy's `toolchain.lock.json` and `.cache/toolchain.env.json` sit at `<copy>`:
+  this repository's tooling sets `RUSTUP_TOOLCHAIN` from that lock,
+  which is the toolchain the build took,
+  and a pass that read only the two `rust-toolchain` names above the workspace retired the copy's nightly and removed
+  its trees on a line that said the workspace exists
+  (High 1 of the second-pass read of `0.1.5-alpha.25`).
+  The walk stops at the folder that holds the `.git`,
+  which is the root of the project a build belongs to,
+  so a lock or a record of another project above a copy is read neither as a pin nor as a file that keeps every dated
+  nightly;
+  a copy whose `.git` was left behind by whatever copied it has none,
+  and the walk then reaches `/`,
+  which reads one or two more files a folder and can keep a nightly for a record of an unrelated project above,
+  in the direction that keeps rather than the one that retires;
 - the member directories that workspace's `Cargo.toml` names,
   under `[workspace] members` and `default-members`,
   with `*`,
@@ -163,6 +182,14 @@ A keyed folder whose ledger is there and could not be read hides the pin files o
 so every dated nightly is kept for it,
 and the line names the ledger and says it is one
 (Medium 2 of the same read).
+A toolchain folder or a shard folder of the base that is there and cannot be listed is the same freeze one folder up:
+the ledgers behind it are never read,
+so the pin of a live workspace vanishes with no line,
+and the pass now keeps every dated nightly for such a folder and names it
+(Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+What ends either keep is a person making the folder listable or removing it,
+as with a ledger that can be made readable,
+so neither has an age limit.
 A symbolic link at the ledger's name that names nothing is that state and not an absent record
 (Medium 3 of the same read),
 and a folder the pass may not search is the same freeze through the pin files inside it
@@ -182,13 +209,29 @@ and each is a nightly the retirement rule treats as unpinned:
   which the owner's page for the tree rule already states as that rule's cost
   (`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
   option A).
-- **A pin in a directory no tree of this base belongs to.**
+- **A pin in a directory no record names.**
   No ledger names it,
   it is no registered checkout,
-  and nothing here built in it through this Cargo home,
-  so the pass never learns of the directory.
+  and the pin set is built before any tree's dependency information is read,
+  so nothing tells the pass of the directory.
   The nightly it names may still be retired,
   and the cost is a cold build the first time that directory builds here.
+- **A pin only a build that left no ledger knows.**
+  A build with neither `RUSTUP_TOOLCHAIN` nor a `+toolchain` argument is Cargo's own build folder,
+  and the shadow leaves no ledger in it
+  (`apply_keyed_build_dir`,
+  `src/lean_keyed_folder.rs`).
+  A workspace that only such a tree knows has built here through this Cargo home and its pin is never read:
+  no ledger names the workspace,
+  it is no registered checkout,
+  and the folder above it is read only for a workspace a ledger names.
+  The nightly that pin names may be retired,
+  and the cost is the toolchain's download while the tree itself stays,
+  because the tree's own live source is a lead the trees pass weighs
+  (Low 6 of the second-pass read of `0.1.5-alpha.25`).
+  Reading it would mean reading every such tree's dependency information before any mechanism runs,
+  which is the trees pass's most expensive walk done twice,
+  so this round names the state instead.
 - **A pin a `lean run` cannot read at all:**
   an unreadable file,
   a file past its kind's bound,
