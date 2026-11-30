@@ -11112,7 +11112,24 @@ and is then reported as failed (owner decision,
 "Make the wrapper auto retry on GH006").
 A try the push spent on a stall or an offline failure counts too,
 since the plan names a try and not a cause.
-A hook decline with no such code anywhere in the push's output stays final.
+One refusal of GitHub's is read as a retry instead of as a decline,
+and it takes those pauses with no count at all (owner decision,
+2026-11-29:
+"Keep trying"):
+GitHub answers a push whose Git LFS objects it could not check with
+`GH009: Git LFS object integrity could not be checked`,
+so a push the server answered with that code and those words is tried again until it lands or something moves the branch,
+and every other hook decline keeps the decision of 2026-11-03.
+The cause is GitHub's own integrity check,
+which runs on the server after the push's objects were uploaded,
+so nothing this computer sends can make it pass and there is nothing here to design out;
+the retry record names it and says so.
+The code is matched with its own words,
+as GitHub's protected-branch refusal is,
+because the reason beside it is where any server writes words of its own
+(`src/native/push/push_retry_failure.rs`,
+`LFS_INTEGRITY_REFUSAL`).
+A hook decline carrying neither of those codes stays final.
 Its plan is kept in a file whose name is a hash of the branch and of the bytes of the worktree's Git directory
 (`src/native/push/push_retry_store.rs`),
 so two directories whose paths differ only in a byte that is not text keep a plan each.
@@ -11142,7 +11159,7 @@ A search for the refs that hold the commit that fails is not an empty answer:
 the notice says that it could not be told and names the commit still.
 The person must act for a conflict,
 for a login the service does not have,
-for a hook on the server that declined the push without a protected-branch code,
+for a hook on the server that declined the push with neither of those codes,
 and for a protected-branch refusal whose last try the server refused as well
 (owner decisions,
 2026-11-03 and 2026-11-11:

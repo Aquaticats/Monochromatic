@@ -5,6 +5,7 @@ import {
   DEFAULT_FLOOR_MEMORY_GIB,
   DEFAULT_FLOOR_VCPUS,
 } from './backend/size-request.ts';
+import { userCacheHome, } from './user-cache-home.ts';
 
 /**
  Prefix applied to all VM names in libvirt to avoid collisions.
@@ -12,7 +13,13 @@ import {
 export const VM_PREFIX = 'mvm-';
 
 /**
- Root data directory for VM images and disks.
+ Root data directory for the files mvm must not lose: a machine's disk, and the
+ key that reaches a rented machine.
+
+ Not a cache: a guest's disk is its data, and a keypair cannot be fetched again,
+ so neither goes where a cache wipe reaches. Images do not live here any more
+ ({@link IMAGES_DIR}); `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "Where mvm's images and the VM builder's output live", decides the split.
  */
 export const DATA_DIR: string = join(
   homedir(),
@@ -22,15 +29,55 @@ export const DATA_DIR: string = join(
 );
 
 /**
- Directory for cached base cloud images.
+ The account's cache folder for this program: `$XDG_CACHE_HOME/mvm`, which is
+ `~/.cache/mvm` when that variable holds no absolute path.
+
+ A relative `XDG_CACHE_HOME` is ignored, as the XDG base directory rules say
+ ({@link userCacheHome}).
+ */
+export const CACHE_DIR: string = join(
+  userCacheHome({
+    home: homedir(),
+    xdgCacheHome: process.env
+      .XDG_CACHE_HOME
+      ?? '',
+  },),
+  'mvm',
+);
+
+/**
+ Directory for the images mvm downloads and the templates it bakes: cloud
+ images, installer ISOs, the WinFsp installer, mise for Windows guests, and one
+ `template-*.qcow2` per baked image.
+
+ Everything here can be made again by mvm, so it sits where a cache wipe
+ reaches and costs a download and a bake, never a file only a person can make.
+ A hand-built template is such a file and stays in {@link DATA_IMAGES_DIR}.
  */
 export const IMAGES_DIR: string = join(
+  CACHE_DIR,
+  'images',
+);
+
+/**
+ `images` under {@link DATA_DIR}: where mvm kept every image before the move into
+ {@link IMAGES_DIR}, and where a template a person built by hand stays.
+
+ mvm finds its own images here once and copies them to {@link IMAGES_DIR}
+ (`move-images-into-the-cache-folder.ts`), and it keeps looking here for a custom
+ template name, which the README's "Custom templates" section tells people to
+ place here.
+ */
+export const DATA_IMAGES_DIR: string = join(
   DATA_DIR,
   'images',
 );
 
 /**
  Directory containing per-VM subdirectories with disks and metadata.
+
+ Under {@link DATA_DIR} and not the cache folder: a running guest's disk is the
+ guest's own state.
  */
 export const VMS_DIR: string = join(
   DATA_DIR,
