@@ -1435,7 +1435,7 @@ What becomes of the 256 is in "What becomes of each entry now,
 and which round does it",
 among the five numbers the owner answered about at about 08:00.
 
-`package/agent-harness-shared/terminal-title/src/constants.ts` line 30:
+`package/agent-harness-shared/terminal-title/src/constants.ts` line 37:
 `GHOSTTY_IGNORED_TITLE_UTF8_BYTES = 256`,
 "Ghostty's current normal app title buffer size",
 with payloads at that byte length or larger ignored by Ghostty.
@@ -1447,13 +1447,29 @@ the honest read is a note beside the constant naming Ghostty's source as the num
 The package's own emitted maximum is a second constant of ours,
 `MAX_TERMINAL_TITLE_UTF8_BYTES`,
 derived as one less.
+Question 7 is answered,
+and it keeps this number with a note:
+the owner chose "Yes,
+cited note (Recommended)" on 2026-11-30.
+The comment beside the constant,
+which stands in commit `af6cdf9c54`,
+names Ghostty's source and quotes its code,
+read at commit `4344d66ff2b8c9d865bc648d5ae4f96abed3757a`:
+`set_title: [256]u8,` at `src/apprt/surface.zig` line 64,
+and the guard at `src/termio/stream_handler.zig` lines 1000 to 1003,
+whose log line is "change title requested larger than our buffer size,
+ignoring".
+The copy and the source agree:
+Ghostty's buffer is 256 bytes,
+the guard drops a title at 256 bytes or longer,
+and this package emits at most 255.
 
 #### Node's timer maximum
 
 What becomes of the timer maximum is in the same place as Ghostty's 256,
 among the five numbers the owner answered about.
 
-`package/agent-harness-shared/advisor/src/constants.ts` line 46:
+`package/agent-harness-shared/advisor/src/constants.ts` line 51:
 `MAX_ADVISOR_TIMER_MS = 2_147_483_647`,
 "Largest millisecond timer supported without overflow to a one-millisecond Node timer".
 Owner Node.js,
@@ -1464,6 +1480,14 @@ so a note beside it is the read;
 the alternative,
 computing the largest 31-bit value beside the constant,
 types the number in a shape a reader has to recognise as the same number.
+Question 7 is answered,
+and it keeps this number with a note.
+The comment beside the constant quotes Node's timers documentation for 26.13.1,
+read 2026-11-30:
+"When delay is larger than 2147483647 or less than 1 or NaN,
+the delay will be set to 1."
+That sentence stands in the sections for both `setTimeout` and `setInterval`,
+and the note links the `setTimeout` one by text fragment.
 
 #### Pi's tool-output ceilings
 
@@ -1513,8 +1537,14 @@ Owner Pi's catalog,
 or Alibaba behind it;
 the page cannot tell which of the two chose them,
 and says so rather than guessing.
-They are among the entries Question 7 asks about,
+They are among the entries Question 7 asked about,
 because neither document exports a value a program can read.
+The answer of 2026-11-30 did not choose them:
+its five are Ghostty's buffer,
+Node's timer maximum,
+the Qwen wait,
+the Neuralwatt cap and the Neuralwatt poll interval,
+and the image block goes with the Qwen table that Question 3 asks about.
 
 #### Waits and holds quoted from a provider's documentation
 
@@ -1522,7 +1552,7 @@ What becomes of each of these is in "What becomes of each entry now,
 and which round does it",
 among the five numbers the owner answered about at about 08:00.
 
-- `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts` line 51:
+- `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts` line 53:
   `QWEN_REQUEST_RATE_WAIT_MS = 60_000`,
   quoting the Token Plan FAQ's "Wait about 1 minute before retrying"
   (that sentence stands twice in the FAQ's error table,
@@ -1530,8 +1560,20 @@ among the five numbers the owner answered about at about 08:00.
   The FAQ is the owner of the one minute,
   and it exports nothing;
   this wait is one of the entries Question 7 asks about.
+  Question 7 is answered,
+  and it keeps this wait with a note:
+  the comment beside the constant,
+  which stands in commit `af6cdf9c54`,
+  quotes the row's handling word for word,
+  "Wait about 1 minute before retrying and reduce the request frequency",
+  names that row's cause,
+  "Requests are too concentrated in a short period",
+  and links the sentence by text fragment.
+  The sentence is approximate and the copy is exact:
+  "about 1 minute" becomes 60,000 ms,
+  which is the nearest round number the sentence allows a client to use.
 - The same file,
-  line 607:
+  line 621:
   `BODY_DELAY_CAP_MS = 60_000`,
   from Neuralwatt's documented retry strategies,
   `"max_delay_s": 60` in the uncached-TPM case's `retry_strategy` block.
@@ -1541,9 +1583,19 @@ among the five numbers the owner answered about at about 08:00.
   and the plugin already reads a refusal's own
   `retry_strategy.suggested_initial_delay_s` first (`README.md` lines 619 to 621),
   so the typed 60 is what stands when a refusal names no delay.
+  Question 7 is answered,
+  and it keeps this cap with a note:
+  the comment beside the constant quotes the refusal body's two delay fields,
+  `"suggested_initial_delay_s": 2` and `"max_delay_s": 60`,
+  read in the guide's "The window is full" section on 2026-11-30,
+  and says that no other example body there names a larger value.
+  The number and the field agree:
+  60 seconds is 60,000 ms.
 - The same file,
-  line 623:
-  `UNREACHABLE_MEMBER_HOLD_MS = BODY_DELAY_CAP_MS`.
+  line 642:
+  `FAILED_REQUEST_HOLD_MS = BODY_DELAY_CAP_MS`,
+  named `UNREACHABLE_MEMBER_HOLD_MS` when this entry was written and renamed by the 2026-11-30 fix
+  `0c1bf135bf` that holds a member whose request failed before any output.
   The hold is ours,
   set by the pool itself,
   and it is defined as a published cap,
@@ -1552,7 +1604,7 @@ among the five numbers the owner answered about at about 08:00.
   timeouts and holds that bound our behaviour toward a
   provider" and said of that group "none is a number a provider publishes",
   which its own definition contradicts.
-- `package/pi-plugin/rate-limit-fallback/src/member-capacity.ts` line 162:
+- `package/pi-plugin/rate-limit-fallback/src/member-capacity.ts` line 164:
   `QUOTA_READ_INTERVAL_MS = 1_000`,
   from Neuralwatt's guide,
   "This endpoint is rate-limited to 2 requests per second per customer",
@@ -1569,6 +1621,15 @@ among the five numbers the owner answered about at about 08:00.
   else owns" widened.
   It belongs here,
   and Question 7 is about a value written down from a document rather than about this interval.
+  Question 7 is answered,
+  and it keeps this interval with a note:
+  the comment beside the constant quotes the guide's sentence whole,
+  "This endpoint is rate-limited to 2 requests per second per customer — poll at most once per second"
+  (the dash is the guide's own punctuation),
+  and links it by text fragment.
+  The two readings agree:
+  one second is 1,000 ms,
+  which is the interval the endpoint's "at most once per second" allows.
 
 #### Retry counts copied from Pi
 
@@ -5995,6 +6056,42 @@ and its rate-limit endpoint is rate-limited,
 so an answer to an over-rate poll may exist to learn from.
 No capture of one is on record,
 which is what would close it.
+
+#### What the five notes hold, and how each was checked
+
+The answer keeps the five,
+and its record is the decision's section "Five numbers copied from documents that have no machine form",
+recorded 2026-11-30T08:03:14-05:00.
+What it changed,
+file by file,
+in commit `af6cdf9c54`,
+with no value and no behaviour touched:
+
+- `package/agent-harness-shared/terminal-title/src/constants.ts`:
+  the comment beside `GHOSTTY_IGNORED_TITLE_UTF8_BYTES` names Ghostty's source at commit
+  `4344d66ff2b8c9d865bc648d5ae4f96abed3757a` and quotes its `set_title: [256]u8,` declaration
+  and the guard's log line;
+  a file in a hosted repository links the lines at that commit.
+- `package/agent-harness-shared/advisor/src/constants.ts`:
+  the comment beside `MAX_ADVISOR_TIMER_MS` quotes Node's timers page for 26.13.1,
+  and links the sentence by text fragment.
+- `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts`:
+  two comments,
+  one beside `QWEN_REQUEST_RATE_WAIT_MS` quotes the Token Plan FAQ's handling of the refusal,
+  which the FAQ's error table names `429 Requests rate limit exceeded`,
+  and one beside `BODY_DELAY_CAP_MS` quotes the `tpm_uncached` refusal body's `"max_delay_s": 60,`.
+- `package/pi-plugin/rate-limit-fallback/src/member-capacity.ts`:
+  the comment beside `QUOTA_READ_INTERVAL_MS` quotes the guide's sentence about polling,
+  and links it by text fragment.
+
+Each document was fetched on 2026-11-30 rather than recalled,
+and each quotation was checked against the fetched text by a script before the commit.
+Each of the five entries in the section on limits counted in bytes and seconds says what its own note now holds,
+and each text fragment was opened in a browser and confirmed to scroll to its sentence,
+against a fragment that matches nothing as the control.
+What the answer gives up is still what its option said:
+a document that changes its sentence leaves the copy wrong until someone re-reads it,
+and nothing in the repository fails when one does.
 
 ### The 256-token allowance, put last and answered
 
