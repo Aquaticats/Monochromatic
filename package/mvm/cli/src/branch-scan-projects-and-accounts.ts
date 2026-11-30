@@ -37,7 +37,7 @@ const PROJECT_OR_ACCOUNT_WORDS: ReadonlySet<string> = new Set([
 
 /**
  The most words that may stand between such a word and the number it names: one,
- which is the word saying what the number is, as in `the account number 7654321
+ which is the word saying what the number is, as in `the account number <digits>
  billed it`. Nothing further, so a count the line prints in another clause is no
  account's number.
  */

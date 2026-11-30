@@ -1476,7 +1476,7 @@ and a branch of a few thousand files answers in a second or two.
   A number counts when such a word stands in front of it,
   with at most one word between them,
   which is the word that says what the number is,
-  as in `the account number 7654321 billed it`.
+  as in `the account number <digits> billed it`.
   A line that names an account and prints a count in another clause holds none:
   the forced act's arm prints its account as a word and its own timing last,
   and a quota answer names the project in its URL
