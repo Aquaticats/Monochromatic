@@ -545,6 +545,26 @@ export * from './list.ts';
 export * from './meta.ts';
 export * from './meta-errors.ts';
 /**
+ The move of the images an earlier mvm left in the data folder into the account's
+ cache folder, exposed for built-artifact verification.
+
+ @internal
+ */
+export * from './move-images-into-the-cache-folder.ts';
+/**
+ What a Flatpak running libvirt and QEMU can see of the images folder, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export * from './flatpak-image-access.ts';
+/**
+ The XDG cache folder rule, exposed for built-artifact verification.
+
+ @internal
+ */
+export { userCacheHome, } from './user-cache-home.ts';
+/**
  The existence probe, exposed for built-artifact verification.
 
  @internal
