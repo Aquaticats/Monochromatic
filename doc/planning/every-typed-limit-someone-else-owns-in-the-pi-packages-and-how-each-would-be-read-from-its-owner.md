@@ -44,7 +44,7 @@ The fallback plugin is described as it stands at merge `d4d72a0c5a`
 an ancestor of `main` at `b0dcc80a57`,
 because that merge is what shipped the handoff of a size refusal and the size it teaches.
 The driver is described as it stands at `c3bab4715d`,
-`main` at 2026-11-30T04:59:26-05:00,
+a merge of `main` at 2026-11-30T04:59:26-05:00,
 merged into this branch,
 whose driver changes since `059db1f982`,
 the commit the second read read,
