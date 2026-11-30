@@ -1454,6 +1454,63 @@ with `TS2305`:
 21 of the 23 it names,
 each needing the same declaration or to stop reading the built copy.
 
+None of the 23 is left to the caller now:
+`package/mvm/cli` and `package/mcp/mvm` carried the declaration already,
+and the rounds this section records declared it for the other 21.
+
+Eight of those 23 now declare the build their readers need,
+ each of them the copy that package itself writes:
+`package/mutation-test/cli`,
+`package/pi-shared/model-review`,
+`package/repository-move/cli`,
+`package/rolldown-plugin/import-attributes`,
+`package/terminal-exec/cli`,
+`package/test-harness/core-matrix`,
+`package/vmsync/cli` depend on `build:js:node` from `lint:types`,
+`lint:oxlint` and `format:oxlint`,
+and `package/upstream-fork/conf` depends on `build:js:browser` from the same three because it builds a neutral bundle and no node one;
+seven depend on `build` from `test:unit`,
+`package/test-harness/core-matrix` from the `test` task that runs its suites in its place,
+and each `lint` runs its two readers one after the other rather than through the shared fanout.
+Three name a further task that spawns a file reading that copy:
+`test:integration` in `package/mutation-test/cli`,
+`test:container` in `package/upstream-fork/conf`,
+and `test:e2e` in `package/vmsync/cli`.
+Each has a guard test at `src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` that asks `mise tasks info --json`
+for the declarations,
+and `lint:types` exited 0 in all eight from a tree with no built copy of the package and from a tree whose copy was older than its
+sources,
+as the two remedies above ask.
+Five of those packages read their own built copy through their own name,
+not through a `dist` path in an import statement:
+`package/config/lfs-r2-worker`,
+`package/css/cli`,
+`package/llm/image-diff`,
+`package/mcp/stdio`,
+and `package/or-throw/core`,
+whose unit test files import that package name,
+and whose exports map resolves it to `dist/final/node/index.d.mts`
+or `dist/final/neutral/index.d.mts`.
+With no `dist` present,
+each package's `lint:types` named that one package name and no other module:
+`TS2307` where the name resolved nowhere,
+and `TS2305` for `package/css/cli` and `package/llm/image-diff`,
+whose node_modules walk climbed out of the worktree to the main checkout's copy,
+which is older than the branch.
+Each of the five now declares `depends` on the task that writes its folder,
+`build:js:node`,
+or `build:js:browser` for a neutral bundle,
+on `lint:types`,
+`lint:oxlint`,
+and `format:oxlint`,
+`depends = ["build"]` on `test:unit`,
+and two readers one after the other in `lint`;
+each carries a guard test that asks `mise tasks info --json` for those declarations,
+and `package/config/lfs-r2-worker` also stops reading another package's copy,
+since four of its test files now name `@monochromatic-dev/logger-core/ts`,
+that package's TypeScript source,
+rather than its built bundle.
+
 Eight packages now declare it too,
 each of which reads its own built copy from unit test files,
 counted over `src` on 2026-11-29:

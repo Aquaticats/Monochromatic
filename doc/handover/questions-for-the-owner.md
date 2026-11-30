@@ -18,6 +18,36 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Waiting for a round to merge: the VM builder's two datasets, and mvm's hand-built templates (recorded 2026-11-29T21:17:21-05:00)
+
+Both wait because nothing can act on an answer yet;
+the decision record's section "Where mvm's images and the VM builder's output live" holds the owner's words.
+
+### The two datasets once the builder writes to the cache folder
+
+When the round `vm-builder-cli-build-output-goes-to-the-accounts-cache-folder-from-any-checkout` has merged,
+`zpcachyos/nosnap/vm-builder-output` has no use left,
+and `zpcachyos/nosnap/libvirt-images` is empty and unused by mvm.
+The owner was told they would be asked before either is destroyed.
+What the question must state:
+the first holds one disk image of 2026-03-31 that the builder can make again;
+destroying either changes the wrapper's list of datasets left out of snapshots
+(`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` lines 133 and 134,
+its tests,
+and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`);
+and the system libvirt still expects its folder to exist.
+
+### Veto open: hand-built templates stay in mvm's data folder
+
+The owner chose the cache folder for mvm's images on a question that called every file there one that can be fetched again.
+Three are hand-built.
+The session narrowed the answer:
+what mvm downloads or bakes moves,
+a hand-built template stays under `~/.local/share/mvm/images`.
+The broader reading,
+every image in the cache folder,
+is a different build and waits for the owner's word.
+
 ## Waiting for a dry run to end: the cleanup service's condition is not met by the read of `cargo-shadow` `0.1.5-alpha.25` (recorded 2026-11-29T20:21:15-05:00)
 
 Unapproved and non-final.
