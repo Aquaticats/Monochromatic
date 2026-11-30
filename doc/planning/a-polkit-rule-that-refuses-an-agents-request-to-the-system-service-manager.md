@@ -159,7 +159,8 @@ What each one is worth here:
   and `subject.seat` is empty with it.
 - `subject.local` and `subject.active` do not come from that field.
   They come from the authority's own session lookup,
-  which falls back from the process to the display session of its uid ( through the monitor's own `polkit_backend_session_monitor_get_session_for_subject` (`src/polkitbackend/polkitbackendsessionmonitor-systemd.c`),
+  which falls back from the process to the display session of its uid,
+  through the monitor's own `polkit_backend_session_monitor_get_session_for_subject` (`src/polkitbackend/polkitbackendsessionmonitor-systemd.c`),
   falling back to `sd_uid_get_display`).
   On this desktop both are true for a run's process and for the owner's terminal,
   which is why the dialog of 2026-11-29 reached the owner's screen:
