@@ -65,14 +65,45 @@ That holds when this request met a refusal.
 It does not hold when the windows were learned from earlier requests' refusals,
 which is the state many rounds at once put a pool in.
 
-Pi's retry did not repeat the error.
-What the session observed is the run ending at that turn;
-the README quotes the status list Pi's retry repeats
-(`429|500|502|503|504|520|524|525`,
-from `@earendil-works/pi-ai` `dist/utils/retry.js`),
-and this error's text opens with no status.
-The session did not read Pi's retry source itself;
-the round named under "What is open" does.
+Pi's retry does not repeat the error,
+read from its source and run at 2026-11-30T09:09:23-05:00.
+The classifier is `isRetryableAssistantError` in `@earendil-works/pi-ai` 1.7.0,
+`dist/utils/retry.js:254`:
+
+```js
+// @earendil-works/pi-ai dist/utils/retry.js
+export function isRetryableAssistantError(message) {
+    if (message.stopReason !== "error" || !message.errorMessage)
+        return false;
+    const errorMessage = message.errorMessage;
+    if (NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN.test(errorMessage))
+        return false;
+    return RETRYABLE_PROVIDER_ERROR_PATTERN.test(errorMessage);
+}
+```
+
+Given the error of the symptom as an assistant message that stopped on an error,
+it answers `false`.
+The same call answers `true` for the text `429 "Too many concurrent requests"`,
+which is the control that shows the probe can answer yes,
+and `false` for a plain sentence.
+The pool's text holds none of the words the pattern of repeatable errors lists,
+and no status standing alone.
+
+Two more facts of that file bear on the fix.
+The wait before each try is `retryDelayMs(policy, attempt)`,
+the policy's base doubled each time and held at `DEFAULT_MAX_AGENT_RETRY_DELAY_MS`,
+60,000 ms;
+with the account's base of one second and eight tries that is 1,
+2,
+4,
+8,
+16,
+32,
+60 and 60 seconds,
+183 seconds in all.
+And the wait takes no time from the refusal:
+a retry window a provider names is not read there.
 
 ## What made it likely that day
 
