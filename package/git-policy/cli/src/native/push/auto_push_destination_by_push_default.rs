@@ -134,10 +134,11 @@ with `git push {remote} HEAD:{tracked}`, or to a branch of its own name on that 
 ///  under `simple` or the setting Git uses where nothing is set.
 /// Why:
 ///   Git refuses that branch ("The current branch <name> has no upstream branch") unless
-///  `push.autoSetupRemote` is set, and the record says the service sends it to its own name on the
-///  push remote and gives it an upstream with that push instead:
-///  a person's commit is backed up either way, and the note a skip would print on every commit of a
-///  branch nobody tracks is not worth the silence it would break.
+///  `push.autoSetupRemote` is set,
+///  and the record says the service sends it to its own name on the push remote
+///  and gives it an upstream with that push instead:
+///  a person's commit is backed up either way,
+///  and the note such a skip would print on every commit is not worth the silence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,7 +235,8 @@ fn upstream_target<'a>(
 /// `matching` names none either,
 /// and Git is left to match.
 ///   A branch whose `branch.<name>.remote` and `branch.<name>.merge` name no upstream is decided
-///  before the mode is, because `simple` and `upstream` both need an upstream to decide by:
+///  before the mode is,
+///  because `simple` and `upstream` both need an upstream to decide by:
 ///  `simple` (and the setting Git uses where nothing is set) sends it to its own name,
 ///  and `upstream` is the skip `no_upstream_note` words.
 ///

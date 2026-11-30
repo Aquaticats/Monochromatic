@@ -14504,7 +14504,8 @@ and the upstream a push follows comes from that one read.
   while the settings still name the upstream,
   so a branch whose ref is gone goes where a plain `git push` of it goes
   and is never sent to a remote its person did not name.
-  Measured with Git 2.56.1: a tracked branch of the same name is created on the tracked remote,
+  Measured with Git 2.56.1:
+  a tracked branch of the same name is created on the tracked remote,
   one of another name under `simple` or the setting left unset is refused,
   the same branch in a triangle goes to its own name on the push remote,
   `upstream` recreates the tracked branch,
@@ -14513,7 +14514,8 @@ and the upstream a push follows comes from that one read.
   (`branch.<name>.pushRemote`,
   then `remote.pushDefault`,
   then `branch.<name>.remote`),
-  and then `origin`, which is the remote Git's own fallback names for a branch whose settings name none.
+  and then `origin`,
+  which is the remote Git's own fallback names for a branch whose settings name none.
   A repository that holds no `origin` and names no remote has nowhere to push and is skipped silently.
   The remote `.` (a branch that tracks a local branch) has nowhere to push and is a skip.
 - A push remote with `remote.<name>.mirror` true is a skip:

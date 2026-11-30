@@ -1272,7 +1272,8 @@ struct BarePushPlan {
     /// which it does for a branch it will not send without a refspec.
     refused: bool,
     /// The remote Git chose,
-    /// named by the bare repository beside the fixture (`origin`, `fork` or `other`),
+    /// named by the bare repository beside the fixture (`origin`,
+    /// `fork` or `other`),
     /// or the empty text when it refused.
     remote: String,
     /// The remote refs it would update.
@@ -1341,7 +1342,8 @@ struct UpstreamCase {
 /// so the service sends the branch there and leaves every other remote alone.
 /// The upstream it sets is the one place the service differs from Git,
 /// which `push.autoSetupRemote` would have to be set for Git to do
-/// (`SPEC.md`, the destination's passage).
+/// (`SPEC.md`,
+/// the destination's passage).
 #[test]
 fn a_branch_with_no_upstream_goes_where_a_plain_push_goes() {
     let cells: [(&str, &[(&str, &str)], &str); 3] = [
@@ -1414,11 +1416,13 @@ fn a_branch_with_no_upstream_goes_where_a_plain_push_goes() {
 }
 
 /// A branch whose configured upstream has no remote-tracking ref is still a branch with that upstream:
-/// Git reads `branch.<name>.remote` and `branch.<name>.merge`, so the service sends the branch exactly
+/// Git reads `branch.<name>.remote` and `branch.<name>.merge`,
+/// so the service sends the branch exactly
 /// where a plain `git push` of it goes,
 /// and never rewrites the settings to `origin` and the branch's own name.
 ///
-/// Git 2.56.1 answers, taken from `git push --dry-run --porcelain` in each cell:
+/// Git 2.56.1 answers,
+/// taken from `git push --dry-run --porcelain` in each cell:
 /// a tracked branch of the same name is created on the tracked remote,
 /// one of another name under `simple` is refused ("The upstream branch of your current branch does not
 /// match"),
@@ -1523,7 +1527,8 @@ fn a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name()
 /// where Git itself refuses ("The current branch feature has no upstream branch") unless
 /// `push.autoSetupRemote` is set.
 /// This is the one place the destination is not Git's own,
-/// and it is the owner's answer of 2026-11-16 (`SPEC.md`, the destination's passage).
+/// and it is the owner's answer of 2026-11-16 (`SPEC.md`,
+/// the destination's passage).
 #[test]
 fn a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_says() {
     let rig = three_remotes("aps-no-upstream-nothing-set");

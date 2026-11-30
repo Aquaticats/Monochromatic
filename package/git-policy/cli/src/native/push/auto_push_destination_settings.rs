@@ -154,7 +154,8 @@ fn values_of(
 
 /// The name Git falls back to for a branch whose remote it cannot find one from,
 /// which is the remote `remote_for_branch` answers with no `branch.<name>.remote` set
-/// (`builtin/push.c`, `get_push_remote`).
+/// (`builtin/push.c`,
+/// `get_push_remote`).
 const THE_REMOTE_GIT_FALLS_BACK_TO: &str = "origin";
 
 /// What:
@@ -163,7 +164,8 @@ const THE_REMOTE_GIT_FALLS_BACK_TO: &str = "origin";
 /// Why:
 ///   A branch that names no remote is still pushed by Git to `origin` (`remote_get(NULL)`),
 ///  and a repository without that remote has nowhere to push at all;
-///  the listing holds every `remote.<name>.url`, so the answer costs no second Git start.
+///  the listing holds every `remote.<name>.url`,
+///  so the answer costs no second Git start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
