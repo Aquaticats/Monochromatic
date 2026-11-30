@@ -4106,9 +4106,11 @@ pacman --remove --noconfirm --nodeps --nodeps libnm lib32-libnm
 #    transaction, and a hook runs in a network namespace with only a loopback interface), so
 #    iwd-alone-copies.path starts iwd-alone-copies.service once the transaction has ended, and that service
 #    reads the repositories' database and fetches what moved.  They come after the removals and not before
-#    them, because a refresh started between two `pacman` commands of this list meets the database lock of
-#    the one that wrote its marker: measured in a container of these versions, where the second removal
-#    stopped with `error: failed to init transaction (unable to lock database)`.
+#    them, because a refresh is started by the first transaction this list runs and would then meet the
+#    database lock of the next one: measured in a container of these versions, where an arm of the run that
+#    shows this step wrote its marker before a removal and that removal stopped with `error: failed to init
+#    transaction (unable to lock database)`.  The refresh waits for that lock itself, for a minute, so this
+#    ordering keeps it from ever having to.
 install -D -m 0755 /root/iwd-alone/mark-copies /usr/local/lib/iwd-alone/mark-copies
 install -D -m 0755 /root/iwd-alone/refresh-copies /usr/local/lib/iwd-alone/refresh-copies
 install -D -m 0644 /root/iwd-alone/iwd-alone-copies.hook /etc/pacman.d/hooks/iwd-alone-copies.hook
@@ -5642,9 +5644,12 @@ and why it is the largest change this round made after the way back's order:
   and the two library names answer `libnm-stand-in 1.0-1`,
   which names no package file;
 - the second moment installs those five files only after its own removals,
-  because a refresh started between two `pacman` commands of that list meets the database lock of the one
-  that wrote its marker (measured in a container:
-  `error: failed to init transaction (unable to lock database)`).
+  because a refresh is started by the first transaction of that list and would then meet the database lock
+  of the next one (measured in a container,
+  where an arm of cell `c4-copies-kept-fresh` wrote a marker
+  before a removal and that removal stopped with `error: failed to init transaction (unable to lock database)`;
+  the refresh also waits for the lock,
+  for a minute).
 
 What it stores for good:
 the hook file,
