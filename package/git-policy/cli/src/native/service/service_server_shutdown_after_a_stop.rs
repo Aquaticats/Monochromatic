@@ -167,7 +167,8 @@ async fn shut_down_after_a_stop() {
 ///  and a write to a file can wait in the kernel through a filesystem's own writeback:
 ///  on 2026-11-30 a stop at the gate's two-GiB cap wrote its line and was ended by the alarm 3.7 s later,
 ///  with the raise that follows it never run
-///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`, "Cause R").
+///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
+///  "Cause R").
 ///  A line is not worth that wait:
 /// the thread is left behind at the ceiling,
 ///  the line is lost,
@@ -178,7 +179,9 @@ async fn shut_down_after_a_stop() {
 /// workWithin(WARNING_WRITE_CEILING, () => sendWithoutWaiting(2, line));
 /// ```
 ///
-/// @param line - the whole line, with its prefix, its time and its newline
+/// @param line - the whole line,
+/// with its prefix,
+/// its time and its newline
 ///
 /// @example
 /// ```ts
@@ -193,7 +196,8 @@ fn say_the_line(line: String) {
 }
 
 /// What:
-///  Says, in the service's log,
+///  Says,
+///  in the service's log,
 ///  that the removal of the markers made ahead did not finish,
 ///  which wait it was,
 ///  how long it waited,
@@ -212,7 +216,8 @@ fn say_the_line(line: String) {
 ///
 /// @param waited - how long the stop waited for the sweep
 ///
-/// @param why - what kept the sweep from running at all, when a thread was refused
+/// @param why - what kept the sweep from running at all,
+/// when a thread was refused
 ///
 /// @example
 /// ```ts

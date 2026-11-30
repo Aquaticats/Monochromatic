@@ -5,8 +5,8 @@
 //! Why:
 //!  A control of the end of a stopped service needs a sweep that does not answer,
 //!  and the sweep's one wait on another thread is this step:
-//!  `make_and_record` holds it from its read of whether the marker is still wanted
-//!  through the file's creation, its write and its record.
+//!  `make_and_record` holds it from its read of whether the marker is still wanted through the file's creation,
+//!  its write and its record.
 //!  A probe that holds a real file system there is forbidden
 //!  (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
 //!  the FUSE incident),
@@ -71,7 +71,8 @@ fn marker(
 }
 
 /// What:
-///  Holds the step a making takes, when a control named where to hold it,
+///  Holds the step a making takes,
+///  when a control named where to hold it,
 ///  until the control leaves its release file or `CONTROL_PARK_CEILING` passes.
 /// Why:
 ///   The hold is the control's,

@@ -483,7 +483,8 @@ pub(crate) async fn tell_the_stop() {
 ///  Waits for the work in flight to settle for at most `bound`,
 ///  and says how the wait ended.
 /// Why:
-///  The bound is the shutdown's own, and nothing else about the wait is the caller's.
+///  The bound is the shutdown's own,
+///  and nothing else about the wait is the caller's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2251,7 +2251,8 @@ fn a_service_stopped_by_a_signal_removes_the_marker_it_made_ahead() {
 const REMOVAL_GIVEN_UP: &str =
     "stopped: the removal of the markers made ahead was still unfinished after";
 
-/// Wait for a file the service's own step leaves, at most `limit`.
+/// Wait for a file the service's own step leaves,
+/// at most `limit`.
 fn wait_for_file(
     path: &Path,
     what: &str,

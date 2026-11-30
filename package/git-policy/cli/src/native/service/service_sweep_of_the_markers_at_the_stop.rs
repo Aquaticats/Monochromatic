@@ -1,21 +1,26 @@
 //! What:
-//!  The removal of the markers a service made ahead, done by a thread the stop starts,
+//!  The removal of the markers a service made ahead,
+//!  done by a thread the stop starts,
 //!  and asked for once the work in flight has settled,
 //!  with a bound on the wait for its answer.
 //! Why:
 //!  The sweep is the only step between the line that says the service ends and the raise of the signal that ends it
 //!  that can wait on another thread or in the kernel:
 //!  it takes the step a prestage making holds across a file's creation and its write
-//!  (`service_index_prestage.rs`), and it makes up to `MARKERS_MADE_AHEAD` removals.
+//!  (`service_index_prestage.rs`),
+//!  and it makes up to `MARKERS_MADE_AHEAD` removals.
 //!  A thread that does not answer for the grace the last-resort alarm leaves
 //!  ended the service through that alarm instead of its own shutdown,
 //!  which the release gate met on 2026-11-15
 //!  (`a_stop_during_a_hung_branch_write_ends_the_service_within_the_bound_and_keeps_the_commit_on_its_side_ref`).
-//!  The thread is started when the stop is told, a settle bound before the line:
+//!  The thread is started when the stop is told,
+//!  a settle bound before the line:
 //!  a thread started where the sweep is asked for would put its own start
-//!  (a stack to map, which can wait in the kernel while a container reclaims its memory)
-//!  inside the grace the alarm leaves, and that is a step after the line that no ceiling of this module bounds.
-//!  The answer is awaited as a future of the runtime, not waited for on a worker,
+//!  (a stack to map,
+//!  which can wait in the kernel while a container reclaims its memory) inside the grace the alarm leaves,
+//!  and that is a step after the line that no ceiling of this module bounds.
+//!  The answer is awaited as a future of the runtime,
+//!  not waited for on a worker,
 //!  so a sweep that does not answer holds no task that would end its wait.
 //!  A sweep that gives no answer within the bound is left behind:
 //!  it ends with the process,
@@ -32,7 +37,8 @@
 //! Limits:
 //!  A marker the sweep does not reach stays in the Git directory under a staging name that no Git command reads,
 //!  and the next acquisition of that index removes it
-//!  (`SPEC.md`, "Removing the lock and what is made durable").
+//!  (`SPEC.md`,
+//!  "Removing the lock and what is made durable").
 
 use std::sync::mpsc::{
     Receiver,
@@ -101,7 +107,9 @@ impl TheSweepOfMarkersAtTheStop {
     ///
     /// @param ceiling - the longest the stop waits for the answer
     ///
-    /// @returns whether the sweep finished, gave no answer at the bound, or never ran
+    /// @returns whether the sweep finished,
+    /// gave no answer at the bound,
+    /// or never ran
     ///
     /// @example
     /// ```ts
@@ -136,14 +144,16 @@ impl TheSweepOfMarkersAtTheStop {
 /// Why:
 ///   The thread must exist before the grace begins,
 /// and a system that refuses one is answered as such rather than made to fail the stop:
-/// the markers are then left for the next acquisition, which the shutdown says.
+/// the markers are then left for the next acquisition,
+/// which the shutdown says.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const [ask, done] = startTheThread() // the body waits for ask, then removes, then answers
 /// ```
 ///
-/// @returns the thread's two ends, and whether there is a thread at all
+/// @returns the thread's two ends,
+/// and whether there is a thread at all
 ///
 /// @example
 /// ```ts

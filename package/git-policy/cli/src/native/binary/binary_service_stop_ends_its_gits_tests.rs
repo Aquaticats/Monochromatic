@@ -541,8 +541,10 @@ const STOPPED_WITH_WORK_LEFT: &str = "pieces of work were still unfinished after
 ///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 ///  "Cause R").
 ///  The making of the next markers is held in the step that removal takes,
-///  and never released, so only the shutdown's own ceiling ends that wait;
-///  the branch write is not signalled, so the work in flight does not settle either.
+///  and never released,
+///  so only the shutdown's own ceiling ends that wait;
+///  the branch write is not signalled,
+///  so the work in flight does not settle either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

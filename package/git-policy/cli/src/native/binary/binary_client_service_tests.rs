@@ -461,8 +461,7 @@ fn service_with_git_and_variables_and_stderr(
 }
 
 /// A service whose Git is the program at `git_program`,
-/// listening where the wrapper looks for it under the runtime directory
-///  of `name`,
+/// listening where the wrapper looks for it under the runtime directory of `name`,
 /// with the variables a control needs of the service's own environment.
 pub(super) fn service_with_git_and_variables(
     fixture: &Fixture,
@@ -482,8 +481,7 @@ pub(super) fn service_with_git_and_variables(
 }
 
 /// A service whose Git is the program at `git_program`,
-/// listening where the wrapper looks for it under the runtime directory
-///  of `name`.
+/// listening where the wrapper looks for it under the runtime directory of `name`.
 pub(super) fn service_with_git(
     fixture: &Fixture,
     name: &str,

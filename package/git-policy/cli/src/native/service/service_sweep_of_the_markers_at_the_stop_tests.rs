@@ -46,7 +46,8 @@ fn a_sweep_whose_thread_returns_answers_completely() {
 ///   A step another thread or the kernel holds is what the ceiling exists for:
 ///  the stop stops waiting there and ends the service by its own signal,
 ///  and the thread is left behind to end with the process.
-///  The stop asks once, so the hand-over holds one answer for one ask.
+///  The stop asks once,
+///  so the hand-over holds one answer for one ask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
