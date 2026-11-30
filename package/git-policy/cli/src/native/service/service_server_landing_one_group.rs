@@ -112,9 +112,14 @@ pub(super) fn land_the_group(
             "dropped the request {id} that its client withdrew while the service was stuck in a write"
         );
     }
-    for id in &admission.unavailable {
+    // What: `refusal` is one request the group could not admit, with what its record met.
+    // Why:  the line names the request and the answer its write returned, and the answer is the whole of what a person
+    //       repairs: a full file system, a permission, a read-only mount, a quota or a folder that is not there.
+    for refusal in &admission.unavailable {
         crate::service_error!(
-            "the request {id} could not be admitted to its group (the record of the landing thread cannot be written), so it is answered with a failure and not landed"
+            "the request {} could not be admitted to its group ({}), so it is answered with a failure and not landed",
+            refusal.id,
+            refusal.why
         );
     }
     // A dropped request is not answered here; an unavailable one is answered with a failure; the rest are landed.
@@ -124,7 +129,11 @@ pub(super) fn land_the_group(
         if admission.dropped.contains(&queued.0.id) {
             continue;
         }
-        if admission.unavailable.contains(&queued.0.id) {
+        if admission
+            .unavailable
+            .iter()
+            .any(|refusal| return refusal.id == queued.0.id)
+        {
             unavailable.push(queued);
         } else {
             admitted.push(queued);
