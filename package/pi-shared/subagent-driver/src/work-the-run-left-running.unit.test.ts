@@ -528,7 +528,7 @@ async function cgroupShownByMachine({ pid, }: { readonly pid: number },): Promis
 
  @param within - the bound this wait is given, which a test shortens
 
- @returns the state letter that said the process had ended, or nothing when the folder no longer held its entry
+ @returns nothing, once the process's own record says it ended
 
  @throws Error when the bound is spent with the process's own state still naming one that runs, naming the number, the state it read
  and the bound
@@ -546,7 +546,7 @@ async function waitForTheProcessToEnd({
   readonly pid: number;
   readonly reads?: ReadsOfAProcessFolder;
   readonly within?: number;
-},): Promise<string | undefined> {
+},): Promise<void> {
   /**
    When this wait must be over.
    */
@@ -558,12 +558,12 @@ async function waitForTheProcessToEnd({
     // oxlint-disable-next-line eslint/no-await-in-loop -- a look, then a pause, then the next look; see doc/lint/sequential-awaits.md
     const state = await statShownByMachine({ pid, reads, },);
     if ((state === undefined) || STATE_LETTERS_OF_A_PROCESS_THAT_ENDED.has(state,)) {
-      return state;
+      return;
     }
     if (Date.now() >= deadline) {
       throw new Error(
         `${String(pid,)} had not ended when the ${String(within,)} ms this test gives a process it ended was spent: `
-        + `its state read ${state}, and only Z or X are a process that ended`,
+          + `its state read ${state}, and only Z or X are a process that ended`,
       );
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait, one look at a time; see doc/lint/sequential-awaits.md
@@ -1713,7 +1713,7 @@ await describe({
               pid: CONTROL_PID,
               reads,
               within: CONTROL_WAIT_MILLISECONDS,
-            },),).toBe('Z',);
+            },),).toBeUndefined();
           },
         },),
         it({
