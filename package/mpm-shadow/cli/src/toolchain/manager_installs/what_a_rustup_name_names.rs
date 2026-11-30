@@ -75,11 +75,14 @@ const DATE_LENGTH: usize = 10;
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct TargetParts {
-    /// The CPU architecture, when the tuple names one.
+    /// The CPU architecture,
+    /// when the tuple names one.
     pub arch: Option<String>,
-    /// The operating system, when the tuple names one.
+    /// The operating system,
+    /// when the tuple names one.
     pub os: Option<String>,
-    /// The environment, when the tuple names one.
+    /// The environment,
+    /// when the tuple names one.
     pub env: Option<String>,
 }
 
@@ -297,6 +300,40 @@ fn the_length_of_a_number(
 }
 
 /// What:
+/// The channel text rustup settles a version on before it reads it:
+/// `1.0` to `1.8` are written with their `.0` patch,
+/// and every other channel text stands as it is.
+/// Why:
+/// Those releases have no v2 manifest and no point releases,
+/// so rustup turns `1.8` into `1.8.0` before it reads the channel
+/// (`src/dist/mod.rs`,
+/// `ParsedToolchainDesc::from_str`,
+/// the `match` that rewrites the channel),
+/// and the directory it installs under that name is `1.8.0-<tuple>`:
+/// without the rewrite a lock naming `1.8` and a listing that printed `1.8.0-…` were two toolchains here
+/// (the second-pass read of `0.2.7-alpha.28`,
+/// L4).
+/// A real `rustup 1.29.3` resolved `1.8` to `1.8.0-x86_64-unknown-linux-gnu` in a throwaway `RUSTUP_HOME`
+/// (`rustup which --toolchain 1.8 rustc`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theChannelRustupSettlesOn(channel: string): string {
+///   return ['1.0','1.1','1.2','1.3','1.4','1.5','1.6','1.7','1.8'].includes(channel) ? `${channel}.0` : channel;
+/// }
+/// ```
+pub(super) fn the_channel_rustup_settles_on(channel: &str) -> String {
+    for two_part in [
+        "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8",
+    ] {
+        if channel == two_part {
+            return format!("{two_part}.0");
+        }
+    }
+    return channel.to_string();
+}
+
+/// What:
 /// The channel text and the target tuple a listing row names,
 /// or nothing when the row is not a toolchain rustup installed for a channel.
 /// Why:
@@ -319,7 +356,7 @@ pub fn the_parts_a_listed_toolchain_names(row: &str) -> Option<ListedName> {
     let rest: &str = row.get(length..)?;
     if rest.is_empty() {
         return Some(ListedName {
-            channel_text: channel.to_string(),
+            channel_text: the_channel_rustup_settles_on(channel),
             target: TargetParts::default(),
         });
     }
@@ -333,7 +370,7 @@ pub fn the_parts_a_listed_toolchain_names(row: &str) -> Option<ListedName> {
         let after_the_date: &str = &after[DATE_LENGTH..];
         if after_the_date.is_empty() {
             return Some(ListedName {
-                channel_text: format!("{channel}-{date}"),
+                channel_text: format!("{}-{date}", the_channel_rustup_settles_on(channel)),
                 target: TargetParts::default(),
             });
         }
@@ -342,12 +379,12 @@ pub fn the_parts_a_listed_toolchain_names(row: &str) -> Option<ListedName> {
             return None;
         }
         return Some(ListedName {
-            channel_text: format!("{channel}-{date}"),
+            channel_text: format!("{}-{date}", the_channel_rustup_settles_on(channel)),
             target: the_parts_of_a_target_tuple(target)?,
         });
     }
     return Some(ListedName {
-        channel_text: channel.to_string(),
+        channel_text: the_channel_rustup_settles_on(channel),
         target: the_parts_of_a_target_tuple(after)?,
     });
 }
@@ -407,8 +444,34 @@ pub fn the_directory_a_channel_resolves_to(
     let listed: ListedName = the_parts_a_listed_toolchain_names(name)?;
     let host: TargetParts = the_parts_of_a_target_tuple(host_tuple)?;
     let arch: String = listed.target.arch.or(host.arch)?;
+    // What: whether the name itself named an operating system, which is what decides whether an environment may be
+    //  filled in from the host.
+    // Why: rustup fills the environment from the host only when the name names no operating system, because a name
+    //  that does name one has to be able to say "no environment at all": `stable-linux` is `stable-x86_64-linux` to
+    //  rustup, never `stable-x86_64-linux-gnu` (`src/dist/mod.rs`, `PartialToolchainDesc::resolve`, "If OS was
+    //  specified, don't default to host environment"; a real `rustup 1.29.3` printed exactly that match in a
+    //  throwaway `RUSTUP_HOME`). Reading it the other way kept `stable` for a lock that spells a toolchain no real
+    //  rustup installs (the second-pass read of `0.2.7-alpha.28`, L4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const namedAnOs = listed.target.os !== undefined;
+    // ```
+    let named_an_os: bool = listed.target.os.is_some();
     let os: String = listed.target.os.or(host.os)?;
-    let env: Option<String> = listed.target.env.or(host.env);
+    // What: the environment the name keeps, which the host fills only when the name named no operating system.
+    // Why: this is the one expression rustup's `resolve` uses, so the directory this returns is the directory
+    //  `rustup toolchain uninstall` resolves the same name to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const env = namedAnOs ? listed.target.env : (listed.target.env ?? host.env);
+    // ```
+    let env: Option<String> = if named_an_os {
+        listed.target.env
+    } else {
+        listed.target.env.or(host.env)
+    };
     let mut resolved: String = format!("{}-{arch}-{os}", listed.channel_text);
     if let Some(environment) = env {
         resolved.push('-');
