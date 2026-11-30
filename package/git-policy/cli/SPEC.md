@@ -10356,6 +10356,13 @@ both,
 and a thread that unshared a mount namespace of its own is a group of its own.
 A process whose leader has ended is read through the thread that lives,
 because the leader's ending is not the process's.
+A thread whose link the kernel refuses is one thread whose namespace is unknown,
+and not a namespace:
+the scan counts it,
+names it while the result's own bound of those lines lasts,
+and goes on to read and name every namespace the links it may read name,
+so a machine that refuses the account thousands of such links is still a
+machine whose readable namespaces are all read.
 It reads one `<thread>/mountinfo` per distinct namespace,
 under the wrapper's own bound for a table another namespace holds,
 and a mount matches when its filesystem type is `zfs` and its source is exactly
@@ -10454,6 +10461,14 @@ a namespace or a thread rather than at a count:
   a task with more capabilities than itself.
   Each such thread is named with the errno,
   so a reduced capability set cannot turn into a clear answer;
+- more refused links than one result lists:
+  every refused link is counted,
+  and only the first 1024 of them are named,
+  so the line says how many the kernel refused,
+  how many of them are named,
+  and how many are named by no line.
+  The count of them is the count the result carries and the count that a sentence a person reads prints;
+  the number of lines is the result's bound and says nothing about the clone;
 - a task that ended:
   the thread left between the listing and its table read,
   and the namespace is reported by whichever other thread answered it,
@@ -10479,21 +10494,55 @@ a namespace or a thread rather than at a count:
 A namespace that answered no table names one cause and not two,
 so one unknown namespace is never counted as two.
 The scan reads at most 1024 namespaces,
-lists at most 1024 findings,
+lists at most 1024 findings of the namespaces it reads,
+names at most 1024 refused thread links,
 and lists at most eight mounts of the clone for one namespace;
 each bound that stops it is one of the causes listed under "Every read the scan
 could not complete",
 so a result cut by a bound is never reported as clear.
+A refused thread link is not a finding of a namespace:
+it is a thread whose namespace is unknown,
+it is never a namespace,
+and it spends neither the finding bound nor the reading of a namespace.
 
-The 1024-namespace bound is one an account can reach at will:
+Two floods are named here because they end differently.
+
+The 1024-namespace flood is one an account can reach at will:
 an integration pass made 1,100 processes each with a namespace of its own
 against a guest and the scan stopped at 1024 with one
 `namespaces-past-the-bound`,
 having named a holder made before the flood and none made after it.
-The scan is honest about it and not clear,
-and a later holder behind that bound is the destroy-anyway decision's own
-residual,
+A holder behind that bound is therefore named by no line,
+which is why the scan is honest about it and not clear,
+and why it is the destroy-anyway decision's own residual,
 not a fact the scan can state.
+
+The flood of refused links is one this machine holds at rest,
+because a caller without `CAP_SYS_PTRACE` cannot read the link of any thread,
+whether or not it may ptrace that thread:
+on 2026-11-30 one account's scan was refused 1,182 of them,
+675 of them kernel threads,
+and the record of that count is `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`,
+under "The holder scan's refused links of 2026-11-30".
+That flood and the namespace one are read apart,
+because a refused link says nothing about which namespaces exist:
+the scan lists the first 1024 refused links,
+counts them all in the result's own number of unfinished reads,
+adds one `refused-links-past-the-bound` line that names the true count and how many are left out,
+and reads and names every namespace it may read,
+whatever the number of refused links was.
+So a holder standing behind a flood of refused links is in the result exactly as it is without one,
+and a scan on a machine whose account is refused thousands of links still reads every namespace it may read.
+A kernel thread is not left out of that set:
+the kernel creates one with no namespace of its own,
+so it shares the namespace of the task that created it,
+and an `io_uring` worker is created from the submitting task itself with
+`CLONE_FS | CLONE_FILES | CLONE_VM` and no namespace flag,
+which `kernel/fork.c` writes in `create_io_thread`,
+so such a worker is in its submitter's mount namespace,
+with its submitter's working directory and open files.
+Which of those threads a scan's rights reach is therefore settled by the capability set alone,
+and not by the kind of task.
 
 #### What the scan cannot show
 
