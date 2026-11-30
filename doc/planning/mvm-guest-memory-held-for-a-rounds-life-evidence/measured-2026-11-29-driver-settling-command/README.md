@@ -236,6 +236,95 @@ The billed window is 3,060.0 s (51.0 minutes),
 and it is also the arm's wall clock,
 because the machine is created first and destroyed last.
 
+### `outside-standing`, run 1, `b3-8-flex`, four jobs in the container
+
+The machine `yl-o1`,
+created 2026-11-30T02:28:50-05:00 and destroyed 2026-11-30T02:42:58-05:00.
+
+The container build was issued at 2026-11-30T02:28:39-05:00 after a wait for a slot of 1,240.7 s (20.7 minutes),
+which is the wall clock this route pays and no billed second;
+the two slot files were held by other rounds' builds for that whole time,
+and this machine's own load average was 12.91 with 19.7 GiB of its memory available when the build started.
+
+- wait for a slot:
+1,240.7 s,
+on the wall clock and not in any machine's window;
+- the container build:
+447.0 s whole,
+  with `cargo`'s own line `Finished \`release\` profile [optimized] target(s) in 6m 28s`;
+- create:
+70.6 s,
+issued 10 s after the container's first `Compiling` line,
+  so the build and the machine's preparation ran at the same time;
+- the guest's own facts:
+12.3 s;
+- prepare:
+648.4 s,
+after which the machine answered `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`;
+- the source push:
+13.6 s;
+- the artifacts push:
+16.5 s,
+of a 75,906,481-byte tarball;
+- the place step:
+8.4 s,
+which unpacked the pushed binaries at the crate path;
+- the arm:
+37.2 s on this host's clock,
+  of which the test binary's own summary reads `finished in 0.49s`,
+  and the guest's clock reads 2026-11-30T07:42:13+00:00 to 2026-11-30T07:42:14+00:00;
+- the pull of the arm's own log:
+8.1 s;
+- destroy:
+24.2 s.
+
+The arm passed:
+all four marker lines were read,
+no `SKIPPED` line,
+and the test binary's summary reads
+`test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.49s`.
+
+The billed window is 848.0 s (14.1 minutes),
+which is 0.28 of the control's 3,060.0 s.
+The arm's wall clock is 2,099.0 s (35.0 minutes),
+which is 0.69 of the control's,
+because the 20.7-minute wait for a slot stands in it.
+
+The container build's own memory peak is not readable for this run:
+the figure this round first read was the systemd scope's,
+which held only the `podman run` client (65,124 KiB) and not the container,
+because podman's systemd cgroup manager puts the container in a cgroup of its own.
+The round then read the container's own `/sys/fs/cgroup/memory.peak` from inside the container,
+which is what every later run of this arm states.
+
+### What the arm's probes found
+
+The act of starting the pushed binary is not the driver's own,
+and this arm's log holds the three readings that say why
+(`readings/outside-standing-1-arm-shell.log.txt`):
+
+- the driver's own arm words,
+asked to skip the build,
+are refused by the guest's own nextest:
+  `error: unexpected argument '--no-build' found`,
+  and `cargo-nextest 0.9.152` prints a usage line without such an option.
+  So the driver's `cargo nextest run` cannot be told to run the pushed binaries instead of building;
+- the pushed binaries are not where nextest looks.
+  With this target cargo reports each test executable under
+  `target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/9d17e34430992a93/out/`,
+  and the driver's `run` step unpacks its own snapshot over the crate path and builds before its arm,
+  so nothing nextest reads from a `deps` folder is there;
+- the binary itself starts and runs the arm when it is started directly,
+  with the driver's four variables,
+its test name as libtest's one filter and `--include-ignored`,
+  which is what this arm did.
+
+So the driver's arms cannot run from a binary built outside as the driver stands,
+and what stops them is the driver's own arm command:
+`cargo nextest run --release --locked --features test-only-switches --lib` both builds and reads a target folder
+its build wrote,
+and the flag that would stop it is not in the nextest this guest carries.
+
 ### `inside-b3-16-flex`, the job count the rule gives
 
 The rule of the proposal's part "A larger size,
