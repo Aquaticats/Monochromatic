@@ -7588,16 +7588,28 @@ and a copy that ended always leaves its record.
 - **The worktree-place policy** is decided and not built:
   nothing is built until the owner says the ZFS clone route has landed.
 - **Releases.**
-  `mpm-shadow` `0.2.7-alpha.30` was dispatched at 18:02 after a green dry run,
-  over the nine merges and one commit since alpha.29;
-  the user unit `wait-for-the-mpm-shadow-0-2-7-alpha-30-release-2026-11-30` follows it
-  and writes to `~/temp/agent/mpm-shadow-0.2.7-alpha.30-release-2026-11-30/keep/release-wait.txt`.
-  When it is published,
-  its Sonnet second pass is owed.
-  The wrapper's `0.6.1-alpha.59` waits for three rounds
-  (the two resumed ones and the one on six stale library tests),
-  then one whole container gate on `main`,
-  none of which has run on current `main`;
+  `mpm-shadow` `0.2.7-alpha.30` is published
+  (version commit `44357ebd70`),
+  and its Sonnet second pass is being read into
+  `~/temp/agent/second-pass-of-mpm-shadow-0.2.7-alpha.30-2026-11-30/keep/review.md`.
+  The user unit `release-search-shadow-then-pnpm-shadow-alphas-2026-11-30`,
+  started at 18:07:53,
+  releases `search-shadow` `0.2.3-alpha.3` and then `pnpm-shadow` `0.1.3-alpha.3`,
+  each only after a green dry run,
+  and writes each step to `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/keep/release.txt`;
+  each then gets a second pass.
+  `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
+  its alpha follows that round.
+- **The wrapper's `0.6.1-alpha.59`.**
+  A whole gate runs on `main` at `16d3943026` since 18:07:39
+  (unit `gpc-gate-wrapper-next-alpha-on-16d3943026-20261130T180739-0500`,
+  its log under `~/temp/agent/gate/`,
+  the verdict in `~/temp/agent/wrapper-gate-on-main-tip-before-alpha-59-2026-11-30/keep/verdict.txt`).
+  It was started to be read for failures beyond the six stale library tests,
+  which it is expected to show.
+  The release waits for three rounds
+  (the two resumed ones and the one on those six tests)
+  and then one more whole gate;
   the daily update is at about 01:50 on 2026-12-01.
 - After any merge that changes `pnpm-lock.yaml` or `pnpm-workspace.yaml`,
   `mise run prepare:pnpm:install` is run in the main checkout,
