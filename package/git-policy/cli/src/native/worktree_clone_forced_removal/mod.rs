@@ -69,11 +69,17 @@
 //! - `caller_chain_walk.rs`:
 //!   the walk from the command to the first process,
 //!   the two checks each step makes,
-//!   and the protected set it proves.
+//!   and the session leader and ancestors it proves for the request.
 //! - `the_requesters_unit.rs`:
 //!   the unit a removal's own control-group line names,
 //!   the tasks the kernel lists in that unit's control group,
 //!   and the refusal a line that names no unit answers.
+//! - `the_never_end_set.rs`:
+//!   the processes a forced removal never ends:
+//!   the command itself,
+//!   the first process,
+//!   the tasks of the requester's own unit,
+//!   and every process above that unit.
 //! - `holder_scan_file.rs`:
 //!   how root's finding reaches the account's wrapper:
 //!   the second root-owned file beside the receipt,
@@ -210,12 +216,16 @@ pub mod process_session_record;
 /// The caller property and the force property.
 pub mod caller_property;
 
-/// The walk to the first process and the protected set.
+/// The walk to the first process,
+/// and the ancestors the request records.
 pub mod caller_chain_walk;
 
 /// The unit a removal's own control-group line names,
 /// and its tasks.
 pub mod the_requesters_unit;
+
+/// The processes a forced removal never ends.
+pub mod the_never_end_set;
 
 /// How root's finding reaches the wrapper.
 pub mod holder_scan_file;
@@ -377,12 +387,11 @@ pub use blocker_end::{
     endability_of,
     endable_from,
 };
-/// The walk to the first process and the protected set.
+/// The walk to the first process and the ancestors it proves.
 pub use caller_chain_walk::{
     CallerChain,
     ChainRefusal,
     MOST_ANCESTORS_ASKED_FOR,
-    SparedBy,
     walk_the_caller_chain,
 };
 /// The caller property and the force property.
@@ -592,6 +601,11 @@ pub use the_namespace_listing::{
     open_by_the_id,
     pages_until_the_end,
     the_mount_namespaces_on_this_machine,
+};
+/// The processes a forced removal never ends.
+pub use the_never_end_set::{
+    FIRST_PROCESS_NUMBER,
+    SparedBy,
 };
 /// The five lines one progress file holds.
 pub use the_progress_file_lines::{

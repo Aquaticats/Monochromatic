@@ -1069,7 +1069,7 @@ three guest tests at `test result: ok. 1 passed` each,
 with every `DOCTOR-GUEST-REMOVAL` and `CLONE-FACTS-GUEST` line they print.
 The third test,
 `zfs_doctor_route_guest_three_groups_and_each_finding`,
-fails at `binary_zfs_doctor_route_guest_tests.rs:1568` on a product answer:
+fails at `src/native/binary/binary_zfs_doctor_route_guest_tests.rs:1583` on a product answer:
 with the step-19 and step-20 facts unread,
 it expects the `cancel-command` check to be
 `unknown` and the product answers `pass`.
@@ -1442,14 +1442,14 @@ so the driver holds no plain long command at all and is not in the list below.
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm and its measurement
 MVM_BACKEND=ovh node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
+```
+
 ## The ZFS shutdown pass's arm
 
 `shutdown-unmount-guest.ts` runs plan step 19's shutdown pass end to end,
-which is the work the gate unit's `ExecStopPost` will do once the mode that
-refuses in this build is wired to it.
+which is the work the gate unit's `ExecStopPost` will do once the mode that refuses in this build is wired to it.
 The pass is `src/native/worktree_clone_shutdown_unmount_pass/`,
-the arm is `src/native/binary/binary_zfs_shutdown_unmount_guest_tests.rs`
-under the `native_binary` target,
+the arm is `src/native/binary/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
 and the two scripts it runs are `e2e/shutdown-unmount-guest-scripts.ts`:
 the build unpacks this worktree and compiles the crate's test targets,
 and the arm runs one `nextest` filterset.
@@ -1458,8 +1458,7 @@ because either can pass five minutes,
 and the driver reads the status each script wrote into its own log.
 
 The arm builds the design's layout on the guest's own file-backed pool:
-a checkout dataset mounted at the configured path with its private
-propagation,
+a checkout dataset mounted at the configured path with its private propagation,
 the sibling clone container,
 two clones of the checkout dataset's snapshot with a mount intent each,
 and both mounted at their slots with `mount -t zfs`,
@@ -1488,8 +1487,7 @@ one `SHUTDOWN-UNMOUNT` marker each:
   and admits no attach
   (`src/native/worktree_clone_add_route/add_preflight.rs`,
   `admit_the_handler`);
-- both clones' `org.mochromatic:git-worktree-clone-mount-desired-state`
-  property is exactly what it was;
+- both clones' `org.mochromatic:git-worktree-clone-mount-desired-state` property is exactly what it was;
 - a second pass,
   run on the same machine after the withdrawal,
   answers one line saying this boot published no readiness record,
@@ -1906,9 +1904,12 @@ so `the_removal_lineage_guest_arms`,
 the arm whose markers the bookmark merge added,
 did not run at all:
 its filterset carries no `--no-fail-fast`
-(`removal-lineage-proof-guest-arm-scripts.ts:284`),
+(`removal-lineage-proof-guest-arm-scripts.ts:284`;
+since `561d416a54` on 2026-11-29T06:09:28-05:00 the arm's command line is
+built at `removal-lineage-proof-guest-arm-scripts.ts:257` and carries `--no-fail-fast`),
 where the forced removal's own script carries one
-(`removal-force-guest-arm-scripts.ts:189`).
+(`removal-force-guest-arm-scripts.ts:189`,
+at `removal-force-guest-arm-scripts.ts:193` since `86dc0cb62d` on 2026-11-28T22:37:32-05:00).
 
 The lines the three passing arms printed:
 
@@ -1937,6 +1938,11 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11511 filtered o
      Summary [   3.906s] 4/5 tests run: 3 passed, 1 failed, 11507 skipped
 ```
 
+The line it names is the arm's `panic!` at
+`src/native/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:659:18`
+since `fcbb41f64f` on 2026-11-29T06:45:06-05:00,
+where it says the same sentence with `as one the wrapper cannot prove` inserted.
+
 Its cause in one sentence:
 the arm asserts the proof's own `IdentityDiffers` for a replacement clone,
 and the removal answers a clone it cannot prove with `TheCloneCannotBeProved`
@@ -1953,6 +1959,11 @@ thread 'zfs_removal_refusal_guest::zfs_removal_refusal_guest' (161516) panicked 
 `git worktree remove` is refused: the clone bound to the slot `fix-flaky-test` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force fix-flaky-test`, which destroys the clone with whatever its dataset holds: one force passes this refusal.
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 0.48s
 ```
+
+The line it names is the arm's unmounted-clone assertion at
+`src/native/binary/binary_zfs_removal_refusal_guest_tests.rs:675:5`
+since `e02a5842f8` on 2026-11-29T06:03:22-05:00,
+which reads the refusal's own sentence rather than the whole refusal.
 
 Its cause in one sentence:
 the arm reads the promotion and bookmark refusals through an unforced removal of a clone that is not mounted at its slot,
@@ -1998,7 +2009,9 @@ and the line above shows both halves ran.
 The step still ended 1,
 because one line its driver expects is no longer printed:
 the driver looks for `REMOVAL wrapper class=known-unmounted-clone status=removed clone=gone records=gone`
-(`slot-state-and-move-refusal-guest.ts:97`),
+(`slot-state-and-move-refusal-guest.ts:97`;
+since `1dc9b56796` on 2026-11-29T06:11:35-05:00 the list holds that line with `force=one`,
+at `slot-state-and-move-refusal-guest.ts:91`),
 and the arm prints the same line with `force=one` before `status=removed`.
 
 ### The step 21 arms
@@ -2235,6 +2248,12 @@ and the scene it stops at was added on 2026-11-28 by `42656b1848`:
 thread 'worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325:18:
 one force refuses at the bookmark rule, not APlanStands { slot: "fix-flaky-test", path: "/home/zfs-step-14-fixture/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/6990944645625972490" }
 ```
+
+The scene this names was rewritten by `10855b1e34` on 2026-11-29T13:26:43-05:00:
+`src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325`
+now holds a blank line between two arms,
+and `one force refuses at the bookmark rule` stands at
+`src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:347`.
 
 That arm's first scene enters the removal and writes a destruction plan.
 The scene that expects one force to refuse at a bookmark nothing explains then enters the same fixture with one force,
@@ -2554,9 +2573,8 @@ So `removal-lineage-proof-guest.ts`,
 `cancel-and-settle-commands-guest.ts`,
 `forced-act-guest.ts` and
 `zfs-step-22-measurements-guest.ts` hold no plain `guest()` command at all,
-and the three plain commands
-`mount-git-worktree-clone-datasets-guest.ts` still holds
-are `e2e/adoption-guest-arms/store-dataset-and-fsync.ts:115`,
+and the three plain commands `mount-git-worktree-clone-datasets-guest.ts` still holds
+are `e2e/adoption-guest-arms/store-dataset-and-fsync.ts:119`,
 `e2e/adoption-guest-arms/delegation-arm.ts:155` and
 `e2e/adoption-guest-arms/snapdir-arm.ts:73`,
 each bounded at 900 s and none timed on its own.
@@ -2580,11 +2598,11 @@ None of them is changed by issue 6639.
 The durations are the round of issue 6612's own guest run of 2026-11-27,
 where a step's duration is its whole step:
 
-- `e2e/deferred-origin-check-guest.ts:214` is the crate's test build,
+- `e2e/deferred-origin-check-guest.ts:224` is the crate's test build,
   with a bound of 2,400 s.
   It took 9m 21s at two jobs,
   then 13m 59s at one job.
-- `e2e/deferred-origin-check-guest.ts:246` is that driver's arm,
+- `e2e/deferred-origin-check-guest.ts:256` is that driver's arm,
   with a bound of 900 s.
   Its whole `run` took 568 s at two jobs and 843 s at one,
   of which the build is 561 s and 839 s.
@@ -2594,29 +2612,31 @@ where a step's duration is its whole step:
   The build took 8m 30s at two jobs and 14m 35s at one job before that,
   then 34m 55s and 39m 22s on 2026-11-27 and 2026-11-28 while five or more
   other guests ran on this host.
-- `e2e/managed-git-lock-guest.ts:200` is the guest's pool,
+- `e2e/managed-git-lock-guest.ts:207` is the guest's pool,
   with a bound of 1,800 s.
   It is not timed on its own.
-- `e2e/managed-git-lock-guest.ts:255` is the crate's test build,
+- `e2e/managed-git-lock-guest.ts:262` is the crate's test build,
   with a bound of 2,400 s.
   It took 11m 31s as the narrowed `--test native_binary` build.
-- `e2e/managed-git-lock-guest.ts:285` is the lock arm,
+- `e2e/managed-git-lock-guest.ts:292` is the lock arm,
   with a bound of 1,800 s.
   Its whole `run` took 697 s,
   of which the build is 691 s.
-- `e2e/slot-state-and-move-refusal-guest.ts:297` is the slot-state arm,
+- `e2e/slot-state-and-move-refusal-guest.ts:257` is the slot-state arm,
   with a bound of 1,800 s;
-  its build runs detached (`e2e/slot-state-and-move-refusal-guest.ts:269`,
+  its build runs detached (`e2e/slot-state-and-move-refusal-guest.ts:232`,
   through `e2e/slot-state-guest-build.ts`),
   since it took 6m 07s on 2026-11-27.
   Its whole `run` took 371 s,
   of which the build is 367 s.
-- `e2e/doctor-zfs-route-guest.ts:267` is the crate's build,
-  with a bound of 2,400 s.
-  It took 516 s.
-- `e2e/doctor-zfs-route-guest.ts:308` is the doctor arm,
-  with a bound of 900 s.
-  It is not timed on its own;
+- `e2e/doctor-zfs-route-guest.ts` was two of these,
+  its crate build and its doctor arm,
+  with bounds of 2,400 s and 900 s;
+  both started detached on 2026-11-28,
+  the build at `e2e/doctor-zfs-route-guest.ts:331` with a bound of 5,400 s
+  and the arm at `e2e/doctor-zfs-route-guest.ts:386` with a bound of 2,700 s.
+  The build took 516 s.
+  The arm is not timed on its own;
   it printed its 25 claims and passed.
 - The same step runs the gatherer's arm,
   `zfs_doctor_clone_facts_guest` in
@@ -2639,17 +2659,17 @@ where a step's duration is its whole step:
   # package/git-policy/cli: one throwaway guest for both arms
   MVM_BACKEND=ovh node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
   ```
-- `e2e/sanoid-coverage-guest.ts:278` is the Sanoid install,
+- `e2e/sanoid-coverage-guest.ts:288` is the Sanoid install,
   with a bound of 600 s.
   It is part of a whole `all` of 575 s.
-- `e2e/sanoid-coverage-guest.ts:320` is the crate's build,
+- `e2e/sanoid-coverage-guest.ts:330` is the crate's build,
   with a bound of 2,400 s.
   It took 4m 01s.
-- `e2e/sanoid-coverage-guest.ts:360` is the Sanoid arm,
+- `e2e/sanoid-coverage-guest.ts:370` is the Sanoid arm,
   with a bound of 1,200 s.
   It is part of the same 575 s.
-- `e2e/adoption-guest-arms/store-dataset-and-fsync.ts:115` is the store's
-  dataset and its publication-fsync probe,
+- `e2e/adoption-guest-arms/store-dataset-and-fsync.ts:119` is the store's dataset
+  and its publication-fsync probe,
   with a bound of 900 s.
   It is not timed on its own,
   and the driver's whole `run` took 1,758 s with its detached arms.
@@ -2693,10 +2713,10 @@ where a step's duration is its whole step:
 - `e2e/start-probe-arms/key-arms.ts:152` is the `m1-read-write` arm,
   with a bound of 900 s.
   It is not timed on its own.
-- `e2e/start-probe-arms/timing-arms.ts:128` is the `timings` arm,
+- `e2e/start-probe-arms/timing-arms.ts:133` is the `timings` arm,
   with a bound of 1,500 s.
   It took 14 s.
-- `e2e/start-probe-arms/timing-arms.ts:198` is the `timings-boot-first` arm,
+- `e2e/start-probe-arms/timing-arms.ts:202` is the `timings-boot-first` arm,
   with a bound of 900 s.
   It took 12 s.
 - `e2e/lost-event-arms/zed-arms.ts`'s judge is the one test the lost-event
