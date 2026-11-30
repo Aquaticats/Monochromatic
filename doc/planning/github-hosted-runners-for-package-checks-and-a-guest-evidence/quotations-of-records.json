@@ -1,0 +1,190 @@
+[
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md",
+  "quote": "The rounds that were running, and what bounds a later batch"
+ },
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md",
+  "quote": "Whether the machine and the repository are set up right"
+ },
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md",
+  "quote": "Don't we already have gh?"
+ },
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md",
+  "quote": "GitHub's hosted runners, which the repository already has, come first"
+ },
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md",
+  "quote": "Three quarters, six guests"
+ },
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md",
+  "quote": "host builds, the gate (its unit may take 20 GiB) and the desktop share 15.4 GiB, so they swap instead"
+ },
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md",
+  "quote": "host work swaps and the gate waits longer for its 8 GB"
+ },
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md",
+  "quote": "The unit's cap"
+ },
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md",
+  "quote": "Wherever results in fewest total minutes overall to build and release features. Budget on OVH Cloud is no constraint."
+ },
+ {
+  "record": "doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md",
+  "quote": "Wherever results in fewest total minutes overall to build and release features"
+ },
+ {
+  "record": "doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md",
+  "quote": "I paid for the whole machine, I'm going to use the whole machine"
+ },
+ {
+  "record": "doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md",
+  "quote": "Swap capacity was never short; the writeback to disk was capped"
+ },
+ {
+  "record": "doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md",
+  "quote": "from 2026-11-28T08:00-05:00 no guest work runs on this machine: no round makes a local guest or starts a command in one, and no brief names one"
+ },
+ {
+  "record": "doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md",
+  "quote": "All guest work runs on OVHcloud, 2026-11-28"
+ },
+ {
+  "record": "doc/handover/depot-trial-grilling.md",
+  "quote": "The user wants sliding-window rate limits, or an inexpensive way to express them without GitHub's overhead. They rejected hypothetical burst/debounce questions and requested inspection of actual GitHub CI history"
+ },
+ {
+  "record": "doc/handover/depot-trial-grilling.md",
+  "quote": "The user emphasized twice that current CI is far from sufficient or comprehensive. The target includes missing checks, not merely faster execution of the existing workflows."
+ },
+ {
+  "record": "doc/handover/depot-trial-grilling.md",
+  "quote": "The user highlighted GitHub's 10 GB cache space as another concern"
+ },
+ {
+  "record": "doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md",
+  "quote": "Merging to main shouldn't need a gate or a pass."
+ },
+ {
+  "record": "doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md",
+  "quote": "No container gate, Sonnet pass, review or mutation run is a condition of the merge."
+ },
+ {
+  "record": "doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md",
+  "quote": "A gate or a pass that is already running goes on as a check after the merge; what it finds becomes a fix round against `main`"
+ },
+ {
+  "record": "doc/planning/repository-linter-stays-at-zero.md",
+  "quote": "The CI step cannot run"
+ },
+ {
+  "record": "doc/decision/depot-ci-adoption.md",
+  "quote": "adjusts from measured capacity"
+ },
+ {
+  "record": "doc/decision/depot-ci-adoption.md",
+  "quote": "withdrawn on 2026-11-01"
+ },
+ {
+  "record": "doc/decision/depot-ci-adoption.md",
+  "quote": "Execution routing"
+ },
+ {
+  "record": "doc/decision/releases-run-in-ci.md",
+  "quote": "Rulesets and branch protection were read, not exercised"
+ },
+ {
+  "record": "doc/decision/releases-run-in-ci.md",
+  "quote": "It cannot be dispatched before it is on the default branch"
+ },
+ {
+  "record": "doc/decision/releases-run-in-ci.md",
+  "quote": "Why the push is an API commit"
+ },
+ {
+  "record": "doc/decision/ci-caching.md",
+  "quote": "11.3 GB of 10 GB at the first reading, 7.5 GB after eviction"
+ },
+ {
+  "record": "doc/planning/mvm-guest-memory-held-for-a-rounds-life.md",
+  "quote": "What that costs per guest"
+ },
+ {
+  "record": "doc/planning/git-policy-cli-where-the-typescript-unit-tests-and-lint-run.md",
+  "quote": "For scale"
+ },
+ {
+  "record": "doc/planning/git-policy-cli-where-the-typescript-unit-tests-and-lint-run.md",
+  "quote": "20 minutes to 50 minutes of wall time plus its queue"
+ },
+ {
+  "record": "doc/planning/git-policy-cli-where-the-typescript-unit-tests-and-lint-run.md",
+  "quote": "What was measured"
+ },
+ {
+  "record": "doc/planning/git-policy-cli-where-the-typescript-unit-tests-and-lint-run.md",
+  "quote": "What this does not settle"
+ },
+ {
+  "record": "doc/troubleshooting/depot-ci-versus-github-runner-platforms.md",
+  "quote": "the named `user:1001:rw-` entry disappears after successful QEMU execution"
+ },
+ {
+  "record": "doc/troubleshooting/depot-ci-versus-github-runner-platforms.md",
+  "quote": "The bounded raw workaround is a fresh named ACL grant before each QEMU invocation"
+ },
+ {
+  "record": "doc/troubleshooting/depot-ci-versus-github-runner-platforms.md",
+  "quote": "Its tradeoff is that this does not protect a libvirt operation that opens the device repeatedly"
+ },
+ {
+  "record": "doc/troubleshooting/depot-ci-versus-github-runner-platforms.md",
+  "quote": "Standard GitHub, Depot's GitHub runner and native Depot CI now each have a passing actual guest lifecycle in this cohort"
+ },
+ {
+  "record": "doc/decision/file-enforcer-rust-rewrite.md",
+  "quote": "checking committed outputs before any regeneration, then local outputs separately"
+ },
+ {
+  "record": "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+  "quote": "so one `rustc` of this crate's tests at 6.7 to 6.9 GiB does not exhaust the guest's 8 GiB"
+ },
+ {
+  "record": ".github/workflows/ide-release.yml",
+  "quote": "GitHub moves that label to Ubuntu 26.04"
+ },
+ {
+  "record": ".github/workflows/ide-release.yml",
+  "quote": "There is no disk weight in this job: hosted runners do not delegate"
+ },
+ {
+  "record": "package/git-policy/cli/e2e/README.md",
+  "quote": "REMOVAL-FORCE arm=3 refused=none-and-one destroyed=two recorded-guid=7516834036818637097 pool-guid=4500559792514865393 destroyed-snapshots=[\"arm-own-a\"]"
+ },
+ {
+  "record": "doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md",
+  "quote": "A round runs no whole gate of its own; it runs the host checks of the modules it touched."
+ },
+ {
+  "record": "doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md",
+  "quote": "It carried `MemoryHigh=30G` for about fifteen minutes; the owner removed it"
+ },
+ {
+  "record": "doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md",
+  "quote": "Set a reminder for yourself for OVH for 8am. By then, switch to OVH for all guest work no matter what."
+ },
+ {
+  "record": "doc/handover/depot-trial-grilling.md",
+  "quote": "considers that prohibitively expensive"
+ },
+ {
+  "record": "doc/handover/depot-trial-grilling.md",
+  "quote": "Paid GitHub cache expansion is not an accepted fallback"
+ }
+]

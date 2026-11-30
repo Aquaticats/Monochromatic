@@ -1161,6 +1161,12 @@ noble-server-cloudimg-amd64.img
 template-ubuntu.qcow2
 ```
 
+That listing is a record of the run and cannot be repeated:
+since 2026-11-30 the two files it names are in `~/.cache/mvm/images/`
+(`$XDG_CACHE_HOME/mvm/images`),
+and the data folder's `images/` holds only a template a person built by hand,
+which is the folder `package/mvm/cli/doc/where-mvm-keeps-images-and-guests.md` describes.
+
 No offered local image boots the target package combination.
 The Hetzner backend defines no CachyOS shorthand;
 its remote catalog and arbitrary image IDs were not queried or provisioned.

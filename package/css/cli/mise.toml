@@ -17,19 +17,39 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-extends = "lint"
-
-[tasks."lint:oxlint"]
-extends = "lint:oxlint"
-
-[tasks."format:oxlint"]
-extends = "format:oxlint"
+description = "Type check this package and lint it, each after the build both read"
+# Not the shared fanout template: that starts its two children at once, and each child builds before it reads, so two builds would
+# write one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent.
+run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:types"]
 extends = "lint:types"
+# 5 of the 7 unit test files import the package by its bare name, which the exports map resolves to `dist/final/node/index.d.mts`,
+# and `cli.unit.test.ts` spawns the built bin beside it (counted over the import statements on 2026-11-29), so this check passes or
+# fails by what was last built rather than by the sources it is asked about: with a copy built from the package's entry at
+# 592d78b14301eb1939e879e568f1dbc3c058dfd6 it reported `src/build.unit.test.ts(19,3): error TS2305: Module
+# '"@monochromatic-dev/css-cli"' has no exported member 'readPackageJson'.` (issue 6707). `build:js:node` is the task that writes
+# that folder.
+depends = ["build:js:node"]
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+# The same stale copy reaches the type-aware rules, which resolve the same imports, so every name an older build lacks reads as an
+# unsafe value in a test file the branch never touched.
+depends = ["build:js:node"]
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+# The fixer runs the same rules with `--fix`, so a stale copy has it rewrite test files with fixes for findings the branch's own
+# sources do not have.
+depends = ["build:js:node"]
 
 [tasks."test:unit"]
 extends = "test:unit"
+# The test files import the package entry and one spawns the built bin, both of which Node resolves through the exports map to
+# `dist/final/node`, so a copy older than the sources fails them before a single case runs. `depends` and not a `run` array entry,
+# because the build must take none of the post-`--` arguments that name test files.
+depends = ["build"]
 
 [tasks.buildAndTest]
 description = "Build the node lib + bin, then run unit tests; build.unit.test.ts imports the `.` bundle and cli.unit.test.ts spawns cli.mjs"

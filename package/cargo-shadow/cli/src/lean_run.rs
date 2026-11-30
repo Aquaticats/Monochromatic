@@ -106,7 +106,7 @@ pub(crate) mod tree_spellings;
 /// ```ts
 /// import * as unitProfileListing from './unit_profile_listing.ts'
 /// ```
-mod unit_profile_listing;
+pub(crate) mod unit_profile_listing;
 
 /// Re-exports the dispatch of one mechanism.
 pub(crate) use self::mechanism_dispatch::run_mechanism;
