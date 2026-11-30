@@ -30,11 +30,11 @@ use super::super::the_record::{
     held_records,
     read_record,
 };
-/// Imports the plan the preview is built from.
+/// Imports the plan the preview is built from,
+/// which re-exports the preview type this file holds.
 use super::super::the_plan::{
     Plan,
     PlannedRemoval,
-    Preview,
     RemovalBecause,
     plan_the_retirement,
 };
@@ -43,6 +43,36 @@ use super::super::the_sentences::{
     the_removal_sentence,
     the_replaced_removal_sentence,
 };
+
+/// What `list` prints about the record:
+/// one line per install the next `install` would remove,
+/// the lines for what it would leave,
+/// and whether that makes the scope drift.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Preview = { notices: string[]; removals: string[]; stays: string[]; drifted: boolean; kept: number; keptUnread: number };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Preview {
+    /// What the run could not read and what that answer keeps,
+    /// in one line each,
+    /// printed before any line about a removal.
+    pub notices: Vec<String>,
+    /// The lines,
+    /// one per recorded install the lock no longer asks for and the manager still lists.
+    pub removals: Vec<String>,
+    /// The lines for what stays and what is only forgotten,
+    /// which `install` prints the same way.
+    pub stays: Vec<String>,
+    /// Whether any install the tool would remove is still there.
+    pub drifted: bool,
+    /// How many recorded installs stay only because a known lock still names them,
+    /// which the summary names so `tools in sync` is not read as `nothing of the sort is installed`.
+    pub kept: usize,
+    /// How many recorded installs stay only because a known lock could not be read.
+    pub kept_unread: usize,
+}
 
 /// What:
 /// The sentence one planned removal prints,
@@ -86,6 +116,16 @@ pub fn leftovers(ctx: &Context) -> Result<Preview, ToolchainError> {
     let held: Vec<HeldRecord> = held_records(ctx)?;
     let plan: Plan = plan_the_retirement(ctx, &held, None, &[])?;
     let mut preview: Preview = Preview::default();
+    // What: what this run could not read and what that answer kept, before any line about a removal.
+    // Why: `list` prints the lines of what stays after the leftovers it would remove, and a notice that arrives after
+    //  the removal it explains has explained a decision already shown (F2 of the second-pass read of
+    //  `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // preview.notices = [...plan.notices];
+    // ```
+    preview.notices.extend(plan.notices.iter().cloned());
     for one in &plan.removals {
         preview.removals.push(the_removal_of(one, false));
     }

@@ -2,7 +2,7 @@ NAME: git-policy-cli-a-removal-that-reports-success-leaves-no-folder-behind-the-
 KIND: fix
 ISSUES: 6298
 TITLE: A worktree removal that reports success ends with the folder gone, or says it could not remove it and why
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/README.md :: Another process that replaces or relinks directories of the new worktree while this runs is a risk the person accepts by using the command: only the cheap checks (no followed links, identities compared on opening) guard against it.
 QUOTE: package/git-policy/cli/README.md :: A tree whose only trouble is entries missing from it is the shape a removal left: the wrapper writes a record of the worktree, its registration and its path before it deletes the first entry, and the same unforced command reads it and finishes the removal, so a command killed in that pass costs the person one more run of what they typed.

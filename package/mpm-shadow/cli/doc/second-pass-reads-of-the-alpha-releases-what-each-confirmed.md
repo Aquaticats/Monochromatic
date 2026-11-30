@@ -441,10 +441,14 @@ it failed with both texts above.
 
 ### L-7: an install waited on `rustup` with no word, and the README named the wait for `list` only
 
-No deadline ends a wait for a program's answer,
-and that is on purpose:
+No deadline ended a wait for a program's answer when this section was written,
+and that was on purpose:
 a cut-off would tell a person a toolchain's parts could not be read when
 `rustup` was merely slow.
+Since 2026-11-30 the two read-only `rustup` questions do end at a deadline,
+by the owner's answer of that day,
+and every other program's wait is unchanged;
+the measurement and the bound are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
 What was missing was any word while it waited,
 so a run that was stuck and a run that was working looked alike,
 and the README named the wait for `list` alone
@@ -480,10 +484,21 @@ measured on 2026-11-28 with three arms interleaved in each of 40 rounds:
   median,
   26.28 ms at its slowest.
 
-So 2 s is 75 times the slowest ordinary question and 157 times the median of the
-two questions,
-and it is above the whole `list` command the README's own earlier measurement
-took (20 to 116 ms).
+So 2 s is 44 times the slowest answer a real `rustup` gave in that round,
+which is the control's 45.61 ms,
+30 times the slowest sample of the two stand-in arms,
+157 times the mean of their two medians,
+and above the whole `list` command the README's own earlier measurement took
+(20 to 116 ms).
+Those last two stand-in factors were written here as
+"75 times the slowest ordinary question and 157 times the median of the two questions",
+which they are not:
+this round timed no real `rustup` at either question,
+so the slowest ordinary question it had a figure for was the control's 45.61 ms,
+and the median of the two questions had no real figure at all.
+Corrected on 2026-11-30 by the round that gave the two questions their deadline,
+which measured both of them on this machine:
+`doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
 The stand-in stands for `rustup`'s answer and says so;
 no claim about a real `rustup` rests on it.
 
@@ -506,10 +521,9 @@ printed the line once and then the answer.
 
 Whether a deadline should end such a wait,
 and at what bound,
-is not decided here:
-the owner decides,
-and what each answer costs is in the report of the round that wrote this
-section.
+was not decided here:
+the owner decided it on 2026-11-30 for the two read-only `rustup` questions alone,
+and the round that built that decision measured both questions and wrote the bound down beside its derivation.
 
 ### L-4: a declared bin of 186 bytes or more failed every install
 
@@ -828,8 +842,7 @@ not 126 or 127,
 which the alpha.21 read corrected
 (its L5,
 and the entry for it in the section below);
-the other four shadow lines end 127,
-126,
+the other four shadow lines end 127,126,
 126 and 126,
 and the ten launcher lines end 126 or 127.
 In those states a stream that refuses the line turns a documented failure into
@@ -4383,28 +4396,43 @@ A managed clone that is not mounted keeps the `.git` file git wrote and nothing 
 a mount point whose disk is not there holds nothing;
 and a worktree a person locked holds the files its commit tracks.
 So a locked slot holding only `.git` or nothing keeps what the lock may name,
-and a locked slot holding the worktree's own files is a checkout whose commit names nothing,
-which is the design the read said the release before followed.
-The line for the third state says what ends the keep:
+and a slot holding the worktree's own files keeps too:
+every one of the three answers the same "no `toolchain.lock.json`" for a lock that may name any install,
+so all three are a lock this run could not read.
+The line for each state says which one it met and what ends the keep,
+and the third state's is:
 ``its files are there and its commit holds no `toolchain.lock.json`, which is what a worktree a person locked on an older commit looks like``,
-and its remedy is `git worktree unlock P`,
-which ends it.
+with `git worktree unlock P` as its remedy.
 Red:
 `the_remedy_a_locked_slot_prints_is_the_one_git_accepts_in_that_state` failed on this release's source in that state;
 green:
 it passes,
-and `install` then removed both stale installs in the fixture.
-The way not taken is keeping the third state as the read asked:
-it keeps every install every run judges forever,
-makes `prune --toolchain` refuse every run,
-and tells a person their checkout is a disk that is not mounted,
-which is false and is the reason the read filed it.
+and `install` then removed both stale installs in the fixture
+(`s44-summary-worktree-states-both-arms.txt`,
+the `gitthere_nolock_locked` row of it,
+where `foo` and `bar` and the cargo version stand in both arms,
+`prune --toolchain` refuses in both,
+and only `git worktree unlock <the worktree>` ends the keep).
 What the taken way costs:
-a locked worktree on a commit with no lock file loses the installs a lock nobody can read might name,
-on the night its lock file is missing,
-because its own files say the commit names nothing;
-a worktree whose commit is empty of files would be read as a clone that is not mounted,
+the keep stands until a person runs `git worktree unlock <the worktree>`,
+and until then `prune --toolchain` refuses and the installs that worktree's lock may name stay,
+which is a leftover install rather than a lost one;
+a worktree whose commit is empty of files is read as a clone that is not mounted,
 and it keeps.
+
+That paragraph described the release's design wrongly until the round of the second-pass read of `0.2.7-alpha.29`:
+it said a locked worktree on a commit with no lock file *loses* the installs a lock nobody can read might name,
+by its own files saying the commit names nothing,
+and that is the design no release has.
+A locked registration takes the same branch in the code whatever its slot holds,
+the branch that keeps what the lock may name,
+and this round ran `gitthere_nolock_locked` on the released binary and on its own build to show it.
+`foo` and `bar` stand in both arms,
+`prune --toolchain` refuses with exit 1 in both,
+and `git worktree unlock <the worktree>` is the only command that ends the keep,
+which the line names.
+The three sentences above are the correction,
+and it is F9 of the read of `0.2.7-alpha.29`.
 
 ### L3: the host tuple is one input, it says so when it could not be read, and a caller's colour cannot change it
 
@@ -4695,3 +4723,402 @@ and the count of installs kept by a lock that could not be read goes up by one p
 - The daily update itself,
   whose use of `install` is read from its own plan.
 - Windows and macOS.
+
+## The alpha.29 read: a lock behind a folder that cannot be reached and a host tuple that cannot be read remove nothing (read written 2026-11-30T11:03:51Z, this round answered it 2026-11-30T08:28:57-05:00)
+
+First shipped:
+none yet.
+`0.2.7-alpha.29` is the release the pass read,
+and every fix below is this round's own commit on the branch that carries this section
+(`793e622d55`).
+When a release ships them this line names that release,
+as every other section of this file does.
+
+Status:
+**unapproved and non-final**.
+The pass read `0.2.7-alpha.29`.
+It named no High and three Medium and seven Low.
+Its own folder expires a day after its last change,
+so this section carries what a reader needs from it.
+This round ran the released binary and this branch's build in fixtures of a throwaway `HOME`,
+`XDG_CONFIG_HOME`,
+`XDG_DATA_HOME`,
+`XDG_CACHE_HOME`,
+`XDG_STATE_HOME`,
+`XDG_RUNTIME_DIR`,
+`TMPDIR`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`PNPM_HOME`,
+`UV_TOOL_DIR` and `UV_TOOL_BIN_DIR`,
+each verb in its own capped scope,
+with stand-in managers and no network.
+
+### What the read found, in its own words
+
+The read's own list,
+copied as it stands:
+
+```text
+- F1 (Medium): the machine-wide lock behind a folder that cannot be reached (a dangling link in place of its folder, or the
+  folder gone because its mount point is not mounted) is read as "not there", so `install`, `prune --managers` and
+  `prune --toolchain` in a checkout remove what only that lock names. The same removal in `0.2.7-alpha.28`; the fix for the
+  lock file itself (M1 of the alpha.28 read) does not reach one folder up. Not held on this machine today.
+- F2 (Medium): when `rustup show` cannot be read the run compares rustup rows by channel text and removes a toolchain that
+  another lock names under another spelling; the new notice line is printed after that removal. The alpha.28 read's L3 closed
+  in its words and open in what it does. Not held on this machine today.
+- F9 (Medium, a record that misleads): the package's record says the handling of a locked worktree whose files are there
+  loses the installs a missing lock might name; the binary keeps them until `git worktree unlock`.
+- F3 to F8 and F10 (Low): lines that misdescribe two states (one of them the state this machine holds today); the words for
+  a link loop, a folder and a truncated lock; `prune --toolchain` without a checkout lock deletes in silence; undecodable
+  record entries are erased on the next write; the old-copy cleanup reads one state the other way from the lock reader; the
+  tests of the fix; one skipped record without a line.
+```
+
+### F1: the machine-wide lock's absence is a state, not a silence
+
+Held,
+and fixed.
+What the read found:
+the alpha.28 fix asked about the lock path itself
+(`symlink_metadata(file).ok()?`),
+and a folder above the lock that is a link to nothing,
+or a mount point whose file system is away,
+answers the same "no such file or directory" for a lock that may name any install.
+A worktree's lock needs none of that question,
+because `git worktree list` reports whether the entry is locked and whether its directory is there;
+the machine-wide lock has no such witness,
+so this round gave it one of the tool's own.
+
+What decides it,
+asked of the deepest folder above the lock that is there,
+in this order:
+
+1. A folder that is a symbolic link whose target is not there:
+   the lock could not be read,
+   and the line names the link and its target.
+2. A folder this run cannot list,
+   and a component above the lock that is a file:
+   the lock could not be read,
+   with the remedy for that state.
+3. The kernel's mount table names that folder:
+   a file system is mounted there now and holds no lock,
+   so the lock names nothing.
+4. The mount table could not be read,
+   and the folder is inside this tool's own config area:
+   the lock could not be read.
+5. The record of the locks this tool has read cannot be read:
+   the lock could not be read,
+   and the line names the record.
+6. That record names a lock at or below the folder:
+   a lock was read there before,
+   so the folder above it is a mount point whose file system is away or a folder a person removed,
+   and the lock could not be read.
+7. The folder is empty and inside this tool's own config area:
+   a mount point whose file system is away leaves exactly that,
+   so the lock could not be read,
+   and the line names `mpm-shadow install --global` and the empty folder as the two ways out.
+
+Anything else is the state before anyone ran `--global`,
+and the lock names nothing.
+
+The record is `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
+one `lock <path>` a line,
+written by a run that read that lock and by no read-only verb;
+a run that could not write it says so in the same report,
+because a later run would otherwise read that lock as not there.
+`cargo-shadow` keeps the same kind of record for its mount points,
+and this rule is that rule with this tool's record in place of a register of mounts.
+
+The states a person meets:
+a link whose target is gone,
+a folder this run cannot list,
+a file where a folder belongs,
+a lock whose own folder is gone and whose record names it,
+a lock whose record cannot be read,
+an empty folder where the tool's own tree begins,
+and the same empty folder on a machine that never ran `--global`,
+which is the state before anyone ran it and still names nothing.
+A mount point whose file system is away and whose folder something wrote into while it was away,
+on an account that never read the lock there,
+is the state this rule cannot close:
+its folder holds entries,
+the mount table does not name it,
+and no record names a lock below it.
+The README names that state and the answer that would close it.
+That answer is a register of mounts.
+This machine's ZFS datasets are not in one.
+
+Red,
+on the released binary and in this round's fixtures:
+the machine-wide lock named `foo`,
+`bar` and `cargo/ripgrep` 14.0.0,
+the checkout's lock dropped all three,
+and `~/.config/monochromatic-dev` was a link whose target is not there.
+`list` ended 1 with `would remove` the pnpm package and the uv tool,
+the real `prune --managers` removed both,
+and the real `prune --toolchain` deleted the version folder.
+Green,
+with this branch's build and the same fixture:
+`list` and `prune --managers --dry-run` end 0 with one line per kept install,
+the real `prune --managers` removes nothing,
+the real `prune --toolchain` refuses with exit 1,
+and all three installs stand.
+The other states of the matrix agree:
+an empty folder where the lock's folder was keeps in this build and removed everything in the release,
+a lock whose folder is gone keeps when the record names it and removes when the record names only the checkout's own lock
+(which is the note-older-than-the-lock state),
+a record this run cannot read keeps,
+and a machine that never ran `--global` removes in both.
+
+### F2: a comparison the tool cannot make removes nothing, and the note comes first
+
+Held,
+and fixed.
+What the read found:
+with `rustup show` unreadable the plan compared rustup rows by their channel text,
+which removed a toolchain a second lock spells `stable-gnu`,
+and the note about the fallback was printed after the removal line in `install` and after the `would remove` line in
+`list`.
+Now the plan keeps every rustup entry the question would have decided about,
+with a line naming the question,
+the channel and the command that removes the toolchain by hand,
+and the note about the question is a plan notice printed before any removal line by `install`,
+`list` and `prune --managers`.
+The answer side never decides the other way either.
+A run that could not read the tuple keeps those entries before any manager is asked about them,
+so no listing is asked for a toolchain that comparison would have decided.
+
+Red,
+the released binary:
+the checkout's lock drops its `stable` row while the other worktree's lock names `stable-gnu`,
+and `rustup show` exits 1.
+`install` printed `removed the rustup toolchain stable …` and then the note,
+rustup no longer held `stable-x86_64-unknown-linux-gnu`,
+and every later run ended the same way.
+Green,
+this branch's build and the same fixture:
+`install` prints the note first and the kept toolchain second,
+no removal line appears,
+`rustup toolchain uninstall` is never called,
+and rustup still holds the toolchain after every verb.
+The same holds for `show` printing no `Default host: ` line and for `show` failing after printing its lines.
+The control is the same fixture with `show` answering:
+both builds compare by the resolved directory and keep the toolchain for the other lock's own spelling.
+
+What the taken way costs:
+a toolchain whose row has left stays on the machine until `rustup show` answers,
+which is a leftover install;
+what removing on the comparison costs is a toolchain another checkout runs.
+
+### F9: the record said the locked worktree with its files loses its installs; the binary keeps them
+
+Held,
+and fixed in the record alone,
+because the binary is what the record now says.
+The alpha.28 section said,
+under L2's "What the taken way costs",
+that a locked worktree on a commit with no lock file loses the installs a lock nobody can read might name,
+by its own files saying the commit names nothing.
+No release does that:
+a locked registration takes the branch that keeps what the lock may name whatever its slot holds,
+and `0.2.7-alpha.29` does it too.
+The round ran that state on the released binary
+(`gitthere_nolock_locked` in the twenty worktree states the alpha.28 read built).
+`foo` and `bar` and the cargo version stand there,
+`prune --toolchain` refuses,
+and `git worktree unlock <the worktree>` is the only command that ends the keep.
+The alpha.28 section's paragraph now says that,
+with the run beside it.
+
+### The seven Lows, each fixed or left with its reason
+
+- F3,
+  lines that misdescribe two states:
+  **fixed**.
+  A locked slot this run cannot list is a fourth state,
+  with a line saying the folder is there and cannot be listed and a remedy that checks the account's rights,
+  and the prunable worktree line says what git's own mark means instead of calling the directory empty
+  (this machine held one prunable entry when this round measured it,
+  `git worktree list --porcelain` naming it once and `ls -A` counting 50 entries in its directory,
+  and the release called that directory empty).
+- F4,
+  the words for a link loop,
+  a folder and a truncated lock:
+  **fixed**,
+  one remedy per state,
+  and `prune --toolchain` says `nothing was deleted` and names the remedy for a text that is not a lock.
+  The dangling-link line now names the link's target,
+  which the read asked for and a person needed `readlink` to learn.
+  The released binary's refusal for a lock cut short was
+  `<the lock> is not JSON: EOF while parsing a string at line 1 column 36` and nothing else.
+  This build's is the same sentence and then `nothing was deleted`,
+  then the three commands that put a committed copy back and the sentence about a lock a dying write cut short
+  (`s50-cut-short-a29.txt` against `s50-cut-short-mine.txt`).
+  A folder where the lock belongs earns
+  `the path is a folder and not a lock file: move the folder aside and put the lock file there`,
+  and the release had no sentence for it at all
+  (`s50-folder-a29.txt` against `s50-folder-mine.txt`).
+- F5,
+  `prune --toolchain` without a checkout lock deleting in silence:
+  **fixed**,
+  with the words the other three verbs print for the same state.
+  The released binary deleted the version folder no readable lock named,
+  and this branch's build refuses and leaves it
+  (`s50-own-absent-a29.txt` against `s50-own-absent-mine.txt`).
+- F6,
+  record entries this release cannot decode being erased at the next write:
+  **left**,
+  and named open in the README.
+  Nothing is removed for an entry nobody read,
+  so the property this round is about holds there;
+  keeping such an entry as it stands needs a record type that carries a text this release cannot read,
+  which is a redesign of the record's own shape.
+- F7,
+  the old-copy cleanup reading a state the lock reader keeps the other way:
+  **fixed**.
+  A worktree git lists and marks prunable whose directory is missing is a place this run could not search,
+  so the old copy stays with a line naming the worktree and the two remedies.
+- F8,
+  the tests of the last fix passing with the guard removed:
+  **fixed**.
+  Every guard this round added has a control that fails with the guard removed,
+  and the two tests of the alpha.28 fix whose removal assertions passed either way now answer a manager listing that
+  would remove,
+  so the assertion is about a removal and not only about a line.
+- F10,
+  another worktree's unreadable record skipped without a line:
+  **left**,
+  and named open in the README.
+  Skipping only keeps what that record names,
+  and a line would need a channel from the record reader to the plan that does not exist yet.
+
+### The states of the machine-wide lock, and what each arm did
+
+Each state is one account:
+the checkout's lock drops `npm:foo`,
+`pipx:bar` and `cargo/ripgrep` 14.0.0,
+a version folder of `ripgrep` 14.0.0 stands,
+and the machine-wide lock names all three,
+so the released binary removes all three in every state where it reads that lock as naming nothing.
+`state` is the state of the folder above the machine-wide lock;
+`kept` is whether all three installs stand after `list`,
+`prune --managers --dry-run`,
+the real `prune --managers`,
+`install`,
+`prune --toolchain --dry-run` and the real `prune --toolchain`.
+
+```text
+state               | arm  | kept | list | prune --toolchain | record of read locks
+control             | a29  | yes  | 0    | 0                 | (none)
+control             | mine | yes  | 0    | 0                 | names the lock
+dangling link       | a29  | no   | 1    | 0                 | (none)
+dangling link       | mine | yes  | 0    | 1                 | (none)
+link loop           | a29  | yes  | 0    | 1                 | (none)
+link loop           | mine | yes  | 0    | 1                 | (none)
+folder not listable | a29  | yes  | 0    | 1                 | (none)
+folder not listable | mine | yes  | 0    | 1                 | (none)
+folder gone, nothing planted | a29 | no | 1  | 0                 | (none)
+folder gone, nothing planted | mine | no | 1 | 0                 | (none)
+folder gone, record names it | a29 | no  | 1    | 0                 | names the lock
+folder gone, record names it | mine | yes | 0   | 1                 | names the lock
+empty folder where it lived  | a29  | no   | 1    | 0                 | (none)
+empty folder where it lived  | mine | yes  | 0    | 1                 | (none)
+record cannot be read         | a29  | no   | 1    | 0                 | (none)
+record cannot be read         | mine | yes  | 0    | 1                 | (none)
+record names another lock only | a29 | no   | 1    | 0                 | names the checkout's lock
+record names another lock only | mine | no  | 1    | 0                 | names the checkout's lock
+```
+
+Two rows are the states the rule leaves as they were:
+a machine where nobody ever ran `--global` removes in both arms,
+which is the fifth and the sixth row,
+and a record that names only another lock is a note older than this lock,
+so it names nothing in both arms.
+The link loop and the folder this account cannot list kept in the release already and keep here,
+which is why they are controls rather than fixes
+(`s48-<state>-<arm>.txt` for each row,
+and `summary-of-s48-the-machine-wide-lock-states.txt` for the table).
+
+The read-only verbs write nothing,
+and the record of read locks is what a writing verb writes:
+a listing of the whole fixture account of 144 entries is identical before and after `list`,
+`prune --managers --dry-run`,
+`prune --toolchain --dry-run` and `install --lockfile-only`,
+the record absent after them,
+written by the real `prune --managers`,
+and written again after it was removed and one more real prune ran
+(`s43-readonly-verbs-mine.txt`;
+the same comparison on the released binary shows the record absent at all three points,
+`s43-readonly-verbs-a29.txt`,
+and the positive control that removes two installs makes the comparison differ).
+
+### The controls this round added
+
+Each guard,
+removed from a copy of the file and put back byte-identical,
+with the test that holds it failing while it is gone:
+
+```text
+G1 the machine-wide lock's absence is asked about, at the one place the list of known locks is built
+G2 a run records that it read the machine-wide lock, which is the only witness a later run has
+G3 a link above the lock answers the reader's clause, so the path is not read as a lock that is not there
+G4 a rustup entry the host tuple would have decided about is kept when that question could not be read
+G5 the notice about a question that could not be read is printed before every removal line
+G6 prune --toolchain refuses a scope whose own lock is not there
+G7 a locked slot this run cannot list is not read as an empty folder
+G8 the old-copy cleanup names a prunable worktree whose directory is missing
+G9 a lock whose bytes cannot be read earns the remedy for the state it is in
+```
+
+### The sentences this round checked
+
+- README:
+  the known-locks passage now says the machine-wide lock's absence is a state with a rule,
+  names the record and the four facts,
+  and says a read-only verb writes nothing.
+- README:
+  "`prune --toolchain` … refuses for each of the states whose lock cannot be read" was false for a scope with no lock of
+  its own,
+  and it is true now.
+- README:
+  the rustup passage said a run that could not read the tuple compares by channel text alone,
+  which is what removed a toolchain;
+  it now says nothing is removed on that comparison and prints the two lines.
+- README:
+  the prunable worktree line and the locked slot's fourth state are quoted as they print.
+
+### The released binary against this round's build, on a healthy fixture
+
+Both arms ran `install`,
+`list`,
+`prune --managers --dry-run`,
+`prune --managers`,
+`install`,
+`prune --toolchain --dry-run` and `prune --toolchain` in accounts of the same layout whose machine-wide lock is there
+and readable.
+No line differs and no exit status differs (`s48-control-a29.txt` against `s48-control-mine.txt`),
+and no install moves in either.
+The comparison is shown able to see a difference:
+the same scenario with the folder above that lock replaced by a link to nothing differs in the lines,
+in the exit of `list` and in the three installs that stand afterwards.
+
+### What this round did not run
+
+- A real `pnpm` or `uv` or `cargo` or `bin` or `rustup`,
+  as the stand-ins and the FakeRunner stood for them,
+  and every install and removal in the fixtures went through one.
+- A real unmounted file system:
+  the mount point states were planted as the folders and records those states leave,
+  because nothing in this round mounts anything.
+- A register of mounts (`/etc/fstab`),
+  and a machine whose config area is a mount point that was never mounted on this account and never recorded:
+  that state is the one named open above.
+- `update` and `outdated` and `verify-archive`,
+  whose routes need the network.
+- The daily update itself.
+- Windows and macOS:
+  a system without `/proc/self/mountinfo` reads no mount table,
+  so an absent machine-wide lock inside the tool's own config area is a lock this run could not read there,
+  which is the direction that keeps,
+  and the record's line and the empty folder's line are the ways out.
