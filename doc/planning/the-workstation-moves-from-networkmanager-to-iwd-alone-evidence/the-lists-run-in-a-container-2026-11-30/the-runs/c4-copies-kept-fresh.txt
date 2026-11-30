@@ -1,5 +1,5 @@
 cell c4-copies-kept-fresh
-run at 2026-11-30T18:30:01-05:00
+run at 2026-11-30T18:35:27-05:00
 container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
 the hook, the two units and the two programs are the ones under the-designs-files/, copied in
 unchanged; the copy step is the design's own
@@ -111,7 +111,7 @@ upgrading libnewt...
 (1/2) Arming ConditionNeedsUpdate...
 (2/2) Mark the way back's package copies, so iwd-alone-copies.path refreshes them
 the marker the hook wrote:
-marked 2026-11-30T23:30:14+00:00
+marked 2026-11-30T23:35:41+00:00
 touched libnewt
 the unit the path started:
 TriggeredBy=iwd-alone-copies.path
@@ -121,7 +121,7 @@ ActiveState=inactive
 Result=success
 the refresh's own output, from the unit's journal:
 Starting Refresh the way back's package copies and prepare the way back's transaction...
-ready 2026-11-30T23:30:14+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+ready 2026-11-30T23:35:41+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
 the versions, from the repositories' database on disk:
 the copies are not what the repositories serve, for: libnewt
 fetching those, which is the step that needs the network
@@ -152,15 +152,15 @@ the copies are at the versions the repositories serve:
   2.3.3-4.1 slang
   2:2.12-2.1 wpa_supplicant
   4.3.5-3.1 zeromq
-ready 2026-11-30T23:30:19+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+ready 2026-11-30T23:35:48+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
 the stand-in is installed: the way back installs these copies first and removes the stand-in after
 them, because its removal with the dependency check on is refused while it is the only provider of
 lib32-libnm (see the way back's own text)
 iwd-alone-copies.service: Deactivated successfully.
 Finished Refresh the way back's package copies and prepare the way back's transaction.
-iwd-alone-copies.service: Consumed 5.005s CPU time over 5.196s wall clock time, 80.8M memory peak.
+iwd-alone-copies.service: Consumed 5.304s CPU time over 7.388s wall clock time, 81M memory peak.
 the line a person reads:
-ready 2026-11-30T23:30:19+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+ready 2026-11-30T23:35:48+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
 the copies are now:
 gpm 1.20.7.r38.ge82d1a6-7.1
 lib32-libnm 1.58.1-2
@@ -223,15 +223,15 @@ the refresh's own output:
   2.3.3-4.1 slang
   2:2.12-2.1 wpa_supplicant
   4.3.5-3.1 zeromq
-ready 2026-11-30T23:30:19+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+ready 2026-11-30T23:35:48+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
 the stand-in is installed: the way back installs these copies first and removes the stand-in after
 them, because its removal with the dependency check on is refused while it is the only provider of
 lib32-libnm (see the way back's own text)
 iwd-alone-copies.service: Deactivated successfully.
 Finished Refresh the way back's package copies and prepare the way back's transaction.
-iwd-alone-copies.service: Consumed 5.005s CPU time over 5.196s wall clock time, 80.8M memory peak.
+iwd-alone-copies.service: Consumed 5.304s CPU time over 7.388s wall clock time, 81M memory peak.
 Starting Refresh the way back's package copies and prepare the way back's transaction...
-refused 2026-11-30T23:30:20+00:00: pacman would not prepare the way back's transaction: error: '/var/cache/iwd-alone-way-back/libndp-1.9-1.2-x86_64_v4.pkg.tar.zst': could not find or read package
+refused 2026-11-30T23:35:50+00:00: pacman would not prepare the way back's transaction: error: '/var/cache/iwd-alone-way-back/libndp-1.9-1.2-x86_64_v4.pkg.tar.zst': could not find or read package
 the versions, from the repositories' database on disk:
 the copies are not what the repositories serve, for: libndp
 fetching those, which is the step that needs the network
@@ -262,17 +262,17 @@ the copies are at the versions the repositories serve:
   2.3.3-4.1 slang
   2:2.12-2.1 wpa_supplicant
   4.3.5-3.1 zeromq
-ready 2026-11-30T23:30:25+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+ready 2026-11-30T23:35:55+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
 the stand-in is installed: the way back installs these copies first and removes the stand-in after
 them, because its removal with the dependency check on is refused while it is the only provider of
 lib32-libnm (see the way back's own text)
 iwd-alone-copies.service: Deactivated successfully.
 Finished Refresh the way back's package copies and prepare the way back's transaction.
-iwd-alone-copies.service: Consumed 5.007s CPU time over 5.196s wall clock time, 79.2M memory peak.
+iwd-alone-copies.service: Consumed 5.064s CPU time over 5.387s wall clock time, 79.4M memory peak.
 the line a person reads:
-ready 2026-11-30T23:30:25+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
+ready 2026-11-30T23:35:55+00:00: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back
 every refusal this machine has recorded:
-refused 2026-11-30T23:30:20+00:00: pacman would not prepare the way back's transaction: error: '/var/cache/iwd-alone-way-back/libndp-1.9-1.2-x86_64_v4.pkg.tar.zst': could not find or read package
+refused 2026-11-30T23:35:50+00:00: pacman would not prepare the way back's transaction: error: '/var/cache/iwd-alone-way-back/libndp-1.9-1.2-x86_64_v4.pkg.tar.zst': could not find or read package
 the copies hold every name of the set again:
 gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst
 lib32-libnm-1.58.1-2-x86_64.pkg.tar.zst
@@ -343,9 +343,9 @@ the marker stays, and the next boot tries again
 iwd-alone-copies.service: Main process exited, code=exited, status=1/FAILURE
 iwd-alone-copies.service: Failed with result 'exit-code'.
 Failed to start Refresh the way back's package copies and prepare the way back's transaction.
-iwd-alone-copies.service: Consumed 4.574s CPU time over 4.695s wall clock time, 80.3M memory peak.
+iwd-alone-copies.service: Consumed 4.619s CPU time over 4.769s wall clock time, 79.5M memory peak.
 the line a person reads:
-refused 2026-11-30T23:30:26+00:00: the way back's transaction would need libteam, which is not among the copies, and the way back runs with no network to fetch one.  Add the name to /var/cache/iwd-alone-way-back/the-set and run this again.
+refused 2026-11-30T23:35:56+00:00: the way back's transaction would need libteam, which is not among the copies, and the way back runs with no network to fetch one.  Add the name to /var/cache/iwd-alone-way-back/the-set and run this again.
 the marker after a refresh that could not fetch: present
 the copies still hold 18 package files, and libteam is not one of them:
   no libteam copy

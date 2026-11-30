@@ -1,5 +1,5 @@
 cell c4-first-boot-record
-run at 2026-11-30T18:30:34-05:00
+run at 2026-11-30T18:36:05-05:00
 container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
 the way back is the one under the-designs-files/, copied in unchanged; the device and the carrier
 are the fixtures the other cells use
@@ -45,9 +45,9 @@ way-back: iwd alone brought wlan0 its IPv4 default route
 the way back answered 0
 after the first judged boot: boots-judged 1, first-boot present
 the record:
-recorded 2026-11-30T23:30:39+00:00
+recorded 2026-11-30T23:36:11+00:00
 device wlan0
-ipv4-default-route-after-s 133903
+ipv4-default-route-after-s 134235
 ipv4-default-route present
 ipv6-default-route none
 iwd enabled
@@ -57,7 +57,7 @@ the second boot the guard judges, by hand and from the same state:
 way-back: wlan0 has no IPv6 default route; recorded, not acted on
 way-back: iwd alone brought wlan0 its IPv4 default route
 the way back answered 0
-after the second judged boot: boots-judged 2; the record still reads recorded 2026-11-30T23:30:39+00:00
+after the second judged boot: boots-judged 2; the record still reads recorded 2026-11-30T23:36:11+00:00
 the second boot left the record as the first wrote it: yes
 
 === arm 2: the first boot the guard judges brings nothing, which is the case the finding named
@@ -81,7 +81,7 @@ way-back: NetworkManager is carrying the machine and iwd is masked; the way back
 the way back answered 0
 after it: boots-judged 1, first-boot present
 the record a failed first boot leaves:
-recorded 2026-11-30T23:32:10+00:00
+recorded 2026-11-30T23:37:43+00:00
 device wlan0
 ipv4-default-route-after-s none
 ipv4-default-route wlan0 has no IPv4 default route after 90 s
