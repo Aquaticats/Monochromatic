@@ -3426,10 +3426,12 @@ and what did not:
   A tracked branch whose ref a fetch or a prune removed therefore went where a branch with none goes.
 - Not held as a separate defect:
   the read's remark that a branch with no upstream and no `origin` is skipped without a word.
-  That silence is recorded and kept (`SPEC.md`,
-  the destination's passage),
+  That silence is recorded and kept,
+  and the record's words are the ones the code prints
+  (`SPEC.md`,
+  `A branch with no upstream in a repository that names no remote is skipped silently.`),
   because a repository that was never connected to a remote should not print a note on every commit;
-  Git's own answer there is "No configured push destination".
+  Git's own answer there is `fatal: No configured push destination.`
 
 The read asked for a decision,
 and the decision is on record.
@@ -3492,7 +3494,8 @@ so Git chooses the remote and the ref exactly as it would for a plain `git push`
   `push.autoSetupRemote=true`:
   `origin` or `fork` per the push remote,
   `refs/heads/feature`,
-  and Git prints "branch 'feature' set up to track 'fork/feature'".
+  and Git prints `branch 'topic' set up to track 'fork/topic'.`,
+  that cell's branch being `topic` as the probe's was.
 - tracks `other/gone-branch`,
   whose ref `other` does not have:
   refused,
