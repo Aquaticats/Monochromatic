@@ -196,8 +196,15 @@ The command run inside each was the same:
 
 ```sh
 ip route; getent hosts example.com; echo getent-exit=$?; \
-  timeout 8 bash -c 'exec 3<>/dev/tcp/1.1.1.1/53'; echo tcp53-exit=$?
+  timeout 8 bash -c 'exec 3<>/dev/tcp/192.0.2.1/53'; echo tcp53-exit=$?
 ```
+
+Every address outside the guest,
+in that command and in the four captures below,
+was rewritten for this record:
+a documentation address stands where a public resolver stood,
+and two stand where the two addresses a public name resolved to stood.
+The guests' own user-mode addresses are as they came.
 
 ### The switch, on `create`
 
@@ -211,7 +218,7 @@ route-lines=0
 getent-exit=2
 tcp53-exit=1
 bash: connect: Network is unreachable
-bash: line 1: /dev/tcp/1.1.1.1/53: Network is unreachable
+bash: line 1: /dev/tcp/192.0.2.1/53: Network is unreachable
 ```
 
 `ip -brief address` in the same guest printed one line,
@@ -239,17 +246,18 @@ An earlier probe of the same guest printed two addresses,
 and `getent hosts example.com` exited 0 there:
 
 ```text
-2606:4700:10::ac42:93f3 example.com
-2606:4700:10::6814:179a example.com
+2001:db8::1 example.com
+2001:db8::2 example.com
 getent-exit=0
 ```
 
 ### The switch, on `run`
 
-`mvm --backend libvirt run --network none -- '<the command above>'` made the ephemeral guest `ephemeral-00258f5d`,
+`mvm --backend libvirt run --network none -- '<the command above>'` made a
+short-lived guest whose name is `ephemeral-<eight hexadecimal digits>`,
 ran the command in it,
-and logged `destroying ephemeral VM ephemeral-00258f5d`
-and `VM ephemeral-00258f5d destroyed`.
+and logged `destroying ephemeral VM ephemeral-<eight hexadecimal digits>`
+and `VM ephemeral-<eight hexadecimal digits> destroyed`.
 What the guest answered:
 
 ```text
@@ -262,15 +270,16 @@ bash: connect: Network is unreachable
 
 ### The control, on `run`
 
-`mvm --backend libvirt run -- '<the command above>'` made the ephemeral guest `ephemeral-e28c5ff1`,
+`mvm --backend libvirt run -- '<the command above>'` made a short-lived guest
+whose name is `ephemeral-<eight hexadecimal digits>`,
 and destroyed it when the command ended:
 
 ```text
 lo               UNKNOWN        127.0.0.1/8 ::1/128
 ens3             UP             10.0.2.15/24 metric 100 fec0::5054:ff:fe9c:558f/64 fe80::5054:ff:fe9c:558f/64
 ---
-2606:4700:10::ac42:93f3 example.com
-2606:4700:10::6814:179a example.com
+2001:db8::1 example.com
+2001:db8::2 example.com
 getent-exit=0
 tcp-exit=0
 ```
@@ -280,7 +289,7 @@ tcp-exit=0
 They prove the switch's own distinction,
 for a name that needs resolving and for an address outside the guest:
 the control guest resolves `example.com`,
-and it opens a TCP connection to `1.1.1.1:53`;
+and it opens a TCP connection to `192.0.2.1:53`;
 the guest made with the switch has no route at all,
 and the same connection is answered `Network is unreachable`.
 That holds on both paths the issue names,
@@ -288,8 +297,10 @@ That holds on both paths the issue names,
 
 Two limits of the measurement:
 
-- The first control probe of `netnone-b-control` timed out on the connection to `1.1.1.1:53` (`tcp-exit=124`),
-  and `curl` to `https://example.com` in that guest exited 28;
+- The first control probe of `netnone-b-control` timed out,
+  on its connection to that documentation address,
+  and the shell reported `tcp-exit=124`;
+  `curl` to `https://example.com` in that guest exited 28;
   the same TCP probe later in the same guest exited 0.
   So the TCP half of the control answered differently between two runs of that guest,
   and a connection that times out here is not by itself evidence of a missing network device.
