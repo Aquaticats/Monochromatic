@@ -1,1 +1,2 @@
-listing after-a-failed-step: 0 lines hold vCPUs, 0 begin with yl-
+this file holds counts only: the project listing was filtered to the prefix yl-, and no machine line was kept
+listing after-a-failed-step: 0 lines of the prefix yl-, and 0 lines in all
