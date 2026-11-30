@@ -10307,6 +10307,19 @@ so a reader that starts draining again before the command ends may still take it
 and the next command then shows the record a second time:
 the statement is kept,
 and a notice shown twice is the price of never losing one.
+A command whose standard error is the null device shows no notice and takes none:
+the kernel answers every byte as written while nothing keeps it,
+so a record taken there is one no person read and no later command can show.
+What a command can tell apart is the null device,
+by the device number the kernel reports for it and never by its name
+(`src/native/foundation/standard_error_a_reader_can_read.rs`):
+a terminal is a person reading,
+a pipe or a socket is read by a program or by a person,
+and a regular file is read afterwards,
+so each of those carries the words and keeps the rule above.
+A reader that stopped draining is not this rule's:
+the thread that writes the line answers that it did not reach the stream,
+and the record stays already.
 
 #### A blocked commit is never published
 
