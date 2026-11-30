@@ -4589,24 +4589,38 @@ the session wrote it.
   on account of memory."
   The starter's bound of rounds at once stays.
   All forty-seven were handed out again from 08:39.
-- Eighteen were left out,
-  each with its reason printed by the script:
-  seven with a screen hit that stands (to be read whole by the session:
-  issues 4635,
-  6408,
-  6414,
-  6661,
+- By 2026-11-30T09:02:39-05:00 fifty-nine of the sixty-four brief files that stand had been handed out as rounds.
+  After the forty-seven:
+  three `mvm` briefs whose flagged words describe stand-ins and no real machine (issues 4635,
   6662,
-  6663 and 6680,
-  two of which would make a guest on this machine),
-  five whose quotations were not found (all from the round on issues 6404 to 6436),
+  6663);
+  three written for a guest on this machine,
+  each given a rented machine instead,
+  its sentence on the backend replaced and the standing-yes section added
+  (issues 6408,
+  6661,
+  6680;
+  name prefixes `ze`,
+  `zf`,
+  `zg`;
+  `three-briefs-rounds-wrote-for-a-guest-on-this-machine-are-given-a-rented-machine.py`);
+  and six the screen had held for a quotation it did not find
+  (issues 6404,
+  6405,
+  6411,
+  6414,
+  6424,
+  6436).
+  Those six quotations stood in their files all along,
+  across the lines of a source comment;
+  the check now reads a file with each line's comment marker taken off as well.
+- Five are left:
   four in packages outside the seven the owner named (`vmsync`,
   `monorepo-task`,
   the Claude Code plugin),
-  the brief for issue 6339,
-  which the triage calls the owner's to decide,
-  and the brief for issue 6738,
-  whose fix lands with the round that fixes a run's stand-ins at arming.
+  and the brief for issue 6339,
+  which the triage calls the owner's to decide.
+  The brief for issue 6738 waits for the round that fixes a run's stand-ins at arming.
 - A brief file is deleted once its round has merged.
 
 #### No round started from 07:45:44 to 08:38 on 2026-11-30, written 2026-11-30T08:40:32-05:00
@@ -4693,6 +4707,52 @@ the session wrote it.
   so each is made again from its branch.
   A rented machine with the prefix `yq` stood at 08:47,
   and the build-measurement round that owns it was running.
+
+#### A run ended with every writer member held at once, written 2026-11-30T09:02:39-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- **What was seen.**
+  At 08:51:47 on 2026-11-30 the fix round on the `mpm-shadow` alpha.29 read ended at its 398th turn,
+  because the virtual writer found no member to ask.
+  The record,
+  with the cause in the code,
+  is `doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`.
+- **The Qwen plan's member is out.**
+  The plugin holds it on a retry window its provider reported,
+  about eighteen days long when read.
+  So every writer round runs on three members,
+  and Synthetic's cannot take a request above its 524,288-token window.
+  The owner has been told in the session's message;
+  nothing in the repository changes for it,
+  since the pool passes a held member over by itself.
+- **What runs against it.**
+  The round was resumed at 08:55.
+  A round on the plugin was started at 09:01
+  (`pi-plugin-rate-limit-fallback-a-request-that-finds-every-member-held-is-asked-again-and-does-not-end-the-run`).
+  Until it merges and a start's refresh has rebuilt the plugin,
+  the unit `resume-rounds-the-pool-or-a-member-ended-every-five-minutes-2026-11-30`
+  resumes every round that ends this way or on a member's server error,
+  at most three times each;
+  its script names the day in its note,
+  so it is stopped before midnight.
+- **Rounds at once.**
+  Fifty-nine rounds were running at 09:02,
+  with 11.9 GiB of memory available,
+  11.8 GiB of swap in use,
+  and the kernel's figure for all tasks stalled on memory at 2.92 over ten seconds.
+  A wait reports if the one-minute figure reaches ten.
+  No start is held back for memory
+  (`doc/handover/agents-at-once-on-this-machine.md`,
+  section "The freeze of 2026-11-22 set no limit on runs").
+- **The eight fix rounds on the wrapper's alpha.58 reads**,
+  at 08:53:
+  four merged,
+  four running
+  (two resumed after a member's server error,
+  one resumed to resolve a conflict,
+  one in its first run on a rented machine).
 
 #### The wrapper's gate and its next release
 
