@@ -3398,12 +3398,15 @@ fn a_commit_lands_in_a_worktree_whose_git_directory_name_ends_with_a_space() {
 /// What:
 ///  A repository whose top holds a tracked file and whose `sub/` directory holds another,
 ///  each with the same uncommitted edit,
+///  one file nothing staged at the top and one below it,
 ///  and the automatic maintenance run to its end before the wrapper returns.
 /// Why:
 ///  A control of where a relative pathspec is read from needs a name that exists below one directory
 ///  and no file at another,
 ///  and two of these repositories hold the same base tree,
 ///  so the commits two commands land can be compared tree for tree.
+///  A file nothing staged is the shape an exact relative path stages from the worktree,
+///  so a control that names one can go red when the path is read from the wrong directory.
 fn repository_with_a_file_below_a_directory(
     fixture: &Fixture,
     name: &str,
@@ -3425,6 +3428,8 @@ fn repository_with_a_file_below_a_directory(
     );
     std::fs::write(repo.join("a.txt"), b"one\ntwo\n").expect("edit a");
     std::fs::write(below.join("b.txt"), b"one\ntwo\n").expect("edit sub/b");
+    std::fs::write(repo.join("new.txt"), b"new\n").expect("a file nothing staged");
+    std::fs::write(below.join("new-below.txt"), b"new\n").expect("a file nothing staged below");
     keep_maintenance_in_the_foreground(fixture, repo.as_path());
     return repo;
 }
@@ -3446,11 +3451,29 @@ fn head_tree(
 ///  so a relative path that names a file the command's directory holds must reach Git as the path it is:
 ///  there is nothing for the wrapper to predict,
 ///  and nothing of its own to report.
+///  The file nothing staged is the shape that goes red when the path is read from another directory,
+///  because Git's staged-only reading of the same name refuses it.
 #[test]
 fn a_relative_pathspec_naming_a_file_under_the_command_directory_is_committed() {
     let fixture: Fixture = fixture("commit-relative-pathspec-naming-a-file");
     let repo: PathBuf = repository_with_a_file_below_a_directory(&fixture, "repo");
     let base: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let nothing_staged: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=new", "--", "new.txt"],
+    );
+    let nothing_staged_text: String = stderr_of(&nothing_staged);
+    assert_eq!(nothing_staged.code, Some(0), "{nothing_staged_text}");
+    assert!(
+        !nothing_staged_text.contains("pathspec-matches-nothing"),
+        "the finding is absent: {nothing_staged_text}"
+    );
+    assert_eq!(
+        head_paths(&fixture, repo.as_path()),
+        "new.txt\n",
+        "the file nothing staged that the relative pathspec names"
+    );
     let at_the_top: Observed = run_commit(
         &fixture,
         repo.as_path(),
@@ -3678,6 +3701,8 @@ fn a_relative_pathspec_under_a_directory_change_is_read_from_that_directory() {
 ///  The sighting set these two against each other,
 ///  so the pair is measured on one fixture whose two repositories hold one base tree,
 ///  and only the spelling of the pathspec differs between them.
+///  The file nothing staged is the shape both spellings must stage from the worktree,
+///  so a spelling read from another directory goes red here.
 #[test]
 fn an_absolute_pathspec_naming_the_same_file_behaves_as_the_relative_one() {
     let fixture: Fixture = fixture("commit-absolute-and-relative-pathspecs");
@@ -3686,7 +3711,7 @@ fn an_absolute_pathspec_naming_the_same_file_behaves_as_the_relative_one() {
     let relative_run: Observed = run_commit(
         &fixture,
         relative.as_path(),
-        &["commit", "--message=relative", "--", "a.txt"],
+        &["commit", "--message=relative", "--", "new.txt"],
     );
     let relative_text: String = stderr_of(&relative_run);
     assert_eq!(relative_run.code, Some(0), "{relative_text}");
@@ -3694,7 +3719,7 @@ fn an_absolute_pathspec_naming_the_same_file_behaves_as_the_relative_one() {
         !relative_text.contains("pathspec-matches-nothing"),
         "the finding is absent for the relative spelling: {relative_text}"
     );
-    let named: PathBuf = absolute.join("a.txt");
+    let named: PathBuf = absolute.join("new.txt");
     let named_text: &str = named.to_str().expect("UTF-8 fixture name");
     let absolute_run: Observed = run_commit(
         &fixture,
@@ -3709,7 +3734,7 @@ fn an_absolute_pathspec_naming_the_same_file_behaves_as_the_relative_one() {
     );
     assert_eq!(
         head_paths(&fixture, relative.as_path()),
-        "a.txt\n",
+        "new.txt\n",
         "the relative spelling landed the file it names"
     );
     assert_eq!(
