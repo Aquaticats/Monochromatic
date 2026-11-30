@@ -17,15 +17,20 @@ import type {
   RunFailure,
 } from './driver-types.ts';
 import { preview, } from './previews-of-pi-messages.ts';
+import {
+  isRecord,
+  fieldsOf,
+  textOf,
+} from './read-pi-fields.ts';
+import {
+  type CompactionAfterARefusal,
+  NO_COMPACTION_AFTER_A_REFUSAL,
+} from './retries-of-a-model-error.ts';
 import { startRunTallies, } from './run-tallies.ts';
 import {
   assistantMessageOf,
   isAssistantMessageEnd,
 } from './read-assistant-message.ts';
-import {
-  fieldsOf,
-  textOf,
-} from './read-pi-fields.ts';
 
 /**
  The events worth a feed line of their own detail: a compaction of the session, how it ended, Pi's own automatic retry and whether
@@ -79,6 +84,11 @@ export type ObservedPiRun = {
    way as the run ended.
    */
   readonly compactionProblem: () => RunFailure;
+
+  /**
+   What Pi reported of a compaction that finished after the refusal the run's standing model error names, or that none came.
+   */
+  readonly compactionAfterTheRefusal: () => CompactionAfterARefusal;
   readonly toolHistogram: () => Readonly<Record<string, number>>;
   readonly toolErrors: () => readonly PiRecord[];
   readonly dialogs: () => readonly PiRecord[];
@@ -159,6 +169,12 @@ export function startObservingPiRun({
      What Pi said when its last compaction failed, which answers why a prompt was never taken.
      */
     compactionFailure?: string;
+
+    /**
+     Why Pi began the last compaction that finished after the assistant message the standing error names, and nothing when no
+     compaction finished after it.
+     */
+    compactionAfterTheError?: { readonly reason: string };
   } = {
     running: false,
     settled: 0,
@@ -189,6 +205,9 @@ export function startObservingPiRun({
     const endedInError = message.stop === 'error';
     if (endedInError) {
       state.pendingModelError = message.error === '' ? MODEL_ERROR_WITHOUT_TEXT : message.error;
+      // A compaction that finished before this failure says nothing of a request built now: what the refusal is about is the
+      // transcript it was asked with, and this failure is a new one.
+      delete state.compactionAfterTheError;
       // A failure of its own supersedes what Pi said about the retry that answered the one before it, so a run that ends on
       // this failure names no retry of an earlier one.
       delete state.piRetryGaveUp;
@@ -198,6 +217,7 @@ export function startObservingPiRun({
       noteAnswer();
       delete state.pendingModelError;
       delete state.unrecoveredModelError;
+      delete state.compactionAfterTheError;
       // A reply that succeeded answers the error Pi's own retry was retrying, so nothing is left of that retry either.
       delete state.piRetryGaveUp;
     }
@@ -318,6 +338,9 @@ export function startObservingPiRun({
             reason: textOf(event.reason,),
             sinceMilliseconds: millisecondsSoFar(),
           };
+          // The compaction that matters to a refusal is the one that finished after it, so a start of another one leaves nothing
+          // of the compaction before it standing.
+          delete state.compactionAfterTheError;
         },
       ],
       [
@@ -334,6 +357,13 @@ export function startObservingPiRun({
           }
           if (event.aborted === true) {
             state.compactionFailure = 'Pi aborted the compaction';
+            return;
+          }
+          // A compaction that finished carries the result Pi summarised the session into, and it is the one thing that makes a
+          // request built now smaller than the one a refusal for size turned away. A failure leaves `result` off and names its
+          // `errorMessage` instead, and both are read above.
+          if (isRecord(event.result,) && (state.pendingModelError !== undefined)) {
+            state.compactionAfterTheError = { reason: textOf(event.reason,), };
           }
         },
       ],
@@ -402,6 +432,16 @@ export function startObservingPiRun({
       return (compactionFailure === undefined) ? NO_RUN_FAILURE : {
         failed: true,
         problem: compactionFailure,
+      };
+    },
+    compactionAfterTheRefusal: function compactionAfterTheRefusal() {
+      /**
+       Why Pi began the compaction that finished after the standing refusal, when one did.
+       */
+      const { compactionAfterTheError } = state;
+      return (compactionAfterTheError === undefined) ? NO_COMPACTION_AFTER_A_REFUSAL : {
+        compacted: true,
+        reason: compactionAfterTheError.reason,
       };
     },
     toolHistogram: tallies.toolHistogram,

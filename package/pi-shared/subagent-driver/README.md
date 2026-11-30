@@ -1592,6 +1592,9 @@ before it makes anything
   `workProblem` says what the driver could not read when it asked what the run left running,
   `modelError` carries what the model said when the run ended on it,
   `piRetryGaveUp` carries what Pi's own automatic retry reported when it gave up on that error,
+  `asksToGoOn` names each refusal for size the driver answered by asking the session to go on,
+  with the compaction Pi finished after it,
+  `askToGoOnProblem` says why a run that asked ended on that refusal anyway,
   `compactionProblem` carries what Pi reported of a compaction that kept the prompt waiting,
   `piStartAttempts` says how many times Pi was started,
   `piStartFailures` holds every start that ended before its Pi took the prompt,
@@ -2192,6 +2195,9 @@ and `modelError` holds what the model said.
 `modelErrorAttempts` says how many attempts the run made at it,
 which is the turn Pi made plus each attempt the driver sent after it,
 and the driver's own message names that count too.
+An ask to go on after a refusal for size counts as one of those attempts,
+and `asksToGoOn` names each such refusal and the compaction that finished after it
+(the section "The driver's ask after a refusal for size").
 `piRetryGaveUp` is there when Pi's own automatic retry reported giving up on that error,
 which is how a 429 reads:
 it says how many attempts Pi's retry made and what Pi said when it stopped.
@@ -2418,6 +2424,10 @@ both in `@earendil-works/pi-ai/dist/utils/retry.js` in Pi 1.5.2:
   so Pi leaves them to the run;
 - a context overflow is not,
   because Pi compacts the session instead.
+  For a wording its own list does not know,
+  it compacts the session and asks the turn again never,
+  which is why the driver has an ask of its own
+  (the section "The driver's ask after a refusal for size").
 
 The settings that bound Pi's retry are Pi's own,
 and the driver reads none of them:
@@ -2511,8 +2521,13 @@ in the shape the providers write it:
   because another attempt reaches the same answer:
   a missing key or credential,
   an unknown provider or model,
-  a context overflow,
   and an abort the coordinator asked for.
+
+A refusal for size is the one failure whose answer another attempt may change,
+and only because Pi compacts the transcript after one:
+the driver asks the session to go on when that compaction finished,
+and asks nothing when it did not
+(the section "The driver's ask after a refusal for size").
 
 One case stays as it was,
 and costs a retry of Pi's as well as one of the driver's:
@@ -2626,6 +2641,53 @@ whether or not another attempt could fix them,
 because those are measured apart from other failures.
 It counts each failed attempt of Pi's own retry,
 so a 429 that Pi's retry spent three attempts on adds four to it.
+
+### The driver's ask after a refusal for size
+
+A refusal for size is a model error of its own kind,
+`refused-for-size`:
+another attempt at the same request earns the same answer,
+and one built after Pi compacted the transcript does not,
+because the transcript is the whole of what differs between them.
+Pi compacts the session after such a refusal,
+and for a wording its own overflow list does not know it asks the turn again never,
+which is the list the section "Which layer retries what" describes.
+Four runs of 2026-11-29 ended on `400 "Context limit exceeded"` that way,
+and `doc/troubleshooting/pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`
+holds what happened.
+
+So the driver reads the run's own events rather than the text alone:
+an assistant message that ended in an error,
+a compaction that started after it and finished with a result,
+and nothing asked since.
+That is a refusal for size Pi compacted the transcript after,
+and the driver asks the session to go on with one prompt that says what happened and asks for nothing new.
+No wait sits before that ask:
+nothing about the provider has to pass,
+and the compacted transcript is already in the session.
+A compaction that failed,
+was aborted,
+or never came is none of this,
+because the request a new attempt builds is the one that was refused:
+the run ends as `model-error` exactly as it did before,
+and a compaction Pi reported failing is named in `compactionProblem`.
+
+One run asks once (`ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE` in `src/driver-constants.ts`).
+A session that meets the same refusal again has shown that what Pi kept is still more than the member takes,
+so a second request built from it earns the same answer,
+even when Pi compacts again,
+and the run ends on the refusal.
+The ask is one attempt like any other:
+`retries` counts it,
+`modelErrorAttempts` counts the turn Pi made and the ask together,
+and the feed's `retry` line carries `errorKind: "refused-for-size"`,
+a delay of zero and the compaction it answers.
+`asksToGoOn` in the summary names each refusal the driver answered that way,
+with the compaction that finished after it,
+so a run that went on and finished reads `idle` with no `modelError` and a reader still finds what it met.
+A run that ended anyway carries `askToGoOnProblem` as well,
+in words that name the refusal and the compaction,
+and the line the driver prints as it ends carries the same words.
 
 Pi has a per-run switch of its own,
 the `set_auto_retry` RPC command,
@@ -2909,6 +2971,10 @@ Its `RuntimeMaxSec` is what bounds the driver itself;
 
 A failure to keep Pi's standard error is reported as a `problem` line and does not by itself change how the run ends,
 because it is the diagnostic record and not the record the caller reads.
+
+The ask a run makes after a refusal for size is bounded by its count rather than by a wait:
+one run asks once,
+and a session that refuses that size again ends the run.
 
 ## Owner answers of 2026-11-10
 

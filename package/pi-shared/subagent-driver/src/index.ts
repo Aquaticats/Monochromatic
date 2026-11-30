@@ -23,6 +23,7 @@ export {
   COMMAND_ANSWER_MILLISECONDS,
   FEED_PREVIEW_CHARACTERS,
   IDLE_SECONDS_OF_A_RUN,
+  ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE,
   MODEL_ERROR_RETRY_BASE_SECONDS,
   MODEL_ERROR_RETRY_CAP,
   MODEL_ERROR_RETRY_MAX_DELAY_MILLISECONDS,
@@ -38,6 +39,7 @@ export {
   TEARDOWN_MILLISECONDS,
 } from './driver-constants.ts';
 export type {
+  AskToGoOn,
   CommandAnswer,
   CommandEnding,
   CompactionOfPi,
@@ -55,11 +57,16 @@ export type {
   RunSummary,
 } from './driver-types.ts';
 export {
+  type AskToGoOnAfterARefusal,
+  askToGoOnAfterARefusal,
+  type CompactionAfterARefusal,
   continuationPromptOf,
   driverRetries,
   isRateLimit,
   kindOfModelError,
   type ModelErrorKind,
+  NO_COMPACTION_AFTER_A_REFUSAL,
+  promptThatSendsTheSessionOn,
   retryDelayMilliseconds,
   type WaitAskedByProvider,
   waitAskedByProvider,

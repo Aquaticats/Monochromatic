@@ -15,6 +15,12 @@
  A shape no list here recognises counts as a failure another attempt cannot fix, which is how such a run ends today: only a
  shape that is known to pass is waited out.
 
+ A refusal for size is a kind of its own, because the text alone no longer decides what the driver does with it. The provider
+ would not take a request of the size it was handed, and an attempt at the same request earns the same answer; Pi compacts the
+ transcript after such a refusal and, for a wording its own overflow list does not know, never asks the turn again
+ (`doc/troubleshooting/pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`).
+ So the kind says what the text says, and `askToGoOnAfterARefusal` reads the run's own events beside it.
+
  A 429 in any form is not the driver's to answer: Pi's own automatic retry makes its attempts at a rate limit, a concurrency
  limit and a quota, so the driver neither re-prompts one nor waits one out. Which layer owns which errors is in `README.md`.
 
@@ -55,10 +61,41 @@ export type ModelErrorKind =
    */
     | 'quota-reached'
   /**
-   Everything else, such as a missing key, an unknown provider or model, a context overflow, or an abort the coordinator asked
-   for: another attempt cannot fix it.
+   A refusal for size: the provider would not take a request as large as the one it was handed.
+
+   Another attempt at that same request reaches the same answer, which is why it is never a failure that passes. One made after Pi
+   compacted the transcript reaches a smaller request, which may pass, and the kind alone cannot say whether one came: only the
+   run's own events can, which is what `askToGoOnAfterARefusal` reads.
+   */
+    | 'refused-for-size'
+  /**
+   Everything else, such as a missing key, an unknown provider or model, or an abort the coordinator asked for: another attempt
+   cannot fix it.
    */
     | 'permanent';
+
+/**
+ What Pi reported of a compaction that finished after the assistant message the run's model error stands on, or that none came.
+
+ A compaction that failed, was aborted, or never came is none: the transcript an attempt would read is the one the refusal was
+ about, so nothing about the next request would differ.
+ */
+export type CompactionAfterARefusal =
+  | { readonly compacted: false }
+    | {
+      readonly compacted: true;
+
+    /**
+     Why Pi began the compaction, as `compaction_start` reported it: `manual`, `threshold` or `overflow`.
+     */
+      readonly reason: string;
+    };
+
+/**
+ What the driver knows of a compaction after a refusal before Pi reports one, so a caller reads one shape rather than a nullish
+ member.
+ */
+export const NO_COMPACTION_AFTER_A_REFUSAL: CompactionAfterARefusal = Object.freeze({ compacted: false, });
 
 /**
  The wait a provider asked for, when its failure names one, or that it named none.
@@ -71,8 +108,32 @@ export type WaitAskedByProvider =
     };
 
 /**
+ The ways a provider or a gateway writes that the request is larger than it will take, taken from the refusal the runs of
+ 2026-11-29 met and from the forms LiteLLM's pre-call check writes in Pi's own overflow list (`dist/utils/overflow.js` in
+ `@earendil-works/pi-ai` 1.7.0).
+
+ One real refusal wrote `400 "Context limit exceeded"`
+ (`pi-runs/git-policy-cli-a-failure-in-the-forced-acts-detached-child-is-printed-by-the-next-command-that-reads-the-slot-1/summary.json`),
+ which is the one of these that matches no entry of Pi's own list, and so the one Pi compacts for without asking the turn again.
+
+ These read before the status the text starts with, because a refusal for size arrives as a `400` whose body is the only part that
+ names its cause: `400 "Context limit exceeded"` starts with a status that refused the request, and the size is what makes that
+ refusal one Pi can put right by compacting.
+ */
+const REFUSED_FOR_SIZE_PHRASES: readonly string[] = [
+  'context limit',
+  'context length',
+  'context window',
+  'context overflow',
+  'maximum context',
+  'prompt is too long',
+  'too many tokens',
+  'reduce the length',
+];
+
+/**
  The failures another attempt cannot fix, whatever else their text says: a credential Pi does not have, a provider or a model
- that does not exist, a context too large for the model, and an abort someone asked for.
+ that does not exist, and an abort someone asked for. A refusal for size is read before these, as a kind of its own.
 
  These read before the transient shapes below, because the words of a transient failure turn up inside them: `Invalid API key for
  upstream provider` holds `upstream`, and `Context length exceeds the limit of 500 tokens` holds a server status as a count. A
@@ -91,13 +152,6 @@ const TERMINAL_CAUSE_PHRASES: readonly string[] = [
   'unknown model',
   'model not found',
   'provider not found',
-  'context length',
-  'context window',
-  'context overflow',
-  'maximum context',
-  'prompt is too long',
-  'too many tokens',
-  'reduce the length',
   'was aborted',
   'aborted by',
   'request was aborted',
@@ -388,6 +442,15 @@ export function kindOfModelError(problem: string,): ModelErrorKind {
    The failure, folded once so every shape below is a plain substring.
    */
   const text = problem.toLowerCase();
+  // A refusal for size reads before the status the text starts with, which is the opposite of every other cause here: a size
+  // refusal comes as a `400` whose body is the only part naming its cause, and Pi can put that one right by compacting the
+  // transcript.
+  if (holdsOneOf({
+    text,
+    phrases: REFUSED_FOR_SIZE_PHRASES,
+  },)) {
+    return 'refused-for-size';
+  }
   // A status the text starts with is the answer the provider gave, and the body after it only explains that answer: a 401 whose
   // body sends the reader to a page about rate limits is still a credential the provider refused.
   if (startsWithRefusedStatus(leadingStatusCode(text,),)) {
@@ -422,11 +485,13 @@ export function kindOfModelError(problem: string,): ModelErrorKind {
 }
 
 /**
- Tells whether the driver itself answers a model error with another attempt.
+ Tells whether the driver itself answers a model error with another attempt, from the failure's text alone.
 
  A 429 is Pi's own automatic retry's to answer, in every form it comes, wherever the text names it: the driver re-prompts none of
- them and waits none of them out. Every other failure keeps the reading it had: one another attempt may fix is answered here,
- and one it cannot fix ends the run.
+ them and waits none of them out. A failure another attempt may fix is answered here, and one it cannot fix ends the run.
+
+ A refusal for size is never answered here, because its text names no transcript: `askToGoOnAfterARefusal` asks that question with
+ the run's own events beside it, and a run whose refusal for size Pi compacted nothing after ends on it.
 
  @param kind - what kind of failure a model error is
 
@@ -466,6 +531,74 @@ export function driverRetries({
  */
 export function isRateLimit(kind: ModelErrorKind,): boolean {
   return (kind === 'throttled') || (kind === 'quota-reached');
+}
+
+/**
+ What the driver does after Pi settles on a model error of the kind `refused-for-size`: ask the session to go on, naming the
+ compaction that makes a request built now a different one, or ask nothing.
+ */
+export type AskToGoOnAfterARefusal =
+  | { readonly asked: false }
+    | {
+      readonly asked: true;
+
+    /**
+     The prompt Pi is given: what happened, in one sentence, and nothing new asked for.
+     */
+      readonly prompt: string;
+
+    /**
+     Why Pi began the compaction that finished after the refusal, as `compaction_start` reported it.
+     */
+      readonly compactionReason: string;
+    };
+
+/**
+ Reads whether the driver asks its session to go on after a refusal for size, and with what words.
+
+ The transcript is the whole difference: Pi drops an assistant message that ended in an error when it builds a request
+ (`packages/ai/src/api/transform-messages.ts` in `earendil-works/pi`), so with a compaction behind the refusal the next request
+ reads the compacted session, and without one it reads the request the provider refused. A refusal for any other cause is
+ unchanged: no compaction makes a key the provider does not accept, or a model that does not exist, pass.
+
+ The driver asks once per run. A session that meets the same refusal again has shown that the transcript Pi compacted to is still
+ more than the member takes, so a second request built from it earns the same answer; the run ends on the refusal, and its summary
+ names the attempt and the going-on together.
+
+ @param kind - what kind of failure a model error is
+
+ @param problem - what the model said when its message ended in the refusal
+
+ @param compaction - what Pi reported of a compaction that finished after the refusal
+
+ @returns whether the driver asks, and the prompt and compaction when it does
+
+ @example
+ ```ts
+ const ask = askToGoOnAfterARefusal({
+   kind: 'refused-for-size',
+   problem: '400 "Context limit exceeded"',
+   compaction: { compacted: true, reason: 'threshold', },
+ },);
+ ```
+ */
+export function askToGoOnAfterARefusal({
+  kind,
+  problem,
+  compaction,
+}: {
+  readonly kind: ModelErrorKind;
+  readonly problem: string;
+  readonly compaction: CompactionAfterARefusal
+},): AskToGoOnAfterARefusal {
+  if ((kind !== 'refused-for-size') || (!compaction.compacted)) {
+    return { asked: false, };
+  }
+  return {
+    asked: true,
+    prompt: promptThatSendsTheSessionOn({ problem, },),
+    compactionReason: compaction.reason,
+  };
 }
 
 /**
@@ -635,6 +768,33 @@ export function retryDelayMilliseconds({
       asked.asked ? asked.milliseconds : 0,
     ),
   );
+}
+
+/**
+ Writes the message that asks a session to go on after a refusal for size that Pi compacted the transcript after.
+
+ It says what happened in one sentence and asks for nothing new, which is all the attempt may do: the task the run was given has
+ not changed, and a message that named work of its own would send the agent somewhere the run never asked it to go. The
+ provider's own words are quoted, because Pi drops the assistant message that ended in the error when it builds the request, so
+ the agent never sees them otherwise.
+
+ @param problem - what the model said when its message ended in the refusal
+
+ @returns the prompt for the going-on
+
+ @example
+ ```ts
+ const prompt = promptThatSendsTheSessionOn({ problem: '400 "Context limit exceeded"', },);
+ ```
+ */
+export function promptThatSendsTheSessionOn({ problem, }: { readonly problem: string },): string {
+  return [
+    `The previous attempt was refused for the size of its request (${preview({
+      value: problem,
+      length: FEED_PREVIEW_CHARACTERS.modelError,
+    },)}), and Pi has compacted the transcript since, so a request built now reads the small one.`,
+    'Carry the task on from where the session stands, and start nothing new.',
+  ].join('\n\n',);
 }
 
 /**
