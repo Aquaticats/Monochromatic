@@ -20,6 +20,50 @@ const NINE = '9';
 export const HTTP_RATE_LIMIT_STATUS = 429;
 
 /**
+ The plain internal server error, a failure of the member's own serving.
+
+ Alibaba Cloud's error table answers a 500 `InternalError` with "Please try again later", and
+ NeuralWatt's guide names "500/502" a "transient server error"
+ (https://docs.neuralwatt.com/guides/rate-limits.md, "Handling Rate Limits").
+ */
+const HTTP_INTERNAL_SERVER_ERROR_STATUS = 500;
+
+/**
+ A gateway's report that the member behind it answered with something it could not use.
+ */
+const HTTP_BAD_GATEWAY_STATUS = 502;
+
+/**
+ A gateway's report that the member behind it did not answer in time.
+ */
+const HTTP_GATEWAY_TIMEOUT_STATUS = 504;
+
+/**
+ Server error statuses a member may answer a request with, apart from the capacity statuses below.
+
+ 502 and 504 are the two gateway failures and 500 is the plain internal server error: each says the
+ provider could not serve this request, which a repeat at another member may clear. NeuralWatt's
+ guide names "500/502" a "transient server error" in its retry example
+ (https://docs.neuralwatt.com/guides/rate-limits.md, "Handling Rate Limits"), and Alibaba Cloud's
+ error table answers a 500 `InternalError` and a 504 with "Please try again later"
+ (https://www.alibabacloud.com/help/en/model-studio/error-code). Pi's own retry classifier repeats
+ every one of them at the same member, in its status list
+ `429|500|502|503|504|520|524|525` (`@earendil-works/pi-ai` dist/utils/retry.js:46), so the pool must
+ consume them before Pi sees them whenever another member can answer.
+
+ 503 and Cloudflare's 520 to 526 are the same kind of failure and move on by the owner's decision of
+ 2026-11-19 ({@link isTransientStatus}); a 500, a 502 and a 504 move on by the decision of
+ 2026-11-30 that a member's server error before any output does. A status a provider documents as
+ the request's own fault is not one of these: a 400, 401, 403, 404, 413 or 422 is the member's answer
+ and ends the request there.
+ */
+const SERVER_ERROR_STATUSES: ReadonlySet<number> = new Set([
+  HTTP_INTERNAL_SERVER_ERROR_STATUS,
+  HTTP_BAD_GATEWAY_STATUS,
+  HTTP_GATEWAY_TIMEOUT_STATUS,
+]);
+
+/**
  HTTP status a provider uses for capacity it cannot serve now.
 
  NeuralWatt documents 503 as fleet capacity rather than a permanent refusal
@@ -135,6 +179,22 @@ function numberAt({
 }
 
 /**
+ Whether one status is a failure of the member's own serving, which another member may not share.
+
+ @param status - HTTP status an adapter exposed or a message named
+
+ @returns whether the status is one of {@link SERVER_ERROR_STATUSES}
+
+ @example
+ ```ts
+ isServerErrorStatus(500); // true
+ ```
+ */
+export function isServerErrorStatus(status: number,): boolean {
+  return SERVER_ERROR_STATUSES.has(status,);
+}
+
+/**
  Whether one status means "this provider cannot serve the request now" rather than "its answer is the
  request's answer".
 
@@ -148,7 +208,8 @@ function numberAt({
  ```
  */
 export function isTransientStatus(status: number,): boolean {
-  return (status === HTTP_UNAVAILABLE_STATUS)
+  return isServerErrorStatus(status,)
+    || (status === HTTP_UNAVAILABLE_STATUS)
     || ((status >= CLOUDFLARE_ORIGIN_STATUS_START) && (status <= CLOUDFLARE_ORIGIN_STATUS_END));
 }
 
@@ -156,6 +217,11 @@ export function isTransientStatus(status: number,): boolean {
  Status a message opens with when it opens with none; no HTTP status is zero.
  */
 const NO_STATUS = 0;
+
+/**
+ Status a refusal reports when the member's own serving did not fail; no HTTP status is zero.
+ */
+export const NO_SERVER_ERROR_STATUS = 0;
 
 /**
  Codes a transport failure carries in the text Pi's adapters report for it.
