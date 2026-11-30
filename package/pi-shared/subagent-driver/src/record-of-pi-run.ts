@@ -159,7 +159,10 @@ function askToGoOnProblemOf({
    The ask the refusal standing now answered, when one did.
    */
   const last = asks.at(-1,);
-  if ((last === undefined) || (!failure.failed) || (failure.problem !== last.problem)) {
+  if ((last === undefined) || (!failure.failed)) {
+    return {};
+  }
+  if (failure.problem !== last.problem) {
     return {};
   }
   return {
@@ -348,8 +351,12 @@ export function startRecordOfPiRun({
     retriesTaken: function retriesTaken() {
       return state.retries;
     },
-    asksToGoOnTaken: function asksToGoOnTaken() {
-      return state.asksToGoOn.length;
+    asksToGoOnTaken: function asksToGoOnTaken(): number {
+      /**
+       The asks this run made, in the order they happened.
+       */
+      const { asksToGoOn, } = state;
+      return asksToGoOn.length;
     },
     compactionAfterTheRefusal: observed.compactionAfterTheRefusal,
     answersTaken: function answersTaken() {
@@ -362,12 +369,20 @@ export function startRecordOfPiRun({
       if (state.answers === retry.answersBefore) {
         state.retriesSinceAnswer += 1;
       }
+      /**
+       What Pi reported of the compaction this attempt answers with, when this attempt is the ask that follows one.
+       */
+      const { compactionAfterTheRefusal, } = retry;
+      /**
+       The asks this run made before this attempt, in the order they happened.
+       */
+      const { asksToGoOn, } = state;
       // An attempt the run made because Pi compacted the transcript after the refusal is the ask the summary counts apart from
       // the waits: it answers nothing new, and a reader of the run wants to know it happened.
-      if (retry.compactionAfterTheRefusal !== undefined) {
-        state.asksToGoOn.push({
+      if (compactionAfterTheRefusal !== undefined) {
+        asksToGoOn.push({
           problem: retry.problem,
-          compactionReason: retry.compactionAfterTheRefusal.reason,
+          compactionReason: compactionAfterTheRefusal.reason,
         },);
       }
       note({
@@ -380,9 +395,9 @@ export function startRecordOfPiRun({
           value: retry.problem,
           length: FEED_PREVIEW_CHARACTERS.modelError,
         },),
-        ...(retry.compactionAfterTheRefusal === undefined
+        ...(compactionAfterTheRefusal === undefined
           ? {}
-          : { compactionAfterTheRefusal: retry.compactionAfterTheRefusal.reason, }),
+          : { compactionAfterTheRefusal: compactionAfterTheRefusal.reason, }),
       },);
     },
     noteDriverFailure: function noteDriverFailure(failure,) {

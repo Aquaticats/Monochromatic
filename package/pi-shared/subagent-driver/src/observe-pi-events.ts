@@ -5,6 +5,10 @@
  */
 
 import {
+  type CompactionAfterARefusal,
+  NO_COMPACTION_AFTER_A_REFUSAL,
+} from './asking-a-session-to-go-on-after-a-refusal.ts';
+import {
   FEED_PREVIEW_CHARACTERS,
   MODEL_ERROR_WITHOUT_TEXT,
   NO_PI_RETRY_GAVE_UP,
@@ -22,10 +26,6 @@ import {
   fieldsOf,
   textOf,
 } from './read-pi-fields.ts';
-import {
-  type CompactionAfterARefusal,
-  NO_COMPACTION_AFTER_A_REFUSAL,
-} from './retries-of-a-model-error.ts';
 import { startRunTallies, } from './run-tallies.ts';
 import {
   assistantMessageOf,
@@ -434,7 +434,7 @@ export function startObservingPiRun({
         problem: compactionFailure,
       };
     },
-    compactionAfterTheRefusal: function compactionAfterTheRefusal() {
+    compactionAfterTheRefusal: function compactionAfterTheRefusal(): CompactionAfterARefusal {
       /**
        Why Pi began the compaction that finished after the standing refusal, when one did.
        */

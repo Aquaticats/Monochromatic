@@ -521,11 +521,19 @@ await describe({
             observeRefusal(record, REFUSAL_FOR_SIZE_TEXT,);
             observeCompaction(record, [compactionStart(), finishedCompaction(),],);
             // The refusal stands, and the transcript a request built now reads is the one Pi summarised the session into.
-            expect(record.compactionAfterTheRefusal(),).toEqual({
+            /**
+             What Pi reported of the compaction that finished after the refusal.
+             */
+            const compaction = record.compactionAfterTheRefusal();
+            expect(compaction,).toEqual({
               compacted: true,
               reason: 'threshold',
             },);
-            expect(problemOf(record.unrecoveredModelError(),),).toBe('',);
+            /**
+             What the run stands on, which a compaction Pi finished does not change: the refusal is still the failure.
+             */
+            const standing = record.unrecoveredModelError();
+            expect(problemOf(standing,),).toBe('',);
           },
         },),
         it({

@@ -6,9 +6,9 @@
 
 import type {
   CompactionAfterARefusal,
-  ModelErrorKind,
-} from './retries-of-a-model-error.ts';
+} from './asking-a-session-to-go-on-after-a-refusal.ts';
 import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
+import type { ModelErrorKind, } from './retries-of-a-model-error.ts';
 
 /**
  One JSON object of Pi's RPC protocol, in either direction.

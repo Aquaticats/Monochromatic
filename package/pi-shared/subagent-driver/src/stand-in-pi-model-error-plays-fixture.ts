@@ -235,7 +235,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     REFUSAL_FOR_SIZE_THEN_COMPACTION_SCENARIO,
-    function goOnOnceTheSessionIsSmall(id,) {
+    function goOnOnceTheSessionIsSmall(id: unknown,): void {
       if (seen.prompts === 1) {
         answer({ id, },);
         finishRefusedRun({ ended: 'finished', },);
@@ -248,7 +248,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     REFUSAL_FOR_SIZE_THEN_A_FAILED_COMPACTION_SCENARIO,
-    function refuseWhereNoCompactionGotPastIt(id,) {
+    function refuseWhereNoCompactionGotPastIt(id: unknown,): void {
       if (seen.prompts === 1) {
         answer({ id, },);
         finishRefusedRun({ ended: 'failed', },);
@@ -259,7 +259,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     REFUSAL_FOR_SIZE_AGAIN_AFTER_ASKING_SCENARIO,
-    function refuseTheSameSizeAgain(id,) {
+    function refuseTheSameSizeAgain(id: unknown,): void {
       if (seen.prompts === 1) {
         answer({ id, },);
         finishRefusedRun({ ended: 'finished', },);
