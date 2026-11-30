@@ -35,13 +35,11 @@ use std::time::{
 /// The start of every line the wrapper prints.
 const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
 
-/// Bytes a shell reads as part of a plain word.
-fn is_plain(byte: &u8) -> bool {
-    return byte.is_ascii_alphanumeric() || b"_@%+=:,./-".contains(byte);
-}
-
 /// A path as a shell word that stands for exactly that path.
-///  Plain names are written as they are;
+///  One function decides how a value printed inside a command is quoted:
+///  `crate::shell_quote::shell_quote`.
+///  This takes the path's bytes to it.
+///  A plain name is written as it is;
 /// names with other printable characters go in single quotes,
 /// with each single
 ///  quote written `'\''`;
@@ -55,36 +53,7 @@ fn is_plain(byte: &u8) -> bool {
 /// ```
 pub fn shell_quote(path: &Path) -> String {
     let bytes: &[u8] = path.as_os_str().as_bytes();
-    if !bytes.is_empty() && bytes.iter().all(is_plain) {
-        return String::from_utf8_lossy(bytes).into_owned();
-    }
-    let printable: bool = match std::str::from_utf8(bytes) {
-        Ok(text) => !text.chars().any(char::is_control),
-        Err(_) => false,
-    };
-    if printable {
-        return format!(
-            "'{}'",
-            String::from_utf8_lossy(bytes).replace('\'', "'\\''")
-        );
-    }
-    let mut quoted: String = String::from("$'");
-    for byte in bytes {
-        match *byte {
-            b'\'' => quoted.push_str("\\'"),
-            b'\\' => quoted.push_str("\\\\"),
-            0x20..=0x7e => quoted.push(char::from(*byte)),
-            other => quoted.push_str(
-                format!(
-                    "\\x{}",
-                    crate::hexadecimal_of_bytes::hexadecimal_of_byte(other)
-                )
-                .as_str(),
-            ),
-        }
-    }
-    quoted.push('\'');
-    return quoted;
+    return crate::shell_quote::shell_quote(bytes);
 }
 
 /// How long ago,
