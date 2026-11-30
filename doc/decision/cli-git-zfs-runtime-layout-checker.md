@@ -638,3 +638,20 @@ Each change is listed here with where it sits.
 [design]: ../planning/cli-git-zfs-runtime-layout-checker-design.md
 [proposal]: ../planning/cli-git-zfs-worktree-design-proposal.md
 [plan]: ../planning/cli-git-zfs-worktree-implementation-plan.md
+
+## Carried from the questions file on 2026-11-30: the note the question carried that no record examined
+
+The heading `Answered: should ZFS step 6 refuse a BTF entry wider than btf-rs reads?` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because the answer recorded here is the one it waited on.
+
+One thing the entry carried as information,
+and not as a choice,
+and which neither this record nor the design examined:
+
+the rule that the request range's two endpoints are compared means a ZFS release that only appends a request,
+moving `ZFS_IOC_LAST` with no layout change,
+turns the raw route off until the expected range is updated.
+
+It fails safe,
+and no record says what the wrapper then tells a person.

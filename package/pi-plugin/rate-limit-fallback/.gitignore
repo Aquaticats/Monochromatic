@@ -1,0 +1,10 @@
+# This package's generated sources.
+#
+# `src/pi-fallback-limits.generated.ts` holds Pi's own fallback window and output cap, which
+# `src/generate-pi-fallback-limits.ts` asks the installed release for. Nobody types either number
+# (`AGENTS.md` rule `OLR`), so the file is written at build and never committed: the task
+# `mise run //package/pi-plugin/rate-limit-fallback:generate:pi-fallback-limits` writes it before the
+# build, the type check and the tests read it.
+/src/pi-fallback-limits.generated.ts
+# The half-written file the generator renames over it, which exists only while it runs.
+/src/pi-fallback-limits.generated.ts.partial

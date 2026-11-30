@@ -18,7 +18,10 @@
 //! ```
 
 use crate::clone_holder_scan::held_mounts::HeldMount;
-use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::clone_holder_scan::holder_scan::{
+    HolderScan,
+    MAXIMUM_REFUSED_LINKS_LISTED,
+};
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount::FreshSlotLookup;
@@ -188,6 +191,31 @@ pub(crate) fn scan_with_one_incomplete_read() -> HolderScan {
         crate::clone_holder_scan::incomplete_reads::IncompleteRead::Listing {
             proc_root: PathBuf::from("/proc"),
             reason: String::from("the tree could not be listed"),
+        },
+    );
+    return scan;
+}
+
+/// A holder scan whose refused links were more than one result names.
+///
+/// Why:
+///  The line a busy mount prints counts the reads a scan could not finish,
+///  and a control needs a scan whose count is larger than its lines,
+///  so the number a person reads is proved to be the count of links.
+pub(crate) fn scan_with_more_refused_links_than_a_result_names() -> HolderScan {
+    let mut scan: HolderScan = scan_finding_one_holder();
+    for number in 0..MAXIMUM_REFUSED_LINKS_LISTED {
+        scan.incomplete.push(
+            crate::clone_holder_scan::incomplete_reads::IncompleteRead::NamespaceLinkUnreadable {
+                thread: PathBuf::from(format!("/proc/{}/task/{}", 2000 + number, 2000 + number)),
+                reason: String::from("Permission denied (os error 13)"),
+            },
+        );
+    }
+    scan.incomplete.push(
+        crate::clone_holder_scan::incomplete_reads::IncompleteRead::RefusedLinksPastTheBound {
+            counted: MAXIMUM_REFUSED_LINKS_LISTED + 63,
+            bound: MAXIMUM_REFUSED_LINKS_LISTED,
         },
     );
     return scan;
