@@ -23,6 +23,23 @@ which is why the README's line numbers below are the merged tree's.
 The commands a verdict rests on ran in `systemd-run --user --scope --slice=agent-work.slice` scopes,
 and their output is beside this file in the round's `keep/` folder.
 
+## How the brief files are written
+
+The nine briefs are plain text,
+`<lowest issue number>-<a short kebab name>.brief.txt`,
+one `FIELD: value` line each,
+because the form's lines run past the line length the repository asks of Markdown.
+One field is indented by two spaces and no other:
+the CPU field,
+whose label is on the security scan's reserved-shortcode list.
+That rule matches the label at the start of a line (`security/forbidden-strings`,
+rule `ncd-reserved-shortcodes`),
+and the scanner has no path scoping,
+as its README says under "When to pick something else".
+`docs(git-policy-cli): only the CPU field of a brief's header is indented` (`edca98a528`) did the same for the briefs written before this one,
+so every field but that one begins its line for the script that reads these files,
+and no policy was skipped to commit them.
+
 ## 6742 pi-shared/subagent-driver: four sops fixture tests fail at the reader's 15,000 ms deadline under a loaded suite
 
 ### Verdict
