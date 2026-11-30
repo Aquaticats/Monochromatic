@@ -10,7 +10,9 @@ import type {
   PiRecord,
   RecordOfPiRun,
   RetryTaken,
+  RunEnding,
   RunFailure,
+  RunSummary,
 } from './driver-types.ts';
 import {
   FEED_PREVIEW_CHARACTERS,
@@ -335,20 +337,20 @@ export function startRecordOfPiRun({
     isRunning: observed.isRunning,
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
-    silentMilliseconds: function silentMilliseconds() {
+    silentMilliseconds: function silentMilliseconds(): number {
       return now() - activity.at;
     },
     note,
     countHandledPrompt: observed.countPromptHandled,
-    countPromptTaken: function countPromptTaken() {
+    countPromptTaken: function countPromptTaken(): void {
       state.tookPrompt = true;
     },
-    promptTaken: function promptTaken() {
+    promptTaken: function promptTaken(): boolean {
       return state.tookPrompt;
     },
     feedProblem: feed.problem,
     unrecoveredModelError: observed.unrecoveredModelError,
-    retriesTaken: function retriesTaken() {
+    retriesTaken: function retriesTaken(): number {
       return state.retries;
     },
     asksToGoOnTaken: function asksToGoOnTaken(): number {
@@ -359,10 +361,10 @@ export function startRecordOfPiRun({
       return asksToGoOn.length;
     },
     compactionAfterTheRefusal: observed.compactionAfterTheRefusal,
-    answersTaken: function answersTaken() {
+    answersTaken: function answersTaken(): number {
       return state.answers;
     },
-    countRetry: function countRetry(retry: RetryTaken,) {
+    countRetry: function countRetry(retry: RetryTaken,): void {
       state.retries += 1;
       // A reply that arrived while this attempt's command was being answered belongs to this attempt, so the attempt is
       // credited to the failures before it rather than to the ones after it.
@@ -400,21 +402,21 @@ export function startRecordOfPiRun({
           : { compactionAfterTheRefusal: compactionAfterTheRefusal.reason, }),
       },);
     },
-    noteDriverFailure: function noteDriverFailure(failure,) {
+    noteDriverFailure: function noteDriverFailure(failure,): void {
       state.driverError = failure;
       note({
         kind: 'driver-failed',
         failure,
       },);
     },
-    noteWorkProblem: function noteWorkProblem(failure,) {
+    noteWorkProblem: function noteWorkProblem(failure,): void {
       state.workProblem = failure;
       note({
         kind: 'work-unreadable',
         failure,
       },);
     },
-    observe: function observe(observation,) {
+    observe: function observe(observation,): void {
       activity.at = now();
       observed.observe(observation,);
     },
@@ -428,7 +430,7 @@ export function startRecordOfPiRun({
       piStartStoppedBy,
       sessionAtRest,
       startThatEndedWithoutARun,
-    },) {
+    }: RunEnding,): RunSummary {
       return {
         endReason,
         ...(piHasExited ? { piExit, } : {}),

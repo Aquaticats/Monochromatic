@@ -36,6 +36,67 @@ fn a_git_file_names_its_git_directory() {
     remove(root.as_path());
 }
 
+/// A `.git` pointer file names the Git directory Git reads from it,
+/// with the only bytes Git takes off being the line ends at the file's end.
+/// Why:
+///  Git's reader requires the eight bytes `gitdir: `,
+///  then removes every carriage return and line feed at the end and keeps the rest
+///  (`read_gitfile_raw`,
+/// `setup.c:1045` to `setup.c:1053` of Git 2.56.1),
+///  so a Git directory whose name ends in a space is the directory Git uses.
+///  A reader that trimmed whitespace named a directory Git does not name,
+///  and the sweep of a stopped child's locks then cleared the locks of no repository
+///  (issue 6411).
+///  The case is Git's own:
+/// `git init --separate-git-dir` writes the directory it is given as it is,
+///  and the file it writes there holds exactly these bytes (measured 2026-11-30 with Git 2.56.1).
+#[test]
+fn a_pointer_names_the_git_directory_git_reads_from_it() {
+    let root: PathBuf = fixture("git-roots-space");
+    // What:     a Git directory whose last name is `sep-git`, a space, exactly as `git init --separate-git-dir` writes it.
+    // Why:      the space is the one byte a whitespace trim takes and Git's reader keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const admin = join(root, 'sep-git '); mkdirSync(admin);
+    // ```
+    let admin: PathBuf = root.join("sep-git ");
+    std::fs::create_dir(admin.as_path()).expect("a Git directory whose name ends in a space");
+    std::fs::write(
+        root.join(".git"),
+        format!("gitdir: {}\n", admin.display()).as_bytes(),
+    )
+    .expect("the pointer Git writes");
+    assert_eq!(
+        git_directory_of(root.as_path()),
+        Some(admin.clone()),
+        "the space at the end of the Git directory's name is part of the path Git names"
+    );
+    // What:     a pointer whose path holds a newline, which Git's reader takes whole because it removes only the line
+    //           ends at the file's end.
+    // Why:      a reader that took the file's first line would answer another directory,
+    //           and one that exists is another repository's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inner = join(root, 'new\nline'); mkdirSync(inner); writeFileSync(join(root, '.git'), `gitdir: ${inner}\n`);
+    // ```
+    let with_a_newline: PathBuf = root.join("new\nline");
+    std::fs::create_dir(with_a_newline.as_path())
+        .expect("a Git directory whose name holds a newline");
+    std::fs::write(
+        root.join(".git"),
+        format!("gitdir: {}\n", with_a_newline.display()).as_bytes(),
+    )
+    .expect("the pointer Git writes");
+    assert_eq!(
+        git_directory_of(root.as_path()),
+        Some(with_a_newline.clone()),
+        "a name that holds a newline is whole, as Git reads it"
+    );
+    remove(root.as_path());
+}
+
 /// A `.git` that is a named pipe names no Git directory here,
 /// and the walk answers at once:
 /// opening a named pipe for reading waits for a writer that may never come,

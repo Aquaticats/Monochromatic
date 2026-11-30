@@ -1,0 +1,103 @@
+cell c3-libnm-stand-in
+run at 2026-11-30T15:47:02-05:00
+container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
+the stand-in's script is the one under the-designs-files/, copied in unchanged
+
+warning: libnm-1.58.1-3 is up to date -- skipping
+=== the packages this cell starts from
+libnm 1.58.1-3
+lib32-libnm 1.58.1-2
+libnma-common 1.10.6-3.1
+
+=== what libnma-common needs, and what steam would need
+libnma-common Depends On: dconf  gcr-4  iso-codes  libnm  mobile-broadband-provider-info
+steam is not installed here; on this machine 'pacman --query --info steam' lists lib32-libnm.
+
+=== arm 1, the control: the libraries removed and nothing in their place
+
+Package (2)  Old Version  Net Change
+
+lib32-libnm  1.58.1-2      -1.41 MiB
+libnm        1.58.1-3      -6.41 MiB
+
+Total Removed Size:  7.82 MiB
+
+:: Do you want to remove these packages? [Y/n] 
+:: Processing package changes...
+removing libnm...
+removing lib32-libnm...
+:: Running post-transaction hooks...
+(1/1) Arming ConditionNeedsUpdate...
+libnm removed: error: package 'libnm' was not found
+pacman --deptest libnm lib32-libnm answers: libnm
+lib32-libnm
+pacman --sync libnma-common, which needs libnm:
+:: Processing package changes...
+installing libnm...
+reinstalling libnma-common...
+:: Running post-transaction hooks...
+(1/2) Arming ConditionNeedsUpdate...
+(2/2) Compiling GSettings XML schema files...
+libnm after that sync: libnm 1.58.1-3
+lib32-libnm after that sync: error: package 'lib32-libnm' was not found
+
+=== arm 2, the design's arm: the same removal, then the stand-in, then the same sync
+libnm 1.58.1-3
+lib32-libnm 1.58.1-2
+
+Package (2)  Old Version  Net Change
+
+lib32-libnm  1.58.1-2      -1.41 MiB
+libnm        1.58.1-3      -6.41 MiB
+
+Total Removed Size:  7.82 MiB
+
+:: Do you want to remove these packages? [Y/n] 
+:: Processing package changes...
+removing libnm...
+removing lib32-libnm...
+:: Running post-transaction hooks...
+(1/1) Arming ConditionNeedsUpdate...
+the design's own script, unchanged:
+loading packages...
+resolving dependencies...
+looking for conflicting packages...
+
+Package (1)     New Version  Net Change
+
+libnm-stand-in  1.0-1          0.00 MiB
+
+
+:: Proceed with installation? [Y/n] 
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+installing libnm-stand-in...
+the stand-in is installed; pacman answers these names as provided by
+  libnm  lib32-libnm
+and answers nothing for a dependency it does not satisfy:
+pacman --query libnm: libnm-stand-in 1.0-1
+pacman --query lib32-libnm: libnm-stand-in 1.0-1
+pacman --query libnm-stand-in: libnm-stand-in 1.0-1
+the files the stand-in owns: 0
+pacman --sync libnma-common again, the same command that fetched libnm back in arm 1:
+checking for file conflicts...
+:: Processing package changes...
+reinstalling libnma-common...
+:: Running post-transaction hooks...
+(1/2) Arming ConditionNeedsUpdate...
+(2/2) Compiling GSettings XML schema files...
+libnm after that sync: libnm-stand-in 1.0-1
+lib32-libnm after that sync: libnm-stand-in 1.0-1
+pacman --deptest libnm lib32-libnm answers: deptest answered nothing, so every dependency on those two names is satisfied.
+
+=== a system upgrade, which is what brings a removed dependency back on a rolling distribution
+the upgrade plan, naming the two libraries if it would install either of them:
+  nothing in the plan names libnm, lib32-libnm or the stand-in
+
+=== and steam, whose dependency on lib32-libnm is the one this machine keeps
+the plan for steam names neither library: the stand-in satisfies it
+
+the cell ended with status 0

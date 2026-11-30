@@ -834,7 +834,9 @@ impl Sleeper {
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
-        return Sleeper(command.spawn().expect("the sleeper starts"));
+        return Sleeper(
+            crate::test_support::spawn_owned(&mut command).expect("the sleeper starts"),
+        );
     }
 
     /// The sleeping process's number.

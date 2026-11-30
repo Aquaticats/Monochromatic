@@ -37,13 +37,34 @@ pacman --remove --noconfirm plasma-nm networkmanager-qt networkmanager-openvpn \
 # 4. The daemon and the supplicant only it used.  After this line the copies are the only way back.
 pacman --remove --noconfirm networkmanager wpa_supplicant
 
-# 5. Read back: the daemon's programs are gone and the copies are still the whole set.
+# 5. The two libraries, and the package that stands in for them.  They are what `steam` and
+#    `proton-cachyos-slr` name, and a plain removal would be undone at the first update of either package:
+#    measured 2026-11-30T15:24:20-05:00 on another pair, and again in this design's own container where the
+#    sync after the removal installed libnm back (cell c3-libnm-stand-in, arm 1).  The stand-in holds no
+#    file and provides both names, so nothing can fetch either library back, and it goes before the removal
+#    so that the names are never unsatisfied.  The removal has its dependency check off because `steam` and
+#    `proton-cachyos-slr` stay installed and name exactly these two.
+/root/iwd-alone/the-libnm-stand-in
+pacman --remove --noconfirm --nodeps --nodeps libnm lib32-libnm
+
+# 6. Read back: the daemon's programs are gone, the two libraries are gone, the stand-in provides both
+#    names, and the copies are still the whole set.
 if command -v NetworkManager >/dev/null 2>&1; then
 	echo "NetworkManager is still installed" >&2
 	exit 1
 fi
 if command -v wpa_supplicant >/dev/null 2>&1; then
 	echo "wpa_supplicant is still installed" >&2
+	exit 1
+fi
+# `pacman --deptest` prints each dependency that nothing satisfies, so it answers nothing here only when
+# the stand-in provides both names.
+if [ -n "$(pacman --deptest libnm lib32-libnm 2>/dev/null)" ]; then
+	echo "nothing provides libnm and lib32-libnm, so an update would fetch the two libraries back" >&2
+	exit 1
+fi
+if ! pacman --query libnm-stand-in >/dev/null 2>&1; then
+	echo "the stand-in package is not installed" >&2
 	exit 1
 fi
 while IFS= read -r name; do

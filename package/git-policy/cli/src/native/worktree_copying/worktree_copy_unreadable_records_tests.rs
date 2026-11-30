@@ -71,10 +71,9 @@ fn scratch(name: &str) -> PathBuf {
 /// and was then killed and reaped:
 /// what the records of an interrupted copy carry.
 fn dead_owner() -> CopyOwner {
-    let mut child: std::process::Child = std::process::Command::new("sleep")
-        .arg("60")
-        .spawn()
-        .expect("a child that runs");
+    let mut child: std::process::Child =
+        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("60"))
+            .expect("a child that runs");
     let pid: i64 = i64::from(child.id());
     let birth: String = crate::process_identity::process_birth_identity(pid)
         .expect("identity readable")
