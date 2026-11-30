@@ -7,11 +7,9 @@
 //!  Each removed copy leaves one line in the audit file,
 //! and `git monochromatic-git-policy-cli doctor` reports the folder.
 //! Why:
-//!  The copies of conflicted files were never removed,
-//! so the folder grew for as long as the repository lived.
-//! They are the
-//!  only remaining content of a file a command replaced,
-//! so the bound errs toward keeping:
+//!  A saved copy is the only remaining content of what the command that follows replaced or deleted,
+//! so the folder would grow for as long as the repository lives,
+//! and the bound errs toward keeping:
 //! both limits are settings of
 //!  `monochromatic-git-policy-cli.config.jsonc` (`discardedCopies.maxAgeDays`,
 //! `discardedCopies.maxSize`,
