@@ -758,10 +758,10 @@ await describe({
           expect(ran.stderr,).toBe(
             `--session-of=${JSON.stringify(value,)} names no run folder, so the run new-run was not started: give a run folder's name, or a path inside ${folder.runs}.\n`,
           );
-          // The value is refused as it is read, so nothing of this machine is counted and no launcher is run: the one line is the
-          // whole of what the gate answers.
-          expect(await programsAsked(folder,),).toEqual([],);
         }
+        // The value is refused as it is read, so nothing of this machine is counted and no launcher is run: the one line is the
+        // whole of what the gate answers, and no program of this machine was asked anything.
+        expect(await programsAsked(folder,),).toEqual([],);
       },
     },),
     it({
@@ -829,12 +829,15 @@ await describe({
           },);
           expect(ran.status,).toBe(0,);
           expect(ran.stdout,).toContain('slot free:');
-          /**
-           The words the launcher's unit was started with, which is where the run the value named shows.
-           */
-          const unit = (await programsAsked(folder,)).find(function isTheUnit(line,) {
-            return line.startsWith('systemd-run --user --wait',);
-          },);
+        }
+        /**
+         The words the launcher's units were started with, which is where the run each value named shows.
+         */
+        const units = (await programsAsked(folder,)).filter(function isAUnit(line,) {
+          return line.startsWith('systemd-run --user --wait',);
+        },);
+        expect(units,).toHaveLength(theSameFolder.length,);
+        for (const unit of units) {
           expect(unit,).toContain(`--session=${resumed}`,);
           // The other finished run's session file names a folder no value of this test named, so a run that carried it would have
           // resumed a run the value does not name.
