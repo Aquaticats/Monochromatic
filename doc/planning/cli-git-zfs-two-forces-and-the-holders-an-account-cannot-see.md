@@ -36,7 +36,9 @@ and each item is answered in full under "Answering the gate read of 2026-11-30".
   a root and a bound unix socket,
   and the page adopts that walk with the veto open (B7);
 - the order the build takes and the order the accepted design takes are stated as two facts,
-  and whether the build departs from the design is open under another round's name (B8);
+  and whether the build departs from the design is answered by the round,
+  which the 2026-11-29 record names,
+  whose record and issue this page names (B8);
 - what each capability is for is stated once from the man pages and the profile (B9);
 - what the built release ends at two forces is stated (F1);
 - no option prints a root command (F2 and F5);
@@ -1024,16 +1026,28 @@ fn the_ordered_removal(
 
 and the entry's own doc says the plan "is written only once the unmount is proved"
 (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_entry_unmount_and_plan.rs:118-120`).
-The owner-answers record of 2026-11-29 names the question and its owner,
-and this page builds no argument on either answer:
+The owner-answers record of 2026-11-29 names the question and its owner:
 
-<!-- quote: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3918-3923 -->
+<!-- quote: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3932-3937 -->
 > - The page on holders the scan cannot see:
 >   neither question is asked.
 >   The scan's budget defect it builds on was mended on `main` on 2026-11-30,
 >   and the project's earlier answers decide most of its first question.
 >   Its reader also found that the accepted design scans before the first unmount while the build unmounts first;
 >   that is checked by a round of its own.
+
+That round has reported,
+on `main` at `3ca71bb7bc`,
+in `doc/troubleshooting/the-forced-removals-order-unmounts-before-the-scan-the-accepted-design-puts-first.md`.
+Its own status is unapproved and non-final.
+What it establishes is that the build departs from the accepted design,
+with no decision of the project standing behind the departure,
+and it files issue 6793.
+The two ways it ranks to mend the order are a proposal,
+and only the owner's acceptance unlocks either repair.
+This page builds no argument on either answer:
+it states both orders as the record and the source state them,
+and it rests nothing on which one a repair chooses.
 
 ### The rest
 
@@ -1262,7 +1276,7 @@ which the second revision's option denied.
 What the page does now:
 the stop points are the built ones,
 the design's order is stated as the design's,
-whether the build departs from it is open under the 2026-11-29 record's "a round of its own",
+whether the build departs from it is answered by the round the 2026-11-29 record names,
 and no argument on either answer is built.
 
 ### B5: the question's attribution quoted words the owner's record does not carry
@@ -1335,7 +1349,8 @@ and the built sentence that names no holder of this account's own namespace
 ```
 
 What the page does now:
-the order is stated as two facts and left open under another round's name,
+the order is stated as two facts,
+and the round that answered it and the issue it filed are named,
 and the page no longer promises that a working-directory or open-file holder is named,
 before the clone is destroyed.
 
