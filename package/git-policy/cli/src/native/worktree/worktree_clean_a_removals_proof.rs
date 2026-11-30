@@ -9,14 +9,24 @@
 //!  and it refuses a worktree that holds a change with
 //!  "use --force to delete it"
 //!  (`builtin/worktree.c:1464` at Git `v2.56.1`).
-//!  The proof it runs is `git status --porcelain --ignore-submodules=none` at
-//!  the worktree and nothing else
+//!  That proof is two questions and not one
 //!  (`check_clean_worktree`,
-//!  `builtin/worktree.c:1372` to `:1407` at Git `v2.56.1`),
-//!  so it never asks whether a bisect is in progress,
+//!  `builtin/worktree.c:1372` to `:1407` at Git `v2.56.1`):
+//!  `validate_no_submodules` refuses a worktree whose own Git directory holds
+//!  a `modules` folder,
+//!  or whose index holds a gitlink,
+//!  before Git reads anything else,
+//!  and `git status --porcelain --ignore-submodules=none` at the worktree decides
+//!  the rest.
+//!  Neither question asks whether a bisect is in progress,
 //!  whether a rebase is stopped on a clean tree,
 //!  whether `HEAD` names a commit at all,
 //!  or how a repository keeps its references.
+//!  The `modules` folder is where `git submodule update` keeps each submodule's
+//!  own repository,
+//!  so a worktree that once populated one and whose index no longer names it
+//!  still holds a person's commits there,
+//!  and a proof that judged the index alone would pass a removal Git refuses.
 //!  This route answers before Git does,
 //!  so a proof that stopped at those four spoke for Git and refused states Git
 //!  deletes without a force.
@@ -196,6 +206,33 @@ pub(crate) fn check_clean_for_a_removal_by_content(
 }
 
 /// What:
+///  Whether a worktree's own Git directory holds the `modules` folder
+///  `git submodule update` fills.
+/// Why:
+///  Git refuses to move or remove such a worktree before it reads any gitlink
+///  (`validate_no_submodules`,
+///  called from `check_clean_worktree`,
+///  `builtin/worktree.c:1383` and `:1250` to `:1290` at Git `v2.56.1`),
+///  and it refuses on the folder alone where the index names no submodule:
+///  that folder is where each submodule's own repository stands,
+///  with the commits a person made there and pushed nowhere else.
+///  Git asks the folder's own type through `is_directory`,
+///  which follows a symbolic link,
+///  so this reading follows one the same way;
+///  a file of that name is no folder and so no refusal.
+///  The removal's settle and the registration's recipe ask this question too,
+///  and each asks it of the descriptor it already holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holds = theRegistrationHoldsASubmoduleRepository(gitDir); // Git's own is_directory
+/// ```
+pub(crate) fn the_registration_holds_a_submodule_repository(git_dir: &Path) -> bool {
+    return std::fs::metadata(git_dir.join("modules"))
+        .is_ok_and(|metadata: std::fs::Metadata| return metadata.is_dir());
+}
+
+/// What:
 ///  The proof itself,
 ///  by content where `BY_CONTENT` holds and by stat data alone where it does not.
 /// Why:
@@ -203,6 +240,10 @@ pub(crate) fn check_clean_for_a_removal_by_content(
 ///  and every mark they read through,
 ///  every state they judge and every refusal they word are the same,
 ///  so a state one face refuses is never one the other takes.
+///  The `modules` folder is the first question,
+///  as it is in Git's own proof,
+///  because that folder holds a submodule's own repository and no entry of the
+///  index and no file of the worktree names it.
 ///
 /// # Errors
 /// The first state the proof found,
@@ -216,6 +257,12 @@ fn the_proof<const BY_CONTENT: bool>(
     context: &GitContext,
     places: &TheWorktreeToProve<'_>,
 ) -> Result<(), CleanRefusal> {
+    if the_registration_holds_a_submodule_repository(places.git_dir) {
+        return Err(CleanRefusal::new(
+            CleanRefusalKind::SubmoduleRepository,
+            format!("{} holds a `modules` folder", places.git_dir.display()),
+        ));
+    }
     if let Some(name) = the_operation_a_removal_reads_through(places.git_dir) {
         return Err(CleanRefusal::new(
             CleanRefusalKind::OperationInProgress(name),

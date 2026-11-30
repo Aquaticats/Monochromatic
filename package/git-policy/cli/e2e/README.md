@@ -1648,7 +1648,15 @@ and the run passes only when the pulled log holds every line and no `SKIPPED` li
   the two ways answer `holder-locked` before it,
   the unit,
   its control group and its namespace go with it,
-  and the host's unmount and the head destroy follow.
+  and the host's unmount and the head destroy follow;
+- the stop's fallback for such a unit,
+  where the stop did not end it:
+  a unit whose own stop ends it takes no fallback and is never signalled,
+  and a unit the manager refused to stop,
+  a unit whose task stayed past the stop,
+  and a unit the manager brought back
+  each have their tasks ended through the signal stage,
+  with the pool read after them.
 
 ### The measurement that step the arms owed
 
@@ -1680,6 +1688,79 @@ which is what a second look at one phase costs instead of a whole build.
 MVM_BACKEND=ovh node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
 # the arm alone, after a `run` that built it
 MVM_BACKEND=ovh node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
+```
+
+## The forced act's stop fallback, 2026-11-30T00:29:29-05:00
+
+Round 6's phase for the stop's fallback ran against a real manager and a real pool,
+and the arm's log holds its line with the design's three states in it.
+It is one guest of the recipe,
+built from the tree at `53cc942a18`,
+and this round changed nothing outside this package and its records.
+Only the owner declares the round complete:
+what follows is unapproved and non-final.
+
+The arm's `run` ended 1.
+Eight phases printed before this round's,
+and each answered what its own assertion list asks for;
+this round's phase printed every field it promises,
+with the stop refused
+(`refused-why=the-stop-was-refused`),
+a task still in the unit's control group when the wait ended
+(`kept-why=the-unit-stayed`),
+and a unit the manager reported running again
+(`returning-why=the-unit-came-back` at `returning-ms=3009`);
+and the arm then stopped at round 10's `system-unit-task-ended` phase,
+whose own last two fields it does not get (`unmount=errno 2 destroy=refused`).
+`SPEC.md` gives that phase to round 10,
+so a whole arm that ends zero waits on round 10's work and not on this round's.
+
+The guest was a `b3-8-flex` OVHcloud instance.
+Its create's line read
+`flavor b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), image Ubuntu 24.04`;
+the guest answered kernel `6.8.0-136-generic`,
+and its preparation built and loaded OpenZFS `2.4.4-1`,
+which `zfs version` answered as `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`.
+The record names no region and no machine identifier:
+the guest's own name stands in angle brackets below and in the lines quoted.
+
+The steps' own wall times,
+each from the run's log folder and the clock of the machine that drove it:
+
+- the recipe's `create` ran from 2026-11-29T23:08:44-05:00 to 2026-11-29T23:10:16-05:00 (92 s);
+- the recipe's `prepare` ran from 2026-11-29T23:10:16-05:00 to 2026-11-29T23:22:03-05:00 (11 m 47 s);
+- the recorded `run` ran from 2026-11-30T00:13:28-05:00 to 2026-11-30T00:35:11-05:00 (21 m 43 s),
+  of which the crate's test build took 2026-11-30T00:13:49-05:00 to 2026-11-30T00:29:21-05:00 (15 m 32 s)
+  and the arm 2026-11-30T00:29:29-05:00 to 2026-11-30T00:35:11-05:00 (5 m 42 s);
+  the test itself finished in 69.20 s;
+- the recipe's `destroy` ran from 2026-11-30T00:37:00-05:00 to 2026-11-30T00:37:27-05:00 (27 s),
+  and the project's listing named none of it afterwards.
+
+Three runs of the same phase came before this one,
+and each named what it lacked:
+one ended at the manager's own start of its timer,
+one reported `the-unit-stayed` for a unit its journal shows running again one second after
+the stop,
+and the third carried the manager's own sentence for it.
+The design's round 6 paragraph holds what each changed.
+
+The lines `guest-forced-act-shell.log` holds,
+in the order the arm printed them:
+
+```text
+FORCEDACT guest=<the guest's name> kernel=6.8.0-136-generic zfs=zfs-2.4.4-1
+FORCEDACT phase=path-holder-asked control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10092
+FORCEDACT phase=path-holder-killed control=refused end=killed unmount=accepted destroy=gone caller-job=alive ms=20098
+FORCEDACT phase=namespace-way8-systemd-shape parent=shared way-eight=true mount=402 holders-copy=gone hosts-copy=stays holder=alive unmount=accepted destroy=gone caller-job=alive ms=93
+FORCEDACT phase=namespace-way8-peer-sent-to-way7 way-eight=false outside=the-host route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed unmount=accepted destroy=gone caller-job=alive ms=274
+FORCEDACT phase=namespace-way7-repaired parent-before=private way-eight=false route=slave-move-and-unmount parent-after=private holders-copy=gone hosts-copy=stays directory=removed mount=402 unmount=accepted destroy=gone caller-job=alive ms=94
+FORCEDACT phase=namespace-way7-shared parent-before=slave way-eight=false route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed mount=402 unmount=accepted destroy=gone caller-job=alive ms=94
+FORCEDACT phase=locked-holder-refused owner=another way8=holder-locked way7=holder-locked holders-copy=stays hosts-copy=stays unmount-after=accepted destroy-after=gone caller-job=alive ms=315
+FORCEDACT phase=taskless-namespace-unlistable listns=ENOSYS refusal=holder-unendable ending=enter-and-take-the-copy-out caller-job=alive ms=60
+FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=another unit=forced-act-holder.service way8=holder-locked way8-said=umount2: the copy at the handle's dentry way7=holder-structural way7-said=mkdirat: way 7's directory in the checkout holders-copy=stays stop-wait=a-value stopped=forced-act-holder.service stopped-namespace=mnt:[4026532365] namespace-after=gone tasks-after=gone hosts-copy=stays unmount-after=accepted destroy-after=gone checkout-after=unmounted caller-job=alive ms=164
+FORCEDACT phase=locked-unit-fallback manager=running stop-wait=a-value stops-task=gone returning-ms=3009 timer-state=inactive returning-state=inactive stops-stop=accepted:forced-act-fallback-stops.service stops-why=no-fallback stops-ended=none stops-tasks=0 stops-after=none stops-said=none refused-stop=refused:holder-locked refused-why=the-stop-was-refused refused-ended=158440:exited-after-the-ask refused-tasks=1 refused-after=the-manager-holds-no-unit:the manager holds no unit of that name refused-said=the manager answered org.freedesktop.systemd1.OnlyByDependency: Operation refused, unit forced-act-fallback-refused.service may be requested by dependency only (it is configured to refuse manual start/stop). kept-stop=refused:holder-locked kept-why=the-unit-stayed kept-ended=158445:exited-after-the-ask kept-tasks=1 kept-after=the-manager-holds-no-unit:the manager holds no unit of that name kept-said=a task is still in the unit's control group when the wait ends returning-stop=refused:holder-locked returning-why=the-unit-came-back returning-ended=158464:gone,158453:exited-after-the-ask,158463:exited-after-the-ask returning-tasks=3 returning-after=the-unit-is-active-again:active returning-said=the manager reports the unit active again hosts-copy=stays unmount-after=accepted destroy-after=gone checkout-after=unmounted caller-job=alive ms=17604
+FORCEDACT phase=other-account-task-ended account=another control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10118
+FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10103
 ```
 
 ## The forced removal's guest arms
@@ -2521,6 +2602,137 @@ REMOVAL-ARMS done
 It printed two result lines:
 `Summary [   4.107s] 5 tests run: 5 passed, 11632 skipped` and
 `Summary [   2.376s] 1 test run: 1 passed, 1397 skipped`.
+
+### The resume's force counts at a plan that stands beside a bookmark nothing explains, 2026-11-29T20:07:49-05:00
+
+Issue 6722's round held the bookmark rule for a fresh removal and named what it left:
+no guest arm covered the resume's own force handling:
+a destruction plan that stands,
+a bookmark nothing explains,
+and one force and two.
+This part is that scene read once with no force,
+once with one and once with two.
+It is one `b3-8-flex` guest,
+the recipe's `create` and `prepare`,
+a fresh build of `96e83fe5b52b09ed9e599e9d7519cf66102c97ab` inside the guest,
+and one `e2e:removal-lineage-proof` `run`.
+The arm enters the removal once and leaves the plan it writes standing,
+bookmarks a snapshot made after that record and destroys the snapshot,
+so the bookmark carries a tuple no plan line and no live snapshot explains,
+and the `unmount` request the first entry filed stands on the clone,
+which is the state a run killed after that write leaves.
+No release source of the package changes,
+and only the owner declares it complete:
+what follows is unapproved and non-final.
+
+The create's own line printed the size and the image it took,
+abridged here because a committed record names no machine identifier,
+and the guest's own release name was not read this run:
+
+```text
+[info] [2026-11-30T00:51:04.371Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <the project's region>
+[info] [2026-11-30T00:51:04.371Z] [mvm] [ovhCreate] creating <the machine's name> (flavor b3-8-flex, image Ubuntu 24.04) in <the project's region>
+```
+
+It booted kernel `6.8.0-136-generic`,
+and the preparation built and loaded OpenZFS `2.4.4-1` in it:
+
+```text
+prepare: the guest now runs the module this recipe built (zfs 2.4.4-1, spl 2.4.4-1, from /lib/modules/6.8.0-136-generic/extra/zfs.ko and /lib/modules/6.8.0-136-generic/extra/spl.ko)
+```
+
+`zfs version` answered `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1` beside it.
+
+The steps' own wall times,
+each from `date --iso-8601=seconds` at that step's start and end:
+
+- the recipe's `create` ran from 2026-11-29T19:50:45-05:00 to 2026-11-29T19:52:08-05:00;
+- the recipe's `prepare` ran from 2026-11-29T19:52:20-05:00 to 2026-11-29T20:03:29-05:00;
+- `e2e:removal-lineage-proof`'s `run` ran from 2026-11-29T20:07:49-05:00 to 2026-11-29T20:37:52-05:00,
+  and the guest's build inside it read ``Finished `release` profile [optimized] target(s) in 26m 11s``;
+- the recipe's `destroy` ran from 2026-11-29T22:25:14-05:00 to 2026-11-29T22:26:24-05:00.
+
+The `run` ended zero,
+and these are the lines `removal-lineage-arm.log` holds,
+in the order the arms printed them:
+
+```text
+CANCEL destroyed=zfsstep17cancel/clones/fix-flaky-test@sanoid-hourly-2026-11-22_03 plan=kept mounted=at-its-slot
+CANCEL already-cancelled=reported plan=removed requests=0
+CANCEL done
+FINISH guest=<the guest's name> pool=zfsstep16finish
+FINISH step=arm-1-build
+FINISH step=arm-1-enter
+FINISH left=head-gone registration=standing binding=standing
+FINISH step=arm-2-enter
+FINISH settled=registration records=removed plan=removed claim=released lines=2
+FINISH done
+COMPLETION guest=<the guest's name> pool=zfsstep16completion
+COMPLETION step=arm-1-build
+COMPLETION step=arm-1-enter
+COMPLETION mounted=refused sent=0 snapshot=kept
+COMPLETION step=arm-2-build
+COMPLETION step=arm-2-enter
+COMPLETION healthy=destroyed snapshots=2 head=gone origin=gone registration=gone
+COMPLETION step=arm-3-build
+COMPLETION step=arm-3-enter
+COMPLETION blocked=origin registration=settled plan=removed record=blocked
+COMPLETION step=arm-4-build
+COMPLETION step=arm-4-first-enter
+COMPLETION step=arm-4-second-enter
+COMPLETION resume=finished requests=0 registration=settled
+COMPLETION done marks=0
+DESTRUCTION guest=<the guest's name> pool=zfsstep15destruction
+DESTRUCTION step=fixture-open
+DESTRUCTION step=arm-1-build
+DESTRUCTION step=arm-1-enter
+DESTRUCTION healthy=destroyed snapshots=2 remaining=0 head=present
+DESTRUCTION step=arm-2-build
+DESTRUCTION step=arm-2-enter
+DESTRUCTION look=refused stop=origin-check-refused cause=origin-marked-before-the-unmount pending=none plan=none
+DESTRUCTION step=arm-3-build
+DESTRUCTION step=arm-3-enter
+DESTRUCTION first-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy sent=0 lost=nothing
+DESTRUCTION step=arm-4-build
+DESTRUCTION step=arm-4-enter
+DESTRUCTION head-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy plan=kept registration=kept
+DESTRUCTION step=arm-5-build
+DESTRUCTION step=arm-5-enter
+DESTRUCTION replacement=refused stop=the-clone-cannot-be-proved field=cloneGuid recorded=17537519123391652005 answered=2304445357529704072 origin-marked=1 sent=0 plan=none
+DESTRUCTION done marks=0/1
+REMOVAL guest=<the guest's name> pool=zfsstep14
+REMOVAL healthy=entered snapshots=1 bookmarks=0
+REMOVAL promoted=refused cause="origin-is-not-the-recorded-one" protected=survived
+REMOVAL reverse-promotion=proved origin=zfsstep14/checkout@origin
+REMOVAL bookmark-live=passed
+REMOVAL bookmark-stale=refused name=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL bookmark-count=one-refused name=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL bookmark-count=two-passed lost=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL grants=lineage-changing-absent
+REMOVAL replacement=refused field=cloneGuid
+REMOVAL done
+RESUME guest=<the guest's name> pool=zfsstep14resume
+RESUME fresh=entered snapshots=1 plan=stands
+RESUME bookmark-nothing-explains=zfsstep14resume/clones/fix-flaky-test#from-made-after source-snapshot=gone
+RESUME no-force=refused refusal=bookmarks-refused asked=0 plan=kept request=kept
+RESUME one-force=refused refusal=bookmarks-refused asked=0 plan=kept request=kept
+RESUME two-forces=adopted refusal=none asked=1 lines-kept=1 plan=rewritten bookmark=lost request=this-runs
+RESUME done
+```
+
+The status lines that say which arms those markers came from:
+
+```text
+        PASS [   0.614s] (1/6) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
+        PASS [   0.403s] (2/6) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+        PASS [   1.104s] (3/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+        PASS [   1.324s] (4/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+        PASS [   0.564s] (5/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
+        PASS [   0.404s] (6/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_resume_guest_arm_tests::the_removal_resume_guest_arms
+     Summary [   4.423s] 6 tests run: 6 passed, 11636 skipped
+        PASS [   2.378s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
+     Summary [   2.379s] 1 test run: 1 passed, 1397 skipped
+```
 
 ## Guest work that runs longer than the agent's safe length
 

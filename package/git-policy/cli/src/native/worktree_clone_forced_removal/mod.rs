@@ -100,6 +100,11 @@
 //!   `SIGTERM` through a pin,
 //!   a wait,
 //!   then `SIGKILL` to the survivors while the caller still lives.
+//! - `the_units_tasks_ended_where_the_stop_did_not.rs`:
+//!   the stop's fallback for a locked holder that is this account's own unit:
+//!   which of the three states the manager's stop was answered with,
+//!   the unit's tasks ended through the signal stage,
+//!   and the one read of the unit after the last signal.
 //! - `namespace_owner.rs`:
 //!   the user namespace that owns a mount namespace,
 //!   and the read that tells a locked holder.
@@ -172,11 +177,6 @@
 //!   who a forced removal ended.
 //! - `the_refusal_sentences.rs`:
 //!   the sentences a forced removal prints.
-//! - `the_holders_a_force_ends.rs`:
-//!   the arm this build answers a two-force removal with:
-//!   the kind this build names each holder by,
-//!   the table's answer for that kind,
-//!   and the sentence this build answers while it makes no ending.
 //! - `the_recorded_set_a_forced_act_may_end.rs`:
 //!   what the request records of the processes its child may end:
 //!   one process by number and start time,
@@ -196,6 +196,30 @@
 //!   the session leader and ancestors the request records,
 //!   the plan it rereads,
 //!   and the receipt and progress file a person reads afterwards.
+//! - `the_acts_shapes_and_endings.rs`:
+//!   the shapes the act and its child both speak in,
+//!   the weighing of every holder a fresh scan named,
+//!   and the signal stage the command's own act ends them through.
+//! - `the_childs_act.rs`:
+//!   the child that takes the act out of the command's session,
+//!   rereads the plan the order wrote,
+//!   ends the holders,
+//!   makes the rest of the removal,
+//!   and files the answer a person reads once the terminal is gone.
+//! - `the_unit_a_two_force_removal_reads.rs`:
+//!   the unit a two-force removal spares,
+//!   and the refusal a command the service manager started answers when its own line names none.
+//! - `the_act_the_removal_asks_for.rs`:
+//!   the act's own caller:
+//!   the unit read,
+//!   the requester's own record,
+//!   the request that ends the holders a fresh scan named,
+//!   and the fork a holder of the command's own session asks for.
+//! - `the_holders_a_force_ends.rs`:
+//!   the arm this build answers a two-force removal with:
+//!   its `before_the_removal_acts`,
+//!   which asks the act's own caller,
+//!   and the trait the removal's order reaches it by.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -242,6 +266,9 @@ pub mod holder_preflight;
 
 /// The signal stage.
 pub mod blocker_end;
+
+/// The stop's fallback for a locked holder that is this account's own unit.
+pub mod the_units_tasks_ended_where_the_stop_did_not;
 
 /// The user namespace that owns a mount namespace.
 pub mod namespace_owner;
@@ -308,66 +335,39 @@ pub mod the_acts_journal_lines;
 /// The sentences a forced removal prints.
 pub mod the_refusal_sentences;
 
+pub(crate) mod the_recorded_set_a_forced_act_may_end;
+
+pub(crate) mod the_line_the_child_says_its_session_in;
+
+pub(crate) mod the_detached_child;
+
+/// The shapes the act and its child share,
+/// and the endings made in this command.
+pub mod the_acts_shapes_and_endings;
+
+/// The child of the act's own session and the answer it files.
+pub mod the_childs_act;
+
+/// The unit a two-force removal spares,
+/// and the refusal a manager's child answers.
+pub mod the_unit_a_two_force_removal_reads;
+
+/// The act's own caller:
+/// the unit read,
+/// the request and the detached child.
+pub mod the_act_the_removal_asks_for;
+
 /// The holders a two-force removal reaches this folder by.
 pub mod the_holders_a_force_ends;
 
-/// What a forced removal's request records of the processes its child may end.
-/// Why:
-///  The set travels with the request and the child the act runs in names it,
-///  and no release call reaches either yet,
-///  so the excuse names the same round as the child's own.
-#[allow(
-    dead_code,
-    reason = "the removal's order writes the plan the child rereads, and no release call reaches the detach from there yet; the round that wires the forced act to the order deletes this"
-)]
-pub(crate) mod the_recorded_set_a_forced_act_may_end;
-
-/// The one line the detached child writes to the parent that forked it,
-/// in both shapes.
-/// Why:
-///  The child and the line it speaks are compiled for the crate and for no other,
-///  and no release call reaches either yet,
-///  so the excuse names the same round as the child's own.
-#[allow(
-    dead_code,
-    reason = "the removal's order writes the plan the child rereads, and no release call reaches the detach from there yet; the round that wires the forced act to the order deletes this"
-)]
-pub(crate) mod the_line_the_child_says_its_session_in;
-
-/// The child that takes the act out of the session of the command that asked.
-/// Why:
-///  Only this folder's own files and the removal's command path name it,
-///  so it is published to the crate and not to another crate.
-///  No release call takes the detach yet:
-///  the plan the child rereads is written by the removal's order,
-///  and no round of the design's list calls it from there,
-///  so the round that wires the forced act to the order deletes the attribute below with its
-///  first caller.
-#[allow(
-    dead_code,
-    reason = "the removal's order writes the plan the child rereads, and no release call reaches the detach from there yet; the round that wires the forced act to the order deletes this"
-)]
-pub(crate) mod the_detached_child;
-
-/// The fixture the forced act's guest arm runs in.
+/// The forced removal's test modules:
+/// the guest arms' fixture,
+/// what the stop's own answer becomes,
+/// the phases a locked holder's unit gets,
+/// and the arms themselves.
 #[cfg(test)]
-#[path = "the_forced_act_guest_fixture_tests.rs"]
-mod the_forced_act_guest_fixture;
-
-/// What the stop's own answer becomes in this folder's words.
-#[cfg(test)]
-#[path = "the_stops_answer_tests.rs"]
-mod the_stops_answer;
-
-/// The guest arm's phase for a locked holder that is a unit of the account's own manager.
-#[cfg(test)]
-#[path = "the_forced_act_guest_arms_locked_unit_tests.rs"]
-mod the_forced_act_guest_arms_locked_unit;
-
-/// The guest arm that proves every kernel call of the act in a throwaway guest.
-#[cfg(test)]
-#[path = "the_forced_act_guest_arms_tests.rs"]
-mod the_forced_act_guest_arms;
+#[path = "the_test_modules_of_the_forced_removals_arm.rs"]
+mod the_test_modules_of_the_forced_removals_arm;
 
 /// The signal stage.
 pub use blocker_end::{
@@ -549,6 +549,7 @@ pub use the_acts_journal_lines::{
     ARefusedNamespace,
     AStoppedUnit,
     AStructuralRefusal,
+    AUnitsTasksEnded,
     LINE_PREFIX,
     TheActsJournal,
     as_a_block,
@@ -646,5 +647,14 @@ pub use the_requesters_unit::{
 };
 /// The act's first stage.
 pub use the_structural_stage::make_the_way_ready;
+// What:     the stop's fallback is named by its module path wherever a round reads it, so this folder re-exports none of
+//           its names.
+// Why:      eight more re-export lines here would put this file past the linter's own code-line limit, and the surface
+//           guard reads each name at `the_units_tasks_ended_where_the_stop_did_not`, which is where a caller writes it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { endTheUnitsTasks } from './theUnitsTasksEndedWhereTheStopDidNot.js';
+// ```
 /// The act's second stage.
 pub use the_unmount_stage::take_the_copy_out;

@@ -656,6 +656,7 @@ fn a_reftable_worktree_holding_a_change_is_refused() {
 /// What:
 ///  A merge in progress,
 ///  a cherry-pick,
+///  a revert,
 ///  and a held index lock are still refused by
 ///  this proof.
 /// Why:
@@ -663,6 +664,11 @@ fn a_reftable_worktree_holding_a_change_is_refused() {
 ///  so every mark outside those four still stops a removal,
 ///  and a proof that read through them would destroy a tree whose index is not the
 ///  commit's state.
+///  A revert is planted here for the reason every other mark is:
+///  it is one of the marks the proof refuses,
+///  which `worktree_clean_state::IN_PROGRESS` lists,
+///  and the one the proof's own doc names that no control made,
+///  so a proof that read a revert through would keep every other control green.
 #[test]
 fn the_marks_outside_the_four_still_stop_the_proof() {
     for (mark, expected) in [
@@ -673,6 +679,10 @@ fn the_marks_outside_the_four_still_stop_the_proof() {
         (
             "CHERRY_PICK_HEAD",
             CleanRefusalKind::OperationInProgress("CHERRY_PICK_HEAD"),
+        ),
+        (
+            "REVERT_HEAD",
+            CleanRefusalKind::OperationInProgress("REVERT_HEAD"),
         ),
         (
             "index.lock",
@@ -703,4 +713,157 @@ fn the_marks_outside_the_four_still_stop_the_proof() {
         }
         remove(twins.root.as_path());
     }
+}
+
+/// What:
+///  A worktree whose registration keeps a submodule's own repository is refused,
+///  even where its index names no submodule and its files are clean.
+/// Why:
+///  Git refuses such a worktree before it reads any gitlink
+///  (`validate_no_submodules` in `check_clean_worktree`,
+///  `builtin/worktree.c` at Git `v2.56.1`),
+///  and this proof judged the index and the files only,
+///  so a removal without a force destroyed a worktree holding the only copy of a
+///  commit a person made in a submodule.
+///  The state is the one a person reaches by initialising a submodule in a worktree
+///  and then checking out a commit that does not name it:
+///  `git status` lists nothing,
+///  the index holds no gitlink,
+///  and `<the registration>/modules/<name>` holds a repository whose remote never
+///  saw the commit.
+#[test]
+fn a_worktree_whose_registration_holds_a_submodule_repository_is_refused() {
+    let twins: Twins = the_twins(
+        "removals-proof-submodule-repository",
+        &[],
+        populate_a_submodule_and_go_back,
+    );
+    let modules: PathBuf = twins.registration.join("modules/lib");
+    assert!(
+        modules.join("HEAD").is_file(),
+        "the submodule's own repository stands below the registration: {}",
+        modules.display()
+    );
+    assert_eq!(
+        git_text(
+            twins.slot.as_path(),
+            &["status", "--porcelain", "--ignore-submodules=none"]
+        ),
+        "",
+        "the worktree holds no change of its own"
+    );
+    assert!(
+        !git_text(twins.slot.as_path(), &["ls-files", "--stage"])
+            .lines()
+            .any(|line: &str| return line.starts_with("160000")),
+        "the index names no submodule"
+    );
+    let stock: std::process::Output = stock_gits_removal_of_the_plain_twin(&twins);
+    assert_eq!(
+        stock.status.code(),
+        Some(128),
+        "stock Git refuses a worktree holding a submodule's repository: {}",
+        String::from_utf8_lossy(stock.stderr.as_slice())
+    );
+    assert!(
+        String::from_utf8_lossy(stock.stderr.as_slice()).contains("submodules"),
+        "Git names the submodules it refuses: {}",
+        String::from_utf8_lossy(stock.stderr.as_slice())
+    );
+    let (by_stat, by_content) = the_proof_of(&twins);
+    let refusals: [CleanRefusal; 2] = [
+        by_stat.expect_err("a submodule's own repository stops the cheap face"),
+        by_content.expect_err("a submodule's own repository stops the content face"),
+    ];
+    for refusal in &refusals {
+        assert_eq!(
+            refusal.kind,
+            CleanRefusalKind::SubmoduleRepository,
+            "{refusal}"
+        );
+        assert!(
+            refusal.reason.contains("modules"),
+            "the refusal names the folder: {refusal}"
+        );
+    }
+    let sentence: String = the_sentence_of(&refusals[1]);
+    assert!(
+        sentence.contains("modules"),
+        "the sentence names the folder a person copies out: {sentence}"
+    );
+    assert!(
+        sentence.contains("git worktree remove --force one"),
+        "the sentence names the one force that passes it: {sentence}"
+    );
+    // The proof is about the folder Git asks about and not about a name: once the repository is copied out and the folder
+    // goes, the same worktree is clean.
+    std::fs::remove_dir_all(twins.registration.join("modules").as_path())
+        .expect("the slot's modules folder goes");
+    let (_, without): (Result<(), CleanRefusal>, Result<(), CleanRefusal>) = the_proof_of(&twins);
+    assert!(
+        without.is_ok(),
+        "the same worktree without that folder is proven clean: {without:?}"
+    );
+    remove(twins.root.as_path());
+}
+
+/// What:
+///  Populate one worktree's submodule,
+///  commit in it,
+///  and then go back to the commit
+///  before the submodule.
+/// Why:
+///  This is the state a proof that reads the index alone cannot see:
+///  the commit before the submodule names no submodule at all,
+///  `git status` lists nothing once the cloned folder is gone,
+///  and `<the registration>/modules/lib` holds a repository with a commit the
+///  library's own remote never saw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// populateAndGoBack(worktree); // submodule add, commit, commit in the submodule, reset --hard HEAD~1, remove lib/
+/// ```
+fn populate_a_submodule_and_go_back(worktree: &Path) {
+    let root: PathBuf = worktree
+        .parent()
+        .expect("the fixture's own root")
+        .to_path_buf();
+    let library: PathBuf = root.join("library");
+    if !library.exists() {
+        a_library_repository(library.as_path());
+    }
+    git(
+        worktree,
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            library.to_str().expect("a text path"),
+            "lib",
+        ],
+    );
+    git(worktree, &["commit", "--quiet", "--message=the submodule"]);
+    std::fs::write(worktree.join("lib/unpushed.txt"), b"the only copy\n").expect("the file writes");
+    git(worktree.join("lib").as_path(), &["add", "unpushed.txt"]);
+    git(
+        worktree.join("lib").as_path(),
+        &["commit", "--quiet", "--message=unpushed work"],
+    );
+    git(worktree, &["reset", "--quiet", "--hard", "HEAD~1"]);
+    if worktree.join("lib").exists() {
+        std::fs::remove_dir_all(worktree.join("lib").as_path()).expect("the leftover folder goes");
+    }
+}
+
+/// A repository with one commit,
+/// which a fixture adds as a submodule.
+fn a_library_repository(directory: &Path) -> PathBuf {
+    std::fs::create_dir_all(directory).expect("the library folder");
+    git(directory, &["init", "--quiet", "--initial-branch=main"]);
+    std::fs::write(directory.join("library.txt"), b"a library\n").expect("a tracked file");
+    git(directory, &["add", "library.txt"]);
+    git(directory, &["commit", "--quiet", "--message=library"]);
+    return directory.to_path_buf();
 }

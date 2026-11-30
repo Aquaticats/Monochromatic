@@ -159,6 +159,57 @@ which the same incident also needed;
 and the launcher's own `git worktree add` runs with the launcher's own `PATH`,
 which a protected session already sets.
 
+### The built files Pi loads
+
+Pi loads each of this repository's plugins from the file the plugin's `package.json` names under
+`pi.extensions`,
+`./dist/final/node/index.mjs`,
+which is a build product Git ignores,
+and the account's Pi settings name the plugin folders of the main checkout.
+A merge changes a plugin's `src/` and nothing rebuilds that file,
+so until 2026-11-30 a merged change was not in effect until somebody ran the build by hand
+(`doc/troubleshooting/a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md`).
+
+The launcher therefore brings those files up to the commit the main checkout stands at,
+before it asks Pi whether it loads what the session's settings name,
+so that question is asked of the files this start would load.
+
+- The question is the main checkout's commit,
+  `git rev-parse HEAD`,
+  against the commit recorded in `.cache/pi-plugin-built-files.json` of that checkout.
+  A record naming another commit is stale;
+  a record that is there and cannot be read makes every file be built again.
+- A stale record builds nothing unless `git diff --name-only <recorded> <head> -- package
+  pnpm-lock.yaml pnpm-workspace.yaml` names something.
+  The paths are the packages because every source a bundle inlines is under one,
+  and the two files that decide which workspace and which bundler produce it,
+  because a newer bundler changes every bundle's bytes while no source moved.
+- What is built is every plugin package whose manifest names a built file,
+  with the same rolldown command the package's own `build:js:node` task runs.
+  Seventeen packages were measured at 3.03 s all at once on 2026-11-30 under load.
+  A package whose `build` task adds a gate does not get that gate here.
+- One refresh at a time is claimed through `.cache/pi-plugin-built-files.claim` of that checkout.
+  Twenty starts that meet after one merge build once;
+  a start that loses the claim waits for the winner's record,
+  bounded by `CLAIM_WAIT_SECONDS`,
+  and then goes ahead on the files that are there.
+  The claim is an ordering and not a safety property:
+  each package's rolldown config renames its emitted file into place
+  (`package/config/rolldown/src/atomic-output-dir.ts`),
+  so two refreshes of the same sources write the same bytes.
+- Nothing here refuses a start.
+  A build that fails leaves the file that was there,
+  and one line says which plugin,
+  what the build answered and the command that mends it by hand.
+  A refresh that could not rebuild every plugin records nothing,
+  so the next start tries again.
+- When nothing changed this costs one `git rev-parse` and one file read:
+  8 to 12 ms measured in one running process on 2026-11-30.
+
+`mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand,
+which is what a person whose own Pi session started on a file older than `main` runs.
+It prints the same lines and exits non-zero when a rebuild failed or the commit could not be read.
+
 ### The main checkout is read-only for a run
 
 A run works in a worktree,
@@ -919,13 +970,98 @@ and a branch that already exists is added as it is,
 keeping its own commits,
 because moving it would rewrite work someone else may be reading;
 the line the launcher prints says which of the two it did.
-A `git worktree add` killed by its own bound is cleared and tried once more,
+The add is bounded by the wrapper's own silence and never by a clock,
+which is the owner's answer of 2026-11-29,
+in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"How a slow `git worktree add` is judged:
+a bound on silence".
+An add that goes on showing work is waited for however long it takes,
+and one that shows none is ended after the window its step runs under:
+60 seconds for a quick query step and 300 for a bulk one,
+the wrapper's own two figures.
+The wrapper states them in its README,
+defines them in `package/git-policy/cli/src/native/push/child_class.rs`,
+and names the subcommands that separate the two kinds of step there too.
+`CLI_GIT_CHILD_WAIT_SECONDS` in the launcher's environment gives both windows one figure of the person's own,
+read the way the wrapper reads it,
+so a launcher never ends an add on a window the wrapper would not use.
+`quiet-windows-of-the-git-wrapper.unit.test.ts` holds the three to that file and to the wrapper's README,
+and fails when any of them would differ.
+
+What counts as a sign of work is what the wrapper counts,
+read the way a launcher can read it:
+
+- the lines of the wrapper's two notices,
+  the standing notice and its notice of a Git child,
+  are read for the step or the child they name and never for the seconds they count,
+  so a notice that names the same step again is no sign of work;
+  both notices are printed by a clock,
+  and a copy that stopped would print one for ever,
+  as `add_standing_notice.rs` and `wait_progress.rs` both say;
+- any other line is a sign of work,
+  because the wrapper and Git print one only for something that happened,
+  such as Git's own `Updating files: 12% (3221/26836)` meter;
+- the bytes the add's process tree moves on the disk are a sign of work,
+  from `read_bytes` plus `write_bytes` of `/proc/<pid>/io` for the add and every process it started.
+  This is the sign the lines cannot give:
+  the copy of the checkout's ignored state runs inside the wrapper,
+  and prints nothing but the standing notice,
+  while an add of 2026-11-27 spent 801 to 891 seconds in it and moved bytes.
+  The figure is the block layer's and not the `rchar` and `wchar` the wrapper sums for a push,
+  for the reason the wrapper itself recorded:
+  `git-lfs` wrote its own upload meter while it waited,
+  and "each of those lines reset the window",
+  so a process's account of its waiting is no work.
+  An add's notices are written from inside the process whose bytes would be counted,
+  so counting them would keep a wedged add alive for ever.
+  Processor time is left out for the same reason,
+  and a task able to run or waiting for the disk is left out so that a stuck add is noticed after the window:
+  a process wedged in the kernel moves no bytes and prints nothing.
+
+What that gives up,
+which the owner's answer states:
+an add on a busy machine takes longer instead of failing,
+and a stuck add is noticed only after its window.
+Two limits are worth naming.
+An add whose copy moves no disk byte for a whole window,
+while its lines only count,
+is ended;
+a kernel that keeps a whole copy in its cache could produce that for a short while,
+and the clearing and the second attempt answer it.
+And a process wedged in an uninterruptible wait is ended at the window rather than waited for,
+which is the opposite of what the wrapper does for the Git steps it watches itself.
+
+The launcher runs that add through `runWatchedCommand`,
+which starts the command,
+reads its standard error as it arrives,
+looks at its process tree every second,
+and sends it `SIGKILL` once a whole window has passed with no sign of work.
+The line the failed start then prints names the add,
+the step it last said it was in,
+the window that held,
+which kind of step that window belongs to,
+and `CLI_GIT_CHILD_WAIT_SECONDS` as what changes it,
+because an add ended on a machine that was only slow is a cost a reader has to be able to read and act on.
+
+An attempt ended for its silence is cleared and tried once more,
 and when both attempts fail the branch the first one made is removed too:
 whoever makes a thing cleans it up,
 and `git branch --delete`,
 never the forced form,
 is what decides,
 so a branch holding anything unmerged stays and the line that says the start failed names it.
+The clearing,
+`git worktree remove --force`,
+keeps a bound of its own,
+which is a clock of fifteen minutes:
+it is another program with another job,
+this launcher reads no progress of it,
+and leaving a clock over the add itself would make "the add's bound is progress and no longer a clock" false.
+A removal of what a killed add left took 25 to 124 seconds on 2026-11-27,
+so fifteen minutes is a bound rather than a measurement.
+The add's own children keep the pipes they were given,
+so the launcher answers at the command's own exit,
+and gives the last bytes of a pipe a quarter of a second.
 The checkout it works in is the repository,
 found by walking up from the folder it was started in to the folder a checkout marks and then reading which repository that
 folder belongs to:

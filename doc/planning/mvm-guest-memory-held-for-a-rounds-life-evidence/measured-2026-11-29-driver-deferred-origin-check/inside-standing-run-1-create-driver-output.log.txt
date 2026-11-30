@@ -1,0 +1,2 @@
+[//package/git-policy/cli:e2e:deferred-origin-check] $ node e2e/deferred-origin-check-guest.ts create --name yb-doc-i1b --log-dir /home/user/temp/agent/guest-build-measurement-the-deferred-origin-check-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/logs/inside-standing-r1b
+zfs step 2 fixture: step 'create' finished; logs in /home/user/temp/agent/guest-build-measurement-the-deferred-origin-check-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/logs/inside-standing-r1b

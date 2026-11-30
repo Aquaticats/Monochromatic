@@ -372,8 +372,15 @@ and no reload of the service manager anywhere in them:
   equivalent to `daemon-reload`)",
   and a session on this machine never reloads or re-executes the service manager.
 - `systemctl --user start` loads the unit from the files on disk as they now stand,
-  so it starts the file just copied with every drop-in beside it,
-  although the manager's own copy of the unit is still the one it loaded before.
+  so it starts the file just copied with every drop-in beside it.
+  That holds while the manager holds no unit of that name,
+  which is the case here because the `stop` above ended the transient unit of the same name
+  ([the `NeedDaemonReload` record][needdaemonreload]).
+  For a unit the manager does hold,
+  `start` and `restart` run the definition it loaded,
+  and the file on disk waits for a reload.
+
+[needdaemonreload]: doc/troubleshooting/systemctl-start-warns-that-a-unit-changed-on-disk-after-an-enable-set-needdaemonreload-manager-wide.md
 
 `systemctl` says that its copy is stale when a drop-in was added while a unit of that name was loaded.
 The line is `warn_unit_file_changed` in systemctl's own source (`src/systemctl/systemctl-util.c` in systemd),
@@ -386,9 +393,15 @@ Warning: The unit file, source configuration file or drop-ins of hardware-error-
 
 The warning is right that the manager's own copy is stale,
 and wrong to leave the reader doubting the unit that runs:
-`start` reads the file and the drop-ins from disk,
+`start` reads the file and the drop-ins from disk when the manager holds no unit of that name,
 as `doc/runbook/hardware-error-watch-on-this-machine.md` records for the install of 2026-11-29,
 where the unit that started carried a drop-in added while a unit of that name was loaded.
+The property is not a fact about this unit alone:
+any `enable`,
+`disable` or `mask` that changed a symlink sets it for every loaded unit on the manager
+until the next reload,
+so this unit's warning can stand with its files untouched
+([the `NeedDaemonReload` record][needdaemonreload]).
 So the warning stays until the next boot or until the owner runs `systemctl --user daemon-reload`;
 the watcher does not depend on it.
 

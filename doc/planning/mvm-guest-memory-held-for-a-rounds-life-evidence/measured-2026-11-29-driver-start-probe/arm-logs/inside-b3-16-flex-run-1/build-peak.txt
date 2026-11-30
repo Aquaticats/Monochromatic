@@ -1,0 +1,7 @@
+# what the build held, inside-b3-16-flex run 1
+window 2026-11-29T23<ipv6>-05:00 -> 2026-11-29T23<ipv6>-05:00
+guest-samples-inside 128
+guest-samples-in-log 232
+guest-anonpages-peak-kib 3004796
+guest-memavailable-lowest-kib 12388532
+guest-samples-with-swap-written 0

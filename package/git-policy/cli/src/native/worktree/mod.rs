@@ -570,11 +570,13 @@
 //! - `worktree_removal_clears_the_ahead_pool.rs`:
 //!   the snapshots this program made ahead of an add,
 //!   taken out of a worktree's administrative directory before that worktree is removed.
+//! - `worktree_remove_reports.rs`:
+//!   the reports a removal can end with,
+//!   one of them for a registration whose `modules` folder a command with no force
+//!   may not empty.
 //! - `worktree_removal_finishes_an_interrupted_destroy.rs`:
 //!   the finish of a removal a command killed once its destroy happened,
 //!   and the words for what a person still has to do.
-//! - `worktree_remove_reports.rs`:
-//!   the three reports a removal can end with.
 //! - `worktree_remove_clears_the_registration.rs`:
 //!   what a removal does after the subvolume is gone:
 //!   the snapshots ahead of an add cleared out of the registration,

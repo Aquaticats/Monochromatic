@@ -38,7 +38,6 @@ use crate::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::worktree_clone_forced_removal::holder_endings::KindEvidence;
 // What: the half of the never-end set that spared a holder, which each sentence's reason names.
 // Why:  the halves are different next acts for a person, and a sentence that named the wrong one would send them to a
 //       process the removal may end after all.
@@ -281,45 +280,6 @@ pub fn a_locked_holder(
         holder.noun,
         quoted(holder.named),
         quoted(mount_point)
-    );
-}
-
-/// What:
-///  The sentence for the holders a two-force removal handed the forced arm,
-///  while this build makes no ending.
-/// Why:
-///  Two forces are the count that ends holders,
-///  so a person who gave them must not read a sentence that says the removal ends no holder whatever force it carried.
-///  The sentence names the kind each holder was named by and the arm that kind still owes,
-///  because a person's next step differs:
-///  a same-account task is this act's own owed arm,
-///  and another account's is a different one.
-///  It says that nothing was ended and nothing was destroyed,
-///  which is what this build can say about it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.error(theHoldersNoEndingWasMadeFor(slot, dataset, named));
-/// ```
-pub(super) fn the_holders_no_ending_was_made_for(
-    slot: &str,
-    dataset: &str,
-    named: &[(String, KindEvidence)],
-) -> String {
-    let mut lines: Vec<String> = Vec::with_capacity(named.len());
-    for (at, row) in named {
-        lines.push(format!(
-            "- {at}: a holder of kind {}, whose ending this build's table gives as {}, and what that ending still owes is: {}",
-            row.kind.word(),
-            row.ending.word(),
-            row.owed_arm
-        ));
-    }
-    return format!(
-        "the removal of {} carried two forces, so it asked the forced arm to end the holders a fresh all-namespace scan saw, and this build makes no ending:\n{}\nNothing was ended and nothing was destroyed: every holder, the clone {}, its snapshots, its bookmarks and the Git registration are as they were, and the plan keeps every line it had.\nWays forward: end what holds the clone yourself and run the removal again. The act that ends a holder of each kind is what the rounds still owed build, and `SPEC.md`'s forced-arm section says which arm each kind owes.\n",
-        quoted(slot),
-        lines.join("\n"),
-        quoted(dataset)
     );
 }
 
