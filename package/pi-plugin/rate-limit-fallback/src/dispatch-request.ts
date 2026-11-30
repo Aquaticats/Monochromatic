@@ -11,27 +11,12 @@ import type {
   TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { memberOptions, } from './member-attempt-options.ts';
 import { attemptOf, } from './member-attempt.ts';
-import { refusalOf, } from './attempt-refusal.ts';
-import {
-  admissionOf,
-} from './member-admission.ts';
-import {
-  capacityOf,
-  noteRateLimit,
-  noteSizeRefusal,
-  noteUnreachable,
-  occupySeat,
-  readAtRefusal,
-} from './member-capacity.ts';
 import {
   poolMembers,
   type Member,
 } from './model-pools.ts';
-import { policyStopMessage, } from './policy-stop-message.ts';
 import type { PoolObservations, } from './pool-observations.ts';
-import { NO_TRANSPORT_CODE, } from './provider-wire-text.ts';
 import { estimateRequestTokens, } from './request-size.ts';
 import {
   PoolDispatchError,
@@ -41,15 +26,6 @@ import {
   RequestTooLargeError,
   requestTooLargeMessage,
 } from './request-too-large.ts';
-import {
-  hasOpenAiPolicyOpening,
-  isSizeRefusal,
-  refusalReset,
-  headerReset,
-  isPolicyStop,
-  type ResponseEvidence,
-  UNREACHABLE_MEMBER_HOLD_MS,
-} from './rate-limit-evidence.ts';
 
 //region Logging
 
@@ -65,9 +41,9 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
 //region Request stream
 
 /**
- Start each request at the head of its pool, and hand off a 429, a transient provider failure (503 or
- Cloudflare 520 to 526), a refusal for the size of the request, or a policy stop that arrived before
- output.
+ Start each request at the head of its pool, and hand off a 429, a transient provider failure (500, 502,
+ 503, 504, or Cloudflare 520 to 526), a refusal for the size of the request, or a policy stop that
+ arrived before output.
 
  A member whose own reported window cannot hold this request is passed over before anything is sent to
  it, for this request alone: the next member that can hold it is asked instead. A member that refused
@@ -138,7 +114,8 @@ export async function* dispatchRequest({
     everyStopTooLarge: true,
   };
   /**
-   Members this request passes over because their last request could not be delivered, kept so the
+   Members this request passes over because the pool holds them after a failure that named no time,
+   kept so the
    pool can ask them anyway when no other member was tried. A member whose own window cannot hold
    this request is not one of them: asking it could only end in its own rejection.
    */

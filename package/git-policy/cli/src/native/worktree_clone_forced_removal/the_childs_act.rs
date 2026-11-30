@@ -144,14 +144,44 @@ where
         session: child.session,
         group: child.group,
         receipt: receipt.clone(),
-        said: format!(
-            "two forces were given, and a holder is this command's own session or one of its ancestors, so the removal of {} ({}) went on in a child of its own session (process {}): the child ends those holders and files its receipt at {}, and this command changed nothing else",
-            request.slot,
-            request.dataset,
-            child.number,
-            receipt.display()
-        ),
+        said: the_line_naming_a_child(request, &child, receipt.as_path()),
     });
+}
+
+/// What:
+///  The one line the command prints when the rest of its removal went on in a child of its own session:
+///  what that child is,
+///  what this command had already done,
+///  what the child does,
+///  the status the command ends with,
+///  and where a person reads what the act came to.
+/// Why:
+///  A stranger has to tell this stop from a removal that changed nothing:
+///  by this call the clone is already unmounted from its slot and its destruction plan already stands,
+///  and a line saying the command "changed nothing else" was false of the slot and sent nobody to the
+///  receipt (the alpha.58 read's Findings 6 and 10).
+///  The status is named because it is `0` for a removal that has not finished by this command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(theLineNamingAChild(request, child, receipt));
+/// ```
+fn the_line_naming_a_child(
+    request: &TheActTheArmMakes<'_>,
+    child: &TheDetachedChild,
+    receipt: &Path,
+) -> String {
+    return format!(
+        "two forces were given, and a holder is this command's own session leader or one of its ancestors, so the rest of the removal of the slot `{slot}` ({dataset}) went on in a child of its own session (process {number}, session {session}, group {group}).\n\
+         This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child ends those holders, makes the rest of the removal, and files its own answer in the receipts folder at {receipt}.\n\
+         This command ends here with status 0 and says nothing further. While the plan stands, each command this repository forwards prints one line of that answer, and `git worktree remove {slot}` adopts the plan and finishes the removal.\n",
+        slot = request.slot,
+        dataset = request.dataset,
+        number = child.number,
+        session = child.session,
+        group = child.group,
+        receipt = receipt.display()
+    );
 }
 
 /// What:
@@ -254,3 +284,8 @@ fn the_guid(value: u64) -> Result<DatasetGuid, AHolderItCannotEnd> {
         };
     });
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_childs_act_tests.rs"]
+mod tests;
