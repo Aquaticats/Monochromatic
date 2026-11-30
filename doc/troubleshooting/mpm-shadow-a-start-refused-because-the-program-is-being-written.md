@@ -1,4 +1,4 @@
-# mpm-shadow: a start refused with "Text file busy" is explained, and not retried
+# mpm-shadow: a start refused with "Text file busy" is tried again, then explained
 
 `mpm-shadow` 0.2.7-alpha.12,
 running the real `mpm` from `PATH` (its shadow mode)
@@ -6,7 +6,10 @@ or replacing itself with a recorded tool (its launcher mode),
 exits 126 with `the operating system could not start the program (Text file busy (os error 26))`
 when another process holds the program's file open for writing.
 This record measures which writers can put a program in that state,
-and says what the evidence supports about repeating the refused start.
+says what the evidence supports about repeating the refused start,
+and says what the tool does with that evidence now:
+it tries the start again inside a budget sized from the measured window,
+then explains the refusal when the budget runs out.
 It is the durable half of issue 6585.
 
 ## Symptom
@@ -54,8 +57,9 @@ one process has that exact inode open for writing.
 `mpm-shadow` starts the real `mpm` through `Command::spawn`
 (`src/shim.rs`,
 `VettedSpawn::attempt`),
-and `start_retry::is_refusal` counts only `ErrorKind::WouldBlock`,
-the system's refusal to create another process (`EAGAIN`).
+and `start_retry` counted only `ErrorKind::WouldBlock`,
+the system's refusal to create another process (`EAGAIN`),
+until the busy-file retry of 2026-11-30 gave the second kind an arm of its own.
 `ErrorKind::ExecutableFileBusy` is errno 26.
 In `0.2.7-alpha.12` it reached the catch-all arm of `start_failure::cause_and_remedy`,
 which is written for a cause nobody has classified;
@@ -699,8 +703,24 @@ a hand run shows nothing once the write is over.
 `src/shim.rs` and `src/toolchain/launcher/starting_it.rs` both print those words,
 because `spawn` and `exec` meet the same refusal.
 
-`start_retry::is_refusal` counts only `WouldBlock`,
-and a unit test pins that the busy-file kind is not retried.
+What changed after the owner's choice of 2026-11-30:
+both modes try that start again first,
+with the busy file's own budget and pauses,
+and those words are what follows when the budget runs out.
+`start_retry::cause_of` tells the two refusals apart,
+`ErrorKind::WouldBlock` for a host at its process limit,
+and `ErrorKind::ExecutableFileBusy` for this one,
+and each cause has its own terms:
+`PROCESS_LIMIT_TERMS` keeps the released five seconds and the pauses that double from ten milliseconds
+to half a second,
+and `BUSY_FILE_TERMS` is the busy file's own.
+A start that a later try started says so once on standard error,
+naming the cause it was refused for,
+and a start that stays busy prints the words above with the tries and their wait added to the cause.
+The section "What the tool does with the window now" states the figures and where each stands.
+A launcher tries the busy-file refusal again,
+and leaves a shortage of processes as the released launcher had it,
+because `exec` replaces this process when it works and can never report a start that a later try made.
 
 The post-run cleanup stays skipped after a start that never started anything.
 What it deletes is superseded cached copies of this repository's crates,
@@ -882,8 +902,7 @@ the owner chose on 2026-11-30,
 then explain (Recommended)"
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "Whether `mpm-shadow` repeats a start the kernel refuses as busy").
-The released tool does not do it yet;
-a round builds it.
+The section "What the tool does with the window now" says how it was built.
 
 What this round changed for the choice:
 nothing.
@@ -894,7 +913,7 @@ The exchange removes that absence and leaves the refusal the options are about u
 so the window each option weighs is still the fork-held descriptor's 1 to 3 ms,
 measured in this record's threaded arm and in the two sibling records.
 
-### Explain only, as released
+### Explain only, as released before 2026-11-30
 
 The refusal is reported at once with the cause and the advice alpha.13 prints,
 and nothing is started twice.
@@ -903,8 +922,8 @@ Pros:
 
 - No added latency for either kind of holder:
   an outside writer that holds the file for a second gives its message in the same second.
-- The code path stays the one the tests pin,
-  and `is_refusal` keeps one meaning for one cause.
+- The code path stays the one the tests pinned,
+  and one predicate kept one meaning for one cause.
 - Nothing is claimed about a window that a production writer was not shown to have:
   no traced writer of a path a start resolves opens it for writing.
 
@@ -947,8 +966,8 @@ Cons:
   so the message arrives later and still arrives.
 - It makes a refusal that is real look like a stall for the length of the budget.
 - It needs the busy-file kind to be retried,
-  which changes what `is_refusal` means,
-  and the tests that pin the current rule have to be rewritten with it.
+  which changes what the one refusal predicate meant,
+  and the tests that pinned the current rule had to be rewritten with it.
 - No production writer was shown to produce the window it carries,
   so it would be sized from test-process and probe evidence alone.
 
@@ -961,6 +980,68 @@ which the owner may weigh the other way,
 is that the window is measured in probes and test processes and never in a production writer,
 so the bound would be sized from evidence that is not about the tool's own work.
 
+### What the tool does with the window now
+
+Built after the owner's choice,
+in `package/mpm-shadow/cli/src/start_retry.rs`:
+
+- `BUSY_FILE_RETRY_BUDGET` is 20 ms,
+  separate from `START_RETRY_BUDGET`'s five seconds,
+  and the pauses are the busy file's own:
+  1 ms,
+  2 ms,
+  4 ms,
+  and 8 ms,
+  which put the last try 15 ms after the first.
+- 15 ms is five times the longest hold this record measured for the cause,
+  the 3 ms a forked child may hold a copied write descriptor (the section "The window a
+  single-threaded probe cannot see"),
+  so a start that meets such a holder starts without a person noticing a wait,
+  and 20 ms leaves the 5 ms past that 15 ms for a host that answers a pause late.
+- It is not larger because the same budget is what a real writer costs:
+  a person's `cp` over the file,
+  an editor or an in-place installer keeps it for as long as its own work takes,
+  and its message then arrives later by exactly this budget.
+- The budget is sized from probes and test processes and never from a production writer,
+  which is the limit the counter-argument above states.
+  That is also why it is a few tens of milliseconds and not a share of the process limit's five seconds.
+- Neither cause's figure is derived from another's:
+  the busy file's pauses stay far below the 10 ms the process limit's first pause is,
+  because a 10 ms first pause alone would outlive the whole window this cause has.
+
+### The lines a start that needed tries prints
+
+A start that a later try started says so once on standard error,
+in the shape the process limit's line already had:
+
+```text
+mpm-shadow: starting <program> was refused <n> times because a file it needs was open for writing by another process; it started after <ms> ms of waiting
+```
+
+A start still refused when the budget ran out prints the alpha.13 words unchanged,
+with this sentence added to the cause:
+
+```text
+ The start was tried again <n> times over <ms> ms of waiting (pauses that grow), and the file was still open for writing when that ran out.
+```
+
+The advice to run the same command again is then read beside the wait that was already taken.
+In launcher mode nothing is said when a later try worked,
+because the process has been replaced by the program,
+and the message above is the only line its retry leaves.
+
+### What holds the figures
+
+The loop is held by unit tests with the pause and the start injected:
+a busy refusal that then starts,
+one that stays busy and stops after the budget and not before it,
+and the process limit's own budget and pauses beside a busy refusal.
+`tests/the_retry_of_a_refused_start.rs` makes the kernel's own refusal on a file the test wrote and holds through child processes.
+`tests/shim/a_start_that_fails_and_the_nesting_bound.rs` and `tests/launcher.rs` read the tries and the wait out of the message and bound the wait by the constant.
+`src/start_failure_tests.rs` pins that the released words are still printed after the sentence about the tries.
+
 This record is unapproved and non-final.
 What was done is recorded here and in the commits.
-What is open is the owner's review and the choice between the two options above.
+What is open is the owner's review,
+and the counter-argument above stands:
+the window this budget carries is measured in probes and test processes alone.
