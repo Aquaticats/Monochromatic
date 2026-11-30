@@ -54,3 +54,16 @@ outside-standing	2	b3-8-flex	4	arms	2026-11-30T03:45:33-05:00	2026-11-30T03:46:2
 outside-standing	2	b3-8-flex	4	pull	2026-11-30T03:46:20-05:00	2026-11-30T03:46:25-05:00	5.000	host-clock
 outside-standing	2	b3-8-flex	4	destroy	2026-11-30T03:46:25-05:00	2026-11-30T03:46:56-05:00	31.000	host-clock
 outside-standing	2	b3-8-flex	4	listing	2026-11-30T03:46:56-05:00	2026-11-30T03:47:02-05:00	6.000	host-clock
+inside-standing	2	b3-8-flex	1	create	2026-11-30T03:47:52-05:00	2026-11-30T03:49:30-05:00	98.000	host-clock
+inside-standing	2	b3-8-flex	1	guest-facts	2026-11-30T03:49:30-05:00	2026-11-30T03:49:37-05:00	7.000	host-clock
+inside-standing	2	b3-8-flex	1	prepare	2026-11-30T03:49:37-05:00	2026-11-30T04:00:18-05:00	641.000	host-clock
+inside-standing	2	b3-8-flex	1	guest-facts-openzfs	2026-11-30T04:00:18-05:00	2026-11-30T04:00:29-05:00	11.000	host-clock
+inside-standing	2	b3-8-flex	1	sampler-start	2026-11-30T04:00:29-05:00	2026-11-30T04:01:17-05:00	48.000	host-clock
+inside-standing	2	b3-8-flex	1	source-push	2026-11-30T04:01:17-05:00	2026-11-30T04:01:31-05:00	14.000	host-clock
+inside-standing	2	b3-8-flex	1	build	2026-11-30T04:01:31-05:00	2026-11-30T04:28:08-05:00	1597.000	host-clock
+inside-standing	2	b3-8-flex	1	sampler-stop	2026-11-30T04:28:08-05:00	2026-11-30T04:28:37-05:00	29.000	host-clock
+inside-standing	2	b3-8-flex	1	arms	2026-11-30T04:28:37-05:00	2026-11-30T04:29:34-05:00	57.000	host-clock
+inside-standing	2	b3-8-flex	1	pull	2026-11-30T04:29:34-05:00	2026-11-30T04:29:43-05:00	9.000	host-clock
+inside-standing	2	b3-8-flex	1	listing	2026-11-30T04:32:10-05:00	2026-11-30T04:32:23-05:00	13.000	host-clock
+inside-standing	2	b3-8-flex	1	destroy	2026-11-30T04:29:43-05:00	2026-11-30T04:31:45-05:00	122.000	host-clock
+inside-standing	2	b3-8-flex	1	build	2026-11-30T09:02:05+00:00	2026-11-30T09:27:36+00:00	1531.000	guest-log

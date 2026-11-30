@@ -1,0 +1,9 @@
+RELEASE=Ubuntu 24.04.4 LTS
+KERNEL=6.8.0-136-generic
+HOSTNAME=mvm-yl-i2
+VCPUS=2
+MemTotal:        7937936 kB
+MemAvailable:    7491508 kB
+no OpenZFS userspace at the prefix yet
+crate-dir absent
+FACTS-DONEsh: 8: zfs: not found

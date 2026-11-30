@@ -236,6 +236,58 @@ The billed window is 3,060.0 s (51.0 minutes),
 and it is also the arm's wall clock,
 because the machine is created first and destroyed last.
 
+### `inside-standing`, run 2, `b3-8-flex`, one job
+
+The machine `yl-i2`,
+created 2026-11-30T03:47:52-05:00 and destroyed inside the destroy step's own bound at 2026-11-30T04:31:45-05:00.
+
+- create:
+97.7 s;
+- the guest's own facts:
+11.4 s;
+- prepare:
+640.8 s,
+against run 1's 784.0 s,
+on the same size and the same words;
+- the sampler's start:
+48.1 s;
+- the source push:
+14.4 s;
+- the crate's build:
+1,597.0 s on this host's clock,
+  with the guest's own clock reading 2026-11-30T09:02:05+00:00 to 2026-11-30T09:27:36+00:00
+  and `cargo`'s line `Finished \`release\` profile [optimized] target(s) in 25m 29s`;
+- the sampler's stop and pull:
+29.6 s;
+- the arm:
+56.4 s;
+- the pull:
+9.4 s;
+- destroy:
+122.0 s,
+which is the step's own span and not a clean delete:
+the provider answered 500 to a read of the instance,
+the recipe's 120 s bound killed `mvm destroy` (`spawnSync mvm ETIMEDOUT`),
+  the arm's own trap asked again,
+and the listing that came back then was empty of the project's machines.
+  The machine had left the listing by 2026-11-30T04:34:19-05:00,
+so the window's last two and a half minutes are uncertain and the figure here is the step's own end.
+
+The build's peak,
+from the sampler inside that window,
+is `AnonPages` 7,269,576 kB (6.93 GiB).
+
+The arm passed with all four marker lines and no `SKIPPED` line.
+
+The billed window is 2,633.0 s (43.9 minutes) and it is also the arm's wall clock.
+Against run 1's 3,060.0 s it is 427.0 s shorter,
+which is 14 percent:
+this host was quieter in run 2,
+and both the preparation (784.0 s against 640.8 s) and the guest's build
+(1,938.0 s against 1,597.0 s) moved with it.
+That 427.0 s is the spread the control itself carries,
+and no difference between arms smaller than it is called a difference here.
+
 ### `outside-standing`, run 1, `b3-8-flex`, four jobs in the container
 
 The machine `yl-o1`,
@@ -423,43 +475,35 @@ and the load average on this host when the build ran was the same order as the c
 
 ## The three arms beside each other
 
-`summary.tsv` holds one line an arm and run.
-Read from it,
-with each control line as 1:
+`summary.tsv` holds one line an arm and run,
+and each line's two ratios are taken against the control run made nearest to it in time.
+Read from it:
 
-- `inside-standing`,
-the control,
-run 1:
-3,060.0 s billed,
-3,060.0 s on the wall clock,
-  a 1,938.0 s build at a 7,240,300 kB peak;
-- `outside-standing`,
-run 1:
-848.0 s billed,
-0.28 of the control,
-and 2,099.0 s on the wall clock,
-0.69 of it,
-  because the 1,240.7 s wait for a slot stands there;
-- `outside-standing`,
-run 2:
-873.0 s billed,
-0.29 of the control,
-and 881.0 s on the wall clock,
-0.29 of it,
-  because its wait for a slot was 2.0 s;
-- `inside-b3-16-flex`,
-run 1:
-2,235.0 s billed,
-0.73 of the control,
-and the same on the wall clock,
-  with a 1,638.0 s build at a 7,433,188 kB peak.
+- the control,
+`inside-standing`:
+run 1 bills 3,060.0 s and run 2 bills 2,633.0 s,
+  so the control's own two runs spread by 427.0 s,
+which is 14 percent;
+- `outside-standing`:
+run 1 bills 848.0 s,
+which is 0.28 of control run 1 and 0.32 of control run 2,
+  and run 2 bills 873.0 s,
+which is 0.29 and 0.33.
+  The route's two runs spread by 25.0 s,
+which is 3 percent,
+  and both are far outside the control's own spread;
+- `inside-b3-16-flex`:
+run 1 bills 2,235.0 s,
+which is 0.73 of control run 1 and 0.85 of control run 2.
+  That sits inside the control's own 14 percent spread,
+so these runs do not establish a difference between this size
+  and the size rounds name,
+and its gain is stated as the parts that moved:
+  the preparation halved (386.0 s against 784.0 s) and the build is 5.0 minutes shorter (1,638.0 s against 1,938.0 s),
+  while the job count the rule gives stayed one.
 
-The two outside runs differ by 25.0 s of billed window,
-which is 3.0 percent,
-and their wall clocks differ by the whole of the first one's wait for a slot.
-The control has one run and `inside-b3-16-flex` has one,
-so their two figures are one line each,
-and no difference smaller than the 25.0 s the outside route's own two runs spread by is called a difference here.
+The wall clock follows the bill for every arm except the outside route's run 1,
+whose 1,240.7 s wait for a slot stands in it and in no machine's window.
 
 ## Files in this folder
 
