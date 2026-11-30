@@ -18,8 +18,12 @@ use super::report_and_context::{
     MechanismReport,
     RunContext,
 };
-/// Imports the listing of the profile directories the units pass walks.
-use super::unit_profile_listing::unit_profiles;
+/// Imports the listing of the profile directories the units pass walks,
+/// and what a listed one is.
+use super::unit_profile_listing::{
+    ListedProfile,
+    unit_profiles,
+};
 /// Imports the tree a reported position is named by and the trees of the base with the folders of it this pass could not list.
 use crate::lean_build_trees::{
     SourceScopes,
@@ -116,24 +120,27 @@ pub(crate) fn run_mechanism(
             // Listing the profile directories reads every tree and every target directory,
             // and the deadline only starts to apply once a profile directory is judged.
             let listing_began: std::time::Instant = std::time::Instant::now();
-            let profiles: Vec<(PathBuf, u64)> = unit_profiles(context.base, context.checkouts);
+            let profiles: Vec<ListedProfile> = unit_profiles(context.base, context.checkouts);
             let listing_seconds: u64 = listing_began.elapsed().as_secs();
             let mut keys: Vec<PathBuf> = Vec::with_capacity(profiles.len());
-            for (profile, _cap) in &profiles {
+            for (profile, _cap, _place) in &profiles {
                 keys.push(profile.clone());
             }
             let start: usize = resume_index(&keys, context.progress.after(LongPass::Units));
-            let chosen: &[(PathBuf, u64)] = &profiles[start..];
+            let chosen: &[ListedProfile] = &profiles[start..];
+            let state: Option<PathBuf> = crate::lean_progress::state_directory();
             let UnitsPass {
                 mut lines,
                 judged,
             } = sweep_and_cap(
                 chosen,
+                context.base,
+                state.as_deref(),
                 context.options.dry_run,
                 &context.deadline,
                 context.environment,
             );
-            let last_judged: Option<&(PathBuf, u64)> = if judged > 0 {
+            let last_judged: Option<&ListedProfile> = if judged > 0 {
                 Some(&chosen[judged - 1])
             } else {
                 None

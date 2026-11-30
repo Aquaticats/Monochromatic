@@ -1,0 +1,8 @@
+recorded: 2026-11-29T19:27:11-05:00
+the listing the build script ended with, run on its own after the script stopped at `ls --long` (GNU ls rejects that option; the script now says `ls --format=long`)
+total 5165
+-rwxr-xr-x 1 user user 8567456 Nov 29 19:26 cargo-dylint
+-rwxr-xr-x 1 user user 3565648 Nov 29 19:26 dylint-link
+--- versions ---
+cargo-dylint 6.4.0
+Error: environment variable not found: RUSTUP_TOOLCHAIN

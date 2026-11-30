@@ -102,6 +102,7 @@ pub(super) fn linux() -> super::context::Host {
     return super::context::Host {
         platform: "linux-x64".to_string(),
         family: Some(super::model::OsFamily::Linux),
+    rustup_host: std::cell::RefCell::new(None),
     };
 }
 
