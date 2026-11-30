@@ -25,7 +25,10 @@ use crate::merge_second_pass_conflicts::{
 /// what it leaves,
 /// and the parts this file words.
 use crate::merge_second_pass_verdicts::Merged;
-use crate::path_bytes::path_message_text;
+use crate::path_bytes::{
+    path_message_text,
+    quoted_path_text,
+};
 use crate::word_merge::{
     LineSpan,
     MergedPart,
@@ -137,6 +140,10 @@ pub fn part_text(
 /// or one for the file when it needed no word pass.
 /// Why:
 ///   The owner's decision is that every merged part is visible by file and by part.
+///   The path is written the way Git writes a path into a message read by line
+///  (`quoted_path_text`),
+///  because a line standing in the journal and on standard error is also a line of the merge commit's message,
+///  where a line feed inside a name would split it and a name's part would then read as commentary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,7 +153,7 @@ pub fn report_lines(
     prefix: &str,
     merged: &Merged,
 ) -> Vec<String> {
-    let path: String = path_message_text(merged.path.as_slice());
+    let path: String = quoted_path_text(merged.path.as_slice());
     if merged.parts.is_empty() {
         return vec![format!(
             "{prefix}{REPORT_MARK}: {path}: resolved without a word pass (every region took one side)"
