@@ -337,6 +337,86 @@ and the four vCPUs do not raise it.
 The arm therefore builds at `--jobs 1`,
 and what the size buys this driver is the preparation's four cores and not a second compiler.
 
+### `inside-b3-16-flex`, run 1, four vCPUs, one job
+
+The machine `yl-l1`,
+created 2026-11-30T02:50:00-05:00 and destroyed 2026-11-30T03:26:53-05:00,
+a `b3-16-flex` of 4 vCPUs and 16000 MiB whose create read `0.179685 CAD per hour`,
+and whose own `MemTotal` is 15,989,964 kB.
+
+- create:
+74.8 s;
+- the guest's own facts:
+6.2 s;
+- prepare:
+386.0 s,
+against the control's 784.0 s on two cores,
+and the machine answered `zfs-2.4.4-1` after it;
+- the sampler's start:
+32.3 s;
+- the source push:
+12.3 s;
+- the crate's build:
+1,638.0 s on this host's clock,
+  with the guest's own clock reading 2026-11-30T07:59:02+00:00 to 2026-11-30T08:25:30+00:00
+  and `cargo`'s line `Finished \`release\` profile [optimized] target(s) in 26m 28s`;
+- the sampler's stop and pull:
+19.9 s;
+- the arm:
+33.5 s;
+- the pull:
+5.4 s;
+- destroy:
+22.3 s.
+
+The build's peak,
+from the sampler's 318 samples inside that window,
+is `AnonPages` 7,433,188 kB (7.09 GiB) at 2026-11-30T08:19:15+00:00,
+with `MemAvailable` never below 8,006,956 kB (7.64 GiB) and the 6 GiB swap file never written to.
+
+The arm passed with all four marker lines and no `SKIPPED` line.
+
+The billed window is 2,235.0 s (37.3 minutes),
+0.73 of the control's window,
+and it is also the arm's wall clock.
+The build is 1,638.0 s against the control's 1,938.0 s,
+which is 0.85 of it and 5.0 minutes fewer;
+the preparation is 386.0 s against 784.0 s,
+which is 6.6 minutes fewer.
+What the size did not do is raise the job count:
+the rule's division gives one job,
+so the whole gain is the preparation's four cores,
+and the load average on this host when the build ran was the same order as the control's.
+
+## The three arms beside each other
+
+`summary.tsv` holds one line an arm and run.
+Read from it,
+with the control's own line as 1:
+
+- `inside-standing`,
+the control:
+3,060.0 s billed,
+3,060.0 s on the wall clock,
+a 1,938.0 s build at a 7,240,300 kB peak;
+- `outside-standing`:
+848.0 s billed,
+which is 0.28 of the control,
+and 2,099.0 s on the wall clock,
+which is 0.69 of it
+  because the 1,240.7 s wait for a slot stands there;
+  the container's build is 447.0 s;
+- `inside-b3-16-flex`:
+2,235.0 s billed,
+which is 0.73 of the control,
+and the same on the wall clock;
+  the build is 1,638.0 s at a 7,433,188 kB peak.
+
+Each of these is one run,
+and no difference smaller than the spread of this round's own repeated runs is called a difference:
+with one run of each arm there is no spread yet,
+and the second run of each arm is what would give it.
+
 ## Files in this folder
 
 - `README.md`:
@@ -428,8 +508,9 @@ because the rule divides the machine's memory by the one-job peak and this build
 
 ## What was not measured, and why
 
-- The `b3-16-flex` arms and the second run of each arm are written here as they are measured;
-a figure that is one run is called one run.
+- The second run of each arm:
+what stands here is one run of each arm,
+and each line says so.
 - The container build's own peak was read from the cgroup of the scope that held it,
 which is the scope the one `podman run` lived in,
 and not from a container-specific cgroup file.

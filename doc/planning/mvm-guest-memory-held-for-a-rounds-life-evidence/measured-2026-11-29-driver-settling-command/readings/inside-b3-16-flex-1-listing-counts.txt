@@ -1,0 +1,1 @@
+listing after-destroy: 7 lines hold vCPUs, 0 begin with yl-
