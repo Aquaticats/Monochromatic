@@ -4408,3 +4408,425 @@ and the records now say it.
   parent between a fork and a read,
   which no control can do without a race.
   That the same drop happens under `detach` rests on the code both paths share.
+
+## The alpha.58 read's forced-act findings 4, 5, 11 and 15: the detached child's claim, the answer a later command reads, the destroy's name, and the stop's socket
+
+Round of 2026-11-30,
+over `0.6.1-alpha.58` (release commit `3d083152cc`).
+Unapproved and non-final:
+only the owner declares work complete.
+Recorded at 2026-11-30T08:14:56-05:00.
+
+What this covers:
+what stands while a two-force ZFS removal's detached child works,
+what a later command learns of that act,
+and two Low findings about the head destroy's name and the socket a unit stop is sent to.
+The read it answers is the second-pass read of that release,
+by a reviewer on Claude Sonnet,
+labelled unapproved and not final,
+and the findings below are its Medium 4 and 5 and its Low 11 and 15.
+The round that answers a finding of another number answers it elsewhere:
+who the act ends,
+the removal's printed lines around the act,
+and the guest arm's phase 11 are three other rounds' parts of this file.
+
+What holds the act's authority is the owner's own words,
+and nothing here narrows them:
+
+<!-- quote twice -->
+
+```text
+> --force overrides anything and delete and destroy no matter what.
+```
+
+<!-- quote force -->
+
+```text
+> Two force does everything.
+```
+
+The design adds the detached child and leaves two things open:
+
+<!-- quote open -->
+
+```text
+> Leaves open:
+> whether a failure in the detached child is also printed by the next command,
+> and how long a plan stands when the act never finishes.
+```
+
+Each finding is answered with what it claimed,
+whether the build showed it,
+what changed and where,
+and the run that holds the change.
+A reviewer told to find issues returns issues whether or not each is worth acting on,
+so every finding below was shown against a build of this branch before anything was changed,
+and the arm that showed it is named.
+Every arm was shown red first,
+against the code as it stood or with its guard planted out,
+and then green.
+
+The design says what the child is for and what it leaves behind:
+
+<!-- quote detacha -->
+
+```text
+
+The detach's text says the removal's own lines are in the receipt and the plan,
+"not on the dead terminal",
+and names this as one of the two things it leaves open.
+What is already there to read:
+the child files a receipt whose outcome is one of the receipt's own words and,
+for a refusal or a failed step,
+names the step that failed (`forced_receipt.rs`);
+the holders the act ended are the handler's journal alone;
+and the plan written before the fork holds every name the act settled.
+What is not there is any reader:
+the parent is gone,
+the wrapper that would have waited on the receipt is gone with it,
+and no command reads a receipt after the fact.
+
+```
+
+<!-- quote detachb -->
+
+```text
+The child's traces are the receipt it files and the progress file it publishes,
+and a call that stops it before it can answer says so back through the pipe its parent still reads,
+because the terminal may be gone by then.
+```
+
+### Finding 4 (Medium), held: the slot's claim was released while the detached child still acted
+
+The claim in one sentence of mine:
+the command that forks the act returned at once and its claim's drop rewrote the claim file as released,
+so for the whole of the act the slot read as free to a second command.
+
+What the read said:
+
+<!-- quote f4a -->
+
+```text
+The parent returns after the fork, its claim is rewritten as released,
+and the child goes on for the whole of `T_wait`, the kill wait, the snapshot batches, the re-asked destroy,
+the origin cleanup and the registration's settling,
+holding nothing.
+Another `git worktree remove` of the slot, a `cancel-worktree-removal`, or an add of the slot
+```
+
+<!-- quote f4b -->
+
+```text
+The child's heartbeat file would say it lives, but nothing reads it (`gives_up` has no non-test caller),
+and the file cannot be written by this account anyway (Finding 5).
+```
+
+What showed it:
+`complete_the_removal` took the claim and handed it to `the_ordered_removal` as a local,
+and `the_ordered_removal` answered the detach as an `Err`,
+so the `?` returned before the last step and the drop gave the slot back.
+No control drove a second command against a live child,
+which is why the read could only reason about it,
+and the arm that shows it now starts the child itself.
+
+What changed:
+the child rewrites the claim file to name itself,
+with the moment the act began,
+and does so before it says which session it started,
+so the parent's return and the drop of its own hold come after the child holds the claim.
+A claim another command published after the fork stops the child before it acts,
+and the claim the command held is not rewritten over (`lock/single_owner_claim.rs`,
+`take_claim_over` and `OwnerClaim::hand_over`;
+`worktree_clone_forced_removal/the_detached_child.rs`).
+The claim record gains two lines,
+`act=forced-act` and `since=<moment>`,
+which no other owner writes;
+a claim of either grammar still reads as an owner,
+and a record that names the act without its moment is refused (`lock/single_owner_claim_record.rs`).
+The refusal a second command prints says that a forced act is in flight and since when,
+where a command's own removal keeps the sentence it had (`worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs`).
+A child that died leaves a claim whose owner is gone with that birth,
+which the claim's own liveness rule already takes over for the next command.
+
+The controls that hold it:
+
+- `lock::single_owner_claim::tests::the_child_takes_the_slots_claim_over_before_it_acts` starts a real child through `detach`,
+  reads the claim while the child waits on the control's pipe,
+  and asserts that it names the child and carries the moment.
+  Its red came from the child no longer taking the claim over:
+  `a second command took the claim while the child still acts`.
+- `lock::single_owner_claim::tests::a_claim_a_forced_acts_child_holds_names_the_act_and_the_moment_it_began` and `a_claim_that_names_an_act_without_its_moment_is_not_one_this_command_wrote` hold the grammar in both directions.
+- `lock::single_owner_claim::tests::a_claim_a_child_took_over_names_the_child_and_stops_the_next_command` reads a second command's refusal and asserts the moment it names.
+- `lock::single_owner_claim::tests::a_child_whose_claim_went_to_another_command_does_not_take_it_over` holds the fork-race guard.
+- `worktree_clone_removal_proof_and_plan::removal_stop::tests::a_claim_a_forced_acts_child_holds_is_refused_with_the_act_and_its_moment` holds the two sentences apart.
+
+### Finding 5 (Medium), held in all three of its parts: the answer could not be filed, answered no plan, and the act's own lines were dropped
+
+The claim in one sentence of mine:
+the child could never file its answer where it was told to,
+the answer it would have filed named a request no plan matches,
+and the sentences its own steps made were thrown away,
+so a detached removal that failed left a person with silence and a status that said the worktree was gone.
+
+What the read said:
+
+<!-- quote f5a -->
+
+```text
+1. The receipts folder is `/run/git-worktree-clone-mount-results`, owner 0, mode 0755.
+   `make_and_prove` makes it and then sets its mode; a process of another owner is refused (`create_dir_all`
+   under `/run`, or `fchmod` of a root-owned directory).
+   The child runs as the account that typed the command, so every `file_the_receipt` fails and its result is dropped.
+   The progress file is in the same folder (`removal_progress_file.rs:147`) and fails the same way.
+```
+
+<!-- quote f5b -->
+
+```text
+2. If it could be filed, the receipt's nonce is the act's own fresh nonce (`the_act_the_removal_asks_for.rs:103`),
+   and `answers_this_plan` prints a failed receipt only when `receipt.nonce == plan.facts.unmount_nonce`,
+   which is the unmount request's nonce (`removal_entry_facts.rs:159`).
+   The two never meet, so the line "a failure in the child is printed by the next command" would stay silent.
+```
+
+<!-- quote f5c -->
+
+```text
+3. The child discards what it learned.
+   `make_the_childs_answer` drops the lines `end_here` made (who was ended) and the `RemovalStop` sentence
+   (`Stopped { said: _said }`, `Err(_refusal)`), and files one word, `holder-unendable`, for every failure,
+   including a refused head destroy or a snapshot that remains.
+```
+
+<!-- quote f5d -->
+
+```text
+   The command ends with `REMOVED_EXIT_CODE`, 0, the same status as a finished removal.
+```
+
+What showed it:
+the first part is the receipts folder's own proof,
+`root_owned_directory.rs`'s `make_and_prove`,
+which refuses a directory of another owner and cannot make one under `/run` as this account,
+so every `file_the_receipt` in the child failed and its result was dropped.
+The second part is two lines of code:
+`the_act_the_removal_asks_for.rs` read `RequestNonce::fresh()`,
+and `answers_this_plan` compares the receipt's nonce with `plan.facts.unmount_nonce`.
+The third is `make_the_childs_answer`'s two arms,
+which answered `Stopped { said: _said }` and `Err(_refusal)` with one word.
+Each part was shown by an arm before the change:
+the refusal of the `/run` folder by that proof's own control,
+and the other two by the arms below,
+whose reds are named with them.
+
+What changed:
+the answer and the lines the act's own steps made stand in the wrapper's own record home under the repository's common Git directory,
+in a folder of its own so the record readers that list that home by name read the same names they always read (`worktree_clone_removal_proof_and_plan/forced_act_traces.rs`,
+and the writes in `worktree_clone_forced_removal/forced_receipt.rs`).
+The order hands the act the plan's own unmount nonce,
+through `foundation/the_holders_a_forced_removal_hands_over.rs`'s `TheForcedActsTrace`,
+so the answer names the request the plan records (`worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`).
+The lines a step made and the sentence of a stop are filed beside the answer,
+and the sentence a later command prints names that file and says how many lines stand there (`the_failed_acts_receipt_sentence.rs`).
+A command whose act went on in a child of its own session answers the status every unfinished removal answers with,
+and not `REMOVED_EXIT_CODE` (`removal_command_path.rs`,
+`the_answer_of_a_stop`).
+The three readers that print the line,
+the finish pass,
+an add of the slot,
+and the two management words,
+now read the account's own folder (`pass_over_the_plans.rs`,
+`the_live_pass.rs`,
+`add_plan_stop.rs`,
+`the_receipt_of_a_failed_act_a_word_says.rs`).
+
+The controls that hold it:
+
+- `worktree_clone_removal_proof_and_plan::removal_completion_forced_arm::tests::the_act_is_handed_the_plans_own_nonce_and_the_accounts_own_folder` drives the whole order with a holder in the command's own session and reads what the arm was handed.
+  Its red came from the order handing a fresh nonce:
+  the arm read `6f1c9d2a7b4e40a1b8c1d3e5f7091a2b` where the plan records `d3a80025a58a7d2ee9a9630a2c0b5685`.
+
+- `worktree_clone_removal_proof_and_plan::removal_command_path::tests::a_detach_does_not_end_the_command_as_a_removal_that_finished` reads the status the detach ends a command in,
+  and its red came from that status being `REMOVED_EXIT_CODE` again,
+  where the arm failed on the assertion that the two statuses differ and named the detach's line.
+- `worktree_clone_removal_proof_and_plan::forced_act_traces::tests::the_traces_live_in_the_wrappers_own_record_home` holds that the folder is the account's own and not one under `/run`,
+  and `the_answer_and_the_lines_read_back_as_what_was_written` holds the round trip.
+- `worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::tests::the_line_names_the_file_the_acts_own_lines_stand_in` and `an_act_that_filed_no_lines_says_so_and_names_the_file` hold the sentence about the lines.
+- `worktree_clone_removal_finish_pass::pass_over_the_plans::tests::a_failed_receipt_beside_a_standing_plan_is_printed_by_the_pass_twice` and `worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::tests` read the line where a person meets it.
+- `worktree_clone_forced_removal::the_detached_child::tests::the_act_the_child_makes_files_the_receipt_a_person_reads_after_the_shell_is_gone` and `a_plan_the_child_cannot_reread_files_a_failed_receipt_and_makes_no_act` start a real child and read the file it left.
+
+### Finding 11 (Low), held: the destroy named the clone and its proof was seconds old
+
+The claim in one sentence of mine:
+the destroy was sent by name,
+and the act's own waits and the re-ask stood between the proof of the clone's GUID and the call,
+so a dataset made under that name inside them would have been destroyed by a plan that never named it.
+
+What the read said:
+
+<!-- quote f11 -->
+
+```text
+The destroy itself is `ZfsDevice::destroy(name)`, and the release put the act's waits
+(`T_wait` twice, the kill wait) and a re-ask of up to `T_release` between the proof and the call,
+with no GUID read between asks.
+A name cannot be reused while the old dataset stands and is busy, so the only second destroyer is another command
+```
+
+<!-- quote f11m -->
+
+```text
+Mend: read the dataset's GUID by name before each ask.
+```
+
+What showed it:
+the absence proof and the destroy are two calls,
+and between them sit the act's own waits and a re-ask whose bound is `T_release`.
+The read called this reasoned and needing a race,
+and this round agrees:
+no arm can make that race happen,
+so what is shown is the guard,
+not the race.
+
+What changed:
+every ask reads the clone's name back through the pool first.
+The same GUID is asked;
+another GUID stops the removal as `TheCloneNameWasReused` with nothing sent;
+and a name that answers nothing lets the absence proof decide the head's word (`removal_head_destroy.rs`,
+`ask_the_destroy_again` and `destroy_the_head`).
+A read the pool refuses sends no destroy and travels as the answer.
+
+The control that holds it:
+
+- `worktree_clone_removal_proof_and_plan::removal_head_destroy::tests::a_name_that_answers_another_guid_before_an_ask_is_not_destroyed` answers the clone's name with another GUID and asserts that no destroy was sent and that the stop names both GUIDs.
+  Its red came from the GUID read being planted out,
+  where the arm failed on the assertion that no destroy was sent.
+  The re-ask's own control,
+  `a_destroy_a_deferred_release_held_back_is_asked_until_the_pool_takes_it`,
+  had to be given a probe that answers the clone's GUID,
+  because a probe that answered nothing would now stop before the first ask.
+
+### Finding 15 (Low), held as stated, and the reachable stop it named is mended too
+
+The claim in one sentence of mine:
+the stop of a locked holder's unit took a socket from a caller and asked `StopUnit` of whatever answered,
+so nothing tied it to this account's own manager,
+and the removal's stop of a worktree's own two units read its socket from an address variable nothing checked.
+
+What the read said:
+
+<!-- quote f15a -->
+
+```text
+`process/a_service_unit_stopped_through_the_accounts_manager.rs:356` takes `bus_socket: &Path` and `stop_the_unit` asks
+`StopUnit` of whatever answers.
+No production code calls it (Answer to point 3),
+so nothing is reachable.
+A later caller must pin the socket to the account's own manager.
+```
+
+What showed it:
+the read is right about the module,
+and it is right that no production code calls `stop_the_unit`:
+`rg` over `src/native` without tests names it in no caller.
+But the same shape is on a path a command reaches:
+`worktree/worktree_removal_stops_units.rs` reads `session_bus_path` from the address variable and sends its stop through the bus that path names.
+On this machine the system bus listens on its own socket,
+which that function answered as if it were a session bus,
+so an environment that named it would have asked the machine's system manager about a name it does not hold.
+That is the reachable half of the finding,
+and it is the half that was mended.
+
+What changed:
+the module that owns where the session bus listens now tells the two apart,
+`service/systemd_dbus_session_address.rs`'s `THE_SYSTEM_BUS_SOCKET` and `is_the_system_bus`,
+and an address that names the system bus answers no session bus,
+so every one of the six callers of `session_bus_path` finds no route rather than the wrong one.
+The stop of a locked holder's unit refuses such a socket by name before it connects (`process/a_service_unit_stopped_through_the_accounts_manager.rs`),
+which is what the read asked a later caller to do.
+
+The control that holds it:
+`service::systemd_dbus::tests::an_address_that_names_the_system_bus_is_no_session_bus` asserts that the system bus's path is recognised,
+that such an address answers no session bus,
+and that the stop refuses it by a sentence that names the system manager.
+Its red came from the guard being planted out,
+where the read answered the system bus's own socket where it should have answered no route.
+The control never connects to the bus:
+both arms of it end at a path decided before a connection,
+and the refusal arm is the guard's own sentence.
+
+### What state stands when the removal is killed between each two steps, and what the next removal does there
+
+The read's own list of the states a kill leaves is the map this round walked,
+and the code it names is the code these findings changed.
+Each step below is read from the build this branch carries.
+
+- Before the entry's unmount:
+  the claim file stands and names the command,
+  whose liveness proof the next command uses to take it over.
+  Nothing else is written.
+- After the unmount,
+  before the plan is published:
+  the clone is unmounted,
+  the registration is kept and no plan stands.
+  This state is older than the release,
+  and this round did not change it.
+- Plan published,
+  act in its `SIGTERM` wait:
+
+<!-- quote kill -->
+
+```text
+- Plan published, act in its `SIGTERM` wait: some holders asked, none recorded anywhere (Findings 2 and 6);
+  the plan stands with head `present`; the next removal adopts it (`adopt_the_removal`), unmounts again, and rescans.
+  At no force it stops at a holder that is still there.
+```
+
+The plan stands with head `present`,
+so the next removal adopts it,
+unmounts again and rescans.
+At one force or none it stops at a holder that is still there.
+- Between `SIGTERM` and `SIGKILL`:
+  the same,
+  and the requester's own pin means a dead command sends no `SIGKILL`.
+- The detach:
+  the child holds the claim for the whole of the act,
+  and the answer and the lines it files are the trace a later command reads.
+  A child killed between two steps of its own leaves the claim naming a process that has gone,
+  which the next command takes over,
+  and the plan it did not settle,
+  which the next removal resumes.
+  The answer a killed child never filed is the state this round cannot mend,
+  because no process can write after it has been killed;
+  what stands instead is the plan,
+  and the slot's own state sentences.
+
+<!-- quote kill2 -->
+
+```text
+- Detached child killed: no receipt (Finding 5), plan stands, silence.
+```
+
+That sentence is now true only of a child killed before it filed,
+because an answer filed here is read by the pass before every forwarded command and by the two management words.
+
+### What this round did not verify, and why
+
+- No arm reaches a real ZFS pool on this machine:
+  no worktree here is a ZFS clone,
+  and this round opens no `/dev/zfs`.
+  So every state above is read from the code and shown over the package's scripted pool,
+  never against a live clone.
+- The two High findings of the same read are another round's,
+  and this round touched nothing they name:
+  the never-end set is still unread by a typed command,
+  and the process the act ends is still the scan's lowest-numbered thread.
+- The answer a killed child never filed is not mended,
+  and the section above says why.
+- A child killed between two of its own steps was not measured:
+  no arm plants a signal inside the child,
+  because the brief of this round keeps every ending on a child the control itself started and no more.
+- The claim's handover was shown over the child a control started,
+  never against a removal whose act destroys a real clone.
+- Whether `pidfd_open` and the act's own waits behave here as the kernel's pages say is not measured by this round;
+  it is not what these four findings are about.
