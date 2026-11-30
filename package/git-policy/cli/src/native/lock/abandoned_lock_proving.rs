@@ -414,6 +414,7 @@ pub(crate) fn clear_one_against(
 ///    and a lock no such record explains keeps the old caution and stays.
 ///    An earlier holder's file cannot carry a lock's own stamp,
 ///    because a lock born later than that file is later than it by the whole life of the lock it held.
+///
 ///  A time the file system does not record proves neither order,
 ///  and so does a lock that could not be looked at,
 ///  and both name nobody here.

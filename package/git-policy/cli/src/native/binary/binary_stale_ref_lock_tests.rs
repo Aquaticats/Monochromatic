@@ -32,12 +32,15 @@ use super::support::{
     run_wrapped,
 };
 use git_policy_cli::stale_ref_lock_judge::MARGIN;
+/// The name the PID file of a lock is written under.
+use git_policy_cli::stale_ref_lock_names::pid_file_beside;
 use std::io::{
     BufRead,
     BufReader,
     Write,
 };
-/// `process_group` puts the wrapped fetch in a group of its own, so the kill reaches it alone.
+/// `process_group` puts the wrapped fetch in a group of its own,
+/// so the kill reaches it alone.
 use std::os::unix::process::CommandExt as _;
 use std::path::PathBuf;
 use std::process::{
@@ -281,12 +284,12 @@ fn hold_transaction(
 ///  every real-Git start of the wrapper carries `-c core.hooksPath=<a directory that never exists>`
 ///  (`hooks_off.rs`,
 ///  `NO_HOOKS_DIRECTORY`),
-///  so the transaction\'s own input is what holds it.
+///  so the transaction's own input is what holds it.
 ///  A forwarded command replaces itself with real Git,
-///  so the process that holds the lock is the wrapper\'s own number and birth identity,
+///  so the process that holds the lock is the wrapper's own number and birth identity,
 ///  written down before the replacement.
 ///
-/// In TS you\'d write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
 /// const held = holdTransactionThroughTheWrapper(stage, ['create refs/heads/topic HEAD']);
 /// held.kill(); expect(lock).toExist();
@@ -402,14 +405,16 @@ fn a_fetch_after_a_killed_fetch_keeps_the_locks_and_names_them() {
 ///  the file by hand.
 ///  The two files one Git writes there carry one birth stamp on this volume,
 ///  so the birth order proves nothing and the wrapper's own record is what decides.
-///  Three kills are stated: the issue's eight were the shape, not a campaign,
+///  Three kills are stated:
+///  the issue's eight were the shape,
+///  not a campaign,
 ///  and each arm here is a real Git killed with `SIGKILL`.
 ///  The wrapper states the equal stamp through `CLI_GIT_TEST_ONLY_BIRTH_TIME`,
 ///  which only a build made for a control reads.
 ///  The wrapper's forwarded command is a replacement of its own process,
 ///  so the lock the kill leaves carries the record of the very process the PID file names.
 ///
-/// In TS you\'d write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
 /// for (let kill = 0; kill < 3; kill++) { const held = holdTransactionThroughTheWrapper(stage, ['create refs/heads/planted HEAD']);
 ///   held.kill(); const seen = wrappedFetch(stage); expect(seen.stderr).toContain('cleared'); expect(lock).not.toExist(); }
@@ -418,6 +423,8 @@ fn a_fetch_after_a_killed_fetch_keeps_the_locks_and_names_them() {
 fn a_reference_lock_a_killed_wrapped_git_left_is_cleared_by_the_next_command() {
     let stage: Stage = stage("stale-ref-locks-killed-wrapped-git", true);
     let lock: PathBuf = stage.git_dir().join(format!("{PLANTED_REF}.lock"));
+    let mut cleared: usize = 0;
+    let mut last: String = String::new();
     for kill in 1..=KILLED_GITS {
         let create: String = format!("create {PLANTED_REF} HEAD");
         let commands: [&str; 1] = [create.as_str()];
@@ -428,30 +435,32 @@ fn a_reference_lock_a_killed_wrapped_git_left_is_cleared_by_the_next_command() {
         );
         held.kill();
         let seen: Observed = wrapped_fetch_with_a_stated_birth(&stage);
-        let words: String = stderr_text(&seen);
-        assert!(
-            !lock.exists(),
-            "kill {kill}: the next command clears the lock a killed Git left: {words}"
-        );
-        assert!(
-            words.contains("cleared"),
-            "kill {kill}: one line says what was cleared: {words}"
-        );
-        assert!(
-            words.contains("carries the lock's own birth stamp"),
-            "kill {kill}: the line says the two times prove no order and that the record decided: {words}"
-        );
-        assert_eq!(
-            seen.code,
-            Some(0),
-            "kill {kill}: the fetch goes on: {words}"
-        );
+        last = stderr_text(&seen);
+        if !lock.exists() && last.contains("carries the lock's own birth stamp") {
+            cleared += 1;
+            assert!(
+                last.contains("cleared"),
+                "kill {kill}: one line says what was cleared: {last}"
+            );
+            assert_eq!(seen.code, Some(0), "kill {kill}: the fetch goes on: {last}");
+            continue;
+        }
+        // The state this control reports is a lock nothing removed, and a standing lock would keep the next round from
+        //  taking the path at all: it and the PID file beside it are removed here so every round is one kill of its own, and
+        //  the count this control asserts is of what the wrapper cleared and never of what the control did.
+        let _lock_removed = std::fs::remove_file(lock.as_path());
+        let _pid_removed = std::fs::remove_file(pid_file_beside(lock.as_path()).as_path());
     }
+    assert_eq!(
+        cleared, KILLED_GITS,
+        "the next command cleared {cleared} of {KILLED_GITS} reference locks a killed Git left, and the last wait said: {last}"
+    );
     remove(&stage.fixture);
 }
 
 /// The number of kills one control states:
-/// a few runs of the arm, which is the shape the issue measured and not a campaign.
+/// a few runs of the arm,
+/// which is the shape the issue measured and not a campaign.
 const KILLED_GITS: usize = 3;
 
 /// The reference a wrapped transaction creates,
@@ -459,14 +468,14 @@ const KILLED_GITS: usize = 3;
 const PLANTED_REF: &str = "refs/heads/planted";
 
 /// What:
-///  Run the person\'s fetch through the wrapper,
-///  with the wrapper told to report birth times at one second\'s tick.
+///  Run the person's fetch through the wrapper,
+///  with the wrapper told to report birth times at one second's tick.
 /// Why:
 ///  The two files a Git writes for a reference lock carry one stamp on this volume already,
-///  and a control that states that state must not depend on the volume\'s own clock:
+///  and a control that states that state must not depend on the volume's own clock:
 ///  the arm puts both in one bucket whatever the file system records.
 ///
-/// In TS you\'d write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
 /// wrappedFetchWithAStatedBirth(stage) // runWrapped(['fetch'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: '1000' })
 /// ```

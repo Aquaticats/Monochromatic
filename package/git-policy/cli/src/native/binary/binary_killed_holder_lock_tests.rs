@@ -1066,13 +1066,13 @@ fn a_lock_whose_number_a_live_process_has_is_kept() {
 ///  with the lock and the PID file it wrote,
 ///  and the file that lets its editor finish.
 /// Why:
-///  Three controls state that a live Git\'s editor-phase lock is kept,
+///  Three controls state that a live Git's editor-phase lock is kept,
 ///  each with another record beside it,
 ///  and one holder serves them all:
-///  a commit that outlived the control would keep the fixture\'s folder,
+///  a commit that outlived the control would keep the fixture's folder,
 ///  so every control lets it go and waits for it.
 ///
-/// In TS you\'d write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
 /// const live = aLiveCommitInItsEditor(fixture, repo); // { child, lock, pidFile, letGo }
 /// ```
@@ -1095,15 +1095,15 @@ impl LiveCommit {
 }
 
 /// What:
-///  Start the person\'s own `git commit --all` straight on real Git,
+///  Start the person's own `git commit --all` straight on real Git,
 ///  with `core.lockfilePid` on,
 ///  and return it once its editor holds the index lock.
 /// Why:
 ///  A wrapper commit goes to the commit service,
-///  whose lock carries the service\'s own marker,
-///  so the editor-phase lock this shape is about is real Git\'s alone.
+///  whose lock carries the service's own marker,
+///  so the editor-phase lock this shape is about is real Git's alone.
 ///
-/// In TS you\'d write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
 /// const live = aLiveCommitInItsEditor(fixture, repo); await reached(live.ready);
 /// ```
@@ -1118,7 +1118,7 @@ fn a_live_commit_in_its_editor(
     executable(
         editor.as_path(),
         format!(
-            "#!/bin/sh\nprintf \'the live commit\\n\' > \"$1\"\necho ready > \'{}\'\nwhile [ ! -e \'{}\' ]; do sleep 0.05; done\nexit 0\n",
+            "#!/bin/sh\nprintf 'the live commit\\n' > \"$1\"\necho ready > '{}'\nwhile [ ! -e '{}' ]; do sleep 0.05; done\nexit 0\n",
             ready.display(),
             let_go.display()
         )
@@ -1158,16 +1158,16 @@ fn a_live_commit_in_its_editor(
 }
 
 /// What:
-///  Let a live commit\'s editor finish,
+///  Let a live commit's editor finish,
 ///  require that it ended well,
 ///  and require that its commit landed.
 /// Why:
-///  A lock removed under a live commit makes the commit fail with Git\'s index-recovery message,
-///  so the control\'s whole claim is that the commit still lands after the wrapper met its lock.
+///  A lock removed under a live commit makes the commit fail with Git's index-recovery message,
+///  so the control's whole claim is that the commit still lands after the wrapper met its lock.
 ///
-/// In TS you\'d write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
-/// release(live.letGo); expect(await live.child).toHaveExited(0); expect(lastSubject()).toBe(\'the live commit\');
+/// release(live.letGo); expect(await live.child).toHaveExited(0); expect(lastSubject()).toBe('the live commit');
 /// ```
 fn the_live_commit_finishes_and_lands(
     fixture: &Fixture,

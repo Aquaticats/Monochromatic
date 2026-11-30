@@ -334,9 +334,12 @@ fn a_lock_of_a_dead_recorded_holder_with_a_free_number_is_cleared() {
 ///  A lock and its PID file born in one tick of a coarse file system are cleared
 ///  when the record names a process of this boot that ended.
 /// Why:
-///  This is the state a kill leaves on this volume, and the state the review of `d189162e3e`
-///  reached with a live Git\'s editor-phase lock:
-///  the two births carry one tick, so the order proves nothing,
+///  This is the state a kill leaves on this volume,
+///  and the state the review reached
+///  (`d189162e3e`),
+///  where a live Git was in its editor:
+///  the two births carry one tick,
+///  so the order proves nothing,
 ///  and what separates the two cases is the record.
 ///  Here the record names a process that has ended and no live process has the number,
 ///  so the writer of the PID file is gone,
@@ -344,10 +347,10 @@ fn a_lock_of_a_dead_recorded_holder_with_a_free_number_is_cleared() {
 ///  The line for the person says the two times prove no order and that the record decided
 ///  (`abandoned_lock_words.rs`,
 ///  `clearance_line`),
-///  so a person meeting this clearance cannot read it as a live Git\'s lock removed.
-///  A one-hour tick states the state whatever this volume\'s own clock records.
+///  so a person meeting this clearance cannot read it as a live Git's lock removed.
+///  A one-hour tick states the state whatever this volume's own clock records.
 ///
-/// In TS you\'d write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
 /// withBirthTimes({ kind: 'coarse', tickMs: 3600000 }, () => expect(cleared).evidence).toBe('pid-file-at-the-locks-stamp');
 /// ```
@@ -383,19 +386,23 @@ fn one_birth_tick_is_cleared_on_the_records_proof() {
 }
 
 /// What:
-///  A lock one birth tick from its PID file is kept when the record names a process that still
-///  runs, or one this machine cannot compare with.
+///  A lock one birth tick from its PID file is kept
+///  when the record names a process that still runs,
+///  one this machine cannot compare with,
+///  or no process at all.
 /// Why:
 ///  The equal stamp stops proving any order,
 ///  so everything rests on the record,
 ///  and the record has three answers:
 ///  gone clears,
 ///  and a live process or an unknown one keeps the lock.
-///  A live process with that number is the review of `d4a0803231` as a control:
+///  A live process with that number is the control the review states
+///  (`d4a0803231`):
 ///  it may be the Git that wrote this very PID file.
-///  A record of another machine is unknown, and a Git on that machine may be the writer.
+///  A record of another machine is unknown,
+///  and a Git on that machine may be the writer.
 ///
-/// In TS you\'d write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
 /// withBirthTimes({ kind: 'coarse', tickMs: 3600000 }, () => { expect(kept(livePid)).toBe(true); expect(kept(otherMachine)).toBe(true); });
 /// ```
@@ -434,6 +441,19 @@ fn one_birth_tick_keeps_the_lock_when_the_record_names_a_live_or_uncomparable_pr
         "a record of another machine is unknown, so the lock stays"
     );
     remove(elsewhere.as_path());
+    // No record at all is the state every lock a program other than this wrapper left is in, and the one stamp says
+    //  nothing about whether the PID file was written for this lock.
+    let unrecorded: PathBuf = a_git_directory("one-birth-tick-unrecorded");
+    let (unrecorded_pid, _identity) = dead_holder();
+    plant(unrecorded.as_path(), "index.lock", unrecorded_pid, &[]);
+    let kept_unrecorded: bool = with_birth_times(coarse, || {
+        return matches!(looked(unrecorded.as_path(), "index.lock"), Ended::Kept);
+    });
+    assert!(
+        kept_unrecorded,
+        "one stamp and no record names the writer, so nothing proves the lock abandoned"
+    );
+    remove(unrecorded.as_path());
 }
 
 /// What:
@@ -449,7 +469,7 @@ fn one_birth_tick_keeps_the_lock_when_the_record_names_a_live_or_uncomparable_pr
 ///  The recorded-times run beside this control is the positive control:
 ///  the same fixture is cleared when the times are recorded.
 ///
-/// In TS you\'d write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
 /// withBirthTimes({ kind: 'hidden' }, () => expect(kept)).toBe(true);
 /// ```

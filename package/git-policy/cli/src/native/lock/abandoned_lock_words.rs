@@ -118,10 +118,12 @@ pub(crate) fn standing_lock_line_against(
     let standing: crate::stale_ref_lock_found::PidFile = Judge::pid_file_state(lock, born);
     let pid: i64 = match standing {
         crate::stale_ref_lock_found::PidFile::Names(found) => found,
-        // A PID file whose birth cannot be told apart from the lock's proves nothing from its two times,
-        //  so a lock whose record names the number is the one case worth a line:
-        //  the record is what proves the writer gone,
-        //  and the person is told which file to remove if no program is using the repository.
+        // A PID file whose birth cannot be told apart from the lock's,
+        //  or one the file system records no birth time for,
+        //  proves nothing from the two times:
+        //  a lock whose record proves the writer gone is cleared,
+        //  and one that still stands is one the removal's own last look refused, or one a program holds open for
+        //  writing now. The person is told which file to remove if no program is using the repository.
         //  A live writer's own lock has no record that proves it gone and stays silent.
         crate::stale_ref_lock_found::PidFile::Unproven(found)
             if records.proved_gone(found).is_some() =>
@@ -143,10 +145,6 @@ pub(crate) fn standing_lock_line_against(
         (_, true, _, _) => {
             "which a live process has now, so nothing here proves the lock is not its own write"
         }
-        // The record proves its writer gone, and the two times show no order, so the record is the whole evidence.
-        (crate::stale_ref_lock_found::PidFile::Unproven(_), false, true, _) => {
-            "which no process in this process table has, and this repository's own record names a process that ended, so that record is what names this lock's holder; its own birth time and the lock's are one, or this file system records no birth time for one of them, so the times alone show nothing"
-        }
         (_, false, false, _) => {
             "which no process in this process table has, and no record of the processes this repository's own commands started names that number"
         }
@@ -154,6 +152,11 @@ pub(crate) fn standing_lock_line_against(
         //  name, because it can still write into the file.
         (_, false, true, true) => {
             "which no process in this process table has, and a program holds it open for writing now, so its name may not go"
+        }
+        // The record proves its writer gone, and the two times show no order, so the record is the whole evidence and
+        //  something else kept the name.
+        (crate::stale_ref_lock_found::PidFile::Unproven(_), false, true, false) => {
+            "which no process in this process table has, and whose record names a process that ended; its own birth time and the lock's cannot be told apart, or this file system records no birth time for one of them, and the removal's own last look is what refused it"
         }
         (_, false, true, false) => {
             "which no process in this process table has, and whose records this repository holds name a process of another boot, another PID namespace or another machine, so nothing here proves it gone"
