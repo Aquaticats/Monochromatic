@@ -144,6 +144,8 @@ fn each_arm_says_what_it_promises() {
         "Git does not run",
         "Two forces ask the forced removal to end the holders",
         "through each holder's own pin",
+        "the lowest-numbered task of that namespace this account may read",
+        "is named by no read of this release and is ended by no count",
         "`2` force(s) were counted in the words",
         "which refusals this release's count passes and which issues still stand open against the rest",
     ] {

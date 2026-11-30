@@ -15,7 +15,7 @@ import type { JournalRecord, } from './types.ts';
  2026-11-29T05:49:36-05:00 on this machine.
  */
 const BOOT: BootClock = {
-  bootId: 'e3a5152b-aa5c-4ebc-be74-921bb86ea809',
+  bootId: '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f',
   bootTimeSeconds: 1_795_947_535,
   uptimeSeconds: 2_562.16,
 };
