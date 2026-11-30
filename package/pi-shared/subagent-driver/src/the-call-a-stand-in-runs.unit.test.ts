@@ -1,0 +1,407 @@
+/**
+ The stand-in as a program: what a run's own process sees when it runs `systemctl` or `systemd-run` through the links this package
+ arms, which is the route a program the run wrote takes and the route a typed command takes.
+
+ Every tool here is a stand-in of this test's own under the harness's scratch root, so no test asks any service manager for
+ anything, and the `HOME` and `PATH` a call is given are folders of the test's own.
+
+ @module
+  */
+
+import { spawnSync, } from 'node:child_process';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  CALLS_REFUSED_FILE_NAME,
+  CALLS_REFUSED_VARIABLE,
+  REAL_SYSTEMCTL_VARIABLE,
+  REAL_SYSTEMD_RUN_VARIABLE,
+  SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
+} from '../dist/final/node/index.mjs';
+
+/**
+ The built entry of the stand-in, which is the program the links of a run point at.
+
+ A link is what a run reaches, and the entry reads the program's name out of the link's own path, so this test makes its own links
+ rather than reaching the entry by a name of this package's.
+ */
+const STAND_IN_ENTRY = join(import.meta.dirname, '..', 'dist', 'final', 'node', 'system-manager-guard-stand-in.mjs',);
+
+/**
+ A folder of one test's own, holding a `home`, the links a run reaches, and one recorded call per stand-in tool.
+ */
+type TestArms = {
+  /**
+   The `HOME` a call is given, which holds nothing of anyone's.
+   */
+  readonly home: string;
+
+  /**
+   The folder of links, first on the `PATH` a call is given.
+   */
+  readonly links: string;
+
+  /**
+   One file per tool, which the stand-in tool appends its own words to.
+   */
+  readonly recordings: string;
+
+  /**
+   The run folder, which holds the file a refused call is noted in.
+   */
+  readonly runFolder: string;
+
+  /**
+   The folders a call is given on its `PATH`, which hold the real tools' stand-ins.
+   */
+  readonly realTools: string;
+
+  [Symbol.dispose]: () => void;
+};
+
+/**
+ Makes a folder with a link for each tool, the real tools' stand-ins behind them, and a run folder to note refusals in.
+
+ @param name - the folder's own name, so a reader of the scratch root knows which test left it
+
+ @returns the arms, which remove themselves when disposed
+
+ @example
+ ```ts
+ using arms = await makeTestArms('refuses-a-doubled-name');
+ ```
+ */
+async function makeTestArms(name: string,): Promise<TestArms> {
+  /**
+   The folder this test owns.
+   */
+  const folder = await mkdtemp(join(scratchRoot(), 'stand-in-',),);
+  /**
+   The folder the real tools' stand-ins are written into.
+   */
+  const realTools = join(folder, 'real-tools',);
+  /**
+   The folder of links a run reaches, which stands first on the `PATH`.
+   */
+  const links = join(folder, 'links',);
+  /**
+   The `HOME` a call is given.
+   */
+  const home = join(folder, 'home',);
+  /**
+   The run folder, which a refusal is noted in.
+   */
+  const runFolder = join(folder, `run-${name}`,);
+  /**
+   Where each tool records the words it was handed.
+   */
+  const recordings = join(folder, 'recorded',);
+  await mkdir(realTools, { recursive: true, },);
+  await mkdir(links, { recursive: true, },);
+  await mkdir(home, { recursive: true, },);
+  await mkdir(runFolder, { recursive: true, },);
+  await mkdir(recordings, { recursive: true, },);
+  for (const program of ['systemctl', 'systemd-run',]) {
+    /**
+     The stand-in for one real tool: a shell script, because this is the program the guard hands a call to and nothing about it is
+     under test.
+     */
+    const real = join(realTools, program,);
+    await writeFile(real, `#!/bin/sh\nprintf '%s\\n' "$*" >> '${recordings}/${program}.txt'\nexit 3\n`,);
+    await chmod(real, 0o700,);
+    await symlink(STAND_IN_ENTRY, join(links, program,),);
+  }
+  return {
+    home,
+    links,
+    recordings,
+    runFolder,
+    realTools,
+    [Symbol.dispose]: function removeTheFolder(): void {
+      rm(folder, { recursive: true, force: true, },).catch(function ignored() {
+        // A fixture this test could not remove is the scratch root's own cleanup, and nothing it asserts.
+      },);
+    },
+  };
+}
+
+/**
+ Runs one call the way a run's own command would: the link's path, this test's `HOME` and `PATH`, and the variables the driver writes.
+
+ @param arms - the folders of this test
+
+ @param program - the tool whose link is run
+
+ @param words - the words after the program's own name
+
+ @returns what the call printed, and the status it ended with
+
+ @example
+ ```ts
+ const run = runThroughTheLink({ arms, program: 'systemd-run', words: ['--user', '--scope', '--', 'true'] });
+ ```
+ */
+function runThroughTheLink({ arms, program, words, }: {
+  readonly arms: TestArms;
+  readonly program: 'systemctl' | 'systemd-run';
+  readonly words: readonly string[];
+},): { readonly printed: string; readonly status: number | null } {
+  /**
+   What the call printed and ended with.
+   */
+  const run = spawnSync(
+    join(arms.links, program,),
+    words,
+    {
+      encoding: 'utf8',
+      env: {
+        HOME: arms.home,
+        PATH: `${arms.links}:/usr/bin:/bin`,
+        [REAL_SYSTEMCTL_VARIABLE]: join(arms.realTools, 'systemctl',),
+        [REAL_SYSTEMD_RUN_VARIABLE]: join(arms.realTools, 'systemd-run',),
+        [CALLS_REFUSED_VARIABLE]: join(arms.runFolder, CALLS_REFUSED_FILE_NAME,),
+      },
+    },
+  );
+  return {
+    printed: `${run.stdout}${run.stderr}`,
+    status: run.status,
+  };
+}
+
+/**
+ Reads what one real tool's stand-in was handed.
+
+ @param arms - the folders of this test
+
+ @param program - the tool whose record is read
+
+ @returns the recorded words, one call a line, or nothing when the tool was never reached
+
+ @example
+ ```ts
+ const recorded = await recordedCalls({ arms, program: 'systemctl' });
+ ```
+ */
+async function recordedCalls({ arms, program, }: {
+  readonly arms: TestArms;
+  readonly program: 'systemctl' | 'systemd-run';
+},): Promise<readonly string[]> {
+  /**
+   The record the tool's stand-in wrote.
+   */
+  const written = await readFile(join(arms.recordings, `${program}.txt`,), 'utf8',).catch(function noCallYet() {
+    return '';
+  },);
+  return written.split('\n',).filter(function notEmpty(line,) {
+    return line !== '';
+  },);
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'the stand-in as a program',
+      children: [
+        //region A call that reaches the system manager
+
+        it({
+          name: 'refuses the doubled program name with the status of a refusal, and hands nothing to the real tool',
+          fn: async () => {
+            using arms = await makeTestArms('refuses-a-doubled-name',);
+            /**
+             What the call printed and ended with.
+             */
+            const run = runThroughTheLink({
+              arms,
+              program: 'systemd-run',
+              words: ['systemd-run', '--user', '--scope', '--expand-environment=no', '--', 'podman', 'run', 'the-image',],
+            },);
+            expect(run.status,).toBe(SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,);
+            expect(run.printed,).toContain('is refused',);
+            expect(run.printed,).toContain('The program name is written once',);
+            expect(await recordedCalls({ arms, program: 'systemd-run', },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'notes the refused call in the run folder, with the words it was given',
+          fn: async () => {
+            using arms = await makeTestArms('notes-a-refusal',);
+            runThroughTheLink({ arms, program: 'systemctl', words: ['kill', '--signal=KILL', 'a.service',], },);
+            /**
+             The lines the run folder holds.
+             */
+            const noted = (await readFile(join(arms.runFolder, CALLS_REFUSED_FILE_NAME,), 'utf8',)).split('\n',).filter(function notEmpty(line,) {
+              return line !== '';
+            },);
+            expect(noted.length,).toBe(1,);
+            /**
+             What was noted about that call.
+             */
+            const line = JSON.parse(noted[0] as string,) as { at: string; program: string; words: string[] };
+            expect(line.program,).toBe('systemctl',);
+            expect(line.words,).toStrictEqual(['kill', '--signal=KILL', 'a.service',],);
+            expect(
+              Number.isNaN(Date.parse(line.at,)),
+            ).toBe(false,);
+          },
+        },),
+        it({
+          name: 'answers a refusal even when it cannot be noted, and says the note was not written',
+          fn: async () => {
+            using arms = await makeTestArms('an-unwritable-note',);
+            /**
+             The call, with the refusals file named inside a folder that is not there.
+             */
+            const run = spawnSync(
+              join(arms.links, 'systemd-run',),
+              ['--scope', '--', 'true',],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: arms.home,
+                  PATH: `${arms.links}:/usr/bin:/bin`,
+                  [REAL_SYSTEMD_RUN_VARIABLE]: join(arms.realTools, 'systemd-run',),
+                  [CALLS_REFUSED_VARIABLE]: join(arms.runFolder, 'not-a-folder', CALLS_REFUSED_FILE_NAME,),
+                },
+              },
+            );
+            expect(run.status,).toBe(SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,);
+            expect(`${run.stdout}${run.stderr}`,).toContain('could not be noted',);
+          },
+        },),
+
+        //endregion A call that reaches the system manager
+
+        //region A call that runs
+
+        it({
+          name: 'becomes the real tool for a --user call, with the words untouched and the tool\'s own status',
+          fn: async () => {
+            using arms = await makeTestArms('runs-a-user-call',);
+            /**
+             What the call printed and ended with.
+             */
+            const run = runThroughTheLink({ arms, program: 'systemd-run', words: ['--user', '--scope', '--', 'mise', 'run', 'build',], },);
+            expect(run.status,).toBe(3,);
+            expect(await recordedCalls({ arms, program: 'systemd-run', },),).toStrictEqual(['--user --scope -- mise run build',],);
+          },
+        },),
+        it({
+          name: 'hands a read of a system unit the tool, with --no-ask-password in front',
+          fn: async () => {
+            using arms = await makeTestArms('reads-a-system-unit',);
+            runThroughTheLink({ arms, program: 'systemctl', words: ['status', 'a.service',], },);
+            expect(await recordedCalls({ arms, program: 'systemctl', },),).toStrictEqual(['--no-ask-password status a.service',],);
+          },
+        },),
+        it({
+          name: 'keeps the process number of the call it passed through, which is what keeps its signals',
+          fn: async () => {
+            using arms = await makeTestArms('keeps-its-own-number',);
+            /**
+             The stand-in tool the call reaches, which prints the number of the process it runs in.
+             */
+            const printing = join(arms.realTools, 'systemd-run',);
+            await writeFile(printing, '#!/bin/sh\nprintf \'tool %s\\n\' "$$"\n',);
+            await chmod(printing, 0o700,);
+            /**
+             The call, made through a shell so that the caller's own number is known beside it.
+             */
+            const run = spawnSync(
+              '/bin/sh',
+              ['-c', `printf 'caller %s\\n' "$$"; exec '${join(arms.links, 'systemd-run',)}' --user --version`,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: arms.home,
+                  PATH: `/usr/bin:/bin`,
+                  [REAL_SYSTEMD_RUN_VARIABLE]: printing,
+                },
+              },
+            );
+            /**
+             The number the caller printed, and the number the tool printed.
+             */
+            const numbers = new Map((run.stdout).split('\n',).filter(function notEmpty(line,) {
+              return line !== '';
+            },).map(function numberIn(line,) {
+              /**
+               The word before the number, which says who printed it.
+               */
+              const [who, number] = line.split(' ',);
+              return [who ?? '', number ?? '',] as const;
+            },),);
+            expect(numbers.get('caller',),).toBeDefined();
+            expect(numbers.get('tool',),).toBe(numbers.get('caller',),);
+          },
+        },),
+        it({
+          name: 'finds the real tool along the PATH when the driver named none, skipping its own link',
+          fn: async () => {
+            using arms = await makeTestArms('finds-the-real-tool',);
+            /**
+             The call, whose environment names no real tool at all.
+             */
+            const run = spawnSync(
+              join(arms.links, 'systemctl',),
+              ['--user', 'is-active', 'a.service',],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: arms.home,
+                  // The stand-in is a Node program, so the interpreter has to be on the PATH this call is given, and it is on
+                  // a run's own PATH too.
+                  PATH: `${arms.links}:${arms.realTools}:/usr/bin:/bin`,
+                },
+              },
+            );
+            expect(run.status,).toBe(3,);
+            expect(await recordedCalls({ arms, program: 'systemctl', },),).toStrictEqual(['--user is-active a.service',],);
+          },
+        },),
+        it({
+          name: 'falls back to the folder a shell looks in when the PATH names no tool, and says which tool it is',
+          fn: async () => {
+            using arms = await makeTestArms('falls-back-to-a-shell-folder',);
+            /**
+             A `PATH` holding this guard's links and nothing else of the tool's own, so the fallback has to find it.
+             */
+            const run = spawnSync(
+              join(arms.links, 'systemctl',),
+              ['--user', '--version',],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: arms.home,
+                  // The stand-in is a Node program, so its interpreter has to be on the PATH; the tool itself is not.
+                  PATH: `${arms.links}:/usr/bin:/bin`,
+                  [REAL_SYSTEMCTL_VARIABLE]: '',
+                },
+              },
+            );
+            // The tool this machine has answers `--version` itself, and the guard's own status is spent on refusals only.
+            expect(run.status,).toBe(0,);
+            expect((run.stdout),).toContain('systemd 262',);
+          },
+        },),
+        //endregion A call that runs
+      ],
+    },),
+  ],
+},);
