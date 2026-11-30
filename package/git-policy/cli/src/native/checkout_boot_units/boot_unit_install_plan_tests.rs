@@ -43,7 +43,8 @@ fn facts() -> CheckoutBootFacts {
     };
 }
 
-/// The one nested dataset this machine has.
+/// The one nested dataset this machine kept,
+/// which the owner destroyed on 2026-11-30.
 fn nested() -> NestedDatasetMount {
     return NestedDatasetMount {
         dataset: String::from("zpcachyos/nosnap/vm-builder-output"),

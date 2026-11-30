@@ -1,0 +1,26 @@
+
+running 1 test
+test zfs_slot_state_guest::the_slots_class_and_the_move_refusal_on_a_real_pool ... SLOT-STATE mounted class=mounted managed clone dataset=git-policy-cli-slot-state/step8/monochromatic-git-worktree-clone-datasets/one
+SLOT-STATE record-behind-mount class=cannot be proved
+MOVE-REFUSAL mounted cause=bound
+MOVE-REFUSAL mounted git=refused-busy
+MOVE-REFUSAL wrapper-mounted cause=bound status=refused
+SLOT-STATE unmounted class=known unmounted clone intent=mount-requested
+MOVE-REFUSAL unmounted cause=bound
+MOVE-REFUSAL wrapper-unmounted cause=bound status=refused
+MOVE-REFUSAL unmounted git=succeeded
+PRUNE-POINTER intact registration=kept
+PRUNE-POINTER restored registration=kept
+REPAIR damaged registration=stands
+SLOT-STATE pending-add class=pending add
+SLOT-STATE pending-removal class=pending removal
+REPAIR pruned registration=gone
+SLOT-STATE scene slot=removal class=known unmounted clone intent=unmount-requested
+REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands
+REMOVAL wrapper class=known-unmounted-clone force=one status=removed clone=gone records=gone
+SLOT-STATE scene slot=aliased-removal class=known unmounted clone intent=unmount-requested
+REMOVAL wrapper-through-a-shell-alias class=known-unmounted-clone status=removed clone=gone records=gone
+SLOT-STATE done
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 4.01s

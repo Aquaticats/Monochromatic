@@ -1,7 +1,7 @@
 //! What:
 //!  Plan step 20 of the ZFS route,
 //!  built ahead and unwired:
-//!  the `sanoid.conf` sections that cover home recursively and name the nine
+//!  the `sanoid.conf` sections that cover home recursively and name the eight
 //!  exclusions in the order that takes effect,
 //!  the `com.sun:auto-snapshot=false` marker every exclusion carries,
 //!  `doctor`'s comparison of the measured dataset tree and store against that
@@ -50,7 +50,7 @@
 //!   their mount points and the dataset that holds a path.
 //! - `decided_coverage.rs`:
 //!   the recursive ancestor,
-//!   the template and the nine exclusions the project decided,
+//!   the template and the eight exclusions the project decided,
 //!   and the text that writes them.
 //! - `coverage_finding.rs`:
 //!   one drift,

@@ -215,11 +215,23 @@ so that question is asked of the files this start would load.
   8 to 12 ms measured in one running process on 2026-11-30.
 
 `mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand,
-which is what a person whose own Pi session started on a file older than `main` runs.
+which is what a person whose own Pi session started on a file older than `main` runs,
+though `package/pi-plugin/refresh-before-load` does it at each Pi start once it is in the settings.
 It prints the same lines and exits non-zero when the built files are not the ones the checkout's commit would produce:
 a rebuild failed,
 the folder or a record could not be read,
 or the commit could not be read.
+
+`--quiet-when-current` says nothing when every built file is already current,
+which is what a Pi extension needs when it runs this refresh at every start:
+that start has nothing to tell the person,
+and a line per start would be noise.
+A refresh that rebuilt something,
+or could not,
+says the same words either way.
+The extension that asks for it is `package/pi-plugin/refresh-before-load`,
+which is what closes the window a hand-started session used to leave
+(`doc/planning/a-pi-session-started-by-hand-loads-the-merged-plugins.md`).
 
 ### The main checkout is read-only for a run
 

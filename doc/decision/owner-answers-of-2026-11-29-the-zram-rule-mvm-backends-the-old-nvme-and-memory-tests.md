@@ -2208,3 +2208,349 @@ so the fourteen are gone.
 Which command of which day removed them was not read.
 The three that stand were left by copies of the evening of 2026-11-29 and had not been removed six hours on,
 which the round on the ignored-state copy takes up.
+
+## Four answers of 2026-11-30 at about 05:22: the cleanup service, the two datasets, and no rule on question dialogs
+
+Recorded 2026-11-30T05:26:11-05:00 by the session.
+The owner wrote "Ask the questions now."
+and answered four questions in the question tool.
+Each option below is the text the owner saw,
+shortened only where it repeated the question.
+
+### The cleanup service: "Stay off for now (Recommended)"
+
+The question stated the three parts of the condition,
+the dry run of `cargo-shadow` `0.1.5-alpha.26` on the real build folder
+(it ended with status 0 at 05:03:09,
+lists neither named tree,
+and would remove 216 of 18,246 idle trees,
+26.69 GiB,
+2,972 units of older compilers,
+3.95 GiB,
+and 13 podman images),
+the two removals its read names in fault states this machine is not in,
+and that the fix merged at 05:09 with `0.1.5-alpha.27` being released.
+
+The options:
+
+- "Stay off for now (Recommended)":
+  "the timer stays disabled and nothing is removed.
+  When alpha.27 is installed,
+  its dry run lists neither tree and its read names no wrong removal,
+  I turn the timer on without asking;
+  if any part fails I ask you again."
+- "One hand pass":
+  install alpha.26,
+  confirm the build dataset is mounted,
+  run `cargo-shadow lean run` once,
+  timer off.
+- "Timer on now":
+  install alpha.26 and enable the timer.
+
+The owner chose the first.
+So the earlier condition stands,
+now named for `0.1.5-alpha.27`:
+installed,
+a dry run that lists neither tree,
+and a read that names no removal that should not happen;
+all three and the session turns the timer on,
+any one missing and the owner is asked again.
+
+### `zpcachyos/nosnap/vm-builder-output`: "Destroy it (Recommended)"
+
+The question stated that the dataset was mounted inside the checkout at `package/vm-builder/cli/output`,
+that the builder writes to `~/.cache/monochromatic-dev/vm-builder/output` since 2026-11-29,
+that the one old image was moved there at 02:54,
+and that the dataset held 0.00 GiB.
+
+The options:
+
+- "Destroy it (Recommended)":
+  "`sudo zfs destroy zpcachyos/nosnap/vm-builder-output` after checking it still holds no image;
+  `output/` becomes an ordinary Git-ignored folder of the checkout.
+  A round then takes the dataset out of the wrapper's list of datasets left out of snapshots."
+- "Keep it":
+  the empty dataset stays mounted inside the checkout.
+
+The owner chose the first.
+
+What was done.
+Looked at first,
+at 05:24:32:
+no regular file inside,
+one empty folder (`qcow2`),
+no snapshot,
+no child,
+no clone,
+204,800 bytes used,
+no process with a file open under it,
+no unit file,
+no `/etc/fstab` line and no line of `/etc/sanoid/sanoid.conf` that names it.
+Then `sudo zfs destroy zpcachyos/nosnap/vm-builder-output` answered 0 at 05:24:32.
+Afterwards `zfs list` says the dataset does not exist,
+no mount stands at the folder,
+`package/vm-builder/cli/output` is an empty folder on the home dataset,
+and Git shows no change in the builder's package.
+
+The way back:
+`sudo zfs create -o mountpoint=<the main checkout>/package/vm-builder/cli/output zpcachyos/nosnap/vm-builder-output`;
+the dataset had `canmount` at its default,
+a local `mountpoint`,
+and encryption `aes-256-gcm` inherited from its parent.
+
+Left to a round:
+the wrapper's list of datasets left out of snapshots still names it
+(`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs`,
+read only by the wrapper's `doctor`),
+with its tests and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+
+### `zpcachyos/nosnap/libvirt-images`: "Keep it (Recommended)"
+
+The question stated that the dataset is mounted at `/var/lib/libvirt/images`,
+that mvm does not use it,
+that it is empty,
+that no system libvirt domain is defined and the system libvirtd is inactive,
+and that the folder's parent is on the root dataset,
+which is snapshotted.
+
+The options:
+
+- "Keep it (Recommended)":
+  nothing changes;
+  "it protects root's snapshots from a future VM image at no cost."
+- "Destroy it":
+  `sudo zfs destroy`,
+  then check the folder still exists for the system libvirt.
+
+The owner chose the first.
+Nothing was changed.
+
+### A rule on when a question dialog may be opened: "No rule"
+
+The question stated that a dialog opened at 23:00 on 2026-11-29,
+while the owner was away,
+stopped the session until 01:55,
+and offered a rule in three strengths:
+the whole rule (start everything ready first,
+and open a dialog only in a turn the owner's own message began),
+its first half only,
+and no rule.
+
+The owner chose "No rule" and wrote:
+"This is actually intentional.
+I trust you enough that you asking me at the risk of stalling the session is good."
+
+So no rule is added to `AGENTS.md`,
+and a question is put to the owner when it is ready,
+whether or not the owner is present.
+The session's own note of that night,
+to hold questions until the owner is present,
+is withdrawn.
+
+## The home folder listings that reached the public history: "Leave history"
+
+Recorded 2026-11-30T05:45:52-05:00 by the session.
+The owner answered in the question tool at about 05:47 on 2026-11-30.
+
+What the question stated:
+two evidence files of the free-space record listed the home folder two levels deep on the public repository,
+names and sizes of 48 first-level folders that are not this project's and about 235 below them,
+among them the name `Downloads/old-drives`,
+with no file names and no contents;
+they were pushed at 04:27 and merged to `main` at 04:52;
+at 05:40 both files were reduced on `main` to this project's rows and the totals;
+the whole listings remained in 89 commits of `main`'s history,
+in 8 branch tips and under the `cargo-shadow` alpha.27 release tag;
+the repository is public with 5 forks,
+and `main`'s branch protection forbids forced pushes.
+
+The options:
+
+- "Purge at a quiet point (Recommended)":
+  a rehearsed rewrite of every commit from the one that added the files,
+  pushed when nothing else commits,
+  after the owner switches off the forced-push protection,
+  with the tag moved and a request to GitHub Support.
+- "Leave history":
+  "nothing more than what is done.
+  `main`'s tip holds only the reduced files;
+  I delete the merged branches that still hold the listings,
+  and open branches take the reduction when they next merge `main`."
+- "Purge now":
+  the same rewrite at once,
+  stopping every running round.
+
+The owner chose "Leave history".
+So `main`'s history is not rewritten,
+no tag is moved,
+and nothing is asked of GitHub Support.
+What the option covers is done as it says:
+the merged branches whose tips hold a listing are deleted from the remote,
+and the open ones take the reduction at their next merge of `main`.
+
+## Two answers of 2026-11-30 at about 06:00: which packages rounds work, and the bar for the cleanup timer
+
+Recorded 2026-11-30T06:02:23-05:00 by the session.
+The owner had asked "Can we parallelize better?"
+and answered two questions in the question tool.
+
+### Which packages rounds work: "Named packages only"
+
+The question stated that the machine had room
+(at 05:54,
+with 19 rounds and ten Rust compiles running,
+CPU pressure 2 percent,
+memory pressure near zero,
+18 GiB of memory free),
+that 86 open issues of the Git wrapper,
+the Pi driver,
+`mpm-shadow`,
+`cargo-shadow` and `mvm` were unblocked with no round briefed on them,
+and that about 660 of the tracker's 677 open issues labelled `ready-for-agent` are in other packages.
+
+The options:
+
+- "Others when queue is empty (Recommended)":
+  the named packages first,
+  and another package's `ready-for-agent` issue only when no ready work of theirs waits.
+- "Named packages only":
+  "nothing changes;
+  rounds work the wrapper,
+  the driver,
+  mpm-shadow,
+  cargo-shadow and mvm,
+  and the other 660 ready issues stay open."
+- "All ready issues now":
+  every `ready-for-agent` issue of any package gets a round.
+
+The owner chose "Named packages only",
+against the session's recommendation.
+So rounds of this session take work only in those five packages,
+and unused capacity is no reason to take another package's issue.
+
+### The cleanup timer's bar: "Keep the bar, ask less (Recommended)"
+
+The question stated that three reads in a row had each named new removals that should not happen,
+each only in a fault state;
+that the read of `cargo-shadow` `0.1.5-alpha.27` found no High,
+confirms the two states of the read before closed,
+and names two variants
+(the build dataset unmounted with a `toolchain` folder recreated on the bare mount point;
+a stray folder below a mount point),
+neither true of this machine that day;
+and that the loss in either state is a toolchain download or a rebuild.
+
+The options:
+
+- "Keep the bar,
+  ask less (Recommended)":
+  "the timer stays off.
+  Every finding goes to a fix round and a new alpha,
+  as now.
+  I turn the timer on when a release is installed,
+  its dry run lists neither tree,
+  and its read names no wrong removal in any state,
+  fault states included.
+  I stop asking after each read:
+  I ask again only if the pool passes 75% full (it is at 63%) before that day."
+- "Fault states do not block":
+  the timer goes on once a read names no wrong removal in a state the machine holds or enters in ordinary use.
+
+The owner chose the first.
+So a removal a read names in a fault state holds the timer as any other does,
+and the session no longer asks after each read.
+
+## Four parked questions answered on 2026-11-30 at about 06:25: two shadow tools' alphas, the merge pass's message, and two waits
+
+Recorded 2026-11-30T06:28:42-05:00 by the session.
+The questions had waited in `doc/handover/questions-for-the-owner.md`;
+a Claude Sonnet agent sorted that file on 2026-11-30 into questions ready to ask,
+and the owner answered these four in the question tool.
+Each option below is the label the owner saw,
+with the sentence that says how it works.
+
+### `pnpm-shadow` and `search-shadow`: "Release both, add them (Recommended)"
+
+The question stated that the standing answer on alphas of 2026-11-12 (item 4.9) names the wrapper,
+`cargo-shadow`,
+`mpm-shadow` and the Pi driver packages,
+and not these two;
+that both stood at `0.1.3-alpha.1` and `0.2.3-alpha.1`;
+that merge `7e215a38c2` of 2026-11-27 carried a change of the rule the four shadows share into both;
+and that a yes also says that releasing an already-merged change of theirs is not work in another package under the answer "Named packages only".
+
+- "Release both,
+  add them (Recommended)":
+  "bump to `0.1.3-alpha.2` and `0.2.3-alpha.2`,
+  publish with each package's tag prefix,
+  update the two lock rows,
+  install;
+  the standing answer then covers alphas of all four shadow tools."
+- "Release both once":
+  the same,
+  with no change to the standing answer.
+- "Leave both":
+  nothing is released.
+
+The owner chose the first.
+So alphas of all four shadow tools go out unasked from now on,
+as the standing answer of 2026-11-12 says for the others.
+
+### What a merge the word-level pass finished says in its commit: "Append the part lines (Recommended)"
+
+The question stated that a person-run merge the wrapper's word-level pass finishes is committed with Git's prepared message,
+that the pass already prints one line per merged part on standard error and writes a journal entry,
+that the auto-push reconcile merge already appends those lines to its commit message,
+and that `SPEC.md` fixes the message as "the prepared message as it is" (issue 6529's third request).
+
+- "Append the part lines (Recommended)":
+  "the pass appends its per-part lines to the merge commit's message,
+  as the reconcile merge does."
+- "One trailer line":
+  one trailer names the pass and the paths.
+- "Leave the message alone":
+  nothing changes.
+
+The owner chose the first;
+`SPEC.md` changes with it.
+
+### How long `cargo-shadow`'s stop waits for a killed unit's members: "Wait while members are stuck (Recommended)"
+
+The question stated the refusal of 2026-11-26 (issue 6528),
+that a zombie was measured not to be the cause,
+that the wait is a fixed 5 s sized on 2026-11-04 from probes of 1 ms to 5 ms on a host without that load,
+and that none of the options was measured.
+
+- "Wait while members are stuck (Recommended)":
+  "while every listed member has the kill pending and is in an uninterruptible wait,
+  the stop keeps waiting and says so every few seconds,
+  up to a ceiling sized from the worst stall measured on this machine,
+  then refuses."
+- "Raise the fixed bound":
+  the constant is sized from the next occurrence's message.
+- "Keep 5 s":
+  unchanged.
+
+The owner chose the first.
+The ceiling is measured before it is written.
+
+### Which of `mpm-shadow`'s waits get a deadline: "Bound the two rustup questions (Recommended)"
+
+The question stated that no deadline ends any wait for a program `mpm-shadow` starts,
+that a line goes to standard error when a wait passes 2 s (merge `da10506b07`),
+that the slowest honest answer measured under load on 2026-11-28 was 45.61 ms,
+and that the round that built the line recommends no deadline.
+
+- "Bound the two rustup questions (Recommended)":
+  "`rustup which` and `rustup component list --installed` end at a deadline with a failure saying the toolchain's parts could not be read;
+  the bound comes from a measurement of the slowest honest answer,
+  made first."
+- "No deadline":
+  unchanged.
+- "Bound install,
+  not list":
+  a deadline for `install`'s questions only.
+- "Bound every program":
+  a deadline per program.
+
+The owner chose the first.

@@ -1,0 +1,4 @@
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-slot-state/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 8m 22s
+DONE=0

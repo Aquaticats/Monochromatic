@@ -7,7 +7,8 @@
   "main": "src/index.ts",
   "module": "dist/final/node/index.mjs",
   "bin": {
-    "mvm": "src/cli.ts"
+    "mvm": "src/cli.ts",
+    "mvm-scan-a-branch": "src/scan-a-branch.ts"
   },
   "exports": {
     ".": {

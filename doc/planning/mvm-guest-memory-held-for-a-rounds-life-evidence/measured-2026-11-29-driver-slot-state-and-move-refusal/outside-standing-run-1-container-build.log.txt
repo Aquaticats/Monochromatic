@@ -1,0 +1,11 @@
+2026-11-30T09:38:59+00:00
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-slot-state/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 3m 42s
+2026-11-30T09:42:44+00:00
+package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/8d0a31310c210d49/out/native_binary-8d0a31310c210d49
+container-done
+
+
+# the middle of this log is compiler lines this round did not keep: 9 lines in the scratch copy
