@@ -5060,7 +5060,24 @@ and every step reads the state a kill at the step before it leaves:
   A source holding a path the fill's own restore would refuse makes the whole
   route decline,
   so that add takes the ladder,
-  whose own failed restore destroys its stage and finishes with Git's own
+  and the decline prints one line on standard error before the ladder runs,
+  naming the check,
+  every path the check found,
+  and the route the slot takes instead:
+  `managed add declined: the source the fill's own restore cannot prove:
+  <each path and what it holds>; this slot takes the reflink or ordinary Git
+  route.`
+  A question the proof could not answer declines the same way and prints its
+  own line,
+  with that answer where the paths stand:
+  `managed add declined: the source the fill's own restore must prove could not
+  be read (<what the question answered>); this slot takes the reflink or
+  ordinary Git route.`
+  An add the route was never asked to serve,
+  on another filesystem or in a checkout that is not the design's dataset,
+  prints nothing,
+  because that add never met the route and takes the route it took before.
+  The ladder's own failed restore destroys its stage and finishes with Git's own
   checkout:
   an untracked Git repository of the source's own that `git clean --force -d`
   keeps,

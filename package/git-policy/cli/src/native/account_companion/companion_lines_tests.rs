@@ -154,7 +154,8 @@ fn a_comparison_that_failed_prints_no_errno() {
 
 /// What:
 ///  A refused fork prints the count of refusals,
-///  and the scratch refusal prints the sentence it was given.
+///  and the scratch refusal prints the sentence it was given and the route the
+///  slot takes beside it.
 #[test]
 fn the_start_failures_print_what_they_spent_and_what_to_do() {
     let refused: String = Refusal::ForkRefused {
@@ -173,5 +174,10 @@ fn the_start_failures_print_what_they_spent_and_what_to_do() {
     assert!(
         scratch.contains("the account companion's scratch failed: XDG_RUNTIME_DIR is not set"),
         "{scratch}"
+    );
+    // What: the route the slot takes stands in the scratch refusal as it stands in every other one, ...
+    assert!(
+        scratch.ends_with("; this slot takes the reflink or ordinary Git route."),
+        "the scratch refusal names the route the slot takes: {scratch}"
     );
 }
