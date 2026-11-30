@@ -108,8 +108,8 @@ fn the_sentence_names_the_slot_the_step_and_the_two_commands() {
 /// Why:
 ///  A person read `holder-unendable` with no meaning,
 ///  was offered a removal that at no force ends no holder,
-///  and was told the cancel command puts the clone back without being told that the processes the act
-///  ended stay ended
+///  and was told the cancel command puts the clone back,
+///  without being told that the processes the act ended stay ended
 ///  (the alpha.58 read's Finding 10).
 #[test]
 fn the_sentence_says_what_the_step_word_means_and_what_the_commands_do_not_restore() {

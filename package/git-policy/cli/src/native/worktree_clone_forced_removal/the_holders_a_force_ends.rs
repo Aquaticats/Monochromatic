@@ -17,7 +17,8 @@
 //!  `before_the_removal_acts` asks the act's own caller,
 //!  which weighs every holder the fresh scan named and ends the ones the table ends,
 //!  and it answers the removal with what the act did or with its sentence.
-//!  A person's command reaches it, at two forces alone.
+//!  A person's command reaches it,
+//!  at two forces alone.
 //!  The act ends a holder of this account's own session task through its pin,
 //!  and it reads no lock and no control group to name a kind:
 //!  the kind is the account the holder's task runs as.
@@ -56,7 +57,8 @@ use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::TheActThe
 
 /// What:
 ///  The arm this build has:
-///  it asks the act's own caller, once per removal at two forces.
+///  it asks the act's own caller,
+///  once per removal at two forces.
 /// Why:
 ///  The act weighs every holder the fresh scan named,
 ///  ends the ones the table ends by ending their blockers through their own pins,

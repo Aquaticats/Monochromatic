@@ -39,8 +39,7 @@
 //!  the structural stage and the unmount stage of one holder namespace answer no caller,
 //!  and the guest arms are what shows the act against a real pool.
 //!  No sentence of a release offers `--force`,
-//!  and the cancelled removal and the `cancel-worktree-removal` command are the sibling design's and not built
-//!  here.
+//!  and the cancelled removal and the `cancel-worktree-removal` command are the sibling design's and not built here.
 //!  Every ending this folder would make is gated twice:
 //!  by the evidence the probe rounds recorded for that kind of holder
 //!  (`holder_endings.rs`),

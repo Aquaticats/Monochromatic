@@ -12,7 +12,9 @@
 //!  and round 7 built the child that takes the act out of the command's session;
 //!  none of them had a caller outside its own tests
 //!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-//!  the rounds of 2, 3, 4 and 7).
+//!  the rounds of 2,
+//!  3,
+//!  4 and 7).
 //!  This file is that caller:
 //!  the removal's order asks it once,
 //!  with the plan the order wrote and the holders one fresh scan saw,
@@ -70,7 +72,8 @@ use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 ///  weighs every holder a fresh scan named,
 ///  and ends the ones the table ends by ending their blockers,
 ///  here or in a child of the command's own session.
-///  It runs after the entry's unmount and plan, so a refusal here has already changed the slot,
+///  It runs after the entry's unmount and plan,
+///  so a refusal here has already changed the slot,
 ///  and a holder that holds the clone through its working directory in the command's own namespace is
 ///  named by no read of this file:
 ///  an unmount such a holder refuses stops the removal before this act is asked.

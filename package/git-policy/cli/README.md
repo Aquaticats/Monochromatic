@@ -2905,20 +2905,24 @@ refuses the whole act when a record cannot be read or a kind's ending is not the
 and otherwise sends `SIGTERM` through each holder's own pin,
 waits `T_wait`,
 and sends `SIGKILL` to a survivor.
-The unmount comes first: a holder that refuses it stops the removal before the act is asked,
+The unmount comes first:
+a holder that refuses it stops the removal before the act is asked,
 and every holder the act meets is one that did not refuse the unmount.
 The requester's own pin is the authority read before every signal,
 so a request whose command has gone ends nothing.
 A holder that is the command's own session leader or one of its ancestors is ended by a child of the
 command's own session
-(`src/native/worktree_clone_forced_removal/the_childs_act.rs`, over `the_detached_child.rs`):
+(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+over `the_detached_child.rs`):
 the command forks,
 the child starts a session of its own,
 rereads the plan,
 makes the act and the rest of the removal,
 and files its receipt,
-and the command stops with the line that names the child, what the command had already done
-(unmounting the clone and writing the plan), the receipt's file and the status it ends with.
+and the command stops with the line that names the child,
+what the command had already done
+(unmounting the clone and writing the plan),
+the receipt's file and the status it ends with.
 The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
@@ -2937,7 +2941,8 @@ A holder there refuses the removal where the preflight is read,
 and with `--force` the word it answers is `caller-protected-holds`.
 No command reads that set in this release:
 `TheNeverEndSet` answers no caller,
-and what a command's own act spares in place is the command, its session leader and its ancestors,
+and what a command's own act spares in place is the command,
+its session leader and its ancestors,
 which is the last entry below.
 The caller's session and the ancestors of the command are no longer the set:
 a removal started in a scope spares the scope's own tasks and not the shell that launched it,
@@ -2948,7 +2953,9 @@ the last component of that line must end `.service` or `.scope`,
 and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
 A line whose last component names no unit refuses only where the account's service manager started the command,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
-a command no manager started, such as one inside a container that reads `0::/`, keeps its removal.
+a command no manager started,
+such as one inside a container that reads `0::/`,
+keeps its removal.
 What this caller does not reach is the structural stage of one holder namespace,
 and its unmount stage;
 the `T_release` wait the destroy is re-asked under it does reach,

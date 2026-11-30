@@ -1231,7 +1231,8 @@ which is a disk image of 3,966,238,720 bytes on the checkout measured on 2026-11
 Such a copy pays for every byte on this machine:
 `FICLONE` answers `EXDEV` across two data sets and `copy_file_range` copies the whole file,
 and one copy of that image raised the pool's allocated space by 3,744,153,600 bytes with `bclonesaved` unchanged
-(a gate read of the free-space record, 2026-11-30;
+(a gate read of the free-space record,
+2026-11-30;
 OpenZFS refuses a clone between data sets whose master keys differ,
 `module/zfs/zfs_vnops.c` of 2.4.4).
 The walk reads each entry's file system from the metadata it already took,
@@ -6685,11 +6686,13 @@ The code is `src/native/worktree_clone_forced_removal/`.
 
 The holders a removal launched with `--force` may end are built ahead of the grammar that would offer the
 option.
-The set below is the design's never-end set, and the read that answers it is the preflight's
+The set below is the design's never-end set,
+and the read that answers it is the preflight's
 (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
 `holder_preflight.rs`'s `plan_the_forced_removal`),
 which no command reaches in this release:
-what a command's own act spares is the command, its session leader and its ancestors,
+what a command's own act spares is the command,
+its session leader and its ancestors,
 which is the last entry of this list.
 What it never ends is the never-end set:
 
@@ -6805,8 +6808,8 @@ takes one of two routes on its kind of holder:
   after the stop,
   ended through the forced act's signal stage,
   and the unit is read once after the last signal,
-  so a unit that restarts and holds the next clone is reported and nothing
-  further is ended for it.
+  so a unit that restarts and holds the next clone is reported,
+  and nothing further is ended for it.
   No command reaches the fallback yet:
   the act's caller asks the signal stage,
   not this stop,
@@ -6967,13 +6970,16 @@ after the entry unmounted the clone and wrote the destruction plan,
 and before this removal's first destroy
 (`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`).
 The unmount comes first:
-the entry's `unmount_and_write_the_plan` requests it, verifies the answer, proves the registration again
+the entry's `unmount_and_write_the_plan` requests it,
+verifies the answer,
+proves the registration again
 and publishes the plan last,
 so a holder that refuses that unmount stops the removal before the act is asked,
 and every holder the act meets is a holder that did not refuse the unmount.
 The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 
-- It reads the command's own unit, and refuses the removal by the sentence above when the account's
+- It reads the command's own unit,
+  and refuses the removal by the sentence above when the account's
   service manager started the command and its line names no unit.
   The unit's tasks are not spared by this build:
   `end_here` weighs every holder by the account its task runs as,
@@ -7006,8 +7012,10 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   rereads the plan the order wrote,
   makes the act and the rest of the removal,
   and files its receipt,
-  and the command stops with the line that names the child and the receipt's file,
-  ending `0`.
+  and the command stops with the line that names the child,
+  what this command had already changed,
+  the receipt's file,
+  and the status it ends with.
   What a person gives up there is the terminal's output and the exit status,
   which the owner's answer names.
 - The fresh scan before each destroy still refuses a holder it sees after the act ran,

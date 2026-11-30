@@ -79,7 +79,8 @@ fn a_holder_of_this_control() -> (Child, AHolderProvedEndable) {
     );
 }
 
-/// A rest of a removal a control states, which finishes without acting.
+/// A rest of a removal a control states,
+/// which finishes without acting.
 pub struct ARestThatFinishes;
 
 impl TheRestOfTheRemoval for ARestThatFinishes {
@@ -91,7 +92,8 @@ impl TheRestOfTheRemoval for ARestThatFinishes {
 /// One rest a control hands the act.
 static A_REST: ARestThatFinishes = ARestThatFinishes;
 
-/// The act a control asks, over a fixture folder.
+/// The act a control asks,
+/// over a fixture folder.
 fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
     return TheActTheArmMakes {
         slot: SLOT,
@@ -113,7 +115,8 @@ fn a_plan_that_stands(_place: &ThePlanToReread<'_>) -> Result<(), String> {
 
 /// An identity whose process number names the local `init`,
 /// which the kernel answers for and which is no child of this control:
-/// a requester the pin proves alive, for a control whose subject is the table.
+/// a requester the pin proves alive,
+/// for a control whose subject is the table.
 fn a_requester() -> CallerIdentity {
     let started: u64 = match read_process_record(Path::new("/proc"), 1) {
         ReadOutcome::Found(record) => record.started,
@@ -134,7 +137,8 @@ fn a_requester() -> CallerIdentity {
 /// Why:
 ///  The authority lasts only while the process that asked lives,
 ///  and a request whose requester is gone ends nothing.
-///  The holder is the control's own child, so a signal that was sent would end it.
+///  The holder is the control's own child,
+///  so a signal that was sent would end it.
 #[test]
 fn a_requester_that_has_gone_stops_the_act_before_the_next_signal() {
     let common: PathBuf = fixture("the-act-requester-gone");
@@ -251,8 +255,8 @@ fn a_holder_that_left_on_its_own_is_named_as_having_left_and_the_ended_one_keeps
 ///  each it could not,
 ///  and the state the removal is in.
 /// Why:
-///  "nothing else was changed" was false of a slot whose clone was already unmounted and whose plan
-///  already stood,
+///  "nothing else was changed" was false of a slot whose clone was already unmounted,
+///  and whose plan already stood,
 ///  and a sentence that named no holder it ended left a person's lost work with no record
 ///  (the alpha.58 read's Findings 6 and 10).
 ///  The two lists are the act's own words about its own stage,
@@ -336,7 +340,8 @@ fn a_request_naming_a_kind_the_table_refuses_ends_nothing() {
     );
 }
 
-/// Wait for a child the control started, bounded by the control's own deadline,
+/// Wait for a child the control started,
+/// bounded by the control's own deadline,
 /// so a control that asserts on a gone child does not race this host.
 fn ended_within(child: &mut Child) -> bool {
     let deadline: Instant = Instant::now() + Duration::from_secs(30);

@@ -162,8 +162,8 @@ fn every_stop_says_what_refused_and_that_nothing_was_destroyed() {
 ///  names both states the scan cannot tell apart,
 ///  and sends the person to a removal that carries two forces.
 /// Why:
-///  The sentence said the scan saw the clone "after the forced act ended the holders the scan before it
-///  saw",
+///  The sentence said the scan saw the clone "after the forced act ended the holders the scan
+///  before it saw",
 ///  which is false when the act ended nothing,
 ///  and its way forward named no force count,
 ///  so a person running it as they had would end no holder
@@ -196,11 +196,13 @@ fn the_stop_that_sees_a_holder_again_says_what_the_act_was_asked_and_what_ends_i
 
 /// What:
 ///  The unmount's stop says that no force count reaches a holder of the command's own namespace,
-///  and that the forced act runs after the unmount, not before it.
+///  and that the forced act runs after the unmount,
+///  not before it.
 /// Why:
 ///  The sentence said two forces hand the holders to the forced arm,
 ///  which is what a person who typed two forces and met a shell standing in the slot read,
-///  and the arm was never asked: the unmount comes before it
+///  and the arm was never asked:
+///  the unmount comes before it
 ///  (the alpha.58 read's Finding 16).
 #[test]
 fn the_unmounts_stop_says_no_force_count_ends_the_holder_that_stopped_it() {

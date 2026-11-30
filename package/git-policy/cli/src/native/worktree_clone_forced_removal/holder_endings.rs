@@ -20,7 +20,8 @@
 //!  so the table is asked for real,
 //!  and a kind whose ending is the blockers' end is ended through `blocker_end.rs`:
 //!  this build ends a holder of every kind the act's own weighing names,
-//!  which is the same-account kind and another account's, and it reads no lock to tell a third.
+//!  which is the same-account kind and another account's,
+//!  and it reads no lock to tell a third.
 //!  Every answer here names its evidence in one constant beside it,
 //!  so a reader can see which sentence of which log the ending rests on,
 //!  and a row whose evidence is a stand-in says so rather than calling it the thing itself.

@@ -9,7 +9,8 @@
 //!  unmounted and whose plan already stood
 //!  (the alpha.58 read's Finding 10).
 //!  The line is built from values alone,
-//!  so no child, no removal and no plan is started here.
+//!  so no child,
+//!  no removal and no plan is started here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,7 +36,8 @@ const SLOT: &str = "fix-flaky-test";
 /// The clone the line names.
 const DATASET: &str = "tank/wt/fix-flaky-test";
 
-/// A rest of a removal a control states, which finishes without acting.
+/// A rest of a removal a control states,
+/// which finishes without acting.
 struct ARestThatFinishes;
 
 impl TheRestOfTheRemoval for ARestThatFinishes {
@@ -53,7 +55,8 @@ fn a_plan_that_stands(_place: &ThePlanToReread<'_>) -> Result<(), String> {
     return Ok(());
 }
 
-/// The act one line is made for, over the slot and the clone this module states.
+/// The act one line is made for,
+/// over the slot and the clone this module states.
 fn the_act() -> TheActTheArmMakes<'static> {
     return TheActTheArmMakes {
         slot: SLOT,

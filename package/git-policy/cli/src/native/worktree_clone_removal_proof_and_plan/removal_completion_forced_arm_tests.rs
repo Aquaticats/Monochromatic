@@ -250,15 +250,17 @@ fn a_child_ended(child: &mut Child) -> bool {
 }
 
 /// What:
-///  An unmount the scripted slot refuses, as a slot whose clone is held by a task of this command's own
-///  namespace would answer.
+///  An unmount the scripted slot refuses,
+///  as a slot whose clone is held by a task of this command's own namespace would answer.
 /// Why:
 ///  The order's own unmount is the removal's first act on the slot,
 ///  and a holder of the command's own mount namespace that keeps the clone busy is named by no scan,
 ///  so a control that states that refusal is the only way to see what the removal does with it
 ///  without a live pool (the alpha.58 read's Finding 16).
-///  The answer is the handler's own shape: an `Unmount` operation for this clone's GUID, the intent's
-///  nonce, and an outcome that is not `done`.
+///  The answer is the handler's own shape:
+///  an `Unmount` operation for this clone's GUID,
+///  the intent's nonce,
+///  and an outcome that is not `done`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -292,7 +294,8 @@ impl RemovalUnmount for AnUnmountTheSlotRefuses {
 ///  whatever the count,
 ///  and the sentence says so.
 /// Why:
-///  The act is asked once, after the entry's unmount and plan,
+///  The act is asked once,
+///  after the entry's unmount and plan,
 ///  so a holder that keeps the clone busy in this command's own namespace is never handed to it:
 ///  the removal stops at the unmount's sentence,
 ///  which is the one a person who typed two forces and met a shell standing in the slot reads

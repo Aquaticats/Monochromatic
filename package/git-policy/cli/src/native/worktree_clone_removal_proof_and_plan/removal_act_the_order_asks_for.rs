@@ -1,5 +1,6 @@
 //! What:
-//!  The act's own caller, asked once by the removal's order:
+//!  The act's own caller,
+//!  asked once by the removal's order:
 //!  the fresh scan that sees the holders,
 //!  the plan the order wrote,
 //!  and the answer the act gives.
@@ -7,7 +8,9 @@
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the requester's unit,
 //!  and round 7 built the detached child;
-//!  this file is where the removal's order asks them, once, after the entry unmounted the clone and wrote
+//!  this file is where the removal's order asks them,
+//!  once,
+//!  after the entry unmounted the clone and wrote
 //!  the plan,
 //!  and before this removal's first destroy.
 //!  The order may not name the forced folder,
