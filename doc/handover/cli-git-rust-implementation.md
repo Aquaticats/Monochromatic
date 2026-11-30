@@ -7555,9 +7555,14 @@ in the order a session would meet it:
   a full run that is red is settled by the red files alone,
   beside the same files on `main`.
 - **Small and open**:
-  whether pushes or fetches were rejected through the owner's `reject-git` rule while OpenSnitch named `git` for a connection its helper made
-  (18 lines of "unable to access" in each of the hours from 09:00 and 10:00 in the commit service's journal,
-  cause not looked into);
+  the owner's `reject-git` rule fits 27 pushes the commit service had refused that day between 09:22 and 13:15,
+  each failing within 61 ms,
+  11 of them while another repository's push went through;
+  the daemon's source,
+  the measurements and what is still unseen are in
+  `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`,
+  and what becomes of the rule is the owner's decision,
+  asked that day;
   the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` holds a partition identifier of the old drive,
   which the session's own rule keeps out of records;
   whether the hardware watcher compares its first counters after a restart with the last ones it wrote.
