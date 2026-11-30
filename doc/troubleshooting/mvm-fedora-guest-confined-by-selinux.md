@@ -582,13 +582,12 @@ so its template bake neither read nor replaced the shared
 `~/.local/share/mvm/images/template-fedora.qcow2`,
 which a running guest of another session uses as its backing file.
 
-That path is a record of the run and does not name a file today:
-since 2026-11-30 a baked template is
-`~/.cache/mvm/images/template-fedora.qcow2`
-(`$XDG_CACHE_HOME/mvm/images`),
+That path is a record of the run and does not name a file today,
+because since 2026-11-30 a baked template is `~/.cache/mvm/images/template-fedora.qcow2`,
+which is `$XDG_CACHE_HOME/mvm/images`,
 and the old path is a symbolic link to it,
-left for the guests made before the move
-(`package/mvm/cli/doc/where-mvm-keeps-images-and-guests.md`).
+left for the guests made before the move,
+as `package/mvm/cli/doc/where-mvm-keeps-images-and-guests.md` describes.
 
 ### Harness
 
@@ -706,10 +705,9 @@ so run it before the first `mvm exec` rather than during a transfer.
 ### Bake the template again
 
 Deleting `~/.cache/mvm/images/template-fedora.qcow2` makes the next
-`mvm create --image fedora` bake a template that carries the drop-in.
-(The copy an earlier `mvm` kept at `~/.local/share/mvm/images/` is a link to that
-file since 2026-11-30,
-so a guest made before the move reads the new template as well.)
+`mvm create --image fedora` bake a template that carries the drop-in,
+and the file an earlier `mvm` kept at `~/.local/share/mvm/images/` is a link to it,
+so a guest made before the move reads the new template as well.
 Tradeoffs:
 it re-bakes one image (not the whole registry,
 as `mvm update`

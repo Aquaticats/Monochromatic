@@ -308,15 +308,23 @@ await describe({
             expect(printed,).toContain('as a link to it',);
             expect(printed,).toContain(written.persons,);
 
-            expect(await contentOf(join(
+            /**
+             Path of the downloaded image's copy in the cache folder.
+             */
+            const downloadedCopy = join(
               cacheImages(sandbox,),
               DOWNLOADED_NAME,
-            ),),).toBe(DOWNLOADED_CONTENT,);
+            );
+            expect(await contentOf(downloadedCopy,),).toBe(DOWNLOADED_CONTENT,);
             expect(await contentOf(written.downloaded,),).toContain('unreadable',);
-            expect(await contentOf(join(
+            /**
+             Path of the baked template's copy in the cache folder.
+             */
+            const templateCopy = join(
               cacheImages(sandbox,),
               BAKED_TEMPLATE_NAME,
-            ),),).toBe(TEMPLATE_CONTENT,);
+            );
+            expect(await contentOf(templateCopy,),).toBe(TEMPLATE_CONTENT,);
             expect(await targetOf(written.baked,),).toBe(join(
               cacheImages(sandbox,),
               BAKED_TEMPLATE_NAME,
@@ -349,10 +357,14 @@ await describe({
             expect(`${result.stdout}${result.stderr}`,).not.toContain('moved ',);
             expect(await contentOf(written.downloaded,),).toBe(DOWNLOADED_CONTENT,);
             expect(await contentOf(written.baked,),).toBe(TEMPLATE_CONTENT,);
-            expect(await contentOf(join(
+            /**
+             Path of the downloaded image's copy in the cache folder.
+             */
+            const downloadedCopy = join(
               cacheImages(sandbox,),
               DOWNLOADED_NAME,
-            ),),).toContain('unreadable',);
+            );
+            expect(await contentOf(downloadedCopy,),).toContain('unreadable',);
           },
         },),
         it({
@@ -405,14 +417,22 @@ await describe({
             expect(printed,).not.toContain(written.downloaded,);
             expect(await contentOf(written.downloaded,),).toBe(DOWNLOADED_CONTENT,);
             expect(await contentOf(written.baked,),).toBe(TEMPLATE_CONTENT,);
-            expect(await contentOf(join(
+            /**
+             Path of the downloaded image's copy in the cache folder.
+             */
+            const downloadedCopy = join(
               cacheImages(sandbox,),
               DOWNLOADED_NAME,
-            ),),).toContain('unreadable',);
-            expect(await contentOf(join(
+            );
+            expect(await contentOf(downloadedCopy,),).toContain('unreadable',);
+            /**
+             Path of the baked template's copy in the cache folder.
+             */
+            const templateCopy = join(
               cacheImages(sandbox,),
               BAKED_TEMPLATE_NAME,
-            ),),).toContain('unreadable',);
+            );
+            expect(await contentOf(templateCopy,),).toContain('unreadable',);
           },
         },),
         it({

@@ -502,6 +502,10 @@ export async function moveImagesIntoTheCacheFolder({
       continue;
     }
 
+    /**
+     Whether the old name already leads to this copy, as a pass that ran before
+     leaves it, which makes this file nothing to do.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one file at a time, as above
     const alreadyLinked = await pointsAt({
       link: from,

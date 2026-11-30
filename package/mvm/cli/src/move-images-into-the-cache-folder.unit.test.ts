@@ -42,6 +42,7 @@ import {
 import {
   IMAGE_FILE_NAMES_MVM_MADE,
   IMAGES,
+  type ImageSpec,
   moveImagesIntoTheCacheFolder,
   TEMPLATE_FILE_NAMES_MVM_BAKES,
 } from '../dist/final/node/index.mjs';
@@ -49,14 +50,36 @@ import {
 //region Fixtures
 
 /**
+ The registry entry every case takes its two file names from, read once with the
+ absence the indexed lookup allows checked away.
+
+ @returns the ubuntu entry
+
+ @example
+ ```ts
+ const spec = ubuntu();
+ spec.templateFileName; // 'template-ubuntu.qcow2'
+ ```
+ */
+function ubuntu(): ImageSpec {
+  /**
+   The entry, absent only if the registry stopped holding it.
+   */
+  const spec = IMAGES.ubuntu;
+  if (spec === undefined)
+    throw new Error('the registry holds no ubuntu entry any more',);
+  return spec;
+}
+
+/**
  A name the registry downloads, so the move reads it as mvm's own file.
  */
-const DOWNLOADED_NAME = IMAGES['ubuntu'].fileName;
+const DOWNLOADED_NAME = ubuntu().fileName;
 
 /**
  A name mvm bakes, whose old copy a guest's disk may record.
  */
-const BAKED_TEMPLATE_NAME = IMAGES['ubuntu'].templateFileName;
+const BAKED_TEMPLATE_NAME = ubuntu().templateFileName;
 
 /**
  A name mvm never writes, standing for a template a person built by hand.
@@ -319,10 +342,14 @@ await describe({
 
             expect(answer.removedOldCopies,).toHaveLength(1,);
             expect(answer.linkedOldNames,).toHaveLength(0,);
-            expect(await contentOf(join(
+            /**
+             Path of the downloaded image's copy in the cache folder.
+             */
+            const downloadedCopy = join(
               fixture.cacheImagesFolder,
               DOWNLOADED_NAME,
-            ),),).toBe(DOWNLOADED_CONTENT,);
+            );
+            expect(await contentOf(downloadedCopy,),).toBe(DOWNLOADED_CONTENT,);
             expect(await namesIn(fixture.dataImagesFolder,),).toEqual([],);
           },
         },),
@@ -359,10 +386,14 @@ await describe({
             },);
 
             expect(answer.removedOldCopies,).toHaveLength(1,);
-            expect(await contentOf(join(
+            /**
+             Path of the downloaded image's copy in the cache folder.
+             */
+            const downloadedCopy = join(
               fixture.cacheImagesFolder,
               DOWNLOADED_NAME,
-            ),),).toBe('the bytes mvm already had in the cache\n',);
+            );
+            expect(await contentOf(downloadedCopy,),).toBe('the bytes mvm already had in the cache\n',);
             expect(await namesIn(fixture.dataImagesFolder,),).toEqual([],);
           },
         },),
@@ -404,10 +435,14 @@ await describe({
              */
             const throughTheLink = await contentOf(oldPath,);
             expect(throughTheLink,).toBe(TEMPLATE_CONTENT,);
-            expect(await contentOf(join(
+            /**
+             Path of the baked template's copy in the cache folder.
+             */
+            const templateCopy = join(
               fixture.cacheImagesFolder,
               BAKED_TEMPLATE_NAME,
-            ),),).toBe(TEMPLATE_CONTENT,);
+            );
+            expect(await contentOf(templateCopy,),).toBe(TEMPLATE_CONTENT,);
             expect(await isSymlinkTo({
               link: oldPath,
               target: join(
@@ -450,13 +485,23 @@ await describe({
 
             expect(answer.keptOldCopies,).toHaveLength(1,);
             expect(answer.linkedOldNames,).toHaveLength(0,);
-            expect(answer.keptOldCopies[0].oldCopy,).toBe(oldPath,);
-            expect(answer.keptOldCopies[0].reason,).not.toBe('',);
+            /**
+             The one old copy the pass kept, absent only if it kept none.
+             */
+            const [kept,] = answer.keptOldCopies;
+            if (kept === undefined)
+              throw new Error('the pass reported keeping no old copy',);
+            expect(kept.oldCopy,).toBe(oldPath,);
+            expect(kept.reason,).not.toBe('',);
             expect(await contentOf(oldPath,),).toBe(TEMPLATE_CONTENT,);
-            expect(await contentOf(join(
+            /**
+             Path of the baked template's copy in the cache folder.
+             */
+            const templateCopy = join(
               fixture.cacheImagesFolder,
               BAKED_TEMPLATE_NAME,
-            ),),).toBe(TEMPLATE_CONTENT,);
+            );
+            expect(await contentOf(templateCopy,),).toBe(TEMPLATE_CONTENT,);
           },
         },),
 
@@ -556,10 +601,14 @@ await describe({
             expect(again.linkedOldNames,).toHaveLength(0,);
             expect(again.keptOldCopies,).toHaveLength(0,);
             expect(await namesIn(fixture.dataImagesFolder,),).toEqual([BAKED_TEMPLATE_NAME,],);
-            expect(await contentOf(join(
+            /**
+             Path of the template in the data folder, which a guest's disk records.
+             */
+            const oldTemplateCopy = join(
               fixture.dataImagesFolder,
               BAKED_TEMPLATE_NAME,
-            ),),).toBe(TEMPLATE_CONTENT,);
+            );
+            expect(await contentOf(oldTemplateCopy,),).toBe(TEMPLATE_CONTENT,);
           },
         },),
 
@@ -625,7 +674,9 @@ await describe({
             );
 
             expect(caught,).toBeInstanceOf(Error,);
-            const message = (caught as Error).message;
+            if (!(Error.isError(caught,)))
+              throw new Error('the pass threw something that is not an Error',);
+            const { message, } = caught;
             expect(message,).toContain(oldPath,);
             expect(message,).toContain(fixture.cacheImagesFolder,);
             expect(message,).toContain('The old file is still there and whole',);
