@@ -240,8 +240,9 @@ pub(crate) fn claim_all_of(
 ///  or nothing when this look may claim it.
 /// Why:
 ///   The record is read before it is claimed,
-/// so a look that leaves it says why once,
-/// and a control reads the same answer the look made its decision from.
+/// so a look that leaves a record where it is says why,
+/// and the record a look left is still in `pending`,
+/// which is what a control of the window reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
