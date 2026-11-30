@@ -24,6 +24,21 @@ and each interruption point of the switch's list was run,
 in containers of this repository's base image with this machine's package versions,
 a real service manager and the real package manager.
 
+The fifth draft of the page adds three cells,
+and they answer the fourth gate read of 2026-11-30's blocking finding and three of its fixes:
+the way back's package transaction beside the stand-in package,
+with the refused order kept as the control;
+the copies kept fresh through a `pacman` hook,
+a path unit and a refresh that prepares the way back's transaction at every refresh;
+and the guard's first-boot record,
+on a first boot that brings the link and on one that brings nothing.
+Those are `the-cells/c4-*`,
+their output is `the-runs/c4-*.txt`,
+and `arm-c4.sh` repeats them.
+The cells before them,
+`c1-*` and `c2-*`,
+are unchanged and carry the limits their own headings state.
+
 ## Which files in this folder are which
 
 - `the-designs-files/`:
@@ -53,13 +68,23 @@ a real service manager and the real package manager.
   the stand-in `nmcli` (the container has no Wi-Fi connection for the real one to read),
   and the drop-in that makes NetworkManager unable to start.
 - `the-runs/`:
-  the whole output of every cell,
-  named for the cell.
+  the whole output of the five cells this folder's record names
+  (`the-runs-kept-of-the-fourth-draft-2026-11-30.md`),
+  one `.txt` per cell,
+  under names this repository's ignore rules do not drop.
+  The cells of the draft that first wrote this folder have no kept output:
+  that draft said theirs was here,
+  and it was not,
+  and a `.log` name is dropped by `.gitignore:130`.
 - `arm-c1.sh`,
   `arm-c2.sh`,
-  `arm-c3.sh` and `lib.sh`:
+  `arm-c3.sh`,
+  `arm-c4.sh`,
+  `arm-c5.sh` and `lib.sh`:
   the host-side drivers,
   which is how the cells were run.
+  `lib.sh` belongs to the fourth draft's runs and names a scratch folder that has expired;
+  `arm-c3.sh` and `arm-c4.sh` are self-contained and are the two to repeat from.
   Each `podman` call went through `systemd-run --user --scope --slice=agent-work.slice` with memory,
   CPU,
   task and I/O limits,
@@ -149,8 +174,9 @@ M the copies and the packages both gone.
 
 ### c1-01: the switch's list, run twice from A
 
-Run:
-`the-runs/c1-01-switch-twice.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-01-switch-twice.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 The first run ends in B,
 exit 0.
@@ -166,8 +192,9 @@ and it is why the list clears iwd's runtime mask as well as its persistent one.
 
 ### c1-02: the switch again after a way back has fired, from E
 
-Run:
-`the-runs/c1-02-switch-after-way-back.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-02-switch-after-way-back.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 The switch runs from A to B,
 the guard then runs with no link and fires,
@@ -181,9 +208,9 @@ which is the second gate read's finding 1.
 
 ### c1-03 to c1-09: the switch killed at each of its steps, then a boot
 
-Run:
-`the-runs/c1-03-kill-after-the-guard-is-armed.log` and its `-boot` log,
-and the same pair for each of `c1-04` to `c1-09`.
+No run output is kept for these cells:
+their scripts are `the-cells/c1-03-kill-after-the-guard-is-armed.sh` to `the-cells/c1-09-kill-after-the-configuration.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 Each cell resets to A,
 runs the design's own switch,
@@ -208,8 +235,11 @@ and the arm then reboots the container's own systemd and waits for the guard.
   ending **E**.
 - `c1-05`,
   all three NetworkManager units masked:
-  the boot started iwd with no configuration,
-  the guard put NetworkManager back.
+  the boot started iwd's unit with no configuration,
+  which failed because the container has no radio,
+  and the guard put NetworkManager back.
+  iwd itself never runs in a container,
+  as "What these runs do not show" says.
   Ending:
   **E**.
 - `c1-06`,
@@ -236,8 +266,9 @@ No interruption of the switch's list ends with no daemon and no guard.
 
 ### c1-10: a step fails after the decisive mask, from A
 
-Run:
-`the-runs/c1-10-failure-rolls-back.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-10-failure-rolls-back.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 `/var/lib/iwd` is replaced by a regular file,
 so the passphrase step fails at step 9.
@@ -254,8 +285,9 @@ This cell is the first read's finding 4 (a list that carried on after a failure)
 
 ### c1-11: NetworkManager unmasked with iwd enabled, the state only an edit by hand makes
 
-Run:
-`the-runs/c1-11-guard-both-enabled.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-11-guard-both-enabled.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 The guard stops iwd,
 disables its waiter,
@@ -266,8 +298,9 @@ with the guard's timer still enabled and nothing to judge.
 
 ### c1-12a and c1-12b: the switch complete, and a boot that brings the link
 
-Run:
-`the-runs/c1-12a-guard-success-armed.log` and `the-runs/c1-12b-guard-success-at-boot.log`.
+No run output is kept for these cells:
+their scripts are `the-cells/c1-12a-guard-success-armed.sh`,
+and the boot the second one describes is `after-boot.sh`.
 
 The guard runs 28 s into the boot,
 records the boot,
@@ -280,8 +313,9 @@ count 1.
 
 ### c1-13: the guard's window over, then the way back by hand
 
-Run:
-`the-runs/c1-13-guard-window-closed.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-13-guard-window-closed.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 With the counter at five the guard judges nothing and says so,
 and the machine stays in **L**.
@@ -295,8 +329,9 @@ Ending:
 
 ### c1-14: a way back that was interrupted, from H
 
-Run:
-`the-runs/c1-14-guard-progress-marker.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-14-guard-progress-marker.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 A marker is left as a killed run leaves it,
 and the guard finishes the way back at once,
@@ -306,8 +341,9 @@ Ending:
 
 ### c1-15: the hand undo, from C
 
-Run:
-`the-runs/c1-15-hand-undo.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-15-hand-undo.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 The hand undo runs `way-back --force` and then removes the design's files:
 exit 0,
@@ -319,8 +355,9 @@ which is how iwd comes back.
 
 ### c1-16: NetworkManager cannot start, from C
 
-Run:
-`the-runs/c1-16-nm-cannot-start.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-16-nm-cannot-start.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 NetworkManager's own unit is left in `/usr/lib/systemd/system`,
 a drop-in makes its `ExecStart` `/bin/false`,
@@ -335,8 +372,9 @@ so the next boot tries again.
 
 ### c1-17a and c1-17b: the switch complete, and a boot with no link
 
-Run:
-`the-runs/c1-17a-switch-complete.log` and `the-runs/c1-17b-boot-with-no-link.log`.
+No run output is kept for these cells:
+their scripts are `the-cells/c1-17a-switch-complete.sh`,
+and the boot the second one describes is `after-boot.sh`.
 
 The boot's guard runs 122 s in,
 judges the link with the route absent (which is what the second gate
@@ -347,8 +385,9 @@ Ending:
 
 ### c1-18: the waiter no longer starts iwd
 
-Run:
-`the-runs/c1-18-waiter-does-not-start-iwd.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-18-waiter-does-not-start-iwd.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 The design's waiter is started alone and iwd stays inactive;
 the control is NetworkManager's own waiter,
@@ -360,8 +399,9 @@ and the design's unit does not ask.
 
 ### c1-20: state F, built rather than caught, and the guard's answer
 
-Run:
-`the-runs/c1-20-guard-in-the-state-before-the-masks.log`.
+No run output is kept for this cell:
+its script is `the-cells/c1-20-guard-in-the-state-before-the-masks.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 The window between the guard's arming (step 5) and the first mask (step 6) is a few milliseconds wide,
 so a kill aimed at it landed after step 6 every time it was tried.
@@ -376,8 +416,8 @@ from which the next boot comes up on NetworkManager.
 
 ### c2-00a and c2-01: the switch, a boot, and the second moment
 
-Run:
-`the-runs/c2-00a-switch.log` and `the-runs/c2-01-second-moment.log`.
+No run output is kept for these cells:
+their scripts are `the-cells/c2-00a-switch.sh` and `the-cells/c2-01-second-moment.sh`.
 
 The container's cache is given this machine's condition first:
 `libndp` 1.9-1.2 removed from it,
@@ -389,7 +429,7 @@ removes in two stages,
 and reads back.
 
 The copy step names twelve packages in this container
-(a larger set than this machine's five,
+(a larger set than this machine's eight,
 for the reasons the page gives),
 copies them into `/var/cache/iwd-alone-way-back` (12M,
 at the versions installed now),
@@ -407,8 +447,9 @@ and it is one `pacman --query` per name against `/root/iwd-alone/the-copies-inst
 
 ### c2-02: the offline reinstall, after every package the switch and an orphan clean-up can remove
 
-Run:
-`the-runs/c2-02-offline-reinstall.log`.
+No run output is kept for this cell:
+its script is `the-cells/c2-02-offline-reinstall.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 The cell removes the packages the clean-up would take,
 takes the container's own link down,
@@ -430,21 +471,32 @@ This is the cell that shows the first gate read's finding 2 and the second's fin
 
 ### c2-03: the control, one copy taken away
 
-Run:
-`the-runs/c2-03-reinstall-control.log`.
+No run output is kept for this cell:
+its script is `the-cells/c2-03-reinstall-control.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 The control's removals were refused because NetworkManager was no longer installed
 (`:: removing networkmanager breaks dependency ...`),
 so the state it needed was not the state it started from,
 and its two `--packages-only` runs answered 0 by finding NetworkManager already installed.
-The control therefore did not show what it was for,
-and what it was for is cell `c2-10` below,
-which removes one copy and finds the reinstall refusing.
+The control therefore did not show what it was for.
+It is not shown by `c2-10` either,
+which runs the reinstall alone and takes no copy away:
+the design page said twice on 2026-11-30's third draft that `c2-10` held the control,
+and both sentences were withdrawn (the third gate read's finding 3).
+No cell of the third draft's walk holds the missing-copy control.
+The fifth draft's `c4-copies-kept-fresh` does,
+through the refresh's dry run rather than by a hand-run arm:
+a name taken out of the machine and out of the copies is refused in pacman's own words,
+a name taken out of the copies while the machine still has it changes nothing,
+and the folder is rebuilt afterwards.
+The page claims only what that cell shows.
 
 ### c2-04: the copies cannot be had at the installed version
 
-Run:
-`the-runs/c2-04-copies-cannot-be-had.log`.
+No run output is kept for this cell:
+its script is `the-cells/c2-04-copies-cannot-be-had.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 The container's cache was made to lose the installed `libndp`,
 the copies folder was emptied,
@@ -459,8 +511,9 @@ the check itself is four `pacman --query` calls and does not depend on that.
 
 ### c2-05a and c2-05b: the second moment, the clean-up, and a boot with no network at all
 
-Run:
-`the-runs/c2-05a-second-moment-and-cleanup.log` and `the-runs/c2-05b-boot-with-no-network.log`.
+No run output is kept for these cells:
+their scripts are `the-cells/c2-05a-second-moment-and-cleanup.sh`,
+and the boot the second one describes is `after-boot.sh`.
 
 `c2-05a` ran the second moment from a booted machine and then the orphan clean-up,
 and `c2-05b` was the boot after it,
@@ -477,8 +530,9 @@ which is why it is kept.
 
 ### c2-06: the copy step's download, when the container has no network
 
-Run:
-`the-runs/c2-06-the-download-when-the-container-has-no-network.log`.
+No run output is kept for this cell:
+its script is `the-cells/c2-06-the-download-when-the-container-has-no-network.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 This machine's cache holds `libndp` only at 1.9-1.1 while 1.9-1.2 is installed,
 so the copy step fetches the installed version.
@@ -496,8 +550,9 @@ which is what `c2-01` and `c2-10` did.
 
 ### c2-10: the offline reinstall alone, from the copies
 
-Run:
-`the-runs/c2-10-offline-reinstall-alone.log`.
+No run output is kept for this cell:
+its script is `the-cells/c2-10-offline-reinstall-alone.sh`,
+and the owner's runs of 2026-11-30 kept none.
 
 This is the cell the finding rests on,
 and it is the one that ran clean:
@@ -526,6 +581,103 @@ and it is the one that ran clean:
 So the offline reinstall works with no network after every package the switch and an orphan clean-up can
 remove is gone,
 which is what both gate reads said it did not do.
+
+## What the record of the fourth draft adds
+
+`the-runs-kept-of-the-fourth-draft-2026-11-30.md`,
+beside this file,
+is the record of the five runs made for the design page's fourth draft:
+the switch's list from the state iwd carries and from the state after the second moment,
+each run twice (the list the fourth draft replaces,
+and the list it prints),
+with a step made to fail and with the real `nmcli`,
+and the stand-in package for `libnm` and `lib32-libnm`.
+Their whole output is in `the-runs/`,
+and `arm-c3.sh` repeats them.
+What those five logs do not hold is the container's package set-up,
+which went to the driver's terminal,
+so they do not say which `iwd` and `ell` ran;
+the three below do,
+and the difference is the fourth gate read's minor 2.
+
+## The three cells of the fifth draft
+
+Each has its whole output in `the-runs/`,
+its container's package set-up included,
+and `arm-c4.sh` repeats it.
+
+### c4-way-back-beside-the-stand-in: the way back's transaction beside the stand-in
+
+Two arms in one container,
+from the state the second moment leaves:
+the copies on disk,
+the stand-in installed,
+NetworkManager's packages gone,
+a package built in the cell that needs `lib32-libnm` by name,
+and the container's own link down.
+
+1. The control is `the-designs-files/way-back-before-this-round`,
+   which is what the page printed before this round.
+   It answers 3 with `error: failed to prepare transaction (could not satisfy dependencies)` and
+   `:: removing libnm-stand-in breaks dependency 'lib32-libnm' required by lib32-consumer`,
+   and NetworkManager is still absent afterwards.
+2. The way back this round prints answers 0:
+   the copies install with the stand-in still there,
+   and the stand-in goes after them,
+   when the two real libraries satisfy its two names.
+
+### c4-copies-kept-fresh: the marker, the refresh and the dry run
+
+Four arms in one container,
+with the design's own hook,
+path unit,
+service,
+marker writer and refresh script:
+
+1. the four files installed,
+   the path unit `active` and no marker;
+2. a real transaction that upgrades `libnewt`,
+   which is a member of the set:
+   the hook writes `marked ...` and `touched libnewt`,
+   the path unit starts the service,
+   the refresh finds one name that is not what the copies hold,
+   fetches it,
+   replaces the folder and writes `ready ...: the way back's transaction is 19 packages,
+   every one of them a file in /var/cache/iwd-alone-way-back`,
+   and the marker is gone;
+3. a name taken out of the machine and out of the copies:
+   the first dry run refuses it in pacman's own words,
+   the same refresh rebuilds the folder and answers `ready` again,
+   and the refusal is kept in `/var/lib/iwd-alone/copies-refused`;
+4. the same with the container's own link down:
+   the fetch fails with `Could not resolve host`,
+   nothing is replaced,
+   the marker stays and the line says so.
+
+### c4-first-boot-record: the guard's record on the first judged boot
+
+Two arms,
+from the state the switch's own boot leaves:
+
+1. the first judged boot brings the link:
+   the record is written and the second judged boot does not overwrite it;
+2. the first judged boot brings nothing:
+   the guard waits its bound,
+   the record is written with `ipv4-default-route wlan0 has no IPv4 default route after 90 s`,
+   and `iwd.service` is masked afterwards,
+   so no later boot is judged.
+
+## What the three cells do not show
+
+- an upgrade of a name that only a mirror has published:
+  a container's mirror cannot be made to publish one,
+  so cell `c4-copies-kept-fresh` puts the record one version behind for one name,
+  which is what a mirror that moved looks like to the refresh;
+- NetworkManager starting from the copies,
+  and Steam starting without the library:
+  the container has no radio and no Steam;
+- the refresh on a real boot,
+  where it runs after the design's own waiter has reached `network-online.target`.
 
 ## What these runs do not show
 

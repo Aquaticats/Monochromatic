@@ -23,8 +23,13 @@
 //! await enqueue(workDir, { kind: 'review', oid, ... }); const item = await claimNext(workDir); await finish(workDir, item);
 //! ```
 
-pub use crate::work_item_claim_taking::{
+/// The answer one look at the queue gives,
+/// which only this crate's drains and controls read.
+pub(crate) use crate::work_item_claim_taking::{
+    ClaimsOfALook,
     claim_all_of,
+};
+pub use crate::work_item_claim_taking::{
     claim_next,
     claim_next_of,
     find_claim,
@@ -35,6 +40,8 @@ pub(crate) use crate::work_item_claim_taking::{
     claim_next_stamped,
     stamp_modification_time,
 };
+/// The one producer of a record that names the command its programs come from.
+pub(crate) use crate::work_item_enqueue::enqueue_waiting_for_its_programs;
 pub use crate::work_item_enqueue::{
     Enqueued,
     enqueue,

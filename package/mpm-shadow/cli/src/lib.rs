@@ -74,7 +74,8 @@ pub mod shadow_identity;
 /// prune.
 pub mod shim;
 
-/// Starting a child again when the system refuses it for lack of processes.
+/// Starting a child again when the system refuses it,
+/// for a host at its process limit and for a file the start needs that is being written.
 pub mod start_retry;
 
 /// The depth guard against a shadow starting itself.

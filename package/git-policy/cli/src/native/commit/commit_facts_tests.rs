@@ -4,8 +4,10 @@
 
 use super::*;
 use crate::candidate_prediction::CandidateRequest;
+use crate::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repository_facts::git_facts;
 use crate::test_support::{
+    FIXTURE_GIT_BOUND,
     REAL_GIT,
     fixture,
     git,
@@ -45,14 +47,37 @@ fn candidates_come_from_the_private_index_and_follow_a_replacement() {
     std::fs::write(repo.join("two.txt"), b"two\n").expect("two");
     // Private index A holds one.txt; private index B holds two.txt; the real index holds neither.
     for (index, file) in [("a.index", "one.txt"), ("b.index", "two.txt")] {
-        let command = std::process::Command::new(REAL_GIT)
+        // What: `Command::new` builds the fixture Git with the private index and no global configuration.
+        // Why:  the index is the fact under test, and the account's own configuration must not reach the fixture.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = commandOf(REAL_GIT).cwd(repo).env('GIT_INDEX_FILE', join(repo, '.git', index));
+        // ```
+        let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+        command
             .current_dir(&repo)
             .env("GIT_INDEX_FILE", repo.join(".git").join(index))
             .args(["add", "--", file])
             .env("GIT_CONFIG_GLOBAL", "/nonexistent")
-            .status()
-            .expect("add");
-        assert!(command.success());
+            .stdin(std::process::Stdio::null());
+        // What: `output_of_within_bound` runs the command and ends it at `FIXTURE_GIT_BOUND`.
+        // Why:  a Git that never answers must fail this control at a stated ceiling instead of holding the run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ended = outputOfWithinBound(command, FIXTURE_GIT_BOUND);   // throws at the ceiling
+        // ```
+        let ended: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
+            .expect("the fixture Git adds the file");
+        // What: `ended.status.success()` is true when the fixture Git exited zero.
+        // Why:  the index the candidate facts read is only built if this add landed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // assert(ended.status.success, `add ${file}`);
+        // ```
+        assert!(ended.status.success(), "the fixture Git adds {file}");
     }
     git(repo.as_path(), &["status", "--short"]);
     let inner = git_facts(

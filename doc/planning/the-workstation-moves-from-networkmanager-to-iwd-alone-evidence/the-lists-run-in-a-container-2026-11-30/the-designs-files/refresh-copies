@@ -1,0 +1,178 @@
+#!/bin/sh
+# /usr/local/lib/iwd-alone/refresh-copies
+# Keeps the way back's package copies at the versions the repositories serve, and prepares the way back's
+# whole package transaction with pacman's --print at every refresh.
+#
+# It runs after the transaction and never inside it: iwd-alone-copies.path starts it when the hook
+# /etc/pacman.d/hooks/iwd-alone-copies.hook writes the marker, and the hook cannot fetch (see its own text).
+#
+# The versions come from the repositories' database and never from the installed packages, because after the
+# second moment NetworkManager, wpa_supplicant, libnm and lib32-libnm are not installed at all: `pacman
+# --query` answers nothing for them, and it answers `libnm-stand-in 1.0-1` for the two names the stand-in
+# provides, which names no package file.
+#
+# The line a person reads is /var/lib/iwd-alone/copies-readiness: the last answer to "could the way back
+# install what it holds".  A refusal is also appended to /var/lib/iwd-alone/copies-refused, so a later
+# successful refresh cannot hide it.
+#
+# When the network is not there it fetches nothing, replaces no copy, writes that line, and exits non-zero;
+# the marker stays, so the next boot tries again.
+#
+# Every deletion below writes its path literally: a whole folder by its own name, never a variable, because
+# an empty value widens what a reader thinks the command deletes.
+set -eu
+
+copies=/var/cache/iwd-alone-way-back
+names=$copies/the-set
+versions=$copies/the-versions
+state=/var/lib/iwd-alone
+readiness=$state/copies-readiness
+refusals=$state/copies-refused
+served=$state/copies-served
+
+line() {
+	printf '%s\n' "$*"
+	printf '%s\n' "$*" >"$readiness"
+}
+
+refuse() {
+	line "$*"
+	printf '%s\n' "$*" >>"$refusals"
+	return 1
+}
+
+# The way back's whole package transaction, prepared and nothing installed: pacman loads every copy, resolves
+# what they need, checks for conflicts, and prints the packages it would install.  --print installs nothing,
+# and it does resolve: a dependency that is not among the copies appears in the print as a package from a
+# repository, which is the case this line exists for, because the way back runs with no network to fetch one.
+prepare_the_way_back() {
+	if ! printed=$(pacman --upgrade --print --print-format '%n %v' \
+		/var/cache/iwd-alone-way-back/*.pkg.tar.zst 2>&1); then
+		refuse "refused $(date --iso-8601=seconds): pacman would not prepare the way back's transaction: $(printf '%s' "$printed" | tr '\n' ' ')"
+		return 1
+	fi
+	elsewhere=
+	for name in $(printf '%s\n' "$printed" |
+		awk 'NF == 2 && $1 != "warning:" && $1 != "error:" { print $1 }'); do
+		found=
+		for candidate in /var/cache/iwd-alone-way-back/"$name"-*.pkg.tar.zst; do
+			[ -e "$candidate" ] && found=$candidate
+		done
+		[ -n "$found" ] || elsewhere="$elsewhere $name"
+	done
+	if [ -n "$elsewhere" ]; then
+		refuse "refused $(date --iso-8601=seconds): the way back's transaction would need$elsewhere, which is not among the copies, and the way back runs with no network to fetch one.  Add the name to $names and run this again."
+		return 1
+	fi
+	line "ready $(date --iso-8601=seconds): the way back's transaction is $(printf '%s\n' "$printed" | grep -c .) packages, every one of them a file in /var/cache/iwd-alone-way-back"
+	return 0
+}
+
+install -d -m 0700 "$state"
+: >"$refusals"
+
+# pacman holds /var/lib/pacman/db.lck for the whole of a transaction, and the hook writes the marker inside
+# one, so the pacman that wrote it releases the lock a moment after this script starts; whoever ran that
+# transaction may take the lock again at once, which is why the second moment installs these files only after
+# its own removals.  So the refresh waits for the lock to be gone, for at most a minute, and says so.
+waited=0
+while [ -e /var/lib/pacman/db.lck ]; do
+	if [ "$waited" -ge 60 ]; then
+		echo "another pacman has held /var/lib/pacman/db.lck for a minute, so this refresh changes" >&2
+		echo "nothing; the marker stays and the next boot tries again" >&2
+		exit 1
+	fi
+	sleep 1
+	waited=$(( waited + 1 ))
+done
+
+if [ ! -e "$names" ]; then
+	echo "the second moment has not written $names, so there is no copy set to keep fresh" >&2
+	exit 1
+fi
+
+# 1. What the machine holds now, which needs no network, so a refusal is said before anything is fetched.
+ready=0
+prepare_the_way_back || ready=1
+
+# 2. The versions the repositories' database names.  The database is read and not refreshed: `--sync
+#    --refresh` would leave a database newer than the installed packages, which is what a partial upgrade is
+#    made of, and the copies have to match the system they would be installed onto.  What is read here is
+#    therefore the database the last upgrade or `--sync --refresh` left, and a copy is fetched only when that
+#    database names another version than the one the folder holds.
+echo "the versions, from the repositories' database on disk:"
+
+: >"$served"
+moved=
+while IFS= read -r name; do
+	at=$(pacman --sync --info "$name" 2>/dev/null | sed -n 's/^Version *: *//p' | head --lines=1)
+	if [ -z "$at" ]; then
+		echo "the repositories' database names no $name, so the copies cannot be checked" >&2
+		exit 1
+	fi
+	printf '%s %s\n' "$name" "$at" >>"$served"
+	recorded=$(sed -n "s/^$name //p" "$versions" 2>/dev/null | head --lines=1 || true)
+	held=
+	for candidate in /var/cache/iwd-alone-way-back/"$name"-"$recorded"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && held=$candidate
+	done
+	if [ "$at" != "$recorded" ] || [ -z "$held" ]; then
+		moved="$moved $name"
+	fi
+done <"$names"
+
+if [ -z "$moved" ]; then
+	echo "every name in the set is at the version the copies hold: nothing to fetch"
+	[ "$ready" = 0 ] || exit 1
+	rm -f /var/lib/iwd-alone/copies-wanted
+	exit 0
+fi
+
+echo "the copies are not what the repositories serve, for:$moved"
+echo "fetching those, which is the step that needs the network"
+# shellcheck disable=SC2086
+if ! pacman --sync --downloadonly --noconfirm $moved </dev/null; then
+	echo "nothing could be fetched, so no copy is replaced and the copies are exactly as they were;" >&2
+	echo "the marker stays, and the next boot tries again" >&2
+	exit 1
+fi
+
+# 3. A whole folder built beside the one the way back reads, and moved into its place: a copy is never
+#    removed before its replacement is in hand, and no path this deletes is built from a variable.
+rm -rf /var/cache/iwd-alone-way-back.building
+install -d -m 0755 /var/cache/iwd-alone-way-back.building
+while IFS= read -r name; do
+	at=$(sed -n "s/^$name //p" "$served" | head --lines=1)
+	file=
+	for candidate in /var/cache/pacman/pkg/"$name"-"$at"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && file=$candidate
+	done
+	if [ -z "$file" ]; then
+		echo "the package cache holds no $name $at even after the fetch, so no copy is replaced" >&2
+		rm -rf /var/cache/iwd-alone-way-back.building
+		exit 1
+	fi
+	install -m 0644 "$file" /var/cache/iwd-alone-way-back.building/
+done <"$names"
+install -m 0644 "$names" /var/cache/iwd-alone-way-back.building/the-set
+install -m 0644 "$served" /var/cache/iwd-alone-way-back.building/the-versions
+rm -rf /var/cache/iwd-alone-way-back.gone
+mv "$copies" /var/cache/iwd-alone-way-back.gone
+mv /var/cache/iwd-alone-way-back.building "$copies"
+rm -rf /var/cache/iwd-alone-way-back.gone
+echo "the copies are at the versions the repositories serve:"
+while IFS= read -r name; do
+	printf '  %s\n' "$(sed -n "s/^$name //p" "$served" | head --lines=1) $name"
+done <"$names"
+
+# 4. The transaction again, now over the new copies.
+prepare_the_way_back || exit 1
+
+if pacman --query libnm-stand-in >/dev/null 2>&1; then
+	echo "the stand-in is installed: the way back installs these copies first and removes the stand-in after"
+	echo "them, because its removal with the dependency check on is refused while it is the only provider of"
+	echo "lib32-libnm (see the way back's own text)"
+fi
+
+rm -f /var/lib/iwd-alone/copies-wanted
+exit 0

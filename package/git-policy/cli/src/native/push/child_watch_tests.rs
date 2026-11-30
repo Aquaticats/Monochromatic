@@ -2138,13 +2138,14 @@ fn each_stream_is_found_by_its_own_pipe() {
     );
     // A program of this control holds the write end of one pipe as its standard error and writes nothing into it.
     let (error_read, error_write) = std::io::pipe().expect("a pipe");
-    let mut holder: Child = Command::new("sleep")
-        .arg("6")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::from(error_write))
-        .spawn()
-        .expect("a holder of the pipe");
+    let mut holder: Child = crate::test_support::spawn_owned(
+        Command::new("sleep")
+            .arg("6")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::from(error_write)),
+    )
+    .expect("a holder of the pipe");
     let holder_pid: i32 = i32::try_from(holder.id()).expect("a process number");
     let identity: Option<(u64, u64)> =
         crate::step_output_read_whole_through_pipes::pipe_identity(error_read.as_fd());
@@ -2184,16 +2185,13 @@ fn each_stream_is_found_by_its_own_pipe() {
 #[test]
 fn the_tree_of_a_root_that_has_ended_is_not_read() {
     // A control process with a child of its own: the tree a reused number could offer.
-    let mut shell: Child = {
-        use std::os::unix::process::CommandExt as _;
+    let mut shell: Child = crate::test_support::spawn_owned(
         Command::new("sh")
             .args(["-c", "sleep 600 & echo $!; wait"])
-            .process_group(0)
             .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .spawn()
-            .expect("the control's process")
-    };
+            .stdout(Stdio::piped()),
+    )
+    .expect("the control's process");
     let mut line: String = String::new();
     std::io::BufRead::read_line(
         &mut std::io::BufReader::new(shell.stdout.take().expect("piped stdout")),

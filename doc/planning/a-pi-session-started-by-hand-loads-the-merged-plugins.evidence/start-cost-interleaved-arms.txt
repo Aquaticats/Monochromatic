@@ -1,0 +1,14 @@
+round arm milliseconds_to_first_answer notifications_before_it milliseconds_to_the_refresh_line
+1 control 229.1 1 none
+1 current 321.6 1 none
+1 rebuild 257.5 2 331.9
+2 control 226.2 1 none
+2 current 235.0 1 none
+2 rebuild 234.1 2 309.4
+3 control 239.1 1 none
+3 current 246.3 1 none
+3 rebuild 238.3 2 314.3
+4 control 223.5 1 none
+4 current 235.1 1 none
+4 rebuild 234.9 2 308.7
+the stand-in's source says: const WORD = 'FIFTH';

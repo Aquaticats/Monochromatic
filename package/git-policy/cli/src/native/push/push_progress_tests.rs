@@ -418,6 +418,9 @@ fn a_process_working_in_a_fixture_is_gone_when_the_test_ends() {
     let (sender, receiver) = std::sync::mpsc::channel::<u32>();
     let handle = std::thread::spawn(move || {
         let root: std::path::PathBuf = fixture("progress-cwd-sweep");
+        // Started bare on purpose: this control proves the fixture's own sweep ends a process that works in it, and a
+        //  process a guard of the test holds is ended by that guard first (`end_owned_groups`), so the sweep would
+        //  find nothing and the control would pass on the guard instead of on what it is about.
         let mut child: Child = Command::new("sleep")
             .arg("600")
             .current_dir(root.as_path())

@@ -96,6 +96,9 @@
 //! - `common_directory_of_a_git_directory.rs`:
 //!   the common Git directory a worktree's own Git directory belongs to,
 //!   read from its `commondir` file.
+//! - `git_directory_of_a_pointer_file.rs`:
+//!   the Git directory a worktree's `.git` pointer file names,
+//!   read by Git's own rule for that file.
 //! - `publishing_entries_in_one_open_folder.rs`:
 //!   entries created,
 //!   filled and published by name below one open folder.
@@ -383,6 +386,10 @@ pub mod start_directory;
 /// The common Git directory a worktree's own Git directory belongs to,
 /// read from its `commondir` file.
 pub mod common_directory_of_a_git_directory;
+
+/// The Git directory a worktree's `.git` pointer file names,
+/// read by Git's own rule for that file.
+pub mod git_directory_of_a_pointer_file;
 
 /// Compact JSON records read and written with the incumbent's `JSON` semantics.
 pub mod json_record;

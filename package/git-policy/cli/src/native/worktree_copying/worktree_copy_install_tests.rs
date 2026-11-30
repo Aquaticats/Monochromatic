@@ -470,3 +470,120 @@ fn a_parallel_install_where_no_thread_can_start_is_made_in_turn() {
         },
     );
 }
+
+/// What:
+///  A recorder that,
+///  after the first creation batch,
+///  takes the directory the copy fills away and makes
+///  another one at that path,
+///  as a removal of the worktree and a writer that makes its own directories do.
+/// Why:
+///  This is the window issue 6298 is about:
+///  the copy installed one batch into the worktree,
+///  the removal took the worktree,
+///  and a write whose own directories were made again stands where the next batch
+///  would land.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ReplacingRecorder { recordCreations() { if (first) { rmSync(root, {recursive: true}); mkdirSync(root); } } }
+/// ```
+#[derive(Debug, Default)]
+struct ReplacingRecorder {
+    /// How many creation batches were recorded so far.
+    creations: usize,
+    /// The directory the copy fills.
+    root: Option<PathBuf>,
+}
+
+impl InstallRecorder for ReplacingRecorder {
+    fn record_intents(
+        &mut self,
+        _relative_paths: &[Vec<u8>],
+    ) -> Result<(), WorktreeCopyError> {
+        return Ok(());
+    }
+
+    fn record_creations(
+        &mut self,
+        _entries: &[InstalledPath],
+    ) -> Result<(), WorktreeCopyError> {
+        self.creations += 1;
+        if self.creations == 1 {
+            let root: PathBuf = self.root.clone().expect("a destination");
+            std::fs::remove_dir_all(root.as_path()).expect("the worktree a removal took");
+            std::fs::create_dir(root.as_path()).expect("the directory a writer made again");
+        }
+        return Ok(());
+    }
+}
+
+/// What:
+///  A stage of more than one batch of entries,
+///  so an installation has a second batch to write.
+/// Why:
+///  The proof is made before every batch,
+///  and a copy of one batch never meets it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const manyEntryStage = (root) => { for (let n = 0; n <= INSTALL_BATCH_ENTRIES; n++) write(`${root}/stage/many/f${n}`, 'bytes'); return manifest(root); };
+/// ```
+fn many_entry_stage(root: &Path) -> (PathBuf, Vec<WorktreeCopyEntry>) {
+    let stage: PathBuf = root.join("stage");
+    std::fs::create_dir_all(stage.join("many")).expect("the stage tree");
+    for number in 0..=INSTALL_BATCH_ENTRIES {
+        std::fs::write(stage.join(format!("many/f{number}")), b"payload").expect("an entry");
+    }
+    let entries: Vec<WorktreeCopyEntry> =
+        collect_entry_manifest(stage.as_path(), &[b"many".to_vec()], &[]).expect("manifest");
+    return (stage, entries);
+}
+
+/// What:
+///  A copy whose worktree is taken away between two of its batches writes nothing into the directory
+///  that stands at that path,
+///  and says that the directory is no longer the worktree it was made for.
+/// Why:
+///  The copy is the writer of issue 6298's first sighting:
+///  it recreates the directories it writes with,
+///  so a batch written after the removal puts the folder back.
+///  A write of this program must not reach a directory that is not the worktree it was made for,
+///  and a rollback must not remove names it made in the directory that is gone.
+#[test]
+fn a_batch_after_the_worktree_is_taken_writes_nothing_into_the_directory_that_stands_there() {
+    let root: PathBuf = fixture("install-worktree-taken");
+    let (stage, entries) = many_entry_stage(root.as_path());
+    let destination: PathBuf = root.join("destination");
+    std::fs::create_dir(destination.as_path()).expect("destination");
+    let recorder: ReplacingRecorder = ReplacingRecorder {
+        creations: 0,
+        root: Some(destination.clone()),
+    };
+    let mut recording: ReplacingRecorder = recorder;
+    let failure: WorktreeCopyError = install_snapshot(
+        stage.as_path(),
+        destination.as_path(),
+        entries.as_slice(),
+        &BTreeSet::new(),
+        &[],
+        &mut recording,
+        &CopyCeiling::unbounded(),
+    )
+    .expect_err("the second batch has no worktree to be written into");
+    assert!(
+        failure
+            .0
+            .contains("no longer the worktree this copy was made for"),
+        "the failure says the directory is not the worktree the copy was made for: {}",
+        failure.0
+    );
+    assert_eq!(
+        std::fs::read_dir(destination.as_path())
+            .expect("the directory that stands there")
+            .count(),
+        0,
+        "nothing of the copy was written into the directory that stands at the path"
+    );
+    remove(root.as_path());
+}

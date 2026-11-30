@@ -170,5 +170,30 @@ await describe({
         expect(said,).toContain('no pushed file could reach it',);
       },
     },),
+    it({
+      name: 'carries what mvm answered, so a read of the provider that failed is told from a folder that could not be made',
+      fn: async () => {
+        forgetPreparedGuests();
+        /** What the stand-in was asked, answering the status a refused `mvm` call gives. */
+        const standIn = aStandInRun(1,);
+        /** What the refusal said. */
+        let said = '';
+        try {
+          await ensureTheGuestSharedFolder({
+            chosen: CHOSEN,
+            backend: GUEST_BACKENDS.ovh,
+            run: standIn.run,
+            said: async function answered(): Promise<string> {
+              return 'mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n';
+            },
+          },);
+        }
+        catch (caught) {
+          said = String(caught,);
+        }
+        expect(said,).toContain('mvm said: mvm: OVHcloud GET',);
+        expect(said,).toContain("'guest-a' stands",);
+      },
+    },),
   ],
 },);

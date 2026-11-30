@@ -281,7 +281,10 @@ and the item names every line where the digest states it.
     Issue 6662 covers the create that makes the second machine and the ambiguous later lookup.
     Searched `--search 'mvm two instances one name'` and `--search 'mvm destroy ambiguous name'`;
     the sweep's terms were `mvm-cli` and `ambiguous`.
-    The owner's half of the item (whether `mvm` should delete one by identifier) is item 85.
+    The owner's half of the item (whether `mvm` should delete one by identifier) was answered on 2026-11-30:
+    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    section "Rented machines that share a name (`mvm`,
+    OVHcloud)".
 
 26. The driver's stage-bound controls and `take-the-first-prompt` failing under a loaded suite.
     Digest lines 3713 and 4336.
@@ -813,45 +816,3 @@ and a guest reading of a deferred release past `T_release` (4257).
 Digest lines 1908 and 2383,
 from the sops-record round.
 `Whether the reader should stop waiting at its bound and leave the child, or end it with `SIGKILL`, which the record sets out with their trade-offs and decides nothing about.` The measurement that must come first is issue 6651's.
-
-### 85. Whether `mvm` deletes one instance by its identifier when two share a name
-
-Digest lines 2407 and 5495,
-from the round `guest-build-measurement-one-rented-build-machine-builds-every-drivers-test-binaries-once-1`.
-The one-rented-build-machine round met a provider read error that left a machine billing,
-with `two instances` under one name,
-and deleted one by identifier with a script of its own `because `mvm destroy <name>` refuses an ambiguous name and `destroy --all` sweeps every round's machines`;
-the digest puts the question to the owner as `whether `mvm` should delete one instance by identifier`.
-Issue 6662 covers the create that makes the second machine (item 25) and does not decide this.
-
-## Not found on `main`
-
-86. The two records that cite "no public source" for Pi.
-    Digest line 3610.
-    Searched `rg -n 'no public source' doc/ package/pi-plugin/ package/pi-shared/` on `main` at `059db1f982`;
-    it printed three lines,
-    all about other subjects (`doc/research/claude-code-agent-teams-experimental.md:615`,
-    `doc/audit/.../screening-registry-chunk-3.md:1480`,
-    and a 2026-10-18 handover),
-    and no line about Pi.
-    No issue filed;
-    either the two records were corrected before this reading or the phrase was never as the digest has it.
-
-87. The `2026-12-0` dates in two comments.
-    Digest line 3610.
-    Searched `rg -n '2026-12-0([^0-9]|$)' doc/ package/`;
-    it printed nothing,
-    so every `2026-12-0` on `main` carries its day and the two malformed dates the digest names are gone.
-
-## What this page does not settle
-
-The eighty-seven items on this page are the digest's,
-not a survey of `main`:
-a defect nobody wrote down is not here.
-Two states rest on a round's report and not on a run of mine,
-and say so where they appear:
-the forced act's phase 11 failure (item 35) and the driver's arm step on the rented backend (item 36).
-Nothing here was run as a whole test suite or a container gate,
-so no item is called green.
-The work is unapproved and non-final;
-the owner declares completion.

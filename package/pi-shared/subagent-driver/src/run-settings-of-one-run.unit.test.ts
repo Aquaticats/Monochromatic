@@ -356,6 +356,7 @@ await describe({
               runFolder: '/runs/copy-route-4',
               workingFolder: '/repo/.claude/worktrees/pi-copy-route',
               promptFile: '/runs/copy-route-prompt.md',
+              scratchFolder: '/home/a/temp/agent/copy-route-scratch',
               provider: 'neuralwatt',
               model: 'deepseek-v4.1-flash',
               idleSeconds: IDLE_SECONDS_OF_A_RUN,
@@ -380,6 +381,7 @@ await describe({
               '--run-folder=/runs/copy-route-4',
               '--working-folder=/repo/.claude/worktrees/pi-copy-route',
               '--prompt-file=/runs/copy-route-prompt.md',
+              '--scratch-folder=/home/a/temp/agent/copy-route-scratch',
               '--provider=neuralwatt',
               '--model=deepseek-v4.1-flash',
               '--wall-seconds=7200',
@@ -413,6 +415,7 @@ await describe({
               runFolder: `/runs/a-${forms[0]}`,
               workingFolder: `/repo/${forms[1]}`,
               promptFile: `/runs/p-${forms[2]}`,
+              scratchFolder: `/runs/s-scratch-${forms[2]}`,
               provider: 'neuralwatt',
               model: 'deepseek-v4.1-flash',
               idleSeconds: IDLE_SECONDS_OF_A_RUN,
@@ -427,6 +430,7 @@ await describe({
             expect(command.words,).toContain(`--working-folder=/repo/${forms[1]}`,);
             expect(command.words,).toContain(`--prompt-file=/runs/p-${forms[2]}`,);
             expect(command.words,).toContain(`--session=/runs/s-${forms[0]}`,);
+            expect(command.words,).toContain(`--scratch-folder=/runs/s-scratch-${forms[2]}`,);
           },
         }),
         it({
@@ -445,6 +449,7 @@ await describe({
               runFolder: '/runs/a-2',
               workingFolder: '/repo',
               promptFile: '/runs/a-prompt.md',
+              scratchFolder: '/home/a/temp/agent/a-scratch',
               provider: 'neuralwatt',
               model: 'deepseek-v4.1-flash',
               idleSeconds: 1,
@@ -473,6 +478,7 @@ await describe({
               runFolder: '/runs/a-2',
               workingFolder: '/repo',
               promptFile: '/runs/a-prompt.md',
+              scratchFolder: '/home/a/temp/agent/a-scratch',
               provider: NEURALWATT_KIMI_FLEX.provider,
               model: NEURALWATT_KIMI_FLEX.model,
               idleSeconds: 1,
@@ -500,6 +506,7 @@ await describe({
               runFolder: '/runs/a-2',
               workingFolder: '/repo',
               promptFile: '/runs/a-prompt.md',
+              scratchFolder: '/home/a/temp/agent/a-scratch',
               provider: OPENCODE_GO.provider,
               model: OPENCODE_GO.model,
               idleSeconds: 1,

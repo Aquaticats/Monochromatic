@@ -384,7 +384,7 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
         .env("PIDFILE", heads.join("late~pid.lock").as_os_str());
     let locks: LockLedger =
         LockLedger::before_start(&command).with_judge(crate::stale_ref_lock_killed_git::judge());
-    let child: Child = command.spawn().expect("start the child");
+    let child: Child = crate::test_support::spawn_owned(&mut command).expect("start the child");
     let member: TreeMember =
         member_of(i32::try_from(child.id()).expect("pid")).expect("a running child");
     let sweeper = sweep_after_exit(child, vec![member], locks).expect("the sweeping task starts");
@@ -444,13 +444,15 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     command.current_dir(root.as_path());
     let locks: LockLedger =
         LockLedger::before_start(&command).with_judge(crate::stale_ref_lock_killed_git::judge());
-    let mut ended: Child = command.spawn().expect("start the collected child");
+    let mut ended: Child =
+        crate::test_support::spawn_owned(&mut command).expect("start the collected child");
     // `cat` lives until its input is closed, which the control does when it wants the member to end.
-    let mut lingering: Child = Command::new("cat")
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::null())
-        .spawn()
-        .expect("start the member");
+    let mut lingering: Child = crate::test_support::spawn_owned(
+        Command::new("cat")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null()),
+    )
+    .expect("start the member");
     let member: TreeMember =
         member_of(i32::try_from(lingering.id()).expect("pid")).expect("a running member");
     std::fs::write(lock.as_path(), "").expect("an empty lock the tree left");

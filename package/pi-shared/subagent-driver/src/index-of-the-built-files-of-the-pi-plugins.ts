@@ -54,3 +54,16 @@ export {
   refreshWithTheClaimHeld,
   waitForAnotherStartsRefresh,
 } from './building-every-pi-plugin-that-owes-a-build.ts';
+export {
+  type DeclaredSteps,
+  BUILD_TASK_NAME,
+  BUNDLING_TASK_NAME,
+  MISE_PROGRAM,
+  runTheStepsDeclaredBeforeTheBundle,
+  stepsDeclaredBeforeTheBundle,
+} from './steps-a-plugin-declares-before-its-bundle.ts';
+export {
+  type AnswerOfACommand,
+  complaintAndStatusOf,
+  complaintOf,
+} from './the-complaint-of-a-failed-command.ts';

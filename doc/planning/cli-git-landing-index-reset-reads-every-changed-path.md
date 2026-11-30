@@ -5,14 +5,21 @@
 A proposal for the owner to decide from,
 unapproved and non-final.
 It was written by the Pi run for issue 6566 on 2026-11-27T06:14:06-05:00,
-in the worktree of that round's branch,
-and mended on 2026-11-30 by the run of this branch:
-`docs/git-policy-cli-the-landings-cost-is-measured-beside-native-git-its-cause-found-and-the-pages-questions-rebuilt-on-it`.
-That second run measured the landing against native Git,
-found where its time goes,
-and answered the gate read of 2026-11-30 in the section "The gate read of 2026-11-30,
-finding by finding".
-No code of the wrapper was changed by either run.
+in the worktree of that round's branch;
+mended on 2026-11-30 by the run of
+`docs/git-policy-cli-the-landings-cost-is-measured-beside-native-git-its-cause-found-and-the-pages-questions-rebuilt-on-it`,
+which measured the landing against native Git and found where its time goes;
+and mended again on 2026-11-30 by the run of
+`docs/git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit`,
+which answered the second gate read in the section "The second gate read of 2026-11-30,
+finding by finding" and measured the two things that read found resting on nothing:
+what the proof costs at its byte bound and past it,
+and what a landing's recorded stat data spares a plain `git status`.
+No code of the wrapper was changed by any of the three runs;
+two defects were filed instead,
+[issue 6744](https://github.com/Aquaticats/Monochromatic/issues/6744) for the walk and
+[issue 6788](https://github.com/Aquaticats/Monochromatic/issues/6788) for a fixer's rewrite that leaves a path
+without stat data.
 
 Each claim about behaviour below names what it rests on:
 a quoted line with its path and a symbol or a heading,
@@ -23,34 +30,78 @@ Every Git claim is taken from the source or the manual of the release installed 
 (`git version 2.56.1`) or from a probe of the gate read,
 never from memory.
 
-What the measurement of 2026-11-30 settled:
+What the measurements of 2026-11-30 settled:
 
 - A landing's cost on a change list of thousands of paths is **not** the proof that reads and hashes a written path.
   It is an unmeasured walk that reads and parses the commit's trees once for every name in the change list,
   paid even where the landing writes no entry and reads no file.
   It is a defect in code the project controls,
   and it is filed as [issue 6744](https://github.com/Aquaticats/Monochromatic/issues/6744).
-- Every shape measured is inside the package's rule
+- Every shape the first round measured is inside the package's rule
   (`package/git-policy/cli/README.md`,
   "Latency requirements":
-  the wrapper's time minus native Git's time is at most `max(5,000 ms, 2 x native time)`)
-  except the commit past `MAX_CHANGES` with everything staged,
-  which is outside it in four of eight passes.
+  the wrapper's time minus native Git's time is at most `max(5,000 ms, 2 x native time)`) except one:
+  the staged shape of 4,200 paths,
+  outside it in four of eight passes.
+  The other past-`MAX_CHANGES` shape measured,
+  4,097 paths staged,
+  was inside it in all eight,
+  so being past `MAX_CHANGES` is not what puts a landing over the bound,
+  and what does is not shown:
+  the section "What could not be measured" says so.
   With the walk made cheap in an uncommitted build of the same release,
-  that shape is inside it in six of six.
+  the 4,200-path shape is inside it in six of six.
+  The second round's largest shape,
+  a `git commit -a` of 8,192 files of 8 KiB,
+  was outside it in its one pass as well (9,001 ms of paired difference against a bound of 5,000),
+  and its landing held the index lock for 8,808 ms of that:
+  the walk again,
+  which is issue 6744 and not this question.
+- The proof is priced **per path and capped in bytes**,
+  not priced in bytes:
+  one open,
+  one `fstat`,
+  one attribute lookup,
+  one read and one hash of a written path,
+  about 17 microseconds a path,
+  and at most 32 MiB of reading for a whole landing,
+  which the specification measures at 10 to 20 ms of SHA-1 on this host.
+  This round measured the cap:
+  4,096 files of 8 KiB,
+  exactly the 32 MiB,
+  are all recorded,
+  and 8,192 such files leave the second 4,096 at the zero value.
+- What the record buys is the **wrapper's** own next commit,
+  and not a plain `git status`'s after a `git commit -a`:
+  the copy is installed with the live index's older times,
+  so Git hashes every landed file either way.
+  This round counted both,
+  on seven shapes.
 - The figures this page carried for the cost of the proof,
   and the 33.5 s and 34.9 s the record for issue 6546 reported,
   are withdrawn:
   the section "What was measured" says which,
-  and the finding-by-finding section says why each could not stand.
+  and the two finding-by-finding sections say why each could not stand.
+
+Two reads of this page are kept beside it and answered here:
+
+- `gate-read-of-2026-11-30-a-second-pass-read.md`,
+  answered in "The gate read of 2026-11-30,
+  finding by finding";
+- `second-gate-read-of-2026-11-30-a-second-pass-read.md`,
+  answered in "The second gate read of 2026-11-30,
+  finding by finding".
 
 What the owner's answer still decides,
 in the section "The questions only the owner can answer":
 
-- what a landing writes for a path the commit staged,
-  where the staging index holds that path's stat data,
-  and
-- what a landing writes for a path where the staging index cannot be used.
+- what a landing writes for a path the commit staged.
+
+The second question that section used to ask,
+what a landing writes where the staging index cannot be used,
+is not asked:
+the project keeps today's proof there with the owner's veto open,
+and the page says why.
 
 ## What happens today
 
@@ -133,26 +184,49 @@ the cost is Git's own reset with thousands of pathspecs on the command line
 (`src/native/landing/service_land_follow_index_reset.rs`,
 `reset_once_asked`).
 
-**A refresh through Git under the same lock is already paid.**
+**A refresh through Git under the same lock is paid only when the question finds something stale.**
 `keep_the_stat_data`
 (`src/native/landing/service_land_follow.rs`)
 asks `git update-index --refresh` about every entry outside the change list,
 before the copy is installed,
 so "then ask `git update-index --refresh`" is not a new kind of work.
+It is not unconditional work either:
+`refresh_stat_data_when_stale`
+(`src/native/commit/commit_index_stat_refresh.rs`)
+asks an in-process question first and starts Git only where it finds stale entries
+(`StaleStatData::Current` returns `StatRefresh::NotNeeded`),
+and no landing this page measured carries a `git update-index` step:
+the `steps` field of all 42 landings in `measured-2026-11-30-paired-commits-beside-native-git.out` holds one of six Git commands and never that one.
 The paths the reset wrote are left out of that question,
 so a listed path whose entry already matched the commit and carries stale stat data is neither written nor refreshed.
 
 **The proof's reading is bounded in bytes,
-not in paths.**
+and its cost is charged per path.**
 `CONTENT_LIMIT` is 32 MiB for the whole landing
 (`src/native/worktree/worktree_clean_content.rs`,
 `CONTENT_LIMIT`),
+every byte read is charged against it,
+including a read that is later refused,
 and a file past what is left of it keeps the all-zero value
 (`src/native/index/index_reset_worktree_stat_landing.rs`,
-`record`).
-So the proof's cost grows with the bytes of the written paths,
-and a change list of many small files costs it almost nothing:
-the measured `git commit -a` of 4,096 files read 48,045 bytes in all.
+`record`,
+whose `room` is `CONTENT_LIMIT.saturating_sub(self.hashed.get())`).
+So the bytes a landing reads are capped whatever the change list holds,
+and what grows with the change list is the number of paths the proof opens:
+one open,
+one `fstat`,
+one attribute lookup,
+one read and one hash a written path,
+measured by this page's own counters at about 69 ms for 4,096 paths
+(101 ms of reset with `puts=4096` against 32 ms with `puts=0` and the same names)
+and by `SPEC.md` at 2.9 to 3.1 ms for 200 paths,
+which is 15 to 17 microseconds a path.
+The comment in the source states the bound in the same words:
+"a landing that lands a whole worktree reads at most `CONTENT_LIMIT` bytes of it inside the landing's index lock"
+(`src/native/index/index_reset_worktree_stat.rs`).
+The specification measures what the bytes cost there:
+"32 MiB of SHA-1 costs 10 to 20 ms on this host" (`SPEC.md`,
+"The service's hold on the index lock").
 
 ### A written entry carries the file's stat data only through a proof that reads and hashes it
 
@@ -215,8 +289,10 @@ so the shape of the cost is decided by whether the live index already held the c
   so the bytes are read twice per changed path.
   Measured on 4,096 files of twelve bytes:
   `puts=4096`,
-  the proof read 4,096 times,
-  and the whole proof plus the reset came to 101 ms.
+  the proof read 4,096 times and 48,045 bytes in all,
+  and the reset that included it came to 101 ms,
+  of which about 69 ms is the proof
+  (the same names with `puts=0` took 32 ms of reset).
 - A merge that lands a vendor drop,
   an amend,
   a rebase,
@@ -304,12 +380,16 @@ The manual adds,
 in the same paragraph,
 that the index's own stat data then takes precedence over the merged tree's.
 
-Two conditions are in that sentence,
-and the option that carries stat data needs both:
-the contents of the path must match the tree being read
-(so the index entry's object name must equal the landed commit's for that path),
-and the index's stat must describe the file as it is now
+That sentence states one condition:
+the contents of the path must match the tree being read,
+so the index entry's object name must equal the landed commit's for that path.
+Git does not compare the index's stat data with the file there,
+so Git's single tree merge trusts a stat record it has not checked against the inode.
+The option that carries stat data adds a second condition of the wrapper's own:
+the file's `lstat` now reports exactly the nine fields the staging entry recorded
 (otherwise the entry is stale and the next command hashes the file anyway).
+That makes carrying stricter than Git's own rule,
+not identical to it.
 
 Git therefore has the same choice the wrapper has,
 and Git's default is the refresh:
@@ -489,8 +569,10 @@ The wrapper's arm carried its policy opt-outs
 which native Git has no words for;
 the commit either arm made is the same commit.
 
-The eight passes,
-in the order they ran (milliseconds):
+The two arms,
+each sorted on its own (milliseconds),
+so a reader cannot pair one arm's time with the other's;
+the paired differences below are computed pass by pass from the raw samples:
 
 ```text
 native Git    294   329   389   413   799   931  1107  1631
@@ -515,8 +597,10 @@ the same fixture,
 then `git commit` with no `-a`,
 which is the shape this page measured at 3.06 s before.
 
-The eight passes,
-in the order they ran (milliseconds):
+The two arms,
+each sorted on its own (milliseconds),
+so a reader cannot pair one arm's time with the other's;
+the paired differences below are computed pass by pass from the raw samples:
 
 ```text
 native Git     26    57    66    66   484   722   724  1287
@@ -543,7 +627,15 @@ and whose change list is built anew in every pass and staged before the timer:
 `c.txt` replaced by a directory holding `c.txt/inner.txt`,
 `run.sh` at mode 100755,
 a symbolic link `link`,
-and a gitlink `sub`.
+and the removal of `c.txt` itself.
+The pass also writes a gitlink `sub` with `git update-index --add --cacheinfo`,
+and the `git add --all` that follows removes it,
+because no `sub` directory exists to hold it:
+`git add --all` after such a `cacheinfo` leaves the index without a `sub` entry,
+measured on plain Git 2.56.1
+(`measured-2026-11-30-gitlink-probe.txt`),
+and the counters agree,
+`names=4200` against `tree_entries=4199`.
 That is 4,200 changed paths,
 past `MAX_CHANGES` (4,096),
 so the wrapper builds the commit with real Git in a scratch repository
@@ -554,8 +646,10 @@ this host's filesystem refused to create one
 from the run's own attempt),
 so this shape has none.
 
-The eight passes,
-in the order they ran (milliseconds):
+The two arms,
+each sorted on its own (milliseconds),
+so a reader cannot pair one arm's time with the other's;
+the paired differences below are computed pass by pass from the raw samples:
 
 ```text
 native Git     30    30    31    72    76   486   880  1538
@@ -651,19 +745,34 @@ which is what the counters read.
 
 Its second cost is beside it:
 `reset_paths`
-(`src/native/index/index_reset.rs`) calls `selected` for every entry of the index against every name,
-which is what `selected_calls=8,398,848` counts.
+(`src/native/index/index_reset.rs`) calls `selected` for every entry of the index,
+which walks the change list and returns at the first name that matches
+(`selected`),
+so `selected_calls=8,398,848` is about half of the 4,098 entries times the 4,096 names of the `-a` shape,
+and the page counts it as one scan of the index against the change list rather than as every entry against every name.
 
-As the control that these two are what the time is made of,
-the same release was built once with the walk changed in one way and nothing else:
+As the control that the walk is what the time is made of,
+the same release was built once with one change to the walk:
 each directory's tree is parsed once per walk and kept in a `HashMap` keyed by its object name.
 Every count of work stayed the same
 (`puts`,
 the proof's calls and bytes,
 `selected_calls`),
-and only the parsing went away:
+and the parsing went away:
 `tree_reads=2` and a walk of 599 ms for the `-a` shape,
 623 ms for the staged shape.
+The control did not remove the work the copy leaves:
+the cached tree is cloned for every name
+(`counters-and-a-cached-walk.patch.txt`,
+`if let Some(known) = cache.get(tree) { return Some(known.clone()); }`),
+and `entries_at` still scans the clone linearly,
+which is why the walk only falls to 599 and 623 ms and not to nothing.
+So what is left after this control is the per-name clone and scan,
+which is of the same order as the parsing it removed,
+and the rest of the commit,
+which this round did not split further;
+the counters put the scan alone at 28 to 38 ms a landing
+(`reset_ms` on the three landings that write no entry).
 
 The same uncommitted build,
 timed the same way,
@@ -686,24 +795,194 @@ and the median paired difference falls by 1,689 ms on the `git commit -a` shape,
 by 1,471 ms on the staged shape,
 and by 3,551 ms on the record's shape,
 when the parsing goes away.
-What is left after the walk is the scan and the rest of the commit,
+What is left after the walk is the per-name clone and scan,
+the rest of the commit and the proof,
 and the defect filed as issue 6744 is what stands between this landing and the rule's floor.
+The counter's walk is one landing per shape,
+so its 2,517,
+2,478 and 3,417 ms have no spread of their own,
+and the rule's verdicts below come from the 6 and 8 passes,
+not from those single landings.
+
+### What a plain `git status` reads after a landing
+
+The question is what the stat data a landing records buys Git's own next command.
+The second gate read inferred from the code that after a wrapped `git commit -a` it buys nothing,
+and named the count that would settle it.
+
+The method:
+one release build of `main` in this branch's worktree
+(`mise run //package/git-policy/cli:build`,
+`0.6.1-alpha.58`,
+finished 2026-11-30T10:16:20-05:00),
+the script `landing-cost-beside-native-git.ts` with its `--probe-status` step,
+kept with its output in the evidence folder,
+and seven shapes in one round on a host whose load average read 11.56 at its start
+(2026-11-30T14:03:37-05:00) and 8.87 at its end (2026-11-30T14:05:40-05:00).
+Each pass prepares both arms outside the timer and times both commits,
+and then the probe measures the repository the wrapped arm left,
+in four arms that differ only in the index bytes and in the index file's own time:
+
+- **recorded,
+  own time**:
+  the index the landing installed,
+  with the time it installed;
+- **recorded,
+  time past**:
+  the same index bytes,
+  the file's modification time put five seconds past the entries;
+- **zeroed,
+  own time**:
+  the same entries rewritten with `git ls-files --stage | git update-index --index-info`,
+  which writes each as a new cache entry with no stat data,
+  at the landing's own index time;
+- **zeroed,
+  time past**:
+  the same zeroed index,
+  its time five seconds past the entries.
+
+Each arm runs a plain `git status --short` under `strace -f -y -e trace=openat,read`.
+A count is the worktree files opened and the bytes read from them:
+a directory,
+an open that failed,
+Git's own files and the libraries and configuration Git reads are excluded,
+and the script's `--recount` prints the same numbers from a kept trace.
+
+The control is the pair at a time past the entries.
+The same recorded entries are then opened by nothing and the same zeroed entries are every one of them read,
+on one worktree and one set of entries,
+so the probe is shown able to see a difference before any "no difference" is believed.
+
+The counts,
+one pass per shape,
+as `changed opens / all worktree opens` and bytes from the changed paths:
+
+- **`git commit -a`,
+  4,096 files of twelve bytes** (`recorded=4096`,
+  `zeroed=0`):
+  recorded at its own time **4,096 / 4,096** opens and 48,045 bytes;
+  recorded at a time past the entries **0 / 0**;
+  zeroed at its own time **4,096 / 4,098** opens and 48,045 bytes;
+  zeroed at a time past the entries **4,096 / 4,098**.
+- **the staged shape,
+  4,097 files** (`recorded=4097`,
+  `zeroed=0`):
+  recorded own **0 / 0**;
+  recorded past **0 / 0**;
+  zeroed own **4,097 / 4,098**;
+  zeroed past **4,097 / 4,098**.
+- **the record's shape,
+  4,199 paths** (`recorded=4199`,
+  `zeroed=0`):
+  recorded own **4,198 / 4,200**;
+  recorded past **0 / 0**;
+  zeroed own **4,198 / 4,200**;
+  zeroed past **4,198 / 4,200**.
+- **the cap shape,
+  4,096 files of 8 KiB** (`recorded=4096`,
+  `zeroed=0`):
+  recorded own **4,096 / 4,097** opens and 33,554,432 bytes;
+  recorded past **0 / 0**;
+  zeroed own **4,096 / 4,097** and the same bytes;
+  zeroed past **4,096 / 4,097**.
+- **the past shape,
+  8,192 files of 8 KiB** (`recorded=4096`,
+  `zeroed=4096`):
+  recorded own **8,192 / 8,193** opens and 67,108,864 bytes;
+  recorded past **4,096 / 4,096** (the zeroed half only);
+  zeroed own **8,192 / 8,193** and the same bytes;
+  zeroed past **8,192 / 8,193**.
+
+What the counts settle:
+
+- **The proof's record does not spare a plain `git status` anything after a `git commit -a`.**
+  On every `-a` shape the recorded arm opened and read every landed file,
+  exactly as the zeroed arm did,
+  and the control shows the same entries idle at a time past them.
+  The reason is in the code:
+  the copy is installed with the live index's older times
+  (`index_reset_publish.rs`,
+  `publish_with`,
+  and `service_land_copy.rs`,
+  `keep_the_live_times`),
+  and Git reads an entry that is as new as the index file
+  (`read-cache.c`,
+  `is_racy_stat`).
+- **The whole count it buys is the wrapper's own next commit's.**
+  `matches_recorded` compares ten fields and applies no racy test,
+  which is the benefit `SPEC.md` claims and the reason `SPEC.md` records the proof at all.
+- **A shape where the landing writes nothing is not evidence either way.**
+  On the two staged shapes the entries are the person's own staged ones,
+  and they were trusted until a file was written in the index file's own second:
+  the staged shape opened none of them and the record's shape opened all 4,198,
+  which is the racy rule and not the landing.
+  The zeroed arm opened every one on both.
+- **Past the cap the record is what decides.**
+  On the past shape the proof recorded 4,096 of 8,192 paths,
+  and the plain status at a time past the entries read exactly the 4,096 it had zeroed,
+  which is the measurable gain a carried record would have had for all 8,192.
+
+#### What the proof's cap costs, measured
+
+The two shapes with files of 8 KiB are the cap's measurement:
+
+- at **4,096 files of 8 KiB**,
+  which is 33,554,432 bytes and exactly `CONTENT_LIMIT`,
+  the proof recorded all 4,096 and the next status read 32 MiB of them because the index file was older;
+- at **8,192 files of 8 KiB**,
+  which is twice the cap,
+  the proof recorded exactly the first 4,096 and left 4,096 at the zero value,
+  and the same status read those 4,096,
+  the other half being idle at a time past the entries.
+- two smaller shapes,
+  of **one** file and of **2,048** files of 8 KiB,
+  recorded 1 and 2,048,
+  so the bound is a landing's budget and neither a file's size nor the shape.
+
+The past shape's landing also shows what the walk costs at that size:
+`index_update_ms` 8,808 and `lock_hold_ms` 8,812,
+against 2,355 and 2,360 for the cap shape's 4,096 names.
+Its bytes are the same 32 MiB the cap shape reads.
+
+So the bytes a landing reads are 32 MiB whatever the change list holds,
+and what grows with the change list is the number of paths the proof opens:
+about 17 microseconds a path,
+which the earlier round's counters measure at about 69 ms for 4,096 paths
+and `SPEC.md` at 2.9 to 3.1 ms for 200.
+This round does not time the byte axis against the path axis:
+its landings' `index_update_ms` are one per shape on one host at load 8.87 to 11.56,
+the walk is 2.3 to 8.8 s of them,
+and a 10 to 20 ms difference between 48 KiB and 32 MiB of reading is below what one pass on that host can resolve.
+What it measured instead is the bound's effect,
+in the recorded and zeroed counts above.
+
+One shape of this round first recorded nothing at all,
+and the cause was not the cap:
+its files did not end in a newline,
+the wrapper's fixer added one,
+and the commit then held 8,193 bytes while the worktree file the proof read still held 8,192,
+so the proof refused every path and the next command read them all.
+Measured on one such file
+(`measured-2026-11-30-fix-rewrites-a-file-under-the-proof.json`),
+and filed apart from this page as [issue 6788](https://github.com/Aquaticats/Monochromatic/issues/6788).
+The fixtures behind the counts above end every file with a newline,
+so no fixer touches them.
 
 ### What could not be measured
 
-- Whether a merge,
-  an amend,
-  a rebase or an import costs the proof more than the shapes here.
-  The proof's cost grows with the bytes it reads,
-  and every shape here reads twelve-byte files;
-  a vendor drop's files are larger,
-  and the run did not make one.
-- What the private index the client stages `-a` into holds.
-  The service's own step list for a `-a` commit names one `git add` of 401 ms,
-  so an index with the changed paths' blobs and stat data exists during the commit,
-  and the run did not capture it before the service removed it.
-  Whether its stat data equals the worktree files' in all nine fields is therefore open,
-  and it is the premise the first option rests on.
+- A real vendor drop.
+  The proof's reading is capped at 32 MiB a landing and its cost is per path,
+  so what a drop would add is paths and not bytes,
+  and this round measured the cap with two shapes of the same file size (the section "What the proof's cap costs,
+  measured") instead of making a drop.
+  What that leaves open is the share of a realistic drop's files the proof refuses for another reason:
+  a conversion rule,
+  a carriage return,
+  a symbolic link or a gitlink.
+- A cold page cache.
+  Every file was written seconds before its commit,
+  so the proof's reads were warm,
+  and no figure here says what a cold read would cost at the cap.
 - The record's 33.5 s and 34.9 s themselves.
   The record's build was a debug build at a load average of 123 to 186,
   its scratch has expired,
@@ -712,12 +991,45 @@ and the defect filed as issue 6744 is what stands between this landing and the r
   which is inference from the counters,
   not a re-measurement of it.
 - Whether a packed tree changes the walk.
-  A pack read may cache differently from a loose read,
-  and every object of these fixtures is loose.
+  A pack read may cache differently from a loose read.
+  The first round's fixtures set `maintenance.autoDetach false` and its `steps` show `git maintenance` runs of 360 to
+  1,180 ms,
+  so a repack during its run is possible and its claim that every object is loose is not shown.
+  This round's fixtures disable automatic maintenance altogether (`gc.auto 0`,
+  `maintenance.auto false`),
+  so its objects stayed loose,
+  and its figures say nothing about a packed tree either.
+- What the private index the client stages `-a` into holds.
+  The specification says the service builds a private index for the selection and refreshes its stat data when it no
+  longer describes the worktree
+  (`SPEC.md`,
+  "The commit's scratch directory"),
+  and the run did not capture that index before the service removed it.
+  Whether its stat data equals the worktree files' in all nine fields is therefore open,
+  and it is the premise the first option rests on.
+  The 401 ms `git add` this page used to cite for it is withdrawn:
+  no landing in the evidence folder carries a `git add` step,
+  and the figure could not be traced to any file there.
+- Whether the two staged shapes differ for a reason of their own.
+  The 4,200-path shape was outside the rule in four of eight passes and the 4,097-path shape in none,
+  so being past `MAX_CHANGES` does not decide it,
+  and the rounds of this day that ran at load 174 to 336 were cut,
+  while the round kept ran one pass per shape at load 8.87 to 11.56,
+  which compares no two shapes either.
+  A round that interleaves them on one host would settle it.
+- A landing that falls to Git's own reset.
+  All the landings in the folder stayed in process:
+  no `steps` field holds a `git reset`,
+  so the path that runs when a racy entry anywhere in the copy declines the update was not exercised this round or the
+  one before it.
 - How the shape behaves with `core.fsmonitor`,
   a sparse checkout or a split index,
   which the in-process update declines,
   and which the page says nothing else about.
+- Whether a `git status` after a landing spares anything on another operating system.
+  The in-process update is `cfg(target_os = "linux")` only
+  (`service_land_follow.rs`),
+  so on every other platform Git's own reset always runs and none of these figures applies.
 
 ## The defect this round filed
 
@@ -757,25 +1069,49 @@ and each one carries the file's stat data only after the five-condition proof re
   the stat data written is the stat data of the inode whose bytes were hashed,
   and an entry that cannot prove that keeps the zero value,
   which every reader must hash.
-- The next command finds the entries clean and starts no Git for them
+- The wrapper's own next commit finds the entries clean and starts no Git for them
   (`SPEC.md`,
-  "The next commit's staleness question finds the recorded entries clean and starts no Git for them").
-- The differential controls compare the installed index against `git reset` byte for byte today,
-  and this is the form they compare.
+  "The next commit's staleness question finds the recorded entries clean and starts no Git for them",
+  and `matches_recorded` in `commit_index_stat_staleness_worktree_file.rs`,
+  which compares ten fields and applies no racy test).
+  A plain `git status` gains nothing after a `git commit -a`,
+  which this page measured:
+  the copy is installed with the live index's older times,
+  so every entry the proof recorded is racily clean to Git and every such status hashes it anyway
+  (the section "What a plain `git status` reads after a landing").
+- The differential controls compare the installed index against Git's own `git reset` entry by entry,
+  and hold the two equal in everything but the stat data of the entries the landing records
+  (`index_reset_file_tests.rs`,
+  `without_stat_data` and `same_as_git_but_for_the_recorded_stat_data`),
+  which is this form.
 
 #### Cons
 
-- The landing pays a read of a written path inside Git's `index.lock`,
-  and the price is the bytes:
-  4,096 files of twelve bytes cost 48,045 bytes read and hashed inside 101 ms,
-  while a vendor drop of the same path count at a megabyte a file would read gigabytes.
+- The landing pays one open,
+  one read and one hash of every written path inside Git's `index.lock`,
+  about 17 microseconds a path,
+  measured at about 69 ms for 4,096 paths
+  (101 ms of reset with `puts=4096` against 32 ms with `puts=0` and the same names)
+  and at 2.9 to 3.1 ms for 200 paths in `SPEC.md`.
+  On the measured `-a` shape the whole reset was 101 ms,
+  and the proof was about 69 ms of it.
+- What it reads is capped,
+  so the bytes are not a second price of the same order.
+  Every byte is charged against `CONTENT_LIMIT`,
+  32 MiB for a whole landing,
+  which `SPEC.md` measures at 10 to 20 ms of SHA-1 on this host;
+  a vendor drop of a thousand files at a megabyte each therefore pays 1,000 opens and 1,000 hashes
+  and 32 MiB of reading,
+  not a gigabyte of reading.
 - The bytes are read twice per changed path when the wrapper staged them itself,
   once for the object name and once for the proof.
-- The cost grows with the bytes of the change list,
-  and the shapes a person meets it in
-  (a vendor drop,
-  an import,
-  an amend of a large tree) are the ones with the most bytes.
+- The paths it cannot prove keep the zero value and are hashed by the next command that asks:
+  a file past what is left of the 32 MiB,
+  a symbolic link,
+  a gitlink,
+  a file whose attribute rules convert its bytes,
+  and a file whose change time carries no nanoseconds.
+  On the measured shape past the bound the next plain status read 4,096 such files.
 
 #### At the terminal
 
@@ -786,7 +1122,8 @@ and the shell returns when the last written file has been read and hashed.
 # the person's terminal, with the measurement above
 $ git commit -a -m "edit four thousand files"
  4096 files changed, 4096 insertions(+), 4096 deletions(-)
-# the landing reads 48,045 bytes in 101 ms of its own time
+# the landing's reset took 101 ms, of which about 69 ms is the proof's 4,096 opens and hashes
+# the next git status hashes the same 4,096 files again, because the index file is older than them
 ```
 
 Afterwards,
@@ -859,13 +1196,13 @@ For the wrapper's own route that is the private index it built during the prepar
 for a commit real Git built it is the scratch index that Git staged into.
 The landing would take the stat data from that index instead of proving the file again.
 
-It would write that stat data only where **both** of Git's own conditions hold
-(`git-read-tree(1)`,
-"Single Tree Merge"):
+It would write that stat data only where all of these hold:
 
 - the staging index's object name for the path equals the landed commit's for that path
-  (the contents of the path match the tree being read),
-  and
+  (Git's own condition,
+  from `git-read-tree(1)`,
+  "Single Tree Merge":
+  the contents of the path match the tree being read),
 - the file's `lstat` now reports exactly the nine fields the staging entry recorded
   (size,
   modification and change times to the nanosecond,
@@ -874,7 +1211,20 @@ It would write that stat data only where **both** of Git's own conditions hold
   mode,
   user,
   group,
-  and the change time's own second).
+  and the change time's own second),
+  which is the wrapper's own addition:
+  Git's single tree merge does not compare the index's stat with the file,
+  and this makes carrying stricter than Git's rule rather than identical to it,
+  and
+- the file's change time carries nanoseconds,
+  the proof's own fifth condition
+  (`stamp_proves_one_version` in `index_reset_worktree_stat_proofs.rs`),
+  because a same-size rewrite whose modification time is put back inside the recorded second leaves every one of the
+  nine fields equal on a file system that stores whole seconds.
+  Without that condition carrying would be weaker than the proof it replaces on those file systems,
+  and the wrapper's own staleness walk,
+  which applies no racy test,
+  would read the entry as clean too.
 
 Every other path keeps the all-zero value.
 
@@ -899,25 +1249,39 @@ What that can and cannot hide from `git status`:
   the landed blob is a merge result while the private index still holds the captured blob
   (`doc/decision/cli-git-concurrent-commits.md`,
   "Serial landing").
-- It can miss an edit made inside the same second as the recorded stat data on a build whose comparison is to the
-  second,
+- It can neither hide nor spare anything on a build whose comparison is to the second,
   which is what the Git installed here does
   (`read-cache.c`,
   `is_racy_stat`,
-  and the gate read's probe 5).
-  Git's own single tree merge misses it the same way,
-  so the claim "nothing can be hidden that Git's own rule would not also hide" holds only with that limit named.
+  and the gate read's probe 5):
+  the entry a landing records is as new as the installed index file,
+  so Git hashes the file on its next command whatever the entry holds.
+  That is a property of the installation and not of this option,
+  and it is why the next-command gain below is the wrapper's own commit's and not `git status`'s.
+- What a person can see after the landing is the same under this option and under today's proof,
+  which this page measured:
+  both leave a plain `git status` hashing every landed path after a `git commit -a`.
 
 #### Pros
 
 - A written path costs one `lstat` and no read,
-  and the saving is the bytes the proof would have read:
-  48,045 bytes on the measured `-a` shape,
-  and everything a vendor drop's files hold.
-- The entries stay clean for the next command,
-  which is the property `SPEC.md` buys with the proof.
-- It is Git's own rule,
-  applied to a memory the wrapper already has.
+  and what it saves is one open,
+  one read and one hash a path:
+  about 69 ms of a reset on 4,096 paths,
+  and at most 32 MiB of reading.
+- It records the entries for the paths today's proof refuses past `CONTENT_LIMIT`,
+  which is what it buys beyond the proof and where the proof's cap first binds:
+  on the measured shape of 8,192 files of 8 KiB the proof recorded the first 4,096 and left 4,096 at the zero value,
+  and a plain `git status` then read those 4,096 files,
+  32 MiB of bytes.
+  A carried record would have had the staging index's stat data for all 8,192,
+  which is the one measured gain the proof cannot reach at all.
+- The entries stay clean for the wrapper's own next commit,
+  which is the property `SPEC.md` buys with the proof
+  ("starts no Git for them").
+- Git has the same rule for its own single tree merge,
+  applied to a memory the wrapper already has,
+  with the `lstat` test of its own that Git does not make.
 
 #### Cons
 
@@ -959,8 +1323,9 @@ the commit whose paths were not already in the person's index.
 # the person's terminal, with the measurement above
 $ git commit -a -m "edit four thousand files"
  4096 files changed, 4096 insertions(+), 4096 deletions(-)
-# today: the landing opens, reads and hashes all 4,096 files (48,045 bytes, 101 ms of its own time)
+# today: the landing's reset takes 101 ms, about 69 ms of it opening, reading and hashing 4,096 files
 # with carrying: 4,096 lstat calls and no read, because the staging index already hashed every one of them
+# either way the next git status hashes the same 4,096 files, because the index file is older than them
 ```
 
 The person's next `git status` prints nothing in both arms,
@@ -990,16 +1355,25 @@ and the proof is dropped.
 
 #### Cons
 
-- The wrapper's own next command pays one hash a path,
+- The wrapper's own next commit pays one hash a path,
   and native Git's next command pays a Git start and a hash a path,
   which is the cost `SPEC.md` names in its paragraph on the next commit's staleness question.
-- A person who lands a vendor drop and then runs `git status` waits twice:
-  once for the landing,
-  once for the status.
-  This option reverses the stat-data rule of the specification,
-  which is the decision the second question asks about.
+- A plain `git status` pays the same either way after a `git commit -a`,
+  which this page measured:
+  the entries a landing writes are as new as the installed index file,
+  so Git hashed all 4,096 of them under today's proof as well.
+  Where zeros do cost a person a second wait is a landed file *older* than the live index,
+  which happens when the person staged something else after editing it;
+  today's proof spares the wrapper's own next commit that read,
+  and zeros do not.
+- This option reverses the stat-data rule of the specification,
+  which is the specification's own recorded trade,
+  and it is the form question 2 of the gate read's second finding argued against keeping as a question.
 - The two index bytes the differential controls compare would change for every path a landing writes,
-  so every control that asserts on stat data has to be restated.
+  so every control that asserts on stat data has to be restated,
+  and that is also the one place zeros simplify the controls:
+  the installed index becomes byte-equal to Git's own `git reset` output again,
+  and the normalising helper that compares the two but for the recorded stat data is no longer needed.
 
 #### At the terminal
 
@@ -1041,11 +1415,15 @@ the refresh and the advice after it).
   the refresh hashes every path the reset wrote,
   because a written entry has no stat data to compare,
   so the total cost is at least Option A's.
-  A refresh through Git under the lock is already paid today for the entries outside the change list
+  A refresh through Git under the lock is paid today only when the in-process staleness question finds something stale
+  (`refresh_stat_data_when_stale` in `commit_index_stat_refresh.rs` returns `StatRefresh::NotNeeded` when it finds
+  nothing),
+  and it covers the entries outside the change list only
   (`src/native/landing/service_land_follow.rs`,
   `keep_the_stat_data`),
-  so what is new here is a second one,
-  after the lock.
+  so what is new here is a refresh of the landed paths,
+  after the lock,
+  which the landings this page measured never ran.
 - A second writer of the live index,
   after the lock is gone,
   races whatever the person stages next,
@@ -1133,22 +1511,43 @@ Effort to build is a cost to state,
 not a reason to rank a form lower,
 and none of the reasons below is a price.
 
+The two costs this ranking weighs are the ones the measurements of 2026-11-30 bear out,
+not the ones this page carried before them:
+
+- the proof's own read is one open,
+  one read and one hash a written path,
+  about 17 microseconds a path and about 69 ms for 4,096 of them,
+  with at most 32 MiB of reading a landing and 10 to 20 ms of SHA-1 for that;
+- what a recorded entry spares is the wrapper's own next commit's Git start and hash,
+  and not a plain `git status`'s:
+  after a `git commit -a` the installed index is older than every landed file,
+  so Git hashes every landed file under zeros and under the proof alike.
+
 Ranking:
 C > A > D > E > F > B.
 
 - **C over A**:
-  both leave the next command clean entries,
-  and C reaches them with one `lstat` a path where A reads and hashes every written file.
-  A's price is the bytes of the change list,
-  which is 48,045 bytes on the measured `-a` shape and grows with the files a vendor drop or an import carries;
+  both leave the wrapper's own next commit clean entries,
+  and C reaches them with one `lstat` a path where A opens,
+  reads and hashes every written file.
+  A's price is bounded on the byte axis and grows on the path axis:
+  about 17 microseconds a written path,
+  and at most 32 MiB of reading,
+  which the specification measures at 10 to 20 ms of SHA-1.
+  What C adds beyond that saving is the paths the proof's cap refuses:
+  on the measured shape of 8,192 files of 8 KiB the proof recorded 4,096 and left 4,096 at the zero value,
+  and a plain `git status` read those 4,096 files,
+  where a carried record would have described all 8,192.
   C's price is a field on the wire and in the journal,
-  and it can do nothing where no staging index exists.
+  a fifth condition to apply to carried entries,
+  and no help at all where no staging index exists.
 - **A over D**:
-  A leaves the next command nothing to read and D hands it one hash a path plus one Git start,
+  A leaves the wrapper's own next commit nothing to read,
+  and D hands it one hash a path plus one Git start,
   which is the trade `SPEC.md` records.
-  The measured landing shows A's own read is small for small files (101 ms),
-  so on this workload D buys less than the specification's price suggests,
-  and on a vendor drop it buys the bytes back at the next command instead.
+  For a plain `git status` the two are equal after a `git commit -a`,
+  which this page measured,
+  so D's price is real for the wrapper's next commit and nil for Git's next command.
 - **D over E**:
   both write zeros and let the next command hash,
   and E adds a second writer of the live index after the lock is released and a phase no client waits for,
@@ -1184,54 +1583,74 @@ landing stat data
 **Question:**
 When you run `git commit` through the wrapper,
 its commit service finishes by rewriting the index entries of the
-paths you committed so that `git status` shows them clean.
+paths you committed so that the wrapper's next commit finds them clean.
 Each entry carries a record of the file's size,
-inode and timestamps (its stat data) that lets Git skip reading the file next time.
+inode and timestamps (its stat data) that lets a reader skip opening the file.
 Today the service writes that record only after it has opened the file,
-read it and hashed it while it holds Git's index lock,
-and it writes zeros where it cannot vouch for the file,
-which makes the next command read the file instead.
-That read is bounded by the bytes the commit changed:
-a `git commit -a` of 4,096 twelve-byte files read 48,045 bytes in 101 ms of the landing's own time,
-and a vendor drop's files would cost the bytes they hold.
+read it and hashed it while it holds Git's index lock
+(the lock file `.git/index.lock`,
+which keeps another writer out of the index),
+and it writes zeros where it cannot vouch for the file.
+That read costs one open,
+one read and one hash of each file it writes,
+about 17 microseconds a path and about 69 ms for 4,096 files,
+and every byte it reads is charged to a cap of 32 MiB for the whole landing,
+which is 10 to 20 ms of SHA-1 on this host,
+so a vendor drop does not cost the bytes it carries.
+What the record buys was measured too:
+it spares the wrapper's own next commit a Git start and a hash of each landed path,
+and it spares a plain `git status` nothing at all after a `git commit -a`,
+because the landing installs the index with the live index's older time and Git then hashes every landed file anyway
+(the section "What a plain `git status` reads after a landing").
 The same measurement found a separate,
 larger cost in the landing,
 2,340 to 3,890 ms of paired difference over native Git for that commit,
-which is a defect filed apart from this question as issue 6744.
+which is a defect filed apart from this question as [issue 6744](https://github.com/Aquaticats/Monochromatic/issues/6744).
 What should the landing write for a path the commit staged?
 Ranking:
 carry the stat data the commit's own staging recorded > keep today's proof > write zeros.
-Carrying reaches clean entries with one `lstat` a path and no read,
-and the proof reaches the same clean entries at the price of the read,
-so carrying ranks above it;
-the proof leaves the next command nothing to read where zeros give it one hash and one Git start,
-so the proof ranks above zeros,
-and zeros win only where holding the lock for reads matters more than the next command.
+Carrying and the proof reach the same clean entries for the wrapper's own next commit,
+and carrying reaches them with one `lstat` a path where the proof opens,
+reads and hashes the file,
+so carrying ranks above the proof;
+it also describes the paths past the 32 MiB cap that the proof refuses.
+The proof ranks above zeros because zeros hand the wrapper's next commit one hash a path and one Git start,
+and zeros win only where holding the lock for reads matters more than that.
 
 **Options:**
 
 1. **Carry staging stat data (Recommended)** How:
    for each path the commit staged,
-   the landing writes the stat data the staging index recorded only when that
-   index's object name for the path equals the landed commit's,
-   and the file's current stat equals the recorded one in all nine fields;
-   every other path gets zeros.
+   the landing writes the stat data the staging index recorded only when
+   that index's object name for the path equals the landed commit's,
+   the file's current stat equals the recorded one in all nine fields
+   (size,
+   the modification and change times to the nanosecond,
+   device,
+   inode,
+   mode,
+   user,
+   group,
+   and the change time's own second),
+   and the file's change time carries nanoseconds,
+   so that a same-size rewrite inside one second cannot pass the test;
+   every other path is decided by what follows this question.
    Changes for good:
    the request or the journal names the staging index,
    two code paths exist (a request from an older release and a restart that lost the staging index have none),
    the controls that compare the installed index with `git reset` are restated,
    and the plan page's line that a landing never takes stat data from the capture is amended.
    Gives up:
-   the second read as proof,
-   so correctness rests on Git's own stat rule,
-   as native `git commit` does,
-   and on a build whose comparison is to the second an edit inside the recorded second is missed,
-   exactly as Git's own single tree merge misses it.
+   the read as proof,
+   so correctness rests on Git's own rule for a single tree merge plus the `lstat` test above,
+   and on a file system whose change time has whole seconds every path of this kind keeps zeros.
    Example:
    after editing 4,096 files and running `git commit -a`,
    the landing's 4,096 opens,
-   reads and hashes become 4,096 `lstat` calls (the 4,096 reads that stage the files stay),
-   and the next `git status` prints nothing;
+   reads and hashes become 4,096 `lstat` calls
+   (the 4,096 reads that stage the files stay),
+   and after a commit of 8,192 files of 8 KiB the 4,096 paths the proof's cap refuses are described too,
+   so the next status reads only what the index's own time makes racy;
    a file you edited again after the commit was staged differs in `lstat`,
    gets zeros,
    and `git status` prints ` M` for it.
@@ -1239,17 +1658,21 @@ and zeros win only where holding the lock for reads matters more than the next c
 2. **Keep today's proof** How:
    unchanged;
    the landing reads and hashes each file it writes,
-   records stat data only when the bytes equal the commit's (at most 32 MiB read per landing),
+   records stat data only when the bytes equal the commit's,
    and writes zeros elsewhere.
    Changes for good:
    nothing.
    Gives up:
-   a read of every committed file that was not staged beforehand,
+   one open,
+   one read and one hash of every committed file that was not staged beforehand,
    inside the index lock,
-   whose price is the bytes it reads.
+   which is about 17 microseconds a path and at most 32 MiB of reading a landing;
+   and every path past that cap keeps zeros,
+   which the next command that asks hashes.
    Example:
-   the same `git commit -a` reads 48,045 bytes in 101 ms of the landing's own time,
-   and the next `git status` prints nothing.
+   the same `git commit -a` takes a reset of 101 ms,
+   about 69 ms of it the proof,
+   and a plain `git status` afterwards hashes the same 4,096 files the proof just read.
 
 3. **Write zeros,
    skip proof** How:
@@ -1259,55 +1682,43 @@ and zeros win only where holding the lock for reads matters more than the next c
    Changes for good:
    reverses the stat-data rule in the package's specification.
    Gives up:
-   clean entries after landing;
-   the next command,
-   and the wrapper's next commit,
-   hash every landed path and start one Git.
+   the wrapper's next commit,
+   which hashes every landed path and starts one Git.
    Example:
-   after the same commit the first `git status` hashes 4,096 files;
+   after the same commit a plain `git status` hashes 4,096 files,
+   as it does today,
+   and the wrapper's next commit pays a Git start and a hash of every one of them;
    a file you edited since still shows as ` M` (checked with plain Git 2.56.1:
    a zero-stat entry for an edited file shows as modified).
 
-### Question 2: what a landing writes where the staging index cannot be used
+### What a landing writes where the staging index cannot be used
 
-Asked only if the answer to question 1 is carrying.
+This is not asked:
+the project writes today's proof for these paths,
+and the owner can veto it.
+Three situations reach it:
 
-**Header:**
-no staging index
+- a request from an older release,
+  which carries no stat data and no name of a staging index;
+- a restarted service that no longer has the staging index,
+  because the client's private index was removed with the client's tree;
+- a replay of the staged commit after the branch moved,
+  where the landed blob for a path is a merge result and so differs from the one the staging index holds
+  (`SPEC.md`,
+  the retry paragraph,
+  and `src/native/landing/service_replay_the_captured_change.rs`,
+  `retry_of`).
 
-**Question:**
-Carrying cannot apply to a path when the request came from an older release,
-when a restarted service no longer has the staging index,
-or when the landed commit is a replay of the staged one after the branch moved and its object name for
-the path differs from the staged one.
-What should the landing write for such a path?
-Ranking:
-prove by reading > write zeros.
-Proving by reading reaches clean entries on these shapes at the price of keeping the proof and its five conditions;
-zeros reach one code path but leave each such path for the next command to read,
-with one Git start.
-
-**Options:**
-
-1. **Prove by reading (Recommended)** How:
-   today's proof for those paths only.
-   Changes for good:
-   nothing beyond question 1.
-   Gives up:
-   the proof's code stays,
-   and these shapes keep the read inside the lock.
-   Example:
-   a replayed `git commit -a` of 4,096 files reads them as today and leaves the next `git status` empty.
-
-2. **Write zeros** How:
-   zeros for those paths.
-   Changes for good:
-   the proof's code goes.
-   Gives up:
-   clean entries on these shapes.
-   Example:
-   after a restart that lost the staging index,
-   the first `git status` hashes the landed paths.
+For those paths the landing keeps the proof and its five conditions:
+it reads and hashes the file where it can vouch for the bytes and writes zeros where it cannot.
+The reason is the measured one above:
+the proof's cost is bounded and per path,
+and zeros would leave those paths to the wrapper's next commit,
+which hashes them and starts a Git.
+What that gives up is the second read inside the lock on the shapes that reach these paths at all.
+The owner's veto would make those paths zeros,
+and the next wrapper commit on such a path would pay one hash and one Git start;
+the first `git status` after a restart that lost the staging index would hash the landed paths.
 
 ### What the measurement already answers, and is not asked
 
@@ -1325,11 +1736,32 @@ with one Git start.
   every shape pays the walk,
   so a form that helps must be the landing's single behaviour and not a shape's exception.
   What differs by shape is the proof's read,
-  and that is what the two questions weigh.
+  and the measurement of 2026-11-30 priced it per path and capped its bytes on every shape that writes entries.
+- **What the proof's read costs,
+  and what its record buys.**
+  Measured,
+  so no longer asked:
+  one open,
+  one read and one hash a written path,
+  about 17 microseconds and at most 32 MiB of reading a landing;
+  and a recorded entry that spares the wrapper's own next commit and not a plain `git status`.
+  The section "What a plain `git status` reads after a landing" holds the counts,
+  and the ranking's reasons above rest on them instead of on the cost this page carried before.
+- **What a landing writes where the staging index cannot be used.**
+  Adopted with the owner's veto open:
+  today's proof for those paths,
+  as "What a landing writes where the staging index cannot be used" says,
+  because the proof's price is bounded and zeros cost the wrapper's next commit a Git start and a hash a path.
 - **Whether any of this should be a flag.**
   Adopted with the owner's veto open:
   no flag,
   and the ranking above says why F ranks below A and E.
+- **The refresh after the lock (Option E).**
+  Not asked and not ranked as a candidate:
+  it moves the hashes out of the lock but delivers what D delivers with a second writer of the live index,
+  a phase no client waits for,
+  and a refresh that the landings this page measured never ran.
+  It would need an answer of its own only if the owner asked for it.
 - **What the differential controls pin.**
   It waits on the answer to question 1:
   the installed index differs from `git reset` by the stat data it carries,
@@ -1412,7 +1844,7 @@ and the record's shape is outside it in 4 of 8.
 and mended.**
 "What happens today" now says that any racily clean entry sends the whole landing to Git's own reset,
 that a refresh through Git under the same lock is already paid for the entries outside the change list,
-and that the proof's bound is bytes rather than paths.
+and that the proof's reading is bounded in bytes while its cost is charged per path.
 
 ### Finding 6 (should fix): Option 1's premise is unverified on one route and conflicts with a recorded design line
 
@@ -1485,9 +1917,15 @@ with the counts and the control that shows what they cost.
 The other two are not offered because the measurement puts them below the options:
 proving before the lock is Option C's premise without a staging index to read,
 and proving while it is cheap and writing zeros beyond a bound is Option A with a smaller `CONTENT_LIMIT`,
-which the specification already applies in bytes.
-Running the proof in parallel inside the lock would shorten the 101 ms the proof costs on the measured shape,
+which the specification already applies and which bounds the cheap axis.
+The bytes are 32 MiB at most and 10 to 20 ms of SHA-1,
+so a smaller byte bound saves at most that,
+while the paths each cost an open,
+a read and a hash whatever the bound is.
+Running the proof in parallel inside the lock would shorten the roughly 69 ms the proof costs on the measured shape,
 which is not where the time goes.
+The same paragraph of the first read's answer said the proof's cost grows with the bytes,
+which this page has withdrawn.
 
 ### Finding 12 (should fix): the page does not say what a person's next `git status` and `git diff` show
 
@@ -1568,3 +2006,410 @@ The page now names the build option,
 says that the installed Git's comparison is to the second (with the gate read's probe 5),
 quotes `is_racy_stat` with both branches,
 and says that the wrapper's proof compares to the nanosecond.
+
+## The second gate read of 2026-11-30, finding by finding
+
+The review is kept beside this page as `second-gate-read-of-2026-11-30-a-second-pass-read.md`,
+unchanged apart from the line breaks this repository's linter asks for.
+It was written by Claude Sonnet,
+a model of the same vendor as the sessions that asked for it,
+so it is a second pass and not a review by another vendor,
+and it is unapproved and not final.
+Every finding below is answered where the page makes the claim it names,
+and each answer says what it was checked against.
+
+### High 1: the proof's cost is per path, and its bytes are capped
+
+**Right,
+and mended.**
+
+The page priced the proof in bytes and spoke of a vendor drop reading gigabytes.
+The code caps it:
+`record` refuses a file larger than what is left of `CONTENT_LIMIT`,
+`CONTENT_LIMIT` is 32 MiB for a whole landing
+(`package/git-policy/cli/src/native/worktree/worktree_clean_content.rs`),
+every byte read is charged to it,
+including a read the stability checks later refuse,
+and a file past the room keeps the zero value
+(`index_reset_worktree_stat_landing.rs`,
+`record`;
+`index_reset_worktree_stat_proofs.rs`,
+`read_by_chunks`,
+which charges what it took).
+`SPEC.md` says the same in one sentence:
+"One landing reads at most `CONTENT_LIMIT` bytes in all",
+and measures what those bytes cost:
+"32 MiB of SHA-1 costs 10 to 20 ms on this host".
+
+What the proof charges is a path,
+not a byte:
+one open,
+one `fstat`,
+one attribute lookup,
+one read and one hash a written path.
+The page's own counters give about 69 ms for 4,096 paths
+(101 ms of reset with `puts=4096` against 32 ms with `puts=0` and the same names),
+and `SPEC.md` measured the whole proof at 2.9 to 3.1 ms for 200 paths on 2026-11-09,
+which is 15 to 17 microseconds a path.
+The question's option 2 said "(at most 32 MiB read per landing)" and "would cost the bytes they hold" in the same
+breath,
+which is the contradiction the finding names.
+
+What carrying buys past the cap was measured,
+not argued:
+on the shape of 8,192 files of 8 KiB,
+which is twice the cap in bytes,
+the proof recorded the first 4,096 paths and left the other 4,096 at the zero value,
+and a plain `git status` then opened and read those 4,096 files,
+where a carried record would have described all 8,192
+(the section "What a plain `git status` reads after a landing").
+The same section shows that the 4,096 recorded ones are hashed by that status as well,
+so the gain carrying buys against the proof is the paths past the cap,
+and the read it avoids,
+and not the bytes for the paths inside it.
+
+The shapes the finding asked for as the settling measurement:
+the cap shape (4,096 files of 8 KiB,
+exactly `CONTENT_LIMIT`) and the past shape (8,192 files of 8 KiB) are in this page's evidence folder,
+warm.
+What is still missing is named in "What could not be measured":
+a cold page cache,
+and the share of files a realistic drop refuses for a conversion,
+a carriage return or a symbolic link.
+
+### High 2: what the recorded entries buy, measured
+
+**Right,
+and settled by the measurement.**
+
+The mechanism the finding inferred from the code holds,
+and every link was read:
+
+- The proof's stamp is the copy's own modification time,
+  which `PrivateCopy::make` has just created
+  (`index_reset_file_reading.rs`,
+  `read_index`,
+  which reads `fs::metadata(file).modified()` of the copy;
+  `service_land_copy.rs`,
+  `PrivateCopy::make`),
+  so a file edited after the live index was written is older than the stamp and is proved.
+  The counters agree:
+  `calls=4096 proved=4096` on the `-a` shape.
+- The copy is then installed with the live index's older times
+  (`index_reset_file_reset.rs` passes `times` to `publish`;
+  `index_reset_publish.rs`,
+  `publish_with` calls `set_times` before the rename;
+  `service_land_copy.rs`,
+  `keep_the_live_times`),
+  and `SPEC.md` says why:
+  "The copy carries the access and modification times the live index had,
+  before and after each step that writes it,
+  because Git re-reads the stat data of an entry only while that entry is as new as the index file".
+- Git compares an entry with the index file's own time
+  (`read-cache.c`,
+  `is_racy_stat`,
+  and the smudge that reads an entry whose recorded size is zero),
+  so every entry the landing wrote is racily clean to Git and every `git status` that refreshes the index hashes it.
+- The wrapper's own staleness question has no racy test:
+  `matches_recorded` compares ten fields and asks nothing about the index's time
+  (`commit_index_stat_staleness_worktree_file.rs`),
+  and `SPEC.md` claims the benefit for exactly that question:
+  "The next commit's staleness question finds the recorded entries clean and starts no Git for them".
+
+The count the finding asked for was made,
+and it is in the section "What a plain `git status` reads after a landing":
+
+- after a wrapped `git commit -a` of 4,096 files,
+  a plain `git status --short` opened and read all 4,096 files
+  with the landing's recorded entries and all 4,096 with the same entries zeroed;
+- on the same worktree,
+  with the entries kept and only the index file's time moved past them,
+  the same status opened nothing,
+  which is the control that proves the probe can see a difference at all.
+
+So the trade the page told,
+"read now or read at the next command",
+holds for the wrapper's next commit only,
+and the page now says so under Option A,
+Option C,
+Option D,
+the ranking and the question.
+
+### Medium 1: the cheap-walk control still copies each tree for every name
+
+**Right,
+and mended.**
+
+The control's patch returns a clone of the cached tree for every name
+(`counters-and-a-cached-walk.patch.txt`,
+`if let Some(known) = cache.get(tree) { return Some(known.clone()); }`),
+and `entries_at` then scans that vector linearly
+(`index_reset_tree.rs`,
+`entries_at`),
+so the per-name copy and scan survive the control.
+The counters say so:
+`tree_reads=2`,
+`tree_parsed_entries=4099`,
+and the walk still 599 and 623 ms.
+The page now says what the control removed and what it left,
+stops calling what remains "the scan and the rest of the commit",
+and says that the 392 to 1,672 ms the cheap build leaves is not attributed to any step.
+The scan itself is small,
+as the finding says:
+`reset_ms` is 32,
+38 and 28 ms on the three landings that write no entry.
+
+### Medium 2: the shape-dependence the Status section states is not shown
+
+**Right about the sentence,
+and partly mended;
+the rest is now named as unmeasured.**
+
+Shape b carries 4,097 names
+(`measured-2026-11-30-counters-per-landing.txt`),
+which is past `MAX_CHANGES` (4,096) as well,
+and it is inside the rule in eight of eight passes,
+so "the commit past `MAX_CHANGES` with everything staged" does not by itself pick the shape that goes outside.
+The Status section now names the shape that was outside (the staged shape of 4,200 paths,
+four of eight passes) and says the other past-`MAX_CHANGES` shape was inside in all eight.
+The read's own reading of the contrast (the load of the later run rather than the shape) is not settled here:
+this round's landings ran one after another on a host at load 174 to 336,
+so it can add no clean comparison of the two staged shapes,
+and "What could not be measured" says so.
+Two further points the finding makes are now answered:
+
+- The page said that for "any commit real Git built,
+  past `MAX_CHANGES` or not" the read lands on every path the person had not staged.
+  This round measured such a commit:
+  the past shape is a `git commit -a` of 8,192 files,
+  past `MAX_CHANGES`,
+  which the wrapper builds with real Git,
+  and the proof read 4,096 of the 8,192 changed paths.
+- The finding's observation that only shape a ran the proof is no longer true:
+  the cap and past shapes ran it as well,
+  and the recorded and zeroed counts show its bound.
+
+### Medium 3: Question 1's option 1 answered Question 2 in advance
+
+**Right,
+and mended.**
+
+Option 1 no longer says "every other path gets zeros":
+it says every other path is decided by "What a landing writes where the staging index cannot be used",
+which is now a decision the project takes with the owner's veto open rather than a question.
+Question 2 is gone.
+Its example was also wrong for a replay in general,
+which the finding says and this page now states in the wording of that section:
+only a path whose landed blob differs from the staged one falls to the proof,
+and the rest is carried.
+Option E,
+which was in neither question nor the list of things not asked,
+is now in that list with its reason.
+
+### Medium 4: the figure offered for the first option's premise is not in the folder
+
+**Right,
+and withdrawn.**
+
+None of the landings this page measured carries a `git add` step,
+and the 401 ms figure could not be reproduced from any file in the folder,
+so the sentence is deleted rather than defended.
+What is left is what the specification says and the run did not check:
+the service builds a private index for the selection and refreshes its stat data when it no longer describes the
+worktree
+(`SPEC.md`,
+"The commit's scratch directory"),
+and whether that index's nine fields equal the files' for a `-a` commit is open.
+"What could not be measured" says so,
+and the option's ranking rests on the measured costs above and not on that premise.
+
+### Medium 5: the owner-facing handover and the issue still carry the withdrawn framing
+
+**Right,
+and the handover entry is superseded.**
+
+`doc/handover/questions-for-the-owner.md` now says that the page carries the question,
+withdraws the 33.5 s and 34.9 s,
+the "every commit past `MAX_CHANGES` that real Git builds" line and the `C > D > E > A > F > B` ranking,
+and points at the page's ranking.
+The issue body was not changed:
+this round's brief asks for the page and its evidence,
+and a corrective comment on issue 6566 belongs to the round that owns it.
+
+### Medium 6: what the page leaves out of the cost, the lock hold and the owner's rule
+
+**Right,
+and mended.**
+
+The page now quotes the lock hold:
+every landing line the service answered carries `lock_hold_ms`,
+and on this round's landings it is within a few milliseconds of `index_update_ms`,
+so it is the walk and not the proof that is inside Git's `index.lock`
+(`measured-2026-11-30-status-probe.out`).
+It also names the two things that favour the forms that read less inside the lock:
+
+- `doc/decision/cli-git-concurrent-commits.md` records the owner's words
+  "Agents should never wait on each other on commits or merges",
+  which the multi-second walk breaches whatever the proof does,
+  and which this round's single-client harness cannot show (`lock_wait_ms` is 0).
+- The proof's read has no time bound,
+  which the specification states as native Git's own behaviour
+  (`SPEC.md`,
+  "A read has no time bound"),
+  so a slow or stalled file system holds every other session until the client's ceiling.
+
+### Medium 7: Option C as written dropped the proof's fifth condition
+
+**Right,
+and mended.**
+
+Option C now keeps it:
+a carried entry is written only where the file's change time carries nanoseconds
+(`index_reset_worktree_stat_proofs.rs`,
+`stamp_proves_one_version`,
+whose reason is stated at `:108` to `:119`),
+because a same-size rewrite whose modification time is put back inside the recorded second leaves all nine fields
+equal on a file system that stores whole seconds,
+and the wrapper's staleness walk would read that entry as clean too.
+The page's sentence that carrying "cannot hide an edit" was false without it and is corrected.
+The specification's four listed conditions against the source's five are still owed to `SPEC.md`,
+as the page says.
+
+### Low 1: "in the order they ran" was not what the lists showed
+
+**Right,
+and mended.**
+Each list is now labelled as one arm sorted on its own,
+with a sentence that a reader cannot pair the two arms' lines,
+and the paired differences stay the pass-by-pass figures.
+
+### Low 2: smaller threats to the measurement
+
+**Right about each,
+and the page now names them.**
+The pristine and the cheap build were not interleaved in one round,
+the load readings are not matched to runs,
+the counters and cheap builds were made by a different command than the pristine one
+(a copied package folder with rewritten path dependencies and no `--locked`),
+and the counters are one landing per shape.
+The ratios are dominated by native times from 26 ms,
+and the decision statistic is the paired difference against the bound.
+
+### Low 3: "a refresh through Git under the same lock is already paid" was conditional
+
+**Right,
+and mended.**
+`refresh_stat_data_when_stale` asks an in-process question first and starts Git only where it finds stale entries
+(`commit_index_stat_refresh.rs`,
+`StaleStatData::Current` returns `StatRefresh::NotNeeded`),
+and no landing in the folder carries a `git update-index` step.
+The page now says so,
+in the section on what the reset leaves out and under Option E's con.
+
+### Low 4: Option A's pro about the differential controls was not what the controls do
+
+**Right,
+and mended.**
+The controls compare the two indexes as equal in everything but the stat data of the entries the landing records
+(`index_reset_file_tests.rs`,
+`without_stat_data`,
+`same_as_git_but_for_the_recorded_stat_data`),
+and Option A now says that instead of "byte for byte".
+Option D's con gains what the finding says is its other side:
+zeros make the installed index byte-equal to Git's again and the normalising helper unnecessary.
+
+### Low 5: the manual's sentence has one condition, not two
+
+**Right,
+and mended.**
+`git-read-tree(1)` states one condition,
+that the contents of the path match the tree being read,
+and Git does not compare the index's stat data with the file there.
+The page now says the `lstat` test is the wrapper's own addition,
+and that carrying is therefore stricter than Git's own single tree merge rather than identical to it.
+
+### Low 6: "an edit inside the recorded second is missed" conflated two tests
+
+**Right,
+and mended.**
+The option's `lstat` test is to the nanosecond and does not miss a same-second edit made before the landing.
+What misses it is Git's racy rule after installation,
+on the build compared to the second,
+and the same rule is why the recorded entries spare a plain status nothing after a `git commit -a`.
+The page now separates the two,
+here and under Option C.
+
+### Low 6b: the measured shape c has no gitlink
+
+**Right,
+and mended.**
+`git add --all` after a `git update-index --add --cacheinfo` gitlink removes the gitlink when no directory holds it,
+measured on plain Git 2.56.1 in a throwaway repository
+(`measured-2026-11-30-gitlink-probe.txt`),
+and the counters agree (`names=4200`,
+`tree_entries=4199`).
+The fixture description now says the staged list is 4,200 names including the removal of `c.txt`,
+and that the gitlink is written and then removed.
+
+### Low 7: two code descriptions were inexact
+
+**Right,
+and mended.**
+`selected` returns at the first match
+(`index_reset.rs`,
+`selected`),
+so `selected_calls=8,398,848` is about half of 4,098 times 4,096,
+which the page now says instead of "every entry against every name".
+And only `IndexPaths::Listed` passes pathspecs on the command line:
+`Named` and `Derived` feed a NUL-separated pathspec file on standard input
+(`service_land_follow_index_reset.rs`,
+`reset_once_asked`),
+which the page now says.
+
+### Low 8: "101 ms" was the whole reset, not the proof
+
+**Right,
+and mended.**
+`reset_ms` is the timer around `reset_paths`,
+which includes the scan and the entry writes,
+and the same reset with `puts=0` took 32 ms,
+so the proof is about 69 ms.
+Every place the page said the proof cost 101 ms now says the reset did,
+and the proof about 69 ms of it.
+
+### Low 9: records the page did not cite
+
+**Right,
+and cited now.**
+The plan page's "Amended 2026-11-08" record
+(`doc/planning/cli-git-main-commit-within-native-plus-five.md`)
+is the written source of the rule the options keep or reverse.
+`doc/decision/cli-git-concurrent-commits.md` carries the owner's words about agents waiting,
+and `SPEC.md` carries the read with no time bound;
+both are cited under Medium 6.
+No decision record settles stat-data handling,
+which the page states where it lists what the owner decides.
+
+### Low 10: unchecked or unmeasured cases
+
+**Right,
+and each is now named in "What could not be measured" or in the page's method.**
+The in-process update is Linux-only (`service_land_follow.rs`),
+so on other platforms Git's own reset always runs and these figures do not apply;
+every file was written seconds before its commit,
+so the proof's reads were warm;
+a file system whose change time has no nanoseconds keeps zeros for every path under the proof;
+and this round's fixtures disable automatic maintenance,
+so their objects stayed loose,
+while the earlier round's fixtures did not and its `steps` show `git maintenance` runs.
+
+### Low 11: terms the owner must be told
+
+**Right,
+and mended.**
+Question 1 now says what "the nine fields" are and what Git's index lock is,
+and the three situations Question 2 named are written out in "What a landing writes where the staging index cannot
+be used":
+a request from an older release,
+a restarted service that lost the staging index,
+and a replay whose landed blob for a path differs from the staged one.

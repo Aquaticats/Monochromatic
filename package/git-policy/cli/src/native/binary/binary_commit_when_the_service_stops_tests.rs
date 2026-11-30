@@ -95,8 +95,10 @@ const MANY_FILES: usize = 1_600;
 const LONG_NAME: usize = 180;
 
 /// What the stand-in service does after it has greeted a connection.
+///  Two of these are read by the controls of `binary_refused_commit_tells_what_stands_tests.rs`,
+///  which is why the type, its refusal duty and the two fields those controls read reach this module's siblings.
 #[derive(Clone, Copy, Debug)]
-enum Duty {
+pub(super) enum Duty {
     /// Greets and reads nothing,
     /// so the request write has nowhere to go.
     ReadNothing,
@@ -111,17 +113,17 @@ enum Duty {
 }
 
 /// What a control knows about the stand-in service.
-struct StandIn {
+pub(super) struct StandIn {
     /// The directory of the wrapper's own runtime,
     /// kept alive for the control.
-    runtime: PathBuf,
+    pub(super) runtime: PathBuf,
     /// How many connections the stand-in has greeted.
     greeted: Arc<AtomicUsize>,
     /// How many connections it has taken at all,
     /// which is what a control knows when the stand-in greets nothing.
     accepted: Arc<AtomicUsize>,
     /// Whether a whole request line has been read.
-    read_all: Arc<AtomicBool>,
+    pub(super) read_all: Arc<AtomicBool>,
     /// The whole request line the stand-in read,
     /// with its framing newline,
     /// for a control that sends it to a real service.
@@ -154,7 +156,7 @@ impl Drop for StandIn {
 /// ```ts
 /// const standIn = standIn(fixture, repo, 'read-nothing'); // greets, reads nothing
 /// ```
-fn stand_in(
+pub(super) fn stand_in(
     fixture: &Fixture,
     repo: &Path,
     duty: Duty,

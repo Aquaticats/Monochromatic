@@ -1039,8 +1039,7 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
     let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let lock: PathBuf = world.repo.join(".git/index.lock");
     std::fs::write(&lock, "foreign").expect("foreign lock");
-    let mut gone = std::process::Command::new("true")
-        .spawn()
+    let mut gone = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
         .expect("a short process");
     let gone_pid: u32 = gone.id();
     gone.wait().expect("it ends");

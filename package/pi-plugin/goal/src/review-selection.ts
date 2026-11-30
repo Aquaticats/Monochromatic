@@ -22,11 +22,12 @@ import type {
   GoalReviewEvidence,
   GoalReviewerCandidate,
 } from './completion-types.ts';
+import { buildBudgetedGoalReviewPrompt, } from './review-contract.ts';
+import type { BudgetedGoalReviewPrompt, } from './review-prompt-types.ts';
 import {
-  buildBudgetedGoalReviewPrompt,
   ReviewerContextTooLargeError,
   ReviewerOutputCapacityError,
-} from './review-contract.ts';
+} from './reviewer-budget-errors.ts';
 
 //region Pool contracts
 
@@ -36,11 +37,7 @@ import {
 type PromptedReviewer = {
   readonly model: ForeignBorrowed<Model<Api>>;
   readonly canonicalSlug: string;
-  readonly systemPrompt: string;
-  readonly userContent: string;
-  readonly transcriptTruncated: boolean;
-  readonly estimatedInputTokens: number;
-  readonly maxOutputTokens: number;
+  readonly prompt: BudgetedGoalReviewPrompt;
 };
 
 /**
@@ -172,7 +169,7 @@ async function promptedReviewers(
           prompted: {
             model: entry.model,
             canonicalSlug: entry.canonicalSlug,
-            ...prompt,
+            prompt,
           },
         };
       }
@@ -225,13 +222,21 @@ function rankPromptedReviewers(
    Each candidate's expected call cost, priced at its own output reserve.
    */
   const scores: ModelCostScore[] = prompted.map(function scoreCandidate(candidate,) {
+    /**
+     Candidate's own model record, priced at the prompt it would send.
+     */
+    const { model, } = candidate;
+    /**
+     Prompt the candidate would send, and so the request it is priced for.
+     */
+    const { prompt, } = candidate;
     return scoreModel({
       entry: {
-        model: candidate.model,
+        model,
         canonicalSlug: candidate.canonicalSlug,
       },
-      estimatedInputTokens: candidate.estimatedInputTokens,
-      maxOutputTokens: candidate.maxOutputTokens,
+      estimatedInputTokens: prompt.estimatedInputTokens,
+      maxOutputTokens: prompt.maxOutputTokens,
     },);
   },);
   return scores
@@ -310,10 +315,7 @@ async function authenticateReviewers(
             ...(auth.apiKey === undefined ? {} : { apiKey: auth.apiKey, }),
             ...(auth.headers === undefined ? {} : { headers: auth.headers, }),
           },
-          systemPrompt: candidate.systemPrompt,
-          userContent: candidate.userContent,
-          transcriptTruncated: candidate.transcriptTruncated,
-          maxOutputTokens: candidate.maxOutputTokens,
+          prompt: candidate.prompt,
         },
       };
     }

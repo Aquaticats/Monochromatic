@@ -251,6 +251,12 @@ pub fn remove(fixture: &Fixture) {
 #[path = "../testing/fixture_executable.rs"]
 mod fixture_executable;
 
+/// The one shape a helper process is started with,
+/// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
+/// as every other helper this crate starts is owned,
+/// and the unit tests reach the same name through their `test_support`.
+pub(crate) use crate::test_process_owner::spawn_owned;
+
 pub use fixture_executable::executable;
 
 /// What:

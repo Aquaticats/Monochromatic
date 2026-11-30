@@ -13,8 +13,8 @@ import {
   type ExecResult,
   type ExtensionAPI,
   type ExtensionFactory,
-  type MarkdownTransformer,
 } from '@earendil-works/pi-coding-agent';
+import { setTimeout as delay, } from 'node:timers/promises';
 import {
   NEURALWATT_ROUTE,
 } from '@monochromatic-dev/agent-harness-shared-neuralwatt-listing/ts';
@@ -34,6 +34,16 @@ const EXPECTED_REGISTRATIONS = [
   'event:session_start',
   'event:session_shutdown',
 ] as const;
+
+/**
+ Bound this verification waits for the extension factory.
+
+ The factory reads the provider's live listing before it registers anything, and
+ a read with no network waits up to the shared 10,000 ms listing bound; the bound
+ here sits above that so a slow but working read still passes, and a read that
+ never settles is reported instead of hanging the task.
+ */
+const FACTORY_BOUND_MS = 15_000;
 
 //endregion Constants
 
@@ -110,8 +120,8 @@ function fakePiApi(): {
     registerMessageRenderer(customType: string,) {
       registrations.push(`renderer:${customType}`,);
     },
-    registerMarkdownTransformer(transformer: MarkdownTransformer,) {
-      void transformer;
+    registerMarkdownTransformer() {
+      registrations.push('transformer:registered',);
     },
     registerEntryRenderer(customType: string,) {
       registrations.push(`entry-renderer:${customType}`,);
@@ -122,31 +132,22 @@ function fakePiApi(): {
     sendMessage(message: { readonly customType: string; },) {
       registrations.push(`message:${message.customType}`,);
     },
-    sendUserMessage(content: unknown,) {
-      void content;
+    sendUserMessage() {
+      registrations.push('user-message:sent',);
     },
     appendEntry(customType: string,) {
       registrations.push(`entry:${customType}`,);
     },
-    setSessionName(name: string,) {
-      void name;
+    setSessionName() {
+      registrations.push('session-name:set',);
     },
     getSessionName() {
       return undefined;
     },
-    setLabel(
-      entryId: string,
-      label?: string,
-    ) {
-      void entryId;
-      void label;
+    setLabel() {
+      registrations.push('label:set',);
     },
-    exec(
-      command: string,
-      args: readonly string[],
-    ): Promise<ExecResult> {
-      void command;
-      void args;
+    exec(): Promise<ExecResult> {
       return Promise.resolve({
         stdout: '',
         stderr: '',
@@ -164,21 +165,20 @@ function fakePiApi(): {
     getSettings() {
       return {};
     },
-    setActiveTools(toolNames: readonly string[],) {
-      void toolNames;
+    setActiveTools() {
+      registrations.push('active-tools:set',);
     },
     getCommands() {
       return [];
     },
-    setModel(model: unknown,) {
-      void model;
+    setModel() {
       return Promise.resolve(false,);
     },
     getThinkingLevel() {
       return 'high';
     },
-    setThinkingLevel(level: string,) {
-      void level;
+    setThinkingLevel() {
+      registrations.push('thinking-level:set',);
     },
     registerProvider(providerOrName: unknown,) {
       /**
@@ -246,6 +246,41 @@ function assertRegistrations(
 }
 
 /**
+ Await the factory under a bound, so a read that never settles fails the
+ verification instead of hanging it.
+
+ @param factory - built extension factory to drive
+
+ @param api - fake Pi API the factory registers against
+
+ @throws when the factory has not settled within {@link FACTORY_BOUND_MS}
+ */
+async function driveFactory({
+  factory,
+  api,
+}: {
+  readonly factory: ExtensionFactory;
+  readonly api: ExtensionAPI;
+},): Promise<void> {
+  /**
+   Wait that ends the verification when the factory has not settled, unref'd so
+   it never holds the process open on its own.
+   */
+  const expiry = delay(
+    FACTORY_BOUND_MS,
+    undefined,
+    { ref: false, },
+  )
+    .then(function expire() {
+      throw new Error(`the extension factory did not settle within ${String(FACTORY_BOUND_MS,)} ms: it awaits the live listing read before it registers the provider, which is what the owner's answer of 2026-11-30 accepted for a start with no network`,);
+    },);
+  await Promise.race([
+    Promise.resolve(factory(api,),),
+    expiry,
+  ],);
+}
+
+/**
  Verify the built extension exports, registers, and names the route.
 
  @returns verification result text
@@ -275,7 +310,10 @@ async function verifyBuiltExtension(): Promise<string> {
     api,
     registrations,
   } = fakePiApi();
-  await mod.default(api,);
+  await driveFactory({
+    factory: mod.default,
+    api,
+  },);
   assertRegistrations(registrations,);
   return `PASS neuralwatt extension: ${registrations.join(', ')} (route ${NEURALWATT_ROUTE})`;
 }
