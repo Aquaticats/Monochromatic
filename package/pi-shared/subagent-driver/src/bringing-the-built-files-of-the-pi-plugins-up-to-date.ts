@@ -5,7 +5,7 @@
  (`./built-files-of-the-pi-plugins.ts`; `../README.md`, "The built files Pi loads"). So this reads the commit the main checkout stands
  at, and when it is not the commit the last refresh recorded, it builds every plugin package that owes a build.
 
- Three things make that safe to do at a start:
+ Four things make that safe to do at a start:
 
  - A package's own rolldown config already moves each emitted file into place by rename
    (`package/config/rolldown/src/atomic-output-dir.ts`), so a Pi that starts while a build runs loads one whole file, the previous
@@ -15,17 +15,34 @@
    ordering, not a safety property: two refreshes of the same sources write the same bytes, so a claim taken over from a holder that
    died costs the work twice and never a wrong file.
  - A build that fails changes nothing: the file that was there stays, the start goes ahead, and one line says which plugin and the
-   command that mends it by hand. A start is never refused by this work: a checkout with no folder of plugin packages owes no built
-   file, and every failure this work did not expect ends in one line naming it.
+   command that mends it by hand. A start is never refused by this work: a checkout with no folder of packages owes no built file, and
+   every failure this work did not expect ends in one line naming it.
+ - Every state this work cannot bring a file up to date in ends in one line naming the plugin, why, and what the run will load: a commit
+   no reader could read, a working tree that holds changes no commit covers, an install that was not made from the checkout's lock file,
+   a manifest no reader could read, a build that failed, and a refresh another start was still doing at the bound
+   (`README.md`, "Every state the refresh cannot mend ends in one line").
 
  @module
  */
 
+import {
+  readFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
+import { errorCodeOf, } from './error-code-of.ts';
 import type { RunCommand, } from './run-command.ts';
 import {
+  type PiPluginBuiltFile,
+  INSTALLED_LOCK_FILE_PARTS,
+  LOCK_FILE_NAME,
+  WORKSPACE_FILE_NAME,
   lineOfAClaimThatCouldNotBeMade,
+  lineOfACommitThatCouldNotBeRead,
+  lineOfAWorkingTreeThatCouldNotBeRead,
+  lineOfAWorkingTreeWithChanges,
+  lineOfAnInstallThatDoesNotMatchTheLock,
   lineOfARefreshThatStopped,
   lineOfAnUnreadableRecord,
   stampIsCurrentFor,
@@ -34,6 +51,7 @@ import { pluginPackagesOfACheckout, } from './reading-the-plugin-packages-of-a-c
 import {
   CLAIM_WAIT_SECONDS,
   claimTheRefresh,
+  fingerprintOf,
   keepTheStamp,
   removeAClaimNobodyHolds,
   stampIn,
@@ -43,7 +61,45 @@ import {
   waitForAnotherStartsRefresh,
 } from './building-every-pi-plugin-that-owes-a-build.ts';
 
+//region Constants
+
+/**
+ How many bytes of a refused git call's complaint a line keeps, which is enough for the first thing git said.
+ */
+const COMPLAINT_CHARACTERS = 240;
+
+/**
+ The paths, below the checkout, whose changes make a build of this repository read code no commit holds: every source a bundle is
+ inlined from is a package, which sits below `package/`, and the two root files decide which workspace and which third-party versions
+ produce it.
+ */
+const PATHS_A_BUNDLE_IS_MADE_FROM: readonly string[] = [
+  'package',
+  LOCK_FILE_NAME,
+  WORKSPACE_FILE_NAME,
+];
+
+//endregion Constants
+
 //region What the refresh answers
+
+/**
+ One plugin's built file as it stands on disk: what it holds, and which plugin it belongs to.
+
+ The fingerprint is what a record carries, so comparing it with the record tells a file this repository built from one replaced,
+ deleted or built by hand since.
+ */
+type PluginFilePrint = {
+  /**
+   The plugin the file belongs to.
+   */
+  readonly plugin: PiPluginBuiltFile;
+
+  /**
+   The hash of what the file holds, which is empty when no file is there.
+   */
+  readonly fingerprint: string;
+};
 
 /**
  What one refresh did, in the words a start prints and the lists a test reads.
@@ -51,7 +107,7 @@ import {
 export type PiPluginsRefresh = {
   /**
    The lines to print, in the order a reader needs them: the records and manifests that cannot be read, the files rebuilt, the
-   rebuilds that failed, and the claim this start stopped waiting for.
+   rebuilds that failed, the working tree or install this start would not build, and the claim this start stopped waiting for.
    */
   readonly lines: readonly string[];
 
@@ -67,8 +123,9 @@ export type PiPluginsRefresh = {
 
   /**
    Whether every built file this checkout owes is the one its commit would produce, as far as this refresh could tell: false when a
-   build failed or the refresh stopped on something it did not expect. A caller that stops on a file older than `main` reads this,
-   and a start never does, because a start goes ahead whatever this says.
+   build failed, when a working tree or install would have put another state into the files, or when the refresh stopped on something
+   it did not expect. A caller that stops on a file older than `main` reads this, and a start never does, because a start goes ahead
+   whatever this says.
    */
   readonly current: boolean;
 
@@ -84,13 +141,48 @@ export type PiPluginsRefresh = {
 //region The main checkout
 
 /**
+ The first thing a refused command said, cut to the bytes a line keeps.
+
+ @param answered - what the command answered
+
+ @returns what a reader needs of why it refused
+
+ @example
+ ```ts
+ const reason = complaintOf({ answered, },);
+ ```
+ */
+function complaintOf({ answered, }: {
+  readonly answered: {
+    readonly status: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  };
+},): string {
+  /**
+   The first line of either stream that holds anything, which is where git puts the reason.
+   */
+  const first = `${answered.stderr}\n${answered.stdout}`.split('\n',)
+    .map(function trimmed(line: string,): string {
+      return line.trim();
+    },)
+    .find(function holdsSomething(line: string,): boolean {
+      return line.length > 0;
+    },);
+  return (first ?? `git exited with status ${String(answered.status,)}`).slice(
+    0,
+    COMPLAINT_CHARACTERS,
+  );
+}
+
+/**
  The commit the main checkout stands at.
 
  @param run - how a command is run
 
  @param mainCheckout - the checkout whose commit is asked for
 
- @returns the commit, or no commit when git did not answer one
+ @returns the commit, or why git named none
 
  @example
  ```ts
@@ -103,7 +195,7 @@ async function headOf({
 }: {
   readonly run: RunCommand;
   readonly mainCheckout: string;
-},): Promise<{ readonly head?: string }> {
+},): Promise<{ readonly head?: string; readonly problem?: string }> {
   /**
    What git answered.
    */
@@ -120,7 +212,10 @@ async function headOf({
    */
   const head = answered.stdout
     .trim();
-  return (answered.status === 0) && (head.length > 0) ? { head, } : {};
+  if ((answered.status === 0) && (head.length > 0)) {
+    return { head, };
+  }
+  return { problem: complaintOf({ answered, },), };
 }
 
 /**
@@ -176,9 +271,7 @@ async function bundleSourcesChanged({
       from,
       to,
       '--',
-      'package',
-      'pnpm-lock.yaml',
-      'pnpm-workspace.yaml',
+      ...PATHS_A_BUNDLE_IS_MADE_FROM,
     ],
     folder: mainCheckout,
   },);
@@ -191,6 +284,125 @@ async function bundleSourcesChanged({
   const changed = answered.stdout
     .trim();
   return changed.length > 0;
+}
+
+/**
+ How many paths the checkout's working tree holds changes for under the folders a bundle is made from, which a build would put into the
+ files every Pi on the machine loads.
+
+ A build reads the working tree and not the commit, so uncommitted source in the main checkout reaches every bundle the next refresh
+ makes while the record says the files are the commit's. This counts them instead, and a start that finds any does not build.
+
+ @param run - how a command is run
+
+ @param mainCheckout - the checkout whose working tree is read
+
+ @returns how many paths the checkout reports as changed, or why it did not answer
+
+ @example
+ ```ts
+ const { changedPaths } = await workingTreeChangesIn({ run, mainCheckout: '/repo', },);
+ ```
+ */
+async function workingTreeChangesIn({
+  run,
+  mainCheckout,
+}: {
+  readonly run: RunCommand;
+  readonly mainCheckout: string;
+},): Promise<{ readonly changedPaths?: number; readonly problem?: string }> {
+  /**
+   What git answered about the working tree.
+   */
+  const answered = await run({
+    command: 'git',
+    words: [
+      'status',
+      '--porcelain',
+      '--',
+      ...PATHS_A_BUNDLE_IS_MADE_FROM,
+    ],
+    folder: mainCheckout,
+  },);
+  if (answered.status !== 0) {
+    return { problem: complaintOf({ answered, },), };
+  }
+  return {
+    changedPaths: answered.stdout.split('\n',)
+      .filter(function holdsSomething(line: string,): boolean {
+        return line.trim()
+          .length
+          > 0;
+      },).length,
+  };
+}
+
+/**
+ Reads a file the refresh compares, answering nothing when it is not there.
+
+ @param path - the file to read
+
+ @returns what it holds, or nothing when the operating system says it is not there
+
+ @throws whatever a reader answers that is neither the text nor a path that is not there, which the caller reports as a stop
+
+ @example
+ ```ts
+ const text = await textIfThere({ path: '/repo/pnpm-lock.yaml', },);
+ ```
+ */
+async function textIfThere({ path, }: { readonly path: string },): Promise<string | undefined> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (errorCodeOf(error,) !== 'ENOENT') {
+      throw error;
+    }
+    return undefined;
+  }
+}
+
+/**
+ Says whether the dependencies installed in a checkout were installed from the lock file the checkout holds.
+
+ pnpm writes the lock file it installed into `node_modules/.pnpm/lock.yaml`, so the two files differing is the state a merge that moved
+ the lock and landed before the install leaves: a build then reads the previous install's versions and records the new commit as
+ current, and nothing after the install builds again.
+
+ @param mainCheckout - the checkout whose install and lock are compared
+
+ @returns whether they differ, which a checkout holding no install at all answers no to because nothing was installed from anything
+
+ @throws whatever reading either file answers other than a path that is not there, which the caller reports as a stop
+
+ @example
+ ```ts
+ const differs = await installDiffersFromTheLock({ mainCheckout: '/repo', },);
+ ```
+ */
+async function installDiffersFromTheLock({ mainCheckout, }: { readonly mainCheckout: string },): Promise<boolean> {
+  /**
+   The lock file the checkout holds.
+   */
+  const checkedOut = await textIfThere({ path: join(
+    mainCheckout,
+    LOCK_FILE_NAME,
+  ), },);
+  /**
+   The lock file pnpm last installed from.
+   */
+  const installed = await textIfThere({ path: join(
+    mainCheckout,
+    ...INSTALLED_LOCK_FILE_PARTS,
+  ), },);
+  if ((checkedOut === undefined) || (installed === undefined)) {
+    return false;
+  }
+  return checkedOut !== installed;
 }
 
 //endregion The main checkout
@@ -287,8 +499,8 @@ async function refreshTheBuiltFiles({
   readonly claimWaitMilliseconds: number;
 },): Promise<PiPluginsRefresh> {
   /**
-   Every plugin that owes a build, the lines naming the manifests no reader could read, and whether the folder of plugin packages was
-   there at all.
+   Every plugin that owes a build, the lines naming the manifests no reader could read, and whether the folder of packages was there at
+   all.
    */
   const {
     plugins,
@@ -298,7 +510,7 @@ async function refreshTheBuiltFiles({
   /**
    The commit the checkout stands at, without which no refresh knows what it would bring the files to.
    */
-  const { head, } = await headOf({
+  const { head, problem: headProblem, } = await headOf({
     run,
     mainCheckout,
   },);
@@ -315,8 +527,16 @@ async function refreshTheBuiltFiles({
     };
   }
   if (head === undefined) {
+    // A commit no reader could read leaves nothing to compare, so a start says so rather than loading whatever is there in silence:
+    // the state used to end in an empty answer, and the test asserted the silence.
     return {
-      lines: unreadable,
+      lines: [
+        ...unreadable,
+        lineOfACommitThatCouldNotBeRead({
+          mainCheckout,
+          reason: headProblem ?? 'git named no commit and gave no reason',
+        },),
+      ],
       rebuilt: [],
       failed: [],
       current: false,
@@ -338,10 +558,36 @@ async function refreshTheBuiltFiles({
         reason: record.unreadable,
       },),
     ];
+  /**
+   What every plugin's built file holds on disk now, which the record's fingerprints are compared with so a file replaced, deleted or
+   built by hand at the recorded commit is noticed.
+   */
+  const fingerprints = await Promise.all(plugins.map(async function printOf(plugin: PiPluginBuiltFile,) {
+    /**
+     What the file at the plugin's built path holds.
+     */
+    const read = await fingerprintOf({ path: plugin.builtFile, },);
+    return {
+      plugin,
+      fingerprint: read.fingerprint,
+    };
+  },),);
+  /**
+   The plugins whose file is not the one the record says it left, which is a file no commit explains and so one no comparison of
+   commits can bring up to date.
+   */
+  const behindTheRecord = fingerprints.filter(function differsFromTheRecord(print: PluginFilePrint,): boolean {
+    if (record.stamp === undefined) {
+      return false;
+    }
+    return record.stamp.files[print.plugin.name] !== print.fingerprint;
+  },).map(function pluginOf(print: PluginFilePrint,): PiPluginBuiltFile {
+    return print.plugin;
+  },);
   if (stampIsCurrentFor({
     recorded: record,
     head,
-  },)) {
+  },) && (behindTheRecord.length === 0)) {
     return {
       lines: said,
       rebuilt: [],
@@ -351,15 +597,18 @@ async function refreshTheBuiltFiles({
     };
   }
   /**
-   Whether anything a bundle is made from moved since that record.
+   Whether anything a bundle is made from moved since that record, which a record naming this commit answers no to.
    */
-  const moved = await bundleSourcesChanged({
+  const moved = stampIsCurrentFor({
+    recorded: record,
+    head,
+  },) ? false : await bundleSourcesChanged({
     run,
     mainCheckout,
     recorded: record,
     to: head,
   },);
-  if (!moved) {
+  if (!moved && (behindTheRecord.length === 0)) {
     await keepTheStamp({
       mainCheckout,
       stamp: {
@@ -375,6 +624,59 @@ async function refreshTheBuiltFiles({
       rebuilt: [],
       failed: [],
       current: true,
+      head,
+    };
+  }
+  /**
+   How many paths the checkout's working tree holds changes for, which a build there would put into every file it writes.
+   */
+  const workingTree = await workingTreeChangesIn({
+    run,
+    mainCheckout,
+  },);
+  if (workingTree.problem !== undefined) {
+    return {
+      lines: [
+        ...said,
+        lineOfAWorkingTreeThatCouldNotBeRead({
+          mainCheckout,
+          reason: workingTree.problem,
+        },),
+      ],
+      rebuilt: [],
+      failed: [],
+      current: false,
+      head,
+    };
+  }
+  if ((workingTree.changedPaths ?? 0) > 0) {
+    return {
+      lines: [
+        ...said,
+        lineOfAWorkingTreeWithChanges({
+          mainCheckout,
+          changedPaths: workingTree.changedPaths ?? 0,
+          ...(record.stamp === undefined ? {} : { recorded: record.stamp.head }),
+        },),
+      ],
+      rebuilt: [],
+      failed: [],
+      current: false,
+      head,
+    };
+  }
+  if (await installDiffersFromTheLock({ mainCheckout, },)) {
+    return {
+      lines: [
+        ...said,
+        lineOfAnInstallThatDoesNotMatchTheLock({
+          mainCheckout,
+          ...(record.stamp === undefined ? {} : { recorded: record.stamp.head }),
+        },),
+      ],
+      rebuilt: [],
+      failed: [],
+      current: false,
       head,
     };
   }
@@ -416,6 +718,7 @@ async function refreshTheBuiltFiles({
     run,
     head,
     plugins,
+    build: moved ? plugins : behindTheRecord,
     unreadable: said,
   },);
 }

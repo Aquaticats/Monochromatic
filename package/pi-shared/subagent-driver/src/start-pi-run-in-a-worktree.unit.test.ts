@@ -377,12 +377,19 @@ async function standInsThatReachTheUnit({
     ? `  'rev-parse HEAD')\n    printf '%s\\n' '${CHECKOUT_COMMIT}'\n    exit 0 ;;\n`
     : '';
   /**
+   The answer the launcher's own git gives about the checkout's working tree, which the refresh asks before it builds: a hanging tree
+   would stop the build before the line this launch is here to read.
+   */
+  const workingTreeCase = withAPluginThatOwesABuild
+    ? `  'status --porcelain'*)\n    exit 0 ;;\n`
+    : '';
+  /**
    The git the launcher itself uses, which resolves the base and the checkout's root, and that commit when this launch reaches it.
    */
   await writeProgram({
     folder: launcherBin,
     name: 'git',
-    body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n${commitCase}esac\nexit 1\n`,
+    body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n${commitCase}${workingTreeCase}esac\nexit 1\n`,
   },);
   /**
    The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.

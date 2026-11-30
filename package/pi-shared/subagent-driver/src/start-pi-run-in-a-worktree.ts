@@ -19,6 +19,8 @@ import { spawn, } from 'node:child_process';
 import {
   mkdir,
   readdir,
+  rm,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import {
@@ -296,7 +298,13 @@ const plugins = await bringTheBuiltFilesOfThePiPluginsUpToDate({
   mainCheckout: options.checkoutFolder,
   run: runCommandWithChildProcess,
 },);
+/**
+ Every line the refresh owed a reader, from every check this start makes, in the order it said them: printed as it says them, and kept
+ in the run folder so a batch start's entry carries it too (see the second check, below).
+ */
+const pluginLines: string[] = [];
 for (const line of plugins.lines) {
+  pluginLines.push(line,);
   console.error(`${options.name}: ${line}`,);
 }
 
@@ -358,6 +366,38 @@ await mkdir(
 );
 
 /**
+ The file in the run folder that keeps every line the refresh owed a reader, which a start that prints it on standard error alone
+ loses wherever its output is only tailed: a batch entry that succeeded keeps nothing of what it printed.
+
+ It is written here, before the unit starts, so a refresh that could not bring a file up to date is in the run's own record even when
+ the run it started never writes a summary.
+ */
+const pluginLinesFile = join(
+  runFolder,
+  'pi-plugins-refresh.txt',
+);
+
+/**
+ Writes the lines the refresh owed a reader so far, or removes what an earlier attempt with the same run folder left when this start
+ owes none.
+ */
+async function keepPluginLines(): Promise<void> {
+  if (pluginLines.length === 0) {
+    await rm(
+      pluginLinesFile,
+      { force: true, },
+    );
+    return;
+  }
+  await writeFile(
+    pluginLinesFile,
+    `${pluginLines.join('\n',)}\n`,
+    'utf8',
+  );
+}
+await keepPluginLines();
+
+/**
  How many model turns the run may start.
  */
 const turnCap = options.turnCap ?? await sizedTurnCap();
@@ -404,6 +444,22 @@ const unit = unitCommandOf({
   turnCap,
   ...(options.session === undefined ? {} : { session: options.session, }),
 },);
+
+// A merge can land between the check above and this line: the check runs before the worktree is made, and making one has taken half an
+// hour on this machine (issue 6563), while the files it brought up to date are the ones Pi loads when the unit starts. So the check is
+// asked again as late as this command can ask it, which costs one commit read, one record read and one hash of each built file when
+// nothing moved, and prints and keeps the same lines when something did.
+const pluginsBeforeTheUnit = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+  mainCheckout: options.checkoutFolder,
+  run: runCommandWithChildProcess,
+},);
+if (pluginsBeforeTheUnit.lines.length > 0) {
+  for (const line of pluginsBeforeTheUnit.lines) {
+    pluginLines.push(line,);
+    console.error(`${options.name}: ${line}`,);
+  }
+  await keepPluginLines();
+}
 
 /**
  The process that follows the unit, which this launcher ends once the unit has ended rather than waiting on the manager's own
