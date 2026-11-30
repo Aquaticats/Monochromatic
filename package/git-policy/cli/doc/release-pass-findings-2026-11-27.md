@@ -4414,6 +4414,476 @@ and the records now say it.
   which no control can do without a race.
   That the same drop happens under `detach` rests on the code both paths share.
 
+## The alpha.58 second pass, F3: "another file system" is a mount and a kind, not a device number
+
+Started 2026-11-30T05:36:12-05:00,
+the time this round's scratch folder was made.
+Unapproved and non-final;
+the owner declares completion.
+Its work is in the branch
+`fix/git-policy-cli-alpha-58-read-another-file-system-is-decided-by-the-mount-and-not-by-a-device-number-alone`,
+in the commits `5cba92ab2a`,
+`a007519553` and the one that carries this section.
+
+What it covers:
+
+the F3 finding of the second-pass read of `0.6.1-alpha.58` (`/home/user/temp/agent/git-policy-cli-alpha-58-release-read-of-the-copy-and-the-alpha-57-fixes-2026-11-30/keep/review.md`,
+which expires a day after its last change),
+the rule that decides whether an ignored entry stands on another file system,
+the states that rule answers for,
+and the line a person reads when an entry is left out.
+
+### The finding, in one sentence of this round
+
+The copy left an ignored entry out when its `st_dev` differed from the source root's,
+and a btrfs subvolume nested in a checkout and a non-directory of an overlay whose layers lie on two file systems
+are the checkout's own files that clone cheaply,
+so the release dropped them and named a reason that is not true of those states.
+
+It held.
+Three facts show it,
+and each is a line or a document this round read:
+
+- The rule compared the numbers alone:
+
+  `worktree_copy_other_file_systems.rs` compared `device_of(root)` with `device_of_entry(&metadata)` in `leaves_out_another_file_system`,
+  and the walk called it once per entry (`worktree_copy_manifest.rs`,
+  the arm that pushes `item.relative_path` into `left_out.other_file_system`).
+  - A nested btrfs subvolume has a device number of its own,
+    and this crate says so:
+  `subvolume/fs_beneath_identity.rs`:
+  "The device of an open file is also how a walk tells the filesystem it started on from a nested subvolume",
+  and its clone rung already answers that a clone crosses subvolumes:
+  `worktree/worktree_clone_domain.rs` keeps two btrfs paths in one clone domain while their mounts name one source,
+  and `subvolume/fs_kind.rs` says a btrfs clone shares data blocks inside one filesystem.
+  - The kernel's overlay document says a non-directory there may report the layer's `st_dev`:
+  "While directories will report an st_dev from the overlay-filesystem,
+  non-directory objects may report an st_dev from the lower filesystem or upper filesystem that is providing the object",
+  and its "Inode properties" table has "Layers not on same fs,
+  xino=off" with "Uniform st_dev" for directories and not for non-directories (`https://docs.kernel.org/filesystems/overlayfs.html`,
+  read on 2026-11-30,
+  the version the installed kernel's family documents).
+
+What showed it as the release's own answer:
+a control run against the release's rule.
+
+With `leaves_out_another_file_system` reduced to the release's one comparison,
+the module's controls answered `7 passed;
+
+5 failed`,
+and the five were the entry of the checkout's own overlay,
+the subvolume nested in it,
+a subvolume mounted at a point of its own,
+and the two arms that state a side the wrapper cannot read.
+
+The transcript is `keep/02-red-the-releases-device-rule-against-the-new-controls.txt` of this round's scratch folder,
+which expires.
+
+### What each interface answers, and for which state
+
+`statx(2)` in the version installed here (`statx 2 2026-02-08`,
+man-pages 6.20) answers four facts this rule could use:
+
+`stx_dev_major` and `stx_dev_minor`,
+the device the inode resides on;
+
+`stx_mnt_id` under `STATX_MNT_ID` since Linux 5.8,
+"the mount ID of the mount containing the file",
+"the same number reported by `name_to_handle_at` and corresponds to the number in the first field in one of the records in `/proc/self/mountinfo`";
+
+`STATX_MNT_ID_UNIQUE` since 6.8,
+which `listmount` and `statmount` answer and which is "guaranteed to not be reused while the system is running";
+
+`STATX_SUBVOL` since 6.10,
+`stx_subvol`,
+"Subvolume number of the current file",
+supported by btrfs and bcachefs;
+
+and `STATX_ATTR_MOUNT_ROOT` since 5.8,
+"The file is the root of a mount".
+
+`proc_pid_mountinfo(5)` answers,
+per mount:
+
+the mount id,
+its parent,
+the `major:minor` "value of `st_dev` for files on this filesystem",
+the root within the filesystem,
+the mount point,
+the per-mount and per-superblock options,
+and the file system type and source.
+
+It also names propagation,
+which says nothing about clone domains.
+
+`btrfs-subvolume(8)` in the version installed here (btrfs-progs 7.3) answers what a subvolume is:
+
+"a part of filesystem with its own independent file/directory hierarchy and inode number namespace",
+that subvolumes "can share file extents",
+and that a directory representing a subvolume has inode 256.
+
+It does not state a device number for a subvolume;
+
+the kernel's own anonymous device per subvolume is what makes the number differ,
+and this crate's `subvolume/fs_beneath_identity.rs` states that consequence.
+
+What those interfaces answer for each state,
+and what the rule built here makes of it:
+
+- A ZFS dataset mounted inside the checkout:
+
+  another mount id,
+  another device,
+  another mount source,
+  and a `statfs` kind of zfs on both sides.
+  Left out:
+  a clone answers `EXDEV` across two datasets,
+  which the record of the mount rule already measured.
+  - A bind mount of the same file system:
+    another mount id and one device.
+  Copied,
+  because the device numbers settle it before the table is read;
+  a reflink crosses a bind mount.
+  - A nested btrfs subvolume:
+  its own device number,
+  and one mount id with the checkout when nobody mounted it at a point.
+  Copied.
+  When it is mounted at a point of its own it is a second mount with one device in the table's `major:minor` column and one mount source;
+  copied through the btrfs arm.
+  `stx_subvol` would name the subvolume but says nothing about the clone boundary,
+  so the rule does not read it.
+  - An overlay whose layers lie on two file systems:
+  the directories report the overlay's own device,
+  the non-directories report the layer's.
+  Copied when the entry's mount is the walk root's mount,
+  which is the whole overlay.
+  This is the arm the release lacked;
+  `statx`'s mount id would answer it too,
+  and the mount table the walk reads for its other arms answers it without a second lookup per entry.
+  - A tmpfs mounted inside the checkout:
+    another mount,
+    another device,
+    another source,
+    kind tmpfs.
+  Left out,
+  and this is measured against a real tmpfs in a container (below).
+  - A symbolic link that points across file systems:
+  an entry of the directory that holds it,
+  so its own device is the directory's.
+  Copied as link text,
+  unchanged from the release:
+  `device_of_entry` reads the `lstat` metadata and no link is followed.
+  - A mount below an ignored directory that is itself on the checkout's file system:
+  the walk compares every child,
+  so the mount is left out whole and its siblings are copied.
+  Measured against a real tmpfs mount in a container (below). - A file system that goes away while the copy runs:
+  an entry whose `lstat` fails after the unmount is ENOENT and leaves the manifest as a vanished entry;
+  an entry whose mount row is gone is placed in its parent's mount,
+  which is the checkout's own,
+  so the walk copies an empty directory rather than naming a reason for a mount that no longer stands.
+  Read from the code and the `proc_pid_mountinfo(5)` grammar,
+  not run.
+
+### The candidates, and why the one built was built
+
+- The device number alone,
+  which is the release's rule.
+  One comparison of two numbers the metadata already holds,
+  and correct for every dataset,
+  tmpfs,
+  disk and other file system mounted inside a checkout.
+  Disqualified by two states it decides wrongly,
+  and by the line it prints for them:
+  a nested btrfs subvolume and an overlay's own non-directory are left out with a reason that is not true.
+  - The mount id alone,
+    from `STATX_MNT_ID` or the table's first column.
+  One syscall per entry,
+  and correct for a nested subvolume nobody mounted apart and for an overlay's own files.
+  Disqualified by the bind mount,
+  which is a mount of its own and one superblock:
+  it would leave out files that clone cheaply,
+  and this machine's `.claude/worktrees` and every container bind mount are made of them.
+  - `STATX_ATTR_MOUNT_ROOT`:
+    leave out whatever is the root of a mount.
+  Disqualified for the same reason,
+  and it cannot tell a mount of another file system from a bind mount of this one.
+  - `STATX_SUBVOL`:
+    decide by the subvolume number.
+    Disqualified because a subvolume is not a clone boundary:
+  subvolumes of one btrfs file system share extents,
+  so it would leave out exactly the state that must be copied.
+  - The attempt itself,
+    a refused `FICLONE` as the answer.
+    Disqualified four ways:
+  the walk must decide before it descends,
+  because a mount point can hold a whole dataset and the release's cost was reading one;
+  a directory cannot be cloned,
+  so the attempt never answers for the entry the selection usually gives;
+  the manifest feeds the comparison walk,
+  where there is no destination to clone into;
+  and every attempt writes a file per entry,
+  then removes it.
+  - The mount table plus the file system kind,
+    which is what was built,
+    and which is the question the clone rung already asks (`worktree/worktree_clone_domain.rs`:
+  one btrfs filesystem is one mount source,
+  one ZFS dataset is one mount source and one device,
+  and every other filesystem shares blocks only with its own device).
+
+Ranking:
+
+the mount table and kind,
+then the device number alone,
+then the mount id,
+then the attempt,
+then `stx_subvol`,
+then the mount-root attribute.
+
+Between the first two:
+
+both are correct for the measured case and for a bind mount,
+and the table is correct for the two states the numbers decide wrongly,
+at the price of one table read for the whole walk and one lookup per entry whose number differs.
+
+Between the device number and the mount id:
+
+the id answers the subvolume and the overlay and is wrong for the bind mount,
+which is common here,
+while the number is right for the bind mount and wrong only for states that need a subvolume or an overlay.
+
+Between the mount id and the attempt:
+
+the attempt cannot answer for a directory at all,
+and the id at least answers every entry.
+
+Between the attempt and `stx_subvol`:
+
+`stx_subvol` is one field and answers a question about subvolumes,
+while the attempt costs a write per entry and answers the wrong question later.
+
+Between `stx_subvol` and the mount-root attribute:
+
+the subvolume number at least distinguishes two subvolumes,
+while the attribute says only that a mount begins here.
+
+### The rule that was built
+
+`worktree_copy_other_file_systems.rs` keeps the reading of an entry's device number and adds:
+
+- `FileSystemReads`,
+  the two questions the rule asks:
+  the mount a path is in,
+  and the kind of file system behind that mount.
+  `ThisMachinesFileSystems` answers them from `/proc/self/mountinfo` through the reader the crate already has (`fs_mount_options.rs`),
+  reading the table on the first question and keeping it for the rest of the walk,
+  and from `statfs` (`fs_kind.rs`).
+  - `Verdict`,
+    which is `Copy`,
+    `AnotherFileSystem` or `MountTableUnreadable`.
+  The third is new,
+  and it is why the line a person reads can be true:
+  a wrapper that could not place an entry may not say the entry is another file system's.
+  - `leaves_out_another_file_system`,
+    which answers `Copy` when either device number cannot be read or both are equal,
+    and otherwise asks the two questions and decides:
+  one mount id keeps the entry;
+  two mounts keep it when both are btrfs and the table names one source;
+  anything else is another file system;
+  a side the wrapper could not read is `MountTableUnreadable`.
+
+`worktree_copy_manifest.rs` calls it with the entry's own path and numbers,
+puts a `MountTableUnreadable` entry in a list of its own (`LeftOut::mount_table_unreadable`),
+and `collect_pruned_manifest` hands in `ThisMachinesFileSystems`,
+so the production walk reads the table lazily.
+
+`worktree_copy_notices.rs` prints the two lines,
+and both now say how to reach what was left:
+
+the noun and the verb follow the count ("1 entry that stands",
+"2 entries that stand"),
+and each line ends "they stay where they are,
+and copying one by hand from <source> is how the new worktree gets it".
+
+The line for an entry the wrapper could not place says what failed:
+
+"this machine's mount table could not be read,
+so the copy could not tell whether it stands on another file system than the checkout's".
+
+`SPEC.md`'s ignored-set passage and `README.md`'s account of the copy say the same three arms,
+the lazy table read,
+and both lines.
+
+`README.md`'s sentence that a linked or bare source copies everything it ignores now says what it leaves out too.
+
+### The controls, red and then green
+
+Each is in `worktree_copy_other_file_systems_tests.rs`,
+`worktree_copy_manifest_tests.rs` or `worktree_copy_notices_tests.rs`,
+and each was shown failing with the arm it holds removed,
+then passing.
+The transcripts are in this round's scratch folder under `keep/`,
+which expires.
+
+- The rule's arms,
+  twelve controls,
+  `12 passed` green.
+  Their mounts are stated through a `FileSystemReads` of a planted `proc_pid_mountinfo(5)` table,
+  because this machine may not have the states and the table is parsed by the reader the machine's own table is parsed by.
+  Red:
+  with the release's one comparison planted,
+  five failed (`keep/02-*`);
+  with the mount arm removed,
+  the overlay control failed (`keep/03-*`);
+  with the btrfs source arm removed,
+  the subvolume mounted at a point of its own failed (`keep/04-*`);
+  with the unreadable side answered `Copy`,
+  the two arms that name an unplaced entry failed (`keep/05-*`).
+  - The walk's own arms,
+    five controls.
+    Red:
+  with the mount arm removed,
+  the walk left out every entry of its own mount (`keep/07-*`:
+  `a_walk_copies_every_entry_of_its_own_mount_though_each_answers_another_device_number` and `a_walk_leaves_out_every_entry_that_stands_on_another_file_system` failed).
+  One of the five runs the production walk with the production reads,
+  so a wiring that read no table keeps no control green.
+  - A real mount,
+    in a container:
+  `a_walk_leaves_out_a_real_mount_below_an_ignored_directory_and_copies_its_siblings` mounts a tmpfs under `cache/mount` of its own fixture and runs the production walk over `cache`.
+  On this host the mount is refused and the control says it did not run;
+  in `docker.io/cachyos/cachyos-v4:latest` as that container's root with `CAP_SYS_ADMIN` and seccomp unconfined,
+  given the crate's own test binary mounted read only,
+  it answered `1 passed` and,
+  with the last arm planted to answer `Copy`,
+  `0 passed; 1 failed` with the walk's manifest holding `cache/mount` and `cache/mount/data` (`keep/09-*`).
+  - The notices,
+    five controls,
+    `5 passed` green.
+    Red:
+  with the line for an unplaced entry replaced by the line that calls it another file system's,
+  that control failed (`keep/08-*`).
+
+### What was measured in a container, and what was not
+
+`keep/01-kernel-states-in-a-container.txt` is the probe that made the states without privilege:
+
+in `docker.io/cachyos/cachyos-v4:latest` with `--cap-add=sys_admin --security-opt seccomp=unconfined`,
+a tmpfs mount,
+a bind mount of the container's own file system,
+a symbolic link across file systems,
+and a second tmpfs mount.
+
+It printed the `major:minor` column of each state and the mount table's rows for them,
+and that is what the planted tables the controls use are shaped after.
+
+Not made,
+and left open:
+
+- A nested btrfs subvolume.
+
+  The image has no `mkfs.btrfs` and no `btrfs`,
+  and a mount of the machine's own btrfs file system from inside a container would change this host's file system,
+  which no record authorizes.
+  What a guest round would run:
+  `mkfs.btrfs` on a file-backed loop device,
+  mount it,
+  make `checkout/cache` a subvolume,
+  put an ignored file in it,
+  and read `st_dev` of the checkout root and of the subvolume,
+  then run the exact control with the production reads.
+  The rule's arm is already a control over stated mounts,
+  so the guest arm confirms the kernel's answer.
+  - An overlay whose layers lie on two file systems.
+  Two tmpfs layers and a tmpfs upper were refused (`wrong fs type, bad option, bad superblock on overlay`,
+  and `special device overlay does not exist` when the layers were separate mounts),
+  which is the uid-mapped overlay restriction the kernel applies to a user namespace that cannot copy up into its upper.
+  An overlay with both layers on one tmpfs mounted,
+  which is the uniform state the device numbers already settle.
+  What a guest round would run:
+  an overlay with `lowerdir` on one file system and `upperdir` on another,
+  mounted where the kernel allows it,
+  then `stat` of the root and of a file of the lower layer,
+  then the exact control.
+  - A file system removed while the copy runs.
+    What is said above is read from the code,
+    not run.
+
+### What this round did not verify
+
+- No real ZFS dataset,
+  no real btrfs,
+  no real overlay,
+  and no unmount mid-copy was run by this round;
+  each state's decision is a control over stated mounts,
+  and the one real mount is the tmpfs in the container.
+  - The rule's cost:
+  the table is read once per walk,
+  and only for a checkout that holds an entry of another device number.
+  This round did not time a copy with and without it;
+  the walk's own instrumented log is the place that measurement would go.
+  - The whole container gate,
+    the guest arms,
+    the mutation campaign and a release build:
+    not run,
+    as the brief says.
+  - The unprivileged overlay restriction's exact condition is reported from the kernel's refusal,
+    not read from its source.
+
+### Every sentence of the read this section rests on, quoted
+
+Each is a paragraph of the review,
+copied as the review writes it.
+
+- The rule's reason is cost:
+
+  a copy that crosses into a dataset that cannot clone pays for every byte (`FICLONE` answers `EXDEV`,
+  `copy_file_range` copies the whole file).
+  That is true for the ZFS datasets on this machine and for any two superblocks.
+
+- The test is not that.
+  `st_dev` differs for things that clone cheaply:
+
+- A Btrfs subvolume nested in a checkout has its own `st_dev`.
+  The crate says so itself:
+  `subvolume/fs_beneath_identity.rs:14`,
+  "The device of an open file is also how a walk tells the filesystem it started on from a nested subvolume".
+  The Btrfs page says reflink inside one file system works,
+  across two mount points of it too from kernel 5.18,
+  and this kernel is far newer.
+  So an ignored `target/` or `node_modules/` kept as a nested subvolume (a common way to keep a cache out of snapshots) is now left out of every worktree,
+  with a line that calls it "another file system",
+  though the copy would have been a reflink.
+
+- An overlay whose layers are not on one file system,
+  without `xino`,
+  gives directories the overlay's `st_dev` and non-directories the `st_dev` of the layer that provides them:
+  the kernel document's "Inode properties" table has "Layers not on same fs,
+  xino=off" with "Uniform st_dev":
+  dir Y,
+  non-dir N,
+  and says "non-directory objects may report an st_dev from the lower filesystem or upper filesystem that is providing the object".
+  In a checkout on such an overlay every file from another layer compares different from the root directory and is left out,
+  and the worktree gets the directory skeleton and the files from one layer only.
+
+- How sure I am:
+  high for what the code compares and for what the two documents say;
+  I did not run either state.
+  A Btrfs run needs a subvolume,
+  an overlay run needs a mount,
+  and the brief says to make neither.
+  The one Btrfs mount here (`/var/mnt/encrypted`) holds no nested subvolume (`evidence/g2-*`:
+  every child has `st_dev` 84 and none has inode 256),
+  so I saw no instance.
+  This workstation's main checkout is on ZFS,
+  whose nested datasets are the intended case,
+  so I do not know of an instance on this machine today.
+
+- What would mend it:
+  decide by what the rule is about,
+  not by the number alone.
+  For example ask whether the clone call between the two actually crosses a superblock that cannot clone,
+  or compare the mount (`statx` is already used in `fs_beneath_identity.rs`) together with `st_dev`.
+  Name the state in the line when it is a subvolume or an overlay.
+
 ## The alpha.58 second pass: what the removal prints and records around the forced act, and the holder that blocks the unmount
 
 Round of 2026-11-30,

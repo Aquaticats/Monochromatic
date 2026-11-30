@@ -2,7 +2,7 @@ NAME: git-policy-cli-a-push-to-an-address-that-cannot-be-a-remote-ends-its-retry
 KIND: fix
 ISSUES: 6320
 TITLE: A push to an address that cannot be a remote ends its retry plan at once and the person is told once
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md :: "End the plan at once, say so once (Recommended)".
 QUOTE: doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md :: The plan ends on the first refusal with one line; an address that might come back (an unmounted drive, a host that is down) keeps its retries.
