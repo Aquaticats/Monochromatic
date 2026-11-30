@@ -1032,16 +1032,24 @@ and an HTTP 429 is retried after its `Retry-After`.
   the span is the owner's answer of 2026-11-30,
   and the measurement beside it is that stop's 3.8 ms median on this host).
   Exit status 5 ("not loaded") counts as done,
-  because that is what the manager answers for a unit it already collected;
-  a manager that cannot be reached,
+  because that is what the manager answers for a unit it already collected,
+  and that answer prints nothing:
+  this recovery stopped no unit in it;
+  a manager that cannot be started,
   refuses the stop,
   or does not answer inside the bound prints one warning naming the unit and the command that ran,
-  and the recovery goes on with the journal.
+  and says the stop is not shown to have happened,
+  because a request killed at its bound may have reached the manager all the same.
+  The recovery goes on with the journal after any of those.
   One line names a unit that was stopped,
   and nothing is said when the journal shows no abandoned scope,
   when the scope holds a member,
   when its directory is the manager's to free,
+  when the manager no longer loads the unit,
   or when what it shows cannot be told.
+  A stop that does not answer holds the recovery for its bound while the workspace lock is held,
+  once for each scope the journal names,
+  so a manager that stops answering can hold a recovery for five seconds a journal.
   What the recovery reaches is what an open journal names:
   a run that finished settled its journal,
   and a journal marked done is only finished and removed,
