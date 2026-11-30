@@ -331,53 +331,134 @@ fn a_lock_of_a_dead_recorded_holder_with_a_free_number_is_cleared() {
 }
 
 /// What:
-///  A lock and a PID file born in one tick of a coarse file system,
-///  or on one that records no birth time,
-///  leave the lock where it is:
-///  nothing shows whether the PID file was written for this lock.
+///  A lock and its PID file born in one tick of a coarse file system are cleared
+///  when the record names a process of this boot that ended.
 /// Why:
-///  This is the state the review of `d189162e3e` reached by planting a PID file beside a live Git's
-///  editor-phase lock:
-///  the two births carried one tick of this volume's clock,
-///  the pass removed the live lock,
-///  and the commit failed with `unable to write new index file`.
-///  A file system of a second's granularity gives that state to files written moments apart,
-///  and one without birth times gives it to every pair.
-///  The recorded-times run beside them is the positive control:
-/// the same fixture is cleared when the
-///  order is proven,
-///  so the two keepings are the gate's answer and not a pass that stopped working.
+///  This is the state a kill leaves on this volume, and the state the review of `d189162e3e`
+///  reached with a live Git\'s editor-phase lock:
+///  the two births carry one tick, so the order proves nothing,
+///  and what separates the two cases is the record.
+///  Here the record names a process that has ended and no live process has the number,
+///  so the writer of the PID file is gone,
+///  and the lock it left protects nothing.
+///  The line for the person says the two times prove no order and that the record decided
+///  (`abandoned_lock_words.rs`,
+///  `clearance_line`),
+///  so a person meeting this clearance cannot read it as a live Git\'s lock removed.
+///  A one-hour tick states the state whatever this volume\'s own clock records.
 ///
-/// In TS you'd write (pseudocode):
+/// In TS you\'d write (pseudocode):
 /// ```ts
-/// withBirthTimes({ kind: 'coarse', tickMs: 2000 }, () => expect(kept)).toBe(true);
-/// withBirthTimes({ kind: 'hidden' }, () => expect(kept)).toBe(true);
+/// withBirthTimes({ kind: 'coarse', tickMs: 3600000 }, () => expect(cleared).evidence).toBe('pid-file-at-the-locks-stamp');
 /// ```
 #[test]
-fn equal_or_missing_birth_times_keep_the_lock() {
+fn one_birth_tick_is_cleared_on_the_records_proof() {
     use crate::lock_birth_times::{
         BirthTimes,
         with_birth_times,
     };
-    let coarse: PathBuf = a_git_directory("coarse-birth-times");
-    let (coarse_pid, coarse_identity) = dead_holder();
-    plant(
-        coarse.as_path(),
-        "index.lock",
-        coarse_pid,
-        &[coarse_identity],
-    );
-    let kept: bool = with_birth_times(
+    let common_dir: PathBuf = a_git_directory("one-birth-tick-cleared");
+    let (pid, identity) = dead_holder();
+    plant(common_dir.as_path(), "index.lock", pid, &[identity]);
+    let ended: Ended = with_birth_times(
         BirthTimes::Coarse(std::time::Duration::from_secs(3600)),
         || {
-            return matches!(looked(coarse.as_path(), "index.lock"), Ended::Kept);
+            return looked(common_dir.as_path(), "index.lock");
         },
     );
-    assert!(
-        kept,
-        "a lock and its PID file in one tick prove no order, so the lock stays"
+    let Ended::Cleared(clearance) = ended else {
+        panic!("one birth tick and a record of a dead process must clear the lock: {ended:?}");
+    };
+    assert_eq!(clearance.pid, pid);
+    assert_eq!(
+        clearance.evidence,
+        Evidence::PidFileAtTheLocksStamp,
+        "the line says the two times prove no order"
     );
-    remove(coarse.as_path());
+    assert!(
+        !pid_file_beside(common_dir.join("index.lock").as_path()).exists(),
+        "the PID file of a cleared lock goes with it"
+    );
+    remove(common_dir.as_path());
+}
+
+/// What:
+///  A lock one birth tick from its PID file is kept when the record names a process that still
+///  runs, or one this machine cannot compare with.
+/// Why:
+///  The equal stamp stops proving any order,
+///  so everything rests on the record,
+///  and the record has three answers:
+///  gone clears,
+///  and a live process or an unknown one keeps the lock.
+///  A live process with that number is the review of `d4a0803231` as a control:
+///  it may be the Git that wrote this very PID file.
+///  A record of another machine is unknown, and a Git on that machine may be the writer.
+///
+/// In TS you\'d write (pseudocode):
+/// ```ts
+/// withBirthTimes({ kind: 'coarse', tickMs: 3600000 }, () => { expect(kept(livePid)).toBe(true); expect(kept(otherMachine)).toBe(true); });
+/// ```
+#[test]
+fn one_birth_tick_keeps_the_lock_when_the_record_names_a_live_or_uncomparable_process() {
+    use crate::lock_birth_times::{
+        BirthTimes,
+        with_birth_times,
+    };
+    let coarse: BirthTimes = BirthTimes::Coarse(std::time::Duration::from_secs(3600));
+    let alive: PathBuf = a_git_directory("one-birth-tick-live");
+    let (live_pid, live_identity, holder) = live_holder();
+    plant(alive.as_path(), "index.lock", live_pid, &[live_identity]);
+    let kept_alive: bool = with_birth_times(coarse, || {
+        return matches!(looked(alive.as_path(), "index.lock"), Ended::Kept);
+    });
+    assert!(
+        kept_alive,
+        "a record of a process that runs proves nothing gone, whatever the two times say"
+    );
+    drop(holder);
+    remove(alive.as_path());
+    let elsewhere: PathBuf = a_git_directory("one-birth-tick-elsewhere");
+    let (pid, identity) = dead_holder();
+    plant(
+        elsewhere.as_path(),
+        "index.lock",
+        pid,
+        &[with_machine(identity.as_str(), ANOTHER_MACHINE)],
+    );
+    let kept_elsewhere: bool = with_birth_times(coarse, || {
+        return matches!(looked(elsewhere.as_path(), "index.lock"), Ended::Kept);
+    });
+    assert!(
+        kept_elsewhere,
+        "a record of another machine is unknown, so the lock stays"
+    );
+    remove(elsewhere.as_path());
+}
+
+/// What:
+///  A lock whose file system records no birth time is kept:
+///  nothing shows the PID file was written for it,
+///  and no order of two times can be read from none.
+/// Why:
+///  The equal stamp is a state two files written at once share,
+///  and the record settles it;
+///  a file system that records no birth time at all is another state,
+///  where even the equal stamp is unknown,
+///  so the record cannot be asked what the file system never said.
+///  The recorded-times run beside this control is the positive control:
+///  the same fixture is cleared when the times are recorded.
+///
+/// In TS you\'d write (pseudocode):
+/// ```ts
+/// withBirthTimes({ kind: 'hidden' }, () => expect(kept)).toBe(true);
+/// ```
+#[test]
+fn missing_birth_times_keep_the_lock() {
+    use crate::lock_birth_times::{
+        BirthTimes,
+        with_birth_times,
+    };
     let hidden: PathBuf = a_git_directory("no-birth-times");
     let (hidden_pid, hidden_identity) = dead_holder();
     plant(

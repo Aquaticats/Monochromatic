@@ -37,6 +37,8 @@ use std::io::{
     BufReader,
     Write,
 };
+/// `process_group` puts the wrapped fetch in a group of its own, so the kill reaches it alone.
+use std::os::unix::process::CommandExt as _;
 use std::path::PathBuf;
 use std::process::{
     Child,
@@ -261,6 +263,80 @@ fn hold_transaction(
     return held;
 }
 
+/// What:
+///  Start `git update-ref --stdin` through the wrapper,
+///  send it a transaction and `prepare`,
+///  and keep it waiting with its reference lock held,
+///  so the process that holds the lock is the one the wrapper's own record names.
+/// Why:
+///  The record is what binds a PID file to a lock when the two carry one birth stamp,
+///  and only a Git the wrapper started has one:
+///  a control that starts real Git directly leaves a lock no record explains,
+///  which is the control beside this one.
+///  A transaction holds its lock with no descriptor open
+///  (`refs/files-backend.c`,
+///  read for this document),
+///  which is why nothing but a record can name its holder there.
+///  A hook cannot hold a wrapped Git:
+///  every real-Git start of the wrapper carries `-c core.hooksPath=<a directory that never exists>`
+///  (`hooks_off.rs`,
+///  `NO_HOOKS_DIRECTORY`),
+///  so the transaction\'s own input is what holds it.
+///  A forwarded command replaces itself with real Git,
+///  so the process that holds the lock is the wrapper\'s own number and birth identity,
+///  written down before the replacement.
+///
+/// In TS you\'d write (pseudocode):
+/// ```ts
+/// const held = holdTransactionThroughTheWrapper(stage, ['create refs/heads/topic HEAD']);
+/// held.kill(); expect(lock).toExist();
+/// ```
+fn hold_transaction_through_the_wrapper(
+    stage: &Stage,
+    commands: &[&str],
+) -> Held {
+    let mut command: Command = Command::new(stage.fixture.root.join("bin/git"));
+    super::support::hermetic(
+        &mut command,
+        &stage.fixture,
+        super::support::wrapper_first_path(&stage.fixture).as_os_str(),
+    );
+    if let Some(runtime) = super::support::service_runtime(&stage.fixture) {
+        command.env("XDG_RUNTIME_DIR", runtime);
+    }
+    command
+        .current_dir(stage.repo.as_path())
+        .args(["update-ref", "--stdin"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped());
+    // The wrapper leads a process group of its own, so the kill reaches it and the replacement it became.
+    command.process_group(0);
+    let mut child: Child = command.spawn().expect("start the wrapped git update-ref");
+    super::support::own_group(&child);
+    let mut input: ChildStdin = child.stdin.take().expect("input");
+    let output = child.stdout.take().expect("output");
+    input
+        .write_all(format!("start\n{}\nprepare\n", commands.join("\n")).as_bytes())
+        .expect("send");
+    input.flush().expect("flush");
+    let (tell, hear) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        for line in BufReader::new(output).lines().map_while(Result::ok) {
+            if line == "prepare: ok" {
+                let _told = tell.send(());
+            }
+        }
+    });
+    let held: Held = Held {
+        child,
+        _input: Some(input),
+        hook: None,
+    };
+    hear.recv_timeout(PATIENCE)
+        .expect("the wrapped transaction to be prepared");
+    return held;
+}
+
 /// Let the locks grow older than the margin the wrapper waits for,
 /// so only the rules decide.
 fn age_past_margin() {
@@ -312,6 +388,100 @@ fn a_fetch_after_a_killed_fetch_keeps_the_locks_and_names_them() {
     );
     assert!(stage.gone_lock().exists());
     remove(&stage.fixture);
+}
+
+/// What:
+///  A reference lock a killed wrapped Git left is cleared by the next command,
+///  and the line names the file and what proved its holder gone.
+/// Why:
+///  This is the second lock shape the issue names:
+///  `git update-ref --stdin` holds `refs/heads/planted.lock` with no descriptor open between its
+///  `prepare` and its commit,
+///  a kill leaves it,
+///  and every later fetch failed with "Unable to create ... File exists" until someone removed
+///  the file by hand.
+///  The two files one Git writes there carry one birth stamp on this volume,
+///  so the birth order proves nothing and the wrapper's own record is what decides.
+///  Three kills are stated: the issue's eight were the shape, not a campaign,
+///  and each arm here is a real Git killed with `SIGKILL`.
+///  The wrapper states the equal stamp through `CLI_GIT_TEST_ONLY_BIRTH_TIME`,
+///  which only a build made for a control reads.
+///  The wrapper's forwarded command is a replacement of its own process,
+///  so the lock the kill leaves carries the record of the very process the PID file names.
+///
+/// In TS you\'d write (pseudocode):
+/// ```ts
+/// for (let kill = 0; kill < 3; kill++) { const held = holdTransactionThroughTheWrapper(stage, ['create refs/heads/planted HEAD']);
+///   held.kill(); const seen = wrappedFetch(stage); expect(seen.stderr).toContain('cleared'); expect(lock).not.toExist(); }
+/// ```
+#[test]
+fn a_reference_lock_a_killed_wrapped_git_left_is_cleared_by_the_next_command() {
+    let stage: Stage = stage("stale-ref-locks-killed-wrapped-git", true);
+    let lock: PathBuf = stage.git_dir().join(format!("{PLANTED_REF}.lock"));
+    for kill in 1..=KILLED_GITS {
+        let create: String = format!("create {PLANTED_REF} HEAD");
+        let commands: [&str; 1] = [create.as_str()];
+        let mut held: Held = hold_transaction_through_the_wrapper(&stage, &commands);
+        assert!(
+            lock.exists(),
+            "the transaction holds the lock before it is killed"
+        );
+        held.kill();
+        let seen: Observed = wrapped_fetch_with_a_stated_birth(&stage);
+        let words: String = stderr_text(&seen);
+        assert!(
+            !lock.exists(),
+            "kill {kill}: the next command clears the lock a killed Git left: {words}"
+        );
+        assert!(
+            words.contains("cleared"),
+            "kill {kill}: one line says what was cleared: {words}"
+        );
+        assert!(
+            words.contains("carries the lock's own birth stamp"),
+            "kill {kill}: the line says the two times prove no order and that the record decided: {words}"
+        );
+        assert_eq!(
+            seen.code,
+            Some(0),
+            "kill {kill}: the fetch goes on: {words}"
+        );
+    }
+    remove(&stage.fixture);
+}
+
+/// The number of kills one control states:
+/// a few runs of the arm, which is the shape the issue measured and not a campaign.
+const KILLED_GITS: usize = 3;
+
+/// The reference a wrapped transaction creates,
+/// which is the lock a kill leaves.
+const PLANTED_REF: &str = "refs/heads/planted";
+
+/// What:
+///  Run the person\'s fetch through the wrapper,
+///  with the wrapper told to report birth times at one second\'s tick.
+/// Why:
+///  The two files a Git writes for a reference lock carry one stamp on this volume already,
+///  and a control that states that state must not depend on the volume\'s own clock:
+///  the arm puts both in one bucket whatever the file system records.
+///
+/// In TS you\'d write (pseudocode):
+/// ```ts
+/// wrappedFetchWithAStatedBirth(stage) // runWrapped(['fetch'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: '1000' })
+/// ```
+fn wrapped_fetch_with_a_stated_birth(stage: &Stage) -> Observed {
+    let _removed =
+        std::fs::remove_file(stage.git_dir().join("hooks").join("reference-transaction"));
+    let mut command: Command = super::support::wrapped(&stage.fixture);
+    command
+        .current_dir(stage.repo.as_path())
+        .args(["fetch", "--prune", "--quiet", "origin"])
+        .env(
+            git_policy_cli::lock_birth_times::BIRTH_TIME_VARIABLE,
+            "1000",
+        );
+    return super::support::observe(&mut command, b"");
 }
 
 /// With no pid file nothing proves the holder gone anywhere:

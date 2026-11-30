@@ -21,10 +21,11 @@ use crate::abandoned_lock_proving::{
     Clearance,
     Evidence,
 };
-/// The record's words for a holder that is gone.
+/// The record's words for a holder that is gone,
+/// and the read of the records one pass judges every lock against.
 use crate::lock_holder_record_reads::{
+    RecordedHolders,
     gone_holder_words,
-    identities_recorded,
 };
 /// How a lock's PID file is read and judged.
 use crate::stale_ref_lock_judge::Judge;
@@ -38,6 +39,10 @@ use std::path::Path;
 ///  what proved its holder gone,
 ///  and what became of the half-written file,
 ///  so the person needs no other command to understand what happened.
+///  A clearance that rests on the record where the lock and its PID file carry one birth stamp says
+///  so:
+///  a person who could not tell that removal from the removal of a live Git's lock would read it as
+///  a fault.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,6 +52,12 @@ pub fn clearance_line(clearance: &Clearance) -> String {
     let who: String = match clearance.evidence {
         Evidence::PidFile => format!(
             "its PID file names {}, and this repository's own record of the processes its commands started names that same process",
+            gone_holder_words(clearance.pid)
+        ),
+        // The person was told what the file system could not say, so the line says that the record is what decided, and why the
+        //  two times could not: a clearance a person cannot tell from the removal of a live Git's lock reads as a fault.
+        Evidence::PidFileAtTheLocksStamp => format!(
+            "its PID file names {}, and that file carries the lock's own birth stamp, so the two times prove no order; a record this repository's own commands wrote names that same process, which is what proves this lock's holder gone",
             gone_holder_words(clearance.pid)
         ),
         Evidence::ServiceMarker => format!(
@@ -86,16 +97,34 @@ pub fn standing_lock_line(
     lock: &Path,
     common_dir: &Path,
 ) -> Option<String> {
+    return standing_lock_line_against(lock, &RecordedHolders::read(common_dir));
+}
+
+/// What:
+///  `standing_lock_line` for a pass that has already read the records of `common_dir`.
+/// Why:
+///  One pass names every lock it left,
+///  and reading the folder of records once per line costs whatever the folder holds for each of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// standingLockLineAgainst(lock, records) // the line, or undefined
+/// ```
+pub(crate) fn standing_lock_line_against(
+    lock: &Path,
+    records: &RecordedHolders,
+) -> Option<String> {
     let born: Option<std::time::SystemTime> = crate::lock_birth_times::birth_time_of(lock);
     let standing: crate::stale_ref_lock_found::PidFile = Judge::pid_file_state(lock, born);
     let pid: i64 = match standing {
         crate::stale_ref_lock_found::PidFile::Names(found) => found,
-        // A PID file whose birth cannot be told apart from the lock's proves nothing either way,
-        //  so a lock whose record still proves the recorded writer gone is the one case worth a line:
-        //  the wrapper could not pin the file to this lock, and the person is told which file to remove
-        //  if no program is using the repository. A live writer's own lock has no such record and stays silent.
+        // A PID file whose birth cannot be told apart from the lock's proves nothing from its two times,
+        //  so a lock whose record names the number is the one case worth a line:
+        //  the record is what proves the writer gone,
+        //  and the person is told which file to remove if no program is using the repository.
+        //  A live writer's own lock has no record that proves it gone and stays silent.
         crate::stale_ref_lock_found::PidFile::Unproven(found)
-            if crate::lock_holder_record_reads::proved_gone_writer(common_dir, found).is_some() =>
+            if records.proved_gone(found).is_some() =>
         {
             found
         }
@@ -103,7 +132,7 @@ pub fn standing_lock_line(
         | crate::stale_ref_lock_found::PidFile::Older(_)
         | crate::stale_ref_lock_found::PidFile::Absent => return None,
     };
-    let recorded: bool = !identities_recorded(common_dir, pid).is_empty();
+    let recorded: bool = !records.identities_of(pid).is_empty();
     let live: bool = matches!(
         crate::process_identity::process_birth_identity(pid),
         Ok(Some(_running))
@@ -114,9 +143,9 @@ pub fn standing_lock_line(
         (_, true, _, _) => {
             "which a live process has now, so nothing here proves the lock is not its own write"
         }
-        // The record proves its writer gone, and the PID file still cannot be pinned to this lock.
+        // The record proves its writer gone, and the two times show no order, so the record is the whole evidence.
         (crate::stale_ref_lock_found::PidFile::Unproven(_), false, true, _) => {
-            "which no process in this process table has, and this repository's own record names a process that ended; its own birth time and the lock's cannot be told apart, or this file system records no birth time for one of them, so nothing shows the file was written for this lock"
+            "which no process in this process table has, and this repository's own record names a process that ended, so that record is what names this lock's holder; its own birth time and the lock's are one, or this file system records no birth time for one of them, so the times alone show nothing"
         }
         (_, false, false, _) => {
             "which no process in this process table has, and no record of the processes this repository's own commands started names that number"

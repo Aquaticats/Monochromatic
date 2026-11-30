@@ -65,6 +65,10 @@ const GOES_ON_WITHIN: Duration = Duration::from_secs(20);
 /// How long a control waits for a fixture's Git to reach the point where it holds a lock.
 const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 
+/// The birth tick a control arms the command it judges with, in milliseconds:
+/// one second, which is a file system's own tick and puts two files one Git writes at once in one bucket.
+const ONE_SECOND_TICK: Duration = Duration::from_secs(1);
+
 /// The lock files a killed command can leave,
 /// each with the PID file Git writes beside it under `core.lockfilePid`.
 const EVERY_LOCK: &[&str] = &[
@@ -329,6 +333,47 @@ fn after_running_with(
 }
 
 /// What:
+///  Whether a lock and the PID file beside it carry one stamp at the tick a control armed,
+///  which is the state a kill leaves and the state the two times prove no order in.
+/// Why:
+///  The control states the state it tests rather than hoping the volume gives it:
+///  it floors both birth times to the command's own tick exactly as the wrapper's arm does,
+///  and fails naming both when the two fall in different ticks,
+///  so a red run says which state it met instead of looking like a defect of the code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sameBirthTick(lock, pidFile, 1000) // btime/1000ms of both equal
+/// ```
+fn the_two_files_share_one_birth_tick(
+    lock: &Path,
+    pid_file: &Path,
+    tick: Duration,
+) -> (
+    bool,
+    Option<std::time::SystemTime>,
+    Option<std::time::SystemTime>,
+) {
+    let born = |path: &Path| {
+        return std::fs::symlink_metadata(path).ok().and_then(|metadata| {
+            return metadata.created().ok();
+        });
+    };
+    let lock_born: Option<std::time::SystemTime> = born(lock);
+    let pid_born: Option<std::time::SystemTime> = born(pid_file);
+    let bucket = |time: Option<std::time::SystemTime>| {
+        return time.map(|at| {
+            return at
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+                / tick.as_nanos().max(1);
+        });
+    };
+    return (bucket(lock_born) == bucket(pid_born), lock_born, pid_born);
+}
+
+/// What:
 ///  A fixture repository with one commit,
 ///  a staged change the next commit can land,
 ///  and a file an `add` can stage.
@@ -493,34 +538,37 @@ fn a_merge_killed_while_its_checkout_stalled(
 }
 
 /// What:
-///  The lock a killed merge left is kept
-///  when its PID file and the lock were born in one tick,
-///  which is what this volume gives the two files one Git writes at once,
-///  and the next command says why instead of removing it.
+///  The lock a killed merge left is cleared,
+///  and the next command goes on,
+///  when the lock and its PID file carry one birth stamp and the wrapper's own record names the
+///  number.
 /// Why:
-///  The gate removes a lock only when its PID file is born strictly after it
-///  (`Judge::pid_file_state`,
-/// `PidFile::Unproven`).
-///  A killed Git writes both files within microseconds,
-///  so on this volume they carry one birth stamp (measured:
-/// three samples of a checkout held by a stalled
-///  filter,
-/// one with identical stamps and two within 150 microseconds),
-///  and nothing shows whether the file was written for this lock or by an earlier holder.
-///  A review of `d189162e3e` found a live Git's editor-phase lock removed in exactly that state,
-///  and the fix reads an unproven order as "keep".
-///  The clearing itself is the control beside this one
-///  (`every_lock_file_a_killed_command_can_leave_is_cleared_on_the_same_proof`),
-/// whose fixture proves the order.
+///  This is the state a kill leaves on this volume.
+///  Measured 2026-11-30 on this host's `zfs` home:
+///  eight files made one after another carry one birth stamp,
+///  and a Git killed while it holds a lock leaves its lock and its PID file equal.
+///  Before this change the pass read that state as "nothing proves the order",
+///  kept the lock,
+///  and the next `commit` was withdrawn over it;
+///  the audit's eight kills on each branch cleared 0 of 8 for exactly that reason (issue 6414).
+///  The wrapper's own record is what decides it:
+///  a record of this repository names the number the PID file holds,
+///  with a birth identity this boot no longer has,
+///  and no live process has that number,
+///  so the writer of the PID file is a Git that ended.
+///  The control states the equal stamp rather than waiting for the volume to give it,
+///  through `CLI_GIT_TEST_ONLY_BIRTH_TIME`,
+///  which only a build made for a control reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lock = aMergeKilledWhileItsCheckoutStalled(); expect(runWrapped(['status']).said).toContain('cannot be told apart');
-/// expect(lock).toExist();
+/// const lock = aMergeKilledWhileItsCheckoutStalled();
+/// const after = runWrapped(['status'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: '1000' });
+/// expect(after.said).toContain('cleared'); expect(after.lockStands).toBe(false);
 /// ```
 #[test]
-fn an_index_lock_a_killed_merge_left_is_kept_when_its_birth_order_is_unproven() {
-    let fixture: Fixture = fixture("killed-merge-lock");
+fn an_index_lock_a_killed_merge_left_is_cleared_when_its_births_are_one_stamp() {
+    let fixture: Fixture = fixture("killed-merge-lock-one-stamp");
     let repo: PathBuf = super::support::repository(&fixture, std::ffi::OsStr::new("repo"));
     let lock: PathBuf = a_merge_killed_while_its_checkout_stalled(&fixture, repo.as_path());
     let pid_file: PathBuf = pid_file_of(lock.as_path());
@@ -529,36 +577,51 @@ fn an_index_lock_a_killed_merge_left_is_kept_when_its_birth_order_is_unproven() 
         "the kill leaves the PID file the lock's holder was named in"
     );
     // A file system of one-second ticks, which this control states rather than waits for: the two files one Git writes at
-    //  once then carry one birth stamp, and the order is not proven.
+    //  once then carry one birth stamp, and the order of their births is not proven.
+    let (shared, lock_born, pid_born) =
+        the_two_files_share_one_birth_tick(lock.as_path(), pid_file.as_path(), ONE_SECOND_TICK);
+    assert!(
+        shared,
+        "this control states the state a kill leaves, and the two files must fall in one tick of {ONE_SECOND_TICK:?}: the lock is {lock_born:?} and its PID file {pid_born:?}"
+    );
     let (after, elapsed) = after_running_with(
         &fixture,
         repo.as_path(),
         &["status", "--porcelain=v1"],
         "index.lock",
-        &[("CLI_GIT_TEST_ONLY_BIRTH_TIME", "1000")],
+        &[(
+            git_policy_cli::lock_birth_times::BIRTH_TIME_VARIABLE,
+            "1000",
+        )],
     );
     assert!(
-        after.lock_stands,
-        "an order the file system does not prove keeps the lock: {}",
+        !after.lock_stands,
+        "one birth stamp and a record naming the holder's number prove it gone: {}",
         after.said
     );
     assert!(
-        after.said.contains("cannot be told apart") || after.said.contains("no birth time"),
-        "the line says why nothing was removed: {}",
+        !pid_file.exists(),
+        "the PID file of a cleared lock goes with it"
+    );
+    assert!(
+        after.said.contains("cleared"),
+        "one line says what was cleared: {}",
         after.said
     );
     assert!(
-        !after.said.contains("cleared"),
-        "nothing may claim this lock was cleared: {}",
+        after.said.contains("carries the lock's own birth stamp"),
+        "the line says the two times prove no order and that the record decided: {}",
         after.said
     );
+    assert_eq!(after.code, Some(0), "the command goes on: {}", after.said);
     assert!(
         elapsed < GOES_ON_WITHIN,
-        "the command that meets it still goes on at once: {elapsed:?}"
+        "the command that meets it goes on at once: {elapsed:?}"
     );
-    let _ = pid_file;
+    std::fs::write(repo.join("staged.txt"), "the person's change\n").expect("the person's change");
+    git(&fixture, repo.as_path(), &["add", "staged.txt"]);
+    commit_lands(&fixture, repo.as_path(), "after a killed merge");
     super::commit::remove_settled(&fixture);
-    return;
 }
 
 /// What:
@@ -999,37 +1062,63 @@ fn a_lock_whose_number_a_live_process_has_is_kept() {
 }
 
 /// What:
-///  A real `git commit --all` held in its editor keeps its lock and finishes its commit
-///  while a wrapper command meets the lock and a record of a dead process names the commit's number.
+///  A live real `git commit --all`, held in its editor,
+///  with the lock and the PID file it wrote,
+///  and the file that lets its editor finish.
 /// Why:
-///  This is the review's finding 1 as a control:
-///  the lock is a live Git's editor-phase lock,
-///  the number a record names was used by a process that ended,
-///  and the commit must not lose the index it wrote into that lock.
-///  It is the case the fabricated lock of the rewritten control above cannot see.
+///  Three controls state that a live Git\'s editor-phase lock is kept,
+///  each with another record beside it,
+///  and one holder serves them all:
+///  a commit that outlived the control would keep the fixture\'s folder,
+///  so every control lets it go and waits for it.
 ///
-/// In TS you'd write (pseudocode):
+/// In TS you\'d write (pseudocode):
 /// ```ts
-/// const commit = heldEditorCommit(repo); plantRecord(commit.pid, deadIdentity); expect(runWrapped(['status']).code).toBe(0);
-/// expect(lockStands).toBe(true); releaseEditor(); expect(commitExit).toBe(0);
+/// const live = aLiveCommitInItsEditor(fixture, repo); // { child, lock, pidFile, letGo }
 /// ```
-#[test]
-fn a_live_commits_editor_phase_lock_is_kept_when_a_dead_record_names_its_number() {
-    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("live-editor-lock");
-    // The person's own commit is real Git's, so the lock it holds must name itself: the wrapper turns lockfilePid on for its
-    //  own Git, and this one is started directly.
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "core.lockfilePid", "true"],
-    );
+struct LiveCommit {
+    /// The commit process.
+    child: Child,
+    /// The index lock it holds through its editor.
+    lock: PathBuf,
+    /// The PID file Git wrote beside that lock.
+    pid_file: PathBuf,
+    /// The file whose appearance lets the editor finish.
+    let_go: PathBuf,
+}
+
+impl LiveCommit {
+    /// The process number the PID file names.
+    fn pid(&self) -> i64 {
+        return i64::from(self.child.id());
+    }
+}
+
+/// What:
+///  Start the person\'s own `git commit --all` straight on real Git,
+///  with `core.lockfilePid` on,
+///  and return it once its editor holds the index lock.
+/// Why:
+///  A wrapper commit goes to the commit service,
+///  whose lock carries the service\'s own marker,
+///  so the editor-phase lock this shape is about is real Git\'s alone.
+///
+/// In TS you\'d write (pseudocode):
+/// ```ts
+/// const live = aLiveCommitInItsEditor(fixture, repo); await reached(live.ready);
+/// ```
+fn a_live_commit_in_its_editor(
+    fixture: &Fixture,
+    repo: &Path,
+) -> LiveCommit {
+    git(fixture, repo, &["config", "core.lockfilePid", "true"]);
     let ready: PathBuf = fixture.root.join("editor-ready");
     let let_go: PathBuf = fixture.root.join("editor-go");
     let editor: PathBuf = fixture.root.join("editor.sh");
     executable(
         editor.as_path(),
         format!(
-            "#!/bin/sh\nprintf 'the live commit\\n' > \"$1\"\necho ready > '{}'\nwhile [ ! -e '{}' ]; do sleep 0.05; done\nexit 0\n",
+            "#!/bin/sh\nprintf \'the live commit\\n\' > \"$1\"\necho ready > \'{}\'\nwhile [ ! -e \'{}\' ]; do sleep 0.05; done\nexit 0\n",
             ready.display(),
             let_go.display()
         )
@@ -1037,8 +1126,8 @@ fn a_live_commits_editor_phase_lock_is_kept_when_a_dead_record_names_its_number(
     );
     let lock: PathBuf = repo.join(".git/index.lock");
     let pid_file: PathBuf = pid_file_of(lock.as_path());
-    let mut commit: Child = super::support::direct_held(&fixture)
-        .current_dir(repo.as_path())
+    let child: Child = super::support::direct_held(fixture)
+        .current_dir(repo)
         .args(["commit", "--all"])
         .env("GIT_EDITOR", editor.as_path())
         .env("EDITOR", editor.as_path())
@@ -1060,11 +1149,75 @@ fn a_live_commits_editor_phase_lock_is_kept_when_a_dead_record_names_its_number(
         "the live commit holds index.lock through its editor"
     );
     assert!(pid_file.exists(), "and it wrote the PID file that names it");
-    let commit_pid: i64 = i64::from(commit.id());
+    return LiveCommit {
+        child,
+        lock,
+        pid_file,
+        let_go,
+    };
+}
+
+/// What:
+///  Let a live commit\'s editor finish,
+///  require that it ended well,
+///  and require that its commit landed.
+/// Why:
+///  A lock removed under a live commit makes the commit fail with Git\'s index-recovery message,
+///  so the control\'s whole claim is that the commit still lands after the wrapper met its lock.
+///
+/// In TS you\'d write (pseudocode):
+/// ```ts
+/// release(live.letGo); expect(await live.child).toHaveExited(0); expect(lastSubject()).toBe(\'the live commit\');
+/// ```
+fn the_live_commit_finishes_and_lands(
+    fixture: &Fixture,
+    repo: &Path,
+    mut live: LiveCommit,
+    label: &str,
+) {
+    std::fs::write(live.let_go.as_path(), b"go\n").expect("let the editor finish");
+    let ended: std::process::ExitStatus = live.child.wait().expect("the live commit ends");
+    assert_eq!(
+        ended.code(),
+        Some(0),
+        "{label}: the live commit must finish with its index"
+    );
+    let subject: String = String::from_utf8_lossy(
+        super::support::git(fixture, repo, &["log", "-1", "--format=%s"])
+            .stdout
+            .as_slice(),
+    )
+    .into_owned();
+    assert_eq!(
+        subject.trim(),
+        "the live commit",
+        "{label}: the live commit landed"
+    );
+}
+
+/// What:
+///  A real `git commit --all` held in its editor keeps its lock and finishes its commit
+///  while a wrapper command meets the lock and a record of a dead process names the commit's number.
+/// Why:
+///  This is the review's finding 1 as a control:
+///  the lock is a live Git's editor-phase lock,
+///  the number a record names was used by a process that ended,
+///  and the commit must not lose the index it wrote into that lock.
+///  It is the case the fabricated lock of the rewritten control above cannot see.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commit = heldEditorCommit(repo); plantRecord(commit.pid, deadIdentity); expect(runWrapped(['status']).code).toBe(0);
+/// expect(lockStands).toBe(true); releaseEditor(); expect(commitExit).toBe(0);
+/// ```
+#[test]
+fn a_live_commits_editor_phase_lock_is_kept_when_a_dead_record_names_its_number() {
+    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("live-editor-lock");
+    let live: LiveCommit = a_live_commit_in_its_editor(&fixture, repo.as_path());
     let (_dead_pid, dead_identity) = a_dead_holder();
     plant_record(
         repo.as_path(),
-        &[("child", commit_pid, dead_identity)],
+        &[("child", live.pid(), dead_identity)],
         "record-of-a-reused-number",
     );
     let (after, _elapsed) = after_running(
@@ -1084,26 +1237,201 @@ fn a_live_commits_editor_phase_lock_is_kept_when_a_dead_record_names_its_number(
         "the live commit's lock must stay: {}",
         after.said
     );
-    assert!(pid_file.exists(), "the live commit's PID file must stay");
+    assert!(
+        live.pid_file.exists(),
+        "the live commit's PID file must stay"
+    );
     assert!(
         !after.said.contains("cleared"),
         "nothing may claim the live commit's lock was cleared: {}",
         after.said
     );
-    std::fs::write(let_go.as_path(), b"go\n").expect("let the editor finish");
-    let ended: std::process::ExitStatus = commit.wait().expect("the live commit ends");
-    assert_eq!(
-        ended.code(),
-        Some(0),
-        "the live commit must finish with its index"
+    the_live_commit_finishes_and_lands(
+        &fixture,
+        repo.as_path(),
+        live,
+        "a dead record of its number",
     );
-    let subject: String = String::from_utf8_lossy(
-        super::support::git(&fixture, repo.as_path(), &["log", "-1", "--format=%s"])
-            .stdout
-            .as_slice(),
+    super::commit::remove_settled(&fixture);
+}
+
+/// What:
+///  A live Git's lock is kept where the lock and its PID file carry one birth stamp
+///  and this repository's record names the very process that holds it,
+///  alive.
+/// Why:
+///  The equal birth stamp stops proving any order,
+///  so the record decides,
+///  and a record that names a process which runs proves nothing gone:
+///  the wrapper wrote it before that process could take a lock,
+///  and the process is still there holding the file.
+///  A removal here would delete a live writer's lock,
+///  which is the worst defect the project knows (a review of `d4a0803231`),
+///  so the record's own answer is a guard and this control states it.
+///  Measured 2026-11-30: two files made back to back on this volume share one birth stamp in sixteen
+///  of twenty pairs,
+///  and one Git writes its lock and its PID file back to back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const live = aLiveCommitInItsEditor(); plantRecord(live.pid, identityOf(live.pid));
+/// expect(runWrapped(['status'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: '1000' }).lockStands).toBe(true);
+/// ```
+#[test]
+fn a_live_commits_editor_phase_lock_is_kept_when_its_record_names_it_alive() {
+    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("live-editor-lock-recorded-alive");
+    let live: LiveCommit = a_live_commit_in_its_editor(&fixture, repo.as_path());
+    let identity: String = identity_of_process(live.pid()).expect("the live commit's identity");
+    plant_record(
+        repo.as_path(),
+        &[("child", live.pid(), identity)],
+        "record-of-a-live-holder",
+    );
+    let (shared, lock_born, pid_born) = the_two_files_share_one_birth_tick(
+        live.lock.as_path(),
+        live.pid_file.as_path(),
+        ONE_SECOND_TICK,
+    );
+    assert!(
+        shared,
+        "this control states the equal stamp: the lock is {lock_born:?} and its PID file {pid_born:?}"
+    );
+    let (after, _elapsed) = after_running_with(
+        &fixture,
+        repo.as_path(),
+        &["status", "--porcelain=v1"],
+        "index.lock",
+        &[(
+            git_policy_cli::lock_birth_times::BIRTH_TIME_VARIABLE,
+            "1000",
+        )],
+    );
+    assert!(
+        after.lock_stands,
+        "a record of a live holder proves nothing gone, so the lock stays: {}",
+        after.said
+    );
+    assert!(
+        !after.said.contains("cleared"),
+        "nothing may claim a live holder's lock was cleared: {}",
+        after.said
+    );
+    the_live_commit_finishes_and_lands(
+        &fixture,
+        repo.as_path(),
+        live,
+        "a record of its live number",
+    );
+    super::commit::remove_settled(&fixture);
+}
+
+/// What:
+///  A live foreign Git's lock is kept where the lock and its PID file carry one birth stamp
+///  and this repository's records name no such process.
+/// Why:
+///  The equal stamp alone proves nothing,
+///  which is what the caution about this volume's one-millisecond tick is for:
+///  real Git run directly,
+///  an editor and an IDE write no record,
+///  and a record of a dead process may name a number a later Git has.
+///  So the record is what arms the equal case,
+///  and without one the lock stays as it always did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const live = aLiveCommitInItsEditor(); /* no record */ expect(runWrapped(['status'], { CLI_GIT_TEST_ONLY_BIRTH_TIME: '1000' }).lockStands).toBe(true);
+/// ```
+#[test]
+fn a_live_gits_lock_is_kept_where_the_births_are_equal_and_no_record_names_it() {
+    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("live-editor-lock-unrecorded");
+    let live: LiveCommit = a_live_commit_in_its_editor(&fixture, repo.as_path());
+    let (shared, lock_born, pid_born) = the_two_files_share_one_birth_tick(
+        live.lock.as_path(),
+        live.pid_file.as_path(),
+        ONE_SECOND_TICK,
+    );
+    assert!(
+        shared,
+        "this control states the equal stamp: the lock is {lock_born:?} and its PID file {pid_born:?}"
+    );
+    let (after, _elapsed) = after_running_with(
+        &fixture,
+        repo.as_path(),
+        &["status", "--porcelain=v1"],
+        "index.lock",
+        &[(
+            git_policy_cli::lock_birth_times::BIRTH_TIME_VARIABLE,
+            "1000",
+        )],
+    );
+    assert!(
+        after.lock_stands,
+        "no record names this lock's writer, so nothing proves it gone: {}",
+        after.said
+    );
+    assert!(
+        !after.said.contains("cleared"),
+        "nothing may claim this lock was cleared: {}",
+        after.said
+    );
+    the_live_commit_finishes_and_lands(&fixture, repo.as_path(), live, "no record at all");
+    super::commit::remove_settled(&fixture);
+}
+
+/// What:
+///  A lock whose PID file is another program's is kept.
+/// Why:
+///  Git creates its PID file with `O_EXCL` and writes none when one is in the way,
+///  so a lock can carry the PID file of the process that held the same path before it,
+///  which names a program that is not the holder at all.
+///  That file is strictly earlier than the lock,
+///  and the order of the two births is what proves it is not this lock's.
+///  A program of another account, or one that is not Git, writes one all the same.
+///  Measured 2026-11-30 on this volume: two files fifty milliseconds apart never share a birth
+///  stamp in twenty pairs,
+///  so a PID file that outlived the lock it was written for cannot carry a later lock's stamp.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantPidFileFirst(otherProgram); sleep(50); plantLock(); expect(runWrapped(['status']).lockStands).toBe(true);
+/// ```
+#[test]
+fn a_lock_whose_pid_file_is_another_programs_is_kept() {
+    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("another-programs-pid-file");
+    let mut other: Child = spawn_owned(quiet("sleep").arg("600")).expect("another program");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    let pid_file: PathBuf = pid_file_of(lock.as_path());
+    // The other program's file is written first, as Git's own order is: a PID file it found in the way is one it wrote none
+    //  beside.
+    std::fs::write(
+        pid_file.as_path(),
+        format!("pid {}\n", other.id()).as_bytes(),
     )
-    .into_owned();
-    assert_eq!(subject.trim(), "the live commit", "the live commit landed");
+    .expect("the other program's PID file");
+    std::thread::sleep(Duration::from_millis(50));
+    std::fs::write(
+        lock.as_path(),
+        b"a half-written index the holder never renamed\n",
+    )
+    .expect("the lock");
+    let (after, _elapsed) = after_running(
+        &fixture,
+        repo.as_path(),
+        &["status", "--porcelain=v1"],
+        "index.lock",
+    );
+    assert!(
+        after.lock_stands,
+        "a PID file older than the lock names an earlier holder: {}",
+        after.said
+    );
+    assert!(
+        !after.said.contains("cleared"),
+        "nothing may claim this lock was cleared: {}",
+        after.said
+    );
+    let _killed = other.kill();
+    let _waited = other.wait();
     super::commit::remove_settled(&fixture);
 }
 
