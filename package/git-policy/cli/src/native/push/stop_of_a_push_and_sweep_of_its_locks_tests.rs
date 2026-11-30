@@ -42,11 +42,12 @@ fn the_sweep_waits_for_the_tree_no_longer_than_the_ceiling_of_a_stop() {
 /// The fixture ignores the polite stop and sleeps far past the control's ceiling.
 #[test]
 fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
-    let child: std::process::Child = std::process::Command::new("sh")
-        .arg("-c")
-        .arg("exec sleep 20")
-        .spawn()
-        .expect("a child to hand over");
+    let child: std::process::Child = crate::test_support::spawn_owned(
+        std::process::Command::new("sh")
+            .arg("-c")
+            .arg("exec sleep 20"),
+    )
+    .expect("a child to hand over");
     let id: u32 = child.id();
     let ceiling: Duration = Duration::from_millis(300);
     ceiling_for_a_child_in_a_control(id, ceiling);
@@ -85,11 +86,12 @@ fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
 /// so the handle is kept and a later round takes the exit with a non-blocking wait.
 #[test]
 fn a_child_left_behind_is_collected_by_a_later_round() {
-    let child: std::process::Child = std::process::Command::new("sh")
-        .arg("-c")
-        .arg("exec sleep 0.2")
-        .spawn()
-        .expect("a child to hand over");
+    let child: std::process::Child = crate::test_support::spawn_owned(
+        std::process::Command::new("sh")
+            .arg("-c")
+            .arg("exec sleep 0.2"),
+    )
+    .expect("a child to hand over");
     let id: u32 = child.id();
     ceiling_for_a_child_in_a_control(id, Duration::from_millis(50));
     let locks: LockLedger = LockLedger::before_start(&std::process::Command::new("true"));

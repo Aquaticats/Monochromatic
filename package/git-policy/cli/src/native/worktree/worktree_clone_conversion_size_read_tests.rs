@@ -1446,11 +1446,12 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
                 std::os::unix::fs::PermissionsExt::from_mode(0o755),
             )
             .expect("an executable");
-            // The positive control: this test starts the fake itself, and the probe finds it alive.
-            let mut held = std::process::Command::new(fake.as_path())
-                .args(["ls-tree", "HEAD"])
-                .spawn()
-                .expect("the fake starts");
+            // The positive control: this test starts the fake itself, and the probe finds it alive. The fake is owned
+            //  like every other helper, so a failing assertion before the kill leaves nothing holding the run's output.
+            let mut held = crate::test_support::spawn_owned(
+                std::process::Command::new(fake.as_path()).args(["ls-tree", "HEAD"]),
+            )
+            .expect("the fake starts");
             let positive: i32 = a_process_id_written_within(wrote.as_path());
             assert!(
                 alive(positive),
