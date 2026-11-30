@@ -442,6 +442,17 @@ fn a_thread_that_ended_between_two_readings_leaves_the_second_reading_no_smaller
     let after: u64 = cpu_ticks(pid).expect("the helper half is here after its thread ended");
     // The sum over the same listing, read again: this is the fall the idle-service control could meet.
     let summed_after: u64 = ticks_of_threads(pid, listing.as_slice());
+    // What: the four numbers this control judged, so a run's log says what each reading answered.
+    // Why: a green run that only asserted a relation would leave the reader of its log to take the relation on
+    //      trust, and the run is the whole of the evidence this control leaves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log(`the thread that ended spent ${counted} ticks; the sum over the listing ${summed} then ${summed_after}; the process-wide number ${before} then ${after}`);
+    // ```
+    println!(
+        "the thread that ended spent {counted} ticks; the sum over the held listing {summed} then {summed_after}; the process-wide number {before} then {after}"
+    );
     assert!(
         summed_after < summed,
         "a thread that ended takes its own ticks out of the sum over the threads a listing names, which is the fall this plant exists to show: {summed} ticks before the thread ended and {summed_after} after it"
