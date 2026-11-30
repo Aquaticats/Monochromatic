@@ -36,10 +36,44 @@ use crate::test_support::{
     remove,
 };
 use std::sync::Mutex;
+use std::sync::atomic::{
+    AtomicI64,
+    AtomicUsize,
+    Ordering,
+};
 use std::time::{
     Duration,
     Instant,
 };
+
+/// What:
+///  How many walks of the account's process table the counting scan below made.
+/// Why:
+///  The platform carries its scan as a plain function,
+///  so a control that counts walks has nowhere but a static to keep the count:
+///  a closure cannot be handed over as such a function.
+///  No other control of this file calls that scan,
+///  and the control below stores zero before it starts,
+///  so the count it reads is its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let walksMadeByTheCountingScan = 0;
+/// ```
+static WALKS_MADE: AtomicUsize = AtomicUsize::new(0);
+
+/// What:
+///  The number of the process the counting scan reports as the lock's holder,
+///  stored by the control that started it.
+/// Why:
+///  The answer has to name the process that really has the lock open,
+///  and a plain function cannot be given that number as an argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let theHolderTheControlStarted = 0;
+/// ```
+static THE_HOLDER: AtomicI64 = AtomicI64::new(0);
 
 fn index_in(name: &str) -> (PathBuf, PathBuf) {
     let root: PathBuf = fixture(name);
@@ -90,9 +124,42 @@ fn dead_pid() -> i64 {
     return pid;
 }
 
-/// An empty lock nothing holds,
-/// with no PID file beside it,
-/// as the one of the incident of 2026-11-07,
+/// What:
+///  A walk of the account's process table that counts itself,
+///  reporting the process the control started as the one holding the lock.
+/// Why:
+///  The count is the whole subject of the control below,
+///  and the answer is a fixture that describes the lock the control made:
+///  empty,
+///  unmarked,
+///  with no PID file beside it,
+///  and open in that process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aWalkThatCountsItself(lock, device, inode): LockHolderEvidence { walksMadeByTheCountingScan += 1; return { method: 'proc-fd', holders: [{ pid: theHolderTheControlStarted }], partial: [], unresolvable: [] }; }
+/// ```
+fn a_walk_that_counts_itself(
+    _lock: &Path,
+    _device: u64,
+    _inode: u64,
+) -> HolderEvidence {
+    WALKS_MADE.fetch_add(1, Ordering::SeqCst);
+    return HolderEvidence {
+        method: "proc-fd",
+        holders: vec![Holder {
+            pid: THE_HOLDER.load(Ordering::SeqCst),
+            command: None,
+        }],
+        partial: Vec::new(),
+        unresolvable: Vec::new(),
+    };
+}
+
+/// What:
+///  An empty lock nothing holds,
+///  with no PID file beside it,
+///  as the one of the incident of 2026-11-07,
 /// is removed on a proof that names the file as it was opened:
 /// its device,
 /// inode and size,
@@ -632,6 +699,73 @@ fn a_landing_never_removes_a_lock_a_live_process_holds() {
     release(holder);
     assert_eq!(refused.expect_err("refused").code, FailureCode::IndexInUse);
     assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");
+    remove(root.as_path());
+}
+
+/// What:
+///  One look at a lock that is empty,
+///  carries no marker of the service,
+///  has no Git lock PID file beside it,
+///  and is open in a process this control started
+///  walks the account's process table once:
+///  the removal decides on that walk,
+///  and the line naming the holder is written from the same walk.
+/// Why:
+///  Both readings asked the same question of the same host,
+///  and each walked every readable process of the account,
+///  so one look paid two walks of 313 to 398 ms over about 1,000 processes
+///  (measured on 2026-11-07,
+///  `index_lock_holders.rs`).
+///  The count is read at the first line the person is told,
+///  so it counts the walks of one look and not of the whole wait,
+///  and no clock is read for it.
+///  The scan is a fixture answer that names the process this control started,
+///  so the lock's state is the one that answer describes
+///  and the host's own process table decides nothing here.
+#[test]
+fn one_look_at_a_held_lock_walks_the_process_table_once() {
+    let (root, index) = index_in("unheld-one-walk");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let holder: std::process::Child = holder_of(&lock);
+    let holder_pid: i64 = i64::from(holder.id());
+    THE_HOLDER.store(holder_pid, Ordering::SeqCst);
+    WALKS_MADE.store(0, Ordering::SeqCst);
+    let platform: Platform = Platform {
+        scan: a_walk_that_counts_itself,
+        ..SYSTEM
+    };
+    let lines_and_walks: Mutex<Vec<(String, usize)>> = Mutex::new(Vec::new());
+    let refused: Result<_, LockFailure> =
+        acquire_within(&platform, &index, 6, Duration::from_millis(1500), &|note| {
+            if let Announce::Waiting(text) = note {
+                lines_and_walks
+                    .lock()
+                    .expect("lock")
+                    .push((text, WALKS_MADE.load(Ordering::SeqCst)));
+            }
+        });
+    let heard: Vec<(String, usize)> = lines_and_walks.lock().expect("lock").clone();
+    release(holder);
+    assert_eq!(
+        refused
+            .expect_err("the process that has the lock open never lets go")
+            .code,
+        FailureCode::IndexInUse
+    );
+    let (first_line, walks_behind_it) = heard
+        .first()
+        .expect("the person is told which process holds the lock")
+        .clone();
+    assert!(
+        first_line.contains(format!("PID {holder_pid}").as_str())
+            && first_line.contains("index.lock"),
+        "the first line names the process the walk saw holding the empty, unmarked lock: {first_line}"
+    );
+    assert_eq!(
+        walks_behind_it, 1,
+        "one look at a held lock walks the account's process table once, and the walks of each line are {heard:?}"
+    );
     remove(root.as_path());
 }
 
