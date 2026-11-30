@@ -233,7 +233,7 @@ not a measurement.
 - What `doctor` reports about a worktree that already stands outside the place.
 
 Nothing in `package/git-policy/cli/SPEC.md` or its `README.md` names a place:
-the wrapper's one per-repository channel is the settings file,
+the one data file of repository settings the wrapper reads is the settings file,
 `package/git-policy/cli/README.md:6173`:
 "The wrapper reads `monochromatic-git-policy-cli.config.jsonc` at the repository top level."
 
