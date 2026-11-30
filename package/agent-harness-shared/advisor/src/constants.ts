@@ -51,11 +51,6 @@ export const DEFAULT_COLLECTION_GRACE_MS = 30_000;
 export const MAX_ADVISOR_TIMER_MS = 2_147_483_647;
 
 /**
- Provider and message-framing reserve subtracted from model context windows.
- */
-export const DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256;
-
-/**
  Default maximum output tokens requested from the advisor model.
  */
 export const DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000;

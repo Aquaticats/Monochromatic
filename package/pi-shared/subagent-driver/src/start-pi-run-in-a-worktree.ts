@@ -147,6 +147,7 @@ const decided = await poolPlacementOfAWorktreeLaunch({
   runName: options.name,
   wallSeconds: options.wallSeconds,
   environment: env,
+  checkoutFolder: options.checkoutFolder,
   processFolder,
   run: runCommandWithChildProcess,
 },);
@@ -449,9 +450,7 @@ const waited = await waitForUnitToEnd({
 /**
  The status this command answers with: the unit's own when its waiter ended in time, and a failure when the wait gave up.
  */
-const status = (waited.ended === 'the-unit-ended')
-  ? (waiter.exitCode ?? 0)
-  : 1;
+const status = (waited.ended === 'the-unit-ended') ? (waiter.exitCode ?? 0) : 1;
 console.log(launcherEndedLineOf({
   runName: options.name,
   unitName: unitNameOfGiven({ name: options.name, },),
