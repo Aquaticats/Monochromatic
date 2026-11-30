@@ -404,32 +404,40 @@ A reload of a unit file is a reload of the whole manager,
 and on this workstation that has a recorded failure:
 on 2026-11-12 a reload took 139,770 ms,
 the manager's own reload operation timed out,
-and the graphical session ended with every application in it
-(`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+and the graphical session ended with every application in it (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 So the steps ask for none,
-and the measurements, the passages of systemd's own documents they rest on, and their limits are in
-`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+and the measurements,
+the passages of systemd's own documents they rest on,
+and their limits are in `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
 
 What each step asks instead:
 
-- `--install` writes the two files, verifies them, and asks which of the two the manager holds, with
-  `systemctl --user list-units`.
+- `--install` writes the two files,
+  verifies them,
+  and asks which of the two the manager holds,
+  with `systemctl --user list-units`.
   That is the one question about a unit that does not load it:
   `systemctl show` loads the file it finds and answers about the copy it just made.
   A manager that holds neither is then given `enable --no-reload --now pi-plugins-refresh.path`,
   which writes the symlink a login reads and starts the watch,
-  and the start is where the manager reads the file it has just been given
-  (systemd.unit(5), "UNIT GARBAGE COLLECTION").
+  and the start is where the manager reads the file it has just been given (systemd.unit(5),
+  "UNIT GARBAGE COLLECTION").
 - A manager that holds either unit is holding the words it read before,
   and runs those whatever the file now says.
-  So the install clears the service's last run (`reset-failed`), stops the watch, and waits, bounded at five seconds,
+  So the install clears the service's last run (`reset-failed`),
+  stops the watch,
+  and waits,
+  bounded at five seconds,
   until the manager lists neither,
-  and then enables and starts the path unit, which reads both files again.
-  Measured in a container whose user manager was its own, systemd 262.2-1-arch on 2026-12-01:
+  and then enables and starts the path unit,
+  which reads both files again.
+  Measured in a container whose user manager was its own,
+  systemd 262.2-1-arch on 2026-12-01:
   the manager listed neither unit 68 to 152 ms after the stop,
   and the next start ran the file's own words 10.9 to 17.9 ms after a real commit moved `main`.
 - What cannot let go is a rebuild that is going:
-  its unit stays loaded, and 41 questions over five seconds still named it.
+  its unit stays loaded,
+  and 41 questions over five seconds still named it.
   The install then starts nothing with the words the manager holds,
   prints the manager's own lines for what it holds,
   and names the two steps that are a person's own:
@@ -438,11 +446,16 @@ What each step asks instead:
   with the record of what a reload did here beside it.
   The reload is never a step the task runs.
 - `--remove` asks `is-enabled` (a unit file that is not there is never disabled),
-  runs `disable --no-reload --now`, removes both files, clears the service's last run,
+  runs `disable --no-reload --now`,
+  removes both files,
+  clears the service's last run,
   and asks what the manager still lists.
-  A copy it still holds is named, with the same two steps a person can take.
-- `--check` asks `is-enabled`, `is-active` and the service's last `Result`, and every mend it prints is the install
-  command, because the install is the step that makes the manager let go and read the files.
+  A copy it still holds is named,
+  with the same two steps a person can take.
+- `--check` asks `is-enabled`,
+  `is-active` and the service's last `Result`,
+  and every mend it prints is the install command,
+  because the install is the step that makes the manager let go and read the files.
   It says nothing about which words a running unit runs:
   that is the one thing the manager does not answer,
   as the record's "`NeedDaemonReload` is not a question about the file's text" measures.
@@ -511,9 +524,6 @@ Three things about the state this unit runs in:
   which `node` is in this checkout's `.cache/toolchain-bin`;
   `-- --check` reports an interpreter path that no longer runs,
   and `-- --install` writes the current one.
-
-
-
 ### The main checkout is read-only for a run
 
 A run works in a worktree,
