@@ -3782,10 +3782,17 @@ the session wrote it.
 
 - **Where the free space went.**
   The round on it ended at 02:50:27 and names the wrapper's ignored-state copy:
-  48 copies of a 3.97 GB VM image into new worktrees between 19:00 and 23:00,
-  177.3 GiB,
+  101 distinct image files of a 3.97 GB VM image into new worktrees between 19:00 and 23:00,
+  95 of them at full size,
+  and no share of what the pool lost is computable from those counts.
+  Note added 2026-11-30 by the round `planning-the-free-space-page-is-corrected-against-its-third-gate-read-and-its-question-is-withdrawn`,
+  from the third gate read of the round's page:
+  these lines read "48 copies ... 177.3 GiB,
   61.7 percent of what the pool lost,
-  by its report.
+  by its report",
+  48 being the difference of two directory counts and not a count of copies,
+  177.3 GiB that count times the image's apparent size,
+  and the pool's net fall holding five prunings of unrecorded size.
   The session moved the image into the VM builder's cache folder at 02:54:48
   (decision record of 2026-11-29,
   "The old VM image is moved out of the checkout",
