@@ -658,6 +658,8 @@ The stale offsets come from a module built against 7.3.5 headers and loaded on 7
 Rebuilding `opensnitch-ebpf-module-git` through its AUR recipe after each kernel upgrade recompiles the probe against the running kernel's headers,
 which moves its `transport_header` read to the offset that kernel uses.
 The earlier record of that recipe already says the module needs a rebuild after every kernel update ([the module record](opensnitch-ebpf-module-clang-23-needs-llvm-22.md)).
+Whoever looks for a helper that does that rebuild finds none:
+[the helper record](shelly-3-4-2-no-rebuild-of-a-aur-package-whose-recipe-compiles-against-kernel-headers.md).
 
 The owner chose it on 2026-11-29
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,

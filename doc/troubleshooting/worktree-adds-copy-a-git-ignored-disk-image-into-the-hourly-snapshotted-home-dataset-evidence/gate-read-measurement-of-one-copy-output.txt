@@ -1,0 +1,13 @@
+Running as unit: run-p2345236-i10677667.scope; invocation ID: 7da50917b0334549aab78dcd292edae9
+2026-11-30T03:37:44-05:00 READING before-1 pool allocated 2399600570368 bcloneused 23802175488 bclonesaved 3495169957888 home used 1469111816192 referenced 518623285248 usedbysnapshots 950488530944 written 19789578240
+2026-11-30T03:37:59-05:00 READING before-2-after-15s-of-nothing-to-show-drift pool allocated 2400124026880 bcloneused 23802175488 bclonesaved 3495197544448 home used 1469176856576 referenced 518688227328 usedbysnapshots 950488629248 written 19854618624
+2026-11-30T03:37:59-05:00 COPY start source-size 3966238720
+2026-11-30T03:37:59-05:00 FICLONE failed EXDEV
+2026-11-30T03:38:16-05:00 COPY end copy_file_range-calls 2 bytes 3966238720
+2026-11-30T03:38:31-05:00 READING after-copy-15s-settle pool allocated 2403868180480 bcloneused 23802175488 bclonesaved 3495197544448 home used 1473179262976 referenced 522687422464 usedbysnapshots 950491840512 written 23857025024
+2026-11-30T03:38:31-05:00 COPY-FILE st_size 3966238720 st_blocks*512 3964805632
+2026-11-30T03:38:46-05:00 READING after-copy-30s-settle pool allocated 2404218568704 bcloneused 23802175488 bclonesaved 3495168462848 home used 1473214357504 referenced 522722205696 usedbysnapshots 950492151808 written 23892119552
+2026-11-30T03:38:46-05:00 COPY removed
+2026-11-30T03:39:01-05:00 READING after-removal-15s-settle pool allocated 2400279224320 bcloneused 23802175488 bclonesaved 3495141195776 home used 1469079662592 referenced 518586417152 usedbysnapshots 950493245440 written 19757424640
+2026-11-30T03:39:16-05:00 READING after-removal-30s-settle pool allocated 2400735068160 bcloneused 23802175488 bclonesaved 3495100084224 home used 1469136543744 referenced 518643240960 usedbysnapshots 950493302784 written 19814305792
+exit 0

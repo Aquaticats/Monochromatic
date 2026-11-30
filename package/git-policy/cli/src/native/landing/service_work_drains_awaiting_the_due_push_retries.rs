@@ -35,6 +35,7 @@ use crate::service_work_handlers_replanning_and_acceptance::{
     Verdict,
     WorkHandlers,
     is_acceptable,
+    outcome_of,
     planned_retry,
 };
 use crate::service_work_storage_awaited::{
@@ -219,6 +220,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     continue;
                 }
                 // The notice says what happens next, so it has to be what this round did: a plan kept, or none at all.
+                //  The record's framing follows the same answer, and whether the push was refused or never finished.
                 let first_pause: Option<Duration> = replanning.first;
                 let planned: Option<PlannedRetry> = match first_pause {
                     Some(pause) => Some(
@@ -234,17 +236,13 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     ),
                     None => None,
                 };
-                let (said, outcome): (String, PushOutcome) = match planned {
-                    // The framing promises a retry only when the plan the words speak of exists.
-                    Some(kept_plan) => (
-                        kept_plan.words,
-                        if kept_plan.kept {
-                            PushOutcome::Unfinished
-                        } else {
-                            PushOutcome::UnfinishedWithNoRetry
-                        },
-                    ),
-                    None => (text, PushOutcome::UnfinishedWithNoRetry),
+                let planned_again: bool = planned.as_ref().is_some_and(|kept| {
+                    return kept.kept;
+                });
+                let outcome: PushOutcome = outcome_of(text.as_str(), planned_again);
+                let said: String = match planned {
+                    Some(kept) => kept.words,
+                    None => text,
                 };
                 let keeps_a_plan: bool = first_pause.is_some();
                 if let Err(reason) =

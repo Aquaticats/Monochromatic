@@ -1,0 +1,7 @@
+LOST-EVENT script=the-driver-cases-with-the-zfs-get-line-corrected
+LOST-EVENT fixture-pool=17517361616690073227
+LOST-EVENT zedlet-folder=/opt/openzfs-2.4.4/etc/zfs/zed.d
+LOST-EVENT zfs-zed-unit=zfs-zed.service disabled enabled
+LOST-EVENT zedlet-installed=active
+the delivery did not arrive
+DONE=1

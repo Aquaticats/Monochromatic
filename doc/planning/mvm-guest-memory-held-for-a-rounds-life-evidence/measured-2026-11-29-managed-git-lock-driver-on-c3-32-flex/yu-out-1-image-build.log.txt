@@ -1,0 +1,1 @@
+the image 'localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29' was already standing; this round uses it and builds nothing

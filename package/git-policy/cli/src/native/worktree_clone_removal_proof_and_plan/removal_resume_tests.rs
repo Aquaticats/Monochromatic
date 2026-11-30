@@ -19,15 +19,32 @@
 //! expect(startTheRemoval(...).kind).toBe('gone');
 //! ```
 
+use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
     ReadFailure,
 };
+use crate::worktree_clone_mount_protocol::clone_mount_intent::{
+    MountIntent,
+    MountOperation,
+    intent_text,
+};
+use crate::worktree_clone_mount_protocol::clone_mount_property_names::{
+    DESIRED_STATE_PROPERTY,
+    PROPERTY_SOURCE_KEY,
+    PROPERTY_VALUE_KEY,
+};
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::plan_refusal::PlanRefusal;
-use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
+use crate::worktree_clone_removal_proof_and_plan::plan_words::{
+    HeadWord,
+    SnapshotOutcome,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::AStagingFolderAControlAnswers;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
@@ -37,6 +54,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
     RemovalEntry,
     enter_the_removal,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::an_object;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::the_stats;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
@@ -44,6 +62,9 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE_GUID,
     ORIGIN_DATASET,
     ORIGIN_SNAPSHOT,
+    OWN_CREATETXG,
+    OWN_GUID,
+    OWN_SNAPSHOT,
     RemovalFixture,
     ScriptedPool,
 };
@@ -53,12 +74,17 @@ use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_remo
 use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStart;
 use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStartingRemoval;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
+    RemovalUnmount,
+    UnmountAnswer,
+};
 use crate::worktree_removal_deferred_origin_check::fixtures::{
     Answer,
     Pool,
 };
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
+use std::cell::Cell;
 use std::path::PathBuf;
 
 /// The slot every control removes.
@@ -563,3 +589,432 @@ fn a_forced_start_goes_past_a_plan_it_cannot_read() {
         );
     }
 }
+
+//region A plan that stands beside a bookmark nothing explains
+
+/// What:
+///  The bookmark the clone holds and no live snapshot and no plan line explains:
+///  a person snapshots the clone after the plan was written,
+///  bookmarks that snapshot,
+///  and destroys the snapshot,
+///  because a bookmark outlives it.
+/// Why:
+///  A plan line explains a bookmark whatever its outcome,
+///  so the bookmark has to carry a tuple the plan never named,
+///  and its group is above the clone's own so it is no history the clone inherited.
+const AN_UNEXPLAINED_BOOKMARK: &str = "from-made-after";
+/// The GUID that bookmark carries,
+/// which is its destroyed source snapshot's and no identity of the fixture's objects.
+const AN_UNEXPLAINED_BOOKMARK_GUID: u64 = 2_048_113_550_771_444_121;
+/// The transaction group that bookmark carries.
+const AN_UNEXPLAINED_BOOKMARK_CREATETXG: u64 = CLONE_CREATETXG + 2;
+/// The nonce of the `unmount` request the first attempt filed on the clone.
+const THE_FILED_REQUESTS_NONCE: &str = "5a5b5c5d5e5f60718293a4b5c6d7e8f9";
+
+/// What:
+///  The `unmount` request a first attempt of this removal filed on the clone,
+///  which is the record a resume reads after the property write and before the receipt.
+/// Why:
+///  The design keeps the whole request in the clone's own property,
+///  and the plan's `unmountNonce` names the same request,
+///  so one nonce stands for both sides of a state a kill leaves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const request = { operation: 'unmount', nonce: THE_FILED_REQUESTS_NONCE };
+/// ```
+fn the_request_a_first_attempt_filed() -> MountIntent {
+    let nonce =
+        RequestNonce::parse(THE_FILED_REQUESTS_NONCE).expect("the control's nonce is canonical");
+    return MountIntent {
+        operation: MountOperation::Unmount,
+        nonce,
+    };
+}
+
+/// What:
+///  One property of a dataset reply in the shape OpenZFS writes,
+///  which is a nested list of a value and the dataset the value is set on.
+/// Why:
+///  The intent reader tells a local value from an inherited one by that source,
+///  so a control that wrote a bare value would be told the intent is unreadable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pair = { value: text, source: CLONE };
+/// ```
+fn a_property_pair(
+    value: &str,
+    source: &str,
+) -> NvList {
+    let mut pair: NvList = NvList::new();
+    pair.add_str(PROPERTY_VALUE_KEY, value);
+    pair.add_str(PROPERTY_SOURCE_KEY, source);
+    return pair;
+}
+
+/// What:
+///  A probe that answers the clone the record names as present,
+///  carrying the `unmount` request a control states and no inherited value.
+/// Why:
+///  The resume proves the clone's absence and reads its own intent through one seam,
+///  so one answer for the name decides both,
+///  and a control that states no request gives the reader an absence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const probe = { identity: () => ({ stats, properties: intent ? { [DESIRED_STATE_PROPERTY]: pair } : {} }) };
+/// ```
+struct ACloneThatAnswersWithARequest {
+    /// The request the clone's own property carries,
+    /// or nothing when it carries none.
+    request: Option<MountIntent>,
+}
+
+impl DatasetReader for ACloneThatAnswersWithARequest {
+    fn identity(
+        &self,
+        _dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        let mut properties: NvList = NvList::new();
+        if let Some(request) = &self.request {
+            properties.add_nvlist(
+                DESIRED_STATE_PROPERTY,
+                a_property_pair(
+                    intent_text(request.operation, &request.nonce).as_str(),
+                    CLONE,
+                ),
+            );
+        }
+        return Ok(DatasetIdentity {
+            stats: the_stats(CLONE_GUID, false, CLONE_CREATETXG, 0, ORIGIN_SNAPSHOT),
+            properties,
+        });
+    }
+
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        return Ok(None);
+    }
+}
+
+/// What:
+///  The unmount answer the resume scenes are given,
+///  and a count of how often the entry asked for one.
+/// Why:
+///  A scene that refuses at the bookmark rule must not have reached the unmount,
+///  and a scripted answer that counted its calls is what says so,
+///  where the receipt's own fields are the ones the answer carries back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unmount = { asked: 0, requestTheUnmount: (intent) => ({ done, nonce: intent.nonce }) };
+/// ```
+struct AnAnswerThatCountsItsCalls {
+    /// The GUID the answer is filed for.
+    clone_guid: DatasetGuid,
+    /// How many requests reached this answer.
+    asked: Cell<usize>,
+}
+
+impl RemovalUnmount for AnAnswerThatCountsItsCalls {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        _the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        self.asked.set(self.asked.get() + 1);
+        return Ok(UnmountAnswer {
+            dataset: self.clone_guid,
+            operation: intent.operation,
+            nonce: intent.nonce.clone(),
+            outcome: ReceiptOutcome::Done,
+            mount_id: None,
+            failed_step: None,
+            errno: None,
+        });
+    }
+}
+
+/// What:
+///  The state the resume's force scenes start from:
+///  the plan a first attempt wrote,
+///  the clone that stands with the one snapshot the plan named,
+///  and a bookmark that carries a tuple nothing explains.
+/// Why:
+///  The scenes' subject is the force count at such a bookmark,
+///  so each of them reads the same record rather than one it made itself,
+///  and the plan comes from the removal's own writer so the reader cannot refuse it
+///  for a field the control got wrong.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [fixture, pool] = theStateTheResumeMeets('resume-bookmark');
+/// ```
+fn the_state_the_resume_meets(name: &str) -> (RemovalFixture, ScriptedPool) {
+    let fixture: RemovalFixture = RemovalFixture::healthy(name);
+    let mut pool: ScriptedPool = fixture.healthy_pool();
+    pool.bookmarks.push(an_object(
+        EntryKind::Bookmark,
+        AN_UNEXPLAINED_BOOKMARK,
+        AN_UNEXPLAINED_BOOKMARK_GUID,
+        AN_UNEXPLAINED_BOOKMARK_CREATETXG,
+    ));
+    let line = fixture.a_line_of_the_plan(
+        OWN_SNAPSHOT,
+        OWN_GUID,
+        OWN_CREATETXG,
+        0,
+        SnapshotOutcome::Planned,
+    );
+    fixture.plant_a_plan(HeadWord::Present, vec![line]);
+    return (fixture, pool);
+}
+
+/// What:
+///  One resume at the state `the_state_the_resume_meets` makes,
+///  and how often it asked for an unmount.
+/// Why:
+///  The three force counts are one scene read three times,
+///  so the call is written once and each control names only its count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [started, asked] = theResumeMet(fixture, pool, force);
+/// ```
+fn the_resume_met(
+    fixture: &RemovalFixture,
+    pool: &ScriptedPool,
+    request: Option<MountIntent>,
+    force: RemovalForce,
+) -> (Result<TheStart, RemovalStop>, usize) {
+    let recorded = fixture.recorded();
+    let unmount: AnAnswerThatCountsItsCalls = AnAnswerThatCountsItsCalls {
+        clone_guid: recorded.clone_guid,
+        asked: Cell::new(0),
+    };
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let at: RemovalEntry<'_> = RemovalEntry {
+        common_dir: fixture.common(),
+        slot: SLOT,
+    };
+    let probe: ACloneThatAnswersWithARequest = ACloneThatAnswersWithARequest {
+        request,
+    };
+    let started: Result<TheStart, RemovalStop> =
+        start_the_removal_with_force(&TheStartingRemoval {
+            entry: &at,
+            reads: pool,
+            unmount: &unmount,
+            staging: &staging,
+            clock: &ScriptedClock,
+            probe: &probe,
+            force,
+        });
+    return (started, unmount.asked.get());
+}
+
+/// What:
+///  The bookmark a stop refused,
+///  or a panic naming the stop when it refused at something else.
+/// Why:
+///  A scene that passed because it met another refusal is not green,
+///  so each control reads the stop it expects and names the one it met.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refused = theOneBookmarkTheStopRefused(started);
+/// ```
+fn the_one_bookmark_the_stop_refused(started: Result<TheStart, RemovalStop>) -> String {
+    let stop: RemovalStop = match started {
+        Ok(_) => panic!(
+            "a bookmark nothing explains must refuse this removal before it destroys anything"
+        ),
+        Err(stop) => stop,
+    };
+    assert!(
+        stop.message().contains("--force --force"),
+        "the refusal names the two forces that pass it: {}",
+        stop.message()
+    );
+    match &stop {
+        RemovalStop::BookmarksRefused {
+            refused,
+            ..
+        } => {
+            assert_eq!(
+                refused.len(),
+                1,
+                "the clone holds one bookmark nothing explains: {refused:?}"
+            );
+            return refused[0].name.clone();
+        }
+        other => panic!("the bookmark rule's own refusal, not {other:?}"),
+    }
+}
+
+/// A plan that stands beside a bookmark nothing explains refuses a removal with no force:
+/// the refusal names the bookmark and the two forces that pass it,
+/// the unmount is never asked,
+/// and the plan stands as it stood.
+#[test]
+fn no_force_refuses_at_a_bookmark_nothing_explains_beside_a_plan_that_stands() {
+    let (fixture, pool) = the_state_the_resume_meets("resume-bookmark-none");
+    let standing: DestructionPlan = read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+        .expect("the planted plan reads");
+    let (started, asked) = the_resume_met(
+        &fixture,
+        &pool,
+        Some(the_request_a_first_attempt_filed()),
+        RemovalForce::none(),
+    );
+    assert_eq!(
+        the_one_bookmark_the_stop_refused(started),
+        format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}")
+    );
+    assert_eq!(
+        asked, 0,
+        "the bookmark rule refuses before the removal asks for an unmount"
+    );
+    assert_eq!(
+        read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+            .expect("the plan still reads"),
+        standing,
+        "a refused resume leaves the plan's own bytes as they stood"
+    );
+}
+
+/// One force refuses at the same bookmark,
+/// which is the gradation the record of 2026-11-28 gives:
+/// a bookmark nothing explains is what another person put there.
+#[test]
+fn one_force_refuses_at_a_bookmark_nothing_explains_beside_a_plan_that_stands() {
+    let (fixture, pool) = the_state_the_resume_meets("resume-bookmark-one");
+    let standing: DestructionPlan = read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+        .expect("the planted plan reads");
+    let (started, asked) = the_resume_met(
+        &fixture,
+        &pool,
+        Some(the_request_a_first_attempt_filed()),
+        RemovalForce::of_count(1),
+    );
+    assert_eq!(
+        the_one_bookmark_the_stop_refused(started),
+        format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}")
+    );
+    assert_eq!(
+        asked, 0,
+        "one force refuses at the bookmark rule before the removal asks for an unmount"
+    );
+    assert_eq!(
+        read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+            .expect("the plan still reads"),
+        standing,
+        "a refused resume leaves the plan's own bytes as they stood"
+    );
+}
+
+/// What:
+///  Two forces adopt the plan that stands,
+///  ask for the unmount again,
+///  rewrite the plan under this run's own request,
+///  keep every earlier line,
+///  and name the bookmark that goes with the clone's head.
+#[test]
+fn two_forces_adopt_the_plan_beside_a_bookmark_nothing_explains_and_name_it_as_lost() {
+    let (fixture, pool) = the_state_the_resume_meets("resume-bookmark-two");
+    let standing: DestructionPlan = read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+        .expect("the planted plan reads");
+    let (started, asked) = the_resume_met(
+        &fixture,
+        &pool,
+        Some(the_request_a_first_attempt_filed()),
+        RemovalForce::of_count(2),
+    );
+    let entered = match started {
+        Ok(TheStart::Present {
+            entered,
+        }) => entered,
+        Ok(TheStart::Gone {
+            ..
+        }) => panic!("a clone the pool answers is never the head-gone path"),
+        Err(stop) => panic!(
+            "two forces pass a bookmark nothing explains, and this run stopped instead: {}",
+            stop.message()
+        ),
+    };
+    assert_eq!(
+        asked, 1,
+        "the adopted plan's run asks for the unmount the design requires before it rewrites the plan"
+    );
+    assert_ne!(
+        entered.plan.facts.unmount_nonce, standing.facts.unmount_nonce,
+        "the rewritten plan names this run's own request"
+    );
+    assert_eq!(
+        entered.plan.head, standing.head,
+        "the head word is the plan's own and no force changes it"
+    );
+    assert_eq!(
+        entered.plan.attempts.first(),
+        standing.attempts.first(),
+        "every earlier line of the record is kept"
+    );
+    assert!(
+        entered.plan.attempts.len() > standing.attempts.len(),
+        "the settlement writes one new line at the name it read live: {:?}",
+        entered.plan.attempts
+    );
+    assert!(
+        entered
+            .lost
+            .bookmarks
+            .contains(&format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}")),
+        "the loss names the bookmark that goes with the clone's head: {}",
+        entered.lost.text()
+    );
+    assert_eq!(
+        read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+            .expect("the rewritten plan reads"),
+        entered.plan,
+        "the file holds the plan this run wrote"
+    );
+}
+
+/// What:
+///  The same two forces with no live intent on the clone refuse at the intent,
+///  which is the step after the bookmark rule,
+///  so the resume a scene can go on from needs the property the first attempt filed.
+/// Why:
+///  The bookmark rule runs inside the preparation and the intent is read after it,
+///  and a scene that cannot say which of the two refused would read a plant in the rule as a green pass.
+#[test]
+fn two_forces_beside_a_bookmark_nothing_explains_need_the_filed_request_to_go_on() {
+    let (fixture, pool) = the_state_the_resume_meets("resume-bookmark-no-request");
+    let standing: DestructionPlan = read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+        .expect("the planted plan reads");
+    let (started, asked) = the_resume_met(&fixture, &pool, None, RemovalForce::of_count(2));
+    let stop: RemovalStop = match started {
+        Ok(_) => panic!("a plan with no live request proves no unmount"),
+        Err(stop) => stop,
+    };
+    assert!(
+        matches!(stop, RemovalStop::NoLiveIntent { .. }),
+        "two forces pass the bookmark rule, and the clone's own request is what they need next: {stop:?}"
+    );
+    assert_eq!(
+        asked, 0,
+        "no unmount is asked while the clone carries no request this run may go on from"
+    );
+    assert_eq!(
+        read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+            .expect("the plan still reads"),
+        standing,
+        "a run that stopped at the intent rewrote nothing"
+    );
+}
+
+//endregion A plan that stands beside a bookmark nothing explains

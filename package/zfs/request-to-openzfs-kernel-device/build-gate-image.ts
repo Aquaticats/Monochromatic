@@ -17,6 +17,8 @@ import { spawnSync, } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, } from 'node:fs';
 import { join, } from 'node:path';
 
+import { GATE_IMAGE_TAG, } from './gate-image-tag.ts';
+
 /**
  What the shared container-limit module of `package/git-policy/cli` gives: the one bound every container gets, and the
  `podman build` options that bound an image build make of it.
@@ -46,8 +48,6 @@ const { buildLimitArguments, defaultContainerLimits } = await import(
 
 //region Constants
 
-/** The image this package's step 2 gate runs in; never the plain `development`. */
-const DEFAULT_TAG = 'zfs-request-to-openzfs-kernel-device-gate:zfs-step-2-live-requests-2026-11-19';
 /** The two lock rows whose linux-x64 archives the gate image needs. */
 const LOCKED_TOOLS = ['cargo:monochromatic-file-enforcer-cli', 'cargo:monochromatic-lint'] as const;
 /** The binaries those rows install, which the Containerfile copies by name. */
@@ -69,7 +69,7 @@ function options(): { readonly tag: string; readonly base: string | undefined; r
     const at = rest.indexOf(flag);
     return at === -1 ? undefined : rest[at + 1];
   };
-  return { tag: value('--tag') ?? DEFAULT_TAG, base: value('--base'), keep: rest.includes('--keep-context'), };
+  return { tag: value('--tag') ?? GATE_IMAGE_TAG, base: value('--base'), keep: rest.includes('--keep-context'), };
 }
 
 //endregion Arguments

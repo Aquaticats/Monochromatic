@@ -345,9 +345,11 @@ where
 ///  its start time and its kind.
 /// Why:
 ///  One mechanism serves every kind the table ends by ending its blockers,
-///  and the two kinds only another account's privilege reaches,
-///  a task of another account and a task of a unit,
-///  are what this request carries to the root handler's stage.
+///  and three kinds take it:
+///  a task of another account,
+///  a task of a unit,
+///  and every task of a mount namespace the kernel locked,
+///  whose ending frees the copy no unmount reaches.
 ///  The requester is a number and a start time rather than a flag,
 ///  because the decision of 2026-11-22 keeps the authority only while the command that asked lives,
 ///  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
@@ -415,7 +417,10 @@ pub struct TheRequestThisCannotServe {
 ///  and a "hangup event" once it is reaped,
 ///  and it reaches the process it was made for and no other.
 ///  A kind the table does not end by ending its blockers refuses the whole request here,
-///  because a signal sent to a locked holder's task is the ending another round owns.
+///  because a request naming one is a request this stage may not serve:
+///  a locked namespace whose tasks are a service unit of this account's own manager takes that manager's stop,
+///  a taskless namespace sends no signal and is entered instead,
+///  and a refusal ends nothing.
 ///  The authority is the requester's,
 ///  read before every signal and after the wait,
 ///  so a request whose process has gone ends nothing.
@@ -460,7 +465,8 @@ where
         };
         if !ends_blockers(row.ending) {
             // What: a kind the table ends some other way refuses the whole request.
-            // Why:  a locked holder's task is what another round ends, and a taskless namespace has no task to signal.
+            // Why: a locked namespace's own unit takes that manager's stop, a taskless namespace has no task to signal,
+            //  and a request that named one would send a signal the table gives that kind no ending for.
             //
             // In TS you'd write (pseudocode):
             // ```ts

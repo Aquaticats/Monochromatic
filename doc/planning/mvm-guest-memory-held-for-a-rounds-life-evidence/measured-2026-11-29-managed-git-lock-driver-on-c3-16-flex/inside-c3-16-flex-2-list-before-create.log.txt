@@ -1,0 +1,10 @@
+yz-t2                    active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yo-probe-out-2           active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yg-outside-1             active  (2 vCPUs, 8 GiB)  in RBX-A
+yp-z19-i1                active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+ye-outside-standing-1    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yi-outside-standing-1    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yd-o1                    active  (2 vCPUs, 8 GiB)  in DE1
+ym-out1                  active  (2 vCPUs, 8 GiB)  in DE1
+yk-o1                    active  (2 vCPUs, 8 GiB)  in DE1
+yz-b2                    active  (8 vCPUs, 16 GiB)  in BHS5

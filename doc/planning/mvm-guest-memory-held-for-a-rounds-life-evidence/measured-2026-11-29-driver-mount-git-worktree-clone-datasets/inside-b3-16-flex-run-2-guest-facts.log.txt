@@ -1,0 +1,6 @@
+hostname=mvm-yg-big-2
+release=Ubuntu 24.04.4 LTS
+kernel=6.8.0-136-generic
+vcpus=4
+memtotal-kib=15989964
+processor= AMD EPYC-Milan Processor

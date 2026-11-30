@@ -1,0 +1,6 @@
+STUB-MANIFESTS=7
+PHASE-START=2026-11-30T03:52:47+00:00
+error: failed to parse manifest at `/opt/git-policy-cli-lock/Cargo.toml`
+
+Caused by:
+  manifest is missing either a `[package]` or a `[workspace]`
