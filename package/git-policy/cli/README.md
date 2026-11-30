@@ -2910,6 +2910,8 @@ says which of the three it met,
 and reads the unit once after the last signal,
 so a unit that restarts and holds the next clone is reported and nothing further is
 ended for it.
+A unit the manager reports active again ends the stop's wait at once,
+and the wait keeps the answer its last look had time to give.
 The arm's guest phase `locked-unit-fallback` makes each of the three real and shows
 first that a unit whose own stop ends it takes no fallback.
 But nothing arms either yet:

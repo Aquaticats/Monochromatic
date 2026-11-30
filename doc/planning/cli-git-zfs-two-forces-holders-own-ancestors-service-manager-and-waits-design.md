@@ -3799,6 +3799,39 @@ and its task is gone.
 Its own line and the pool's answers are in `e2e/README.md`,
 under "The forced act's guest arms".
 
+What the guest runs taught,
+and what changed for it.
+A timer's `OnUnitInactiveSec=` elapses inside a window `AccuracySec=` sets,
+which defaults to a minute
+(`systemd.timer(5)`,
+"AccuracySec="),
+so a one-second arm lands anywhere in that minute:
+the phase now sets `AccuracySec=1us`,
+and the manager brings the unit back 1.09 s after a stop,
+which two probes on the guest and the phase's own run all answer.
+The phase's cleanup named `--kill-whom=cgroup`,
+which the call refuses,
+so a left-over task stayed in its unit's control group and a second run of the phase was
+refused over the name;
+`--kill-whom=all` ends the task, the manager collects the unit,
+and the name starts again.
+The stop's wait lost the verdict it held:
+its last look started after the deadline,
+so the read could only answer a timeout,
+and the phase reported `the-unit-stayed` for a unit its own journal shows running again
+one second after the stop.
+The wait now checks its end before a look starts,
+cuts the pause to what the window has left,
+and ends at once on a unit the manager reports running again,
+because the design's third state is that answer and the rest of the window cannot change
+it.
+The phase's line gained `{what}-said`,
+the sentence the manager or the wait answered,
+which is what named that:
+`the manager reports the unit active again` for the third state,
+`a task is still in the unit's control group when the wait ends` for the second,
+and `OnlyByDependency` for the first.
+
 What a command reaches after this round,
 and what still stops it.
 No command sends a signal to any process in this build.
@@ -4099,6 +4132,11 @@ and no round here touches it.
   the four questions and the guest arms of 2026-11-28.
 - The same round's second text:
   the measurements quoted with the logs that answered them.
+- The sixth round's revision after its guest runs:
+  the timer's accuracy,
+  the cleanup's kill spelling,
+  and the stop's wait keeping the verdict it holds,
+  with what each run answered.
 - The revision against the gate read of 2026-11-28 (`06cf14219a` and the commits after it):
   one first screen,
   one table of holder classes,

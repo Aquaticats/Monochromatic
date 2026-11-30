@@ -1650,7 +1650,15 @@ and the run passes only when the pulled log holds every line and no `SKIPPED` li
   the two ways answer `holder-locked` before it,
   the unit,
   its control group and its namespace go with it,
-  and the host's unmount and the head destroy follow.
+  and the host's unmount and the head destroy follow;
+- the stop's fallback for such a unit,
+  where the stop did not end it:
+  a unit whose own stop ends it takes no fallback and is never signalled,
+  and a unit the manager refused to stop,
+  a unit whose task stayed past the stop,
+  and a unit the manager brought back
+  each have their tasks ended through the signal stage,
+  with the pool read after them.
 
 ### The measurement that step the arms owed
 
@@ -1682,6 +1690,79 @@ which is what a second look at one phase costs instead of a whole build.
 MVM_BACKEND=ovh node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
 # the arm alone, after a `run` that built it
 MVM_BACKEND=ovh node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
+```
+
+## The forced act's stop fallback, 2026-11-30T00:29:29-05:00
+
+Round 6's phase for the stop's fallback ran against a real manager and a real pool,
+and the arm's log holds its line with the design's three states in it.
+It is one guest of the recipe,
+built from the tree at `53cc942a18`,
+and this round changed nothing outside this package and its records.
+Only the owner declares the round complete:
+what follows is unapproved and non-final.
+
+The arm's `run` ended 1.
+Eight phases printed before this round's,
+and each answered what its own assertion list asks for;
+this round's phase printed every field it promises,
+with the stop refused
+(`refused-why=the-stop-was-refused`),
+a task still in the unit's control group when the wait ended
+(`kept-why=the-unit-stayed`),
+and a unit the manager reported running again
+(`returning-why=the-unit-came-back` at `returning-ms=3009`);
+and the arm then stopped at round 10's `system-unit-task-ended` phase,
+whose own last two fields it does not get (`unmount=errno 2 destroy=refused`).
+`SPEC.md` gives that phase to round 10,
+so a whole arm that ends zero waits on round 10's work and not on this round's.
+
+The guest was a `b3-8-flex` OVHcloud instance.
+Its create's line read
+`flavor b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), image Ubuntu 24.04`;
+the guest answered kernel `6.8.0-136-generic`,
+and its preparation built and loaded OpenZFS `2.4.4-1`,
+which `zfs version` answered as `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`.
+The record names no region and no machine identifier:
+the guest's own name stands in angle brackets below and in the lines quoted.
+
+The steps' own wall times,
+each from the run's log folder and the clock of the machine that drove it:
+
+- the recipe's `create` ran from 2026-11-29T23:08:44-05:00 to 2026-11-29T23:10:16-05:00 (92 s);
+- the recipe's `prepare` ran from 2026-11-29T23:10:16-05:00 to 2026-11-29T23:22:03-05:00 (11 m 47 s);
+- the recorded `run` ran from 2026-11-30T00:13:28-05:00 to 2026-11-30T00:35:11-05:00 (21 m 43 s),
+  of which the crate's test build took 2026-11-30T00:13:49-05:00 to 2026-11-30T00:29:21-05:00 (15 m 32 s)
+  and the arm 2026-11-30T00:29:29-05:00 to 2026-11-30T00:35:11-05:00 (5 m 42 s);
+  the test itself finished in 69.20 s;
+- the recipe's `destroy` ran from 2026-11-30T00:37:00-05:00 to 2026-11-30T00:37:27-05:00 (27 s),
+  and the project's listing named none of it afterwards.
+
+Three runs of the same phase came before this one,
+and each named what it lacked:
+one ended at the manager's own start of its timer,
+one reported `the-unit-stayed` for a unit its journal shows running again one second after
+the stop,
+and the third carried the manager's own sentence for it.
+The design's round 6 paragraph holds what each changed.
+
+The lines `guest-forced-act-shell.log` holds,
+in the order the arm printed them:
+
+```text
+FORCEDACT guest=<the guest's name> kernel=6.8.0-136-generic zfs=zfs-2.4.4-1
+FORCEDACT phase=path-holder-asked control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10092
+FORCEDACT phase=path-holder-killed control=refused end=killed unmount=accepted destroy=gone caller-job=alive ms=20098
+FORCEDACT phase=namespace-way8-systemd-shape parent=shared way-eight=true mount=402 holders-copy=gone hosts-copy=stays holder=alive unmount=accepted destroy=gone caller-job=alive ms=93
+FORCEDACT phase=namespace-way8-peer-sent-to-way7 way-eight=false outside=the-host route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed unmount=accepted destroy=gone caller-job=alive ms=274
+FORCEDACT phase=namespace-way7-repaired parent-before=private way-eight=false route=slave-move-and-unmount parent-after=private holders-copy=gone hosts-copy=stays directory=removed mount=402 unmount=accepted destroy=gone caller-job=alive ms=94
+FORCEDACT phase=namespace-way7-shared parent-before=slave way-eight=false route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed mount=402 unmount=accepted destroy=gone caller-job=alive ms=94
+FORCEDACT phase=locked-holder-refused owner=another way8=holder-locked way7=holder-locked holders-copy=stays hosts-copy=stays unmount-after=accepted destroy-after=gone caller-job=alive ms=315
+FORCEDACT phase=taskless-namespace-unlistable listns=ENOSYS refusal=holder-unendable ending=enter-and-take-the-copy-out caller-job=alive ms=60
+FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=another unit=forced-act-holder.service way8=holder-locked way8-said=umount2: the copy at the handle's dentry way7=holder-structural way7-said=mkdirat: way 7's directory in the checkout holders-copy=stays stop-wait=a-value stopped=forced-act-holder.service stopped-namespace=mnt:[4026532365] namespace-after=gone tasks-after=gone hosts-copy=stays unmount-after=accepted destroy-after=gone checkout-after=unmounted caller-job=alive ms=164
+FORCEDACT phase=locked-unit-fallback manager=running stop-wait=a-value stops-task=gone returning-ms=3009 timer-state=inactive returning-state=inactive stops-stop=accepted:forced-act-fallback-stops.service stops-why=no-fallback stops-ended=none stops-tasks=0 stops-after=none stops-said=none refused-stop=refused:holder-locked refused-why=the-stop-was-refused refused-ended=158440:exited-after-the-ask refused-tasks=1 refused-after=the-manager-holds-no-unit:the manager holds no unit of that name refused-said=the manager answered org.freedesktop.systemd1.OnlyByDependency: Operation refused, unit forced-act-fallback-refused.service may be requested by dependency only (it is configured to refuse manual start/stop). kept-stop=refused:holder-locked kept-why=the-unit-stayed kept-ended=158445:exited-after-the-ask kept-tasks=1 kept-after=the-manager-holds-no-unit:the manager holds no unit of that name kept-said=a task is still in the unit's control group when the wait ends returning-stop=refused:holder-locked returning-why=the-unit-came-back returning-ended=158464:gone,158453:exited-after-the-ask,158463:exited-after-the-ask returning-tasks=3 returning-after=the-unit-is-active-again:active returning-said=the manager reports the unit active again hosts-copy=stays unmount-after=accepted destroy-after=gone checkout-after=unmounted caller-job=alive ms=17604
+FORCEDACT phase=other-account-task-ended account=another control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10118
+FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10103
 ```
 
 ## The forced removal's guest arms

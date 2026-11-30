@@ -6646,6 +6646,9 @@ takes one of two routes on its kind of holder:
   a task still there when the wait ends,
   and a unit that is active again
   (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`).
+  A unit the manager reports active again ends that wait at once,
+  and the wait's last look is one it has time to answer,
+  so the answer it holds is the answer it reports.
   The act's own ending of those tasks is the stop's fallback
   (`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`):
   the unit's tasks are read from the kernel's own list for its control group
