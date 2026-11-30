@@ -7,10 +7,15 @@
  hand: a person whose own Pi session started on a file older than `main` runs it, and a rebuild a start could not make is retried
  here with the whole complaint printed.
 
+ `--quiet-when-current` says nothing at all when every built file is already current, which is what an extension run at each Pi start
+ needs: that start has nothing to tell the person, and a line per start would be noise. A refresh that rebuilt something, or could not,
+ says the same words either way.
+
  @module
  */
 
 import {
+  argv,
   cwd,
   stderr,
 } from 'node:process';
@@ -28,6 +33,11 @@ import { runCommandWithChildProcess, } from './run-command.ts';
  */
 const NOT_CURRENT_STATUS = 1;
 
+/**
+ The word that keeps this command silent when every built file is current, which is the shape an extension run at each Pi start wants.
+ */
+const QUIET_WHEN_CURRENT = '--quiet-when-current';
+
 //region Saying what the refresh did
 
 /**
@@ -40,6 +50,9 @@ const NOT_CURRENT_STATUS = 1;
 
  @param mainCheckout - the checkout it was asked of
 
+ @param quietWhenCurrent - whether a refresh that found every built file current says nothing, which is what an extension at each Pi
+ start needs and what a person running this by hand does not
+
  @returns the lines to print
 
  @example
@@ -47,12 +60,14 @@ const NOT_CURRENT_STATUS = 1;
  const lines = linesOfTheRefresh({ refresh: await bringTheBuiltFilesOfThePiPluginsUpToDate({ mainCheckout, run, },), mainCheckout, },);
  ```
  */
-function linesOfTheRefresh({
+export function linesOfTheRefresh({
   refresh,
   mainCheckout,
+  quietWhenCurrent = false,
 }: {
   readonly refresh: PiPluginsRefresh;
   readonly mainCheckout: string;
+  readonly quietWhenCurrent?: boolean;
 },): readonly string[] {
   // A line this refresh already owes a reader says what stopped it or what it rebuilt, and the state of the files is read from
   // those words rather than from a sentence about them.
@@ -63,6 +78,9 @@ function linesOfTheRefresh({
   }
   if (refresh.head === undefined) {
     return [`pi plugins: could not read the commit ${mainCheckout} stands at, so no built file was refreshed`];
+  }
+  if (quietWhenCurrent) {
+    return [];
   }
   return [`pi plugins: every built file in ${mainCheckout} is current for main at ${refresh.head}`];
 }
@@ -85,6 +103,7 @@ const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
 stderr.write(`${linesOfTheRefresh({
   refresh,
   mainCheckout,
+  quietWhenCurrent: argv.includes(QUIET_WHEN_CURRENT,),
 },)
   .join('\n',)}\n`,);
 if (!refresh.current) {

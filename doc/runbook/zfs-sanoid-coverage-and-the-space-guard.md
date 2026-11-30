@@ -54,6 +54,47 @@ and a trailing `# comment` stays part of the value,
 so `autosnap = no # keep` is a non-empty string and the dataset is
 snapshotted.
 
+## The pool this page names, as the machine held it
+
+Read on this machine at 2026-11-30T05:47:54-05:00,
+with `zfs list -r -o name,mountpoint,mounted zpcachyos/nosnap`:
+
+```console
+NAME                             MOUNTPOINT                  MOUNTED
+zpcachyos/nosnap                 none                        no
+zpcachyos/nosnap/cargo-build     /home/user/.cargo/build     yes
+zpcachyos/nosnap/cargo-registry  /home/user/.cargo/registry  yes
+zpcachyos/nosnap/libvirt-images  /var/lib/libvirt/images     yes
+zpcachyos/nosnap/npm             /home/user/.npm             yes
+zpcachyos/nosnap/user-cache      /home/user/.cache           yes
+```
+
+Six datasets stand here:
+the unmounted container and the five it holds.
+The one exclusion outside this subtree is `zpcachyos/ROOT/cos/varcache`,
+mounted at `/var/cache`,
+which the same command names
+(`zfs list -H -o name,mountpoint,mounted zpcachyos/ROOT/cos/varcache`).
+The eighth exclusion is `zpcachyos/nosnap/git-worktree-probe`,
+a dataset under this container that the owner has not created yet.
+`zpcachyos/nosnap/libvirt-images` is kept although nothing uses it,
+and the owner's answer of 2026-11-30 keeps it,
+because it protects the root dataset's hourlies from a future guest image at no cost.
+
+Until 2026-11-30 the page named a ninth dataset,
+`zpcachyos/nosnap/vm-builder-output`,
+mounted inside the main checkout at `package/vm-builder/cli/output`.
+The owner destroyed it at 05:24:32 that day,
+by then empty,
+because the VM builder has written to the account's cache folder since 2026-11-29.
+That answer is the decision record,
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Four answers of 2026-11-30 at about 05:22",
+its subsection on that dataset.
+So the pool holds no dataset mounted under the checkout any more:
+`package/vm-builder/cli/output` is an ordinary Git-ignored folder of the checkout.
+Neither the sections of step 1 nor the markers of step 2 name that dataset.
+
 ## Steps
 
 1.  Read the sections the route generates,
@@ -87,9 +128,6 @@ snapshotted.
     [zpcachyos/nosnap/user-cache]
       autosnap = no
 
-    [zpcachyos/nosnap/vm-builder-output]
-      autosnap = no
-
     [zpcachyos/nosnap/libvirt-images]
       autosnap = no
 
@@ -97,11 +135,16 @@ snapshotted.
       autosnap = no
     ```
 
-    The probe dataset is the ninth exclusion
+    The probe dataset is the eighth exclusion
     (`doc/decision/cli-git-zfs-start-probe.md`,
     "Amendments made with this record").
     It stands outside the home subtree today,
     and it is named so a later recursive ancestor cannot silently include it.
+    The owner has not created it on this machine yet,
+    so step 3's comparison reports it as a dataset the pool does not hold,
+    until the setup that decision names makes it.
+    That decision is `doc/decision/cli-git-zfs-start-probe.md`,
+    at the section whose own title asks whether a setup-time probe dataset exists.
 
 2.  Set the marker on every exclusion,
     one command per dataset:
@@ -113,7 +156,6 @@ snapshotted.
     zfs set com.sun:auto-snapshot=false zpcachyos/nosnap/cargo-registry
     zfs set com.sun:auto-snapshot=false zpcachyos/nosnap/npm
     zfs set com.sun:auto-snapshot=false zpcachyos/nosnap/user-cache
-    zfs set com.sun:auto-snapshot=false zpcachyos/nosnap/vm-builder-output
     zfs set com.sun:auto-snapshot=false zpcachyos/nosnap/libvirt-images
     zfs set com.sun:auto-snapshot=false zpcachyos/nosnap/git-worktree-probe
     ```
@@ -133,6 +175,12 @@ snapshotted.
     configuration,
     a section's `path` key,
     or the store's place in the tree.
+    This build's gather answers the `sanoid` line unknown for every machine,
+    because the comparison is built and unwired.
+    The file that answers it,
+    `package/git-policy/cli/src/native/machine_route_facts/the_facts_a_later_step_owns.rs`,
+    states the coverage as a later step's fact.
+    An unknown line is not a pass.
 
 4.  Ask Sanoid to prove the coverage before trusting it.
     A run in simulate mode prints what it would snapshot and changes nothing:
@@ -141,8 +189,8 @@ snapshotted.
     sanoid --readonly --take-snapshots --verbose
     ```
 
-    Every dataset under `zpcachyos/ROOT/cos/home` appears except the nine
-    exclusions.
+    Every dataset under `zpcachyos/ROOT/cos/home` appears,
+    except the eight exclusions.
 
 ## What the space guard does and does not free
 

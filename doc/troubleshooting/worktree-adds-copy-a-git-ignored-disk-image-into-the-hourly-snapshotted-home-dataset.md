@@ -98,6 +98,10 @@ five of them mounted under `/home`;
 the sixth,
 `libvirt-images`,
 is not under home.
+The owner destroyed `vm-builder-output` at 2026-11-30T05:24:32-05:00,
+so a read of that command today lists five of them,
+and the pool holds no dataset mounted under the checkout
+(`What changed since this page was written` below).
 Since 2026-11-30T02:54:48-05:00 the builder's dataset holds no image
 (`What changed since this page was written` below).
 Everything else under `/home` is in the home dataset and therefore in each hourly snapshot:
@@ -427,6 +431,9 @@ read 2026-11-30T04:02:43-05:00
 16,824,159,053,655,465,352 for `zpcachyos/nosnap/user-cache`,
 and 6,214,031,945,240,693,122 for `zpcachyos/nosnap/cargo-build`,
 all three encrypted `aes-256-gcm` with `zpcachyos` as their `encryptionroot`.
+That read covers four datasets;
+`vm-builder-output` is gone since 2026-11-30T05:24:32-05:00,
+so a `zfs get keyguid` of it today answers for three of them.
 So a copy from any of them into home takes real blocks because their master keys differ,
 not because `FICLONE` refuses across datasets.
 
@@ -1167,6 +1174,9 @@ it rests on the owner's standing instruction that the session make non-destructi
 with the veto open.
 The dataset `zpcachyos/nosnap/vm-builder-output` and its mount point stay,
 "empty but for the folder `qcow2`" (lines 2171 to 2172).
+The owner destroyed that dataset at 2026-11-30T05:24:32-05:00,
+and `package/vm-builder/cli/output` is an ordinary Git-ignored folder of the checkout since then
+(`What changed since this page was written` below).
 
 Read at 2026-11-30T04:02:43-05:00:
 
@@ -1207,6 +1217,57 @@ The count rises and falls as rounds start and are removed,
 so it is given with the moment it was read.
 The night's figures above are the snapshots',
 and the move does not change them.
+
+### The dataset was destroyed at 05:24:32, once the image was out
+
+The owner's answer of 2026-11-30 chose "Destroy it",
+`sudo zfs destroy zpcachyos/nosnap/vm-builder-output`,
+after checking it still holds no image,
+and a round then takes the dataset out of the wrapper's list of datasets left out of snapshots.
+That answer is the decision record,
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Four answers of 2026-11-30 at about 05:22",
+its subsection on `zpcachyos/nosnap/vm-builder-output`.
+Before the destroy the record reads:
+no regular file inside,
+one empty folder (`qcow2`),
+no snapshot,
+no child,
+no clone,
+204,800 bytes used,
+no process with a file open under it,
+no unit file,
+and no line of `/etc/fstab` or `/etc/sanoid/sanoid.conf` naming it.
+`zfs destroy` answered 0 at 05:24:32,
+`zfs list` says the dataset does not exist,
+no mount stands at the folder,
+and `package/vm-builder/cli/output` is an empty folder on the home dataset.
+
+Read on this machine at 2026-11-30T05:47:54-05:00,
+`zfs list -r -o name,mountpoint,mounted zpcachyos/nosnap` lists the container
+and five children,
+which are `cargo-build`,
+`cargo-registry`,
+`libvirt-images`,
+`npm` and `user-cache`.
+The sibling dataset the same answer keeps,
+`zpcachyos/nosnap/libvirt-images`,
+is unchanged.
+
+The way back is in that record:
+`sudo zfs create -o mountpoint=<the main checkout>/package/vm-builder/cli/output zpcachyos/nosnap/vm-builder-output`,
+with `canmount` at its default,
+a local `mountpoint`,
+and `aes-256-gcm` inherited from `zpcachyos/nosnap`.
+
+Two places held that name until this round removed it,
+`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs`,
+and the runbook,
+`doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+`doctor` reads that list,
+and its comparison reports a decided exclusion the measured tree does not hold
+as an `exclusion-dataset` finding,
+so the list would have reported a drift no INI line or property could end.
 
 ### A round mended the wrapper's copy, and its work is on `main`
 

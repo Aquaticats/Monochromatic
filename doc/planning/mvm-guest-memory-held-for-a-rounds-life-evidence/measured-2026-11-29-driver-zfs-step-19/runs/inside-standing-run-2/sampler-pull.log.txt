@@ -1,0 +1,1 @@
+cp: cannot stat '/mnt/shared/step19-memory.log': No such file or directory
