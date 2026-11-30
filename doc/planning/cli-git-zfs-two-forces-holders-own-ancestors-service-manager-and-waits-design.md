@@ -3911,6 +3911,11 @@ Reading the arm's answer and filling the destroy's request became a step of its 
 when the two files that could have held it reached the linter's 300-line bound:
 `the_head_destroy_the_act_asks_again` reads the arm once and asks the destroy,
 so a control that answers the arm answers the bound the same way.
+The guest phases' test module is declared in `the_forced_act_guest_arms_tests.rs`
+for the same bound,
+which the folder's own index reached with a third test module in it:
+the test keeps its file and its name in the driver's filter,
+and its module's path gains the arm's segment.
 Seven controls hold it:
 two in `removal_head_destroy_tests.rs` (a release the pool refuses twice and then takes,
 and a pool that never takes it,
