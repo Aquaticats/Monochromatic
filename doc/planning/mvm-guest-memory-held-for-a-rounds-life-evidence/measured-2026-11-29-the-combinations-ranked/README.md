@@ -421,8 +421,10 @@ because every machine compiles its own crate.
 Billed minutes:
 641.8 over the sixteen machines measured,
 which is 10.7 machine-hours.
-The two other drivers are carried at the longest measured chain,
-which changes no minute of the last result and leaves the billed total a floor.
+The billed total is a floor and not a whole:
+no round measured three of the eighteen machines,
+and the two whose chain is carried are the propagation-step driver and the shutdown-unmount driver,
+whose own page gives one window and no window of a route.
 
 Quota at once:
 eighteen machines of 8000 MiB are 144,000 MiB,
