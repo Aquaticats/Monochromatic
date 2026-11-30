@@ -178,9 +178,7 @@ pub(super) fn the_head_present_path(
     }
     residual = residual.max(
         crate::worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders(
-            input,
-            &plan,
-            &mut forced,
+            input, &plan,
         )?,
     );
     refuse_a_marked_or_replaced_origin(input.check, &planned, &plan)?;
@@ -304,7 +302,7 @@ fn send_the_remaining(
     pool: &str,
     requests: &mut Vec<BatchOutcome>,
     residual: &mut usize,
-    forced: &mut ForcedActs,
+    _forced: &mut ForcedActs,
 ) -> Result<(), RemovalStop> {
     let live: Vec<crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject> =
         the_live_snapshots(input, plan)?;
@@ -331,7 +329,7 @@ fn send_the_remaining(
     for chunk in requested.chunks() {
         *residual = (*residual).max(
             crate::worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders(
-                input, plan, forced,
+                input, plan,
             )?,
         );
         refuse_a_marked_or_replaced_origin(input.check, planned, plan)?;

@@ -40,10 +40,9 @@ use std::{
 };
 
 /// The deadline of walks and the lock file name.
-use crate::lean_identity::{
-    Deadline,
-    missing,
-};
+use crate::lean_identity::Deadline;
+/// The question whether a lead's absence is one a removal may rest on.
+use crate::lean_mounts::confirmed_gone;
 /// The ledger and the answer it gives that tells a folder with no record from one whose record could not be read.
 use crate::lean_keyed_folder::{
     Ledger,
@@ -484,15 +483,16 @@ pub fn workspace_of(
             }
         };
         for source in found {
-            // What: `!missing(&source)` keeps the tree for a source that is there or cannot be shown to be gone.
+            // What: `!confirmed_gone(&source)` keeps the tree for a source that is there, that cannot be shown to be gone, or
+            // whose file system may be one that is not mounted.
             // Why: A lead is the only evidence a tree from before the ledger has, and a live source read as gone removes a tree.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (!missing(source)) return { lead: { source, file } };
+            // if (!confirmedGone(source)) return { lead: { source, file } };
             // if (unheld === undefined) unheld = { source, file };
             // ```
-            if !missing(&source) {
+            if !confirmed_gone(&source) {
                 return Workspace::Lead {
                     source,
                     file,

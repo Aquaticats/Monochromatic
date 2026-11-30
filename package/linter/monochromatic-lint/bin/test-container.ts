@@ -7,6 +7,7 @@ import {
   cp,
   mkdir,
   mkdtempDisposable,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -21,6 +22,11 @@ import {
 
 // The gate image runs the suite with the runner the git-policy/cli gate pins by version and checksum.
 import { copyNextest } from '../../../git-policy/cli/bin/native-nextest-snapshot.ts';
+import {
+  refusePinnedBase,
+  type TestBaseImage,
+  testBaseImage,
+} from './base-image.ts';
 
 /**
  Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
@@ -55,6 +61,8 @@ const copiedNames: readonly string[] = [
 
  @param testImage - the name the snapshot image gets
 
+ @param base - the CachyOS image this host's CPU runs, which the build takes as its `CACHYOS_IMAGE` argument
+
  @param filter - the nextest test-name filter, or nothing for the full suite
 
  @throws Error when vendoring, the image build or the container run fails
@@ -68,11 +76,13 @@ async function buildAndRun({
   source,
   context,
   testImage,
+  base,
   filter,
 }: {
   readonly source: string;
   readonly context: string;
   readonly testImage: string;
+  readonly base: TestBaseImage;
   readonly filter?: string;
 }): Promise<void> {
   await Promise.all(copiedNames.flatMap(function copyOf(name) {
@@ -171,15 +181,26 @@ async function buildAndRun({
       'monochromatic-lint.config.jsonc',
     ),
   );
-  await cp(
+  /**
+   Text of the test image's Containerfile, refused before podman reads it when its base is pinned.
+   */
+  const containerfile = await readFile(
     join(
       source,
       'test.Containerfile',
     ),
+    'utf8',
+  );
+  refusePinnedBase({
+    containerfile: 'test.Containerfile',
+    text: containerfile,
+  },);
+  await writeFile(
     join(
       context,
       'Containerfile',
     ),
+    containerfile,
   );
   await copyNextest({ context });
   /**
@@ -189,9 +210,10 @@ async function buildAndRun({
     program: 'podman',
     args: [
       'build',
-      '--network=none',
-      '--http-proxy=false',
+      // The package manager step that installs the Rust toolchain reads the network on a cold layer cache; every
+      // step after it copies files, and the run itself stays `--network=none`.
       '--pull=never',
+      ...base.buildArguments,
       '--memory=2g',
       '--cpu-period=100000',
       '--cpu-quota=200000',
@@ -249,9 +271,15 @@ await using context = await mkdtempDisposable(join(
   scratchBase,
   'monochromatic-lint-test-',
 ));
+/**
+ The CachyOS image this host's CPU runs, pulled once so the build starts from the registry's current `latest` tag.
+ */
+const base = await testBaseImage();
+console.log(`Test image base ${base.image} (${base.id}).`,);
 await buildAndRun({
   source: process.cwd(),
   context: context.path,
+  base,
   // Concurrent worktrees set MONOCHROMATIC_LINT_IMAGE_TAG so one snapshot never runs another's image.
   testImage: `localhost/monochromatic-lint-test:${process.env
     .MONOCHROMATIC_LINT_IMAGE_TAG

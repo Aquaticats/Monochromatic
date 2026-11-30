@@ -1,25 +1,23 @@
 //! What:
-//!  The controls of the door two forces reach the forced arm by:
+//!  The controls of the door two forces reach the forced act by:
 //!  the count that asks it,
 //!  the count that does not,
-//!  the arm this build answers with,
+//!  the act this build has,
 //!  and the two refusals that answer before it is asked anything.
 //! Why:
 //!  The record keeps two forces as the count that ends every endable holder,
-//!  and the round that threads the seam down proves only that the count arrives:
-//!  no control on this machine may signal a holder,
-//!  stop a unit or take a mount down,
-//!  so a control answers the arm with a spy that keeps what it was handed
-//!  and the removal's own answer is read from its stop and its plan.
-//!  The two refusal controls carry a holder the scan saw as well,
-//!  so a run that reached the arm would ask it:
-//!  the spy's own count is what proves the refusal came first.
+//!  and the act's own caller is asked once by the removal's order,
+//!  after the entry wrote the plan and before the first destroy.
+//!  No control on this machine may signal a holder it did not start,
+//!  so every holder here is the control's own child,
+//!  and a holder the act ends in place leads a session of its own,
+//!  because a child of the test process is in the test's own session.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const arm = ScriptedForcedArm.endingNothing();
-//! const stop = completeWithTheArm(theCompletion({...}), moment, staging, unmount, RemovalForce.ofCount(2), arm);
-//! expect(arm.timesAsked()).toBe(1);
+//! const whole = AWholeRemovalForTheArm.over(aFixture(name), ScriptedHolders::always(aScanOfOneHolder(task)));
+//! const done = whole.completedWith(RemovalForce::ofCount(2), &TheForcedArmThisBuildHas);
+//! expect(holderEnded()).toBe(true);
 //! ```
 
 use crate::clone_holder_scan::held_mounts::HeldMount;
@@ -45,7 +43,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     a_clear_scan,
     a_fixture,
     a_scan,
-    a_scan_with_a_holder,
     complete_with_the_arm,
     the_budget,
     the_checks_pool,
@@ -66,14 +63,7 @@ use std::path::PathBuf;
 use std::process::Child;
 use std::rc::Rc;
 
-use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
-use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::guid;
-
-/// The slot a fixture's own binding names,
-/// which every sentence a control reads spells.
-const SLOT: &str = "fix-flaky-test";
 
 /// What:
 ///  One whole removal a control drives with the arm it answers,
@@ -118,13 +108,6 @@ impl AWholeRemovalForTheArm {
             fixture.recorded().clone_guid,
             Rc::clone(&hidden),
         );
-        // What: the device first, because it holds the pool's own lists.
-        // Why:  a device over a copy would leave the pool listing what a request destroyed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const device = ClearingDevice.over(pool);
-        // ```
         let device: ClearingDevice = ClearingDevice::over(&pool);
         return AWholeRemovalForTheArm {
             fixture,
@@ -173,28 +156,38 @@ impl AWholeRemovalForTheArm {
             arm,
         );
     }
-
-    /// The plan this run wrote,
-    /// which every refusal past the plan's first write leaves standing.
-    fn the_plan(&self) -> DestructionPlan {
-        return read_the_plan(self.fixture.common(), self.fixture.recorded().clone_guid)
-            .expect("the plan this run wrote stands");
-    }
 }
 
 /// What:
 ///  One holder of this control's own task,
-///  whose number the scan names and whose record the arm reads.
+///  whose number the scan names and whose record the act reads.
 /// Why:
-///  The arm names a holder's kind by reading its task's record and its account,
+///  The act reads a holder's record and its account,
 ///  so a control hands it a task it started and owns,
 ///  never one of another program's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holder = spawnOwned('sleep', ['120']);
-/// ```
+///  A holder the act may end in place leads a session of its own,
+///  because a child of the test process is in the test's own session.
 fn a_holder_of_this_control() -> (Child, PathBuf) {
+    use std::os::unix::process::CommandExt as _;
+    let mut command: std::process::Command = std::process::Command::new("sleep");
+    command.arg("120");
+    command.stdin(std::process::Stdio::null());
+    command.stdout(std::process::Stdio::null());
+    command.stderr(std::process::Stdio::null());
+    // SAFETY: `setsid` is async-signal-safe and touches no memory of this process.
+    unsafe {
+        command.pre_exec(|| {
+            let _made: libc::pid_t = libc::setsid();
+            return Ok(());
+        });
+    }
+    let child: Child = spawn_owned(&mut command).expect("a holder of the control's own");
+    let task: PathBuf = PathBuf::from("/proc").join(child.id().to_string());
+    return (child, task);
+}
+
+/// A holder of this control that stays in the test process's own session.
+fn a_holder_of_this_control_in_the_commands_session() -> (Child, PathBuf) {
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120");
     command.stdin(std::process::Stdio::null());
@@ -210,11 +203,6 @@ fn a_holder_of_this_control() -> (Child, PathBuf) {
 /// Why:
 ///  The fresh scan is the removal's own reader of holders,
 ///  and a control states the holder it is about with the task and the copy's place both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scan = aScan([{ namespace, task, mounts: [{ mountPoint: '/srv/holder' }] }], []);
-/// ```
 fn a_scan_of_one_holder(task: PathBuf) -> HolderScan {
     let holder: NamespaceHolder = NamespaceHolder {
         namespace: String::from("mnt:[4026532001]"),
@@ -228,64 +216,55 @@ fn a_scan_of_one_holder(task: PathBuf) -> HolderScan {
     return a_scan(vec![holder], Vec::new());
 }
 
-/// What:
-///  Two forces hand the holders a fresh scan saw to the forced arm,
-///  and the arm is asked about the clone the removal is about.
-/// Why:
-///  This is the count's own path:
-///  the scan sees a holder,
-///  two forces hand it over,
-///  and the arm's answer is what the removal goes on with.
-///  A spy proves every fact the arm is handed without an ending being made,
-///  which no control on this machine may make.
-#[test]
-fn two_forces_hand_a_holder_the_table_ends_to_the_forced_arm() {
-    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
-        "forced-arm-hand-over",
-        ScriptedHolders::always(a_scan_with_a_holder()),
-    );
-    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
-    let done: TheRemovalDone = whole
-        .completed_with(RemovalForce::of_count(2), &arm)
-        .expect("an arm that ends nothing lets the removal go on");
-    // What: one request per scan that saw a holder, and every one about this clone and this holder.
-    // Why:  the removal scans again before each destroy it sends, so an arm that ended nothing is asked again by the
-    //  next scan; what must not vary is the clone and the holder each request names.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(arm.timesAsked()).toBeGreaterThan(0);
-    // for (const asked of arm.requests) expect(asked.holders[0].task).toBe('/proc/1234');
-    // ```
-    let asked_count: usize = arm.times_asked();
-    assert!(
-        asked_count > 0,
-        "the removal asked the forced arm about the holder it saw"
-    );
-    for asked in arm.requests.borrow().iter() {
-        assert_eq!(asked.slot, SLOT, "the arm is asked about this slot");
-        assert_eq!(asked.dataset, CLONE, "the arm is asked about this clone");
-        assert_eq!(asked.holders.len(), 1, "one holder was handed over");
-        assert!(
-            asked.holders[0]
-                .at
-                .contains("namespace mnt:[4026532001] holds it at /srv/holder"),
-            "the holder's line names its namespace and where it holds the copy: {}",
-            asked.holders[0].at
-        );
-        assert_eq!(
-            asked.holders[0].task,
-            PathBuf::from("/proc/1234"),
-            "the task the scan read the namespace through travels unchanged"
-        );
+///  Wait for one child the control started,
+///  bounded by the control's own deadline.
+fn a_child_ended(child: &mut Child) -> bool {
+    let deadline: std::time::Instant =
+        std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while std::time::Instant::now() < deadline {
+        if child.try_wait().expect("the child answers").is_some() {
+            return true;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
     }
+    return false;
+}
+
+/// What:
+///  Two forces end the holder the control started,
+///  and the removal goes on to its own destroy.
+/// Why:
+///  The act runs once,
+///  after the entry wrote the plan and before the first destroy,
+///  and the scan after it sees no holder because the control's scans answer one once.
+#[test]
+fn two_forces_end_a_holder_the_control_started_and_the_removal_goes_on() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-ends-a-holder",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let done: TheRemovalDone = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect("a holder the act ended leaves the removal to its destroy");
+    let forced: &[String] = done.forced.lines.as_slice();
     assert!(
-        done.slot == SLOT,
-        "the removal went on to its own report: {done:?}"
+        forced
+            .iter()
+            .any(|line| return line.contains("holds it at /srv/holder")),
+        "the report names the holder the act ended: {forced:?}"
     );
     assert!(
         !whole.device.sent.borrow().is_empty(),
-        "an arm that ended nothing leaves the removal to its own requests"
+        "the removal went on to its snapshot requests"
+    );
+    assert!(
+        !whole.head.sent.borrow().is_empty(),
+        "the removal went on to its head destroy"
+    );
+    assert!(
+        a_child_ended(&mut holder),
+        "the holder the control started was ended"
     );
 }
 
@@ -335,171 +314,119 @@ fn an_arm_that_answers_no_re_ask_bound_stops_the_removal_before_its_destroy() {
 }
 
 /// What:
-///  This build's arm answers two forces with its sentence,
-///  the removal stops on it,
-///  and nothing was ended and nothing was destroyed.
+///  One force and no force end nothing and ask the act nothing.
 /// Why:
-///  The arm this crate builds names every holder's kind and what that kind owes,
-///  and it makes no ending:
-///  so the removal must stop with that sentence before its first request,
-///  and the holder it names must still be running afterwards.
+///  Two forces are the count that ends a holder,
+///  and the holder the control started must still run.
 #[test]
-fn this_build_s_arm_makes_no_ending_and_says_what_the_kind_owes() {
-    let (mut holder, task) = a_holder_of_this_control();
-    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
-        "forced-arm-no-ending",
-        ScriptedHolders::always(a_scan_of_one_holder(task)),
-    );
-    let stop: RemovalStop = whole
-        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
-        .expect_err("this build's arm makes no ending, so the removal stops");
-    let said: String = stop.message();
-    for part in [
-        "carried two forces",
-        "asked the forced arm to end the holders a fresh all-namespace scan saw",
-        "namespace mnt:[4026532001] holds it at /srv/holder",
-        "a holder of kind session-task",
-        "whose ending this build's table gives as end-the-blockers-and-then-unmount",
-        "Nothing was ended and nothing was destroyed",
+fn one_force_and_no_force_end_nothing() {
+    for (name, force) in [
+        ("forced-act-one-force", RemovalForce::of_count(1)),
+        ("forced-act-no-force", RemovalForce::none()),
     ] {
-        assert!(said.contains(part), "the sentence says {part}: {said}");
+        let (mut holder, task) = a_holder_of_this_control();
+        let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+            name,
+            ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+        );
+        let stop: RemovalStop = whole
+            .completed_with(force, &TheForcedArmThisBuildHas)
+            .expect_err("a smaller count stops at the holder");
+        assert!(
+            matches!(stop, RemovalStop::HoldersSeeTheClone { .. }),
+            "the holder's own refusal is the stop, not {stop:?}"
+        );
+        assert!(
+            holder.try_wait().expect("the holder answers").is_none(),
+            "nothing signalled the holder"
+        );
     }
-    assert!(
-        whole.device.sent.borrow().is_empty(),
-        "no snapshot request follows the arm's refusal"
+}
+
+/// What:
+///  A holder in the command's own session takes the detach and the removal stops.
+/// Why:
+///  The command may not end its own session,
+///  so the act runs in a child of its own session,
+///  and the command stops with the line naming it.
+#[test]
+fn a_holder_in_the_commands_own_session_takes_the_detach_and_stops_the_removal() {
+    let (mut holder, task) = a_holder_of_this_control_in_the_commands_session();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-detaches",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
     );
-    assert!(
-        whole.head.sent.borrow().is_empty(),
-        "no head request follows the arm's refusal"
-    );
-    let plan: DestructionPlan = whole.the_plan();
-    assert!(
-        plan.named_snapshots().iter().all(|snapshot| return plan
-            .current_state(snapshot.name.as_str())
-            .map(|held| return held.outcome == SnapshotOutcome::Intact)
-            .unwrap_or(false)),
-        "every name the plan holds is still intact, so nothing was destroyed"
-    );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::detaching();
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a detach stops the command");
+    match stop {
+        RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        } => assert!(
+            said.contains("child of its own session"),
+            "the line names the child: {said}"
+        ),
+        other => panic!("the detach is the stop, not {other:?}"),
+    }
+    assert_eq!(arm.times_asked(), 1, "the act was asked once");
     assert!(
         holder.try_wait().expect("the holder answers").is_none(),
-        "nothing signalled the holder"
+        "the command itself ended nothing"
     );
 }
 
 /// What:
-///  An arm that refuses stops the removal with its own sentence.
+///  An arm that refuses stops the removal with its own sentence,
+///  and nothing of the removal was destroyed.
 /// Why:
-///  The arm's refusal is the removal's stop,
-///  so a person reads the arm's words and not a removal's summary of them,
-///  and nothing of this removal was destroyed.
+///  The act's refusal is the removal's stop,
+///  so a person reads the act's words and not a summary of them.
 #[test]
 fn an_arm_that_refuses_stops_the_removal_with_its_own_sentence() {
+    let (mut holder, task) = a_holder_of_this_control();
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
-        "forced-arm-refusal",
-        ScriptedHolders::always(a_scan_with_a_holder()),
+        "forced-act-refusal",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
     );
     let arm: ScriptedForcedArm = ScriptedForcedArm::refusing(String::from(
-        "the arm's own words about the holder it would not end",
+        "the act's own words about the holder it would not end",
     ));
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &arm)
-        .expect_err("the arm's refusal stops the removal");
-    assert_eq!(arm.times_asked(), 1, "the arm was asked once");
+        .expect_err("the act's refusal stops the removal");
+    assert_eq!(arm.times_asked(), 1, "the act was asked once");
     match &stop {
         RemovalStop::TheForcedArmMadeNoEnding {
             said,
         } => assert_eq!(
-            said, "the arm's own words about the holder it would not end",
-            "the stop carries the arm's sentence unchanged"
+            said, "the act's own words about the holder it would not end",
+            "the stop carries the act's sentence unchanged"
         ),
-        other => panic!("the arm's own refusal is the stop, not {other:?}"),
+        other => panic!("the act's own refusal is the stop, not {other:?}"),
     }
     assert!(
-        stop.message().contains("the arm's own words"),
-        "the person reads the arm's sentence: {}",
-        stop.message()
+        whole.device.sent.borrow().is_empty() && whole.head.sent.borrow().is_empty(),
+        "nothing was destroyed for an act that refused"
     );
     assert!(
-        whole.device.sent.borrow().is_empty(),
-        "no snapshot request follows the arm's refusal"
+        holder.try_wait().expect("the holder answers").is_none(),
+        "the command itself ended nothing"
     );
 }
 
 /// What:
-///  One force and no force stop at the holders and ask the arm nothing.
-/// Why:
-///  Two forces are the count that ends a holder,
-///  so a smaller count may not reach the arm at all:
-///  the spy's own count is what proves it,
-///  and the stop names the holders as it always did.
-#[test]
-fn one_force_stops_at_the_holders_and_asks_no_arm() {
-    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
-        "forced-arm-the-smaller-count",
-        ScriptedHolders::always(a_scan_with_a_holder()),
-    );
-    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
-    let stop: RemovalStop = whole
-        .completed_with(RemovalForce::of_count(1), &arm)
-        .expect_err("a holder stops a removal that carried one force");
-    assert_eq!(arm.times_asked(), 0, "one force never reaches the arm");
-    match &stop {
-        RemovalStop::HoldersSeeTheClone {
-            holders,
-            ..
-        } => assert_eq!(holders.len(), 1, "the stop names the holder"),
-        other => panic!("a holder's own refusal is the stop, not {other:?}"),
-    }
-    assert!(
-        stop.message().contains("fewer than two forces"),
-        "the sentence says the count is why: {}",
-        stop.message()
-    );
-}
-
-/// What:
-///  A removal that carried no force also stops at the holders and asks the arm nothing.
-/// Why:
-///  The smaller count is the same either way,
-///  and a control of one force alone could hide a test that the count is read at all.
-#[test]
-fn no_force_stops_at_the_holders_and_asks_no_arm() {
-    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
-        "forced-arm-no-force",
-        ScriptedHolders::always(a_scan_with_a_holder()),
-    );
-    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
-    let stop: RemovalStop = whole
-        .completed_with(RemovalForce::none(), &arm)
-        .expect_err("a holder stops a removal that carried no force");
-    assert_eq!(arm.times_asked(), 0, "no force never reaches the arm");
-    assert!(
-        matches!(stop, RemovalStop::HoldersSeeTheClone { .. }),
-        "a holder's own refusal is the stop, not {stop:?}"
-    );
-}
-
-/// What:
-///  Two forces refuse the snapshot a clone inherited before the arm is asked anything.
+///  Two forces refuse the snapshot a clone inherited before the act is asked anything.
 /// Why:
 ///  History transferred from the origin is a refusal no force passes,
-///  and it is answered before the scan that hands holders over:
-///  the scan in this control saw a holder,
-///  so a run that reached the arm would ask its spy.
+///  and it is answered in the entry before the act's own scan hands it a holder.
 #[test]
-fn two_forces_refuse_the_snapshot_a_clone_inherited_before_the_arm() {
+fn two_forces_refuse_the_snapshot_a_clone_inherited_before_the_act() {
+    let (mut holder, task) = a_holder_of_this_control();
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
-        "forced-arm-inherited-history",
-        ScriptedHolders::always(a_scan_with_a_holder()),
+        "forced-act-inherited-history",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
     );
-    // What: one snapshot of the clone at or below the clone's own group, which is the origin's history.
-    // Why:  a promoted clone lists the origin's snapshot as its own with that snapshot's tuple unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // pool.lists[CLONE].push({ kind: 'snapshot', name: `${ORIGIN_OWN_NAME}-inherited`,
-    //   guid: ORIGIN_SNAPSHOT_GUID, createtxg: ORIGIN_CREATETXG });
-    // ```
     whole.pool.lists.borrow_mut()[0].1.push(LiveObject {
         kind: EntryKind::Snapshot,
         name: format!("{ORIGIN_OWN_NAME}-inherited"),
@@ -519,35 +446,26 @@ fn two_forces_refuse_the_snapshot_a_clone_inherited_before_the_arm() {
     assert_eq!(
         arm.times_asked(),
         0,
-        "the inherited history is refused before the arm is asked"
+        "the inherited history is refused before the act is asked"
     );
     assert!(
-        whole.device.sent.borrow().is_empty() && whole.head.sent.borrow().is_empty(),
-        "nothing was destroyed for a clone that inherited history"
+        holder.try_wait().expect("the holder answers").is_none(),
+        "nothing signalled the holder"
     );
 }
 
 /// What:
-///  Two forces refuse an object the origin side recorded before the arm is asked anything.
+///  Two forces refuse an object the origin side recorded before the act is asked anything.
 /// Why:
 ///  A bookmark that travelled into the clone with the origin snapshot's tuple is a hit on the origin side,
-///  and the comparison runs in the entry,
-///  before the scan that hands holders over.
+///  and the comparison runs in the entry.
 #[test]
-fn two_forces_refuse_an_object_the_origin_side_recorded_before_the_arm() {
+fn two_forces_refuse_an_object_the_origin_side_recorded_before_the_act() {
+    let (mut holder, task) = a_holder_of_this_control();
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
-        "forced-arm-origin-side",
-        ScriptedHolders::always(a_scan_with_a_holder()),
+        "forced-act-origin-side",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
     );
-    // What: a bookmark of the clone carrying the origin snapshot's GUID and group.
-    // Why:  item 13 measured a bookmark travelling into a clone with its tuple unchanged, which a
-    //  comparison that read only snapshots would miss.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // pool.bookmarks.push({ kind: 'bookmark', name: `${ORIGIN_OWN_NAME}-from-origin`,
-    //   guid: ORIGIN_SNAPSHOT_GUID, createtxg: ORIGIN_CREATETXG });
-    // ```
     whole.pool.bookmarks.borrow_mut().push(LiveObject {
         kind: EntryKind::Bookmark,
         name: format!("{ORIGIN_OWN_NAME}-from-origin"),
@@ -567,19 +485,23 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_before_the_arm() {
     assert_eq!(
         arm.times_asked(),
         0,
-        "the origin-side object is refused before the arm is asked"
+        "the origin-side object is refused before the act is asked"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "nothing signalled the holder"
     );
 }
 
 /// What:
-///  A scan that saw no holder hands nothing over and asks the arm nothing.
+///  A scan that saw no holder asks the act nothing and lets the removal finish.
 /// Why:
 ///  Every removal at two forces without a holder goes on as it always did,
-///  so the seam must not turn a clear scan into a stop.
+///  so the act's own scan must not turn a clear scan into a stop.
 #[test]
-fn a_clear_scan_at_two_forces_asks_the_arm_nothing_and_goes_on() {
+fn a_clear_scan_at_two_forces_asks_the_act_nothing_and_goes_on() {
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
-        "forced-arm-clear-scan",
+        "forced-act-clear-scan",
         ScriptedHolders::always(a_clear_scan()),
     );
     let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
@@ -589,6 +511,33 @@ fn a_clear_scan_at_two_forces_asks_the_arm_nothing_and_goes_on() {
     assert_eq!(
         arm.times_asked(),
         0,
-        "a scan that saw no holder asks the arm nothing"
+        "a scan that saw no holder asks the act nothing"
+    );
+}
+
+/// What:
+///  A scan that sees the holder again after the act ended it stops the destroy.
+/// Why:
+///  The destroy is guarded by a fresh scan,
+///  and a holder the scan names is never destroyed under,
+///  even when the act ended the holder the scan before it saw.
+#[test]
+fn a_scan_that_sees_the_holder_again_stops_the_destroy() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-holder-again",
+        ScriptedHolders::always(a_scan_of_one_holder(task)),
+    );
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect_err("a scan that names a holder stops the destroy");
+    assert!(
+        stop.message().contains("held again"),
+        "the later scan's own refusal is the stop: {}",
+        stop.message()
+    );
+    assert!(
+        a_child_ended(&mut holder),
+        "the act ended the holder the control started"
     );
 }

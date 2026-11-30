@@ -26,11 +26,10 @@ use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    AHolderItCannotEnd,
+    TheActToMake,
     TheBoundsOnTheDestroysReAsk,
-    TheEndingsItMade,
-    TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
+    WhereTheActWasMade,
 };
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
@@ -762,6 +761,26 @@ pub struct TheHoldersAForceAsksAboutOwned {
 /// ```ts
 /// const arm = ScriptedForcedArm.endingNothing(); arm.timesAsked();
 /// ```
+/// What:
+///  The bound and the pause this build sets,
+///  for a control that is not about the numbers.
+/// Why:
+///  A removal a control drives still reaches the destroy,
+///  and every control that plants no bound of its own answers with the release's,
+///  so one place reads the two constants and a build that leaves the bound unset fails there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theReleasesOwnBounds(): TheBoundsOnTheDestroysReAsk;
+/// ```
+fn the_release_s_own_bounds() -> TheBoundsOnTheDestroysReAsk {
+    return TheBoundsOnTheDestroysReAsk {
+        wait: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_WAIT
+            .expect("the release sets its own bound"),
+        pause: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_ASK_PAUSE,
+    };
+}
+
 pub struct ScriptedForcedArm {
     /// Every request the removal handed it,
     /// in order.
@@ -776,6 +795,10 @@ pub struct ScriptedForcedArm {
     /// The sentence an arm answers when its build left the bound unset,
     /// which is what `T_release` unset makes a release answer.
     pub refuses_the_bound: Option<String>,
+    /// Whether the order's act goes to a child of its own session,
+    /// which is the fifth answer a two-force removal makes
+    /// and a control of another subject leaves false.
+    pub detaches: bool,
 }
 
 impl ScriptedForcedArm {
@@ -785,12 +808,9 @@ impl ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
             refuses: None,
-            bounds: TheBoundsOnTheDestroysReAsk {
-                wait: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_WAIT
-                    .expect("the release sets its own bound"),
-                pause: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_ASK_PAUSE,
-            },
+            bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
+            detaches: false,
         };
     }
 
@@ -799,28 +819,36 @@ impl ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
             refuses: Some(said),
-            bounds: TheBoundsOnTheDestroysReAsk {
-                wait: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_WAIT
-                    .expect("the release sets its own bound"),
-                pause: crate::worktree_clone_forced_removal::forced_arm_numbers::RELEASE_ASK_PAUSE,
-            },
+            bounds: the_release_s_own_bounds(),
             refuses_the_bound: None,
+            detaches: false,
         };
     }
 
-    /// How many times the removal asked it.
+    /// An arm whose act goes to a child of its own session,
+    /// so a control can read what the order does with that answer.
+    pub fn detaching() -> ScriptedForcedArm {
+        return ScriptedForcedArm {
+            requests: std::cell::RefCell::new(Vec::new()),
+            refuses: None,
+            bounds: the_release_s_own_bounds(),
+            refuses_the_bound: None,
+            detaches: true,
+        };
+    }
+
     pub fn times_asked(&self) -> usize {
         return self.requests.borrow().len();
     }
 }
 
 impl TheHoldersAForceEnds for ScriptedForcedArm {
-    fn end_the_holders(
+    fn before_the_removal_acts(
         &self,
-        request: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
-        let mut kept: Vec<AHoldersAnswer> = Vec::with_capacity(request.holders.len());
-        for holder in request.holders {
+        over: &TheActToMake<'_>,
+    ) -> WhereTheActWasMade {
+        let mut kept: Vec<AHoldersAnswer> = Vec::with_capacity(over.holders.len());
+        for holder in over.holders {
             kept.push(AHoldersAnswer {
                 at: holder.at.clone(),
                 task: holder.task.clone(),
@@ -829,15 +857,28 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
         self.requests
             .borrow_mut()
             .push(TheHoldersAForceAsksAboutOwned {
-                slot: String::from(request.slot),
-                dataset: String::from(request.dataset),
+                slot: String::from(over.slot),
+                dataset: String::from(over.dataset),
                 holders: kept,
             });
+        if self.detaches {
+            return WhereTheActWasMade::InAChildOfItsOwnSession {
+                number: 4321,
+                session: 4321,
+                group: 4321,
+                receipt: PathBuf::from("/run/a-receipt"),
+                said: String::from(
+                    "two forces were given, so the act went to a child of its own session",
+                ),
+            };
+        }
         return match &self.refuses {
-            Some(said) => Err(AHolderItCannotEnd {
+            Some(said) => WhereTheActWasMade::Refused {
                 said: said.clone(),
-            }),
-            None => Ok(TheEndingsItMade::nothing()),
+            },
+            None => WhereTheActWasMade::InThisCommand {
+                lines: Vec::new(),
+            },
         };
     }
 

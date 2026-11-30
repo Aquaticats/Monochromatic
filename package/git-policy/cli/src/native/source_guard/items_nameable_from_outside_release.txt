@@ -236,8 +236,7 @@ process::a_service_unit_stopped_through_the_accounts_manager struct TheUnitsStop
 worktree_clone_forced_removal::holder_preflight field ForcedPlan::units_to_stop
 worktree_clone_forced_removal::holder_preflight field PreflightReads::locked_units
 
-# New code of the forced act's round 2, published because the arm's table has its one caller and that caller answers a
-#       removal's holders while it makes no ending, one reason per name:
+# New code of the forced act's round 2, published because the arm's table has its one caller, one reason per name:
 #   46b1656f1c feat(git-policy-cli): the forced arm's table has its one caller, and the wiring it waits on is measured
 #   publishes the caller the table has never had, the answer this build gives, and the seam a removal's whole order
 #   would reach it through
@@ -273,6 +272,22 @@ foundation::the_holders_a_forced_removal_hands_over field TheBoundsOnTheDestroys
 #   publishes the bound on the asking, which the removal's order hands the head destroy
 foundation::the_holders_a_forced_removal_hands_over field TheBoundsOnTheDestroysReAsk::wait
 foundation::the_holders_a_forced_removal_hands_over trait TheHoldersAForceEnds
+foundation::the_holders_a_forced_removal_hands_over struct TheActToMake
+foundation::the_holders_a_forced_removal_hands_over field TheActToMake::slot
+foundation::the_holders_a_forced_removal_hands_over field TheActToMake::dataset
+foundation::the_holders_a_forced_removal_hands_over field TheActToMake::common_dir
+foundation::the_holders_a_forced_removal_hands_over field TheActToMake::dataset_guid
+foundation::the_holders_a_forced_removal_hands_over field TheActToMake::plan_path
+foundation::the_holders_a_forced_removal_hands_over field TheActToMake::holders
+foundation::the_holders_a_forced_removal_hands_over field TheActToMake::reread
+foundation::the_holders_a_forced_removal_hands_over field TheActToMake::rest
+foundation::the_holders_a_forced_removal_hands_over field TheActToMake::records_root
+foundation::the_holders_a_forced_removal_hands_over struct ThePlanToReread
+foundation::the_holders_a_forced_removal_hands_over field ThePlanToReread::common_dir
+foundation::the_holders_a_forced_removal_hands_over field ThePlanToReread::dataset_guid
+foundation::the_holders_a_forced_removal_hands_over trait TheRestOfTheRemoval
+foundation::the_holders_a_forced_removal_hands_over enum TheRestOfTheAct
+foundation::the_holders_a_forced_removal_hands_over enum WhereTheActWasMade
 # The two frames the seam itself travels through, one reason per name, and the same commit as the block above:
 #   the removal's completion keeps the arm beside the count that decides whether it is asked, and the request one
 #   `git worktree remove` of a bound slot builds keeps it so the removal has one on the path its caller takes
@@ -13307,7 +13322,7 @@ worktree_clone_forced_removal::the_refusal_sentences fn the_refusal_text
 # New code of the forced act's round 4, published because the round's own code is, one reason per name:
 #   c81d5a8cb7 feat(git-policy-cli): the forced act's request ends a task of another account and a task of a unit by one pinned signal
 #   publishes the request the signal stage is driven with, the pair the endability read proves a task by, and the two rows' evidence,
-#   because no command reaches the stage and a control is what asks it
+#   because the act's own caller asks the stage for every removal that carries two forces
 #   c81d5a8cb7 feat(git-policy-cli): the forced act's request ends a task of another account and a task of a unit by one pinned signal
 #   publishes the evidence the row for another account's task carries, which a control of that row reads
 worktree_clone_forced_removal::holder_endings const OTHER_ACCOUNT_SHOWN_BY
@@ -13350,6 +13365,32 @@ worktree_clone_forced_removal::blocker_end struct TheRequestThisCannotServe
 #   c81d5a8cb7 feat(git-policy-cli): the forced act's request ends a task of another account and a task of a unit by one pinned signal
 #   publishes the one mechanism that ends a task of another account and a task of a unit
 worktree_clone_forced_removal::blocker_end fn end_the_holders_the_request_names
+
+# New code of the forced act's round 5, published because the round's own code is, one reason per name:
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the locked namespace the act ends the tasks of, whose namespace its copy goes with
+worktree_clone_forced_removal::holder_preflight struct ALockedNamespaceTheActEnds
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the namespace a locked read names, which the refusal and the act's own line both print
+worktree_clone_forced_removal::holder_preflight field ALockedNamespaceTheActEnds::namespace
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the process or unit a locked read names, which the refusal prints
+worktree_clone_forced_removal::holder_preflight field ALockedNamespaceTheActEnds::holder
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the tasks of that namespace the endability read proved, which the signal stage ends
+worktree_clone_forced_removal::holder_preflight field ALockedNamespaceTheActEnds::tasks
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the locked reads a caller hands the decision, each with the namespace and its proved tasks
+worktree_clone_forced_removal::holder_preflight field PreflightReads::locked
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the locked namespaces whose tasks the plan ends, which the act's own line names
+worktree_clone_forced_removal::holder_preflight field ForcedPlan::locked_namespaces_the_act_ends
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the evidence the row for a locked namespace that is no unit of ours carries, which a control reads
+worktree_clone_forced_removal::holder_endings const LOCKED_NO_UNITS_TASKS_SHOWN_BY
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the arm that row still owes, which a control of that row reads
+worktree_clone_forced_removal::holder_endings const LOCKED_NO_UNITS_TASKS_OWED
 
 # The crate split's sixth round (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`) moved names
 #       between files and published some under paths of its own, and took no line for any of them, so the control
