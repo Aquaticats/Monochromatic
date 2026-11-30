@@ -3818,6 +3818,29 @@ about a second each in this worktree
 (`rolldown` finished 966.24 ms and 1.07 s in the two),
 so `lint` builds twice.
 
+## Where this package's lint stands
+
+`mise run //package/pi-shared/subagent-driver:lint:oxlint` reports no finding,
+and it exits 0 with the line `Found 0 warnings and 0 errors.` and no finding of its own:
+measured 2026-11-30 at `387eb26ac2`,
+over 340 files and 492 rules.
+The same task at `cb598640aa` on the same day reported 10 warnings and 105 errors.
+
+Those came over 81 unnamed return types,
+eight discarded bindings,
+six function-root `let`s,
+four nullish unions,
+two `try`/`finally` blocks,
+two low-information Symbol descriptions,
+two sequential awaits,
+and nine single findings of other rules.
+Two documents hold what the rule set still costs here:
+`doc/lint/sequential-awaits.md` names every loop that must wait for one step before the next,
+which is the one rule this package cannot satisfy by shape,
+and `doc/lint/semantic-evidence-the-readonly-rule-could-not-read.md` names the one file the
+readonly-parameter rule is given no evidence for,
+with what that rule would have asked there and the issue that tracks the bridge it comes from (6268).
+
 ## What is bounded, and what is not
 
 Every wait for Pi is bounded:

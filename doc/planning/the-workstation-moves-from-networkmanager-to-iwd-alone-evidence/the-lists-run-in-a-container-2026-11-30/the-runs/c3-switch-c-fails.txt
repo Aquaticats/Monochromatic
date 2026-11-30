@@ -1,0 +1,82 @@
+cell c3-switch-c-fails
+run at 2026-11-30T16:04:35-05:00
+container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
+the design's files are the ones under the-designs-files/, copied in unchanged
+
+=== what this run is
+state to build: c
+list that runs: new
+nmcli: /usr/sbin/nmcli
+nmcli tool, version 1.58.1-3
+
+=== the state, built with the design's own files
+Created symlink '/etc/systemd/system/NetworkManager.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-wait-online.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-dispatcher.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/iwd.service' → '/usr/lib/systemd/system/iwd.service'.
+Created symlink '/etc/systemd/system/network-online.target.wants/iwd-wait-online.service' → '/etc/systemd/system/iwd-wait-online.service'.
+Created symlink '/etc/systemd/system/timers.target.wants/iwd-alone-way-back.timer' → '/etc/systemd/system/iwd-alone-way-back.timer'.
+
+=== the real nmcli in this state, kept because the mover needs it and must not be given a stand-in
+Error: NetworkManager is not running.
+nmcli --fields TYPE,NAME connection show: rc=8
+Error: NetworkManager is not running.
+nmcli --get-values ... connection show: rc=8
+
+=== the state before the list runs
+enabled iwd.service
+enabled iwd-wait-online.service
+enabled iwd-alone-way-back.timer
+masked NetworkManager.service
+masked NetworkManager-wait-online.service
+masked NetworkManager-dispatcher.service
+iwd network files: 1
+copies: 0
+/etc/iwd is a folder: yes
+
+=== what the list's undo reads before any of it runs: NetworkManager's state and iwd's enablement link
+NetworkManager.service masked
+iwd.service enabled
+iwd enablement link: present
+iwd runtime mask: absent
+
+=== the step that is made to fail: /etc/iwd becomes a regular file
+-rw-r--r-- 1 root root 62 Nov 30 21:04 /etc/iwd
+
+=== the list runs, from the state built above, and the step that fails is step 10
+Created symlink '/run/systemd/system/iwd.service' → '/dev/null'.
+iwd already has its network file, so the passphrase step has nothing to write
+install: cannot create directory '/etc/iwd': Not a directory
+the switch stopped at status 1
+iwd was enabled and NetworkManager masked before this list ran, so iwd is the daemon
+carrying this machine: nothing is disabled, nothing is unmasked and NetworkManager is not put
+back.  Only what the list had written when the failing step ran is left as it is; run the list
+again once the cause is mended.
+the list answered 1
+
+=== the state it leaves
+masked-runtime iwd.service
+enabled iwd-wait-online.service
+enabled iwd-alone-way-back.timer
+masked NetworkManager.service
+masked NetworkManager-wait-online.service
+masked NetworkManager-dispatcher.service
+iwd network files: 1
+copies: 0
+NetworkManager program: /usr/sbin/NetworkManager
+the guard is armed: yes
+iwd is enabled for the next boot: yes
+iwd carries this machine into the next boot: yes
+
+=== the cause is mended and the same list runs once more, which is what a re-run from this state is
+Removed '/run/systemd/system/iwd.service'.
+Created symlink '/run/systemd/system/iwd.service' → '/dev/null'.
+iwd already has its network file, so the passphrase step has nothing to write
+the switch is written: NetworkManager's units are masked, iwd's are enabled, the guard is armed,
+and nothing has restarted.  Reboot when you choose; after the reboot, the file /root/iwd-alone
+holds the read-backs to run.
+the list answered 0 with nothing made to fail
+iwd is enabled for the next boot: yes
+the guard is armed: yes
+
+the cell ended with status 0
