@@ -13,7 +13,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type ClosureOutcome = { findings: Diagnostic[]; skips: Diagnostic[]; notes: string[] };
-//! function skipFinding(manifest: string, subject: string, reason: string): Diagnostic;
+//! type SkipCause = 'missing-driver' | 'package-prerequisite';
+//! function skipFinding(manifest: string, subject: string, reason: string, cause: SkipCause): Diagnostic;
 //! function checkPackage(pkg: ClosurePackage, context): ClosureOutcome;
 //! ```
 
@@ -40,8 +41,7 @@ use crate::{
         PackageSetup,
         Readiness,
         prepare,
-    },
-    closure_report::{
+    },    closure_report::{
         Parsed,
         parse_records,
     },
@@ -86,6 +86,27 @@ pub struct ClosureOutcome {
 }
 
 /// What:
+///  Why the closure rule was left out of a package.
+/// Why:
+///  The two causes print the same kind of record and end the run differently since 2026-11-29:
+///  a driver gap has a status of its own,
+///  and a package's own missing prerequisite keeps `0`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SkipCause = 'missing-driver' | 'package-prerequisite';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SkipCause {
+    /// The Dylint driver the rule loads is missing on this machine,
+    ///  so no package of that library could be checked.
+    MissingDriver,
+    /// The package's own prerequisite is missing,
+    ///  which its own directory or cache fills.
+    PackagePrerequisite,
+}
+
+/// What:
 ///  Build the warning finding of a package that was not checked.
 /// Why:
 ///  The owner decided on 2026-11-07 that a skip is a warning and never a silent message,
@@ -93,17 +114,30 @@ pub struct ClosureOutcome {
 ///  the finding sits at the start of the package's `Cargo.toml`,
 ///  one wording keeps the findings searchable by the rule name,
 ///  and the severity is fixed because the configured severity belongs to the closure reports.
+///  The cause is carried on the finding and never in its words,
+///  and the owner's answer of 2026-11-29 gives the missing driver a status of its own
+///  while the run prints exactly the record it printed before.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function skipFinding(manifest: string, subject: string, reason: string): Diagnostic;
+/// function skipFinding(manifest: string, subject: string, reason: string, cause: SkipCause): Diagnostic;
 /// ```
 fn skip_finding(
     manifest: &str,
     subject: &str,
     reason: &str,
+    cause: SkipCause,
 ) -> Diagnostic {
-    return Diagnostic::new(
+    // What: the record itself, with the driver gap marked internally and no other key added.
+    // Why: the status is read from the mark, and the printed record keeps its code, severity and keys.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const finding = Diagnostic.new(RULE, Severity.Warn, message, manifest, fileStart());
+    // finding.closureDriverGap = cause === 'missing-driver';
+    // return finding;
+    // ```
+    let mut finding: Diagnostic = Diagnostic::new(
         RULE,
         Severity::Warn,
         format!(
@@ -112,6 +146,8 @@ fn skip_finding(
         String::from(manifest),
         file_start(),
     );
+    finding.closure_driver_gap = cause == SkipCause::MissingDriver;
+    return finding;
 }
 
 /// What:
@@ -119,15 +155,18 @@ fn skip_finding(
 /// Why:
 ///  A machine-wide gap or a missing driver costs every package of a group,
 ///  and the warning must name each package so that the report shows how much went unchecked.
+///  The cause travels with the reason,
+///  because the run's status counts the packages a missing driver left out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function skipPackages(packages: ClosurePackage[], reason: string, cwd: Path): Diagnostic[];
+/// function skipPackages(packages: ClosurePackage[], reason: string, cwd: Path, cause: SkipCause): Diagnostic[];
 /// ```
 pub(crate) fn skip_packages(
     packages: &[&ClosurePackage],
     reason: &str,
     cwd: &Path,
+    cause: SkipCause,
 ) -> Vec<Diagnostic> {
     let mut skips: Vec<Diagnostic> = Vec::<Diagnostic>::new();
     for package in packages {
@@ -138,6 +177,7 @@ pub(crate) fn skip_packages(
             display_name(&package.manifest, cwd).as_str(),
             display_name(directory, cwd).as_str(),
             reason,
+            cause,
         ));
     }
     return skips;
@@ -282,9 +322,12 @@ pub(crate) fn check_package(
     match dependencies_missing(cargo, &package.manifest) {
         Dependencies::Warm => {}
         Dependencies::Cold(reason) => {
-            outcome
-                .skips
-                .push(skip_finding(manifest_name.as_str(), &subject, &reason));
+            outcome.skips.push(skip_finding(
+                manifest_name.as_str(),
+                &subject,
+                &reason,
+                SkipCause::PackagePrerequisite,
+            ));
             return outcome;
         }
         Dependencies::Unreadable(reason) => {
@@ -306,9 +349,12 @@ pub(crate) fn check_package(
     ) {
         Readiness::Ready(ready) => ready,
         Readiness::Skipped(reason) => {
-            outcome
-                .skips
-                .push(skip_finding(manifest_name.as_str(), &subject, &reason));
+            outcome.skips.push(skip_finding(
+                manifest_name.as_str(),
+                &subject,
+                &reason,
+                SkipCause::PackagePrerequisite,
+            ));
             return outcome;
         }
     };

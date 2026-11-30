@@ -182,6 +182,8 @@ fn a_cold_cache_skips_with_a_warning_finding() {
         ),
         (RULE, Severity::Warn, "my pkg/Cargo.toml")
     );
+    // A package's own prerequisite is not a driver gap, so the run keeps the status a skip had.
+    assert!(!outcome.skips[0].closure_driver_gap);
     assert_eq!(kinds(&stub), vec!["dylint-version", "metadata"]);
 }
 
@@ -385,6 +387,7 @@ fn a_machine_wide_skip_names_each_package() {
     let mut files: Vec<&str> = Vec::<&str>::new();
     for skip in &outcome.skips {
         assert_eq!(skip.severity, Severity::Warn);
+        assert!(!skip.closure_driver_gap, "a machine-wide gap is not a driver gap");
         files.push(skip.filename.as_str());
     }
     files.sort_unstable();
@@ -636,6 +639,9 @@ fn a_missing_driver_skips_with_the_warm_command() {
     );
     assert!(message.contains("is absent"), "{message}");
     assert!(message.ends_with('.'), "{message}");
+    // What: the cause the run's status counts, carried on the finding and not in its words.
+    // Why: the printed record is the one every skip printed, and the status reads this mark.
+    assert!(outcome.skips[0].closure_driver_gap);
     assert_eq!(kinds(&stub), vec!["dylint-version", "metadata"]);
     assert!(
         stub.calls()[1].contains("driver-probe-"),
@@ -799,6 +805,8 @@ fn a_toolchain_that_is_not_installed_skips_the_library() {
         message.contains("specifies an uninstalled toolchain"),
         "rustup's own words are quoted: {message}"
     );
+    // No driver can exist for a toolchain this machine has not installed, so this is a driver gap.
+    assert!(outcome.skips[0].closure_driver_gap);
     assert_eq!(kinds(&stub), vec!["dylint-version"]);
 }
 
