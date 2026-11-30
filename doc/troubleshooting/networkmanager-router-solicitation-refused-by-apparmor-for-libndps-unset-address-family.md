@@ -853,7 +853,11 @@ differs only in `cd $pkgname` becoming `cd libndp` and in the layout of `depends
 which the built files cannot show,
 so either names the same package.
 The recipe is one file at that commit,
-and it is this:
+and [GitLab serves its `PKGBUILD` as plain text at that commit][pkg-file],
+which is the block below.
+An automated browser meets that site's Anubis challenge instead,
+so the block was checked against the file GitLab answered and against the
+commit's own object in a clone of the repository:
 
 ```sh
 # Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
@@ -1745,6 +1749,7 @@ Since Linux 7.3 the refusing code is in mainline ([`map_addr()` in `security/app
 [ndp-32]: https://github.com/jpirko/libndp/pull/32
 [ndp-33]: https://github.com/jpirko/libndp/pull/33
 [pkg-commit]: https://gitlab.archlinux.org/archlinux/packaging/packages/libndp/-/commit/1626a3c7e6ab724e403b313332ea6aa9eda76e38
+[pkg-file]: https://gitlab.archlinux.org/archlinux/packaging/packages/libndp/-/raw/1626a3c7e6ab724e403b313332ea6aa9eda76e38/PKGBUILD
 [pkg-1-9-1]: https://gitlab.archlinux.org/archlinux/packaging/packages/libndp/-/commit/59dcea27024fae11e22ca23ffd8a7e03f79f0fc2
 [ndp-submitting]: https://github.com/jpirko/libndp/blob/2730638bf88984b09531813974f9bd14e1a50165/SubmittingPatches
 [nm-ndisc-new]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/devices/nm-device.c#L13105-L13119
