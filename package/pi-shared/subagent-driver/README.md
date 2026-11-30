@@ -420,9 +420,8 @@ the one word to put in front of the call's own words.
 The answer is written to a private descriptor and read from it,
 so a program of the guard never touches a descriptor the caller shares:
 a Node process cannot keep a call's words as the bytes it was given,
-nor its descriptors as its caller set them:
-`doc/troubleshooting/node-cannot-pass-on-a-calls-bytes-or-descriptors.md`
-measures both.
+nor its descriptors as its caller set them;
+`doc/troubleshooting/node-cannot-pass-on-a-calls-bytes-or-descriptors.md` measures both.
 The one exception is a `systemd-run` whose command word is a name this folder stands in front of,
 which is refused even with `--user`
 ("The names that end the machine" says why).
