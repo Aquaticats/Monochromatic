@@ -354,7 +354,8 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
 /// `fn stray_below(mount_point: &Path, folders: &[&str]) -> PathBuf` builds a folder that holds one stray file,
 /// which is what something writes into a bare mount point while its file system is away.
 /// Why:
-/// Every state of this region differs from the next only in where that folder stands, so the state is one helper.
+/// Every state of this region differs from the next only in where that folder stands,
+/// so the state is one helper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

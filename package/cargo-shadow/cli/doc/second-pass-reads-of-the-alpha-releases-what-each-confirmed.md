@@ -3686,7 +3686,7 @@ reddening that test and nothing else.
 ### What this round tells a person, and what it does not close
 
 - The line that counts the dated nightlies says how many files froze them
-  (`retirement frozen by 1,232 pin file(s) or ledger(s) this pass could not read`),
+  (`retirement frozen by 1232 pin file(s) or ledger(s) this pass could not read`),
   so a pass that retired nothing because it could not read a file is not read as a pass with nothing to retire (Medium 5).
 - The sentence for an empty folder tells a person to remove that empty folder,
   not to delete what the line keeps,

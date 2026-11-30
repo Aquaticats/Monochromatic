@@ -148,7 +148,8 @@ pub(super) fn read_apart(state: Option<&Path>) -> (BTreeSet<PathBuf>, Option<Str
 /// A record that is there and cannot be read is not overwritten:
 /// overwriting it would drop exactly the evidence the pass could not read,
 /// so the pass says so and goes on keeping.
-/// A pass with no state directory cannot keep a record at all, and says what that costs the rule rather than going silent.
+/// A pass with no state directory cannot keep a record at all,
+/// and says what that costs the rule rather than going silent.
 /// Nothing is ever dropped from the record,
 /// because a mount point that goes is the one fact the next pass needs;
 /// a person removes a line when nothing will be mounted there again.

@@ -792,7 +792,8 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
 /// What:
 /// `fn the_mount_record(world: &World) -> PathBuf` is where the fixture's pass keeps the mount points it saw.
 /// Why:
-/// Every state of this region is told by one file, and a state a pass has not written yet is a state no arm may rest on.
+/// Every state of this region is told by one file,
+/// and a state a pass has not written yet is a state no arm may rest on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

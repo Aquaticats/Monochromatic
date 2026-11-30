@@ -1887,7 +1887,8 @@ fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
 /// so the question about that folder answers `Present` and the guard that asks it is silent.
 /// The record is what tells the pass the base is a mount point nothing is mounted at now,
 /// and this is the one state where only the question about the base itself can read it:
-/// the record cannot be read either, so the folder the ledgers live in is answered by no reading at all.
+/// the record cannot be read either,
+/// so the folder the ledgers live in is answered by no reading at all.
 #[test]
 fn a_build_base_whose_record_could_not_be_read_keeps_every_dated_nightly() {
     let root = scratch();
@@ -1919,8 +1920,11 @@ fn a_build_base_whose_record_could_not_be_read_keeps_every_dated_nightly() {
     );
 }
 
-/// The control of the guard above: the same base, mounted now.
-/// A machine whose base is mounted and in use retires what nothing pins, and the pass adds no line about the base.
+/// The control of the guard above:
+/// the same base,
+/// mounted now.
+/// A machine whose base is mounted and in use retires what nothing pins,
+/// and the pass adds no line about the base.
 #[test]
 fn a_build_base_a_file_system_is_mounted_at_is_judged_as_before() {
     let root = scratch();

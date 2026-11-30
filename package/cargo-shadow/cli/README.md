@@ -2001,7 +2001,7 @@ for as long as the record cannot be read,
 and a folder the pass may not search is the same freeze through the pin files inside it
 (Medium 4 of the same read).
 The line that counts the nightlies says how many files froze them,
-`toolchains: 4 dated nightlies judged; would retire 0 (0 B); retirement frozen by 1,232 pin file(s) or ledger(s) this pass could not read`,
+`toolchains: 4 dated nightlies judged; would retire 0 (0.00 GiB); retirement frozen by 1232 pin file(s) or ledger(s) this pass could not read`,
 so a pass that retired nothing because it could not read a file is not read as a pass with nothing to retire.
 An empty folder the record and the register do not name is kept from because it is the one shape a bare mount point has,
 and a pin file whose folder is empty freezes the retirement the same way,
