@@ -4179,7 +4179,10 @@ fn a_plan_that_stands_for_an_address_that_cannot_be_a_remote_ends_on_its_next_tr
         2,
         "the standing plan was tried once and not again"
     );
-    let record: String = notice_text_from(&git_dir);
+    let record: String = crate::test_support::shown_notices(
+        crate::push_failure_notice::push_failures(git_dir.as_path()),
+    )
+    .join("\n");
     for said in [
         "`DISABLED`",
         "auto-push is off for this clone",
@@ -4192,20 +4195,6 @@ fn a_plan_that_stands_for_an_address_that_cannot_be_a_remote_ends_on_its_next_tr
         "the notice promised a retry that no try can make: {record}"
     );
     remove(root.as_path());
-}
-
-/// The words of every record of failed pushes one Git directory holds.
-fn notice_text_from(git_dir: &Path) -> String {
-    return std::fs::read_dir(notice_directory(git_dir))
-        .map(|entries| {
-            return entries
-                .flatten()
-                .map(|entry| {
-                    return std::fs::read_to_string(entry.path()).expect("notice");
-                })
-                .collect::<String>();
-        })
-        .unwrap_or_default();
 }
 
 /// What:
@@ -4251,8 +4240,16 @@ fn a_push_to_an_address_that_can_never_be_a_remote_ends_its_plan_and_tells_the_p
             AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE,
         ],
     );
-    let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
+    // The plan is kept in the journal this service reads, so a plan that was written is a file on disk and not only a
+    //  list in one process.
+    let journal: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
+    let mut retries: PushRetries = PushRetries::restored(PAUSE, journal.as_path());
     let wait: Option<Duration> = round_with_real_git(&stage, &mut retries);
+    assert!(
+        plan_files(journal.as_path()).is_empty(),
+        "no plan file is written for that branch: {:?}",
+        plan_files(journal.as_path())
+    );
     assert_eq!(
         wait, None,
         "no try of a name that holds no repository can land, so no wake is asked for"
@@ -4360,6 +4357,29 @@ fn a_push_to_a_path_that_is_not_there_keeps_its_plan_and_delivers_when_it_is_bac
         "the retry delivered the commit once the path held a remote"
     );
     remove(stage.root.as_path());
+}
+
+/// What:
+///  The files a journal's retry directory holds,
+///  and nothing when it holds none or is not there at all.
+/// Why:
+///   The claim this control makes is that no plan is written for the branch,
+/// and the file is the only thing that outlives the round that would have written it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// planFiles(dir) // dir holds '*.plan' files, or nothing
+/// ```
+fn plan_files(directory: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return Vec::new();
+    };
+    let mut names: Vec<PathBuf> = Vec::new();
+    for entry in entries.flatten() {
+        names.push(entry.path());
+    }
+    names.sort();
+    return names;
 }
 
 /// The branch tip a bare remote holds,
