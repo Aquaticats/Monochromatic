@@ -969,6 +969,11 @@ one entry that no command reaches yet:
 each read takes a path the gather names or one seam a control scripts,
 a read the machine refuses answers the checks it feeds unknown with that read's own words,
 and each managed clone's removal facts are a later round's.
+The library target publishes that entry,
+so another crate can call it and,
+on a machine with `/dev/zfs`,
+have it open the device and answer this machine's own facts.
+
 Four of these answer from facts that exist today:
 the boot setup's line reads the gate,
 the files beside it and the datasets measured under the checkout,
@@ -3703,6 +3708,15 @@ with the same force:
   An empty operand names no worktree (Git:
   "'' is not a working tree"),
   so it is Git's too.
+  A separator written after the last name,
+  which a shell's tab completion writes,
+  resolves the same directory only while that folder stands:
+  Git's own component reader walks the separator as one more component,
+  so `git worktree remove ../wt/` removes a worktree whose folder stands and answers
+  "is not a working tree" once the folder is moved aside,
+  and the wrapper's reading of a path whose folder is gone answers nothing for that spelling,
+  which leaves the command to Git
+  (`worktree/path_git_resolves_an_operand_to.rs`).
 - An operand that reaches the worktree through a symbolic link names the real directory,
   as Git resolves it:
   Git removes
@@ -3727,8 +3741,15 @@ with the same force:
   (`validate_no_submodules`,
   called from
   `check_clean_worktree`),
-  so a forced removal leaves a populated submodule to the destroy exactly as Git leaves it to
+  and it refuses a worktree whose own Git directory holds a `modules` folder before it
+  reads any gitlink,
+  because that folder is where `git submodule update` puts each submodule's own repository,
+  so a forced removal leaves both to the destroy exactly as Git leaves them to
   `remove_dir_recursively`.
+  This route's own proof refuses both as well,
+  in the kinds "a submodule" and "a `modules` folder",
+  and leaves the removal to Git there,
+  which refuses it in Git's own words.
   A second force stays Git's own:
   `if (force < 2) reason = worktree_lock_reason(wt)` is what lets `-f -f` remove a locked worktree,
   and the wrapper
@@ -5982,6 +6003,17 @@ and the slot's per-slot claim is its first step and its last:
    the matching registration and the slot's pointer removed,
    and the leftover underlay folder removed only when it has the recorded identity and holds
    nothing.
+   The registration's `modules` folder,
+   where `git submodule update` keeps each submodule's own repository,
+   is asked about before the recipe's first name goes:
+   a command that carried no force keeps it and the settle refuses,
+   naming the folder to copy each repository out of and the one force that takes it,
+   and a command that carried a force deletes it with the registration,
+   which is what Git's own forced removal does
+   (`validate_no_submodules` in Git's `builtin/worktree.c` runs only while the count is
+   zero).
+   A resume of a plan carries no force of its own and so keeps the folder,
+   because a plan records no force count.
 14. The removal's own records and its report:
    the two inventories,
    then the binding,
@@ -6005,7 +6037,16 @@ so a person waiting at a terminal can tell a removal that runs from one that
 hung,
 and a kill leaves a line saying a removal was running.
 The line is the wrapper's own notice,
-so a terminal that refuses it does not keep the removal from running.
+so a terminal that refuses it does not keep the removal from running,
+and neither does a terminal that stopped reading it:
+the release hands the call the crate's own stream of standard error,
+which writes each line on a thread of its own,
+waits for it no longer than that queue's notice ceiling of 250 ms,
+and answers an error when the reader took none of it,
+so a reader that takes none of it costs the person that line and never the removal.
+That stream writes this process's standard error descriptor and never `std::io::stderr`,
+whose one lock a write left behind at that ceiling would hold for every later line,
+and both a refused line and one a stopped reader took nothing of are dropped.
 
 Two commands on one slot meet that claim rather than each other's writes:
 a second removal of the slot is refused while the first holds it,
@@ -6080,6 +6121,10 @@ and each kind names what a person ends it with:
   named with the abort of the operation that made it;
 - a submodule in the index or in the commit of `HEAD`,
   named as a submodule whose own worktree nothing here reads;
+- a `modules` folder in the worktree's own Git directory,
+  where `git submodule update` keeps each submodule's own repository,
+  named as that folder and with the instruction to copy each repository out of it first,
+  because the one force that passes the refusal takes the folder with the registration;
 - a state the proof could not read,
   such as an index or object store of a layout the reader does not know,
   or a commit a replace ref or a graft moves,
@@ -6222,10 +6267,14 @@ the owner's answer and not this proof's own reading:
 four of the nine issue 6689 measured pass,
 and the other five stay refused even where their files are clean,
 as an unpopulated gitlink's are.
-Git's proof is `git status --porcelain --ignore-submodules=none` and nothing else
+Git's proof is two questions
 (`check_clean_worktree`,
-`builtin/worktree.c:1372` to `:1407` at Git `v2.56.1`),
-so it never asks whether a bisect is in progress,
+`builtin/worktree.c:1372` to `:1407` at Git `v2.56.1`):
+`validate_no_submodules` refuses a worktree whose own Git directory holds a `modules` folder,
+or whose index holds a gitlink,
+before Git reads anything else,
+and `git status --porcelain --ignore-submodules=none` at the worktree decides the rest.
+Neither question asks whether a bisect is in progress,
 whether a rebase is stopped on a clean tree,
 whether `HEAD` names a commit at all,
 or how a repository keeps its references.
@@ -6276,7 +6325,37 @@ each passed by one force:
   the untracked files are listed by `git ls-files --others --exclude-standard`,
   which no such configuration moves;
 - an `index.lock` another Git command holds:
-  the mark is refused as the running command it is.
+  the mark is refused as the running command it is;
+- a `modules` folder in the worktree's own Git directory:
+  that folder is where `git submodule update` keeps each submodule's own repository,
+  and Git refuses a worktree holding one before it reads any gitlink,
+  so this proof refuses it first,
+  as the one reading of the folder both of its faces and the route's own guard share
+  (`worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository`);
+  a worktree that once populated a submodule and then went back to a commit that
+  names none is otherwise clean,
+  so an index-based proof passed it and an unforced removal deleted the one copy of
+  a commit made in that submodule (the alpha.57 read's High finding).
+  One force passes it,
+  as it passes Git's refusal,
+  and the settle deletes the folder only under that force.
+
+One state neither list holds is an ignored file,
+and a removal takes it with no word at either count.
+Git's own proof is `git status --porcelain --ignore-submodules=none`,
+which `check_clean_worktree` runs at `builtin/worktree.c:1390` to `:1392`,
+inside the proof at `:1372` to `:1409` and all at Git `v2.56.1`,
+and that run lists nothing an ignore rule covers,
+while the removal that follows deletes the worktree recursively
+with `delete_git_work_tree` at `builtin/worktree.c:1411` to `:1422`.
+So an ignored `.env` holding work goes with the worktree,
+with status `0` and nothing on either stream,
+and this route destroys the clone whole and reads no ignored file to refuse it,
+which is what a person meets at Git's own removal too.
+A refusal past Git's here is not this record's:
+the owner's answer of 2026-11-29 covered the nine states issue 6689 measured
+and no file an ignore rule covers,
+so nothing refuses one and a person who keeps work in such a file loses it silently.
 
 The route's own refusals run in this order,
 and this is the order the release code has:
@@ -6287,11 +6366,16 @@ then the removal of a clone unmounted from its slot,
 and then the cleanliness proof,
 before the removal's order takes its first step and before anything is written.
 Every one of the four states is reachable at a cloned slot,
-by what a person runs inside the clone:
-`git bisect start`,
-a rebase stopped at an `edit` or an `exec` step,
-`git checkout --orphan`,
-and `git refs migrate --ref-format=reftable` in the repository the slot belongs to.
+by what a person runs there,
+and each way is the one this release measured at Git `v2.56.1`:
+`git bisect start` in the clone,
+a rebase stopped in the clone at an `edit` or an `exec` step,
+`git checkout --orphan` in the clone followed by emptying the index,
+because `git checkout --orphan` keeps every file staged and both proofs refuse that,
+and `--ref-format=reftable` on the repository the slot belongs to when that repository is made,
+because `git refs migrate --ref-format=reftable` refuses a repository holding a worktree
+with "migrating repositories with worktrees is not supported yet",
+and succeeds only once the worktree is gone.
 None of them is reachable by the wrapper's own add,
 which writes a detached `HEAD` at a commit.
 
@@ -6380,6 +6464,10 @@ and a binding that cannot be read,
 one that names another clone,
 or one whose origin fields disagree with the plan's
 leaves both records standing with one line for a person.
+Such a settle carries no force of its own,
+so a registration holding a `modules` folder is kept rather than emptied,
+with the folder named,
+and the plan stands for the command that will carry the force.
 
 The plan is the route's one reader for version 1:
 `worktree_clone_removal_proof_and_plan::plan_reading::{read_the_plan, read_the_plan_at, read_an_existing_plan}`,
@@ -6567,7 +6655,7 @@ and the removal's command path asks the same reversal at its stop points through
   and refuses where the plan's head is `gone` or a destroy outcome cannot be attributed,
   leaving every record as it stands.
 
-#### The forced arm, reached by two forces and making no ending
+#### The forced arm, reached by two forces and ending the holders it names
 
 Design:
 `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`;
@@ -6578,11 +6666,28 @@ The holders a removal launched with `--force` may end are built ahead of the gra
 option.
 What it never ends is the never-end set:
 
-- The caller and every process of its session,
-  and every ancestor of the command from the wrapper's parent to pid 1.
+- The command itself,
+  the tasks the kernel lists in the unit that command's own control-group line names,
+  and every process above that unit,
+  which is the account's own user manager,
+  an enclosing unit,
+  or a control group the unit's own sits inside.
+  The machine's first process is in the set by its number.
   A holder in that set refuses the removal in both arms,
   and with `--force` the word it answers is `caller-protected-holds`.
-- `--force` is refused when the command's own control-group line names no unit:
+  Only a task of the requester's own unit is handed to the act by the detached child's read:
+  the manager,
+  the first process and anything above the unit are refused by that read too,
+  because no force count ends them.
+  The caller's session and the ancestors of the command are no longer the set:
+  a removal started in a scope spares the scope's own tasks and not the shell that launched it,
+  and the ancestors are still walked for the set the request records of the processes the detached child may end
+  (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`).
+- `--force` is refused when the command's own control-group line names no unit
+  **and** the account's service manager started the command,
+  which the answers record keeps under two forces
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "Three guards stay under two forces");
   the removal takes the last component of that line,
   requires it to end `.service` or `.scope`,
   and takes the tasks the kernel lists in that unit's control group as the set it never ends,
@@ -6591,6 +6696,10 @@ What it never ends is the never-end set:
   or no unit at all refuses,
   and the refusal names the component it read,
   and names the `systemd-run --user --scope` that gives a removal a unit of its own.
+  The narrowing is what keeps a removal inside a container working:
+  the gate's own image reads `0::/` as a command's whole line,
+  which names no unit and was started by no service manager,
+  so such a command keeps its removal and spares only the caller's own session leader and ancestors.
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder
@@ -6654,7 +6763,17 @@ takes one of two routes on its kind of holder:
   (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 - Every other locked holder,
   a bubblewrap sandbox or a rootless container started by hand,
-  has no manager to stop it through and refuses `holder-locked`.
+  has no manager to stop it through,
+  so its tasks are what frees the copy:
+  the preflight hands the act every task of that namespace the endability read proved endable,
+  the signal stage below ends them through their pins,
+  and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
+  A locked namespace whose tasks the endability read proved none of still refuses `holder-locked`,
+  because nothing else frees its copy.
+  That ending rests on a host control over a child this account started in a user namespace and a mount namespace of its own
+  (`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
+  `a_request_ends_a_locked_namespaces_tasks`),
+  and the guest phase that shows a real sandbox's copy go with its tasks is round 10's to run.
 
 Measured on 2026-11-27 in a throwaway Ubuntu 24.04 guest of systemd 255 and kernel
 `6.8.0-147-generic`,
@@ -6719,23 +6838,65 @@ one for each kind
 (`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
 `a_request_ends_a_task_of_another_account`,
 and `a_request_kills_a_task_of_a_unit_that_ignores_the_ask`),
-and a third shows the pin's own rule,
+a third shows the pin's own rule,
 where the kernel has given a pinned child's ended number to another task
-(`the_pin_names_the_process_and_not_its_number`).
+(`the_pin_names_the_process_and_not_its_number`),
+and two more show a locked namespace's tasks ending the same way,
+over a child of this account in a user namespace and a mount namespace of its own
+(`a_request_ends_a_locked_namespaces_tasks` and `a_request_kills_a_locked_namespaces_task_that_ignores_the_ask`).
 Those children are stand-ins.
 A real task of another account and a real task of a system unit are what the guest arm's
 `other-account-task-ended` and `system-unit-task-ended` phases end,
 and those phases are round 10's to run,
 so each row says a stand-in showed its ending and names the arm still owed.
 
-Nothing reaches the mechanism in this release.
-No command asks the signal stage:
-the arm this build answers a two-force removal with makes no ending,
-so a two-force removal of a held clone still stops at that arm's sentence,
-with every holder named,
-its kind,
-and nothing ended and nothing destroyed.
+The act has its caller in this release,
+and it makes endings.
+A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the act once,
+through `TheHoldersAForceEnds::before_the_removal_acts`,
+after the entry wrote the destruction plan and before the removal's first unmount request,
+holder scan or destroy
+(`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`).
+The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
+
+- It reads the command's own unit and spares that unit's tasks,
+  refusing by the sentence above when the manager started the command and its line names no unit.
+- It records the requester's own identity and walks its chain,
+  so a holder that is the command itself,
+  the command's session leader,
+  or one of its ancestors is one the command may not end in place.
+- It reads every holder the scan named,
+  refuses the whole act when one record cannot be read,
+  when a kind's ending is not the blockers' end,
+  or when the request would name more holders than one scan reports,
+  and otherwise sends `SIGTERM` through each holder's own pin,
+  waits `T_wait`,
+  and sends `SIGKILL` to a survivor.
+  The requester's pin is the authority read before every signal,
+  so a request whose command has gone ends nothing.
+- A holder that is the command's own session leader or one of its ancestors is ended by a child
+  of the command's own session instead
+  (`src/native/worktree_clone_forced_removal/the_detached_child.rs`,
+  reached through `the_detached_child::detach`):
+  the command forks,
+  the child starts a session and a group of its own,
+  changes to `/`,
+  ignores `SIGHUP`,
+  rereads the plan the order wrote,
+  makes the act and the rest of the removal,
+  and files its receipt,
+  and the command stops with the line that names the child and the receipt's file,
+  ending `0`.
+  What a person gives up there is the terminal's output and the exit status,
+  which the owner's answer names.
+- The fresh scan before each destroy still refuses a holder it sees after the act ran,
+  with its own sentence,
+  because the act is asked once,
+  and a holder that takes the clone afterwards is nobody's ending in this build.
+
 The receipt's seven refusal words name what stopped the act.
+A locked holder is refused today and stays so in this round;
+its ending is the rounds beside this one.
 No sentence of this release offers `--force` as a way to end a holder.
 What a force count does pass is the force section of this heading's own list.
 
@@ -6755,18 +6916,18 @@ The executable therefore builds the arm itself and threads it down every frame o
 and the seam it travels by lives in `foundation`
 (`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The removal's fresh all-namespace scan before each destroy is where the count reaches it:
-at two forces the scan's holders are handed to the arm,
+The count reaches the act in one place:
+the removal's order asks `before_the_removal_acts` once,
+after the entry wrote the plan and before the first unmount request,
+holder scan or destroy,
+with the holders one fresh scan saw,
 and at one force or none the removal stops at those holders as it always did.
-The arm this build has then answers with the sentence and makes no ending,
-so a two-force removal of a held clone stops there,
-with every holder,
-its kind and what that kind owes named,
-and nothing ended and nothing destroyed.
-The endings themselves are the rounds still owed,
-and the guest arms are what shows the act against a real pool.
-
-Two facts of the act are built and no release call reaches either of them yet.
+A holder the scan saw is ended through the request in `blocker_end.rs`,
+and a holder that is the command's own session leader or one of its ancestors is ended by a child
+of the command's own session,
+which is the second fact below.
+The guest arms are what shows the act against a real pool,
+and the structural and unmount stages of one holder namespace are what the rounds beside this one reach.
 
 The first is the child the act runs in
 (`src/native/worktree_clone_forced_removal/the_detached_child.rs`),
@@ -6807,15 +6968,72 @@ The read the detached child makes hands the same holder to the act,
 and passes no other refusal of that list:
 a blind read,
 a namespace the act cannot enter,
-a locked holder that is no unit of this account's own,
+and a locked namespace whose tasks the endability read proved none of,
 a parent that is not the checkout's,
 a structure the design refuses,
 and a holder the endability read proved cannot be ended,
 all still refuse.
+One route is not the detach's:
+a locked namespace that is no service unit of this account's own manager whose tasks the endability read proved
+is handed to the act by the command's own read as well,
+because the copy it holds is freed by ending those tasks and by nothing else.
 What a person's two-force command reaches is therefore the arm's sentence and nothing else:
 nothing of this release starts a child,
 detaches one,
 or ends a holder.
+
+A failure in that child reaches a person at the next command that reads the slot.
+The child files its answer in the receipts folder,
+alone,
+and the plan stands until a removal ends it,
+or the settling command,
+or the finish pass,
+so the plan is the state a reader asks,
+and no marker records that a line was shown.
+Three reads of the slot print one line of that receipt in this release:
+the finish pass,
+which runs before every forwarded `git` command,
+and which appends the line of every plan it leaves standing
+(`src/native/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`,
+`finish_the_removal_plans`,
+which `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` prints),
+the add's own read of the plan,
+which says it before the stop a standing plan leaves
+(`src/native/worktree_clone_add_route/add_plan_stop.rs`,
+`refuse_while_a_plan_stands`),
+and the two management words
+(`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
+`the_failed_acts_line_a_word_says`,
+read by `a_cancel_command_answered.rs`,
+and by `a_settling_command_answered.rs`,
+before either word runs,
+and answered by
+`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`the_failed_acts_line_of_the_live_slot`,
+because the two words' folder of uses may only lose uses).
+The line is printed again on every such command until the plan is gone,
+and it names the slot a person types,
+what the receipt says the act came to and at which step,
+the errno where the act's own call answered one,
+and the two commands that answer it.
+`git worktree remove <slot>` resumes the plan,
+and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back at its slot,
+where the plan records nothing destroyed.
+A receipt the reader cannot read is said to be so,
+with the file and what the read answered,
+and stops no command;
+a receipt of an act that finished says nothing,
+and neither does a receipt of a nonce the plan does not record,
+which is how one run's answer to a reused clone name is told from this plan's.
+Nothing is stored to say the line was shown:
+no file under the receipts folder or the plan folder is written,
+moved or rewritten
+(`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`;
+the sentence is `the_failed_acts_receipt_sentence.rs`'s,
+`the_failed_acts_receipt_sentence`,
+which sits beside `removal_stop_sentences.rs`,
+where the rounds that write the act's words change it).
+`doctor`'s ZFS route reads the same plan and prints no such line in this release.
 
 #### The settling command
 
@@ -10307,6 +10525,19 @@ so a reader that starts draining again before the command ends may still take it
 and the next command then shows the record a second time:
 the statement is kept,
 and a notice shown twice is the price of never losing one.
+A command whose standard error is the null device shows no notice and takes none:
+the kernel answers every byte as written while nothing keeps it,
+so a record taken there is one no person read and no later command can show.
+What a command can tell apart is the null device,
+by the device number the kernel reports for it and never by its name
+(`src/native/foundation/standard_error_a_reader_can_read.rs`):
+a terminal is a person reading,
+a pipe or a socket is read by a program or by a person,
+and a regular file is read afterwards,
+so each of those carries the words and keeps the rule above.
+A reader that stopped draining is not this rule's:
+the thread that writes the line answers that it did not reach the stream,
+and the record stays already.
 
 #### A blocked commit is never published
 
@@ -11076,7 +11307,24 @@ and is then reported as failed (owner decision,
 "Make the wrapper auto retry on GH006").
 A try the push spent on a stall or an offline failure counts too,
 since the plan names a try and not a cause.
-A hook decline with no such code anywhere in the push's output stays final.
+One refusal of GitHub's is read as a retry instead of as a decline,
+and it takes those pauses with no count at all (owner decision,
+2026-11-29:
+"Keep trying"):
+GitHub answers a push whose Git LFS objects it could not check with
+`GH009: Git LFS object integrity could not be checked`,
+so a push the server answered with that code and those words is tried again until it lands or something moves the branch,
+and every other hook decline keeps the decision of 2026-11-03.
+The cause is GitHub's own integrity check,
+which runs on the server after the push's objects were uploaded,
+so nothing this computer sends can make it pass and there is nothing here to design out;
+the retry record names it and says so.
+The code is matched with its own words,
+as GitHub's protected-branch refusal is,
+because the reason beside it is where any server writes words of its own
+(`src/native/push/push_retry_failure.rs`,
+`LFS_INTEGRITY_REFUSAL`).
+A hook decline carrying neither of those codes stays final.
 Its plan is kept in a file whose name is a hash of the branch and of the bytes of the worktree's Git directory
 (`src/native/push/push_retry_store.rs`),
 so two directories whose paths differ only in a byte that is not text keep a plan each.
@@ -11106,7 +11354,7 @@ A search for the refs that hold the commit that fails is not an empty answer:
 the notice says that it could not be told and names the commit still.
 The person must act for a conflict,
 for a login the service does not have,
-for a hook on the server that declined the push without a protected-branch code,
+for a hook on the server that declined the push with neither of those codes,
 and for a protected-branch refusal whose last try the server refused as well
 (owner decisions,
 2026-11-03 and 2026-11-11:
@@ -15787,7 +16035,7 @@ which is why the removal needs no repair afterwards.
 The pass runs once in the wrapper's own process before the command reaches Git
 (`entry.rs`,
 `meet_the_locks_of_the_working_directory`),
-so every command of any kind meets a clear repository,
+so every command that reaches Git meets a clear repository,
 and the commit service runs it before its landing waits for the index
 (`service_land_take_index_lock.rs`),
 so a commit is not withdrawn over a lock the service can prove dead.
@@ -15797,6 +16045,16 @@ and stops at `MOST_ENTRIES` entries,
 which reads about 8,192 entries of a Git directory.
 A repository with no lock pays that walk and one failed lookup of its record folder,
 and starts no Git.
+The one invocation the pass skips is the namespace's own help question,
+`git monochromatic-git-policy-cli --help` in either spelling of its word and flag:
+its whole answer is a constant that touches no lock and no repository,
+and the walk cost it 1,158.2 ms of a 1,163.3 ms answer on 2026-11-29 while the same question outside any repository took
+5.1 ms
+(`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
+"A start refused because the wrapper answered slowly").
+`wrapper_invocation::asks_for_the_namespace_help` reads the words the way Git's own global options leave them and asks the
+namespace's grammar whether they are that question,
+so no spelling of a command that reads the repository is skipped.
 A command that removed a lock prints one line naming the file,
 the number its PID file held,
 and what the record proved,

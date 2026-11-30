@@ -387,7 +387,17 @@ pub enum RemovalStop {
         /// which names every holder it met.
         said: String,
     },
-    /// This run's requests left snapshots the plan does not record as destroyed.
+
+    TheForcedActEndedTheHoldersFirst {
+        holders: Vec<String>,
+
+        incomplete: usize,
+    },
+
+    TheActWentToAChildOfItsOwnSession {
+        said: String,
+    },
+
     TheSnapshotsRemain {
         /// Every name whose current state is not `destroyed`,
         /// with that state.

@@ -32,6 +32,12 @@ use serde_json::Value;
 
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
+/// Imports what tells a lock that is not there from one that is there and cannot be read through,
+/// and the shape of a lock the run could not read.
+use super::super::worktrees::{
+    UnreadableLock,
+    the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
+};
 /// Imports the release-archive tools a lock names.
 use super::super::published_archive::{
     NamedArchive,
@@ -140,7 +146,39 @@ pub(crate) fn named_by_all(
     for (file, named_by_the_caller) in locks_to_read {
         let text: String = match fs::read_to_string(file) {
             Ok(text) => text,
-            Err(error) if error.kind() == ErrorKind::NotFound && !named_by_the_caller => continue,
+            Err(error) if error.kind() == ErrorKind::NotFound && !named_by_the_caller => {
+                // What: the same answer for a path that is not there and for a path that is there and cannot be read
+                //  through, which is a lock behind a symbolic link whose target is missing.
+                // Why: this command deletes directories, and a lock that is there may name the version it would
+                //  delete, so the second state refuses the run and says which file it is and why, where the first
+                //  one names nothing (the second-pass read of `0.2.7-alpha.28`, M1).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const state = theStateOfALockThatIsThereAndCannotBeReadThrough(file, error);
+                // if (!state) continue;
+                // throw new Error(`the lock ${file} ${state}; nothing was deleted`);
+                // ```
+                let Some(state) = the_state_of_a_lock_that_is_there_and_cannot_be_read_through(file, &error) else {
+                    continue;
+                };
+                // What: the same refusal a lock the worktree list could not name prints: the file, what is wrong with
+                //  it, that nothing was deleted, and what a person does about it.
+                // Why: one state read one way in two places is a sentence a person learns once.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // throw new Error(theUnreadableLockRefusal({ file, state, remedy: '...' }));
+                // ```
+                let refusal: UnreadableLock = UnreadableLock {
+                    file: file.clone(),
+                    state,
+                    remedy: "check where the link points and put its target back, or replace the link with the lock \
+                             itself"
+                        .to_string(),
+                };
+                return Err(ToolchainError::failure(refusal.refusal()));
+            }
             Err(error) if named_by_the_caller => {
                 return Err(ToolchainError::failure(format!(
                     "the --lock file {} cannot be read: {error}; nothing was deleted",

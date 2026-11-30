@@ -181,6 +181,19 @@ function maskingNoteOf(summary: RunSummary,): string {
 }
 
 /**
+ Says what the run did about a refusal for size that Pi compacted the transcript after, when it asked its session to go on and the
+ refusal stood anyway, so the line names the refusal and the compaction rather than leaving a reader to guess why the attempts
+ ended.
+
+ @param summary - what the caller reads
+
+ @returns the note, in words, or nothing when that is not why the run ended
+ */
+function askToGoOnNoteOf(summary: RunSummary,): string {
+  return (summary.askToGoOnProblem === undefined) ? '' : `, because ${summary.askToGoOnProblem}`;
+}
+
+/**
  Says a sentence with a period at its end, so two of them never run together in the one line a reader gets.
 
  @param text - the sentence
@@ -216,7 +229,7 @@ export function endingLineOf({
   /**
    What the line says before the files it names, ending where the reason it quotes already ended a sentence.
    */
-  const sentence = `The Pi run ended with "${summary.endReason}"${maskingNoteOf(summary,)}${attemptsOf(summary,)}${startsNoteOf(summary,)}${piRetryNoteOf(summary,)}${compactionNoteOf(summary,)}`;
+  const sentence = `The Pi run ended with "${summary.endReason}"${maskingNoteOf(summary,)}${attemptsOf(summary,)}${startsNoteOf(summary,)}${piRetryNoteOf(summary,)}${askToGoOnNoteOf(summary,)}${compactionNoteOf(summary,)}`;
   /**
    Every sentence of the line: why the run ended, what the start that ended without one has to say when the run never began, and
    where the files are.

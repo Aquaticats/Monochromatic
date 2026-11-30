@@ -62,7 +62,7 @@ const REACH_PASSAGES: &[ReachPassage] = &[
     },
     ReachPassage {
         topic: "the forced arm and its never-end set",
-        in_spec: "#### The forced arm, reached by two forces and making no ending\n",
+        in_spec: "#### The forced arm, reached by two forces and ending the holders it names\n",
         in_readme: "The forced arm is built beside the cancel command and reached by `git worktree remove --force --force`.",
     },
     ReachPassage {

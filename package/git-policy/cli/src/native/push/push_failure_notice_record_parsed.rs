@@ -22,6 +22,7 @@ use super::push_failure_notice_record_text::{
     COMMIT_FIELD,
     LOST_MAGIC,
     RECORD_MAGIC,
+    REFUSED_WITH_RETRY_MAGIC,
     RecordKind,
     SKIPPED_MAGIC,
     UNFINISHED_MAGIC,
@@ -56,6 +57,7 @@ fn current_magic_of(
 ) -> Option<&'static str> {
     for current in [
         RECORD_MAGIC,
+        REFUSED_WITH_RETRY_MAGIC,
         UNFINISHED_MAGIC,
         UNFINISHED_NO_RETRY_MAGIC,
         SKIPPED_MAGIC,
@@ -92,6 +94,7 @@ pub(super) fn parse_record<'a>(
         match magic {
             LOST_MAGIC => RecordKind::Lost,
             SKIPPED_MAGIC => RecordKind::Skipped(reason),
+            REFUSED_WITH_RETRY_MAGIC => RecordKind::RefusedWithRetry(reason),
             UNFINISHED_MAGIC => RecordKind::Unfinished(reason),
             UNFINISHED_NO_RETRY_MAGIC => RecordKind::UnfinishedWithNoRetry(reason),
             other if other == report_magic => RecordKind::Reported(reason),

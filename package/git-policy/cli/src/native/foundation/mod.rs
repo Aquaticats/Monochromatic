@@ -173,6 +173,10 @@
 //! - `standard_error_off_the_calling_thread.rs`:
 //!   this process's standard error as a stream whose every whole line is handed to the thread that writes it,
 //!   so the thread that says a line never waits for the reader.
+//! - `standard_error_a_reader_can_read.rs`:
+//!   whether the stream a command says its words on can carry them to a reader at all,
+//!   which the null device cannot,
+//!   so a record a notice was taken from is not lost to a command whose words go nowhere.
 //! - `start_directory.rs`:
 //!   the directory a command was started in,
 //!   read from the process once where the command begins and handed to the code that needs it.
@@ -705,6 +709,11 @@ pub mod notice_stream_that_does_not_hold_its_writer;
 /// writes it,
 /// so the thread that says a line never waits for the reader.
 pub mod standard_error_off_the_calling_thread;
+
+/// Whether the stream a command says its words on can carry them to a reader,
+/// which the null device cannot,
+/// so no record a notice was taken from is lost to it.
+pub mod standard_error_a_reader_can_read;
 
 /// A connection to a unix socket that is made within one deadline,
 ///  so a socket whose program stopped costs its caller a bounded wait.

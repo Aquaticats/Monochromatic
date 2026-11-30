@@ -45,6 +45,9 @@
 //! - `the_mount_request_a_cancellation_files.rs`:
 //!   the reversing request a cancellation files,
 //!   opened from the slot's record when the command first asks for one.
+//! - `the_receipt_of_a_failed_act_a_word_says.rs`:
+//!   the one line both words print about a forced act of their slot,
+//!   read from the receipt beside the plan that still stands.
 //! - `a_cancel_command_answered.rs`:
 //!   what the `cancel-worktree-removal` word prints,
 //!   over the release's own seams.
@@ -77,6 +80,9 @@ pub(crate) mod the_pool_a_command_reads;
 
 /// The reversing request a cancellation files.
 pub(crate) mod the_mount_request_a_cancellation_files;
+
+/// The one line both words print about a forced act of their slot that did not finish.
+pub(crate) mod the_receipt_of_a_failed_act_a_word_says;
 
 /// What the `cancel-worktree-removal` word prints.
 pub(crate) mod a_cancel_command_answered;
