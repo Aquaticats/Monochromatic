@@ -141,6 +141,9 @@ mvm --backend libvirt shell dev-01
 # List all managed VMs
 mvm --backend libvirt list
 
+# List only one round's own machines, and count the others without naming them
+mvm --backend ovh list --prefix yd-
+
 # See what a create would take, and what an hour of it costs, without making one
 mvm --backend ovh sizes --vcpus 2 --memory 8
 
@@ -448,6 +451,19 @@ and what a guest will touch later is not something it can prove.
 read from the metadata mvm wrote beside its disk.
 A guest made before mvm recorded them shows no size at all
 rather than a default it never had.
+
+One round reads its own machines only,
+with `mvm list --prefix <yours>`.
+That listing counts the machines of other rounds,
+and names none of them:
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend ovh list --prefix yd-
+```
+
+That count is the whole of what the line says about another round,
+so a log of a round's own listing may be committed where a whole one may not.
 
 ### On the hetzner backend
 
@@ -1341,6 +1357,223 @@ on the backend whose machine it was:
 - `destroy --all` removes the folder of every machine it destroys,
   and on a cloud backend the folders no instance or server carries any more.
   It never removes a folder that holds another backend's machine.
+
+## Scanning a branch before it is pushed
+
+A branch is public the moment it is pushed,
+so what it adds is read before the push,
+by a command this package carries beside `mvm`:
+
+```sh
+# package/mvm/cli/README.md
+mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh
+```
+
+The rule it holds is the project's
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"A destroyed machine's label may stay in evidence"):
+never the label of a machine that is alive,
+never an address,
+never a provider's identifier of a machine,
+an image,
+a volume or a key,
+never a project's or an account's own identifier,
+never a key,
+and never a listing of rented machines.
+The label of a machine that no longer exists may stand,
+and so may a region's public name.
+
+### What it reads
+
+Four things a push publishes:
+
+- every line of the branch's tree that holds a live machine's name,
+  asked with one `git grep --line-number --fixed-strings --word-regexp`,
+  over the whole tree,
+  and printed as a place of the class `live-machine-label`,
+  with nothing of the line.
+  This is the read a label that came alive again needs.
+  A round's own evidence is committed while its own machine stands.
+  A branch carries `main`'s six kept listings along untouched.
+  Neither is a line a diff adds;
+- the lines the branch adds,
+  read from `git diff --unified=0 <base>...<head>`,
+  each numbered as the file it lands in numbers it;
+- the names of the files the branch makes,
+  read from `git diff --name-only --diff-filter=A <base>...<head>`,
+  because a name reaches the remote as soon as it does,
+  and a file a round makes is often named after the machine it recorded;
+- the lines of the messages the branch commits,
+  read from `git log --format=@%h%n%B <base>..<head>`,
+  because a message stands in the branch's history for good.
+
+A line the branch removes is not read:
+it already stands in the base,
+which the remote holds.
+
+The tree read answers one question:
+`git grep -w` finds a standing machine's name wherever it stands in the branch,
+so the tree is walked once per push,
+and a branch of a few thousand files answers in a second or two.
+
+### The six classes
+
+- **`live-machine-label`**:
+  a name the listing of live machines holds,
+  whether it stands bare or behind the tool's own `mvm-` prefix.
+  A name counts when it stands unbroken:
+  punctuation may stand beside it,
+  and so may a path separator or a hyphen,
+  so a file called `<a round's label>-guest-build.log.txt` is reported,
+  while a letter or a digit beside it makes it another machine's name,
+  which is no finding.
+- **`address`**:
+  a version-4 or version-6 address outside every range that reaches nothing.
+  A private address reaches nothing,
+  and so does a loopback address,
+  a link-local address,
+  a shared address,
+  a documentation address,
+  the benchmarking range,
+  and everything multicast or reserved,
+  so a branch may carry them.
+- **`machine-identifier`**:
+  a version-4 identifier of a provider's object,
+  a run of thirty-two hexadecimal digits that the line names,
+  with a word for a machine,
+  an image,
+  a volume,
+  a snapshot,
+  or a key,
+  and the reverse name a provider gave a machine to answer under.
+  A longer run of hexadecimal digits is a digest,
+  and names nothing.
+- **`project-or-account`**:
+  the handle a provider gives an account,
+  a number the line names as a project's or an account's,
+  and thirty-two hexadecimal digits the line names with those words.
+- **`key`**:
+  a public key's material,
+  a key's fingerprint,
+  a private key's own header,
+  and the name a run gave the key it made for one machine.
+- **`kept-listing`**:
+  one line of a listing of rented machines kept in the branch,
+  read by its shape and never by whether its machine is alive:
+  a label of a round's own shape,
+  the state `mvm list` prints,
+  and either the size the machine was given or the place it stands in.
+
+The last class exists because a machine's life is not a fact of the branch.
+Six files on `main` on 2026-11-30 held whole listings of the project's machines,
+one round's own listing each,
+and each of them passed a scan whose own listing of live machines was empty then.
+A label that was gone when a branch was merged can stand again when a round gives a
+machine a name another round used before,
+so the class that reads a listing reads its shape,
+and asks nothing about a machine's life.
+A round that reads a listing puts a count in its place instead:
+`mvm list --prefix <yours>` prints its own machines and the count of the others.
+
+A made-up value of an identifier's shape is no finding,
+where a test file or a fixture assigns it to a name.
+The same digits in an evidence document are a finding still,
+and so are the same digits in an answer a fixture records.
+
+### What it prints
+
+One line per finding:
+the place first,
+the class second,
+and nothing of the value it matched.
+A place the tree read named says `in the tree`.
+An added line needs no word.
+
+```text
+doc/planning/example/README.md:37	address
+doc/planning/example/zz-gone-three-guest-build.log.txt	live-machine-label	new file name
+doc/planning/example/list-before-create.log.txt:2	live-machine-label	in the tree
+commit 1a2b3c4d5e:2	key	commit message
+```
+
+A file's name has no line of its own,
+and a commit's message line names the commit it stands in,
+so the third column says which of the two a place is.
+A place that holds the label of a live machine masks that label,
+printing `[a live machine's label]` in its stead,
+because the place itself may name the machine the scan reported.
+
+Beside the findings it counts what it read,
+how many machines were alive in the listing,
+and how many findings each class holds.
+No line of that report holds a name from the listing.
+
+### The status it exits with
+
+- `0`:
+  nothing of a refusing class stands in what the branch adds.
+- `1`:
+  at least one finding stands there,
+  which is the status a round's own script tests.
+- `2`:
+  the scan could not be made,
+  because a word was unknown,
+  a handed listing could not be read,
+  no backend was named to make one,
+  or git could not read the range.
+  So a scan that failed never reads as a clean branch.
+
+### Where it learns which machines are alive
+
+Two ways,
+and neither prints what it learned:
+
+- `--live-listing <file>` hands it a file of live machine names,
+  one per line.
+  A line beginning `#` is a note,
+  and an empty line is skipped.
+  The scan calls no provider when it is handed a listing,
+  so it runs where no credentials reach it;
+- `--backend <kind>`,
+  or `MVM_BACKEND`,
+  makes the listing through that backend's own `list`.
+  That is the way a round runs it before its first push.
+
+The listing of a round's own machines is the one this package prints for it,
+and it is `mvm list --prefix <yours>`.
+The scan prints the count of the names it read,
+and never one of them.
+
+### What it does not catch
+
+- A label that a letter or a digit continues is another machine's name,
+  so a live label that stands as the start of a longer word is not reported.
+- Thirty-two hexadecimal digits with no word beside them are not reported,
+  because a digest and a cache key are written the same way.
+- A project's or an account's display name of arbitrary shape is not reported:
+  the class reads the handle and the number a provider gives it.
+  The project's own identifier is one of them,
+  and is reported.
+- A commit message already pushed cannot be mended by editing a file,
+  because mending it means rewriting the branch's history,
+  so a finding in one is a branch to rewrite,
+  and not a file to edit.
+- A round's own label in its own evidence is refused,
+  for as long as that machine stands,
+  because the tree read asks the provider's listing at the moment it runs.
+  A round that commits evidence naming its machine and pushes at once therefore
+  meets a finding until it destroys that machine.
+  The durable way out is not this scan:
+  a log written with every label reduced to its two-letter prefix and a short tag
+  made for that log would name no machine at all,
+  and that belongs to the helper a round runs a guest command through.
+
+A scan reads what a branch adds,
+and nothing else.
+So it says nothing about what already stands in `main`,
+and it is no substitute for the round's own rule:
+a machine's label leaves the branch before the machine exists,
+if the round never writes it down.
 
 ## Running commands
 

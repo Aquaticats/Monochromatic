@@ -1,0 +1,4 @@
+[info] [2026-11-30T10:23:09.345Z] [mvm] [ovhDestroy] destroying yn-ss-outside-2 (id <instance identifier>)
+[info] [2026-11-30T10:23:09.585Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yn-ss-outside-2; waiting for the project's listing to let it go
+[info] [2026-11-30T10:23:17.927Z] [mvm] [waitUntilDeleted] instance yn-ss-outside-2 is DELETING
+[info] [2026-11-30T10:23:29.458Z] [mvm] [ovhDestroy] VM yn-ss-outside-2 destroyed and gone from the project's listing

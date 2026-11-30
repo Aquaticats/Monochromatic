@@ -1,0 +1,8 @@
+guest script step19-unpack-source.sh sha256 2a796f7d5e71aafc7e250fbee5c068bd32aa2fe64c8855a5a5fd78d0f7757d97
+pushed /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/guest/step19-unpack-source.sh -> /mnt/shared/step19-unpack-source.sh in VM yp-z19-o1
+Cargo.lock
+Cargo.toml
+README.md
+SPEC.md
+clippy.toml
+src

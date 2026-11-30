@@ -198,6 +198,32 @@ Each rule is the project's own requirement.
   a bare `virsh` starts the session daemon inside the capped scope of whichever command called it,
   and every guest on the machine then lives and dies with that scope
   (`doc/troubleshooting/libvirt-session-daemon-runs-in-the-capped-scope-of-whichever-command-starts-it.md`).
+- A branch that rented a machine is scanned before every push,
+  because a pushed branch is public at once,
+  and what it may hold is the project's rule
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "A destroyed machine's label may stay in evidence"):
+  never the label of a machine that is alive,
+  and never an address,
+  a provider's identifier,
+  a project,
+  an account or a key.
+  Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`
+  before each push and mend what it names by file and line;
+  it prints a place and a class and never the value it matched,
+  so its own log may be committed.
+  It reads the branch's whole tree:
+  evidence that names your own machine is named while that machine stands,
+  and it goes quiet once the machine is destroyed.
+  Commit no listing of rented machines but your own round's
+  (`mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`),
+  which counts the machines of other rounds and names none of them,
+  and which a scan reads as a place to mend if you keep a listing of any kind.
+  Give every machine a name no round has used before:
+  a label that is gone when a branch is merged can stand again,
+  if a round gives a machine a name another round used before,
+  and six whole listings reached `main` on 2026-11-30 that way,
+  each passing a scan whose listing of live machines was empty at that moment.
 - AppArmor enforces on this machine.
   If a command fails with a permission error the run did not expect,
   write the command,
@@ -568,6 +594,29 @@ and the round pushes the branch under its own name.
 Before the first commit on any branch other than the one the worktree came with,
 `git rev-parse --abbrev-ref @{upstream}` either fails or names that same branch on the remote.
 Quote each new test's failing output in the report.
+
+A commit is public the moment it is pushed,
+and a push follows every commit here,
+so nothing a run commits lists what the home folder holds beside this project.
+A listing kept as evidence (`du`,
+`find`,
+`ls`,
+`tree`,
+a snapshot's contents) holds only rows under the checkout and under `~/temp/agent`;
+everything else of the home folder is one row,
+"the other folders of the home folder",
+with their count and their total.
+Filter the listing when it is written,
+never afterwards,
+and say in the file's first line or its README what was left out:
+a file once pushed stays in the public history,
+whatever a later commit removes.
+On 2026-11-30 a round committed two listings of the whole home folder to depth three as evidence,
+names and sizes of folders that had nothing to do with its task,
+after its brief had told it not to;
+they were reduced on `main` an hour later and are still in the history
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The home folder listings that reached the public history").
 
 ## The final report
 

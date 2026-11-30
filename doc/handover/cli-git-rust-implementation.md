@@ -4162,6 +4162,119 @@ The answers are in
   its tests and the sanoid runbook.
 - **`zpcachyos/nosnap/libvirt-images` is kept.**
 
+#### Two evidence files listed the home folder's own folders on the public remote, written 2026-11-30T05:43:09-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- **What reached the remote.**
+  The round that revised the free-space record committed two listings of the whole home folder to depth three,
+  `du-whole-home-depth3-at-autosnap_2026-11-30_01:00:30_hourly.tsv` and `..._05:00:07_hourly.tsv`,
+  in the folder beside
+  `doc/troubleshooting/worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset.md`:
+  460 and 482 lines,
+  folder names and sizes,
+  no file name and no content,
+  48 first-level folders that are not this project's and the folders one level below them.
+  Its brief said such names stay out of what it writes.
+  The branch was pushed at 04:27:37 and merged as `e874184f81` at 04:52:33;
+  the tenth merge owner noticed the listings while writing its digest.
+- **What was done.**
+  Commit `3ffd4a2ca9` at 05:40:14 reduced both files to the rows of `Monochromatic`,
+  `temp` and `temp/agent`,
+  the home folder's total and the snapshot's root (40 lines each),
+  and the evidence README says so;
+  the record's recomputed figures are unchanged.
+  Every merge owner from the eleventh on counts,
+  before each merge,
+  added lines that list folders of the home folder outside this project,
+  and refuses a listing that holds any.
+- **What still holds the whole listings**,
+  counted at 05:41:
+  89 commits of `main`'s history,
+  the tips of 5 merged and 3 open branches on the remote,
+  and the tag `monochromatic-cargo-shadow-v0.1.5-alpha.27`.
+  The repository is public with 5 forks.
+  `main`'s branch protection forbids a forced push,
+  and `git-filter-repo` is not installed.
+- **The owner's answer,
+  at about 05:47:**
+  "Leave history"
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "The home folder listings that reached the public history").
+  No history is rewritten.
+  The merged branches whose tips hold a listing are deleted from the remote,
+  and the open ones take the reduction at their next merge of `main`.
+- **Another finding of that owner's stretch:**
+  the repository's scan command ends with status 2 under the Git wrapper when run through its `mise` task;
+  the round `mvm-cli-the-scan-of-a-branch-runs-under-the-repositorys-git-wrapper-and-knows-every-rounds-prefix`
+  was started at 05:42,
+  and merge owners run the scan by hand from the root meanwhile.
+
+#### "Can we parallelize better?": what was measured and what changed, written 2026-11-30T05:58:41-05:00
+
+Unapproved and non-final;
+the session wrote it.
+The owner asked at about 05:50 on 2026-11-30.
+
+- **Measured at 05:54,
+  with ten Rust compiles running:**
+  19 rounds running;
+  the share of the last minute in which some task waited was 1.86 percent for CPU,
+  0.02 percent for memory and 2.26 percent for I/O;
+  18.3 GiB of memory available.
+  The machine does not bound the rounds,
+  and `doc/handover/agents-at-once-on-this-machine.md` sets no cap on the new drive.
+- **Three steps are serial.**
+  The session writes every brief itself.
+  One merge owner works at a time:
+  for 38 rounds that ended since 02:00,
+  the wait from a round's end to its merge had a median of 15 minutes and an upper quartile of 36,
+  the longest 115;
+  `main` took 23,
+  17,
+  16 and 7 merges in the hours from 02:00 to 05:54 (first parent only).
+  And four of the 26 build-measurement rounds still run,
+  so the build routes cannot be ranked again yet.
+- **The supply of work in the packages the session answers for** (the wrapper,
+  the driver,
+  `mpm-shadow`,
+  `cargo-shadow`,
+  and `mvm` for the guests):
+  86 open issues that nothing blocks and no round was briefed on,
+  counted by title among the 2,000 newest open issues
+  (`~/temp/agent/in-scope-open-issues-for-brief-writers-2026-11-30.json`,
+  scratch).
+  The tracker holds 5,136 open issues,
+  677 of them labelled `ready-for-agent`,
+  of which about ten name those packages;
+  the rest are other packages',
+  which the owner has kept this session off.
+- **What changed.**
+  Eight rounds triage those 86 issues against `main` and write a brief for each one a round can take
+  (batch `eight-rounds-that-triage-open-issues-and-write-the-briefs-for-them`,
+  started 05:57);
+  they write the brief's text under `doc/handover/briefs-written-by-rounds-2026-11-30/`,
+  and the session reads each,
+  wraps it with its own script and starts it;
+  a brief that rents a machine or reaches a destructive path is still the session's own.
+  The merge owner's brief has no cap of ten any more,
+  and a brief for checkers that read and write a verdict without merging stands at
+  `~/temp/agent/merge-owner-digest-2026-11-29/brief-for-a-checker-that-reads-and-does-not-merge.md`,
+  for the hours when several rounds end at once:
+  several checkers,
+  one lander.
+  A Claude Sonnet agent sorts `doc/handover/questions-for-the-owner.md` into questions ready to ask
+  (`~/temp/agent/questions-for-the-owner-triaged-2026-11-30/keep/ready-to-ask.md`).
+  `mpm-shadow` `0.2.7-alpha.29` is being released with the merged fixes of the alpha.28 read
+  (log `~/temp/agent/mpm-shadow-alpha-29-release-2026-11-30/keep/log.txt`).
+- **Not done,
+  and why.**
+  Two merge owners in one checkout:
+  both would merge in the main checkout's one working tree.
+  A second route for pushes to `main`:
+  not tried on a public branch.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `059db1f982` ended green at 2026-11-30T04:43:17-05:00:
@@ -4185,30 +4298,70 @@ and the four rounds on the `0.6.1-alpha.57` read
 release commit `f7c23421e9`,
 published 2026-11-30T00:16:10Z).
 
-Two Claude Sonnet reads,
+Both Claude Sonnet reads of the release,
 same-vendor second passes,
-were started at about 04:57:
-one of the copy and the `0.6.1-alpha.57` fixes
-(`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-copy-and-the-alpha-57-fixes-2026-11-30/keep/review.md`),
-one of the forced removal's act,
-which this release is the first to give a caller
-(`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-forced-removals-act-2026-11-30/keep/review.md`).
+came back by 05:32
+(written 2026-11-30T05:33:42-05:00).
 
-The installed wrapper is `0.6.1-alpha.57`.
-Owed:
-read both reviews and route their findings;
-then install `0.6.1-alpha.58` through `mise run toolchain:update` when neither names a loss in a state this machine can be in.
+- **The forced removal's act**
+  (`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-forced-removals-act-2026-11-30/keep/review.md`):
+  two findings it ranks High,
+  nine Medium,
+  five Low,
+  most reasoned from the code and not shown.
+  The two High:
+  no command reaches the set the design never ends,
+  nor the locked-namespace refusal,
+  nor the blind-read refusal;
+  and the act signals the scan's lowest-numbered readable thread of each holder namespace,
+  which need not be a process that uses the clone.
+  Measured on this machine at 05:30:
+  none of the pool's 13 file systems is a clone,
+  and all 25 registered worktrees are plain folders under `/home`;
+  by the review the act runs for a bound clone only,
+  so no command here reaches it today.
+- **The copy and the `0.6.1-alpha.57` fixes**
+  (`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-copy-and-the-alpha-57-fixes-2026-11-30/keep/review.md`):
+  no High,
+  four Medium,
+  five Low.
+  Seven of the eight `0.6.1-alpha.57` findings are closed and one is not answered,
+  as the record says.
+  The four Medium:
+  the stop at the ceiling removes the journal and the stage before it writes the record;
+  an ended copy is never tried again,
+  where `0.6.1-alpha.57` filled the worktree once the cause was gone,
+  and the remedy its line offers discards uncommitted work;
+  "another file system" is decided by a device number alone;
+  and printed commands hold unquoted paths.
+
+Eight rounds were started at 05:33
+(batch `eight-rounds-on-the-two-reads-of-the-wrappers-alpha-58`,
+script of the same name under `~/temp/agent/briefs-script-of-2026-11-29/`):
+on the act,
+whom it ends,
+the printed lines and records around it,
+the detached child's claim and receipt,
+the guest arm's phase 11 with a typed run against a held clone on a rented machine (prefix `zb`),
+and a planning page on holders the account cannot see;
+on the copy,
+what stands after a copy ended,
+how another file system is decided,
+and the quoting of printed commands.
+
+The installed wrapper is `0.6.1-alpha.57`,
+and `0.6.1-alpha.58` is not installed by hand:
+what it mends no longer occurs here
+(the image is moved and its dataset destroyed),
+and its second Medium is a step back from the release installed.
 The daily update's timer installs whatever release is newest at about 01:50 on 2026-12-01,
-and a tool this repository publishes is never pinned,
-so the only thing that keeps a release with a High off this machine is a newer release:
-when a read names one,
-a release that mends it,
-or one that takes the act's caller back out (a revert of merge `81e4b6ba9f`),
-is published before that hour.
+and a tool this repository publishes is never pinned.
+Owed before that hour:
+the rounds merged,
+the gate on `main`,
+and `0.6.1-alpha.59` released and read.
 The gate and the release together took 30 minutes this morning
-(04:23:34 to 04:53:47);
-how long the revert itself takes is not measured,
-and the merges after it build on the caller.
+(04:23:34 to 04:53:47).
 
 #### Releases of 2026-11-29
 
