@@ -605,8 +605,7 @@ with the account's own key:
 `created`,
 `owned_by`,
 `object`",
-and "no Token Plan document describes a per-model metadata endpoint on
-`token-plan.maas.qwencloudapi.com`"
+and "no Token Plan document describes a per-model metadata endpoint on `token-plan.maas.qwencloudapi.com`"
 (`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md`,
 "What the OpenAI-compatible surface returns").
 Model Studio's list is another host and another credential:
@@ -818,7 +817,7 @@ and what the owner has already said about it:
   not the driver's:
   the driver's README says so and quotes the owner's 2026-11-11 words
   ("It's Pi's native retry's responsibility to deal with 429s.")
-  at `package/pi-shared/subagent-driver/README.md` lines 2784 to 2793,
+  at `package/pi-shared/subagent-driver/README.md` lines 2795 to 2804,
   and the classifier's module doc adds "A 429 in any form is not the driver's to answer"
   (`src/retries-of-a-model-error.ts` line 24).
   That is about who retries,
@@ -1974,6 +1973,13 @@ the handoff in `src/member-attempt.ts`,
 and the record's section "The plugin hands the refusal on and remembers the size (landed)".
 Its own merge did not take effect until the main checkout's built file was rebuilt at 02:16:39,
 which is a fact about how Pi loads a plugin and not about this design.
+That gap closed the same night:
+the launcher now brings the built files Pi loads up to the commit the main checkout stands at,
+before it asks Pi whether it loads what the session's settings name
+(`package/pi-shared/subagent-driver/README.md`,
+"The built files Pi loads",
+lines 162 to 190,
+landed in `f0e0683b9c` at 2026-11-30T02:47:50-05:00).
 
 Its costs,
 which stand and are not a question:
@@ -2786,7 +2792,7 @@ on every part.
   the end and the bar on extrapolation.
 - A 429 is Pi's to answer rather than the driver's:
   the driver's README says "a 429 is Pi's" and quotes the owner's 2026-11-11 words
-  (`package/pi-shared/subagent-driver/README.md` lines 2784 to 2793),
+  (`package/pi-shared/subagent-driver/README.md` lines 2795 to 2804),
   and the classifier's module doc says "A 429 in any form is not the driver's to answer"
   (`src/retries-of-a-model-error.ts` line 24).
   Those settle who retries,
