@@ -191,6 +191,59 @@ shared keeps the
 the pi package keeps the `renderAdvisorResult`
 delegation case.
 
+## Review reserve and token estimate
+
+The core reads its output reserve from the selected model record's own published cap,
+and it reads its character budget from the estimator its host adapter supplies.
+Both figures fall under rule `OLR`,
+and the answer that placed them there is
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Whether our own reserves count as typed limits".
+
+- Output reserve:
+  `model.maxTokens` in the record the host adapter puts in the scope,
+  which is `AdvisorReadonlyModel`.
+  `maxContextCharsForAdvisorModel` subtracts it from `model.contextWindow`.
+- Token estimate:
+  the character budget comes from the adapter's own estimator,
+  which is `AdvisorTranscriptSerialization.estimateInputTokens`,
+  read through `maximumTextCharactersForTokens`.
+  That helper asks the estimator how many characters fit the token room,
+  so the core holds no characters-per-token figure.
+- Framing:
+  `DEFAULT_CONTEXT_OVERHEAD_TOKENS` (256) stays typed.
+  The owner's answer of 2026-11-30 named no owner for a framing allowance,
+  so that value waits on its own question.
+
+The request's output limit does not move with the reserve.
+It stays `config.maxAdvisorOutputTokens`,
+clamped to the model record's own cap at dispatch,
+as `requestMaxTokens` in `src/advisor-client.ts` does.
+
+A candidate record that publishes no positive finite cap raises `AdvisorOutputCapacityError`,
+and so does one whose cap leaves no room beside the framing allowance.
+A default call passes such a candidate over,
+and names it in the selection reason.
+An explicit request for it is refused before dispatch.
+
+The evidence room each candidate on this account had before this change,
+and has after it,
+stands in [the planning page's evidence][advisor-budget-evidence].
+
+### Harnesses sharing this core
+
+- `package/pi-plugin/advisor` binds the transcript port to pi's own estimator,
+  which is `estimateTextTokens` at 3.5 characters per token.
+  Its reserve and its character budget both follow the model record and pi.
+- `package/dsh-plugin/advisor` keeps the shared estimator,
+  which is `estimateAdvisorInputTokens` at four characters per token.
+  Its character budget is therefore what it was.
+  Its catalog still substitutes the configured output budget for a route that declares no capacity,
+  as `src/catalog.ts` does,
+  so its own record's `maxTokens` is in charge wherever DSH publishes one.
+
+[advisor-budget-evidence]: ../../../doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/evidence-room-before-and-after-2026-11-30.md
+
 ## Config policy
 
 `defaultReviewerModel` stays user config only,
