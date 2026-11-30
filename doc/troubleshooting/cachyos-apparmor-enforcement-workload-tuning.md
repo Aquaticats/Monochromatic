@@ -3896,3 +3896,26 @@ and waits in the kernel's read of a Unix socket,
 which is the state `binary_supervisor_proc.rs` reads as a wait for an answer.
 A round that needs the denial on record reads `/var/log/audit/audit.log`,
 or the rotated `audit.log.1` when the current one holds nothing.
+
+### Where the denial can show, and what this account cannot read
+
+The `rix` rule covers a hook only under `@{user_projects_dirs}`,
+which this machine's tunables resolve to `~/Monochromatic` and the four names
+`/etc/apparmor.d/tunables/xdg-user-dirs.d/apparmor.d.d/local` adds beside it,
+measured 2026-11-30T18:41:24-05:00:
+
+```text
+/etc/apparmor.d/tunables/xdg-user-dirs.d/apparmor.d.d/local:2:@{XDG_PROJECTS_DIR}+="Monochromatic" "IdeaProjects" "xinyanchen-portfolio" "go"
+```
+
+A repository anywhere else is not the subject of the rule,
+so the denial is a fact about the project's own folders:
+the fixture root of a run defaults to the crate's own `target/test-fixtures`
+(`run_fixture_root` in `src/native/testing/fixture_support_shared_by_both_test_targets.rs`),
+which sits inside the worktree under `~/Monochromatic`.
+
+Reading the entry itself needs root on this machine:
+`/var/log/audit` is `drwx------ root:root`,
+and this account is not root and is in no group that changes that,
+so a session that is not root reads the refusal from the program's own `Permission denied`
+and asks the owner for the audit line when the line itself is what a report needs.
