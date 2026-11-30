@@ -199,8 +199,8 @@ mkdir --parents /opt/git-policy-cli-adoption/package/git-policy/cli/target/x86_6
 ```
 
 and each arm is the driver's own script,
-with its `cargo nextest run` line replaced by the pushed binary started directly
-(see "What the driver's arms start" below),
+with its `cargo nextest run` line replaced by the pushed binary started directly,
+as "What the driver's arms start" below sets out,
 for example
 
 ```sh
@@ -294,6 +294,12 @@ OpenZFS version,
 `MemTotal` and processor,
 from `outside-standing-run-1-guest-facts.log.txt` and that run's preparation log.
 
+`outside-standing` run 2,
+`yg-outside-2`,
+`b3-8-flex`,
+the same four facts,
+from `outside-standing-run-2-guest-facts.log.txt` and that run's preparation log.
+
 `inside-b3-16-flex` run 1,
 `yg-big-1`,
 `b3-16-flex` (4 vCPUs,
@@ -303,6 +309,12 @@ the same release,
 kernel and OpenZFS version,
 `MemTotal` 15,989,964 kB and 4 virtual CPUs,
 from `inside-b3-16-flex-run-1-guest-facts.log.txt` and that run's preparation log.
+
+`inside-b3-16-flex` run 2,
+`yg-big-2`,
+the same size and the same four facts,
+`MemTotal` 15,989,956 kB,
+from `inside-b3-16-flex-run-2-guest-facts.log.txt` and that run's preparation log.
 
 ## How to read `steps.tsv`
 
@@ -371,85 +383,143 @@ Both ratios are against the control run made nearest to it in time,
 which is one of the two `inside-standing` runs;
 a control's own lines say `1`.
 
-The figures of each run are in `steps.tsv`,
-and the runs of this round are these.
-`inside-standing` run 1,
-`2026-11-29T20:51:17-05:00` to `2026-11-29T21:48:42-05:00`:
+The six runs,
+each from `steps.tsv`:
 
-- the crate build inside the machine took 1551 s by the guest's own sampler,
+- `inside-standing` run 1,
+  `2026-11-29T20:51:17-05:00` to `2026-11-29T21:48:42-05:00`,
+  billed 3,445.3 s and wall 3,445.3 s.
+  The crate build inside the machine took 1551 s by the guest's own sampler,
   and `cargo` read `Finished release profile [optimized] target(s) in 26m 02s`;
   its `AnonPages` peak was 7,300,068 KiB (6.96 GiB),
   its `MemAvailable` fell to 167,116 KiB (163 MiB),
-  and it wrote 188,152 KiB of the 6 GiB swap file the driver's build step makes;
-- the arms took 706 s inside the driver's `run` step;
-- the destruction cost two steps:
-  the driver's own `destroy` refused with
-  `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`,
-  and the round then destroyed the machine by its name in 37.8 s,
-  which is the `destroy` line in the table;
-- the billing window was 3,445.3 s (57.4 minutes).
-
-`outside-standing` run 1,
-`2026-11-30T00:55:33-05:00` to `2026-11-30T01:36:22-05:00`:
-
-- the wait for a slot was 641.4 s (10.7 minutes),
+  and it wrote 188,152 KiB of the 6 GiB swap file the driver's build step makes.
+  The arms took 706 s inside the driver's `run` step.
+  The destruction cost two steps:
+  the driver's own `destroy` refused with `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`,
+  and the round then destroyed the machine by its name,
+  which is the `destroy` line in the table.
+- `outside-standing` run 1,
+  `2026-11-30T00:55:33-05:00` to `2026-11-30T01:36:22-05:00`,
+  billed 1,803.7 s and wall 2,448.1 s.
+  The wait for a slot was 641.4 s (10.7 minutes),
   59 attempts at the two files;
-- the machine's create,
-  facts and preparation ran while the container built;
-  the preparation took 785.4 s and the source push 12.5 s;
-- the container build took 825.0 s from its release to its container's end,
-  of which `cargo` read `Finished release profile [optimized] target(s) in 6m 09s`,
-  and the rest is the image's own start,
-  the snapshot's extraction,
-  the seven minutes it spent fetching the crate's dependencies from crates.io before it compiled,
-  and the packing of the artifacts tarball;
-- the machine waited 0 s for it after its source push;
-- the artifacts push took 16.9 s and the unpack 14.2 s,
-  for a 57,339,876-byte tarball of five executables;
-- the arms took 833.0 s in all:
+  the machine's create,
+  facts and preparation ran while the container built,
+  and the machine waited 0 s for the build after its source push.
+  The arms took 833.0 s in all:
   the pool 6.2 s,
   the fsync probe 66.8 s,
   the adoption 45.6 s,
   the sweep 412.3 s,
-  the holder scan 253.1 s and the unmount 55.1 s;
-- the billing window was 1,803.7 s (30.1 minutes).
-
-`inside-b3-16-flex` run 1,
-`2026-11-29T23:18:42-05:00` to `2026-11-30T00:08:54-05:00`:
-
-- the preparation took 381.1 s,
+  the holder scan 253.1 s and the unmount 55.1 s.
+- `inside-b3-16-flex` run 1,
+  `2026-11-29T23:18:42-05:00` to `2026-11-30T00:08:54-05:00`,
+  billed 3,011.9 s and wall 3,011.9 s.
+  The preparation took 381.1 s,
   against 643.2 s on the small machine;
-- the build at one job took 1,581.9 s by this host's clock (`cargo` read 25m 30s),
-  against 1,551 s on the small machine,
-  which is the same build and no faster;
+  the build at one job took 1,581.9 s by this host's clock (`cargo` read 25m 30s),
+  which is the same build as the small machine's and no faster;
   its `AnonPages` peak was 7,405,320 KiB (7.06 GiB),
   its `MemAvailable` never fell below 8,031,188 KiB,
-  and it wrote no swap;
-- the arms took 817.9 s;
-- the billing window was 3,011.9 s (50.2 minutes).
+  and it wrote no swap.
+  The arms took 817.9 s.
+- `inside-standing` run 2,
+  `2026-11-30T01:42:42-05:00` to `2026-11-30T02:36:46-05:00`,
+  billed 3,243.8 s and wall 3,243.8 s.
+  The build took 1536 s (`cargo` 25m 39s),
+  its peak 7,280,516 KiB,
+  its `MemAvailable` low 196,424 KiB,
+  and it wrote 185,360 KiB of swap.
+  The arms took 605 s.
+- `inside-b3-16-flex` run 2,
+  `2026-11-30T03:06:31-05:00` to `2026-11-30T03:54:45-05:00`,
+  billed 2,893.9 s and wall 2,893.9 s.
+  The preparation took 381.0 s,
+  the build 1,537.5 s (25m 38s),
+  its peak 7,418,080 KiB,
+  its `MemAvailable` low 7,999,484 KiB,
+  no swap written,
+  and the arms 792.3 s.
+  An attempt at this run before it,
+  `2026-11-30T02:50:12-05:00` to `03:00:26-05:00`,
+  prepared its machine and stopped when the sampler's launcher was refused:
+  `the launcher was refused, so 'yg-big-2' started none of guest-meminfo-samples.log.step.sh`;
+  it billed 614 s and ran no arm,
+  and it is no figure of this arm.
+- `outside-standing` run 2,
+  `2026-11-30T04:44:29-05:00` to `2026-11-30T05:12:59-05:00`,
+  billed 1,706.8 s and wall 1,710.2 s.
+  The wait for a slot was 1.0 s,
+  one attempt;
+  the container build took 740.5 s (`cargo` 5m 42s) and the machine waited 0.001 s for it;
+  the arms took 785.5 s:
+  the pool 7.4 s,
+  the fsync probe 55.7 s,
+  the adoption 57.2 s,
+  the sweep 356.9 s,
+  the holder scan 265.4 s and the unmount 50.3 s.
+  Two attempts at this run before it billed 870 s and 900 s with no arm:
+  the first stopped at the recipe's making of the guest's shared folder:
+  `the guest has no /mnt/shared folder, so no pushed file could reach it`,
+  and the second stopped at the driver's `create` step for the same reason.
+  They are no figure of this arm.
 
-The ratios the table sets are these,
-each against the control nearest it in time:
+The ratios the table sets,
+each against the control nearest it in time,
+with the control's own spread beside them:
 
-- `outside-standing` run 1 against `inside-standing` run 1:
-  0.524 of its billing window and 0.711 of its wall time;
-- `inside-b3-16-flex` run 1 against `inside-standing` run 1:
-  0.874 of its billing window and 0.874 of its wall time.
+- `inside-standing`'s own two runs are 3,445.3 s and 3,243.8 s apart,
+  a spread of 201.5 s (5.8 percent),
+  which is the yardstick below which no difference here is a difference;
+- `outside-standing` run 1 against `inside-standing` run 2:
+  0.556 of its billing window and 0.755 of its wall time;
+- `outside-standing` run 2 against `inside-standing` run 2:
+  0.526 of its billing window and 0.527 of its wall time;
+- `inside-b3-16-flex` run 1 against `inside-standing` run 2:
+  0.929 of its billing window and 0.929 of its wall time;
+- `inside-b3-16-flex` run 2 against `inside-standing` run 2:
+  0.892 of its billing window and 0.892 of its wall time.
 
-Two things make those ratios less than the whole story,
-and both are in the numbers:
+So the outside route's billing window is 0.53 to 0.56 of the control's,
+a range below the control's own spread at its ends and far outside it as a whole,
+and its wall time is 0.53 when a slot is free and 0.76 when the wait for one was 641 s.
+The bigger size's billing window is 0.89 to 0.93 of the control's,
+and its two runs differ by 118 s,
+which is inside the control's spread,
+so this round says the bigger size is a little cheaper and no faster,
+and does not say by how much beyond that.
 
-- the outside route's arms took 833 s against the inside route's 706 s,
-  on a machine of the same size and with the same tests;
+Three things make those ratios less than the whole story,
+and all three are in the numbers:
+
+- the outside route's arms took 833 s and 786 s against the inside route's 706 s and 605 s,
+  on machines of the same size and with the same tests;
   nothing here separates nextest's one process per test from libtest's one process for all of them,
   and this round did not run the same binary under both.
-  A round that ranks the routes should treat that 127 s as part of the outside route's own cost,
+  A round that ranks the routes should treat that 130 to 180 s as part of the outside route's own cost,
   which it is,
   and as unexplained in part;
-- the outside route's wall time,
-  2,448 s,
-  is 0.711 of the control's because it is 826 s of container build plus 641 s of waiting for a slot,
-  and the slot's wait is what twenty-two rounds asking one machine cost this one.
+- the outside route's billed window is the create,
+  the preparation and the arms with no build in it,
+  which is why it is 0.53 of the control's and not less:
+  the build is this machine's,
+  and what it costs the rent is nothing when a slot is free and the slot's wait when it is not;
+- `inside-b3-16-flex` pays 0.18 CAD an hour against 0.098,
+  so its 0.89 to 0.93 of the minutes is 1.6 to 1.7 times the money for the same round;
+  the owner's rule counts minutes and not money,
+  and this round reports both.
+
+## How the listings were kept
+
+No listing of the project's machines is kept in this folder.
+What is kept is `guest-listing-counts.txt`,
+whose first line says it was filtered to this round's prefix and that no machine's line is in it,
+and which holds two counts and nothing else:
+this round's own lines,
+and every machine line the listing showed.
+The recipe's own listing log (`mvm-list-before-create.log`) is not copied here,
+because it carries every round's machine names.
 
 ## What the driver's arms start, and whether a binary built outside can start that way
 
@@ -459,8 +529,7 @@ with its own filterset:
 - `cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level all --filterset "test(zfs_adoption_guest)"` (`e2e/adoption-guest-arms/adoption-arm.ts`);
 - the same words with `test(zfs_sweep_guest)` (`sweep-arm.ts`) and with `test(zfs_unmount_guest)` (`unmount-arm.ts`);
 - the same words without `--no-fail-fast`,
-  and with `test(zfs_holder_scan_guest)`
-  (`e2e/adoption-guest-arms/holder-scan-arm-script-fixture.ts`).
+  and with `test(zfs_holder_scan_guest)` (`e2e/adoption-guest-arms/holder-scan-arm-script-fixture.ts`).
 
 A binary built outside starts in the guest,
 at the path the container reported and the guest unpacked,
@@ -490,7 +559,7 @@ which refuses every one of the driver's cargo words (`--release`,
 ## The container build outside, and its bound
 
 - the image:
-  `localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29`
+  `localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29`,
   stood in this account's store when this round first looked,
   so this round built no image and says so;
   it started from `docker.io/cachyos/cachyos-v4:latest`,
@@ -503,16 +572,28 @@ which refuses every one of the driver's cargo words (`--release`,
 - the container's own `memory.peak` for run 1 was 10,711,375,872 bytes (9.98 GiB) of its 10 GiB bound,
   read 185 times while the build ran,
   so this build ended 0.02 GiB below its bound and was not killed;
-- the two artifacts that matter name the guest's crate path 27 and 99 times
-  (`strings` on the files this round's artifacts tarball holds),
+- run 2's was 10,737,418,240 bytes (10.00 GiB),
+  exactly its bound,
+  read 171 times,
+  and it too ended with status 0:
+  this build fits its bound and does not fit it with room to spare,
+  which is why a round that builds this driver's targets must keep `--memory 10g` at four jobs or measure the two-job build the brief names for a build that ends at its bound;
+- the two artifacts that matter name the guest's crate path 27 and 99 times,
+  from `strings` on the files this round's artifacts tarball holds,
   and this machine's checkout once in the test binary and not at all in the wrapper,
   which is the fixture string the proposal records for the same crate;
   the wrapper and the test binary each need `GLIBC_2.39`,
   read in the guest from the pushed files (`outside-standing-run-1-artifact-floors-in-the-guest.txt`);
 - this machine's load average was 6.10,
-  8.29 and 10.76 when the build was released,
-  with 21,960 MiB available and 35,715 MiB of swap in use (`host-load-at-container-build-run-1.txt`);
-  those are context beside the peak and never a cause.
+  8.29 and 10.76 when run 1's build was released,
+  with 21,960 MiB available and 35,715 MiB of swap in use;
+  run 2's was 3.99,
+  8.03 and 12.80,
+  with 20,963 MiB available (`host-load-at-container-build-run-1.txt` and `host-load-at-container-build-run-2.txt`);
+  those are context beside the peak and never a cause;
+- run 2's artifacts tarball was 57,341,790 bytes,
+  against run 1's 57,339,876,
+  and the machine waited 0.001 s for it.
 
 ## What each route stores for good, and gives up
 
@@ -609,6 +690,11 @@ It gives up:
 
 ## Machines this round made, and that none is left
 
+Six machines ran an arm of this round,
+each named `yg-`,
+each destroyed by its name,
+and no file here says which region any of them stood in:
+
 - `yg-inside-1`,
   `b3-8-flex`,
   `inside-standing` run 1,
@@ -624,18 +710,66 @@ It gives up:
 - `yg-inside-2`,
   `b3-8-flex`,
   `inside-standing` run 2,
-  made and destroyed in the run this file's last section records;
-- four machines that ran no arm of this round,
-  each destroyed by its name as soon as the round knew it was wrong:
-  `yg-inside-1`'s first attempt,
-  whose facts step expanded a `$(...)` on this host instead of in the guest,
-  and stopped the run at the machine's own facts;
-  `yg-outside-1`'s first attempt,
-  whose container build could not find its own script in the folder it was given;
-  `yg-outside-1`'s second attempt,
-  whose build died in this round's own code;
-  and `yg-region-probe`,
-  `yg-region-probe2` and `yg-region-probe3`,
-  which asked whether this round's own commands reached the region list it names.
+  destroyed `2026-11-30T02:36:46-05:00`;
+- `yg-big-2`,
+  `b3-16-flex`,
+  `inside-b3-16-flex` run 2,
+  destroyed `2026-11-30T03:54:45-05:00`;
+- `yg-outside-2`,
+  `b3-8-flex`,
+  `outside-standing` run 2,
+  destroyed `2026-11-30T05:12:59-05:00`.
 
-The last listing this round read showed none of its own machines.
+Nine more machines were made and ran no arm of this round,
+each destroyed by its name as soon as the round knew it was wrong:
+
+- `yg-inside-1`'s first attempt,
+  whose facts step expanded a `$(...)` on this host instead of in the guest,
+  destroyed `2026-11-29T20:26:30-05:00`;
+- `yg-region-probe`,
+  `yg-region-probe2` and `yg-region-probe3`,
+  which asked whether this round's own commands reached the region list it names,
+  destroyed `20:32:48`,
+  `21:50:18` and `21:49:12`;
+- `yg-outside-1`'s first attempt,
+  whose container build could not find its own script in the folder it was given,
+  destroyed `2026-11-29T22:02:38-05:00`;
+- `yg-outside-1`'s second attempt,
+  whose container build's own result died in this round's code,
+  destroyed `2026-11-30T00:19:28-05:00`;
+- `yg-big-2`'s first attempt,
+  which stopped when the sampler's launcher was refused,
+  destroyed `2026-11-30T03:00:26-05:00`;
+- `yg-outside-2`'s first attempt,
+  which stopped at the recipe's shared folder,
+  destroyed `2026-11-30T04:21:07-05:00`;
+- `yg-outside-2`'s second attempt,
+  which stopped at the driver's own `create` step for the same reason,
+  destroyed within seconds of that refusal.
+
+No machine of this round is left,
+and the last listing the round read showed none of its own prefix's lines.
+The count of every machine line that listing showed is in `guest-listing-counts.txt`,
+with the count of this round's own.
+
+## What could not be done, or was chosen here
+
+- The outside route's container build needs a slot,
+  and this round's first attempt at it waited 641 s for one;
+  it never waited longer than the two hours the brief bounds a wait with,
+  and the second attempt waited 1 s.
+- Three attempts at `outside-standing` runs stopped before an arm,
+  twice at the recipe's making of the guest's shared folder (`install --directory ... /mnt/shared` exited 1 on a machine whose create had just succeeded),
+  and once when the sampler's own launcher was refused;
+  each machine was destroyed by its name,
+  and none is a figure.
+- This round read the images' release,
+  each kernel and OpenZFS version from the machine's own answers and its preparation's log,
+  and did not run `zfs version` in the guest,
+  so the OpenZFS line is the one the recipe prints when it loads the modules it built.
+- The step table's `jobs` column carries each run's own job count,
+  which for the two inside arms is the rule's answer and not a choice.
+- A build that ends at the container's memory bound was not run:
+  both builds of this driver's targets fitted it,
+  the second exactly,
+  and the two-job build the brief names stayed unrun.
