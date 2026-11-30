@@ -92,8 +92,8 @@ const ACCOUNT_HANDLE_PARTS = 3;
 const SHORTEST_ACCOUNT_NUMBER = 5;
 
 /**
- Whether a word is an account handle of the provider's own shape, as `zz-12345-ovh`
- is.
+ Whether a word is an account handle of the provider's own shape: two letters, a
+ number of four to six digits, and the provider's name, joined by hyphens.
  
  @param text - one word of a line
  
