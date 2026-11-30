@@ -626,6 +626,15 @@ and each result line is here.
   every one of them under this folder.
 - the search of this branch described below.
 
+## The merges of main
+
+`origin/main` moved three times while this round ran,
+and each move was merged into this branch:
+the first while the readings were still being written,
+and the last two before this file was finished.
+The driver this round measured and its two guest scripts are byte-identical between the commit measured (`a0c3186926`) and `origin/main` at the last merge,
+and `package/git-policy/cli/e2e/README.md` moved in parts that say nothing about this driver.
+
 ## The search of this branch
 
 The added lines of `git diff origin/main...HEAD`,
