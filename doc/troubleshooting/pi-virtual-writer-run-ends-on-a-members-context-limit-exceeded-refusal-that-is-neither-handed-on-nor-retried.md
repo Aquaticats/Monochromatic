@@ -164,7 +164,12 @@ starting the round again from its session
 (the batch field `sessionOf`).
 The transcript is already compacted,
 so the first request is small.
-One round was resumed so at 22:05:32 and had not started when this was written.
+The first try at it,
+at 22:12:45,
+did not start:
+the batch gave `sessionOf` a whole path where the launcher wants the run folder's name,
+so the launcher looked for the summary under a path made of both and stopped with `SessionFileUnreadableError`.
+With the name alone the same round was started again at 22:35:00.
 It costs what the compaction's summary lost.
 
 ## What does not work

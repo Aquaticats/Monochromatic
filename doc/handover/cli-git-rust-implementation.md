@@ -3581,6 +3581,23 @@ the compaction-control round is resumed the same way once the 6319 branch is on 
 a fourth merge owner on Claude Sonnet runs,
 with its notes at the end of `~/temp/agent/merge-owner-digest-2026-11-29/keep/digest.md`.
 
+#### A resume that did not start, and the starter that said it had, written 2026-11-29T22:35:23-05:00
+
+The round resumed after its model error did not start at 22:12:45:
+the batch's `sessionOf` held a whole path,
+and the launcher wants the finished run's folder name alone.
+The starter script reported it as started,
+because it took the first run's folder for a start.
+Both are mended:
+the two resume batches name runs by folder name,
+and new starts use
+`~/temp/agent/briefs-script-of-2026-11-29/start-batches-in-turn-and-say-which-rounds-did-not-start.sh.txt`,
+which counts a round as started only when its unit is active or it gained a run folder,
+and prints `FAILED TO START` for a start that left a failure log.
+The record queue and the three fix rounds were started by the older script,
+which is right for a round's first run.
+Read each start unit's log before saying a round runs.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
