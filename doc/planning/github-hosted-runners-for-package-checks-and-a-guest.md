@@ -682,6 +682,8 @@ and none of them needs the owner:
 - `package/firewall/ivpn-ipv6-rule-repair/mise.toml` names `podman` and is missing from the container start-sites
   ledger in `package/container-limit/core`,
   so `//package/container-limit/core:test:unit` is red;
+  run here at 2026-11-30T01:38:58-05:00,
+  it fails on that file and no other;
 - `package/config/pnpr/config.yaml` is one published package behind the workspace,
   so the `pnpr config drift` step is red on `main`;
 - one test of the linter's own suite,
@@ -1064,8 +1066,11 @@ One thing in that run is not that change's:
 `PnprConfigDriftError: pnpr config drift: package/config/pnpr/config.yaml is not what the generator renders from the
 current workspace`,
 with `Packages the file lacks (1): @monochromatic-dev/firewall-ivpn-ipv6-rule-repair`.
-That is measured on `main` at this revision too:
-the same file and the same 179 in `package/config/pnpr/config.yaml:3`.
+That is measured on `main` at this revision too,
+by running the same task here at 2026-11-30T01:39-05:00:
+it exits 1 with `Packages the file lacks (1): @monochromatic-dev/firewall-ivpn-ipv6-rule-repair`
+and `expected "# Published package count: 180", found "# Published package count: 179"`
+(`package/config/pnpr/config.yaml:3`).
 
 The runs of 2026-11-25 and 2026-11-29 in this file are stated as they ran,
 with the step they had;
@@ -1157,7 +1162,9 @@ Two were live when the fourth gate read was made and are fixed on `main` now.
 - Three reds are left,
   and every one of them is the repository's own state at this revision:
   the container ledger does not list `package/firewall/ivpn-ipv6-rule-repair/mise.toml`,
-  which names `podman`;
+  which names `podman`,
+  and running `//package/container-limit/core:test:unit` here at 2026-11-30T01:38:58-05:00 fails on exactly that file
+  and no other;
   `package/config/pnpr/config.yaml` lacks `@monochromatic-dev/firewall-ivpn-ipv6-rule-repair`,
   one of the workspace's 180 published packages,
   where the file's own line says 179;
