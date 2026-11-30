@@ -72,7 +72,8 @@ use std::process::Command;
 ///  How long a control's wait is given when its subject is what the wait says as its patience runs out.
 /// Why:
 ///  A control that read that sentence by waiting the release's own sixty seconds would spend a minute of the suite on it.
-///  Three seconds is many looks of a queue that holds one record: a look reads six folders and one record of each,
+///  Three seconds is many looks of a queue that holds one record:
+///  a look reads six folders and one record of each,
 ///  which is tens of milliseconds even on a host other rounds are building on,
 ///  and the controls that must see a second look need two of them inside this window.
 /// A look of a fixture whose state the page cache has dropped has been measured at hundreds of milliseconds on this host,
@@ -247,22 +248,26 @@ fn a_run_that_asks_for_no_ending_keeps_the_real_cargo_linked() {
 ///  and the places a control reads it by.
 /// Why:
 ///   Every control of the wait differs only in the state its record stands in and the reads its moves come before,
-/// so the queue, the record and the worktree are made once.
+/// so the queue,
+/// the record and the worktree are made once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const queue: AQueue = aQueueHoldingAFilling('filling-held-then-done', 'held');
 /// ```
 struct AQueue {
-    /// The fixture the queue, the repository and the worktree are under.
+    /// The fixture the queue,
+    /// the repository and the worktree are under.
     fixture: Fixture,
-    /// The repository's Git directory, where the queue lives.
+    /// The repository's Git directory,
+    /// where the queue lives.
     git_dir: PathBuf,
     /// The worktree whose filling the record names.
     worktree: PathBuf,
     /// The work directory whose states are folders.
     work: PathBuf,
-    /// The record's own name, which every state holds it under.
+    /// The record's own name,
+    /// which every state holds it under.
     id: String,
 }
 
@@ -411,8 +416,8 @@ fn plant(
 ///  and the step must not outlive the control that planted it.
 fn take_the_plant_away() -> Vec<String> {
     run_before_each_state_read(None);
-    let read: Vec<String> = THE_STATES_READ.with(|read| {
-        return read.borrow().clone();
+    let read: Vec<String> = THE_STATES_READ.with(|states| {
+        return states.borrow().clone();
     });
     THE_RECORD_A_STEP_MOVES.with(|step| {
         *step.borrow_mut() = None;
@@ -420,8 +425,8 @@ fn take_the_plant_away() -> Vec<String> {
     THE_MOVES.with(|held| {
         *held.borrow_mut() = &[];
     });
-    THE_STATES_READ.with(|read| {
-        read.borrow_mut().clear();
+    THE_STATES_READ.with(|states| {
+        states.borrow_mut().clear();
     });
     return read;
 }
@@ -601,7 +606,8 @@ fn a_filling_the_queue_holds_is_waited_for_rather_than_called_a_failure() {
 /// the wait is woken by the queue's own event,
 /// so the move is seen whatever a thread's stall did to the look before it.
 /// The thread here sleeps 20 ms so the wait is already blocked when the move is made;
-/// the watch holds the move, so no window of the reader is being guessed at.
+/// the watch holds the move,
+/// so no window of the reader is being guessed at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -614,12 +620,8 @@ fn a_record_that_settles_while_the_wait_is_asleep_is_woken_by_the_move() {
     let into: PathBuf = queue.work.join(DONE).join(queue.id.as_str());
     let mover = std::thread::spawn(move || {
         std::thread::sleep(BEFORE_THE_MOVE_IS_MADE);
-        std::fs::create_dir_all(
-            into.parent()
-                .expect("the done state's folder")
-                .to_path_buf(),
-        )
-        .expect("the done state");
+        std::fs::create_dir_all(into.parent().expect("the done state's folder"))
+            .expect("the done state");
         std::fs::rename(from.as_path(), into.as_path()).expect("the record settles");
     });
     let said: Option<String> = a_filling_that_did_not_run_to_its_end_within(
@@ -906,7 +908,8 @@ fn a_wait_that_never_found_the_record_says_which_looks_it_made() {
 ///  and does not give the verdict that no state holds it.
 /// Why:
 ///  The queue here holds the record the whole time and moves it out of and back into a state around every look:
-///  no look can name a state, and no look is quiet,
+///  no look can name a state,
+///  and no look is quiet,
 ///  which is the one schedule a plant of a single move cannot reach.
 ///  The sentence a person reads must say that the record is still open rather than that no state of the queue holds it,
 ///  because the queue does hold it.

@@ -8,8 +8,7 @@
 //! and at the gate of 2026-11-15T06:00-05:00 one was ended by a signal 9 from outside the tool's own runner
 //! (`real_cargo_leaves_a_stale_lockfile_as_checked_out`).
 //!  A control cannot produce that ending by waiting:
-//!  the runner words its own ceiling and its own quiet window as
-//! `CeilingReached` and `TimedOut`,
+//!  the runner words its own ceiling and its own quiet window as `CeilingReached` and `TimedOut`,
 //!  and only a signal it did not send is worded `stopped by signal <n>`
 //! (`package_repair_command.rs`,
 //!  `run_tool_reaping_started_within`).
@@ -36,15 +35,18 @@ use crate::support_a_fillings_record_moves::{
     before_a_state_read,
 };
 /// What:
-///  The fixture a reader is handed, whose log carries the service's words about a filling.
+///  The fixture a reader is handed,
+///  whose log carries the service's words about a filling.
 /// Why:
-///  The reader quotes those words in the sentence it answers, so it needs the fixture and not only the queue.
+///  The reader quotes those words in the sentence it answers,
+///  so it needs the fixture and not only the queue.
 use crate::support_fixture_service::Fixture;
 /// What:
 ///  The state names the reader answers with and the two that settle a filling.
 /// Why:
-///  A record in `done` is a filling that ran, one in `failed` is a filling the service gave up on, and the other four are
-///  work that may yet run.
+///  A record in `done` is a filling that ran,
+///  one in `failed` is a filling the service gave up on,
+///  and the other four are work that may yet run.
 use git_policy_cli::work_item::{
     DONE,
     FAILED,
@@ -88,12 +90,10 @@ pub const A_FILLS_CLEAN_ENDING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_FILL_CLEAN";
 pub const ENDED_WITH_SIGKILL: &str = "killed";
 
 /// The other ending a control may name:
-/// the filling's clean works for `A_SLOW_FILLS_CLEAN_SECONDS` before it is the real
-/// Cargo.
+/// the filling's clean works for `A_SLOW_FILLS_CLEAN_SECONDS` before it is the real Cargo.
 /// Why:
 ///  A filling that fails at once settles at once,
-/// so it cannot say whether a control waits for a filling that is still
-/// working.
+/// so it cannot say whether a control waits for a filling that is still working.
 /// One that works for seconds can:
 /// a run of the control that reads the displaced bytes only after the sleep is a
 /// run whose wait covers a filling in progress,
@@ -102,8 +102,7 @@ pub const SLOW_FILLS_CLEAN: &str = "slow";
 
 /// How long a filling's clean is made to work when a run asks for [`SLOW_FILLS_CLEAN`].
 ///  Eight seconds is more than every other step of the control takes together,
-///  so a run that waited for it is told apart
-/// from one that read the folder while the filling still worked.
+///  so a run that waited for it is told apart from one that read the folder while the filling still worked.
 pub const A_SLOW_FILLS_CLEAN_SECONDS: u32 = 8;
 
 /// What:
@@ -113,8 +112,7 @@ pub const A_SLOW_FILLS_CLEAN_SECONDS: u32 = 8;
 /// and the line reaches the fixture's log through a thread that copies the service's error stream,
 /// so a control that reads the log the moment the record settles can be a moment early.
 /// Five seconds is far past a copy the machine is not stalled in,
-///  and a wait that ends without the line still says
-/// what the record came to.
+///  and a wait that ends without the line still says what the record came to.
 pub const A_FILLINGS_WORDS_PATIENCE: Duration = Duration::from_secs(5);
 
 /// What:
@@ -135,8 +133,7 @@ const LOOK_PAUSE: Duration = Duration::from_millis(20);
 /// Why:
 ///   A filling that did not run to its end never displaced a byte,
 /// so a control that reads the bytes a clean displaced must read first whether the filling ran:
-/// at the gate of 2026-11-15T06:00-05:00 this control failed with
-/// `the bytes the clean displaced were not kept: []`
+/// at the gate of 2026-11-15T06:00-05:00 this control failed with `the bytes the clean displaced were not kept: []`
 /// for a filling that was still in the queue when it looked,
 /// and the fill's own reason,
 ///  which the service wrote a moment later,
@@ -460,8 +457,7 @@ pub fn end_the_fills_clean(fixture: &Fixture) {
 /// the resolution after that signals fails as a resolution on a machine that has just lost one of its tools,
 ///  and the checked-out lock is never displaced.
 /// Every other run of Cargo in the fixture is the real one,
-///  and the fixture's own build happens before this link is
-/// replaced at all.
+///  and the fixture's own build happens before this link is replaced at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

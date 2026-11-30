@@ -155,7 +155,8 @@ pub fn before_a_state_read(state: &str) {
 struct Reads {
     /// Whether the queue held an event at all.
     moved: bool,
-    /// Whether the watch on a folder ended, by an unmount or the folder's own removal or rename.
+    /// Whether the watch on a folder ended,
+    /// by an unmount or the folder's own removal or rename.
     ended: bool,
 }
 
@@ -322,7 +323,8 @@ impl Watch {
     }
 
     /// What:
-    ///  One read of the queue of events, and what it found.
+    ///  One read of the queue of events,
+    ///  and what it found.
     /// Why:
     ///  The queue is read in one pass because every event says the same thing to the look:
     /// something in a watched folder changed.
@@ -442,7 +444,8 @@ impl Watch {
 /// Why:
 ///  A look says where the record stands,
 /// and its quiet answer says whether the record could have moved while it read,
-/// so the watch, the arming and the reading of the queue are one thing the wait owns.
+/// so the watch,
+/// the arming and the reading of the queue are one thing the wait owns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -451,7 +454,8 @@ impl Watch {
 pub struct TheRecordsMoves {
     /// The work directory whose states a look reads.
     work: PathBuf,
-    /// The kernel's queue of what changed there, or nothing where no watch can be made.
+    /// The kernel's queue of what changed there,
+    /// or nothing where no watch can be made.
     watch: Option<Watch>,
     /// The folders a watch is armed on now.
     armed: Vec<PathBuf>,
@@ -564,7 +568,8 @@ impl TheRecordsMoves {
     /// A record stands in one state at every moment,
     /// so a look that read every state and found the record in none saw it move rather than saw a queue without it,
     /// unless nothing moved while the look read:
-    /// then the record stood in one state the whole time, and the read of that state would have found it.
+    /// then the record stood in one state the whole time,
+    /// and the read of that state would have found it.
     ///  A folder that did not exist at the arm and does now is a folder that appeared during the look,
     /// and a record could have moved into a folder no watch covered.
     ///
