@@ -1075,23 +1075,31 @@ fn a_stage_a_dead_copy_left_is_removed_by_a_command_in_another_worktree() {
         "the stage a dead copy left goes at the next command in the repository: {said}"
     );
     assert!(
-        said.contains("git worktree remove --force"),
+        said.contains("the first command run in that worktree makes it"),
         "the worktree the copy was made for is named: {said}"
     );
     assert!(
-        unfilled_records_exist(common.as_path()).expect("records"),
-        "and the record says the copy ended: {said}"
+        said.contains("removed the stage"),
+        "and the stage it had filled is named as removed: {said}"
+    );
+    assert!(
+        stage_claims_exist(common.as_path()).expect("claims"),
+        "the claim and its record stay, so the worktree can make the copy: {said}"
+    );
+    assert!(
+        !unfilled_records_exist(common.as_path()).expect("records"),
+        "nothing was given up on: {said}"
+    );
+    // The worktree's own command makes the copy again from that record, and its records go with it.
+    let again: String = told_in(common.as_path(), destination.as_path());
+    assert_eq!(
+        std::fs::read(destination.join("cache/data")).expect("the ignored file arrived"),
+        b"payload",
+        "{again}"
     );
     assert!(
         !stage_claims_exist(common.as_path()).expect("claims"),
-        "the obligation goes with the stage it named: {said}"
+        "the records go with the copy: {again}"
     );
-    // The worktree's own command stages nothing again.
-    let again: String = told_in(common.as_path(), destination.as_path());
-    assert!(
-        !again.contains("finishing the ignored-state copy"),
-        "{again}"
-    );
-    assert!(!destination.join("cache/data").exists(), "{again}");
     remove(root.as_path());
 }

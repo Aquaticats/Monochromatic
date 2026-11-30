@@ -72,19 +72,6 @@ use std::path::{
 };
 
 /// What:
-///  The reason a worktree's record holds when the copy into it ended because the command making it is gone,
-///  and this command removed what that copy had staged.
-/// Why:
-///   This is the sentence every later command repeats,
-///  so it names the ending plainly and says that nothing of that copy stands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const COPY_COMMAND_GONE_REASON = 'the command that was making the copy was gone, so what it had staged was removed';
-/// ```
-const COPY_COMMAND_GONE_REASON: &str = "the command that was making the copy was gone, so what it had staged was removed and nothing of that copy stands";
-
-/// What:
 ///  Whether a journal's private stage and payload still exist.
 /// Why:
 ///   Installation reads the payload,
@@ -120,53 +107,6 @@ pub struct RecoveryReport {
     pub recovered: usize,
     /// One line for each transaction that ended without completing.
     pub notices: Vec<String>,
-}
-
-/// What:
-///  Ends one copy whose command is gone,
-///  into a worktree this command does not run in:
-///  its journal and its stage are removed,
-///  its worktree is named with what ended it,
-///  and the claim that named the stage goes.
-/// Why:
-///   A stage that outlived the copy that made it is gigabytes nothing reads,
-///  and the worktree still owes the files,
-///  so one line says the copy ended and what mends it by hand;
-///  the record keeps saying it until the worktree is removed or replaced,
-///  and no command stages the source a second time for it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// removePendingJournal(pending); rememberUnfilledWith({ destination, identity, source, reason }); settleTheClaim();
-/// ```
-fn end_a_copy_whose_command_is_gone(
-    common_dir: &Path,
-    pending: PendingJournal,
-) -> Result<Option<String>, WorktreeCopyError> {
-    let destination: PathBuf = pending.journal.destination_root.clone();
-    let source: PathBuf = pending.journal.source_root.clone();
-    let stage_container: PathBuf = pending.journal.stage_container.clone();
-    // The record comes before the journal goes, so a kill between the two still leaves one of them naming the worktree.
-    crate::worktree_copy_unfilled_record::remember_a_copy_that_ended(
-        common_dir,
-        pending.path.as_path(),
-        destination.as_path(),
-        source.as_path(),
-        COPY_COMMAND_GONE_REASON,
-    )?;
-    remove_pending_journal(&pending)?;
-    // A claim the add wrote names the same stage; the journal's end settles it, so no copy finished or ended here leaves a
-    // claim naming a stage that is gone.
-    if let Some(claim) =
-        crate::worktree_copy_stage_claim::claim_naming_stage(common_dir, stage_container.as_path())
-    {
-        claim.release()?;
-    }
-    return Ok(Some(format!(
-        "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {} without finishing it: {COPY_COMMAND_GONE_REASON}. Nothing in that worktree was changed by this command, and the files it did not receive are still in {}.",
-        quote(destination.to_string_lossy().as_ref()),
-        quote(source.to_string_lossy().as_ref())
-    )));
 }
 
 /// What:
@@ -387,22 +327,19 @@ fn recover_judged_transactions(
     }
     for journal in dead {
         // A copy into another worktree is that worktree's own work: staging or installing the source's ignored state
-        // costs what the tree costs, and a command in this worktree gains nothing from it. The journal is taken over by
-        // one rename so no command of that worktree can resume it meanwhile, and its stage is removed here: a stage that
-        // outlived the copy that made it is gigabytes nothing reads, and the worktree it was made for is named with what
-        // ended it instead of staging the same tree again. A destination no registration names has no command left to run
-        // in it, so its transaction is settled here like any other.
+        // costs what the tree costs, and a command in this worktree gains nothing from it. The journal is left whole,
+        // with no takeover, so a long-running command elsewhere never holds a registration this worktree needs, and the
+        // first command run there finishes it. A destination no registration names has no command left to run in it, so
+        // its transaction is settled here like any other.
         if !finishes_destination(destinations, journal.journal.destination_root.as_path())
             && destination_registration(common_dir, journal.journal.destination_root.as_path())
                 != Registration::Unregistered
         {
-            // `match` on the take-over: another command already took this journal, and it settles it.
-            let Some(mine) = adopt_journal(&journal, &owner)? else {
-                continue;
-            };
-            if let Some(line) = end_a_copy_whose_command_is_gone(common_dir, mine)? {
-                notices.push(line);
-            }
+            notices.push(
+                crate::worktree_copy_owed_copy::owed_in_another_worktree_notice(
+                    journal.journal.destination_root.as_path(),
+                ),
+            );
             continue;
         }
         // `match` on the take-over: another command already took this journal, and it recovers it.

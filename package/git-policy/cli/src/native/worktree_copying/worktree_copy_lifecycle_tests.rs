@@ -2465,28 +2465,28 @@ fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
 }
 
 /// What:
-///  A creation that meets a journal whose owner is dead and whose stage stands in another worktree ends that copy:
-///  its journal and its stage are removed,
-///  the worktree it was made for is named as one whose copy ended,
-///  and nothing is staged again for it.
+///  A creation that finds a journal whose owner is dead reports it and does not wait for it,
+///  when the worktree that owed the copy is another one.
 /// Why:
 ///  The pending check runs before every forwarded command in a linked worktree or a bare repository,
-///  and a stage that outlived the copy that made it is gigabytes nothing reads:
-///  measured under `.claude/worktrees/` at 02:50 on 2026-11-30 as two folders of 5,674 and 5,670 MiB,
-///  made at 20:29 and 20:30 the evening before,
-///  and one of 1,031 MiB made at 20:16 without the image
-///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///  "What was found").
-///  A command in another worktree therefore pays one removal and never the copy,
-///  and the record it leaves names the worktree and the two commands that settle it by hand.
+///  and the copy is the size of the source's whole ignored tree;
+///  a command in one worktree that finished another worktree's copy paid for that work itself
+///  (measured at 15,151 ignored entries and 63.5 s of silence in a second worktree,
+///  `doc/planning/cli-git-owed-copy-off-other-commands-path.md`).
+///  The rule since then is that a copy is finished only by a command run in the worktree it fills,
+///  so this one names the worktree,
+///  says the copy is still owed and that nothing is lost,
+///  and its record stays for the command that will make it
+///  (`worktree_copy_owed_copy.rs`,
+///  `owed_in_another_worktree_notice`).
 /// The durability writes of its settlements stay in the page cache,
 /// because this control checks nothing about what a crash leaves.
 #[cfg(unix)]
 #[test]
-fn a_creation_ends_a_dead_copys_journal_in_another_worktree_and_names_it() {
+fn a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it() {
     crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
-        "a_creation_ends_a_dead_copys_journal_in_another_worktree_and_names_it",
+        "a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it",
         || {
             keep_the_durability_writes_in_the_page_cache();
             let root: PathBuf = fixture("lifecycle-owed-copy-another-worktree");
@@ -2511,7 +2511,6 @@ fn a_creation_ends_a_dead_copys_journal_in_another_worktree_and_names_it() {
                 older.as_path(),
                 &dead_copy_owner(),
             );
-            let stage_container: PathBuf = dead.journal.stage_container.clone();
             let topic: PathBuf = root.join("topic");
             let mut stderr: Vec<u8> = Vec::new();
             let settlement: Settlement = run_with_worktree_copy(
@@ -2527,27 +2526,19 @@ fn a_creation_ends_a_dead_copys_journal_in_another_worktree_and_names_it() {
             .expect("settled");
             assert_eq!(exit_code(&settlement), 0, "{:?}", settlement.copy_failure);
             let text: String = String::from_utf8(stderr).expect("utf8");
-            let older_shown: String = quote(older.to_string_lossy().as_ref());
             assert!(
-                text.starts_with(
-                    format!(
-                        "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {older_shown} without finishing it: "
-                    )
-                    .as_str()
-                ),
-                "the copy `older` owed is ended here and named: {text}"
-            );
+        text.starts_with(
+            format!(
+                "monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed {} is still owed; the first command run in that worktree makes it, and this command does not wait for it.\n",
+                quote(older.to_string_lossy().as_ref())
+            )
+            .as_str()
+        ),
+        "the copy `older` owes is named and this command does not wait for it: {text}"
+    );
             assert!(
-                text.contains("git worktree remove --force"),
-                "and the line names what settles that worktree by hand: {text}"
-            );
-            assert!(
-                !dead.path.exists(),
-                "the journal goes with the copy it described: {text}"
-            );
-            assert!(
-                !stage_container.exists(),
-                "and so does the stage it named, which no command pays to keep: {text}"
+                dead.path.exists(),
+                "the record of the copy `older` still owes is kept for its own command: {text}"
             );
             assert!(
                 !older.join("cache/data").exists(),
@@ -2563,22 +2554,22 @@ fn a_creation_ends_a_dead_copys_journal_in_another_worktree_and_names_it() {
     );
 }
 
-/// A creation that finds a dead journal filling another worktree ends it,
-/// and that worktree's own command stages nothing again.
+/// A command in the main checkout names a dead journal that fills another worktree and makes no copy there;
+/// the first command run in that worktree finishes it.
 ///
-/// The copy is over when its command is gone (owner,
+/// The copy is the worktree's own work (owner,
 /// 2026-11-03:
 /// "Agents should never wait on each other on commits or merges",
 /// and the measurement of 63.5 s to 119.8 s of silence after an add was killed while copying 15,151 ignored entries),
-/// so the worktree is named with what ended it instead of a second staging of the same tree.
+/// so the checkout that runs it is the one that pays for it.
 /// The durability writes of the settlements stay in the page cache,
 /// because this control checks nothing about what a crash leaves.
 #[cfg(unix)]
 #[test]
-fn a_creation_ends_a_dead_journals_copy_and_its_worktree_is_named_instead_of_filled() {
+fn a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes_it() {
     crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
-        "a_creation_ends_a_dead_journals_copy_and_its_worktree_is_named_instead_of_filled",
+        "a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes_it",
         || {
             keep_the_durability_writes_in_the_page_cache();
             let root: PathBuf = fixture("lifecycle-dead-journal-named-in-another-worktree");
@@ -2620,27 +2611,22 @@ fn a_creation_ends_a_dead_journals_copy_and_its_worktree_is_named_instead_of_fil
             let text: String = String::from_utf8(stderr).expect("utf8");
             let older_shown: String = quote(older.to_string_lossy().as_ref());
             assert!(
-                text.starts_with(
-                    format!(
-                        "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {older_shown} without finishing it: "
-                    )
-                    .as_str()
-                ),
-                "{text}"
-            );
+        text.starts_with(format!("monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed {older_shown} is still owed; the first command run in that worktree makes it, and this command does not wait for it.\n").as_str()),
+        "{text}"
+    );
             assert!(
                 !older.join("cache/data").exists(),
                 "a command in another worktree writes nothing into it"
             );
             assert!(
-                !dead.path.exists(),
-                "the journal goes with the copy it described"
+                dead.path.exists(),
+                "the journal stays for the worktree whose files are missing"
             );
             assert_eq!(
                 std::fs::read(topic.join("cache/data")).expect("own copy"),
                 b"payload"
             );
-            // The command run in that worktree finds a copy that ended: it stages nothing and names what settles it.
+            // The first command run in that worktree is the one that fills it.
             let identity: WorktreeIdentity = WorktreeIdentity::LinkedWorktree {
                 common_dir: common.clone(),
                 git_dir: common.join("worktrees").join("older"),
@@ -2671,15 +2657,14 @@ fn a_creation_ends_a_dead_journals_copy_and_its_worktree_is_named_instead_of_fil
             assert_eq!(exit_code(&settled), 0);
             let recovered_text: String = String::from_utf8(recovery_stderr).expect("utf8");
             assert!(
-                !recovered_text.contains("finishing the ignored-state copy"),
-                "nothing stages that source again: {recovered_text}"
-            );
-            assert!(
-                recovered_text.contains("git worktree remove --force"),
-                "and the worktree is named with what settles it: {recovered_text}"
-            );
-            assert!(!older.join("cache/data").exists());
+        recovered_text.starts_with("monochromatic-git-policy-cli: recovered ignored-state copies for 1 worktree transaction.\n"),
+        "{recovered_text}"
+    );
             assert!(!dead.path.exists());
+            assert_eq!(
+                std::fs::read(older.join("cache/data")).expect("recovered copy"),
+                b"payload"
+            );
             remove(root.as_path());
         },
     );

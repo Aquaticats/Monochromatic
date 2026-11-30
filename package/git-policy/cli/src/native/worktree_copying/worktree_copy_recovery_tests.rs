@@ -1601,28 +1601,22 @@ fn a_registration_under_a_path_that_is_not_text_is_read() {
     remove(root.as_path());
 }
 
-/// A journal names a copy whose stage is gigabytes,
-/// so a command in another linked worktree of the repository ends it:
-/// its journal and its stage are removed,
-/// the worktree it was made for is named as one whose copy ended,
-/// and that worktree's own command stages nothing again.
+/// A journal is one worktree's unfinished copy,
+/// so a command in another linked worktree of the repository leaves it whole and says whose command
+/// resumes it,
+/// and the worktree's own command resumes it.
 /// Why:
-///  Installing or resuming a copy costs minutes for a large checkout,
-/// so no command in another worktree pays it
-/// (`doc/planning/cli-git-owed-copy-off-other-commands-path.md`);
-/// and a stage that outlived the copy that made it stood for hours,
-/// measured under `.claude/worktrees/` at 02:50 on 2026-11-30 as two folders of 5,674 and 5,670 MiB,
-/// made at 20:29 and 20:30 the evening before
-/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-/// "What was found").
+///  Resuming installs the source's ignored state,
+/// which costs minutes for a large checkout;
+/// a command in another worktree paid for it silently before this
+/// (`doc/planning/cli-git-owed-copy-off-other-commands-path.md`).
 #[cfg(unix)]
 #[test]
-fn a_command_in_another_worktree_ends_a_killed_copys_journal_and_names_the_worktree() {
+fn a_command_in_another_worktree_leaves_a_killed_copys_journal_to_the_worktree_it_fills() {
     let root: PathBuf = fixture("recovery-journal-other-worktree");
     let (source, topic) = linked_source(root.as_path());
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
     let pending: PendingJournal = staged_journal(source.as_path(), topic.as_path());
-    let stage_container: PathBuf = pending.journal.stage_container.clone();
     git(
         source.as_path(),
         &[
@@ -1649,25 +1643,23 @@ fn a_command_in_another_worktree_ends_a_killed_copys_journal_and_names_the_workt
         "no command in another worktree installs into a worktree it does not run in"
     );
     assert!(
-        told.contains("ended an interrupted ignored-state copy into")
-            && told.contains("the command that was making the copy was gone"),
-        "the line says the copy ended and what ended it: {told}"
+        told.contains(
+            "the first command run in that worktree makes it, and this command does not wait for it"
+        ),
+        "{told}"
     );
-    assert!(
-        told.contains("git worktree remove --force"),
-        "and names what settles that worktree by hand: {told}"
-    );
-    assert!(
+    assert_eq!(
         read_pending_journals(common.as_path())
             .expect("pending")
-            .is_empty(),
-        "the journal goes with the copy it described"
+            .len(),
+        1,
+        "the journal stays for that worktree's own command"
     );
     assert!(
-        !stage_container.exists(),
-        "and so does the stage it named, which is gigabytes no other command reads"
+        Path::new(pending.journal.stage_container.as_path()).exists(),
+        "and so does its stage"
     );
-    // The worktree's own command finds a copy that ended: it stages the source for nothing and says what settles it.
+    // The worktree's own command resumes it, and the journal goes with the copy it finishes.
     let mut resumed: Vec<u8> = Vec::new();
     recover_pending_worktree_copies(
         common.as_path(),
@@ -1675,17 +1667,15 @@ fn a_command_in_another_worktree_ends_a_killed_copys_journal_and_names_the_workt
         &git_context(),
         &mut resumed,
     )
-    .expect("the worktree's own command");
-    let again: String = String::from_utf8_lossy(resumed.as_slice()).into_owned();
-    assert!(
-        !again.contains("finishing the ignored-state copy"),
-        "nothing stages the source again: {again}"
+    .expect("the worktree's own command resumes it");
+    assert_eq!(
+        std::fs::read(topic.join("cache/data")).expect("resumed copy"),
+        b"payload"
     );
     assert!(
-        again.contains("git worktree remove --force"),
-        "every later command names what settles it: {again}"
+        !pending.path.exists(),
+        "a finished copy takes its journal with it"
     );
-    assert!(!topic.join("cache/data").exists(), "nothing was installed");
     remove(root.as_path());
 }
 
