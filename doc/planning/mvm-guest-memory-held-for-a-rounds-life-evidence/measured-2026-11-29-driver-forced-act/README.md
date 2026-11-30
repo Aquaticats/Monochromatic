@@ -663,9 +663,10 @@ over the added lines and over the commit messages:
 - a host name holding `.ovh`:
   0 and 0;
 - a fingerprint marker,
-  `SHA256` and a colon:
-  2 matches in the diff and 0 in the messages,
-  and both are that marker's own text in this file's list of the searches;
+  the word `SHA256` and a colon:
+  0 and 0,
+  and the word without its colon stands twice in the diff,
+  both times as the description of this search in this file;
 - SSH key material:
   0 and 0;
 - `ephemeral-` and eight hexadecimal digits:
