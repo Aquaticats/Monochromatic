@@ -770,3 +770,67 @@ the counts are in the report and each file's own line:
 - Whether the container build should be issued with the create at all when its slot wait is 582.7 s:
   the wait buys no billed minute and costs wall clock that no bill records,
   which is what the owner's rule counts.
+
+## The search of this branch for a billed run's traces
+
+`search-branch.py` reads the added lines of `git diff origin/main...HEAD`,
+the names of the files the branch adds,
+and the messages of `git log origin/main..HEAD`,
+and counts each pattern.
+At 2026-11-30T07:52-05:00 the branch held 5,347 added lines in 103 changed files and 4 commits.
+
+Its first run found forty matches in two classes,
+and both are false positives of the patterns and not traces of a machine:
+
+- thirty-nine were IPv6-looking matches that are clock readings such as `00:43:40`:
+  a time has two colons and no `::`,
+  so the pattern now wants a compressed group or at least three written groups;
+- one was `.ovh` inside `GUEST_BACKENDS.ovh.hostnameOf`,
+  a TypeScript property path and not a host name,
+  and two were the words `.ovh` inside code spans in this very section;
+  a host name's labels hold no underscore,
+  so the pattern now refuses a match holding one,
+  and it takes the label at a boundary that is not a word character or a dot,
+  so a code span's own word is no match.
+  Its positive control catches `mail.example.ovh.net`,
+  and refuses both of those.
+
+With those two patterns tightened the same search over the same text found `0`.
+The patterns it counts are an IPv4 address outside the private and documentation ranges,
+an IPv6 address,
+a UUID,
+a string of 32 hexadecimal digits,
+a host name with `.ovh` in it,
+`SHA256:` or SSH key material,
+and `ephemeral-` followed by eight hexadecimal digits.
+
+## The checks this round ran
+
+- `check-tables.ts` over `steps.tsv` and `summary.tsv`:
+  both headers read as the brief names them,
+  86 step lines and 6 summary lines,
+  0 lines with a wrong column count,
+  0 lines whose `seconds` is not its end less its start,
+  0 step names outside the brief's list and this round's seven,
+  and 0 summary numbers that do not read.
+- the repository's linter over this `README.md`:
+  0 findings.
+- `pandoc --from=gfm --to=html5` over this `README.md`:
+  one title,
+  seventeen sections,
+  seventy-four list items,
+  read as rendered,
+  with every code span and list intact.
+- `git status --short` and `git diff --name-only origin/main...HEAD`:
+  nothing outside this folder is changed by the branch.
+- `merge origin/main` before the end:
+  one merge,
+  `3bc7308ec0`,
+  with no conflict,
+  and the driver,
+  the recipe and `mvm` unchanged under this round.
+- the listing after the last destroy,
+  filtered to this round's own prefix:
+  `listing-mine-after-the-last-destroy.txt`,
+  `0` of this round's lines,
+  and the count of all lines as its first line gives it.
