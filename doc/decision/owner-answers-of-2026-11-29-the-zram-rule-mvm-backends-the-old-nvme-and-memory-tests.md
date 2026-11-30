@@ -2554,3 +2554,111 @@ and that the round that built the line recommends no deadline.
   a deadline per program.
 
 The owner chose the first.
+
+## Three answers of 2026-11-30 at about 07:25: the leftover scope, where the TypeScript checks start, and our own reserves
+
+Recorded 2026-11-30T07:29:20-05:00 by the session.
+Each question had been read at a gate by a reviewer on Claude Sonnet that morning,
+and went to the owner in the reviewer's wording,
+with its quotations and figures checked at their records first.
+Each option is the label the owner saw,
+with the sentence that says how it works.
+
+### What clears a scope a `cargo-shadow` run leaves: the deadline, the recovery and the sweep, all three
+
+The question stated the two recorded states that leave a `cargo-shadow-<random>.scope` active with no process in it
+(the shadow and its launcher both killed before the manager attached the launcher;
+the manager losing its "group is empty" notification),
+about 130 KiB of the manager's memory each,
+12 of 11,360 scope starts left in one census on this host,
+and that nothing in the package clears either.
+The owner could choose several.
+
+- "Deadline on the scope (Recommended)":
+  "the launcher adds `RuntimeMaxSec=<the call's own bound plus the stop's wait>` to the `systemd-run --user --scope` it already runs,
+  so the manager itself ends any scope still active then;
+  no `systemctl` call is made."
+  Its text also said that the property was shown ending a stuck scope only in a container's system manager,
+  "so a guest proof against a user manager comes before any release."
+- "Recovery stops journal's unit":
+  "when a later run in the same workspace reads an earlier run's open journal,
+  finds the launcher recorded as gone and the scope empty,
+  it runs `systemctl --user --no-ask-password stop <that unit>` once,
+  bounded at 5 s."
+- "Sweep when a run starts":
+  "before each run asks for its own scope it lists `cargo-shadow-*.scope` units and stops the empty ones older than a grace.
+  Nothing proves such a scope abandoned,
+  so this is an exception to "stop only what you started",
+  and the grace is a guess."
+  Its example was two shells that start in the same second,
+  where the second's sweep stops the first's still-empty scope and the first build fails.
+- "Leave it,
+  document it":
+  nothing runs.
+
+The owner chose the first three together.
+So the package gets all three,
+the sweep with the exception to "stop only what you started" that its text names.
+What the option left as a guess,
+the grace,
+is not decided by this answer:
+its value rests on a measurement written beside it.
+
+The page's other question,
+whether a run's last step also asks the manager to stop the scope it started,
+was to be asked only if this answer held neither the deadline nor the sweep.
+It holds both,
+so "No extra ask" follows,
+adopted by the session and open to a veto.
+
+### Where the wrapper package's TypeScript checks start: "Start with the gate (Recommended)"
+
+The question stated that no step of the batch's container gate runs the package's `lint:types`,
+`lint:oxlint` and `test:unit`;
+that on 2026-11-27 two unit test files and 850 lint errors were found red on `main` with nothing running them;
+that the lint was cleaned that day (issue 6581 closed) and the unit tests fail intermittently inside the suite (issue 6728 open);
+and that the session runs the checks by hand after each batch.
+
+- "Start with the gate (Recommended)":
+  "the command that starts each batch gate (`native:gate:main-tip`) also starts the three checks on the worktree it just moved to `main`'s newest commit,
+  in capped scopes of their own beside the gate;
+  the command that reads the gate's verdict prints their answer too and exits nonzero if any is red."
+  Its text said it was unbuilt and untried.
+- "Hand-run tip check":
+  the session's check after each batch,
+  written into the routine.
+- "Inside the gate":
+  a third check inside the gate's unit.
+
+The owner chose the first.
+What the gate itself runs stays as it is.
+
+### Whether our own reserves count as typed limits: "Yes, derive from the model"
+
+The question stated that the goal reviewer subtracts 16,384 tokens of output room and 256 of framing from a model's window and turns tokens into characters at four per token,
+that the advisor subtracts 32,000 and 256 the same way,
+that no provider publishes how much room a reviewer needs,
+and the two records of where the values came from.
+
+- "No,
+  cite each record (Recommended)":
+  keep the five values and write beside each the record that explains it.
+- "Yes,
+  derive from the model":
+  "take the output reserve from the candidate model's own published output cap,
+  and the token estimate from Pi's own estimator (3.5 characters per token) in place of a typed four."
+  Its text said what it gives up:
+  "evidence room by an amount nobody has measured,
+  because a model's cap is a ceiling and a reviewer's need is far smaller;
+  and the 256-token framing allowance still has no owner to read from."
+  Its example:
+  "a candidate whose output cap is 65,536 reserves 65,536 tokens of its window for a verdict."
+
+The owner chose the second,
+against the session's recommendation.
+So the reserves count under the rule of 2026-11-29:
+the output reserve is the candidate model's own published output cap,
+and the estimate of tokens is Pi's own estimator.
+The 256-token framing allowance is not decided by this answer,
+because the option named no owner for it:
+it is put to the owner with the page's remaining questions.
