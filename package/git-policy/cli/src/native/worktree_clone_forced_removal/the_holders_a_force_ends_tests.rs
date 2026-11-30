@@ -18,6 +18,7 @@
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHeldMount,
     AHolderTheScanNamed,
     TheActToMake,
     TheHoldersAForceEnds,
@@ -72,7 +73,7 @@ impl TheRestOfTheRemoval for ARestThatFinishes {
 pub static A_REST_THAT_FINISHES: ARestThatFinishes = ARestThatFinishes;
 
 /// One holder's task a control started,
-/// which leads a session of its own when the act may end it in place.
+/// which leads a session of its own when the act must not end it in place.
 fn a_holder_of_this_control(leads_its_own_session: bool) -> (Child, PathBuf) {
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120");
@@ -113,6 +114,7 @@ fn the_act_to_make<'a>(
         dataset_guid: A_GUID,
         plan_path: common.join("a-plan"),
         holders,
+        blind: &[],
         reread: &a_plan_that_stands,
         rest: &A_REST_THAT_FINISHES,
         records_root,
@@ -133,40 +135,64 @@ fn ended_within(child: &mut Child) -> bool {
 }
 
 /// What:
-///  A holder in a session of its own is ended here,
-///  and the line names the holder and the ending.
+///  A holder that is a task of the removal's own unit is spared by the whole
+///  act,
+///  and the sentence names the process and the half that spared it.
+/// Why:
+///  This is the spare the design gives and the released command did not reach:
+///  a child of the removal's own control group holds the clone,
+///  and the act refuses rather than ending the job that asked.
+///  A control cannot start a process outside its own control group,
+///  so this is the shape every child of a control has,
+///  and the ending itself is `the_acts_shapes_and_endings_tests.rs`'s subject.
 #[test]
-fn a_holder_in_a_session_of_its_own_is_ended_here() {
-    let (mut holder, task) = a_holder_of_this_control(true);
+fn a_holder_in_the_removal_s_own_unit_is_spared_by_the_whole_act() {
+    let (mut holder, _task) = a_holder_of_this_control(true);
     let common: PathBuf = fixture("forced-arm-act-in-place");
+    let table: AProcessTable = AProcessTable::under(common.as_path());
+    copy_the_chain_into(&table);
+    let pid: i32 = holder.id() as i32;
+    let held: ProcessRecord = the_record_of(Path::new("/proc"), pid);
+    table.holding(pid, 1, pid, pid, held.started, "sleep");
+    let mount: PathBuf = common.join("the-clone");
+    std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
+    let task: PathBuf = a_task_of_the_table(
+        table.root.as_path(),
+        pid,
+        mount.as_path(),
+        "mnt:[4026532011]",
+    );
     let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
-        at: String::from("namespace mnt:[4026532011] holds it at /srv/holder"),
+        at: String::from("namespace mnt:[4026532011] holds it at the control's own folder"),
+        namespace: String::from("mnt:[4026532011]"),
+        mounts: vec![AHeldMount {
+            mount_id: 41,
+            mount_point: mount.clone(),
+        }],
         task,
     }];
     let made: WhereTheActWasMade = TheForcedArmThisBuildHas.before_the_removal_acts(
-        &the_act_to_make(Path::new("/proc"), common.as_path(), holders.as_slice()),
+        &the_act_to_make(table.root.as_path(), common.as_path(), holders.as_slice()),
     );
-    let WhereTheActWasMade::InThisCommand {
-        lines,
+    let WhereTheActWasMade::Refused {
+        said,
     } = made
     else {
-        panic!("a holder in a session of its own is ended here, not {made:?}");
+        panic!("a holder of the removal's own unit is spared, not {made:?}");
     };
-    assert_eq!(lines.len(), 1, "one line for the one holder");
     for part in [
         "two forces were given",
-        "namespace mnt:[4026532011] holds it at /srv/holder",
-        "exited-after-the-ask",
+        "(sleep)",
+        "mount namespace mnt:[4026532011]",
+        "through its working directory",
+        "which runs the removal and whose tasks a removal never ends",
+        "nothing was ended",
     ] {
-        assert!(
-            lines[0].contains(part),
-            "the line says {part}: {}",
-            lines[0]
-        );
+        assert!(said.contains(part), "the sentence says {part}: {said}");
     }
     assert!(
-        ended_within(&mut holder),
-        "the holder the control started ended after the ask"
+        holder.try_wait().expect("the holder answers").is_none(),
+        "the holder the control started was not signalled"
     );
 }
 
@@ -175,7 +201,7 @@ fn a_holder_in_a_session_of_its_own_is_ended_here() {
 ///  and the child of its own session ends it.
 #[test]
 fn a_holder_in_the_commands_own_session_takes_the_detach() {
-    let (mut holder, task) = a_holder_of_this_control(false);
+    let (mut holder, _task) = a_holder_of_this_control(false);
     let common: PathBuf = fixture("forced-arm-act-detach");
     let table: AProcessTable = AProcessTable::under(common.as_path());
     let holder_pid: i32 = holder.id() as i32;
@@ -200,8 +226,21 @@ fn a_holder_in_the_commands_own_session_takes_the_detach() {
         "sleep",
     );
     table.holding(1, 0, 1, 1, 1, "a fixture");
+    let mount: PathBuf = common.join("the-clone");
+    std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
+    let task: PathBuf = a_task_of_the_table(
+        table.root.as_path(),
+        holder_pid,
+        mount.as_path(),
+        "mnt:[4026532011]",
+    );
     let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
-        at: String::from("namespace mnt:[4026532011] holds it at /srv/holder"),
+        at: String::from("namespace mnt:[4026532011] holds it at the control's own folder"),
+        namespace: String::from("mnt:[4026532011]"),
+        mounts: vec![AHeldMount {
+            mount_id: 41,
+            mount_point: mount.clone(),
+        }],
         task,
     }];
     let made: WhereTheActWasMade = TheForcedArmThisBuildHas.before_the_removal_acts(
@@ -296,6 +335,80 @@ fn a_stat_line(
     }
     fields.push(started.to_string());
     return format!("{pid} ({command}) {}\n", fields.join(" "));
+}
+
+/// What:
+///  One holder's task folder in a fixture process table,
+///  with every read the act makes of it:
+///  the thread group the kernel prints,
+///  the namespace link,
+///  the control-group line,
+///  and a working directory under the clone.
+/// Why:
+///  The act weighs the tasks of the namespace the scan named,
+///  so a control states them rather than mounting a copy of the clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const task = aTaskOfTheTable(table.root, 4242, '/srv/holder', 'mnt:[4026532011]');
+/// ```
+fn a_task_of_the_table(
+    root: &Path,
+    pid: i32,
+    mount_point: &Path,
+    namespace: &str,
+) -> PathBuf {
+    let process: PathBuf = root.join(pid.to_string());
+    let thread: PathBuf = process.join("task").join(pid.to_string());
+    std::fs::create_dir_all(thread.join("ns").as_path()).expect("the thread's namespace folder");
+    std::os::unix::fs::symlink(namespace, thread.join("ns").join("mnt"))
+        .expect("the thread's namespace");
+    std::fs::create_dir_all(process.join("ns").as_path()).expect("the process's namespace folder");
+    std::os::unix::fs::symlink(namespace, process.join("ns").join("mnt"))
+        .expect("the process's namespace");
+    std::fs::create_dir_all(process.join("fd").as_path()).expect("the process's descriptors");
+    std::fs::write(process.join("cgroup").as_path(), "0::/a-fixture-group\n")
+        .expect("the process's control-group line");
+    std::os::unix::fs::symlink(mount_point, process.join("cwd"))
+        .expect("the process's working directory");
+    std::os::unix::fs::symlink(Path::new("/"), process.join("root")).expect("the process's root");
+    std::fs::write(process.join("maps").as_path(), "").expect("the process's mappings");
+    return process;
+}
+
+/// What:
+///  Every ancestor of this process written into a fixture table.
+/// Why:
+///  The act records the requester and walks its chain to the first process,
+///  so a table the act reads must answer for this process and everything above
+///  it;
+///  the records are copied from this machine and the control reads no other
+///  process's world.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let pid = process.pid; while (true) { table.holding(record(pid)); if (pid === 1) break; pid = parent(pid); }
+/// ```
+fn copy_the_chain_into(table: &AProcessTable) {
+    let mut number: i32 = std::process::id() as i32;
+    let mut steps: usize = 0;
+    while steps < 64 {
+        let record: ProcessRecord = the_record_of(Path::new("/proc"), number);
+        table.holding(
+            record.pid,
+            record.parent,
+            record.group,
+            record.session,
+            record.started,
+            record.command.text(),
+        );
+        if record.parent == number || number == 1 {
+            return;
+        }
+        number = record.parent;
+        steps += 1;
+    }
+    panic!("this process's chain of parents is longer than any real one");
 }
 
 /// One process record this machine answers.

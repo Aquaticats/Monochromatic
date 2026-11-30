@@ -95,6 +95,16 @@
 //! - `holder_preflight.rs`:
 //!   the reads a forced removal makes before it ends anything,
 //!   and the refusal each incomplete or unusable answer is.
+//! - `the_tasks_a_holder_namespace_has.rs`:
+//!   the tasks of one holder namespace,
+//!   and which of them something shows to hold the clone through its working
+//!   directory,
+//!   its root,
+//!   an open file or a mapping.
+//! - `the_weighing_the_act_makes.rs`:
+//!   every task of every holder namespace a fresh scan named,
+//!   weighed by what each read showed and which half of the never-end set
+//!   spared it.
 //! - `blocker_end.rs`:
 //!   the signal stage:
 //!   `SIGTERM` through a pin,
@@ -197,9 +207,8 @@
 //!   the plan it rereads,
 //!   and the receipt and progress file a person reads afterwards.
 //! - `the_acts_shapes_and_endings.rs`:
-//!   the shapes the act and its child both speak in,
-//!   the weighing of every holder a fresh scan named,
-//!   and the signal stage the command's own act ends them through.
+//!   the signal stage the command's own act ends its weighed holders through,
+//!   with the line a person reads and the journal line for each ending.
 //! - `the_childs_act.rs`:
 //!   the child that takes the act out of the command's session,
 //!   rereads the plan the order wrote,
@@ -263,6 +272,13 @@ pub mod holder_endings;
 /// The reads before the first act,
 /// and their refusals.
 pub mod holder_preflight;
+
+/// Which tasks one holder namespace has,
+/// and which of them something shows to hold the clone.
+pub mod the_tasks_a_holder_namespace_has;
+
+/// The weighing of the holders one fresh scan named.
+pub mod the_weighing_the_act_makes;
 
 /// The signal stage.
 pub mod blocker_end;
