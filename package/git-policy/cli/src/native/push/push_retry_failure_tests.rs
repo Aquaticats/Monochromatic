@@ -33,6 +33,31 @@ fn only_a_conflict_needs_the_person() {
 /// `remote:` line is the hook's own output.
 const PRE_RECEIVE_DECLINED: &str = "remote: protected: pushes to main need a review        \nTo /srv/remote.git\n ! [remote rejected] main -> main (pre-receive hook declined)\nerror: failed to push some refs to '/srv/remote.git'\n";
 
+/// A `pre-receive` hook that printed nothing and refused,
+/// captured by running `git push` from Git 2.56.1 against a bare repository whose hook exits 1 without a word:
+/// the reason is the same one and no `remote:` line stands above it.
+const A_DECLINE_WITH_NO_REMOTE_LINE: &str = "To /srv/remote.git\n ! [remote rejected] main -> main (pre-receive hook declined)\nerror: failed to push some refs to '/srv/remote.git'\n";
+
+/// What:
+///  GitHub's answer to a push it refused because it could not check the integrity of the Git LFS objects the push
+///  references,
+///  word for word,
+///  with the rejection line Git prints below it.
+/// Why:
+///   This is the shape every recorded sighting of the cause arrived in:
+/// GitHub writes its own message as `remote:` lines,
+/// and Git prints the refusal of the reference below them.
+/// Citation:
+///  `doc/troubleshooting/github-lfs-integrity-rejection.md`,
+///  the section "A refused push of `main` on 2026-11-27T17:43:56-05:00,
+///  cleared by a push by hand",
+///  whose record holds these three lines for
+///  `0f69dbfe932f8c95605e5f523538ee80253b7e2b`,
+///  and the same lines for the thirteen refusals of `2026-11-27T01:26:26-05:00`.
+///  A bare repository's own `pre-receive` hook printing the same two lines gives this refusal's bytes back,
+///  which is the shape the controls of `landing/service_push_retry_tests.rs` run.
+const GITHUB_LFS_INTEGRITY: &str = "remote: error: GH009: Git LFS object integrity could not be checked. Please contact GitHub support.\nremote: pre-receive hook declined\n ! [remote rejected]       0f69dbfe932f8c95605e5f523538ee80253b7e2b -> main (pre-receive hook declined)\n";
+
 /// `builtin/receive-pack.c` `ret = "hook declined"` for the update hook,
 /// with `rp_error("hook declined to update %s")`.
 const UPDATE_DECLINED: &str = "remote: update says no        \nremote: error: hook declined to update refs/heads/main        \nTo /srv/remote.git\n ! [remote rejected] main -> main (hook declined)\nerror: failed to push some refs to '/srv/remote.git'\n";
@@ -335,6 +360,138 @@ fn a_server_hook_decline_is_not_tried_again() {
             "nothing here is an update a retry can wait out: {output}"
         );
     }
+}
+
+/// What:
+///  A push GitHub refused because it could not check the integrity of the Git LFS objects it references is not a hook
+///  decline:
+///  the retry plan takes it,
+///  it is given no count of tries,
+///  and it is not named as a reason this release does not know.
+/// Why:
+///   Every such refusal this repository recorded cleared with no change to the commit,
+/// so the server's answer was that moment's and nothing about a later try
+/// (`doc/troubleshooting/github-lfs-integrity-rejection.md`);
+/// the owner's answer of 2026-11-29 is that this one refusal stops being read as a decline and takes the schedule every
+///  unclassified refusal already gets,
+/// while every other hook decline stays final
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "A push GitHub refuses with GH009:
+/// keep trying";
+/// option C of
+/// `doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`).
+///   The words it is matched on are GitHub's own code and sentence for it:
+/// the reason beside them,
+///  `pre-receive hook declined`,
+/// is where that server writes any of its own rules,
+/// and the code family alone also covers refusals nobody has read.
+#[test]
+fn a_github_lfs_integrity_refusal_is_not_a_decline_and_is_tried_again() {
+    assert_eq!(
+        final_failure(GITHUB_LFS_INTEGRITY),
+        None,
+        "the retry plan takes this refusal: {GITHUB_LFS_INTEGRITY}"
+    );
+    assert!(
+        !needs_the_person(GITHUB_LFS_INTEGRITY),
+        "nothing stops the retry for it: {GITHUB_LFS_INTEGRITY}"
+    );
+    assert_eq!(
+        unrecognised_rejection(GITHUB_LFS_INTEGRITY),
+        None,
+        "a refusal this release knows is not named as a reason it does not: {GITHUB_LFS_INTEGRITY}"
+    );
+    assert!(
+        !out_of_tries(GITHUB_LFS_INTEGRITY, 1_000),
+        "no count of tries is given it: it takes the schedule that has none"
+    );
+}
+
+/// What:
+///  Every other hook decline stays final:
+///  a `pre-receive` decline whose only words are the hook's own,
+///  the same reason with no `remote:` line at all,
+///  an update hook's decline,
+///  a hosting service's own reason that names a hook,
+///  and GitHub's answer to a push that would delete a protected branch;
+///  and the one GitHub code that is retried keeps the count it is retried by.
+/// Why:
+///   The owner's answer of 2026-11-29 amends the decision of 2026-11-03 for one refusal and no other,
+/// and the refusal is matched on GitHub's words for it.
+/// A decline with no such words is the server's rule as this release has always read it,
+/// so it stops the retry until the person's next commit
+/// (`doc/troubleshooting/github-lfs-integrity-rejection.md`,
+/// which holds this cause beside refusals of other causes for that reason).
+#[test]
+fn every_other_hook_decline_stays_final_beside_that_one() {
+    for output in [
+        PRE_RECEIVE_DECLINED,
+        A_DECLINE_WITH_NO_REMOTE_LINE,
+        UPDATE_DECLINED,
+        PROTECTED_BRANCH_DECLINED,
+        A_DECLINE_NAMING_THE_CODE,
+        A_DELETION_REFUSED_AS_PROTECTED,
+    ] {
+        assert_eq!(
+            final_failure(output),
+            Some(FinalFailure::Declined),
+            "a decline with no `GH009` words is final: {output}"
+        );
+        assert!(
+            !out_of_tries(output, 1_000),
+            "a final decline reaches no count of tries either: {output}"
+        );
+    }
+    assert_eq!(
+        final_failure(GITHUB_PROTECTED_BRANCH),
+        None,
+        "GitHub's protected-branch code is still retried, not read as a decline: {GITHUB_PROTECTED_BRANCH}"
+    );
+    assert!(
+        out_of_tries(GITHUB_PROTECTED_BRANCH, PROTECTED_BRANCH_TRIES),
+        "and it keeps the count of tries it is retried by: {GITHUB_PROTECTED_BRANCH}"
+    );
+}
+
+/// What:
+///  A push whose output holds the `GH009` words beside another cause is read in the order this release has always
+///  read causes in,
+///  and the refusal of one reference exempts the decline of every reference of that push,
+///  because GitHub's code names no reference.
+/// Why:
+///   The reading asks for a conflict first,
+/// then for a decline,
+/// then for a login;
+/// the `GH009` words only keep the decline reading from answering,
+/// so a conflict is still a conflict and a login is still a login.
+///   The protected-branch code already exempts the decline of the whole push in one reading
+/// (`protected_branch_refusal` over the whole output),
+/// and the `GH009` words do the same for the same reason:
+/// GitHub writes them on a `remote:` line of their own,
+/// which names no reference,
+/// so nothing in the push's output ties them to one refusal.
+#[test]
+fn a_lfs_refusal_beside_another_cause_is_read_in_the_order_the_release_has() {
+    let with_a_conflict: String = format!(
+        "monochromatic-git-policy-cli: auto-push: not published: merging origin/main into main conflicts in: a.txt\n{GITHUB_LFS_INTEGRITY}"
+    );
+    assert_eq!(
+        final_failure(with_a_conflict.as_str()),
+        Some(FinalFailure::Conflict),
+        "a conflict is read before anything else: {with_a_conflict}"
+    );
+    let with_a_login: String = format!("{GITHUB_LFS_INTEGRITY}{AUTHENTICATION_FAILED}");
+    assert_eq!(
+        final_failure(with_a_login.as_str()),
+        Some(FinalFailure::Login),
+        "a login the service does not have is read after the decline and before the retry: {with_a_login}"
+    );
+    let with_another_refs_decline: String = format!("{GITHUB_LFS_INTEGRITY}{UPDATE_DECLINED}");
+    assert_eq!(
+        final_failure(with_another_refs_decline.as_str()),
+        None,
+        "the `GH009` words exempt the decline of every reference of the push, as the protected-branch code does: {with_another_refs_decline}"
+    );
 }
 
 /// Being offline is not a login failure and not a decline:

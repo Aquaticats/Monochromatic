@@ -6622,6 +6622,20 @@ fractional or non-numeric value is ignored.
   and both ways out.
    One of them is to change the commit or the rule and commit again;
   the other is to push by hand.
+  One refusal of GitHub's is retried on that same uncounted schedule,
+  which the decision of 2026-11-03 had kept out:
+  a push GitHub could not check the Git LFS objects of is answered with
+   `GH009: Git LFS object integrity could not be checked`,
+  and the service tries it again with the pauses above until it lands or something moves the branch
+   (owner decision,
+  2026-11-29:
+  "Keep trying").
+  The cause is the server's own integrity check,
+  which runs after the push's objects are uploaded,
+  so no change here mends it;
+  the retry record names it and says so.
+  Its code is matched with its own words,
+  as GitHub's protected-branch words are.
   Three failures stop the retry until the person's next commit
    (owner decision,
   2026-11-03:
@@ -6634,7 +6648,7 @@ fractional or non-numeric value is ignored.
   or
    SSH's "Permission denied ("),
    and a hook on the server that declined the push (a `[remote rejected]` line whose reason ends in "hook declined",
-  with no protected-branch code anywhere in the push's output).
+  with neither of the codes above anywhere in the push's output).
   The failure record then starts with plain words that say which one it was,
   above Git's own words
    (for a decline,

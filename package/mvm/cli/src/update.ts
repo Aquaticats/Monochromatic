@@ -2,7 +2,11 @@ import { rm, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { IMAGES_DIR, } from './config.ts';
+import {
+  DATA_IMAGES_DIR,
+  IMAGES_DIR,
+} from './config.ts';
+import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
 import {
   IMAGES,
   type ImageSpec,
@@ -61,6 +65,14 @@ export async function update(): Promise<void> {
   },);
 
   rl.info('updating all template images unconditionally',);
+
+  // Before anything is deleted: an image an earlier mvm left in the data folder
+  // has to be in the cache folder first, or this update would delete the copy and
+  // then find the old one beside it as a fresh template it never baked.
+  await moveImagesIntoTheCacheFolder({
+    cacheImagesFolder: IMAGES_DIR,
+    dataImagesFolder: DATA_IMAGES_DIR,
+  },);
 
   /**
    Flat list of `rm()` promises across every registered image; awaited concurrently below.
