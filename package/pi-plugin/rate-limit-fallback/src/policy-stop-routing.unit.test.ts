@@ -427,13 +427,19 @@ await describe({
     it({
       name: 'an ordinary error still ends the request without a policy move',
       fn: async function ordinaryError() {
+        // A failure that names no size and no policy: the request ends at the member that produced it,
+        // which is what a policy move must not do.
+        /**
+         Error text this case's member answers with.
+         */
+        const errorMessage = '400 The request was malformed';
         const { provider, calls, options, } = await fixture({
           extension,
-          play({ model, }) { return immediate({ model, errorMessage: '400 Context window exceeded', },); },
+          play({ model, }) { return immediate({ model, errorMessage, },); },
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        expect(result.errorMessage,).toBe('400 Context window exceeded',);
+        expect(result.errorMessage,).toBe(errorMessage,);
         expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(WRITER_HEAD,),],);
       },
     },),

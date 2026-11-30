@@ -64,18 +64,23 @@ const RECORDED_QUOTED_REFUSAL: string = `429 "You've exceeded your subscription 
 /**
  Other non-capacity failures are returned unchanged.
 
- All four are made up: no capture of a 401, a bare timeout phrase or an overflow body exists on this
- machine. Boundaries: a mention of 429, a timeout phrase, an overflow body and a number that merely
- begins with 429 are none of them a refusal (`doc/captures.md`, "Made-up texts").
+ All four are made up: no capture of a 401 or a bare timeout phrase exists on this machine.
+ Boundaries: a mention of 429, a timeout phrase, an overflow-shaped body and a number that merely
+ begins with 429 are none of them a refusal this pool hands on (`doc/captures.md`, "Made-up texts").
 
  The last entry is a hand-written number that merely begins with `429`: another package's tests hold
  the same shape (`package/pi-shared/subagent-driver/src/retries-of-a-model-error.unit.test.ts`),
  and a digit after the status token means the text is not a refusal.
+
+ The overflow-shaped entry names no size this package reads and no wording Pi reads, so it stays a
+ terminal failure at the member that produced it. A refusal for the size of the request is no longer
+ one of these: it is handed to the next member that can hold it, and
+ `src/size-refusal.unit.test.ts` is where that is decided.
  */
 const TERMINAL_ERRORS = [
   '401 Unauthorized: contact support with request 429',
   'Request timed out',
-  '400 Context window exceeded',
+  '400 The request was malformed',
   '4290 tokens exceeded the window',
 ] as const;
 
