@@ -1,0 +1,51 @@
+PROBE_START 2026-11-30T21:07:33+00:00 label=no-helper
+cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-probe-1796072848.service
+uid=1000 user=ubuntu
+za-second-uid=1001
+pid=2499 starttime=11656
+boot=60accd50-e05b-431f-bf7c-b1a960bebefc
+--- pkcheck, the 26 action ids the page's list names
+pkcheck org.freedesktop.systemd1.manage-units exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.systemd1.manage-unit-files exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.systemd1.reload-daemon exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.systemd1.set-environment exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.systemd1.bypass-dump-ratelimit exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.systemd1.reply-password exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.power-off exit=0 
+pkcheck org.freedesktop.login1.power-off-multiple-sessions exit=0 
+pkcheck org.freedesktop.login1.power-off-ignore-inhibit exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.reboot exit=0 
+pkcheck org.freedesktop.login1.reboot-multiple-sessions exit=0 
+pkcheck org.freedesktop.login1.reboot-ignore-inhibit exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.halt exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.halt-multiple-sessions exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.halt-ignore-inhibit exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.suspend exit=0 
+pkcheck org.freedesktop.login1.suspend-multiple-sessions exit=0 
+pkcheck org.freedesktop.login1.suspend-ignore-inhibit exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.hibernate exit=0 
+pkcheck org.freedesktop.login1.hibernate-multiple-sessions exit=0 
+pkcheck org.freedesktop.login1.hibernate-ignore-inhibit exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.set-reboot-parameter exit=0 
+pkcheck org.freedesktop.login1.set-reboot-to-firmware-setup exit=0 
+pkcheck org.freedesktop.login1.set-reboot-to-boot-loader-menu exit=0 
+pkcheck org.freedesktop.login1.set-reboot-to-boot-loader-entry exit=0 
+pkcheck org.freedesktop.policykit.exec exit=2 polkit\56result=auth_admin Authorization requires authentication and -u wasn't passed. 
+--- pkcheck, actions the list leaves alone
+pkcheck-left org.freedesktop.login1.manage exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck-left org.freedesktop.login1.inhibit-block-sleep exit=0 
+pkcheck-left org.freedesktop.login1.set-self-linger exit=0 
+pkcheck-left org.freedesktop.login1.lock-sessions exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck-left org.freedesktop.resolve1.flush-caches exit=127 Error checking for authorization org.freedesktop.resolve1.flush-caches: GDBus.Error:org.freedesktop.PolicyKit1.Error.Failed: Action org.freedesktop.resolve1.flush-caches is not registered 
+pkcheck-left org.freedesktop.hostname1.set-hostname exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck-left org.freedesktop.timedate1.set-time exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+--- a request for a transient unit of the system manager, from a program with a terminal
+(script gives it a pty, which is what lets a challenge stand, so a prompt nobody answers is what a 124 means)
+journal-before 2026-11-30T21:07:33+00:00
+systemd-run-with-a-terminal exit=124 [1;31m==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ==== [0mAuthentication is required to start transient unit 'zp-transient-tty-2499.service'. Authenticating as: root Password: Failed to start transient service unit: Connection timed out 
+--- the same request without a terminal
+systemd-run-no-terminal exit=1 Failed to start transient service unit: Access denied as the requested operation requires interactive authentication. However, interactive authentication has not been enabled by the calling program. 
+--- a request for a transient unit of the account's own manager (allowed)
+systemd-run-user exit=0 Running as unit: zp-own-2499.service; invocation ID: 552b16fbb24840d4aaec14b95ca8fdef 
+--- polkitd's journal, the lines it holds since this probe's own start
+PROBE_DONE 2026-11-30T21:07:58+00:00 label=no-helper
