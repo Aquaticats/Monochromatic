@@ -1153,6 +1153,20 @@ with why each is not moved yet,
 so moving a site means deleting its line there,
 and a new site fails until it is moved or entered with its reason.
 
+The section "Every wait has a deadline" is enforced for test sources the same way:
+`source_guard/every_test_wait_is_bounded_tests.rs` fails on a test source's `.output()`,
+`.status()`,
+`.wait()` or `.wait_with_output()` with no bound on its line or in the window beside it,
+names `real_git_within`,
+`output_of_within_bound`,
+`wait_within` and `passed` in its message,
+and fails too on a ledger line whose site is gone,
+and on an entry of `BOUNDED_BY_THE_HARNESS` whose line waits no more.
+The sites the tree still holds are one line each in `source_guard/test_waits_not_yet_bounded.txt`,
+and the sites `doc/planning/cli-git-no-unbounded-waits.md` item 35 leaves to nextest's five minutes are the entries of
+`BOUNDED_BY_THE_HARNESS` in that control,
+so a fixture helper given no bound of its own needs one of those two lists to pass.
+
 ## A control that reads another module's source follows that file
 
 Some controls read another module's file with `include_str!` and assert on its text,
