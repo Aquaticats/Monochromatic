@@ -68,7 +68,9 @@ mod profile_directories;
 /// The source scopes a lead is read with.
 mod source_scopes;
 
-/// Re-exports the directory listing, the listing that answers a folder it could not list, and that answer itself.
+/// Re-exports the directory listing,
+/// the listing that answers a folder it could not list,
+/// and that answer itself.
 pub use self::directory_listing::{
     NotRead,
     directories_of,

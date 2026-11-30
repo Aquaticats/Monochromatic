@@ -123,7 +123,8 @@ use toml_edit::DocumentMut;
 /// `mod folders_above;` declares the two walks above a checkout and above a workspace a ledger names.
 /// Why:
 /// A folder above a workspace holds a pin file only in some of the walks,
-/// and which ones is a subject of its own (`rust/max-lines`, 300).
+/// and which ones is a subject of its own (`rust/max-lines`,
+/// 300).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -450,7 +451,8 @@ fn folders_read(
 /// Why:
 /// The line that keeps every dated nightly is written in one place,
 /// and such a folder is a file whose contents the pass could not see:
-/// a ledger, a lock or a record inside it may name any dated nightly.
+/// a ledger,
+/// a lock or a record inside it may name any dated nightly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

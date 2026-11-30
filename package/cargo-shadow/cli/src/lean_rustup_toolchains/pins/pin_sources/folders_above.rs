@@ -18,8 +18,9 @@
 //! ```
 
 /// What:
-/// `use super::{Pins, pins_in, pins_in_directory};` imports the pin set, the four pin files of one folder and the two file names of
-/// one folder.
+/// `use super::{Pins, pins_in, pins_in_directory};` imports the pin set,
+/// the four pin files of one folder,
+/// and the two file names of one folder.
 /// Why:
 /// A folder above a workspace is read either with the two `rust-toolchain` names or with the same four pin files a checkout's root
 /// has.
@@ -91,7 +92,8 @@ pub(in crate::lean_rustup_toolchains) fn pins_in_ancestors_of(
 /// while the copy's `toolchain.lock.json` and `.cache/toolchain.env.json` sit at `<copy>`,
 /// and this repository's tooling sets `RUSTUP_TOOLCHAIN` from that lock
 /// (`tools.rust.env` in `toolchain.lock.json`,
-/// and `apply_keyed_build_dir` in `src/lean_keyed_folder.rs`, where the shim is handed the variable a launcher exported).
+/// and `apply_keyed_build_dir` in `src/lean_keyed_folder.rs`,
+/// where the shim is handed the variable a launcher exported).
 /// A pass that read only the two `rust-toolchain` names above the ledger's workspace retired the copy's nightly and removed its
 /// trees on a line that said the workspace exists
 /// (High 1 of the second-pass read of `0.1.5-alpha.25`).

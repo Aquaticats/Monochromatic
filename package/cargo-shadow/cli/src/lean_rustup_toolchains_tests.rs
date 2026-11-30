@@ -1348,7 +1348,8 @@ const LOCKED_ABOVE_THE_LEDGER: &str = "nightly-2026-11-75";
 /// The nightly a copy's environment record in a folder above its ledger's workspace names.
 const RECORDED_ABOVE_THE_LEDGER: &str = "nightly-2026-11-76";
 
-/// The nightly a folder above a copy of this repository names, which the copy's own root ends the walk before.
+/// The nightly a folder above a copy of this repository names,
+/// which the copy's own root ends the walk before.
 const ABOVE_THE_COPY: &str = "nightly-2026-11-77";
 
 /// The nightly a copy's lock names when the copy's tree was built under another one.
@@ -1576,7 +1577,8 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
 }
 
 /// Medium 3 of the second-pass read of `0.1.5-alpha.25`:
-/// `pins_in_workspaces_of` listed `<base>/toolchain`, each toolchain folder and each shard folder with `directories_of`,
+/// `pins_in_workspaces_of` listed `<base>/toolchain`,
+/// each toolchain folder and each shard folder with `directories_of`,
 /// which answers an empty list for a folder it could not list,
 /// so a ledger behind such a folder was never read and the pin of its workspace vanished with no line.
 /// A nightly of a live workspace that nothing else pins was retired.

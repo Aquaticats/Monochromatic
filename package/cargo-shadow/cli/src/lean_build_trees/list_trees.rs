@@ -1,9 +1,10 @@
 //! What:
-//! The trees of a host Cargo build base, listed in both of the layouts it holds,
+//! The trees of a host Cargo build base,
+//! listed in both of the layouts it holds,
 //! and the folders of the base this pass could not list.
 //! Why:
 //! A folder under the base that is there and cannot be listed hides the trees inside it,
-//! and a pass that read the failed listing as an empty folder left those trees out of its counts
+//! and a pass that read the failed listing as an empty folder left those trees out of its counts,
 //! with no line at all:
 //! a base whose second shard could not be listed read `idle trees: 1 of 1 trees judged`
 //! where the same base with a listable folder says two,
@@ -61,8 +62,9 @@ use crate::lean_text::{
 };
 
 /// What:
-/// `use super::{NotRead, Tree, TreeKind, directories_read};` imports the tree and its kind, the answer a folder this pass could not
-/// list gives, and the listing that answers it.
+/// `use super::{NotRead, Tree, TreeKind, directories_read};` imports the tree and its kind,
+/// the answer a folder this pass could not list gives,
+/// and the listing that answers it.
 /// Why:
 /// The listing here builds the two kinds of tree and keeps every folder it could not list.
 ///

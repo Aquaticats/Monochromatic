@@ -1170,7 +1170,8 @@ fn a_removed_tree_is_named_by_every_spelling_of_a_linked_base() {
     ));
 }
 
-/// Medium 3 of the second-pass read of `0.1.5-alpha.25`, in the trees pass:
+/// Medium 3 of the second-pass read of `0.1.5-alpha.25`,
+/// in the trees pass:
 /// a folder under the base that is there and cannot be listed hides the trees inside it,
 /// and the pass left them out of its counts with no line at all,
 /// so a person read `idle trees: 1 of 1 trees judged` where the same base with a listable folder says two.
