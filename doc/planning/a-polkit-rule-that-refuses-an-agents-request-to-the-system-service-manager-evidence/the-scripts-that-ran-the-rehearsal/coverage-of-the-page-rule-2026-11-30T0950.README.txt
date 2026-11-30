@@ -1,0 +1,13 @@
+This JSON is the coverage of the FIRST rule text, not of the 26-id text.
+
+`coverage-of-the-page-rule-2026-11-30T0950.json` says `"refusedCount": 16`.
+Its own parsed ids are that first text's, and the page's "26 of 469" is not what it measures.
+
+The 26-id text's coverage was never kept as a file: it was named `.js`, and `.gitignore:114`
+drops `*.js`, so the rule texts of the 2026-11-30 rehearsal did not reach the folder and
+the round's scratch has expired.
+
+The two texts this page now names are in
+`../the-evidence-of-the-2026-11-30-third-read-revision/the-rule-and-the-helper/` under names the
+ignore rules keep, and their coverage is printed by
+`../the-evidence-of-the-2026-11-30-third-read-revision/the-coverage-of-the-two-rule-texts.log.txt`.
