@@ -44,7 +44,10 @@ use crate::support_observation_bound::{
     spelled_command,
     wait_under_bound,
 };
-use crate::support_program_names_and_time_bound::TIME_BOUND_SECONDS;
+use crate::support_program_names_and_time_bound::{
+    REAL_GIT,
+    TIME_BOUND_SECONDS,
+};
 use std::ffi::{
     OsStr,
     OsString,
@@ -244,12 +247,25 @@ pub enum SharedBoundMisuse {
 ///  on every host,
 /// loaded or quiet,
 /// instead of once a day on a busy one.
+/// The check judges a line that runs the wrapper:
+/// a line whose program is real Git runs one command whose whole work is its own process tree,
+/// so the guard judges it correctly and the commit it makes is no transaction of a service.
+/// Every read of native Git in this harness names real Git as its program
+/// (`native_git_bound` and `direct_held`,
+///  `binary_support_native_git_command.rs`),
+/// while a wrapped command names the fixture's link to the wrapper.
 pub fn shared_bound_misuse(command: &Command) -> Option<SharedBoundMisuse> {
     let arguments: Vec<OsString> = command.get_args().map(OsStr::to_os_string).collect();
     let [signal, bound, program, wrapped @ ..] = arguments.as_slice() else {
         return None;
     };
     if signal != "--signal=KILL" || bound != TIME_BOUND_SECONDS {
+        return None;
+    }
+    if program.as_os_str() == REAL_GIT {
+        // What: a line that starts real Git itself, and never the wrapper.
+        // Why: its work is its own tree, which is what the guard reads, so no commit of it is a
+        //      landed transaction running outside the command.
         return None;
     }
     let stripped = git_policy_cli::wrapper_invocation::strip_wrapper_controls(wrapped);

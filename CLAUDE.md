@@ -1004,7 +1004,7 @@ RXI:
 
 RXS:
  Per-command cgroups:
- `systemd-run --user --scope` with `CPUQuota`,
+ `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota`,
  `MemoryMax`,
  `TasksMax`,
  `IOWeight=1`.
