@@ -2,7 +2,7 @@ NAME: git-policy-cli-a-commit-refused-for-its-admission-record-carries-the-opera
 KIND: fix
 ISSUES: 6289
 TITLE: The journal line of a commit whose admission record cannot be written names the error the write met
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/src/native/service/service_busy.rs :: Ok(Decision::Lost(_)) | Err(_) => admission.unavailable.push(id.clone()),
 QUOTE: package/git-policy/cli/src/native/service/service_server_landing_one_group.rs :: "the request {id} could not be admitted to its group (the record of the landing thread cannot be written), so it is answered with a failure and not landed"

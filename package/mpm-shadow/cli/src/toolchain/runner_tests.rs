@@ -160,23 +160,79 @@ fn the_lines_said() -> (std::rc::Rc<std::cell::RefCell<Vec<String>>>, impl Fn(&s
 }
 
 /// Starts `sh -c <script>` and waits for it as the real runner does,
-/// with a bound a control can wait out and a sink the control can read.
+/// with a bound a control can wait out and a sink the control can read,
+/// and with the machine's own clock.
 fn wait_for_a_shell(
     script: &str,
     bound: std::time::Duration,
     say: &dyn Fn(&str),
 ) -> (std::process::Output, RunRequest) {
     let request = RunRequest::new("sh", &["-c", script]);
-    let child = std::process::Command::new(&request.command)
-        .args(&request.args)
+    let answer = super::runner::wait_for_the_program(
+        start_a_shell(script),
+        &request,
+        bound,
+        say,
+        &std::time::Instant::now,
+    )
+    .expect("read the stand-in's answer");
+    assert!(
+        answer.ended_at_the_deadline_after.is_none(),
+        "this request carries no deadline, so nothing ended it"
+    );
+    return (answer.output, request);
+}
+
+/// What:
+/// The stand-in every wait control below starts:
+/// `sh -c <script>` with both pipes captured and nothing on its standard input,
+/// which is how `ProcessRunner` starts a program.
+/// Why:
+/// The controls differ in what the script does and in which clock and bound they pass,
+/// so the start itself is one function.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startAShell(script: string): Child { return spawn('sh', ['-c', script], { stdio: ['ignore', 'pipe', 'pipe'] }); }
+/// ```
+fn start_a_shell(script: &str) -> std::process::Child {
+    return std::process::Command::new("sh")
+        .arg("-c")
+        .arg(script)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .spawn()
         .expect("start the stand-in");
-    let output = super::runner::wait_for_the_program(child, &request, bound, say)
-        .expect("read the stand-in's answer");
-    return (output, request);
+}
+
+/// What:
+/// A clock that moves itself forward by `by` on every reading,
+/// so a control can say "this question took longer than the bound" without waiting for it.
+/// Why:
+/// The wait asks the clock once at the start and then again whenever the process has a figure to name,
+/// so a clock that advances per reading is what makes the second reading outside the bound while the process itself is instant.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aClockThatJumpsBy(by: number): () => Instant { let elapsed = 0; const base = Instant.now(); return () => { elapsed += by; return base.add(elapsed); }; }
+/// ```
+fn a_clock_that_jumps_by(by: std::time::Duration) -> impl Fn() -> std::time::Instant {
+    // What:
+    // the moment this clock began,
+    // and how far it has moved since.
+    // Why:
+    // Every reading has to be later than the one before it,
+    // and `Instant` cannot be built from a number on this machine's standard library.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = Instant.now(); let elapsed = 0;
+    // ```
+    let base: std::time::Instant = std::time::Instant::now();
+    let elapsed: std::cell::Cell<std::time::Duration> = std::cell::Cell::new(std::time::Duration::ZERO);
+    return move || {
+        let next: std::time::Duration = elapsed.get() + by;
+        elapsed.set(next);
+        return base + next;
+    };
 }
 
 /// A wait that ends within the bound says nothing:
@@ -509,6 +565,280 @@ fn the_shipped_runner_is_silent_for_a_program_that_answers_inside_the_bound() {
         "an answer inside the bound prints no line about waiting: {printed}"
     );
 }
+
+// region A question with a deadline is ended at it
+
+/// What:
+/// A question whose answer comes before the deadline is read as the answer:
+/// no stream is dropped,
+/// nothing is ended,
+/// and nothing is said about waiting.
+/// Why:
+/// The deadline exists for an answer that never comes;
+/// a command that ended an ordinary answer would report an honest `rustup` as unreadable,
+/// so the state just inside the bound has to be the ordinary one.
+#[test]
+fn an_answer_just_inside_the_deadline_is_read_as_the_answer() {
+    let request: RunRequest = RunRequest::new("sh", &["-c", "sleep 0.05; echo answered"])
+        .with_deadline(Duration::from_millis(400));
+    let (said, say) = the_lines_said();
+    let outcome: super::runner::RunOutcome = ProcessRunner.run(&request);
+    assert_eq!(
+        outcome.ended_at_the_deadline_after, None,
+        "an answer inside the deadline is an answer: {outcome:?}"
+    );
+    assert_eq!(outcome.stdout, "answered\n", "{outcome:?}");
+    assert_eq!(outcome.code, 0, "{outcome:?}");
+    assert!(
+        said.borrow().is_empty(),
+        "an answer inside the deadline says nothing about waiting: {:?}",
+        said.borrow().join(" ")
+    );
+    let _ = say;
+}
+
+/// What:
+/// A question answered after its deadline is ended,
+/// and what it printed on the way is not read as its answer.
+/// Why:
+/// The rule the owner's answer chose is that the question ends at the deadline;
+/// a program that printed its answer just too late has given no answer to this command,
+/// and a caller that read the bytes would act on a reply the bound rejected.
+#[test]
+fn an_answer_just_outside_the_deadline_is_ended_and_carries_no_stream() {
+    let request: RunRequest = RunRequest::new("sh", &["-c", "sleep 0.3; echo answered"])
+        .with_deadline(Duration::from_millis(40));
+    let outcome: super::runner::RunOutcome = ProcessRunner.run(&request);
+    assert!(
+        outcome.ended_at_the_deadline_after.is_some(),
+        "a late answer is no answer: {outcome:?}"
+    );
+    assert_eq!(outcome.stdout, "", "no answer is carried: {outcome:?}");
+    assert_eq!(outcome.stderr, "", "no diagnostic is carried: {outcome:?}");
+    assert_eq!(outcome.code, 1, "the ended question is a failure: {outcome:?}");
+    assert!(!outcome.succeeded(), "{outcome:?}");
+}
+
+/// What:
+/// A program that printed its answer and then stayed is ended,
+/// and the answer it printed is not read.
+/// Why:
+/// The bound is on the question's end,
+/// not on its first line:
+/// a program still running after the deadline has not finished answering,
+/// and this is the state where a partly read stream would look most like an answer.
+#[test]
+fn a_program_that_answers_after_it_was_ended_is_never_read_as_an_answer() {
+    let request: RunRequest = RunRequest::new("sh", &["-c", "echo answered; sleep 3"])
+        .with_deadline(Duration::from_millis(40));
+    let outcome: super::runner::RunOutcome = ProcessRunner.run(&request);
+    assert!(
+        outcome.ended_at_the_deadline_after.is_some(),
+        "a program that has not ended has not answered: {outcome:?}"
+    );
+    assert_eq!(
+        outcome.stdout, "",
+        "the bytes it printed before the deadline are not its answer: {outcome:?}"
+    );
+}
+
+/// What:
+/// A program that never answers is ended at the deadline,
+/// and the wait leaves no zombie behind.
+/// Why:
+/// The point of the deadline is that an unattended run cannot hang on the question,
+/// and a killed program this command started has to be reaped.
+#[test]
+fn a_program_that_never_answers_is_ended_at_the_deadline_and_reaped() {
+    let request: RunRequest =
+        RunRequest::new("sh", &["-c", "exec sleep 300"]).with_deadline(Duration::from_millis(20));
+    let child: std::process::Child = start_a_shell("exec sleep 300");
+    // What:
+    // the program's own number,
+    // taken before the handle is given to the wait.
+    // Why:
+    // The control has to ask about that one process afterwards,
+    // and the handle does not outlive the wait.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pid = child.pid;
+    // ```
+    let pid: u32 = child.id();
+    let (said, say) = the_lines_said();
+    let answer = super::runner::wait_for_the_program(
+        child,
+        &request,
+        Duration::from_secs(30),
+        &say,
+        &std::time::Instant::now,
+    )
+    .expect("the wait answers even when the program does not");
+    assert!(
+        answer.ended_at_the_deadline_after.is_some(),
+        "the program never answered, so the deadline ended it"
+    );
+    assert!(
+        said.borrow().is_empty(),
+        "the deadline came before the notice's bound: {:?}",
+        said.borrow().join(" ")
+    );
+    // What:
+    // the entry the kernel keeps for a process number,
+    // which is there for a living process and for an unreaped one,
+    // and gone once it is reaped.
+    // Why:
+    // The entry is what tells "ended and reaped" from "ended and left standing",
+    // and the wait's own promise is the first.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(existsSync(`/proc/${pid}`)).toBe(false);
+    // ```
+    let kept: std::path::PathBuf = std::path::Path::new("/proc").join(pid.to_string());
+    assert!(
+        !kept.exists(),
+        "the program was reaped, so the kernel keeps no entry for it: {}",
+        kept.display()
+    );
+}
+
+/// What:
+/// The deadline ends the program it was given and nothing else:
+/// a second program this command started keeps running.
+/// Why:
+/// The owner's answer gives a deadline to the two questions,
+/// and a command that ended whatever it could reach would end other work of the same run;
+/// this is the state that would show it.
+#[test]
+fn the_deadline_ends_the_program_it_was_given_and_no_other() {
+    // What:
+    // a program this command started for its own reasons,
+    // held by its own handle,
+    // which nothing should end.
+    // Why:
+    // The control needs a live child of the same process that the wait does not own.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let bystander = spawn('sh', ['-c', 'exec sleep 300']);
+    // ```
+    let mut bystander: std::process::Child = std::process::Command::new("sh")
+        .arg("-c")
+        .arg("exec sleep 300")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("start the program that must keep running");
+    let request: RunRequest =
+        RunRequest::new("sh", &["-c", "exec sleep 300"]).with_deadline(Duration::from_millis(20));
+    let (said, say) = the_lines_said();
+    let answer = super::runner::wait_for_the_program(
+        start_a_shell("exec sleep 300"),
+        &request,
+        Duration::from_secs(30),
+        &say,
+        &std::time::Instant::now,
+    )
+    .expect("the wait answers");
+    assert!(
+        answer.ended_at_the_deadline_after.is_some(),
+        "the deadline ended the program it was given"
+    );
+    let still_running: bool = bystander
+        .try_wait()
+        .expect("ask whether the other program ended")
+        .is_none();
+    assert!(
+        still_running,
+        "the deadline ended only the program it was given, not this one"
+    );
+    bystander.kill().expect("end the program the control started");
+    bystander.wait().expect("reap the program the control started");
+    assert!(said.borrow().is_empty(), "{:?}", said.borrow().join(" "));
+}
+
+/// What:
+/// The wait a question lasted is read from the clock the caller handed in.
+/// Why:
+/// A control must not sleep for the shipped bound,
+/// and the sentence a person reads gives that figure,
+/// so the number has to come from the clock rather than from a stopwatch the control cannot move.
+#[test]
+fn the_wait_a_question_ended_is_the_clock_it_was_given() {
+    let request: RunRequest =
+        RunRequest::new("sh", &["-c", "exec sleep 300"]).with_deadline(Duration::from_millis(20));
+    let child: std::process::Child = start_a_shell("exec sleep 300");
+    let (said, say) = the_lines_said();
+    let jumps_by: Duration = Duration::from_secs(1);
+    let clock = a_clock_that_jumps_by(jumps_by);
+    let answer = super::runner::wait_for_the_program(
+        child,
+        &request,
+        Duration::from_secs(30),
+        &say,
+        &clock,
+    )
+    .expect("the wait answers even when the program does not");
+    // What:
+    // the wait the answer names,
+    // which is a whole number of the clock's own movements.
+    // Why:
+    // The wait reads the clock once at the start and again at each moment it has a figure to give,
+    // so a wait taken from that clock is a multiple of one movement;
+    // the count itself is the code's business and the control holds only that the figure is the clock's.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = answer.endedAtTheDeadlineAfter; expect(waited % jumpsBy).toBe(0); expect(waited).toBeGreaterThanOrEqual(jumpsBy);
+    // ```
+    let waited: Duration = answer
+        .ended_at_the_deadline_after
+        .expect("the deadline ended the program");
+    assert!(
+        waited >= jumps_by,
+        "the figure is at least one movement of the clock, not the 20 ms the wait really took: {waited:?}"
+    );
+    assert_eq!(
+        waited.as_millis() % jumps_by.as_millis(),
+        0,
+        "the figure is a whole number of the clock's movements: {waited:?}"
+    );
+    assert!(said.borrow().is_empty(), "{:?}", said.borrow().join(" "));
+}
+
+/// What:
+/// A program whose answer comes after this command's notice bound but inside its deadline is named once by the wait line,
+/// and is not ended.
+/// Why:
+/// A deadline longer than the notice keeps the line's own purpose:
+/// the person learns what is outstanding while the command still waits,
+/// and the line then says the deadline that ends it rather than that nothing does.
+#[test]
+fn a_wait_past_the_notice_inside_the_deadline_is_named_and_then_answered() {
+    let request: RunRequest = RunRequest::new("sh", &["-c", "sleep 0.25; echo answered"])
+        .with_deadline(Duration::from_millis(5000));
+    let child: std::process::Child = start_a_shell("sleep 0.25; echo answered");
+    let (said, say) = the_lines_said();
+    let answer = super::runner::wait_for_the_program(
+        child,
+        &request,
+        Duration::from_millis(50),
+        &say,
+        &std::time::Instant::now,
+    )
+    .expect("the wait answers even when the program does not");
+    assert_eq!(
+        answer.ended_at_the_deadline_after, None,
+        "the deadline is far away, so the answer is the answer"
+    );
+    assert_eq!(String::from_utf8_lossy(&answer.output.stdout), "answered\n");
+    let lines: Vec<String> = said.borrow().clone();
+    assert_eq!(lines.len(), 1, "the wait is named once: {lines:?}");
+    assert!(
+        lines[0].contains("this command ends that wait 5.0 s after it started it"),
+        "the line says what ends the wait it names: {lines:?}"
+    );
+}
+
+// endregion
 
 /// What:
 /// The fixture's own assertions,

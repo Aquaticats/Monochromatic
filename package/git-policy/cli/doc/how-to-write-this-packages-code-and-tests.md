@@ -464,6 +464,19 @@ and a control that hands the writing code no place of its own writes the person'
 `testing/test_support_tests.rs`'s `the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture`
 starts that code and refuses a place outside the fixture root.
 
+The service's own removal of a whole worktree is the other route,
+and it resolves its Git from the process's environment when no caller hands it a setup:
+`the_service_git` takes `Option<&GitContext>`,
+the release's `delete_subvolume_of` passes `None`,
+and every control of that removal passes `Some(&git_context())` to `delete_subvolume_of_with`.
+`worktree::worktree_remove_hand_over::tests::a_removal_a_control_starts_writes_nothing_into_the_home_or_the_cache_place_it_was_given`
+runs one removal in a child whose `HOME` and `XDG_CACHE_HOME` are empty fixture folders,
+and fails when the removal writes below either of them or below this account's own cache place.
+`repo_read::repo_read_hook::tests::the_cache_place_a_request_names_wins_over_the_one_this_process_names`
+pins the other half:
+`attempt` builds the environment its scope and its cache place are read from with `environment_with_overlay`,
+so a name the caller's overlay sets wins over this process's own.
+
 ## A fixture commits through the standing Git, in an environment that names no session place
 
 On this machine the `git` a run's own `PATH` finds is the wrapper,

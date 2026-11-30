@@ -17,6 +17,8 @@ import type {
   GoalRuntimeEpoch,
 } from './types.ts';
 
+//region Reviewer contracts
+
 /**
  Strict private secondary-review decision.
  */
@@ -53,7 +55,15 @@ type GoalReviewerCandidate = {
   readonly systemPrompt: string;
   readonly userContent: string;
   readonly transcriptTruncated: boolean;
+  /**
+   Output tokens reserved for the verdict and requested from the candidate.
+   */
+  readonly maxOutputTokens: number;
 };
+
+//endregion Reviewer contracts
+
+//region Settlement contracts
 
 /**
  Successful independent review with transport audit.
@@ -84,6 +94,8 @@ type GoalSettlementDisposition =
     | 'continued'
     | 'review_unavailable'
     | 'stale';
+
+//endregion Settlement contracts
 
 export type {
   GoalReviewerCandidate,

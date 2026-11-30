@@ -336,14 +336,11 @@ moved verbatim on 2026-11-23:
 
 ## Left open
 
-- `package/git-policy/cli.fuzz/bin/fuzz-images.ts` (base `62ba2f7ce22b...`,
-  Debian Rust image),
-  `package/forbidden-strings/cli/bin/snapshot-constants.ts` (base `6ec87f6d290a...`,
-  the old gate base) and
-  `package/linter/monochromatic-lint/test.Containerfile` (base `84f24e75017a...`) still start from Debian images.
-  They are other packages,
-  so this change does not touch them.
-- The CachyOS Git package and the derived gate base could serve those packages too once their owners move them.
+- `package/forbidden-strings/cli/bin/snapshot-constants.ts` (base `6ec87f6d290a...`,
+  the old gate base) still starts from a Debian image.
+  It is another package,
+  so this change does not touch it.
+- The CachyOS Git package and the derived gate base could serve that package too once its owner moves it.
 - Flagged for the owner,
   veto open:
   package state drifts between CachyOS republishes.
