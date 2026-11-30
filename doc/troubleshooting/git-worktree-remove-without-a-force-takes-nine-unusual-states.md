@@ -206,8 +206,13 @@ shape() {
   case "$name" in
     a-head-of-a-reftable-repository | an-unborn-head)
       printf "the worktree's own HEAD file: %s\n" "$(cat "$registration/HEAD")"
+      printf 'git symbolic-ref HEAD: %s\n' "$(git -C "$slot" symbolic-ref HEAD)"
       ;;
   esac
+  if [ "$name" = an-unborn-head ]; then
+    git -C "$slot" rev-parse --verify --quiet HEAD > /dev/null
+    printf 'git rev-parse --verify --quiet HEAD: exit %s\n' "$?"
+  fi
   printf 'its Git directory: %s\n' "$(ls -A "$registration" | tr '\n' ' ')"
   printf 'git status --porcelain --ignore-submodules=none: %s\n' \
     "$(git -C "$slot" status --porcelain --ignore-submodules=none | tr '\n' ' ')"
@@ -225,7 +230,7 @@ for state in a-bisect an-assume-unchanged-entry a-skip-worktree-entry an-unpopul
 done
 ```
 
-Run 2026-11-29T23:14:11-05:00 to 2026-11-29T23:14:12-05:00,
+Run 2026-11-29T23:27:16-05:00 to 2026-11-29T23:27:18-05:00,
 where `git --version` printed `git version 2.56.1`.
 
 Each removal below printed nothing on standard output and nothing on standard error,
