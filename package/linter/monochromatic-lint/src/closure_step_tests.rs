@@ -387,7 +387,10 @@ fn a_machine_wide_skip_names_each_package() {
     let mut files: Vec<&str> = Vec::<&str>::new();
     for skip in &outcome.skips {
         assert_eq!(skip.severity, Severity::Warn);
-        assert!(!skip.closure_driver_gap, "a machine-wide gap is not a driver gap");
+        assert!(
+            !skip.closure_driver_gap,
+            "a machine-wide gap is not a driver gap"
+        );
         files.push(skip.filename.as_str());
     }
     files.sort_unstable();

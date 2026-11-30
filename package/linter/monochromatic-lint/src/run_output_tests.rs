@@ -158,8 +158,8 @@ fn a_driver_gap_ends_the_run_with_its_own_status() {
         assert_eq!((hidden.stdout.as_str(), hidden.exit_code), ("", 3));
     }
     // A skip of a package's own prerequisite is not a driver gap, and keeps the status it had.
-    let own: RunOutput = run_output(&[finding(Severity::Warn)], None, OutputOptions::default())
-        .expect("own skip");
+    let own: RunOutput =
+        run_output(&[finding(Severity::Warn)], None, OutputOptions::default()).expect("own skip");
     assert_eq!(own.exit_code, 0);
 }
 
@@ -190,12 +190,8 @@ fn a_driver_gap_outranks_findings_and_yields_to_a_processing_failure() {
     assert_eq!(over_limit.exit_code, 3);
     let mut incomplete: Diagnostic = finding(Severity::Error);
     incomplete.processing_failure = true;
-    let refused: RunOutput = run_output(
-        &[gap, incomplete],
-        None,
-        OutputOptions::default(),
-    )
-    .expect("gap and processing failure");
+    let refused: RunOutput = run_output(&[gap, incomplete], None, OutputOptions::default())
+        .expect("gap and processing failure");
     assert_eq!(refused.exit_code, 2);
 }
 

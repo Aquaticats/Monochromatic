@@ -661,7 +661,12 @@ fn a_missing_driver_is_a_warning_finding_with_a_status_of_its_own() {
     let fixture: Fixture = Fixture::new();
     let stub = scenario(&COLD_DRIVER);
     let output: Run = run_on_machine(&fixture, &stub, None, None, &["my pkg"]);
-    assert_eq!(output.status, i32::from(DRIVER_GAP_STATUS), "{}", output.stderr);
+    assert_eq!(
+        output.status,
+        i32::from(DRIVER_GAP_STATUS),
+        "{}",
+        output.stderr
+    );
     let found: Vec<Value> = records(&output.stdout);
     assert_eq!(found.len(), 1, "{}", output.stdout);
     assert_eq!(found[0]["severity"], "warn");
@@ -799,7 +804,12 @@ fn a_toolchain_that_is_not_installed_skips_the_package() {
         Some(("1", TOOLCHAIN_NOT_INSTALLED)),
         &["my pkg"],
     );
-    assert_eq!(output.status, i32::from(DRIVER_GAP_STATUS), "{}", output.stderr);
+    assert_eq!(
+        output.status,
+        i32::from(DRIVER_GAP_STATUS),
+        "{}",
+        output.stderr
+    );
     let found: Vec<Value> = records(&output.stdout);
     assert_eq!(found.len(), 1, "{}", output.stdout);
     assert_eq!(found[0]["code"], CLOSURE_RULE);

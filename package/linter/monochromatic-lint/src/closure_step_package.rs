@@ -41,7 +41,8 @@ use crate::{
         PackageSetup,
         Readiness,
         prepare,
-    },    closure_report::{
+    },
+    closure_report::{
         Parsed,
         parse_records,
     },
