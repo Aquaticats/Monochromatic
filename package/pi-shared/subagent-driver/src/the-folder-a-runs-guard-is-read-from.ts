@@ -3,7 +3,7 @@
  module is in.
 
  A driver started from a checkout runs `src` itself, so the folder is the one its code sits in. A driver started from the package's
- build runs `dist/final/node`, and the package ships its sources beside that build, so the folder is `../../src`. Which of the two
+ build runs `dist/final/node`, and the package ships its sources beside that build, so the folder is `../../../src`. Which of the two
  holds the guard's entry is the answer, and a folder that holds no entry is a stop: a run armed from it would be handed links to a copy
  of nothing.
 
@@ -22,6 +22,7 @@ import { errorCodeOf, } from './error-code-of.ts';
  an installed package keeps the sources it ships.
  */
 const SOURCE_FOLDER_BESIDE_A_BUILD = [
+  '..',
   '..',
   '..',
   'src',

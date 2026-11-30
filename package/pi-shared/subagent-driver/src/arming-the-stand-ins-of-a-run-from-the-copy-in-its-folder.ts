@@ -36,7 +36,6 @@ import {
   delimiter,
   join,
 } from 'node:path';
-import { GUARD_ENTRY_FILE_NAME, } from './names-of-a-runs-own-guard.ts';
 import {
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
@@ -49,6 +48,10 @@ import {
 import type { PiRecord, } from './driver-types.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import type { SystemManagerProgram } from './reading-the-words-of-a-call-to-the-system-manager.ts';
+import {
+  type TheCommitAGuardsCopyWasMadeFrom,
+  copyOfTheGuardMadeIn,
+} from './copying-a-runs-own-guard.ts';
 import { guardsSourceFolderOf, } from './the-folder-a-runs-guard-is-read-from.ts';
 import { writeThePassesTheCallOnScript, } from './the-call-a-stand-in-passes-on.ts';
 
@@ -105,13 +108,6 @@ type AProgramArmed = {
   readonly program: SystemManagerProgram;
   readonly realTool: WhereARealToolIs;
 };
-
-/**
- The commit a run's guard was made from, or why this driver could not say which one it was.
- */
-export type TheCommitAGuardsCopyWasMadeFrom =
-  | { readonly commit: string }
-    | { readonly unknown: string };
 
 /**
  What arming the guard of one run produced.
@@ -339,19 +335,20 @@ export async function armingOfTheStandIns({
    */
   const sourceFolder = guardSourceFolder ?? await guardsSourceFolderOf({ folder, },);
   /**
-   The entry the shell asks, which is the file of that folder.
+   This run's own copy of the guard, and the entry of that copy: what a call is answered by once this run is armed, and what no change
+   of a checkout can reach. It is written before the shell, because the shell names it.
    */
-  const entry = join(
+  const copy = await copyOfTheGuardMadeIn({
+    folder: guardFolder,
     sourceFolder,
-    GUARD_ENTRY_FILE_NAME,
-  );
+  },);
   /**
    The shell every link points at, which is the program that becomes the real tool: it is written before the links, so no link of this
    folder is ever a name with nothing behind it.
    */
   const passOnScript = await writeThePassesTheCallOnScript({
     folder: guardFolder,
-    entry,
+    entry: copy.entry,
   },);
   /**
    The links, each named for the program it answers, and each manager tool's real path, which the stand-in reads instead of searching
@@ -425,17 +422,6 @@ export async function armingOfTheStandIns({
     runFolder,
     CALLS_REFUSED_FILE_NAME,
   );
-  /**
-   The folder this run's guard is answered by, which is the folder it was read from: nothing is copied yet.
-   */
-  const copy = {
-    folder: sourceFolder,
-    entry,
-    digest: '',
-    madeFrom: {
-      unknown: `this run reads its guard from ${sourceFolder}, which is the driver's own folder: no copy of it and no commit for it are written`,
-    },
-  };
   note({
     kind: 'system-manager-guard',
     folder: guardFolder,
@@ -457,7 +443,7 @@ export async function armingOfTheStandIns({
     },
     copy: {
       folder: copy.folder,
-      entry,
+      entry: copy.entry,
       digest: copy.digest,
     },
     madeFrom: copy.madeFrom,

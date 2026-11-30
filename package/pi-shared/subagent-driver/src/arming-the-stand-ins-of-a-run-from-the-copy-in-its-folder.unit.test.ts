@@ -271,7 +271,8 @@ async function answerOf({ folders, program, words, }: {
     {
       encoding: 'utf8',
       env: {
-        PATH: `${join(folders.runFolder, STAND_IN_FOLDER_NAME,)}:${folders.tools}`,
+        // The guard's folder first, then the real tools, then the folders `env` and `sh` are found in, as a run's own PATH has.
+        PATH: `${join(folders.runFolder, STAND_IN_FOLDER_NAME,)}:${folders.tools}:/usr/bin:/bin`,
         [REAL_SYSTEMCTL_VARIABLE]: join(folders.tools, 'systemctl',),
         [REAL_SYSTEMD_RUN_VARIABLE]: join(folders.tools, 'systemd-run',),
         [CALLS_REFUSED_VARIABLE]: join(folders.runFolder, CALLS_REFUSED_FILE_NAME,),

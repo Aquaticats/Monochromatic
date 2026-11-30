@@ -15,9 +15,16 @@ export {
   type ArmingOfTheStandIns,
   armingOfTheStandIns,
   FOLDERS_THE_REAL_TOOLS_ARE_IN,
-  type TheCommitAGuardsCopyWasMadeFrom,
   realToolPathOf,
 } from './arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts';
+
+export {
+  type AFileOfTheGuardsCopy,
+  copyOfTheGuardMadeIn,
+  THE_PACKAGES_THE_GUARD_IMPORTS_FOLDER_NAME,
+  type TheCommitAGuardsCopyWasMadeFrom,
+  type TheGuardsCopy,
+} from './copying-a-runs-own-guard.ts';
 
 export {
   ARMED_FROM_FILE_NAME,
