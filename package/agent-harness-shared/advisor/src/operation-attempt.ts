@@ -18,6 +18,7 @@ import {
 import { copyAdvisorUsage, } from './operation-usage.ts';
 import { extractAdvisorText, } from './advisor-client.ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
+import type { AdvisorDispatchMetadata, } from './operation-types.ts';
 
 /**
  Provider-attempt logger root.
@@ -57,7 +58,7 @@ export type AdvisorDispatch = (options: {
   /**
    Called synchronously immediately before actual provider invocation.
    */
-  readonly onDispatch: (metadata: { readonly reasoning?: string; }) => void;
+  readonly onDispatch: (metadata: AdvisorDispatchMetadata) => void;
   /**
    Latest available detached usage counters.
    */
@@ -144,7 +145,10 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
         },);
         ledger.record({
           ...ledger.attempt(id,),
-          ...metadata,
+          ...(metadata.reasoning === undefined ? {} : { reasoning: metadata.reasoning, }),
+          ...(metadata.contextChars === undefined ? {} : { contextChars: metadata.contextChars, }),
+          ...(metadata.estimatedInputTokens === undefined ? {} : { estimatedInputTokens: metadata.estimatedInputTokens, }),
+          ...(metadata.truncated === undefined ? {} : { truncated: metadata.truncated, }),
           state: 'running',
           dispatchedAtMs: now(),
         },);

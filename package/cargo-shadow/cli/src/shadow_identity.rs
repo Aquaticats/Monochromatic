@@ -23,9 +23,13 @@
 //! a launcher with no record)
 //! is stopped by the start itself:
 //! a shadow marks the environment of the program it starts with its own process number and birth identity,
+//! the name of the tool it looked up and the number of shadow starts its chain has made,
 //! and a shadow that finds the mark left for its own process,
 //! or for its direct parent,
-//! was started by a shadow and stops at once.
+//! was started by a shadow:
+//! it stops when it runs under the name the mark holds,
+//! or when the chain has made as many starts as one chain may,
+//! and it runs the real tool when a script of the family handed it another name (GNU's `egrep` ends in `exec grep`).
 //! Anything started further down (a script the real tool runs,
 //! which may call the shadow again) has another process in between and passes.
 //!
@@ -76,9 +80,12 @@ pub use self::arrival_marker::{
     ARRIVAL_EXIT_CODE,
     ARRIVAL_VARIABLE,
     Arrival,
+    ArrivalStop,
+    MAX_ARRIVAL_HOPS,
     StartMode,
     arrival_at_this_process,
     arrival_line,
+    arrival_stop,
     arrival_value,
     birth_in,
     is_meant_for,

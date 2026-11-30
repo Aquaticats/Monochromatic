@@ -32,7 +32,10 @@ import {
   defineVm,
   startVm,
 } from './virsh.ts';
-import { removeMachineFolder, } from './vm-folder.ts';
+import {
+  MACHINE_DISK_FILE_NAME,
+  removeMachineFolder,
+} from './vm-folder.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -202,7 +205,7 @@ export async function create({
    */
   const diskPath = join(
     vmDir,
-    'disk.qcow2',
+    MACHINE_DISK_FILE_NAME,
   );
   /**
    The numbers and the disk this guest is allocated, read from one place so the

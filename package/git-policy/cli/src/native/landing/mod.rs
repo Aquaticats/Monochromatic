@@ -373,6 +373,8 @@
 //!   and the cleanup of staging files.
 //! - `service_index_staging.rs`:
 //!   the staging files of the index lock.
+//! - `service_index_next_wake.rs`:
+//!   how long one wait for the held index lock blocks before it looks again.
 //! - `service_index_holder_look.rs`:
 //!   what one look at the held index lock proves,
 //!   and the words the person is told about its holder.
@@ -500,6 +502,10 @@
 //!   maintenance) left for a resident consumer:
 //!   its fields,
 //!   its one JSON line and the reader of that line.
+//! - `push_record_waiting_for_its_programs.rs`:
+//!   the field a push record of a moved branch carries while the programs its push must run with are still on their way,
+//!   the rule that keeps a round from claiming such a record before they arrive,
+//!   and the sentence a command says about one.
 //! - `the_record_of_an_owed_index_update.rs`:
 //!   the index update one landed batch still owes:
 //!   its shape,
@@ -824,6 +830,11 @@ pub mod maintenance_run;
 /// its one JSON line and the reader of that line.
 pub mod work_item_record;
 
+/// The field a push record of a moved branch carries while the programs its push must run with are still on their way,
+/// the rule that keeps a round from claiming such a record before they arrive,
+/// and the sentence a command says about one.
+pub mod push_record_waiting_for_its_programs;
+
 /// The steps that take one pending record out of the queue,
 /// and the stamp that keeps a claim's lease readable.
 pub mod work_item_claim_taking;
@@ -1143,6 +1154,9 @@ pub mod owed_index_repair;
 pub mod owed_index_entries;
 
 pub mod service_land_start;
+
+/// How long one wait for the held index lock blocks before it looks again.
+pub mod service_index_next_wake;
 
 /// What one look at the held index lock proves,
 /// and the words the person is told about its holder.

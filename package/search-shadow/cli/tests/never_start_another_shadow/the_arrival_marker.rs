@@ -12,7 +12,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const marker = 'spawn ' + process.pid + ' ' + birthOf(process.pid) + ' monochromatic-search-shadow 0.0.0';
+//! const marker = 'spawn ' + process.pid + ' ' + birthOf(process.pid)
+//!   + ' monochromatic-search-shadow 0.0.0 hop=1 tool=grep';
 //! assert(runBounded(grepOf(first, [first, real], { env: { MONOCHROMATIC_SHADOW_STARTED_BY: marker } })).status === 2);
 //! ```
 
@@ -28,10 +29,16 @@ use std::path::PathBuf;
 /// Imports the command type a test adds the marker to.
 use std::process::Command;
 
+/// Imports the number of shadow starts one chain of starts may make,
+/// so the case at the limit is built from the constant the code checks against.
+use search_shadow::shadow_identity::MAX_ARRIVAL_HOPS;
+
 /// Imports the fixtures,
-/// the marker's variable name and the deadline this part of the rule runs on.
+/// the marker's variable name and the deadline this part of the rule runs on
+/// (the parent module defines each of them).
 use super::{
     ARRIVAL_VARIABLE,
+    OWN_VERSION,
     SHADOW_EXECUTABLE,
     command_for,
     copy_of_another_version,
@@ -114,7 +121,7 @@ fn an_arrival_marker_left_for_the_direct_parent_stops_the_shadow_and_one_left_fo
     for_parent.env(
         ARRIVAL_VARIABLE,
         format!(
-            "spawn {own_pid} {} monochromatic-search-shadow 0.0.0",
+            "spawn {own_pid} {} monochromatic-search-shadow 0.0.0 hop=1 tool=grep",
             birth_of(own_pid)
         ),
     );
@@ -132,7 +139,7 @@ fn an_arrival_marker_left_for_the_direct_parent_stops_the_shadow_and_one_left_fo
     for_someone_else.env(
         ARRIVAL_VARIABLE,
         format!(
-            "spawn {} {} monochromatic-search-shadow 0.0.0",
+            "spawn {} {} monochromatic-search-shadow 0.0.0 hop=1 tool=grep",
             own_pid + 1,
             birth_of(own_pid)
         ),
@@ -152,12 +159,195 @@ fn an_arrival_marker_left_for_the_direct_parent_stops_the_shadow_and_one_left_fo
     let mut reused: Command = command_for(&link, &[&first, &real], &["needle", "haystack"]);
     reused.env(
         ARRIVAL_VARIABLE,
-        format!("spawn {own_pid} 1 monochromatic-search-shadow 0.0.0"),
+        format!("spawn {own_pid} 1 monochromatic-search-shadow 0.0.0 hop=1 tool=grep"),
     );
     let passed_again = finished(run_bounded(reused));
     assert!(
         passed_again.status.success(),
         "stderr: {}",
         String::from_utf8_lossy(&passed_again.stderr)
+    );
+}
+
+#[test]
+fn a_marker_naming_another_tool_of_the_family_stops_only_when_its_names_keep_changing_too_long() {
+    let root = scratch();
+    let (first, real) = (root.path().join("first"), root.path().join("real"));
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join("search-shadow"));
+    let link: PathBuf = link_as(&first, "grep");
+    write_real_script(&real, "grep");
+    let own_pid: u32 = std::process::id();
+
+    // A script that runs `grep` handed this shadow the name `egrep`: the real grep must run.
+    let mut other_name: Command = command_for(&link, &[&first, &real], &["needle", "haystack"]);
+    other_name.env(
+        ARRIVAL_VARIABLE,
+        format!(
+            "spawn {own_pid} {} monochromatic-search-shadow 0.0.0 hop=1 tool=egrep",
+            birth_of(own_pid)
+        ),
+    );
+    let passed = finished(run_bounded(other_name));
+    assert!(
+        passed.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&passed.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&passed.stdout),
+        "REAL grep needle haystack\n"
+    );
+
+    // A chain whose names keep changing stops at its limit, in one line, with the reason named.
+    let mut too_long: Command = command_for(&link, &[&first, &real], &["needle", "haystack"]);
+    too_long.env(
+        ARRIVAL_VARIABLE,
+        format!(
+            "spawn {own_pid} {} monochromatic-search-shadow 0.0.0 hop={} tool=egrep",
+            birth_of(own_pid),
+            MAX_ARRIVAL_HOPS
+        ),
+    );
+    let stopped = finished(run_bounded(too_long));
+    let stderr: String = String::from_utf8_lossy(&stopped.stderr).to_string();
+    assert_eq!(stopped.status.code(), Some(2), "stderr: {stderr}");
+    assert_eq!(stderr.trim_end().lines().count(), 1, "{stderr}");
+    assert!(stderr.contains("changed names"), "{stderr}");
+    assert!(stopped.stdout.is_empty(), "the real tool must not have run");
+}
+
+#[test]
+fn a_marker_from_an_older_release_with_no_tool_name_stops_the_shadow() {
+    let root = scratch();
+    let (first, real) = (root.path().join("first"), root.path().join("real"));
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join("search-shadow"));
+    let link: PathBuf = link_as(&first, "grep");
+    write_real_script(&real, "grep");
+    let own_pid: u32 = std::process::id();
+
+    // What an older release writes: the mode, the process, its birth identity and the identity text, and nothing more.
+    let mut older: Command = command_for(&link, &[&first, &real], &["needle", "haystack"]);
+    older.env(
+        ARRIVAL_VARIABLE,
+        format!(
+            "spawn {own_pid} {} monochromatic-search-shadow 0.2.2",
+            birth_of(own_pid)
+        ),
+    );
+    let stopped = finished(run_bounded(older));
+    let stderr: String = String::from_utf8_lossy(&stopped.stderr).to_string();
+    assert_eq!(stopped.status.code(), Some(2), "stderr: {stderr}");
+    assert_eq!(stderr.trim_end().lines().count(), 1, "{stderr}");
+    assert!(stderr.contains("older release"), "{stderr}");
+    assert!(stopped.stdout.is_empty(), "the real tool must not have run");
+}
+
+#[test]
+fn gnu_egrep_and_fgrep_run_their_search_through_the_shadowed_grep() {
+    let root = scratch();
+    let (shadow, real) = (root.path().join("shadow"), root.path().join("real"));
+    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow.join("search-shadow"));
+    link_as(&shadow, "grep");
+    write_real_script(&real, "grep");
+    // GNU's `/usr/bin/egrep` and `/usr/bin/fgrep`, both four lines: they say the name is obsolescent on standard error
+    // and hand the search to `grep`, which PATH resolves to the shadow's own link (a stand-in for the installed script,
+    // written from the installed `/usr/bin/egrep` and `/usr/bin/fgrep`).
+    for (name, flavour) in [("egrep", "E"), ("fgrep", "F")] {
+        crate::through_a_child_process::write_program(
+            real.join(name).as_path(),
+            format!(
+                "#!/bin/sh\ncmd=${{0##*/}}\necho \"$cmd: warning: $cmd is obsolescent; using grep -{flavour}\" >&2\nexec grep -{flavour} \"$@\"\n"
+            )
+            .as_bytes(),
+        );
+    }
+
+    for (name, flavour) in [("egrep", "E"), ("fgrep", "F")] {
+        let link: PathBuf = link_as(&shadow, name);
+        let output = finished(run_bounded(command_for(
+            &link,
+            &[&shadow, &real],
+            &["needle", "haystack"],
+        )));
+        let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+        assert_eq!(output.status.code(), Some(0), "{name} stderr: {stderr}");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            format!("REAL grep -{flavour} needle haystack\n"),
+            "{name} stderr: {stderr}"
+        );
+        assert!(
+            stderr.starts_with(&format!("{name}: warning: {name} is obsolescent")),
+            "the real tool's own warning passes through untouched: {stderr}"
+        );
+        assert!(
+            !stderr.contains("stopped at once"),
+            "{name} was stopped as if it were a loop: {stderr}"
+        );
+    }
+}
+
+#[test]
+fn a_ring_of_scripts_that_hands_the_search_to_another_name_ends_at_the_hop_limit() {
+    let root = scratch();
+    let (shadow, real) = (root.path().join("shadow"), root.path().join("real"));
+    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow.join("search-shadow"));
+    let first: PathBuf = link_as(&shadow, "egrep");
+    link_as(&shadow, "fgrep");
+    // Two stand-in real tools that hand the search to the other name, so no start repeats the name before it: only
+    // the count of shadow starts ends this ring.
+    for (name, other) in [("egrep", "fgrep"), ("fgrep", "egrep")] {
+        crate::through_a_child_process::write_program(
+            real.join(name).as_path(),
+            format!(
+                "#!/bin/sh\nexec '{}' \"$@\"\n",
+                shadow.join(other).display()
+            )
+            .as_bytes(),
+        );
+    }
+
+    let output = finished(run_bounded(command_for(
+        &first,
+        &[&shadow, &real],
+        &["needle", "haystack"],
+    )));
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");
+    assert_eq!(stderr.trim_end().lines().count(), 1, "{stderr}");
+    assert!(stderr.contains("changed names"), "{stderr}");
+    assert!(
+        output.stdout.is_empty(),
+        "the real tool must not have run: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+#[test]
+fn an_egrep_version_request_adds_one_line_beside_the_real_tools_output() {
+    let root = scratch();
+    let (shadow, real) = (root.path().join("shadow"), root.path().join("real"));
+    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow.join("search-shadow"));
+    let first: PathBuf = link_as(&shadow, "egrep");
+    link_as(&shadow, "grep");
+    write_real_script(&real, "grep");
+    crate::through_a_child_process::write_program(
+        real.join("egrep").as_path(),
+        b"#!/bin/sh\ncmd=${0##*/}\necho \"$cmd: warning: $cmd is obsolescent; using grep -E\" >&2\nexec grep -E \"$@\"\n",
+    );
+
+    let output = finished(run_bounded(command_for(&first, &[&shadow, &real], &["--version"])));
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
+    // The real tool's own line, then the one line of the shadow the user started: the shadow the script reached adds
+    // none.
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        format!(
+            "REAL grep -E --version\nsearch-shadow {}, shadowing egrep at {}\n",
+            OWN_VERSION,
+            real.join("egrep").display()
+        ),
+        "stderr: {stderr}"
     );
 }

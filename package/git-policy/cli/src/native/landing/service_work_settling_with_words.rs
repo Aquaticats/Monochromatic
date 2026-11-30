@@ -83,6 +83,21 @@ pub(crate) async fn settle_with_the_words(
             forget_the_reason(kind, &item);
             return settle_all_awaiting(held, work_dir, vec![item], FAILED).await;
         }
+        Verdict::NoRemoteAtTheAddress {
+            address,
+            said,
+        } => {
+            // Only a push answers this, and a push is settled by `settle_after_the_push`, which writes the record that names
+            //  the address. A kind that answers in words reaches it only if a handler is given a push's verdict shape, which
+            //  this module cannot make: the failure and the address are said, so nothing is dropped.
+            say_it_failed(
+                kind,
+                &item,
+                format!("the push went to `{address}`, which holds no repository: {said}").as_str(),
+            );
+            forget_the_reason(kind, &item);
+            return settle_all_awaiting(held, work_dir, vec![item], FAILED).await;
+        }
         Verdict::Retry(reason) => {
             keep_the_reason(kind, &item, reason.as_str());
             say_it_failed(

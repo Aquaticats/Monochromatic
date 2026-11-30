@@ -1,0 +1,1 @@
+pulled /mnt/shared/step-21-guest-facts.log -> <round folder>/keep/logs/inside-standing-run2/step-21-guest-facts.log from VM yq-ins-r2-0715

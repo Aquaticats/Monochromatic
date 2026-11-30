@@ -23,10 +23,16 @@ import type {
 } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { copyAdvisorUsage, } from './operation-usage.ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
+import { askAdvisorWithShrinkingEvidence, } from './evidence-size-retry.ts';
+import type { AdvisorDispatchMetadata, } from './operation-types.ts';
 
 import { ADVISOR_SYSTEM_PROMPT, } from './constants.ts';
 import { buildAdvisorUserMessageText, } from './advisor-request.ts';
-import type { AdvisorModelResolution, } from './ports.ts';
+import type {
+  AdvisorModelResolution,
+  AdvisorSizeRefusalReading,
+  AdvisorTranscriptSerialization,
+} from './ports.ts';
 import type {
   AdvisorConfig,
   AdvisorContext,
@@ -173,6 +179,17 @@ export type CompleteAdvisorOptions = ForeignHostCapability<{
    */
   readonly advisorContext: AdvisorContext;
   /**
+   Host transcript seam whose estimator sizes a shortened retry.
+
+   Absent sends the prepared evidence and never asks again after a size
+   refusal, which is the whole path for a caller that supplies no estimator.
+   */
+  readonly transcript?: AdvisorTranscriptSerialization;
+  /**
+   Host's own reading of a provider's size refusal, absent keeps pi's detector.
+   */
+  readonly readsSizeRefusal?: AdvisorSizeRefusalReading;
+  /**
    Loaded project-context files serialized for Advisor system prompt.
    */
   readonly projectContext?: string;
@@ -193,9 +210,9 @@ export type CompleteAdvisorOptions = ForeignHostCapability<{
    */
   readonly completeModel?: CompleteAdvisorModel;
   /**
-   Observe actual dispatch after authentication and request preparation.
+   Requested reasoning level and the size facts a request reports before dispatch.
    */
-  readonly onDispatch?: (metadata: { readonly reasoning?: string; }) => void;
+  readonly onDispatch?: (metadata: AdvisorDispatchMetadata) => void;
   /**
    Observe detached streaming usage snapshots for cancellation accounting.
    */
@@ -287,6 +304,13 @@ export async function requestAdvisor(
    */
   const supportedReasoningLevels = getSupportedThinkingLevels(mutableModel,);
   /**
+   Built-in and project instructions handed to the review model.
+   */
+  const systemPrompt = buildAdvisorSystemPromptForProject({
+    config: options.config,
+    projectContext: options.projectContext ?? '',
+  },);
+  /**
    Supported levels strictly below `max`, including any provider default levels.
    */
   const allowedReasoningLevels = supportedReasoningLevels.filter(
@@ -310,20 +334,25 @@ export async function requestAdvisor(
     : highestAllowedReasoningLevel;
 
   /**
-   Secondary user message containing serialized evidence.
+   Secondary user message containing the evidence this request carries.
+
+   @param advisorContext - evidence and budget this request is built from
+
+   @returns user message carrying the serialized evidence
    */
-  const userMessage: Message = {
-    role: 'user',
-    content: [{
-      type: 'text',
-      text: buildAdvisorUserMessageText({
-        contextText: options.advisorContext
-          .text,
-        ...(options.question === undefined ? {} : { question: options.question, }),
-      },),
-    },],
-    timestamp: Date.now(),
-  };
+  function userMessageFor(advisorContext: AdvisorContext,): Message {
+    return {
+      role: 'user',
+      content: [{
+        type: 'text',
+        text: buildAdvisorUserMessageText({
+          contextText: advisorContext.text,
+          ...(options.question === undefined ? {} : { question: options.question, }),
+        },),
+      },],
+      timestamp: Date.now(),
+    };
+  }
 
   /**
    Provider API key, when the selected model registry supplies one.
@@ -341,15 +370,18 @@ export async function requestAdvisor(
     ?? defaultCompleteAdvisorModel;
 
   /**
-   Provider context shared by initial call and retry.
+   Provider context for a request carrying one evidence budget.
+
+   @param advisorContext - evidence and budget this request is built from
+
+   @returns system prompt and the single user message the provider consumes
    */
-  const providerContext = {
-    systemPrompt: buildAdvisorSystemPromptForProject({
-      config: options.config,
-      projectContext: options.projectContext ?? '',
-    },),
-    messages: [userMessage,],
-  };
+  function providerContextFor(advisorContext: AdvisorContext,): Context {
+    return {
+      systemPrompt,
+      messages: [userMessageFor(advisorContext,),],
+    };
+  }
   /**
    Provider options independent of attempt deadline state.
    */
@@ -362,6 +394,10 @@ export async function requestAdvisor(
     ...(providerHeaders
       === undefined ? {} : { headers: providerHeaders, }),
   };
+  /**
+   Highest allowed reasoning effort, shared by the first request and any retry.
+   */
+  const dispatchReasoning = advisorReasoningLevel === undefined ? {} : { reasoning: advisorReasoningLevel, };
 
   options.signal
     ?.throwIfAborted();
@@ -373,18 +409,86 @@ export async function requestAdvisor(
     - (Date.now() - (options.operationStartedAtMs ?? Date.now()));
   if (remainingMs <= 0)
     throw new AdvisorCompletionError(`advisor: operation deadline elapsed before dispatch to ${modelSlug}`,);
-  options.onDispatch?.(advisorReasoningLevel === undefined ? {} : { reasoning: advisorReasoningLevel, },);
-  return await completeModel({
-    ctx: options.ctx,
-    model: mutableModel,
-    context: providerContext,
-    providerOptions: {
-      ...providerOptions,
-      maxRetries: 0,
-      timeoutMs: remainingMs,
-      ...(options.signal === undefined ? {} : { signal: options.signal, }),
+  /**
+   One request to this model carrying one evidence budget.
+
+   @param advisorContext - evidence and budget the request is built from
+
+   @returns terminal provider response, which may refuse the request for size
+
+   @mutates advisorContext - provider implementations consume the message content it carries
+   */
+  async function askOnce(advisorContext: AdvisorContext,): Promise<AssistantMessage> {
+    /**
+     Evidence size facts this request reports before it is sent.
+     */
+    const {
+      text,
+      estimatedInputTokens,
+      truncated,
+    } = advisorContext;
+    options.onDispatch?.({
+      ...dispatchReasoning,
+      contextChars: text.length,
+      estimatedInputTokens,
+      truncated,
+    },);
+    return await completeModel({
+      ctx: options.ctx,
+      model: mutableModel,
+      context: providerContextFor(advisorContext,),
+      providerOptions: {
+        ...providerOptions,
+        maxRetries: 0,
+        timeoutMs: remainingMs,
+        ...(options.signal === undefined ? {} : { signal: options.signal, }),
+      },
+      ...(options.onUsage === undefined ? {} : { onUsage: options.onUsage, }),
+    },);
+  }
+  /**
+   Evidence room derived again by the caller, so a size refusal shortens it.
+   */
+  if (options.transcript
+    === undefined) {
+    return await askOnce(options.advisorContext,);
+  }
+  /**
+   Host transcript seam, captured so the estimator closure keeps it narrowed.
+   */
+  const { transcript, } = options;
+  /**
+   Request text assembled around one evidence budget.
+
+   @param evidenceText - serialized evidence this request carries
+
+   @returns user-message text the provider receives
+   */
+  function requestTextFor(evidenceText: string,): string {
+    return buildAdvisorUserMessageText({
+      contextText: evidenceText,
+      ...(options.question === undefined ? {} : { question: options.question, }),
+    },);
+  }
+  return await askAdvisorWithShrinkingEvidence({
+    modelSlug,
+    advisorContext: options.advisorContext,
+    estimateRequestTokens(evidenceText): number {
+      return transcript
+        .estimateInputTokens({
+          systemPrompt,
+          contextText: requestTextFor(evidenceText,),
+        },);
     },
-    ...(options.onUsage === undefined ? {} : { onUsage: options.onUsage, }),
+    estimateEvidenceTokens(evidenceText): number {
+      return transcript
+        .estimateInputTokens({
+          systemPrompt: '',
+          contextText: evidenceText,
+        },);
+    },
+    ...(options.readsSizeRefusal === undefined ? {} : { readsSizeRefusal: options.readsSizeRefusal, }),
+    ask: askOnce,
   },);
 }
 
