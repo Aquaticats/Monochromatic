@@ -1520,9 +1520,10 @@ and the built cancellation
 (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs:75-95`,
 `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion_head_present.rs:203-217`).
 What the page does now:
-option A's account of how it works and of what it changes states the cancellation,
-and so does its example:
-the clone standing at its slot again and the list of what was destroyed.
+the cancellation is stated where the adopted answer is described,
+with its own printed lines quoted,
+and the outcome a removal with no answer wired takes is stated there too,
+as one of the four.
 
 ### F4: a person who has not read the page cannot answer either question
 
@@ -1534,17 +1535,18 @@ That text used "this page",
 "the head destroy",
 "identity link" and a heading of the page itself as pointers.
 What the page does now:
-the one question defines a mount namespace,
+the page puts no question,
+and the section that replaced it defines a mount namespace,
 the scan,
-two forces and what the scan cannot read in its own words,
-names no heading of this page as a thing to go and read,
-and gives each option's mechanism rather than a label.
+two forces and an incomplete read where it first uses them.
 
 ### F5: option order did not follow the ranking
 
 **Held** against the second revision.
 What the page does now:
-the question's options are in ranked order,
+the fourth revision puts no question at all,
+so no option order can be ranked wrong.
+The third revision had them in ranked order,
 A recommended and first,
 and B second.
 
@@ -1563,7 +1565,8 @@ What the page does now:
 "copy" is used only for a mount of the clone,
 and "reference" for a working directory,
 an open file or a mapping,
-and the question's text says which of the two each read can find.
+and the fourth revision keeps that distinction
+where it states what the scan can and cannot see.
 
 ### F7: option B as written was the page's narrowing, not the design's wording
 
@@ -1590,8 +1593,8 @@ which give 44,
 49 and 43 for another account and 5 for this account at every pass.
 What the page does now:
 every count carries its moment and the program that took it,
-and the user-space range is stated from this round's passes,
-which are 46 to 50 of another account and 5 of this account,
+and the stable figure of another account's tasks is 43 in each of the four passes,
+with the 46 to 50 the third revision printed named as tasks that ended before their table was read,
 at `15:38:19` to `15:38:26`.
 
 ### F9: option B listed a cost under "Gives up"
@@ -1612,10 +1615,10 @@ because those were not read in it.
 
 **Held** against the second revision.
 What the page does now:
-the question states the measure before the ranking,
-the ranking names both facts that decide it,
-and neither the privacy cost nor the build's work is offered as a ranking reason,
-in place of the measure.
+there is no ranking any more,
+and what a refusal would cost stands beside the adopted answer
+as a derivation marked derived and not run,
+because the build's work is a cost to state and not a reason to rank an answer lower.
 
 ### F11: the measurement the second question cited has no committed source
 
@@ -1737,6 +1740,7 @@ which wrote "the second option of the first question" and "the third option",
 both at `2e37d4bf2e`.
 What the page does now:
 every reference names the heading or the answer,
+or the words a question asked,
 and no option is pointed at by its position.
 
 ### M5: a cost the question could cite
