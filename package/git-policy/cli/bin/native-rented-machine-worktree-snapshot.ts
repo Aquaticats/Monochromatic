@@ -1,0 +1,194 @@
+/**
+ The worktree as a rented machine receives it: the names this crate and its path crates are listed by, the archive made
+ from the worktree itself, and its push into the machine's shared folder.
+
+ The list is the container gate's own (`bin/native-wrapper-snapshot.ts`), so a crate this one links reaches a rented
+ machine exactly as it reaches the gate, and a linked crate the list misses fails that module's control rather than
+ arriving absent here.
+
+ The archive is made from the worktree rather than from a copied snapshot of it. A copy takes the day's modification
+ times for every file, and a `cargo` on the machine compares a source's time with the time it recorded at its last build:
+ every source would read as changed, and a second call would compile the whole crate again instead of what the round
+ changed. `tar` from the worktree keeps each file's own time, which is what the machine's compile output is compared
+ against.
+
+ Unapproved and non-final: the owner declares completion.
+ */
+import { writeFile, } from 'node:fs/promises';
+import {
+  isAbsolute,
+  relative,
+  resolve,
+} from 'node:path';
+
+import { LOG_FILE_MODE, } from './mvm-guest-bounds.ts';
+import { guestBackend, } from './mvm-guest-backend.ts';
+import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
+import { host as runHostCommand, } from './mvm-guest-host-command.ts';
+import { ensureTheGuestSharedFolder, } from './mvm-guest-shared-folder.ts';
+import {
+  type SnapshotEntry,
+  wrapperSnapshotEntries,
+} from './native-wrapper-snapshot.ts';
+import { RentedMachineError, } from './native-rented-machine-error.ts';
+
+/**
+ The snapshot's name inside the machine's shared folder, which is where `mvm push` writes it.
+ */
+export const SNAPSHOT_ARCHIVE = 'subject.tar.gz';
+
+/**
+ The file the worktree's snapshot entries are listed in on this host, which `tar` reads them from.
+ */
+const SNAPSHOT_LIST = 'snapshot-files.txt';
+
+/**
+ The worktree-relative name of every file and folder a rented machine is given, in the order the snapshot lists them.
+
+ @param root - the worktree's own folder, which the names are relative to
+
+ @param entries - the snapshot's entries, as `wrapperSnapshotEntries` lists them
+
+ @returns each entry's worktree-relative path
+
+ @throws RentedMachineError when an entry sits outside the worktree
+
+ @example
+ ```ts
+ const names = snapshotEntryNames({ root: '/work', entries });
+ ```
+ */
+export function snapshotEntryNames({
+  root,
+  entries,
+}: {
+  readonly root: string;
+  readonly entries: readonly SnapshotEntry[];
+},): readonly string[] {
+  return entries.map(function named(entry: SnapshotEntry,): string {
+    /**
+     This entry's path below the worktree's own folder.
+     */
+    const name = relative(
+      root,
+      entry.from,
+    );
+    if (isAbsolute(name,) || name.startsWith('..',))
+      throw new RentedMachineError(`the snapshot entry ${entry.from} is not inside the worktree ${root}`);
+    return name;
+  },);
+}
+
+/**
+ The words `tar` is given to write the worktree's snapshot from the worktree itself.
+
+ @param archivePath - where the archive is written on this host
+
+ @param listPath - the file holding one worktree-relative name per line
+
+ @param root - the worktree's own folder, which `tar` reads the names from
+
+ @returns `tar`'s words, each one whole
+
+ @example
+ ```ts
+ const words = snapshotTarWordsOf({ archivePath: '/logs/subject.tar.gz', listPath: '/logs/snapshot-files.txt', root: '/work' });
+ ```
+ */
+export function snapshotTarWordsOf({
+  archivePath,
+  listPath,
+  root,
+}: {
+  readonly archivePath: string;
+  readonly listPath: string;
+  readonly root: string;
+},): readonly string[] {
+  return [
+    '--create',
+    '--gzip',
+    '--file',
+    archivePath,
+    '--directory',
+    root,
+    '--files-from',
+    listPath,
+  ];
+}
+
+/**
+ Push this worktree's snapshot into the machine's shared folder, ready for the action's script to unpack.
+
+ @param chosen - the machine the call drives and its host-side log folder
+
+ @param root - the worktree's own folder, which the snapshot is read from
+
+ @throws RentedMachineError when `tar` or `mvm push` refused, through the step commands' own refusals
+
+ @example
+ ```ts
+ await pushTheWorktreeSnapshot({ chosen, root: '/work' });
+ ```
+ */
+export async function pushTheWorktreeSnapshot({
+  chosen,
+  root,
+}: {
+  readonly chosen: GuestFacts;
+  readonly root: string;
+}): Promise<void> {
+  /**
+   Where the archive of the worktree's own files is written on this host.
+   */
+  const archivePath = resolve(
+    chosen.logDir,
+    SNAPSHOT_ARCHIVE,
+  );
+  /**
+   The file the worktree-relative names are listed in, which `tar` reads them from.
+   */
+  const listPath = resolve(
+    chosen.logDir,
+    SNAPSHOT_LIST,
+  );
+  /**
+   Every file and folder the snapshot copies, as the container gate lists them, named below the worktree.
+   */
+  const names = snapshotEntryNames({
+    root,
+    entries: wrapperSnapshotEntries({ context: root, },),
+  },);
+  await writeFile(
+    listPath,
+    `${names.join('\n',)}\n`,
+    { mode: LOG_FILE_MODE, },
+  );
+  await runHostCommand({
+    chosen,
+    command: 'tar',
+    args: snapshotTarWordsOf({
+      archivePath,
+      listPath,
+      root,
+    },),
+    log: 'host-package.log',
+  },);
+  /**
+   The backend this call drives, which decides where `mvm push` writes the archive.
+   */
+  const backend = guestBackend();
+  // A backend that mounts no share has no folder for the push to land in until this makes one.
+  await ensureTheGuestSharedFolder({ chosen, },);
+  await runHostCommand({
+    chosen,
+    command: 'mvm',
+    args: [
+      ...backend.mvmArgumentWords,
+      'push',
+      chosen.name,
+      archivePath,
+      backend.pushDestinationOf(SNAPSHOT_ARCHIVE,),
+    ],
+    log: 'guest-push.log',
+  },);
+}

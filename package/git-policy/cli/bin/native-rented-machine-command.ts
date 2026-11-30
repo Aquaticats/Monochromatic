@@ -1,0 +1,295 @@
+/**
+ The words one rented machine's action is run by, and the guest script around them.
+
+ Three actions exist, and each one repeats a task of this package's `mise.toml` word for word: `check` is
+ `native:check`, `clippy` is `native:clippy`, and `test` is `native:test:host` plus the filter words a round gives. The
+ repetition is held to that file by `native-rented-machine-command.unit.test.ts`, which reads the three tasks out of
+ `mise.toml` and compares them with {@link RENTED_ACTION_WORDS}: a round that runs an action on a rented machine runs
+ what the local task runs, with the same features and the same flags, and a task that moves fails that control instead of
+ drifting apart from the machine in silence.
+
+ Every word is quoted for the machine's own shell, because `mvm` joins the words of one command line with single spaces
+ and the machine's shell reads the result again (`package/mvm/cli/README.md`, "The words after `--` become one command
+ line"). A filter word holding a quote, a space, a semicolon or a newline therefore reaches `cargo` as one word: it is a
+ single shell word before the join and stays one quoted word after it (`AGENTS.md` rule `STB`).
+
+ Unapproved and non-final: the owner declares completion.
+ */
+import { shellQuote, } from './mvm-guest-command-line.ts';
+import { RENTED_MACHINE_ROOT, } from './native-rented-machine-prepare.ts';
+
+/**
+ The actions a round runs on a rented machine.
+ */
+export type RentedAction = 'check' | 'clippy' | 'test';
+
+/**
+ The words each action hands `cargo`, which are the `run` line of its local task without the program's own name.
+
+ `native:check` runs `cargo check --locked --offline --all-targets`, `native:clippy` runs
+ `cargo clippy --locked --offline --all-targets -- -D warnings`, and `native:test:host` runs
+ `cargo nextest run --locked --offline --lib --features test-only-switches`. Written as one word per element so a word
+ holding a space (`-D warnings`) stays one word.
+ */
+export const RENTED_ACTION_WORDS: Readonly<Record<RentedAction, readonly string[]>> = {
+  check: [
+    'cargo',
+    'check',
+    '--locked',
+    '--offline',
+    '--all-targets',
+  ],
+  clippy: [
+    'cargo',
+    'clippy',
+    '--locked',
+    '--offline',
+    '--all-targets',
+    '--',
+    '-D',
+    'warnings',
+  ],
+  test: [
+    'cargo',
+    'nextest',
+    'run',
+    '--locked',
+    '--offline',
+    '--lib',
+    '--features',
+    'test-only-switches',
+  ],
+};
+
+/**
+ The folder inside a rented machine the worktree's snapshot is unpacked into, which every call replaces whole.
+
+ It is replaced rather than updated in place so a file the round deleted leaves nothing behind, and the compile output
+ lives outside it (`{@link RENTED_TARGET_DIR}`), which is what makes a second call compile only what changed.
+ */
+export const RENTED_REPOSITORY_DIR: string = `${RENTED_MACHINE_ROOT}/repository`;
+
+/**
+ The folder the crate's compile output is kept in, which every call of a machine's life shares.
+
+ It sits beside the tree rather than inside it, because the tree is replaced by every call and the build folder is what
+ the next call reuses.
+ */
+export const RENTED_TARGET_DIR: string = `${RENTED_MACHINE_ROOT}/target`;
+
+/**
+ The crate's own folder inside the replaced tree, which the action is run from.
+ */
+export const RENTED_CRATE_DIR: string = `${RENTED_REPOSITORY_DIR}/package/git-policy/cli`;
+
+/**
+ The file a rented machine's own `/proc/meminfo` readings are appended to while an action runs, in MiB in use.
+
+ Its history is truncated at the start of every action, so one call's figure is that call's alone. What it holds is read
+ by the caller and reduced with {@link peakMemoryOfSamples}.
+ */
+export const RENTED_MEMORY_SAMPLES_FILE: string = `${RENTED_MACHINE_ROOT}/meminfo-used-mib`;
+
+/**
+ How often the machine samples its own memory, in seconds, inside the script.
+
+ One second is finer than the minutes a compile spends at its peak, and each reading is one `awk` over a procfs file.
+ */
+const MEMORY_SAMPLE_SECONDS = '1';
+
+/**
+ The `/proc/meminfo` reading the machine writes: everything the kernel reports as total, less what it reports as
+ available, which is the memory in use at that moment.
+ */
+const MEMORY_SAMPLE_AWK =
+  'awk \'/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print total-available}\' /proc/meminfo';
+
+/**
+ The words one action hands `cargo`, the filter words included for a test run.
+
+ @param action - the action being run
+
+ @param filterWords - the test-name filters a `test` action runs, ignored by the other two
+
+ @returns every word, in the order the local task gives them
+
+ @example
+ ```ts
+ cargoWordsOf({ action: 'clippy' }); // ['cargo', 'clippy', '--locked', ..., '--', '-D', 'warnings']
+ ```
+ */
+export function cargoWordsOf({
+  action,
+  filterWords = [],
+}: {
+  readonly action: RentedAction;
+  readonly filterWords?: readonly string[];
+},): readonly string[] {
+  return [
+    ...RENTED_ACTION_WORDS[action],
+    ...filterWords,
+  ];
+}
+
+/**
+ The line of a guest script that runs the action's own words, each quoted so the machine's shell reads it as one word.
+
+ @param words - the words to run, as {@link cargoWordsOf} gives them
+
+ @returns the whole line, with every word quoted
+
+ @example
+ ```ts
+ actionWordsLineOf({ words: ['cargo', 'nextest', 'run', 'a b'] }); // "'cargo' 'nextest' 'run' 'a b'"
+ ```
+ */
+export function actionWordsLineOf({ words, }: { readonly words: readonly string[]; },): string {
+  return words.map(function quoted(word: string,): string {
+    return shellQuote(word,);
+  },)
+    .join(' ',);
+}
+
+/**
+ The guest script one action runs, which replaces the tree, fetches the lockfile's crates, and runs the words.
+
+ The fetch is the one online step: every action's own line carries `--offline`, exactly as its local task does, so the
+ crates a cold machine does not hold yet are fetched first and the action itself never reaches the network. On a machine
+ whose cache already holds them the fetch answers in a moment.
+
+ @param words - the words to run, as {@link cargoWordsOf} gives them
+
+ @param archivePath - the pushed snapshot inside the machine's shared folder
+
+ @returns the script, one line per step
+
+ @example
+ ```ts
+ const script = actionScriptOf({ words: cargoWordsOf({ action: 'check' }), archivePath: '/mnt/shared/subject.tar.gz' });
+ ```
+ */
+export function actionScriptOf({
+  words,
+  archivePath,
+}: {
+  readonly words: readonly string[];
+  readonly archivePath: string;
+},): string {
+  return [
+    'set -eu',
+    'export HOME=/root',
+    'export CARGO_HOME=/root/.cargo',
+    'export RUSTUP_HOME=/root/.rustup',
+    'export PATH=/root/.cargo/bin:$PATH',
+    `export CARGO_TARGET_DIR=${RENTED_TARGET_DIR}`,
+    `mkdir --parents ${RENTED_TARGET_DIR}`,
+    // The tree is replaced whole, so a file the round deleted is gone from the machine too. The path is written out
+    // rather than held in a variable, as the rule for a deletion asks (`AGENTS.md` rule `RLW`).
+    `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
+    `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
+    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`,
+    `cd ${RENTED_CRATE_DIR}`,
+    'cargo fetch --locked',
+    // One reading a second while the action runs. The history is truncated first so a call's figure is its own, and the
+    // sampler is ended however this script ends, so a machine keeps no process of a finished call.
+    `: > ${RENTED_MEMORY_SAMPLES_FILE}`,
+    `( while :; do ${MEMORY_SAMPLE_AWK}; sleep ${MEMORY_SAMPLE_SECONDS}; done ) >> ${RENTED_MEMORY_SAMPLES_FILE} &`,
+    'sampler_process=$!',
+    'trap \'kill "$sampler_process" 2>/dev/null || true\' EXIT',
+    actionWordsLineOf({ words, },),
+    '',
+  ].join('\n',);
+}
+
+/**
+ The command line one `mvm exec` reads to bring the next lines of an action's log onto this host.
+
+ `tail --lines=+<n>` answers from the line named to the end of the file, so a follower asks once for everything it has
+ not printed yet and never for a byte count a decoder could disagree about.
+
+ @param logPath - the log's path inside the machine's shared folder
+
+ @param fromLine - the first line the caller has not printed, counted from one
+
+ @returns the words after `--` on the `mvm exec` command line
+
+ @example
+ ```ts
+ tailWordsOf({ logPath: '/mnt/shared/rented-action.log', fromLine: 6 }); // ['tail', '--lines=+6', "'/mnt/shared/rented-action.log'"]
+ ```
+ */
+export function tailWordsOf({
+  logPath,
+  fromLine,
+}: {
+  readonly logPath: string;
+  readonly fromLine: number;
+},): readonly string[] {
+  return [
+    'tail',
+    `--lines=+${String(fromLine,)}`,
+    shellQuote(logPath,),
+  ];
+}
+
+/**
+ The highest memory one action's own samples reported, present only when the file held a reading.
+ */
+export type MemoryPeak = {
+  /**
+   True for a file that held at least one reading.
+   */
+  readonly found: true;
+  /**
+   The highest reading, in MiB in use.
+   */
+  readonly peakMib: number;
+} | {
+  /**
+   True for a file that held no reading at all.
+   */
+  readonly found: false;
+};
+
+/**
+ The highest memory one action's own samples reported, in MiB.
+
+ @param text - the samples file, one integer per line
+
+ @returns the highest reading, or that the file held none
+
+ @example
+ ```ts
+ peakMemoryOfSamples({ text: '4100\n4906\n4702\n' }); // { found: true, peakMib: 4906 }
+ ```
+ */
+export function peakMemoryOfSamples({ text, }: { readonly text: string; },): MemoryPeak {
+  /**
+   Every line of the file that is an integer, in the order the machine wrote them.
+   */
+  const readings = text.split('\n',)
+    .map(function trimmed(line: string,): string {
+      return line.trim();
+    },)
+    .filter(function hasText(line: string,): boolean {
+      return line.length > 0;
+    },)
+    .map(Number,)
+    .filter(function isAReading(reading: number,): boolean {
+      return Number.isSafeInteger(reading,) && (reading >= 0);
+    },);
+  if (readings.length === 0)
+    return { found: false, };
+  return {
+    found: true,
+    peakMib: readings.reduce(function highest(
+      high: number,
+      reading: number,
+    ): number {
+      return Math.max(
+        high,
+        reading,
+      );
+    },),
+  };
+}

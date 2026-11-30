@@ -173,6 +173,31 @@ description = "Run every native test with its btrfs controls real instead of ski
 # controls really run and a host that lost the tracer fails them instead of passing without a count.
 run = "env --unset=CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_TEST_ROOT=\"${CLI_GIT_TEST_ROOT:-$HOME/temp/agent/cli-git-btrfs-fixtures}\" cargo nextest run --locked --offline --features test-only-switches --all-targets --no-fail-fast --success-output=final"
 
+# The four tasks of one round's rented machine, one command each, for the work that does not run on this workstation: a
+# build of this crate holds 2.6 to 4.8 GiB and twenty of them at once kept the shared machine's memory full for hours
+# (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "Demanding
+# work goes to rented machines, the firewall is opened beforehand, and paused rounds resume by search").
+# Each task repeats the cargo line of the local task beside it, and `bin/native-rented-machine-command.unit.test.ts`
+# holds the two together. No task here names a backend, as no guest task of this package does: the run's own word
+# decides (`--backend <kind>` after the action, or `MVM_BACKEND` in its environment), and a call that names neither is
+# refused before anything reaches a provider. A machine is deleted by the run that made it, and `native:rented:destroy`
+# is that deletion; the machine's name in every task is the round's own.
+[tasks."native:rented:check"]
+description = "Run `native:check`'s own cargo line on a rented machine and end with its exit status: `-- [--backend <libvirt|ovh>] <machine>`. Makes the machine when none of that name is listed (through the ZFS guest recipe's `create`), prepares it once (this crate's packages and the toolchain `toolchain.lock.json` pins), pushes this worktree's snapshot and streams the build's output as the machine writes it; the machine and its build folder outlive the call, so a second call compiles only what changed, and `native:rented:destroy` takes the machine away"
+run = "node bin/native-rented-machine.ts check"
+
+[tasks."native:rented:clippy"]
+description = "Run `native:clippy`'s own cargo line on a rented machine and end with its exit status: `-- [--backend <libvirt|ovh>] <machine>`; makes, prepares and pushes as `native:rented:check` does, and reuses the machine a call before it left standing"
+run = "node bin/native-rented-machine.ts clippy"
+
+[tasks."native:rented:test"]
+description = "Run `native:test:host`'s own cargo line on a rented machine with `-- [--backend <libvirt|ovh>] <machine> [<test name filter>...]` and end with its exit status; a filter reaches nextest as one word whatever it holds (a quote, a space, a semicolon or a newline), and a test this machine cannot run fails there naming what it lacked rather than being weakened; makes, prepares and pushes as `native:rented:check` does"
+run = "node bin/native-rented-machine.ts test"
+
+[tasks."native:rented:destroy"]
+description = "Take one round's rented machine away and wait until the provider's listing lets it go: `-- [--backend <libvirt|ovh>] <machine>`. Nothing a call of the other three tasks left on the machine survives it, and an interrupted call prints this same line to run"
+run = "node bin/native-rented-machine.ts destroy"
+
 [tasks."test:download-control"]
 description = "Run the control of the gate base image's download step in a bounded container with no network: the step's own program is run against a name whose first addresses never answer a connect and a later one that serves the file, against a name no address of which answers, and against the four answers the step names its own refusals for (a status other than 200, a redirect, a body past the reader's limit and other bytes than the lock pins); every case prints what it found, and the task fails on the first case the step does not do what it says; `-- [--base-image <reference>] [--memory <size>] [--cpus <count>] [--pids-limit <count>]` names an existing gate base image instead of finding or building it and overrides the 2g, 2 CPU and 512 PID defaults"
 run = "node bin/native-test-base-download-control.ts"
