@@ -1,4 +1,5 @@
 import {
+  mkdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -17,6 +18,7 @@ import {
   checkAnswersSchemaVersion,
   checksLogPathOf,
   checksUnitNameOf,
+  endedAnswerFileName,
   namedChecks,
   recordedCheckTasks,
   scopeLabelOfTask,
@@ -58,6 +60,52 @@ const fixtureTasks: readonly string[] = [
   '//package/a:test:unit',
   '//package/a:lint:types',
 ];
+
+/**
+ What one read answered: that it refused, with the words of the refusal, or that it read.
+ */
+type Refusal =
+  | {
+    /**
+     Marks a read that refused.
+     */
+    readonly kind: 'refused';
+    /**
+     What the refusal says.
+     */
+    readonly message: string;
+  }
+    | {
+    /**
+     Marks a read that answered.
+     */
+      readonly kind: 'answered';
+    };
+
+/**
+ Reads one record and answers the refusal, when the read refused.
+
+ @param read - the read to make
+
+ @returns the refusal's words, or that the read answered
+
+ @example
+ ```ts
+ await refusalOf({ read: async () => await readGateCheckAnswers({ logPath }) });
+ ```
+ */
+async function refusalOf({ read }: { readonly read: () => Promise<unknown>; }): Promise<Refusal> {
+  try {
+    await read();
+    return { kind: 'answered', };
+  }
+  catch (error) {
+    return {
+      kind: 'refused',
+      message: error instanceof NativeGateError ? error.message : String(error),
+    };
+  }
+}
 
 await describe({
   name: '',
@@ -402,6 +450,216 @@ await describe({
               'utf8',
             )) as Readonly<Record<string, unknown>>;
             expect(written.schemaVersion,).toBe(checkAnswersSchemaVersion,);
+          },
+        }),
+      ],
+    }),
+    describe({
+      name: 'a record this cannot read is refused, and the refusal names the file',
+      children: [
+        it({
+          name: 'refuses a start record with no gate, no unit or no list of checks',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-check-answers-', });
+            /**
+             Every record this control writes, the field it leaves out, and the gate it is written for.
+
+             Each case has a folder of its own, so the cases are written and read at once and none overwrites another.
+             */
+            const cases = [
+              {
+                unit: 'gpc-gate-no-gate',
+                record: {
+                  schemaVersion: 1,
+                  unit: 'gpc-gate-no-gate-ts-checks',
+                  commit: gateCommit,
+                  worktree: '/w',
+                  checks: [],
+                },
+                field: 'gate',
+              },
+              {
+                unit: 'gpc-gate-no-unit',
+                record: {
+                  schemaVersion: 1,
+                  gate: 'gpc-gate-no-unit',
+                  commit: gateCommit,
+                  worktree: '/w',
+                  checks: [],
+                },
+                field: 'unit',
+              },
+              {
+                unit: 'gpc-gate-no-checks',
+                record: {
+                  schemaVersion: 1,
+                  gate: 'gpc-gate-no-checks',
+                  unit: 'gpc-gate-no-checks-ts-checks',
+                  commit: gateCommit,
+                  worktree: '/w',
+                },
+                field: 'list of checks',
+              },
+            ];
+            await Promise.all(cases.map(async function refusesCase(one) {
+              /**
+               This case's gate log path, whose folder its record is written beside.
+               */
+              const logPath = join(
+                scratch.path,
+                `${one.unit}.log`
+              );
+              /**
+               The folder this case's record goes in.
+               */
+              const directory = answersDirectoryOf({ logPath, });
+              await mkdir(
+                directory,
+                { recursive: true, }
+              );
+              await writeFile(
+                join(
+                  directory,
+                  startedAnswerFileName
+                ),
+                `${JSON.stringify(
+                  one.record,
+                  null,
+                  2,
+                )}\n`,
+              );
+              /**
+               What this case's read refused with.
+               */
+              const refusal = await refusalOf({ read: async () => await readGateCheckAnswers({ logPath, }), });
+              expect(refusal.kind,).toBe('refused',);
+              if (refusal.kind !== 'refused')
+                return;
+              expect(refusal.message,).toContain(startedAnswerFileName,);
+              expect(refusal.message,).toContain(one.field,);
+            },));
+          },
+        }),
+        it({
+          name: 'refuses an answer with no true or false in "passed" and one whose lines are no list',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-check-answers-', });
+            /**
+             Every answer this control writes, what its refusal names, and the gate it is written for.
+
+             Each case has a folder of its own, so the cases are written and read at once.
+             */
+            const cases = [
+              {
+                unit: 'gpc-gate-no-passed',
+                record: {
+                  schemaVersion: 1,
+                  task: fixtureTasks[0],
+                  scope: 'gpc-check-a',
+                  lines: [],
+                },
+                names: 'passed',
+              },
+              {
+                unit: 'gpc-gate-lines-no-list',
+                record: {
+                  schemaVersion: 1,
+                  task: fixtureTasks[0],
+                  scope: 'gpc-check-a',
+                  passed: true,
+                  lines: 'one line',
+                },
+                names: 'lines',
+              },
+            ];
+            await Promise.all(cases.map(async function refusesCase(one) {
+              /**
+               This case's gate log path.
+               */
+              const logPath = join(
+                scratch.path,
+                `${one.unit}.log`
+              );
+              /**
+               The folder this case's records go in.
+               */
+              const directory = answersDirectoryOf({ logPath, });
+              /**
+               The checks the record names, whose labels name the answer files.
+               */
+              const checks = namedChecks({ tasks: fixtureTasks, });
+              await writeAnswersStarted({
+                directory,
+                gate: one.unit,
+                unit: checksUnitNameOf({ gateUnit: one.unit, }),
+                commit: gateCommit,
+                worktree: '/w',
+                checks,
+              });
+              await writeFile(
+                join(
+                  directory,
+                  answerFileNameOf({ label: checks[0]?.label ?? '', })
+                ),
+                `${JSON.stringify(
+                  one.record,
+                  null,
+                  2,
+                )}\n`,
+              );
+              /**
+               What this case's read refused with.
+               */
+              const refusal = await refusalOf({ read: async () => await readGateCheckAnswers({ logPath, }), });
+              expect(refusal.kind,).toBe('refused',);
+              if (refusal.kind !== 'refused')
+                return;
+              expect(refusal.message,).toContain(one.names,);
+            },));
+          },
+        }),
+        it({
+          name: 'refuses an end record with no whole-number status',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-check-answers-', });
+            /**
+             The gate's log path.
+             */
+            const logPath = join(
+              scratch.path,
+              `${gateUnit}.log`
+            );
+            /**
+             The folder the answers go in.
+             */
+            const directory = answersDirectoryOf({ logPath, });
+            await writeAnswersStarted({
+              directory,
+              gate: gateUnit,
+              unit: checksUnitNameOf({ gateUnit, }),
+              commit: gateCommit,
+              worktree: '/w',
+              checks: namedChecks({ tasks: fixtureTasks, }),
+            });
+            await writeFile(
+              join(
+                directory,
+                endedAnswerFileName
+              ),
+              '{"schemaVersion":1,"status":"two"}\n',
+            );
+            /**
+             What the read refused with.
+             */
+            let caught: unknown;
+            try {
+              await readGateCheckAnswers({ logPath, });
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(NativeGateError,);
+            expect((caught as Error).message,).toContain(endedAnswerFileName,);
           },
         }),
       ],
