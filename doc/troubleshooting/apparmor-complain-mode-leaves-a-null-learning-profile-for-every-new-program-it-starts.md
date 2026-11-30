@@ -1,4 +1,4 @@
-# AppArmor 4.1.8 keeps a `//null-` learning profile for every program a complain-mode profile starts
+# AppArmor 4.1.8 on kernel 7.3.6 keeps a `//null-` learning profile per program a complain-mode profile starts
 
 AppArmor's learning mode (a profile with the `complain` flag) creates a child profile named
 `<parent>//null-<absolute path of the program>` the first time a task confined by that parent executes a
