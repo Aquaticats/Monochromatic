@@ -8,12 +8,13 @@
  @module
  */
 
+import { spawnSync, } from 'node:child_process';
 import {
   chmod,
   mkdir,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import { dirname, join, } from 'node:path';
 import {
   describe,
   expect,
@@ -52,6 +53,11 @@ type BuiltEnvironment = {
    The folder the "real tools" are written into, which the run's own `PATH` names.
    */
   readonly toolFolder: string;
+
+  /**
+   The `PATH` this run's own commands get without the guard.
+   */
+  readonly pathOfTheRun: string;
 
   /**
    Every line the run's feed was given.
@@ -98,17 +104,23 @@ async function buildTheEnvironment({ repository, }: {
    */
   const noted: PiRecord[] = [];
   /**
+   The `PATH` this run's own commands get without the guard: the tools this test wrote, and the interpreter a stand-in's shebang
+   asks for, which a run's own `PATH` holds too.
+   */
+  const pathOfTheRun = `${toolFolder}:${dirname(process.execPath,)}`;
+  /**
    What Pi is handed for this run.
    */
   const environment = await environmentOfARun({
     environment: {
       HOME: repository.home,
-      PATH: toolFolder,
+      PATH: pathOfTheRun,
     },
     temporaryFolder: join(repository.home, 'temporary-folder-links', 'ab',),
     workingFolder: repository.worktree,
     runFolder,
-    folder: join(import.meta.dirname, '..', 'src',),
+    // The built entries, which is where a driver that runs from this package's build finds the stand-in's entry beside its own.
+    folder: join(import.meta.dirname, '..', 'dist', 'final', 'node',),
     note: function note(entry: PiRecord,) {
       noted.push(entry,);
     },
@@ -117,7 +129,52 @@ async function buildTheEnvironment({ repository, }: {
     environment: environment.environment,
     runFolder,
     toolFolder,
+    pathOfTheRun,
     noted,
+  };
+}
+
+/**
+ Runs one program of the run's own, with the environment Pi hands its commands, so the guard is reached the way a script of a run
+ reaches it: the program resolves `systemd-run` on the `PATH` it was given and says what the call ended with.
+
+ @param environment - the environment Pi hands each command of the run
+
+ @param wordsOfTheCall - the words the program hands `systemd-run`, after its own name
+
+ @returns what the program printed, and the status it ended with
+
+ @example
+ ```ts
+ const run = runAProgramOfTheRun({ environment, wordsOfTheCall: ['--scope', '--', 'true'] });
+ ```
+ */
+function runAProgramOfTheRun({ environment, wordsOfTheCall, }: {
+  readonly environment: EnvironmentOfARun['environment'];
+  readonly wordsOfTheCall: readonly string[];
+},): { readonly printed: string; readonly status: number | null } {
+  /**
+   The program the run wrote, which asks for a call the way a script of a round did on 2026-11-29: by name, on its own `PATH`.
+   */
+  const program = `
+    import { spawnSync } from 'node:child_process';
+    const run = spawnSync('systemd-run', ${JSON.stringify(wordsOfTheCall,)}, { encoding: 'utf8' });
+    process.stdout.write(\`status \${String(run.status)}\n\${run.stdout}\${run.stderr}\`);
+  `;
+  /**
+   What that program printed and ended with.
+   */
+  const run = spawnSync(
+    process.execPath,
+    ['--input-type=module-typescript', '--eval', program,],
+    {
+      encoding: 'utf8',
+      env: environment,
+    },
+  );
+  return {
+    printed: `${run.stdout}${run.stderr}`,
+    status: run.status,
   };
 }
 
@@ -135,7 +192,7 @@ await describe({
              What Pi is handed for the run.
              */
             const built = await buildTheEnvironment({ repository, },);
-            expect(built.environment.PATH,).toBe(`${join(built.runFolder, STAND_IN_FOLDER_NAME,)}:${built.toolFolder}`,);
+            expect(built.environment.PATH,).toBe(`${join(built.runFolder, STAND_IN_FOLDER_NAME,)}:${built.pathOfTheRun}`,);
           },
         },),
         it({
@@ -149,6 +206,46 @@ await describe({
             expect(built.environment[REAL_SYSTEMCTL_VARIABLE],).toBe(join(built.toolFolder, 'systemctl',),);
             expect(built.environment[REAL_SYSTEMD_RUN_VARIABLE],).toBe(join(built.toolFolder, 'systemd-run',),);
             expect(built.environment[CALLS_REFUSED_VARIABLE],).toBe(join(built.runFolder, CALLS_REFUSED_FILE_NAME,),);
+          },
+        },),
+        it({
+          name: 'refuses a call a program of the run made, which no typed command named',
+          fn: async () => {
+            await using repository = await makeThrowawayRepository();
+            /**
+             What Pi is handed for the run.
+             */
+            const built = await buildTheEnvironment({ repository, },);
+            /**
+             What the run's own program printed.
+             */
+            const run = runAProgramOfTheRun({
+              environment: built.environment,
+              wordsOfTheCall: ['systemd-run', '--user', '--scope', '--expand-environment=no', '--', 'true',],
+            },);
+            expect(run.printed,).toContain('status 77',);
+            expect(run.printed,).toContain('is refused',);
+            expect(run.printed,).toContain('The program name is written once',);
+            expect(run.printed,).toContain('not from the service manager',);
+          },
+        },),
+        it({
+          name: 'lets a program of the run run its own --user call, with the tool\'s own status',
+          fn: async () => {
+            await using repository = await makeThrowawayRepository();
+            /**
+             What Pi is handed for the run.
+             */
+            const built = await buildTheEnvironment({ repository, },);
+            /**
+             What the run's own program printed.
+             */
+            const run = runAProgramOfTheRun({
+              environment: built.environment,
+              wordsOfTheCall: ['--user', '--scope', '--', 'true',],
+            },);
+            // The tool this test writes ends with 0, which is the status the stand-in hands back untouched.
+            expect(run.printed,).toContain('status 0',);
           },
         },),
         it({

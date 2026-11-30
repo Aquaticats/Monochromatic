@@ -130,7 +130,8 @@ async function armOver({ folders, foldersAShellLooksIn = [], }: {
 },): Promise<ArmingOfTheStandIns> {
   return armingOfTheStandIns({
     runFolder: folders.runFolder,
-    folder: import.meta.dirname,
+    // The built entries, which is where a driver that runs from this package's build finds the stand-in's entry beside its own.
+    folder: join(import.meta.dirname, '..', 'dist', 'final', 'node',),
     pathOfTheRun: folders.tools,
     foldersAShellLooksIn,
     note: function note(entry: PiRecord,) {
