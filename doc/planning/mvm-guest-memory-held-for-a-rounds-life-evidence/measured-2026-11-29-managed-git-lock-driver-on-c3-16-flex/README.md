@@ -644,7 +644,7 @@ with `rg --count-matches` over the saved text:
   **0**;
 - a host name ending in `.ovh`:
   **0**;
-- a `SHA256:` marker or an `AAAA`-leading run of key material:
+- an `SHA256` marker with its colon or an `AAAA`-leading run of key material:
   **0**;
 - `ephemeral-` followed by eight hexadecimal digits:
   **0**.
@@ -662,5 +662,14 @@ and it reports its own counts of what it replaced:
 and so on for each,
 which is the same count the search then finds of none.
 
-The commit `cb553997ee` is the round's one commit,
+The commit `cb553997ee` was the round's first commit,
 and a second commit carries this section.
+After that second commit the same three sets were read again,
+at commit `632eaebd60`,
+and they were 7,580 added lines and 123 new file names and 21 lines of commit message,
+with the same seven counts of none,
+but for one hit the first search could not have had:
+this section's own naming of the `SHA256` marker.
+That naming was reworded and committed,
+so that the branch the coordinating session merges names the marker and holds none of it,
+and that rewording is the round's third commit.
