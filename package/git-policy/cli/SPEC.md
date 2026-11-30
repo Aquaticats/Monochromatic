@@ -6340,6 +6340,23 @@ each passed by one force:
   as it passes Git's refusal,
   and the settle deletes the folder only under that force.
 
+One state neither list holds is an ignored file,
+and a removal takes it with no word at either count.
+Git's own proof is `git status --porcelain --ignore-submodules=none`,
+which `check_clean_worktree` runs at `builtin/worktree.c:1390` to `:1392`,
+inside the proof at `:1372` to `:1409` and all at Git `v2.56.1`,
+and that run lists nothing an ignore rule covers,
+while the removal that follows deletes the worktree recursively
+with `delete_git_work_tree` at `builtin/worktree.c:1411` to `:1422`.
+So an ignored `.env` holding work goes with the worktree,
+with status `0` and nothing on either stream,
+and this route destroys the clone whole and reads no ignored file to refuse it,
+which is what a person meets at Git's own removal too.
+A refusal past Git's here is not this record's:
+the owner's answer of 2026-11-29 covered the nine states issue 6689 measured
+and no file an ignore rule covers,
+so nothing refuses one and a person who keeps work in such a file loses it silently.
+
 The route's own refusals run in this order,
 and this is the order the release code has:
 the record of a slot that cannot be read,
@@ -6349,11 +6366,16 @@ then the removal of a clone unmounted from its slot,
 and then the cleanliness proof,
 before the removal's order takes its first step and before anything is written.
 Every one of the four states is reachable at a cloned slot,
-by what a person runs inside the clone:
-`git bisect start`,
-a rebase stopped at an `edit` or an `exec` step,
-`git checkout --orphan`,
-and `git refs migrate --ref-format=reftable` in the repository the slot belongs to.
+by what a person runs there,
+and each way is the one this release measured at Git `v2.56.1`:
+`git bisect start` in the clone,
+a rebase stopped in the clone at an `edit` or an `exec` step,
+`git checkout --orphan` in the clone followed by emptying the index,
+because `git checkout --orphan` keeps every file staged and both proofs refuse that,
+and `--ref-format=reftable` on the repository the slot belongs to when that repository is made,
+because `git refs migrate --ref-format=reftable` refuses a repository holding a worktree
+with "migrating repositories with worktrees is not supported yet",
+and succeeds only once the worktree is gone.
 None of them is reachable by the wrapper's own add,
 which writes a detached `HEAD` at a commit.
 
@@ -6633,7 +6655,7 @@ and the removal's command path asks the same reversal at its stop points through
   and refuses where the plan's head is `gone` or a destroy outcome cannot be attributed,
   leaving every record as it stands.
 
-#### The forced arm, reached by two forces and making no ending
+#### The forced arm, reached by two forces and ending the holders it names
 
 Design:
 `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`;
@@ -6661,7 +6683,11 @@ What it never ends is the never-end set:
   a removal started in a scope spares the scope's own tasks and not the shell that launched it,
   and the ancestors are still walked for the set the request records of the processes the detached child may end
   (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`).
-- `--force` is refused when the command's own control-group line names no unit:
+- `--force` is refused when the command's own control-group line names no unit
+  **and** the account's service manager started the command,
+  which the answers record keeps under two forces
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "Three guards stay under two forces");
   the removal takes the last component of that line,
   requires it to end `.service` or `.scope`,
   and takes the tasks the kernel lists in that unit's control group as the set it never ends,
@@ -6670,6 +6696,10 @@ What it never ends is the never-end set:
   or no unit at all refuses,
   and the refusal names the component it read,
   and names the `systemd-run --user --scope` that gives a removal a unit of its own.
+  The narrowing is what keeps a removal inside a container working:
+  the gate's own image reads `0::/` as a command's whole line,
+  which names no unit and was started by no service manager,
+  so such a command keeps its removal and spares only the caller's own session leader and ancestors.
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder
@@ -6820,14 +6850,53 @@ A real task of another account and a real task of a system unit are what the gue
 and those phases are round 10's to run,
 so each row says a stand-in showed its ending and names the arm still owed.
 
-Nothing reaches the mechanism in this release.
-No command asks the signal stage:
-the arm this build answers a two-force removal with makes no ending,
-so a two-force removal of a held clone still stops at that arm's sentence,
-with every holder named,
-its kind,
-and nothing ended and nothing destroyed.
+The act has its caller in this release,
+and it makes endings.
+A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the act once,
+through `TheHoldersAForceEnds::before_the_removal_acts`,
+after the entry wrote the destruction plan and before the removal's first unmount request,
+holder scan or destroy
+(`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`).
+The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
+
+- It reads the command's own unit and spares that unit's tasks,
+  refusing by the sentence above when the manager started the command and its line names no unit.
+- It records the requester's own identity and walks its chain,
+  so a holder that is the command itself,
+  the command's session leader,
+  or one of its ancestors is one the command may not end in place.
+- It reads every holder the scan named,
+  refuses the whole act when one record cannot be read,
+  when a kind's ending is not the blockers' end,
+  or when the request would name more holders than one scan reports,
+  and otherwise sends `SIGTERM` through each holder's own pin,
+  waits `T_wait`,
+  and sends `SIGKILL` to a survivor.
+  The requester's pin is the authority read before every signal,
+  so a request whose command has gone ends nothing.
+- A holder that is the command's own session leader or one of its ancestors is ended by a child
+  of the command's own session instead
+  (`src/native/worktree_clone_forced_removal/the_detached_child.rs`,
+  reached through `the_detached_child::detach`):
+  the command forks,
+  the child starts a session and a group of its own,
+  changes to `/`,
+  ignores `SIGHUP`,
+  rereads the plan the order wrote,
+  makes the act and the rest of the removal,
+  and files its receipt,
+  and the command stops with the line that names the child and the receipt's file,
+  ending `0`.
+  What a person gives up there is the terminal's output and the exit status,
+  which the owner's answer names.
+- The fresh scan before each destroy still refuses a holder it sees after the act ran,
+  with its own sentence,
+  because the act is asked once,
+  and a holder that takes the clone afterwards is nobody's ending in this build.
+
 The receipt's seven refusal words name what stopped the act.
+A locked holder is refused today and stays so in this round;
+its ending is the rounds beside this one.
 No sentence of this release offers `--force` as a way to end a holder.
 What a force count does pass is the force section of this heading's own list.
 
@@ -6847,18 +6916,18 @@ The executable therefore builds the arm itself and threads it down every frame o
 and the seam it travels by lives in `foundation`
 (`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The removal's fresh all-namespace scan before each destroy is where the count reaches it:
-at two forces the scan's holders are handed to the arm,
+The count reaches the act in one place:
+the removal's order asks `before_the_removal_acts` once,
+after the entry wrote the plan and before the first unmount request,
+holder scan or destroy,
+with the holders one fresh scan saw,
 and at one force or none the removal stops at those holders as it always did.
-The arm this build has then answers with the sentence and makes no ending,
-so a two-force removal of a held clone stops there,
-with every holder,
-its kind and what that kind owes named,
-and nothing ended and nothing destroyed.
-The endings themselves are the rounds still owed,
-and the guest arms are what shows the act against a real pool.
-
-Two facts of the act are built and no release call reaches either of them yet.
+A holder the scan saw is ended through the request in `blocker_end.rs`,
+and a holder that is the command's own session leader or one of its ancestors is ended by a child
+of the command's own session,
+which is the second fact below.
+The guest arms are what shows the act against a real pool,
+and the structural and unmount stages of one holder namespace are what the rounds beside this one reach.
 
 The first is the child the act runs in
 (`src/native/worktree_clone_forced_removal/the_detached_child.rs`),

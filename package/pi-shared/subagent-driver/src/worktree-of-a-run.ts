@@ -16,6 +16,10 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import type { CommandOutput, } from './run-command.ts';
+import {
+  type QuietWindows,
+  quietWindowsOf,
+} from './quiet-windows-of-the-git-wrapper.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 
 /**
@@ -31,21 +35,38 @@ export type GitRunner = (request: {
   readonly folder: string;
 
   /**
-   How long this question may take, when it needs a bound of its own: making a worktree copies the checkout, which a loaded
-   machine stretches far past what any other git question costs.
+   How long this question may take, when it needs a bound of its own: a question whose answer is a copy of the checkout is
+   stretched far past what any other git question costs on a loaded machine.
    */
   readonly timeoutMilliseconds?: number;
+
+  /**
+   The quiet windows this question is judged under instead of a clock, when it is the one work a launcher must not end while it
+   is working: `git worktree add` and the clearing of what a killed add left.
+
+   A question that names them is run by the runner that reads its lines and its process tree (`an-add-watched-while-it-runs.ts`),
+   and one that names none is bounded by {@link GitRunner.timeoutMilliseconds} as every other question of this package is.
+   */
+  readonly silenceWindows?: QuietWindows;
 }) => Promise<CommandOutput>;
 
 //region Constants
 
 /**
- How long `git worktree add` may take, in minutes: making a worktree on this machine copies the checkout's ignored state, and the
- wrapper says so while it copies. Fifteen minutes is a bound rather than a measurement, sized for a loaded machine: on
- 2026-11-11 several adds ran at once, the wrapper reported one still copying after 110 seconds, and the two-minute bound every
- other git question gets killed it, which lost two reviews.
+ How long the clearing of what a killed `git worktree add` left may take, in minutes.
+
+ It bounds `git worktree remove --force` and never the add itself. The add's bound became progress on 2026-11-29
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "How a slow `git worktree add` is judged: a bound on silence"), whose deciding sentence is that "the add's bound is progress and no
+ longer a clock", so a clock left over the add would make that sentence false. The clearing is another program with another job,
+ reads no progress of its own here, and keeps the figure the two shared until then: a removal of what a killed add left took 25 to
+ 124 seconds on 2026-11-27, and this is a bound rather than a measurement, sized for a loaded machine.
+
+ The history the two shared while the figure was the add's: fifteen minutes rather than a measurement, because on 2026-11-11
+ several adds ran at once, the wrapper reported one still copying after 110 seconds, and the two-minute bound every other git
+ question gets killed it, which lost two reviews.
  */
-const WORKTREE_ADD_MINUTES = 15;
+const WORKTREE_CLEAR_MINUTES = 15;
 
 /**
  Milliseconds in one minute.
@@ -53,13 +74,14 @@ const WORKTREE_ADD_MINUTES = 15;
 const MILLISECONDS_PER_MINUTE = 60_000;
 
 /**
- How long `git worktree add` may take.
+ How long the clearing of what a killed `git worktree add` left may take.
  */
-export const WORKTREE_ADD_TIMEOUT_MILLISECONDS: number = WORKTREE_ADD_MINUTES * MILLISECONDS_PER_MINUTE;
+export const WORKTREE_CLEAR_TIMEOUT_MILLISECONDS: number = WORKTREE_CLEAR_MINUTES * MILLISECONDS_PER_MINUTE;
 
 /**
- How many times one start tries to make its worktree. A first attempt killed by its own bound leaves a partly made worktree and
- a registered path behind, so the next attempt starts by clearing what this start made, and one kill does not lose the run.
+ How many times one start tries to make its worktree. A first attempt ended for showing no sign of work leaves a partly made
+ worktree and a registered path behind, so the next attempt starts by clearing what this start made, and one end does not lose the
+ run.
  */
 const WORKTREE_ADD_ATTEMPTS = 2;
 
@@ -203,6 +225,10 @@ export async function branchExists({
  scratch launcher left an existing branch alone the same way, and moving it would rewrite work someone else may be reading. The
  note this answers with says which of the two happened, so a reader is never left to guess which commit a run's branch began at.
 
+ The add is bounded by the wrapper's two quiet windows and never by a clock: the owner's answer of 2026-11-29 makes the add's bound
+ progress, so an add that keeps showing work is waited for however long it takes, and an add that shows none is ended after the
+ window its step runs under (`quiet-windows-of-the-git-wrapper.ts`).
+
  @param git - how one git command is run
 
  @param checkoutFolder - the checkout the worktree is made in
@@ -213,15 +239,17 @@ export async function branchExists({
 
  @param base - the commit or branch a branch this call creates starts at, which an existing branch ignores
 
+ @param windows - the wrapper's two quiet windows, which decide how long a silent step of the add may run
+
  @returns what was done, in words for a reader
 
  @throws WorktreeFolderOccupiedError when the path holds a folder that is no worktree and nothing was deleted to make room
 
- @throws GitCommandFailedError when git refused to make the worktree
+ @throws GitCommandFailedError when git refused to make the worktree, or showed no sign of work for a window
 
  @example
  ```ts
- const note = await makeWorktree({ git, checkoutFolder: '/repo', worktree: '/repo/.claude/worktrees/pi-a', branch: 'feat/a', base: 'main', },);
+ const note = await makeWorktree({ git, checkoutFolder: '/repo', worktree: '/repo/.claude/worktrees/pi-a', branch: 'feat/a', base: 'main', windows, },);
  ```
  */
 export async function makeWorktree({
@@ -230,12 +258,14 @@ export async function makeWorktree({
   worktree,
   branch,
   base,
+  windows = quietWindowsOf({ environment: process.env, }),
 }: {
   readonly git: GitRunner;
   readonly checkoutFolder: string;
   readonly worktree: string;
   readonly branch: string;
   readonly base: string;
+  readonly windows?: QuietWindows;
 },): Promise<string> {
   if (await isThere(join(
     worktree,
@@ -314,13 +344,15 @@ export async function makeWorktree({
             worktree,
             base,
           ],
-        timeoutMilliseconds: WORKTREE_ADD_TIMEOUT_MILLISECONDS,
+        // The add is judged by the wrapper's windows and never by a clock, so an add that keeps showing work is waited for
+        // however long it takes (issue 6563).
+        silenceWindows: windows,
       },);
       if ((attempted.status === 0) || (attempt === WORKTREE_ADD_ATTEMPTS)) {
         return attempted;
       }
-      // A failed add may have made the folder and registered the path before its bound killed it. Both are this start's own,
-      // because the folder held no worktree when this began, so they are cleared and the attempt is made again.
+      // A failed add may have made the folder and registered the path before it was ended for showing no sign of work. Both are
+      // this start's own, because the folder held no worktree when this began, so they are cleared and the attempt is made again.
       await git({
         folder: checkoutFolder,
         words: [
@@ -329,8 +361,9 @@ export async function makeWorktree({
           '--force',
           worktree,
         ],
-        // Removing what a killed add left is the same copy the add was making, so it gets the same bound.
-        timeoutMilliseconds: WORKTREE_ADD_TIMEOUT_MILLISECONDS,
+        // The clearing is another program with another job, whose own progress this launcher does not read: it keeps a bound of
+        // its own, which is a clock, and never a bound the add's decision covers.
+        timeoutMilliseconds: WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
       },);
     }
     /* oxlint-enable eslint/no-await-in-loop */

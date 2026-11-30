@@ -1040,6 +1040,90 @@ fn the_identity_a_command_reads_of_itself_names_the_process_that_reads_it() {
 }
 
 #[test]
+fn a_child_whose_parent_never_reads_its_line_still_makes_the_act() {
+    let request: AHandedRequest = AHandedRequest::over("detached-child-unread-line");
+    let marker: PathBuf = request.folder.join("the-act-ran-with-nobody-reading");
+    let (read_end, write_end) = a_pipe();
+    // What: the parent's own end of the pipe is closed before the child exists, so the child's write has no reader
+    //       at all and the parent can never read the line.
+    // Why:  a parent that read the line first would let the write succeed through the pipe's buffer, and the case
+    //       this control is about is the write that fails.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // close(readEnd);
+    // ```
+    close(read_end);
+    let handed: TheHandedRequest<'_> = request.handed();
+    // SAFETY: `fork` takes no argument, and the child below ends in `_exit` and never returns into the parent's frames.
+    let child: libc::pid_t = unsafe { libc::fork() };
+    assert!(
+        child >= 0,
+        "the kernel forks the control's own child: {}",
+        std::io::Error::last_os_error()
+    );
+    if child == 0 {
+        // What: this branch is the child, and it is the one place this crate's own disposition of the broken pipe is
+        //       set rather than inherited.
+        // Why:  `write_all` drops a write that fails, which is only true while the ignored `SIGPIPE` the standard
+        //       library sets at a program's start is still in place; a control that read it from whichever test ran
+        //       first would pass or fail by the run's order (`AGENTS.md`'s SUF).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // signal(SIGPIPE, SIG_IGN); makesItsOwnSession(handed, writeEnd, reread, act);
+        // ```
+        // SAFETY: `signal` takes a signal number and a disposition and touches no memory of ours.
+        unsafe {
+            libc::signal(libc::SIGPIPE, libc::SIG_IGN);
+        }
+        super::makes_its_own_session(
+            &handed,
+            write_end,
+            |_plan: &ThePlanToReread<'_>| {
+                let read: Result<String, String> = Ok(String::from("a plan"));
+                return read;
+            },
+            |_held| {
+                std::fs::write(marker.as_path(), b"acted").expect("the act's own marker");
+                return a_done_answer();
+            },
+        );
+    }
+    // The parent holds no end at all: its reading end went above, and its copy of the writing end goes here.
+    close(write_end);
+    let mut status: libc::c_int = 0;
+    let waited: libc::pid_t = wait_within(child, &mut status);
+    assert_eq!(
+        waited, child,
+        "the child ended within the control's own {A_CONTROLS_DEADLINE} seconds, so its status is read"
+    );
+    assert!(
+        libc::WIFEXITED(status),
+        "the child ended by exiting and not by a signal: {status}"
+    );
+    assert_eq!(
+        libc::WEXITSTATUS(status),
+        0,
+        "the child ended as one whose act finished"
+    );
+    assert!(
+        marker.exists(),
+        "the act ran although the parent never read the line the child said before it"
+    );
+    let receipt = request
+        .receipts
+        .read(a_dataset())
+        .expect("the receipts folder answers")
+        .expect("the child filed an answer with nobody waiting for it");
+    assert!(
+        receipt.outcome == ReceiptOutcome::Done,
+        "the file a person reads afterwards says the act finished: {}",
+        receipt.text()
+    );
+}
+
+#[test]
 fn the_session_line_a_child_writes_is_bounded_and_read_back_field_by_field() {
     let line: String = format!("{} 4242 group 4242 cwd /", THE_SESSION_LINE);
     assert!(
