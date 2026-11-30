@@ -331,6 +331,28 @@ await describe({
         expect(caughtValueText(error,),).toContain('ambiguous',);
       },
     },),
+    it({
+      name: 'findMvmInstance names each machine of an ambiguous name by its identifier and status, and both commands that end one',
+      fn: async () => {
+        await using _env = await installEnv();
+        using _standIn = installStandIn(() => jsonAnswer([
+          instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'ACTIVE',
+          },),
+          instanceAnswer({
+            id: 'instance-2',
+            name: 'mvm-dev',
+            status: 'SHUTOFF',
+          },),
+        ],),);
+        const error = await errorFrom({ run: () => findMvmInstance({ name: 'dev', },) },);
+        expect(caughtValueText(error,),).toBe(
+          'ambiguous: 2 mvm-managed OVHcloud instances named dev (instance-1 as ACTIVE, instance-2 as SHUTOFF): end one by its identifier with mvm --backend ovh destroy --by id <identifier>, or end every machine of that name with mvm --backend ovh destroy --by name dev.',
+        );
+      },
+    },),
 
     //endregion Lookup
 
@@ -451,7 +473,7 @@ await describe({
       },
     },),
     it({
-      name: 'nameHeldMessage says a name two machines hold with both statuses and the sweep that reaches them',
+      name: 'nameHeldMessage says a name two machines hold with both statuses and the two commands that end them',
       fn: async () => {
         const message = nameHeldMessage({
           held: [
@@ -469,7 +491,7 @@ await describe({
           name: 'dev',
         },);
         expect(message,).toBe(
-          'OVHcloud lists 2 instances named mvm-dev as ACTIVE, SHUTOFF, and OVHcloud bills each until it is deleted, so only mvm --backend ovh destroy --all ends them: every command that finds a machine by name refuses a name more than one machine holds.',
+          'OVHcloud lists 2 instances named mvm-dev as ACTIVE, SHUTOFF, and OVHcloud bills each until it is deleted, so end every machine of that name with mvm --backend ovh destroy --by name dev, or one of them by its identifier with mvm --backend ovh destroy --by id <identifier>: every other command that finds a machine by name refuses a name more than one machine holds.',
         );
       },
     },),

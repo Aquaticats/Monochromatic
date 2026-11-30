@@ -1468,7 +1468,7 @@ await describe({
           ],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
         },),);
-        await ovhDestroy({ name: 'dev', },);
+        await ovhDestroy({ word: 'dev', },);
         /**
          Requests in the order they were made, by method and path.
          */
@@ -1503,7 +1503,7 @@ await describe({
           ],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
         },),);
-        await ovhDestroy({ name: 'dev', },);
+        await ovhDestroy({ word: 'dev', },);
         expect(matching({
           calls: standIn.calls,
           method: 'DELETE',
@@ -1531,7 +1531,7 @@ await describe({
           ],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
         },),);
-        await ovhDestroy({ name: 'dev', },);
+        await ovhDestroy({ word: 'dev', },);
         expect(matching({
           calls: standIn.calls,
           method: 'DELETE',
@@ -2078,6 +2078,7 @@ await describe({
         const vms = await ovhList();
         expect(vms,).toEqual([
           {
+            identifier: 'instance-1',
             memoryGiB: 4,
             name: 'dev',
             region: 'bhs5',
@@ -2085,6 +2086,7 @@ await describe({
             vcpus: 2,
           },
           {
+            identifier: 'instance-2',
             memoryGiB: 8,
             name: 'build',
             region: 'bhs5',
@@ -2140,6 +2142,7 @@ await describe({
         },),);
         expect(await ovhList(),).toEqual([
           {
+            identifier: 'instance-dev',
             memoryGiB: 8,
             name: 'dev',
             region: 'bhs5',
@@ -2147,6 +2150,7 @@ await describe({
             vcpus: 2,
           },
           {
+            identifier: 'instance-build',
             memoryGiB: 8,
             name: 'build',
             region: 'eu-west-par',
@@ -2186,6 +2190,7 @@ await describe({
           [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([flavorAnswer(),],),],
         },),);
         expect(await ovhList(),).toEqual([{
+          identifier: 'instance-1',
           name: 'dev',
           region: 'bhs5',
           state: 'active',

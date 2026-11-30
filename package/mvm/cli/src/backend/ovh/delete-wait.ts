@@ -196,6 +196,10 @@ export function destructionTimeoutMessage({
  its status is said once and the wait keeps reading. A read the provider could not
  answer is said at `warn`, keeps the last state read, and is counted for the
  message the bound throws.
+
+ The listing this answers is the read that let the machines go, which is what says
+ whether another machine still holds a name one of them carried: a destroy removes
+ this host's folder for a name only when no listed machine holds it any more.
  
  @param instances - machines whose deletes OVHcloud has accepted
  
@@ -204,6 +208,8 @@ export function destructionTimeoutMessage({
  @param rl - logger for the status lines, a module one by default
  
  @param timeoutMs - how long to read before giving up, {@link DELETE_TIMEOUT_MS} by default
+
+ @returns every instance of the project, as the read that let the machines go found it
  
  @throws Error from {@link destructionTimeoutMessage} when a machine is still listed at the bound
  
@@ -212,7 +218,7 @@ export function destructionTimeoutMessage({
  
  @example
  ```ts
- await waitUntilDeleted({ instances: [{ id: 'abc', name: 'dev-01' }] });
+ const listing = await waitUntilDeleted({ instances: [{ id: 'abc', name: 'dev-01' }] });
  ```
  */
 export async function waitUntilDeleted({
@@ -225,7 +231,7 @@ export async function waitUntilDeleted({
   readonly pollIntervalMs?: number;
   readonly rl?: Logger;
   readonly timeoutMs?: number;
-},): Promise<void> {
+},): Promise<readonly OvhInstance[]> {
   /**
    Logger scoped to this wait so its lines are namespaced.
    */
@@ -299,7 +305,7 @@ export async function waitUntilDeleted({
       );
     }
     if (stillListed.size === 0) {
-      return;
+      return read.value;
     }
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
     await wait(pollIntervalMs,);

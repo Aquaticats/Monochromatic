@@ -214,7 +214,7 @@ export async function ephemeralRun(
   async function cleanup(): Promise<void> {
     rl.info(`destroying ephemeral VM ${name}`,);
     try {
-      await ops.destroy({ name, },);
+      await ops.destroy({ word: name, },);
     }
     catch (err: unknown) {
       rl.info(
