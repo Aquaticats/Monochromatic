@@ -8,6 +8,7 @@
  @module
  */
 
+import { execFile, } from 'node:child_process';
 import {
   chmod,
   lstat,
@@ -20,6 +21,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join, } from 'node:path';
+import { promisify, } from 'node:util';
 import {
   describe,
   expect,
@@ -34,11 +36,23 @@ import {
   ScratchFolderNotMadeError,
   ScratchFolderNotNamedError,
   clearScratchFolderOfARun,
+  giveBackOwnerBitsInside,
   isThere,
   makeScratchFolderOfARun,
   namedScratchFolderOfARun,
   scratchFolderOfARun,
 } from '../dist/final/node/index.mjs';
+
+/**
+ Specialized promisified `execFile`, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+const execFileAsync = promisifyExecFile(execFile,);
+
+/**
+ The mode the issue reports for the folder a container build leaves: the enter bit alone, so no removal can list what it holds.
+ */
+const UNREADABLE_LEAF_MODE = 0o100;
 
 /**
  A home directory of one test's own, with the folder every run's scratch lives in and the folder the process table is read from.
@@ -131,6 +145,13 @@ async function makeHome(): Promise<TestHome> {
     runsFolder,
     runFolder,
     async [Symbol.asyncDispose]() {
+      // A folder a fixture left of mode `0o100` is one this removal could not enter, so the bits are given back first: no test leaves
+      // a folder under the harness's scratch root that nothing can remove.
+      await giveBackOwnerBitsInside({
+        entry: home,
+        device: (await lstat(home,)).dev,
+        accountUid: process.geteuid?.() ?? 0,
+      },);
       await rm(
         home,
         { recursive: true, force: true, },
@@ -229,6 +250,45 @@ async function writeProcessAt({
       'cwd',
     ),
   );
+}
+
+/**
+ Writes the folder a container build leaves in a run's scratch folder, as the issue reports it: `temporary-files-pi-wrote/buildah<number>`
+ holding a `mnt` folder the build gave mode `0o100`, which this account may enter and may not list.
+
+ @param folder - the run's scratch folder
+
+ @param leafMode - the mode the build gave its `mnt` folder
+
+ @returns the `mnt` folder's own path
+
+ @example
+ ```ts
+ const leaf = await writeTheFolderAContainerBuildLeft({ folder, leafMode: 0o100 });
+ ```
+ */
+async function writeTheFolderAContainerBuildLeft({
+  folder,
+  leafMode,
+}: {
+  readonly folder: string;
+  readonly leafMode: number;
+},): Promise<string> {
+  const leaf = join(
+    folder,
+    'temporary-files-pi-wrote',
+    'buildah123',
+    'mnt',
+  );
+  await writeFileIn({ file: join(
+    leaf,
+    'inside.txt',
+  ), text: 'a file a container build left in its mount folder', },);
+  await chmod(
+    leaf,
+    leafMode,
+  );
+  return leaf;
 }
 
 /**
@@ -595,7 +655,7 @@ await describe({
       },
     },),
     it({
-      name: 'says which entries it could not remove, and leaves them, when the operating system refuses some of them',
+      name: 'clears the folder a container build left unreadable, so a person\'s rm -r takes the whole folder',
       fn: async () => {
         await using home = await makeHome();
         const folder = join(
@@ -604,25 +664,103 @@ await describe({
         );
         await writeFileIn({ file: join(
           folder,
-          'build',
-          'index.html',
-        ), text: '<p>built</p>', },);
-        await writeFileIn({ file: join(
-          folder,
-          'locked',
-          'inside.txt',
-        ), text: 'a file of a folder that may not be written', },);
+          'measurements.txt',
+        ), text: '12 runs', },);
         await writeFileIn({ file: join(
           folder,
           KEPT_FOLDER_NAME,
           'report.md',
         ), text: 'the report', },);
-        // A folder this account may read and enter but not write in is one `rm` cannot unlink what it holds.
+        /**
+         The `mnt` folder the container build left of mode `0o100`, which no removal could list.
+         */
+        const leaf = await writeTheFolderAContainerBuildLeft({
+          folder,
+          leafMode: UNREADABLE_LEAF_MODE,
+        },);
+        const outcome = await clearScratchFolderOfARun({
+          agentScratchFolder: home.agentScratchFolder,
+          runsFolder: home.runsFolder,
+          runFolder: home.runFolder,
+          runName: 'copy-route',
+          unitEnded: true,
+          ownWorkStillRuns: false,
+          processFolder: home.processFolder,
+        },);
+        expect(outcome.action,).toBe('cleared',);
+        expect(outcome,).toMatchObject({ removed: 2, },);
+        expect(await entriesIn(folder,),).toEqual([KEPT_FOLDER_NAME,],);
+        // The bits the build left are given back, by name, so a reader of the log knows what was repaired.
+        expect(outcome.line,).toContain('temporary-files-pi-wrote',);
+        expect(outcome.line,).toContain(leaf,);
+        expect(outcome.line,).toContain('0o100',);
+        expect(outcome.line,).toContain('0o700',);
+        // What the issue asks for: a person standing over the folder runs `rm -r` and no `chmod` of their own.
+        await execFileAsync('rm', ['--recursive', '--', folder,],);
+        expect(await isThere(folder,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'clears the empty folder a container build left unreadable, which a removal of a person takes too',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'the report', },);
+        /**
+         The `mnt` folder the container build left, this one holding nothing.
+         */
+        const leaf = join(
+          folder,
+          'temporary-files-pi-wrote',
+          'buildah123',
+          'mnt',
+        );
+        await mkdir(
+          leaf,
+          { recursive: true, },
+        );
         await chmod(
-          join(
-            folder,
-            'locked',
-          ),
+          leaf,
+          UNREADABLE_LEAF_MODE,
+        );
+        const outcome = await clearScratchFolderOfARun({
+          agentScratchFolder: home.agentScratchFolder,
+          runsFolder: home.runsFolder,
+          runFolder: home.runFolder,
+          runName: 'copy-route',
+          unitEnded: true,
+          ownWorkStillRuns: false,
+          processFolder: home.processFolder,
+        },);
+        expect(outcome.action,).toBe('cleared',);
+        expect(outcome,).toMatchObject({ removed: 1, },);
+        expect(await entriesIn(folder,),).toEqual([KEPT_FOLDER_NAME,],);
+        await execFileAsync('rm', ['--recursive', '--', folder,],);
+        expect(await isThere(folder,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'gives back the mode of a folder the run left unreadable, so the folder is removed as it is',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'measurements.txt',
+        ), text: '12 runs', },);
+        // A run that took its own scratch folder's mode away is a folder neither this launcher nor a person can list.
+        await chmod(
+          folder,
           0o500,
         );
         const outcome = await clearScratchFolderOfARun({
@@ -634,30 +772,60 @@ await describe({
           ownWorkStillRuns: false,
           processFolder: home.processFolder,
         },);
-        // The folder is given back its mode first, so the test's own removal of the home reaches what is inside it.
-        await chmod(
-          join(
-            folder,
-            'locked',
-          ),
-          0o700,
+        expect(outcome.action,).toBe('cleared',);
+        expect(outcome,).toMatchObject({ removed: 1, },);
+        expect(await isThere(folder,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'leaves an entry whose folders belong to another account, naming the owner and the command that removes it',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
         );
+        await writeFileIn({ file: join(
+          folder,
+          'measurements.txt',
+        ), text: '12 runs', },);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'the report', },);
+        /**
+         The `mnt` folder a container build left of mode `0o100`.
+         */
+        const leaf = await writeTheFolderAContainerBuildLeft({
+          folder,
+          leafMode: UNREADABLE_LEAF_MODE,
+        },);
+        // A folder of another account is one whose mode this account may not give back: no test may make such a folder on this machine,
+        // so the account the launcher is told it runs as is the fixture.
+        const outcome = await clearScratchFolderOfARun({
+          agentScratchFolder: home.agentScratchFolder,
+          runsFolder: home.runsFolder,
+          runFolder: home.runFolder,
+          runName: 'copy-route',
+          unitEnded: true,
+          ownWorkStillRuns: false,
+          processFolder: home.processFolder,
+          accountUid: (process.geteuid?.() ?? 0) + 1,
+        },);
         expect(outcome.action,).toBe('partly-cleared',);
         expect(outcome,).toMatchObject({ removed: 1, },);
         expect(reasonOf(outcome,),).toContain('could not be removed',);
         expect(outcome.line,).toContain('cleared only in part',);
+        // The line names the entry, whose folder it is, and the command a person runs to remove it.
+        expect(outcome.line,).toContain('temporary-files-pi-wrote: a removal was refused',);
+        expect(outcome.line,).toContain(`left as they are: ${leaf} belongs to uid`,);
+        expect(outcome.line,).toContain('is not this account\'s to give back',);
+        expect(outcome.line,).toContain(`chmod --recursive u+rwX -- '${folder}/temporary-files-pi-wrote' && rm --recursive --force -- '${folder}/temporary-files-pi-wrote'`,);
         expect(await entriesIn(folder,),).toEqual([
           KEPT_FOLDER_NAME,
-          'locked',
+          'temporary-files-pi-wrote',
         ],);
-        /**
-         What the folder the operating system refused to write in still holds.
-         */
-        const lockedHolds = await entriesIn(join(
-          folder,
-          'locked',
-        ),);
-        expect(lockedHolds,).toEqual(['inside.txt',],);
       },
     },),
     it({
@@ -894,7 +1062,7 @@ await describe({
       },
     },),
     it({
-      name: 'keeps a folder it cannot read, saying what the operating system answered',
+      name: 'keeps a folder of another account it cannot read, saying what the operating system answered and whose the folder is',
       fn: async () => {
         await using home = await makeHome();
         const folder = join(
@@ -909,6 +1077,91 @@ await describe({
           folder,
           0o000,
         );
+        // A folder of another account is one whose mode this account may not give back: no test may make such a folder on this machine,
+        // so the account the launcher is told it runs as is the fixture.
+        const outcome = await clearScratchFolderOfARun({
+          agentScratchFolder: home.agentScratchFolder,
+          runsFolder: home.runsFolder,
+          runFolder: home.runFolder,
+          runName: 'copy-route',
+          unitEnded: true,
+          ownWorkStillRuns: false,
+          processFolder: home.processFolder,
+          accountUid: (process.geteuid?.() ?? 0) + 1,
+        },);
+        // The folder is given back its mode first, so the test's own removal of the home reaches what is inside it.
+        await chmod(
+          folder,
+          0o700,
+        );
+        expect(outcome.action,).toBe('kept',);
+        expect(reasonOf(outcome,),).toContain('it could not be read',);
+        expect(reasonOf(outcome,),).toContain('is not this account\'s to give back',);
+        expect(await entriesIn(folder,),).toEqual(['measurements.txt',],);
+      },
+    },),
+    it({
+      name: 'says the folder\'s own mode stands when the folder is another account\'s, so the entries inside it stay',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'measurements.txt',
+        ), text: '12 runs', },);
+        await writeFileIn({ file: join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), text: 'the report', },);
+        // A folder this account may read and enter but may not write in is one no removal can unlink an entry from.
+        await chmod(
+          folder,
+          0o500,
+        );
+        // A folder of another account is one whose mode this account may not give back: no test may make such a folder on this machine,
+        // so the account the launcher is told it runs as is the fixture.
+        const outcome = await clearScratchFolderOfARun({
+          agentScratchFolder: home.agentScratchFolder,
+          runsFolder: home.runsFolder,
+          runFolder: home.runFolder,
+          runName: 'copy-route',
+          unitEnded: true,
+          ownWorkStillRuns: false,
+          processFolder: home.processFolder,
+          accountUid: (process.geteuid?.() ?? 0) + 1,
+        },);
+        expect(outcome.action,).toBe('partly-cleared',);
+        expect(outcome,).toMatchObject({ removed: 0, },);
+        expect(outcome.line,).toContain('the folder\'s own mode stands:',);
+        expect(outcome.line,).toContain('is not this account\'s to give back',);
+        expect(await entriesIn(folder,),).toEqual([
+          KEPT_FOLDER_NAME,
+          'measurements.txt',
+        ],);
+      },
+    },),
+    it({
+      name: 'keeps the folder when the folder that holds every run\'s scratch may not be read, and repairs nothing outside the run\'s own folder',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'measurements.txt',
+        ), text: '12 runs', },);
+        // The folder every run's scratch lives in is not the run's own, so its mode is not this launcher's to give back. A mode of
+        // `0o600` lets the test read its own fixture back and lets nothing look inside the run's folder.
+        await chmod(
+          home.agentScratchFolder,
+          0o600,
+        );
         const outcome = await clearScratchFolderOfARun({
           agentScratchFolder: home.agentScratchFolder,
           runsFolder: home.runsFolder,
@@ -918,14 +1171,55 @@ await describe({
           ownWorkStillRuns: false,
           processFolder: home.processFolder,
         },);
-        // The folder is given back its mode first, so the test's own removal of the home reaches what is inside it.
-        await chmod(
-          folder,
-          0o700,
-        );
         expect(outcome.action,).toBe('kept',);
         expect(reasonOf(outcome,),).toContain('could not be read or cleared',);
+        expect((await lstat(home.agentScratchFolder,)).mode & 0o700,).toBe(0o600,);
+        await chmod(
+          home.agentScratchFolder,
+          0o700,
+        );
         expect(await entriesIn(folder,),).toEqual(['measurements.txt',],);
+      },
+    },),
+    it({
+      name: 'says the folder itself is still there when the folder that holds every run\'s scratch may not be written in',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'measurements.txt',
+        ), text: '12 runs', },);
+        // A folder this account may read and enter but may not write in is one its entries may be unlinked from and itself may not:
+        // the folder that holds every run's scratch is not the run's own, so its mode is not this launcher's to give back.
+        await chmod(
+          home.agentScratchFolder,
+          0o500,
+        );
+        const outcome = await clearScratchFolderOfARun({
+          agentScratchFolder: home.agentScratchFolder,
+          runsFolder: home.runsFolder,
+          runFolder: home.runFolder,
+          runName: 'copy-route',
+          unitEnded: true,
+          ownWorkStillRuns: false,
+          processFolder: home.processFolder,
+        },);
+        await chmod(
+          home.agentScratchFolder,
+          0o700,
+        );
+        expect(outcome.action,).toBe('partly-cleared',);
+        expect(outcome,).toMatchObject({ removed: 1, stayed: [], },);
+        expect(reasonOf(outcome,),).toContain('the folder itself could not be removed',);
+        expect(outcome.line,).toContain(folder,);
+        expect(outcome.line,).toContain('1 entry removed',);
+        expect(outcome.line,).toContain('EACCES',);
+        // The folder's own name is there, empty, for whoever may remove it.
+        expect(await entriesIn(folder,),).toEqual([],);
       },
     },),
     it({
