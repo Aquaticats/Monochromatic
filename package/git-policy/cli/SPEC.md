@@ -16091,22 +16091,31 @@ which makes the judgement unknown instead of wrong.
 A lock is abandoned when all of these hold (`src/native/lock/abandoned_lock_proving.rs`):
 
 - its PID file names a number,
-  and it was born **strictly after** the lock,
-  so it is this lock's holder rather than an earlier one's
-  (`Judge::pid_file_state`,
-  `PidFile::Unproven`).
-  A birth time the file system does not record,
-  or one both files share because the file system's clock is coarse,
-  proves neither order and keeps the lock:
-  a review of `d189162e3e` found a live Git's editor-phase lock removed when a PID file and a lock
-  carried one tick of this volume's clock,
-  and the same stamps are what one Git gives the two files it writes at once,
-  so nothing local tells those two states apart
-  (`lock_birth_times.rs`);
-  a control states a file system of one-second ticks,
-  and one of no birth times,
-  through `CLI_GIT_TEST_ONLY_BIRTH_TIME`,
-  which only a build made for a control reads;
+  and that file is bound to this lock by one of two readings
+  (`evidence_of_the_pid_file`):
+  it was born **strictly after** the lock,
+  which is Git's own order and names this lock's holder rather than an earlier one's,
+  or it carries **the lock's own birth stamp** and a record of this repository names the number.
+  A birth time the file system does not record proves neither order and keeps the lock.
+  The equal stamp is the state this volume gives the two files one Git writes microseconds apart,
+  and it is the state a kill leaves (measured 2026-11-30 on this host's `zfs` home:
+  eight files made one after another carry one birth stamp,
+  and two files made back to back share it in sixteen of twenty pairs,
+  while two files one millisecond apart never did, in twenty);
+  the two times alone prove nothing there,
+  because a live Git's editor-phase lock and a killed Git's leftover are the same state,
+  and the review of `d189162e3e` found that lock removed when the removal read the equal stamp
+  as an order.
+  The record settles it, and it is the same record the third fact reads:
+  a command of this repository writes down every Git it starts,
+  with the birth identity it started, before that Git can take a lock,
+  and its own line names the process that replaced it when it handed itself to real Git
+  (`lock_holder_records.rs`).
+  So an equal stamp decides only under a record naming that number,
+  and the record's own answer (below) then has to prove the writer gone:
+  a lock no record explains keeps the caution the equal stamp is for,
+  and so does one whose record names a process that runs.
+  What the two facts leave unproven is stated under "What cannot be proven" below;
 - **no live process has that number**.
   A number a process has now is no proof of anything:
   it may be the recorded process that still runs,
@@ -16224,6 +16233,34 @@ and what each does:
   carries no record,
   so nothing proves its holder gone and it stays,
   with the bounded wait and the report it always had.
+  That covers the equal birth stamp too:
+  a lock whose PID file carries the lock's own stamp is kept where no record names the number,
+  which is every lock a program other than this wrapper left.
+- A PID file an earlier holder left that carries a later lock's birth stamp cannot be told from
+  that lock's own.
+  The proof rests on the birth tick being short enough that no removal and no second take fit inside one:
+  measured on this host (2026-11-30),
+  two files one millisecond apart never shared a stamp in twenty pairs and two fifty milliseconds apart
+  never did,
+  and a holder's death, the removal of its lock and a later take of the same path cannot happen inside
+  a tick that short.
+  A file system that records births in whole seconds widens that window,
+  and a lock there whose PID file an earlier holder left is kept only when the two stamps differ.
+  The design that removes this reliance is a record of the very file the take made,
+  pinned by a hard link the removal checks against the inode standing at the lock's path: a lock made
+  again is a different file and no record describes it.
+  It watches the lock folders before every Git start and writes one record per take
+  (`f6dce5b9f7`,
+  2026-11-18T22:13:51-05:00,
+  of the branch
+  `fix/git-policy-cli-watch-for-a-killed-gits-lock-costs-a-git-start-nothing-that-grows-with-the-folders-under-the-git-directory`),
+  and the issue that asks for this page's rule prices that design at a Git start of 1.04 times this one
+  with 3,000 folders below a Git directory,
+  and at 350.88 ms against 1.06 ms here from a Git's death to the wrapper's exit with 100 locks
+  (issue 6414,
+  the comment of 2026-11-23).
+  An earlier tip of that branch also named a live writer's lock with an `rm` command on every later
+  command.
 - A record of another PID namespace or another machine is unknown:
   a Git in a container that shares the repository,
   or one on a machine that mounts it over a network file system,
@@ -16315,6 +16352,37 @@ and stops at `MOST_ENTRIES` entries,
 which reads about 8,192 entries of a Git directory.
 A repository with no lock pays that walk and one failed lookup of its record folder,
 and starts no Git.
+The record folder is read **once for the whole pass**
+(`RecordedHolders`,
+`lock_holder_record_reads.rs`),
+and every lock and every standing line of that pass is judged against that one reading,
+so a Git start whose cost grows with the number of lock files a repository holds is not what this
+pass does.
+Reading it per lock was the cost a round of 2026-11-18 measured on its own branch: 100 locks took
+350.88 ms from a Git's death to the wrapper's exit against 1.06 ms here, and 200 locks 545.76 ms
+against 1.45 ms (issue 6414,
+the comment of 2026-11-23).
+Measured on this page's rule (2026-11-30,
+two runs of a release build of both arms,
+`CPUQuota=400%`,
+`MemoryMax=12G`,
+five interleaved rounds a cell):
+at 0,
+100 and 200 planted locks and at 0,
+200 and 1,000 folders below the Git directory,
+a cell's median ratio to this page's predecessor fell between 0.31 and 1.39,
+and from a Git's death to the wrapper's exit between 0.68 and 1.37,
+where the ratio of one and the same cell moved from 0.31 to 1.05 between the two runs,
+and from 0.78 to 1.37,
+so the host's load moves a five-round median by more than any cell differs,
+and no cell is read as a difference.
+What the change removes is counted in reads rather than in seconds:
+with 200 planted locks and one record file per lock,
+this page's predecessor read that folder once for every lock it judged,
+which is 40,000 reads of its 200 files,
+and the pass reads it once.
+Those reads are cheap while the folder is in the page cache,
+which is why the ratio stays at one at these sizes.
 The one invocation the pass skips is the namespace's own help question,
 `git monochromatic-git-policy-cli --help` in either spelling of its word and flag:
 its whole answer is a constant that touches no lock and no repository,
