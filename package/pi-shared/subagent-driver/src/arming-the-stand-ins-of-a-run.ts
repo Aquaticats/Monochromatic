@@ -1,6 +1,6 @@
 /**
- Arming the system-manager guard of one run: the folder of links it puts first on the run's `PATH`, the variables that hand each
- stand-in the real tool, and the file a refused call is noted in.
+ Arming the system-manager guard of one run: the folder of links it puts first on the run's `PATH`, the shell those links point at,
+ the variables that hand each stand-in the real tool, and the file a refused call is noted in.
 
  A rule a run can break by a slip in its own script is not a guard. The rule every brief carries tells a run to say `--user`, and on
  2026-11-29 a round's own script did say it: the program name in front of those words is what reached the system manager. So the
@@ -11,6 +11,10 @@
  account's own manager runs and every other one is refused. `reboot`, `poweroff`, `halt` and `shutdown` are the names this machine
  links to `systemctl` (`ls -l /usr/bin/reboot`), and each of them only ends the machine, so a link of that name refuses every word it
  is given and needs no real tool behind it.
+
+ Each link points at the shell `the-call-a-stand-in-passes-on.ts` writes into this folder, and that shell runs the entry beside the
+ driver to ask what the call comes to. A Node process cannot keep a call's words as the bytes it was given nor its standard
+ descriptors as its caller set them, so the process that becomes the real tool is the shell, and the entry is its child.
 
  Where the limit lies is the absolute path: `/usr/bin/systemctl` and `/usr/bin/reboot` name the real tools and skip this folder, and a
  program which hands its own child a `PATH` without this folder in front does the same. That is stated in `doc/planning/` with the
@@ -45,6 +49,7 @@ import type { PiRecord, } from './driver-types.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import type { SystemManagerProgram } from './reading-the-words-of-a-call-to-the-system-manager.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
+import { writeThePassesTheCallOnScript, } from './the-call-a-stand-in-passes-on.ts';
 
 //region Constants
 
@@ -281,7 +286,7 @@ export async function armingOfTheStandIns({
     STAND_IN_FOLDER_NAME,
   );
   /**
-   The stand-in's entry, which every link points at.
+   The guard's entry, which the shell the links point at runs to ask what one call comes to.
    */
   const entry = await siblingCommandEntry({
     folder,
@@ -299,6 +304,14 @@ export async function armingOfTheStandIns({
     FOLDER_MODE,
   );
   /**
+   The shell every link points at, which is the program that becomes the real tool: it is written before the links, so no link of this
+   folder is ever a name with nothing behind it.
+   */
+  const passOnScript = await writeThePassesTheCallOnScript({
+    folder: guardFolder,
+    entry,
+  },);
+  /**
    The links, each named for the program it answers, and each manager tool's real path, which the stand-in reads instead of searching
    a `PATH` it is first on. A name that only ends the machine needs no real tool: its link refuses every word it is given.
    */
@@ -315,7 +328,7 @@ export async function armingOfTheStandIns({
       { force: true, },
     );
     await symlink(
-      entry,
+      passOnScript,
       link,
     );
   },),);
