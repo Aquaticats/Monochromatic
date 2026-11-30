@@ -20990,6 +20990,17 @@ whichever way its loop ends:
 a marker's file is created and recorded as one step that the service's last sweep excludes itself from,
 so a marker is either recorded before that sweep and removed by it,
 or never made.
+The shutdown of a stopped service asks for that sweep on a thread the stop starts,
+and waits for it no longer than `SWEEP_CEILING`
+(`src/native/service/wait_ceilings.rs`,
+a quarter of `STOP_GRACE`):
+the sweep takes the step a prestage making holds across a file's creation and its write,
+and then makes up to `MARKERS_MADE_AHEAD` removals,
+and neither may hold the end of a stopped service past the bound it says it ends at.
+A sweep that does not answer inside that ceiling is left behind and ends with the process,
+and the markers it did not reach are the next acquisition's to remove,
+which is what the service's own line says
+(`src/native/service/service_server_shutdown_after_a_stop.rs`).
 and what a killed service leaves is removed by the next acquisition,
 by these rules:
 a whole marker decides alone,
@@ -25539,6 +25550,16 @@ a line for a retire request,
 and an `exiting` line with the reason (`idle`,
 `retire`,
 `error` or `signal-<n>`) and the uptime.
+A stop that found work still unfinished after `SETTLE_CEILING` writes a `stopped` line naming how many pieces of work were unfinished,
+that the service ends now and leaves them,
+what a person does about a commit the stop cut,
+and where the next commit of the worktree keeps that commit,
+and a stop whose removal of the markers made ahead did not answer inside `SWEEP_CEILING` writes a second `stopped` line naming that wait,
+how long it waited,
+that the service ends now,
+and that the next command taking that index removes what was left.
+Both lines are written without waiting for room,
+as the handler's line is.
 Text a client chose appears only in Rust's quoted form,
 so it cannot end the line or hide a field.
 `README.md` ("Splitting a slow commit") gives the commands that read both logs.

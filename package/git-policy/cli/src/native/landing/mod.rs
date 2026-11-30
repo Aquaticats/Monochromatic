@@ -395,6 +395,9 @@
 //!   on a proof written to the service journal.
 //! - `service_index_attempts.rs`:
 //!   the attempts and the wait of an acquisition of the index lock.
+//! - `service_index_prestage_making_control_window.rs`:
+//!   the one instant of a making a control may hold:
+//!   the step the service's last sweep also takes.
 //! - `service_index_prestage.rs`:
 //!   the marker of the next batch's index lock,
 //!   made and flushed while the service is idle.
@@ -1216,6 +1219,10 @@ pub mod service_index_marker;
 /// the record of every file made,
 /// and the step that makes and records one.
 pub mod service_index_prestage_the_markers_made_ahead;
+
+/// The one instant of a making a control may hold,
+/// so a control of the service's last sweep meets a step another thread holds.
+pub mod service_index_prestage_making_control_window;
 
 pub mod service_index_prestage;
 
