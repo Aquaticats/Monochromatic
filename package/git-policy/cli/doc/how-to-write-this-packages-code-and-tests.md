@@ -602,7 +602,13 @@ never one that ends by itself:
 so a control that reads one passes or fails by how fast this host woke its thread.
 Such a helper waits for its own end:
 `sleep` with a hold the control states,
-or `cat` on a pipe the control holds,
+`cat` on a pipe the control holds,
+or a child the control forked that waits on a pipe whose only writing end is the control's own
+(`start_probe/probe_processes_tests.rs`,
+`a_process_group_is_made_and_its_kill_is_a_signal`).
+The control closes that end after the call that must end the child,
+and the group's number goes to the test thread's owner,
+so a failing assertion still leaves the child ended,
 and the control kills it before it asserts on what a gone number means.
 On 2026-11-27 the record sweep control read the identity of `talk`,
 which printed its usage and exited at once,
@@ -751,6 +757,19 @@ and a state name that happens to be `cp`;
 none of them is a repository's.
 A new copy of a fixture repository goes through the helper,
 and a `cp --archive` of one is a defect of the control that writes it.
+
+A control that must see every name below a fixture's Git directory takes
+`test_support::repository_without_automatic_maintenance`.
+That fixture carries `maintenance.auto=false` before its one commit,
+because the commit `repository()` makes starts `git maintenance run --auto` detached,
+and that run takes and gives up `<object database>/maintenance.lock` after the commit has returned
+(`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`).
+The control that asserts the doctor wrote nothing takes that lock itself before the listing it compares,
+and it compares the two listings taken after the run gave the lock up,
+which is `health/doctor_tests.rs`'s control of issue 6351.
+`stale_ref_locks_tests.rs`'s `leftovers` lists every lock below a fixture's Git directory for the same reason.
+A control whose subject is what such a run does keeps `repository()`,
+whose configuration is exactly what a person's Git writes.
 
 ## Every wait has a deadline
 
@@ -1146,6 +1165,20 @@ The sites the tree still holds are one line each in
 with why each is not moved yet,
 so moving a site means deleting its line there,
 and a new site fails until it is moved or entered with its reason.
+
+The section "Every wait has a deadline" is enforced for test sources the same way:
+`source_guard/every_test_wait_is_bounded_tests.rs` fails on a test source's `.output()`,
+`.status()`,
+`.wait()` or `.wait_with_output()` with no bound on its line or in the window beside it,
+names `real_git_within`,
+`output_of_within_bound`,
+`wait_within` and `passed` in its message,
+and fails too on a ledger line whose site is gone,
+and on an entry of `BOUNDED_BY_THE_HARNESS` whose line waits no more.
+The sites the tree still holds are one line each in `source_guard/test_waits_not_yet_bounded.txt`,
+and the sites `doc/planning/cli-git-no-unbounded-waits.md` item 35 leaves to nextest's five minutes are the entries of
+`BOUNDED_BY_THE_HARNESS` in that control,
+so a fixture helper given no bound of its own needs one of those two lists to pass.
 
 ## A control that reads another module's source follows that file
 

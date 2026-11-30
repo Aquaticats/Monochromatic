@@ -35,6 +35,12 @@ use crate::worktree_clone_slot_state::slot_state_mounts::{
     slot_mount_of,
 };
 use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
+/// What:
+///  `std::os::unix::ffi::OsStrExt` is the Unix extension that builds an `OsStr` from bytes (`OsStr::from_bytes`).
+/// Why:
+///  The pointer names a directory by bytes,
+///  and a name outside UTF-8 still names the directory a removal reads.
+use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
     PathBuf,
@@ -181,13 +187,41 @@ fn entry_names(folder: &Path) -> Result<Vec<String>, String> {
 }
 
 /// The pointer's target,
-/// with Git's own line ending trimmed.
-fn the_pointer_names(bytes: &[u8]) -> Option<PathBuf> {
-    let text: String = String::from_utf8_lossy(bytes)
-        .trim_end_matches('\n')
-        .to_string();
-    let target: &str = text.strip_prefix(POINTER_PREFIX)?;
-    return Some(PathBuf::from(target));
+/// read as Git reads it:
+/// the eight bytes `gitdir: `,
+/// then everything before the last carriage return or line feed.
+/// Why:
+///  This step removes only a pointer whose bytes name this registration,
+///  so the name it compares has to be the one Git reads,
+///  or the pointer of another folder is taken for this one.
+///  Git takes only those two bytes off the end (`read_gitfile_raw`,
+///  `setup.c`),
+///  so a registration whose name ends in a space is that registration.
+///  The rule is written once in `foundation/git_directory_of_a_pointer_file.rs`,
+///  and this folder cannot use it while the layout's allow list holds the loop that reaches it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const target = (slot, bytes) => directoryNamedBy(slot, bytes);
+/// ```
+fn the_pointer_names(
+    slot: &Path,
+    bytes: &[u8],
+) -> Option<PathBuf> {
+    let rest: &[u8] = bytes.strip_prefix(POINTER_PREFIX.as_bytes())?;
+    let mut end: usize = rest.len();
+    while end > 0 && (rest[end - 1] == b'\r' || rest[end - 1] == b'\n') {
+        end -= 1;
+    }
+    let named: &[u8] = &rest[..end];
+    if named.is_empty() {
+        return None;
+    }
+    let named_path: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(named));
+    if named_path.is_absolute() {
+        return Some(named_path);
+    }
+    return Some(slot.join(named_path));
 }
 
 /// What:
@@ -237,7 +271,7 @@ fn read_the_pointer(
             said: error.to_string(),
         };
     })?;
-    return match the_pointer_names(bytes.as_slice()) {
+    return match the_pointer_names(slot, bytes.as_slice()) {
         Some(target) if target == registration => Ok(ThePointer::NamesThis),
         _ => Ok(ThePointer::NamesAnother {
             found: String::from_utf8_lossy(bytes.as_slice())

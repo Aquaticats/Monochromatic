@@ -29,7 +29,10 @@ use crate::fs_beneath::{
 };
 use std::ffi::OsStr;
 use std::io::Read as _;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The names one recipe run works from,
@@ -165,17 +168,26 @@ pub(super) fn done_if_missing(result: std::io::Result<()>) -> std::io::Result<()
 }
 
 /// Whether the bytes of a slot's `.git` name `registration`.
+/// Why:
+///  Git removes only the carriage returns and line feeds at the file's end
+///  (`read_gitfile_raw` in `setup.c`),
+///  so the name is compared as Git reads it.
+///  A registration whose name ends in a space is that registration,
+///  and a relative name is resolved against the slot that holds the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesIt = (slot, bytes, registration) => directoryNamedBy(slot, bytes) === registration;
+/// ```
 pub(super) fn pointer_names(
+    slot: &Path,
     bytes: &[u8],
     registration: &Path,
 ) -> bool {
-    let text: String = String::from_utf8_lossy(bytes)
-        .trim_end_matches('\n')
-        .to_string();
-    let Some(target) = text.strip_prefix("gitdir: ") else {
-        return false;
-    };
-    return Path::new(target) == registration;
+    // Git's own rule for the pointer, so a name Git keeps whole is compared whole.
+    let named: Option<PathBuf> =
+        crate::git_directory_of_a_pointer_file::directory_named_by(slot, bytes);
+    return named.as_deref() == Some(registration);
 }
 
 /// The slot's pointer,
@@ -203,7 +215,7 @@ pub(super) fn remove_the_slot_pointer(to: &ToClear) -> Result<(), RecipeRefusal>
     };
     let mut bytes: Vec<u8> = Vec::new();
     pointer.read_to_end(&mut bytes).map_err(RecipeRefusal::Io)?;
-    if !pointer_names(&bytes, to.registration) {
+    if !pointer_names(to.slot, &bytes, to.registration) {
         return Err(RecipeRefusal::PointerNamesAnother {
             found: String::from_utf8_lossy(&bytes)
                 .trim_end_matches('\n')

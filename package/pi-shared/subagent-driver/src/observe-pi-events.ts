@@ -256,13 +256,13 @@ export function startObservingPiRun({
     >([
       [
         'agent_start',
-        function onAgentStart() {
+        function onAgentStart(): void {
           state.running = true;
         },
       ],
       [
         'agent_settled',
-        function onAgentSettled() {
+        function onAgentSettled(): void {
           state.running = false;
           state.settled += 1;
           if (state.pendingModelError !== undefined) {
@@ -276,7 +276,7 @@ export function startObservingPiRun({
       ],
       [
         'turn_start',
-        function onTurnStart() {
+        function onTurnStart(): void {
           state.turns += 1;
           note({
             kind: 'turn_start',
@@ -286,31 +286,31 @@ export function startObservingPiRun({
       ],
       [
         'tool_execution_start',
-        function onToolStart({ event, },) {
+        function onToolStart({ event, }: { readonly event: PiRecord },): void {
           tallies.countToolStart(event,);
         },
       ],
       [
         'tool_execution_end',
-        function onToolEnd({ event, },) {
+        function onToolEnd({ event, }: EventObservation,): void {
           tallies.noteToolEnd(event,);
         },
       ],
       [
         'message_end',
-        function onMessageEnd({ event, },) {
+        function onMessageEnd({ event, }: EventObservation,): void {
           observeMessageEnd(event,);
         },
       ],
       [
         'extension_ui_request',
-        function onInterfaceRequest(observation,) {
+        function onInterfaceRequest(observation: EventObservation,): void {
           tallies.declineDialog(observation,);
         },
       ],
       [
         'auto_retry_end',
-        function onAutoRetryEnd({ event, },) {
+        function onAutoRetryEnd({ event, }: EventObservation,): void {
           if (event.success === true) {
             // Pi's retry ended in a reply that worked, and the reply itself is what clears the error it answered.
             return;
@@ -332,7 +332,7 @@ export function startObservingPiRun({
       ],
       [
         'compaction_start',
-        function onCompactionStart({ event, },) {
+        function onCompactionStart({ event, }: EventObservation,): void {
           state.compaction = {
             compacting: true,
             reason: textOf(event.reason,),
@@ -345,7 +345,7 @@ export function startObservingPiRun({
       ],
       [
         'compaction_end',
-        function onCompactionEnd({ event, },) {
+        function onCompactionEnd({ event, }: EventObservation,): void {
           state.compaction = { compacting: false, };
           /**
            What Pi said of the failure, which is empty for a compaction that worked.
@@ -393,28 +393,28 @@ export function startObservingPiRun({
   }
 
   return {
-    isRunning: function isRunning() {
+    isRunning: function isRunning(): boolean {
       return state.running;
     },
-    settledCount: function settledCount() {
+    settledCount: function settledCount(): number {
       return state.settled;
     },
-    turnCount: function turnCount() {
+    turnCount: function turnCount(): number {
       return state.turns;
     },
-    lastAssistantText: function lastAssistantText() {
+    lastAssistantText: function lastAssistantText(): string {
       return state.lastAssistantText;
     },
-    unrecoveredModelError: function unrecoveredModelError() {
+    unrecoveredModelError: function unrecoveredModelError(): RunFailure {
       return (state.unrecoveredModelError === undefined) ? NO_RUN_FAILURE : {
         failed: true,
         problem: state.unrecoveredModelError,
       };
     },
-    piRetryGaveUp: function piRetryGaveUp() {
+    piRetryGaveUp: function piRetryGaveUp(): PiRetryGaveUp {
       return state.piRetryGaveUp ?? NO_PI_RETRY_GAVE_UP;
     },
-    compactionProblem: function compactionProblem() {
+    compactionProblem: function compactionProblem(): RunFailure {
       /**
        The compaction under way, or the fact that there is none.
        */
@@ -448,7 +448,7 @@ export function startObservingPiRun({
     toolErrors: tallies.toolErrors,
     dialogs: tallies.dialogs,
     observe,
-    countPromptHandled: function countPromptHandled() {
+    countPromptHandled: function countPromptHandled(): void {
       state.settled += 1;
     },
   };

@@ -1,0 +1,47 @@
+#!/bin/sh
+# /root/iwd-alone/the-libnm-stand-in
+# Builds and installs the package that stands in for `libnm` and `lib32-libnm` once the second moment has
+# taken the two libraries away.
+#
+# It holds no file.  It provides the two names, so `pacman --sync` and `pacman --sysupgrade` find the
+# dependency `steam`, `proton-cachyos-slr` and NetworkManager's own packages name already satisfied, and
+# neither library can be fetched back.  Nothing on this machine linked against either library stopped
+# working when it went, which is the owner's answer of 2026-11-30 ("Libraries out, stand-in in").
+#
+# `makepkg` refuses to run as root and this step runs as root in one shell, so the package is written by
+# hand: a package is an archive holding `.PKGINFO`, and pacman needs nothing else in it to install one.
+# The archive is written where the way back looks for its copies' neighbour, and installing it answers the
+# same twice.
+set -eu
+
+staged=/root/iwd-alone
+work=$staged/the-libnm-stand-in.build
+package=$staged/libnm-stand-in-1.0-1-any.pkg.tar.zst
+
+rm -rf /root/iwd-alone/the-libnm-stand-in.build
+install -d -m 0755 "$work"
+{
+	printf 'pkgname = libnm-stand-in\n'
+	printf 'pkgbase = libnm-stand-in\n'
+	printf 'pkgver = 1.0-1\n'
+	printf 'pkgdesc = Provides libnm and lib32-libnm and holds no file, so neither can be fetched back\n'
+	printf 'url = none\n'
+	printf 'builddate = %s\n' "$(date +%s)"
+	printf 'packager = the owner of this machine\n'
+	printf 'size = 0\n'
+	printf 'arch = any\n'
+	printf 'license = custom:none\n'
+	printf 'provides = libnm\n'
+	printf 'provides = lib32-libnm\n'
+} >"$work/.PKGINFO"
+
+# The archive's first member is `.PKGINFO`, which is what makes pacman read it as a package.
+( cd "$work" && bsdtar --create --format=pax --file - .PKGINFO | zstd --quiet --stdout >"$package" )
+rm -rf /root/iwd-alone/the-libnm-stand-in.build
+
+pacman --upgrade --noconfirm "$package"
+echo "the stand-in is installed; pacman answers these names as provided by"
+pacman --query --info libnm-stand-in | sed -n 's/^Provides *: */  /p'
+echo "and answers nothing for a dependency it does not satisfy:"
+# `--deptest` prints each dependency that is not satisfied, and nothing at all when all of them are.
+pacman --deptest libnm lib32-libnm
