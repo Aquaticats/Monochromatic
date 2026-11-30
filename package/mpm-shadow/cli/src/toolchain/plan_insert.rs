@@ -26,6 +26,13 @@ use serde_json::{
     Value,
 };
 
+/// Where in a plan's text the new entry goes,
+/// read from the parser's positions.
+mod plan_insert_place;
+
+/// Reading the parser's positions of a plan's values and keys in the order it reported them.
+mod plan_insert_spans;
+
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports the declaration type the entry is built from.
@@ -37,8 +44,8 @@ use super::model_encode::{
 };
 /// Imports `parse_plan` from `super::plan`.
 use super::plan::parse_plan;
-/// Imports what the parent module uses from `super::plan_insert_place`.
-use super::plan_insert_place::{
+/// Imports what this module uses from `self::plan_insert_place`.
+use self::plan_insert_place::{
     ONE_LEVEL,
     Place,
     ToolsRecord,
