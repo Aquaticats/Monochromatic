@@ -423,6 +423,74 @@ await describe({
       },
     },),
     it({
+      name: 'a create refuses a name a listed machine holds, in one sentence naming its status and the command that ends it',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/instance',)}`]: [jsonAnswer([
+            instanceAnswer({
+              id: 'instance-dev',
+              name: 'mvm-dev',
+              status: 'ACTIVE',
+            },),
+          ],),],
+        },),);
+        const error = await errorFrom({ run: () => ovhCreate({ name: 'dev', },) },);
+        expect(caughtValueText(error,),).toBe(
+          'OVHcloud already lists mvm-dev as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev would leave two machines of that name and every command that finds one by name would refuse: end that machine with mvm --backend ovh destroy dev.',
+        );
+        // The listing is the only read a refused create makes, so the walk never
+        // starts and no request that would make a machine is sent.
+        expect(
+          standIn.calls.filter(function notTheListing(call,) {
+            return call.path !== cloudPath('/instance',);
+          },),
+        ).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a create under a name the listing calls DELETED goes ahead, because that machine is gone and its name is free again',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/instance',)}`]: [jsonAnswer([
+            instanceAnswer({
+              id: 'instance-dev-gone',
+              name: 'mvm-dev',
+              status: 'DELETED',
+            },),
+          ],),],
+        },),);
+        await ovhCreate({ name: 'dev', },);
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'POST',
+            path: cloudPath('/instance',),
+          },).length,
+        ).toBe(1,);
+      },
+    },),
+    it({
+      name: 'a create under a free name goes ahead, sending one create request',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(
+          routed(createRoutes(),),
+        );
+        await ovhCreate({ name: 'dev', },);
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'POST',
+            path: cloudPath('/instance',),
+          },).length,
+        ).toBe(1,);
+      },
+    },),
+    it({
       name: 'a create walks past a region with nothing in stock and creates in the next one',
       fn: async () => {
         await using _env = await installEnv();
@@ -1142,6 +1210,56 @@ await describe({
     },),
 
     it({
+      name: 'a clone refuses a destination name a listed machine holds, and snapshots nothing',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...cloneRoutes(),
+          // Two answers, so the case that follows this one on a build that reads the
+          // listing twice still reads a listing rather than the stand-in's own
+          // refusal: this case is about the destination's name, not the source's read.
+          [`GET ${cloudPath('/instance',)}`]: [
+            jsonAnswer([
+              instanceAnswer({
+                id: 'instance-dev',
+                name: 'mvm-dev',
+              },),
+              instanceAnswer({
+                id: 'instance-dev-2',
+                name: 'mvm-dev-2',
+              },),
+            ],),
+            jsonAnswer([
+              instanceAnswer({
+                id: 'instance-dev',
+                name: 'mvm-dev',
+              },),
+              instanceAnswer({
+                id: 'instance-dev-2',
+                name: 'mvm-dev-2',
+              },),
+            ],),
+          ],
+        },),);
+        const error = await errorFrom({
+          run: () => ovhClone({
+            destination: 'dev-2',
+            source: 'dev',
+          },),
+        },);
+        expect(caughtValueText(error,),).toBe(
+          'OVHcloud already lists mvm-dev-2 as ACTIVE, and OVHcloud bills an instance until it is deleted, so a second machine called dev-2 would leave two machines of that name and every command that finds one by name would refuse: end that machine with mvm --backend ovh destroy dev-2.',
+        );
+        // Nothing that would bill was made: no snapshot of the source and no
+        // second machine under the destination's name.
+        expect(
+          standIn.calls.filter(function notTheListing(call,) {
+            return call.path !== cloudPath('/instance',);
+          },),
+        ).toHaveLength(0,);
+      },
+    },),
+    it({
       name: 'a clone boots the snapshot in the source region and deletes the snapshot once the clone runs',
       fn: async () => {
         await using _env = await installEnv();
@@ -1422,7 +1540,7 @@ await describe({
         // The listing that let the machine go is the project's own, read without a
         // region named, so a machine in any region is found by its recorded name.
         expect(standIn.calls.filter(function listingReads(call,) {
-          return call.method === 'GET' && call.path === cloudPath('/instance',);
+          return (call.method === 'GET') && (call.path === cloudPath('/instance',));
         },),).toHaveLength(2,);
       },
     },),
@@ -1659,7 +1777,6 @@ await describe({
         const steps: OvhRegionStep[] = [];
         for await (const step of walkCreateRegions({
           location: 'bhs5,gra9',
-          overrideFlag: undefined,
           request: { memoryGiB: 8, vcpus: 4, },
           rl: recordingLogger(said,),
         },)) {
@@ -1674,8 +1791,8 @@ await describe({
         /**
          The line the full region was walked past with.
          */
-        const firstStep = steps[0];
-        expect(firstStep !== undefined && firstStep.kind === 'refused' ? firstStep.line : '',)
+        const [firstStep,] = steps;
+        expect((firstStep !== undefined) && (firstStep.kind === 'refused') ? firstStep.line : '',)
           .toBe('region bhs5 has no room for another instance: instances: 3 of 3 used',);
         expect(steps[1],).toMatchObject({
           kind: 'plan',
@@ -1733,7 +1850,12 @@ await describe({
           path: cloudPath('/instance',),
         },);
         expect(created,).toHaveLength(1,);
-        expect((created[0]?.body as { readonly region: string; } | undefined)?.region,).toBe('gra9',);
+        /**
+         The body the create sent, which is an object this fixture can read the
+         region off.
+         */
+        const body = created[0]?.body;
+        expect((typeof body) === 'object' ? body : {},).toMatchObject({ region: 'gra9', },);
         // The full region's own lists were never read, so nothing was resolved to
         // make there and nothing was made there.
         expect(matching({
@@ -2035,7 +2157,7 @@ await describe({
         // One read of the project's listing answers for both regions, and each
         // region's own flavor list is read once.
         expect(standIn.calls.filter(function listingReads(call,) {
-          return call.method === 'GET' && call.path === cloudPath('/instance',);
+          return (call.method === 'GET') && (call.path === cloudPath('/instance',));
         },),).toHaveLength(1,);
         expect(matching({
           calls: standIn.calls,

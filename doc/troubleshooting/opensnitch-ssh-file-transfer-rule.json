@@ -1,0 +1,18 @@
+{
+  "created": "2026-11-30T12:58:08-05:00",
+  "updated": "2026-11-30T12:58:08-05:00",
+  "name": "allow-ssh-file-transfer",
+  "description": "scp, sftp and rsync open no connection of their own: each starts ssh (allowed by allow-ssh), and ssh connects. OpenSnitch still names the program that started ssh when the connection follows the start closely, so each needs a rule. On 2026-11-30 it answered deny 31 times for /usr/bin/scp while agent rounds copied files to rented machines and nobody was at the prompt (doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md). Not a precedence rule: a deny or reject for one of these paths still wins.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "operand": "process.path",
+    "data": "^/usr/bin/(?:scp|sftp|rsync)$",
+    "type": "regexp",
+    "list": [],
+    "sensitive": true
+  },
+  "enabled": true,
+  "precedence": false,
+  "nolog": false
+}

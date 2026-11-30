@@ -179,6 +179,22 @@ await describe({
       },
     },),
     it({
+      name: 'reads the scratch folder a launcher made, and carries none when no launcher named one',
+      fn: async () => {
+        expect(parseDriverOptions([...COMPLETE, '--scratch-folder=/home/a/temp/agent/a-scratch',],).scratchFolder,)
+          .toBe('/home/a/temp/agent/a-scratch',);
+        // A driver started by hand is handed none, and its brief names the folder it writes in as every brief did before.
+        expect(parseDriverOptions(COMPLETE,).scratchFolder,).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'refuses a scratch folder that is not an absolute path, because the run writes there whatever folder it starts in',
+      fn: async () => {
+        expect(errorOf([...COMPLETE, '--scratch-folder=temp/agent/a-scratch',],),).toContain('--scratch-folder must be an absolute path',);
+        expect(errorOf([...COMPLETE, '--scratch-folder=',],),).toContain('--scratch-folder is required',);
+      },
+    },),
+    it({
       name: 'refuses an empty required value',
       fn: async () => {
         expect(errorOf([...COMPLETE.filter((option,) => !option.startsWith('--model',)), '--model=',],),).toContain('--model is required',);

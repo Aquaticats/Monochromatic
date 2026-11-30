@@ -117,6 +117,13 @@ pub enum Phase {
     ///   A tree the service removes under that read is the one race of the retry,
     /// so a control needs the instant between the answer and the read.
     ServiceSentBack,
+    /// A command that moved a branch wrote the push record of that move,
+    /// and has not yet asked the service whether it can be reached or woken it with the programs its push must run with.
+    /// Why:
+    ///   A running service can claim the record in that window,
+    ///   which is the one instant a control of the programs a moved branch's push needs has to stand in
+    ///   (`push_record_waiting_for_its_programs.rs`).
+    PushRecordWritten,
 }
 
 /// Every phase in the order a command reaches them,
@@ -128,6 +135,7 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeClearFile,
     Phase::MergeCleared,
     Phase::MergeApplied,
+    Phase::PushRecordWritten,
     Phase::MergeCarryIndex,
     Phase::MergeCarryFile,
     Phase::MergeCarriedBack,
@@ -162,6 +170,7 @@ impl Phase {
             Phase::ServiceStaged => return "service-staged",
             Phase::ServicePrepared => return "service-prepared",
             Phase::ServiceSentBack => return "service-sent-back",
+            Phase::PushRecordWritten => return "push-record-written",
             Phase::KeptReferencesListed => return "kept-references-listed",
         }
     }

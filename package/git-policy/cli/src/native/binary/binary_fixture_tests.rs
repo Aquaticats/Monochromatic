@@ -618,6 +618,160 @@ fn two_threads_that_give_the_service_a_variable_and_start_it_do_not_wait_for_eac
 /// How long the control below lets a listener sit without greeting before it says the service is not serving.
 const SILENT_LISTENER_WAIT: Duration = Duration::from_millis(300);
 
+/// How long the stand-in service below listens before it greets,
+/// which is the stretch the fixture's start has to spend waiting for a greeting.
+/// Why:
+///  The control's red run needs the fixture's start to come back inside this stretch when the fixture counts a listener
+///  as a service that is serving,
+///  which a run of 2026-11-30 measured:
+/// a start that counted a listener came back within the stand-in's own start,
+///  some tens of milliseconds,
+/// and one that waits for the greeting spends the whole stretch.
+const THE_STAND_IN_LISTENS_BEFORE_IT_GREETS: Duration = Duration::from_millis(1500);
+
+/// What:
+///  The program a stand-in service below is started as,
+///  and the words that make it bind a socket and greet no client for a while.
+/// Why:
+///   A fixture's service is the built executable,
+///  and no switch of it makes its greeting late,
+///  so the only way to see the order the fixture's start keeps is a program that listens first and greets later.
+///  It is a stand-in and not a capture of the service:
+///  it binds `--path`,
+///  waits `THE_STAND_IN_LISTENS_BEFORE_IT_GREETS`,
+///  writes a file,
+///  and then answers every connection with the greeting line it was given,
+///  which is `encode_service`'s own `Welcome` line and no hand-written text.
+///  The file is written before the greeting,
+///  so a start that came back without waiting for one can be told apart from one that waited for it.
+/// Gotcha:
+///  `/usr/bin/python3` is the `python` package of this host and of the gate's image (its `native-test-base.Containerfile`
+///  names `python`),
+///  and the stand-in is started with `/usr/bin` on its path,
+///  so the program is named absolutely.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WORDS = ['/usr/bin/python3', '-c', SCRIPT, greetedToken, greetingLine, '1.5'];
+/// ```
+const A_STAND_IN_THAT_LISTENS_BEFORE_IT_GREETS: &[&str] = &[
+    "/usr/bin/python3",
+    "-c",
+    r"import socket, sys, time
+
+token, greeting, seconds = sys.argv[1], sys.argv[2], float(sys.argv[3])
+path = None
+for number, word in enumerate(sys.argv):
+    if word == '--path':
+        path = sys.argv[number + 1]
+if path is None:
+    sys.exit(2)
+listening = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+listening.bind(path)
+listening.listen(8)
+time.sleep(seconds)
+with open(token, 'w') as held:
+    held.write('listening, not greeting\n')
+while True:
+    connection, _ = listening.accept()
+    try:
+        connection.sendall((greeting + '\n').encode())
+    except OSError:
+        pass
+    connection.close()
+",
+];
+
+/// What:
+///  The fixture hands back a service only once that service has answered a client with its greeting:
+///  a stand-in that listens first and greets `THE_STAND_IN_LISTENS_BEFORE_IT_GREETS` later has written the file it keeps
+///  for that stretch by the time `serve` returns,
+///  and the address answers with the greeting.
+/// Why:
+///   A control that changes a running service (a lowered process limit,
+///  a signal) acts on what the fixture gave it back,
+///  and a service that has only listened has starts left that a refused thread or process ends with status 4 by design.
+///  Measured on this host on 2026-11-30 in a `systemd-run --user --scope --slice=agent-work.slice` at `CPUQuota=300%`,
+///  `MemoryMax=6G`,
+///  `TasksMax=512`,
+///  `IOWeight=1`:
+///  with the start counting a listener,
+///  this control failed in one run of one in 10.70 s,
+///  and the process-limit control failed in three runs of three,
+///  the service saying `cannot start the acceptor of connections: this process has no worker thread to run it on`
+///  and later commits finding no service at its socket;
+///  with the greeting required,
+///  the start spent the stand-in's own wait and this control passed in 3.79 s,
+///  and the process-limit control passed in the family's threaded run and in two runs at a `CPUQuota=25%` scope,
+///  the same service serving the commit after the limit was raised.
+///  So the order this control states is the one the process-limit control rests on,
+///  and a start that counts a listener fails here at the line that reads the file instead of in a gate run nobody can
+///  settle.
+/// Gotcha:
+///  The address has to be a socket file:
+///  the stand-in is given it as `--path`,
+///  and the fixture's own short runtime
+///  directory makes one (an abstract name is refused here rather than read as a failure of the start).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = startFixtureService(fixture);
+/// service.serve(fixture, gitDir);
+/// expect(existsSync(greetedToken)).toBe(true);
+/// ```
+#[test]
+fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
+    let held: Fixture = fixture("service-hand-back-order");
+    let git_dir: PathBuf = held.root.join("repo").join(".git");
+    let runtime: PathBuf = super::support::short_runtime_directory(&held);
+    let instance: String = git_policy_cli::service_instance::instance_of(git_dir.as_path());
+    let address: Bind = git_policy_cli::service_address_of_a_worktree::socket_address_of(
+        runtime.as_path(),
+        instance.as_str(),
+    );
+    assert!(
+        matches!(address, Bind::Path(_)),
+        "this control gives its stand-in a socket file to bind, and the fixture's runtime directory answered {} instead",
+        git_policy_cli::service_server::address_text(&address)
+    );
+    let greeted_token: PathBuf = held.root.join("greeted-after-listening");
+    let greeting: String = git_policy_cli::service_protocol::encode_service(
+        &git_policy_cli::service_protocol::ServiceMessage::Welcome {
+            version: git_policy_cli::service_protocol::PROTOCOL_VERSION,
+            release: Some(String::from(git_policy_cli::service_protocol::RELEASE)),
+        },
+    );
+    let seconds: String = THE_STAND_IN_LISTENS_BEFORE_IT_GREETS
+        .as_secs_f64()
+        .to_string();
+    let mut words: Vec<std::ffi::OsString> = A_STAND_IN_THAT_LISTENS_BEFORE_IT_GREETS
+        .iter()
+        .map(|word| {
+            return std::ffi::OsString::from(word);
+        })
+        .collect();
+    words.push(greeted_token.clone().into_os_string());
+    words.push(greeting.into());
+    words.push(seconds.into());
+    *held.service_launch.lock().expect("the service launch") = ServiceLaunch {
+        prefix: words,
+        ..ServiceLaunch::default()
+    };
+    let services: FixtureService = super::support::start_fixture_service_in(runtime.clone());
+    services.serve(&held, git_dir.as_path());
+    assert!(
+        greeted_token.exists(),
+        "the fixture handed back a service that had listened and had not greeted it yet: the stand-in writes {} before its greeting, so a start that waits for a greeting finds it there",
+        greeted_token.display()
+    );
+    assert!(
+        service_is_serving(&address),
+        "the stand-in greeted the fixture's start, so the address answers a client with a greeting"
+    );
+    drop(services);
+    super::commit::remove_settled(&held);
+}
+
 /// A service is serving when it greets a connection,
 /// not when the kernel accepts one:
 /// a listener that has not started its

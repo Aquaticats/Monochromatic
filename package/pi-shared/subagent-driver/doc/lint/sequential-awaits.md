@@ -75,6 +75,15 @@ and the tests use one per wait inside a polling loop.
   Both records of one look are read together,
   because neither answers the other.
 
+- The walk of an entry a removal could not take
+  (`src/giving-back-the-owner-bits-of-a-refused-folder.ts`):
+  one folder is read,
+  its mode given back,
+  and what it holds listed before the next folder is taken.
+  A container build writes one folder per layer,
+  so a promise per folder would open every folder of a build at once,
+  and the walk is a stack rather than a recursion because nothing bounds that depth.
+
 ## Why the other shapes do not work
 
 - Recursion keeps a frame per look for a run that lasts hours.

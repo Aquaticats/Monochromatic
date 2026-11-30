@@ -876,6 +876,15 @@ Neither is chosen here:
 the pick recorded with issue 6585 is before the owner again,
 and this record only says what the measurements now support.
 
+A note added 2026-11-30T14:20:25-05:00:
+the owner chose on 2026-11-30,
+"Retry,
+then explain (Recommended)"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Whether `mpm-shadow` repeats a start the kernel refuses as busy").
+The released tool does not do it yet;
+a round builds it.
+
 What this round changed for the choice:
 nothing.
 Both options are about a start the system refuses because a file is open for writing (`ETXTBSY`),

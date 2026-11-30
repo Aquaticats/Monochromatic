@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type EarlyAnswer, GroupAdmission, Naming, Decision; function isPlain(id), withdrawalToken(content)
+//! type EarlyAnswer, GroupAdmission, RefusedAdmission, Naming, Decision; function isPlain(id), withdrawalToken(content)
 //! ```
 
 use std::path::PathBuf;
@@ -74,7 +74,33 @@ pub struct GroupAdmission {
     pub dropped: Vec<String>,
     /// The requests whose admission could not be established:
     /// answered with a failure and not landed.
-    pub unavailable: Vec<String>,
+    pub unavailable: Vec<RefusedAdmission>,
+}
+
+/// What:
+///  One request of a group that could not be admitted,
+///  with what its decision record met in place of a decision.
+/// Why:
+///   The service's journal line for the request says this,
+///  so a person can tell a full file system from a permission,
+///  a read-only mount,
+///  a quota,
+///  or a folder that is not there;
+///  until 2026-11-30 the group carried the identity alone and the write's own answer was dropped
+///  (`AGENTS.md` rule LG2).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RefusedAdmission = { id: string; why: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RefusedAdmission {
+    /// The identity of the request the group could not admit.
+    pub id: String,
+    /// What the decision file's write met,
+    /// or what another program left at the file's name instead of a decision,
+    /// in the words a person reads it by.
+    pub why: String,
 }
 
 /// What the journal says about a request.
