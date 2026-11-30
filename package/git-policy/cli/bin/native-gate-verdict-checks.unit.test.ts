@@ -380,6 +380,39 @@ await describe({
       },
     }),
     it({
+      name: 'says the run ended without an answer for a check when its end record is there, whatever the manager says',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-gate-verdict-checks-', });
+        await using standIn = await createGateStandIn({ unitState: 'active', });
+        /**
+         This gate's log.
+         */
+        const logPath = await writeGateLog({
+          folder: scratch.path,
+          unit: gateUnit,
+        });
+        await writeAnswers({
+          logPath,
+          gate: gateUnit,
+          commit: gateCommit,
+          unit: checksUnitNameOf({ gateUnit, }),
+          ended: 2,
+          answers: [],
+        });
+        /**
+         How the command ended.
+         */
+        const printed = await verdict({
+          args: [logPath, '60',],
+          standIn,
+        });
+        expect(printed.status,).toBe(2,);
+        // The run's own last word is read before the manager's answer: a unit that wrote its end record has ended.
+        expect(printed.stdout,).toContain(`//package/git-policy/cli:test:unit: the run ${checksUnitNameOf({ gateUnit, })} ended with status 2 and left no answer for it`,);
+        expect(printed.stdout,).not.toContain('still running',);
+      },
+    }),
+    it({
       name: 'says a gate nothing started checks beside had none, and never reads that as green',
       fn: async () => {
         await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-gate-verdict-checks-', });

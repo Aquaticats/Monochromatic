@@ -133,11 +133,17 @@ export async function checkVerdictLinesOf({
     };
   /**
    Whether the run still works, which a check with no answer yet is told from one the run never answered for by.
+
+   A run that wrote its end record has ended whatever the manager still reports for a moment, so it is asked only while
+   the run has not said how it ended.
    */
   const running = (answers.answers
     .size
     < answers.checks
-      .length) && (await unitStillRunning(answers.unit));
+      .length) && (answers.end
+        .kind
+        === 'running')
+    && (await unitStillRunning(answers.unit));
   /**
    The lines, which open with what they belong to: the gate's own unit and the commit its answers were written on.
    */
