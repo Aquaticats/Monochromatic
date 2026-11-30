@@ -150,7 +150,7 @@ and the guest's own `MemTotal` of 15,989,964 KiB:
 
 The arithmetic is in `inside-b3-16-flex-1.job-count.txt` and `inside-b3-16-flex-2.job-count.txt`.
 This is the one measurement the owner's correction said was never tried for this driver.
-The correction is in
+The correction is in that day's decision record,
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "Where a guest round's test binaries are built:
 not answered,
@@ -436,6 +436,132 @@ All 33 marker lines were read,
 no `SKIPPED` line was read,
 and both summaries name passing.
 
+### `inside-standing`, run 2
+
+Made from 2026-11-30T03:12:12-05:00 to 2026-11-30T03:54:52-05:00,
+which is 2560 s of billed window,
+or 42.7 minutes,
+on `yj-rlp-i2`:
+
+- the create:
+  138.474 s;
+- the guest's facts:
+  5.748 s;
+- the preparation:
+  657.820 s;
+- the source push:
+  11.291 s;
+- the build:
+  1623.600 s by this host's clock and 1582 s by the guest's,
+  with cargo reading "Finished `release` profile [optimized] target(s) in 26m 21s";
+- the arms:
+  59.755 s by this host's clock and 8 s by the guest's,
+  with `5 tests run: 5 passed, 11632 skipped` and `1 test run: 1 passed, 1397 skipped`;
+- the pull:
+  30.121 s;
+- the destroy:
+  26.526 s.
+
+The guest answered `Ubuntu 24.04.4 LTS`,
+kernel `6.8.0-136-generic`,
+`MemTotal` 7,937,936 KiB,
+and OpenZFS `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`.
+
+Its own memory,
+from 788 samples through the build:
+`AnonPages` at its highest 7,266,492 KiB (6.93 GiB),
+`MemAvailable` at its lowest 194,980 KiB (0.19 GiB),
+and 199,308 KiB of its swap file written to.
+All 33 marker lines were read and no line began with `SKIPPED`.
+
+### `outside-standing`, run 2
+
+Made from 2026-11-30T04:08:37-05:00 (the create) to 2026-11-30T04:23:42-05:00 (the destroy returning),
+which is 905 s of billed window,
+or 15.1 minutes,
+on `yj-rlp-o2`.
+Its wall clock,
+from its first slot attempt at 2026-11-30T04:08:10-05:00,
+spans 932 s,
+and its wait for a slot was 21.917 s,
+because a slot was free when it asked:
+
+- the snapshot:
+  2.461 s;
+- the wait for a slot:
+  21.917 s;
+- the create:
+  82.524 s;
+- the guest's facts:
+  10.600 s,
+  which ended 1 because the provider answered a 500 on the instance read,
+  so this machine's release is the create line's `image Ubuntu 24.04` and its kernel is the recipe's own reading;
+- the preparation:
+  662.025 s;
+- the container build:
+  407.593 s,
+  with cargo reading "Finished `release` profile [optimized] target(s) in 6m 38s";
+- the source push:
+  12.753 s;
+- the artifacts push:
+  17.649 s;
+- the place:
+  11.394 s;
+- the arms:
+  28.957 s by this host's clock and 6 s by the guest's,
+  six libtest runs with the refusal arm reading `finished in 2.21s`;
+- the pull:
+  40.124 s;
+- the destroy:
+  39.269 s.
+
+The container ended at 2026-11-30T04:15:19-05:00 and the preparation at 04:21:12,
+so the machine paid for none of the build.
+The container's own `memory.peak` read 10,603,958,272 bytes (9.88 GiB),
+98.8 percent of its bound.
+The guest answered OpenZFS `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`,
+and the recipe's own step answered kernel `6.8.0-136-generic`.
+All 33 marker lines were read and no line began with `SKIPPED`.
+
+### `inside-b3-16-flex`, run 2
+
+Made from 2026-11-30T04:33:44-05:00 to 2026-11-30T05:10:42-05:00,
+which is 2218 s of billed window,
+or 37.0 minutes,
+on `yj-rlp-l2`,
+at `--jobs 1`,
+which the second control run's own peak of 7,266,492 KiB also gives:
+
+- the create:
+  85.984 s;
+- the guest's facts:
+  11.805 s;
+- the preparation:
+  395.770 s;
+- the source push:
+  15.934 s;
+- the build:
+  1579.668 s by this host's clock and 1525 s by the guest's,
+  with cargo reading "Finished `release` profile [optimized] target(s) in 25m 23s";
+- the arms:
+  43.539 s by this host's clock and 6 s by the guest's,
+  with `5 tests run: 5 passed, 11632 skipped` and `1 test run: 1 passed, 1397 skipped`;
+- the pull:
+  39.266 s;
+- the destroy:
+  38.691 s.
+
+The guest answered `Ubuntu 24.04.4 LTS`,
+kernel `6.8.0-136-generic`,
+`MemTotal` 15,989,964 KiB,
+`zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`.
+Its own memory,
+from 761 samples:
+`AnonPages` at its highest 7,440,828 KiB (7.10 GiB),
+`MemAvailable` never below 7,939,880 KiB (7.57 GiB),
+and no swap written to.
+All 33 marker lines were read and no line began with `SKIPPED`.
+
 ## What the driver's arms start, and whether a binary built outside can be started that way
 
 The driver's arms are two words a shell runs (`removal-lineage-proof-guest-arm-scripts.ts`,
@@ -613,7 +739,7 @@ and every region but the first held the sizes this round named.
   That figure counts page cache where a guest's `AnonPages` does not,
   so the two are set side by side as what each machine held and never as one quantity.
 - A second run of every arm.
-  See "The second rounds" for which were made.
+  See "The six runs side by side" for which were made.
 
 ## What each file is
 
@@ -664,12 +790,81 @@ and every region but the first held the sizes this round named.
 - `<arm>-<run>.job-count.txt`:
   the arithmetic that gave `inside-b3-16-flex` its job count;
 - `<arm>-<run>.listing-after-destroy.txt`:
-  the count of machines the project's listing showed once the run's machine was gone,
-  and the count of lines beginning with this round's own prefix.
+  two counts taken from the project's listing once the run's machine was gone,
+  the count of all its lines and the count of lines beginning with this round's own prefix,
+  beside a first line saying that no listing's lines are kept;
 
-## The second rounds
+## The six runs side by side
 
-Filled by the second run of each arm.
+Every figure below is in `summary.tsv`.
+The control of each line is the `inside-standing` run made nearest to it in time,
+and each control's own ratios say `1`.
+
+- `inside-standing` run 1:
+  2441 s of billed window,
+  build 1541.016 s at 7,258,924 KiB of `AnonPages`;
+- `inside-standing` run 2:
+  2560 s of billed window,
+  build 1623.600 s at 7,266,492 KiB.
+  The two controls spread 119 s,
+  which is 4.9 percent of the smaller window,
+  and their peaks spread 7,568 KiB,
+  which is 0.1 percent.
+- `outside-standing` run 1:
+  0.338 of its control's billed window and 0.832 of its wall clock,
+  864 s and 2131 s,
+  with a 383.163 s container build at 10,401,860 KiB and 1262.918 s of wait for a slot;
+- `outside-standing` run 2:
+  0.354 of its control's billed window and 0.364 of its wall clock,
+  905 s and 932 s,
+  with a 407.593 s container build at 10,355,428 KiB and 21.917 s of wait for a slot;
+- `inside-b3-16-flex` run 1:
+  0.818 of its control's billed window and wall clock,
+  2093 s,
+  with a 1509.098 s build at 7,457,868 KiB;
+- `inside-b3-16-flex` run 2:
+  0.866 of its control's billed window and wall clock,
+  2218 s,
+  with a 1579.668 s build at 7,440,828 KiB.
+
+So the outside route's billed window is 0.34 to 0.35 of the control's,
+against controls that spread 4.9 percent,
+and its wall clock is 0.36 to 0.83,
+which is the slot wait and nothing else:
+the two runs asked for a slot at different times and one waited 21.917 s where the other waited 1262.918 s.
+The bigger size's billed window is 0.82 to 0.87 of the control's,
+a saving of 348 and 342 s on the two runs,
+of which 279 and 262 s is the preparation and 32 and 44 s the build.
+No figure here separates the build's own seconds by job count,
+because both sizes built at one job:
+the difference between the two sizes' builds is smaller than the spread of the two controls' own builds,
+which is 82.6 s.
+
+## The listings this round kept
+
+The coordinating session's rule of 2026-11-30 is that no committed file holds the label of a machine that is alive,
+whichever round rented it.
+Nothing in this folder holds a listing's lines:
+each `<arm>-<run>.listing-after-destroy.txt` holds two counts and a line saying that no listing's lines are kept,
+and the count of lines beginning with this round's own prefix is zero in all six.
+The listing logs this round kept in its scratch folder were rewritten in place,
+each to this round's own prefix's lines,
+with a first line saying it was filtered,
+before this round ended.
+
+Every machine of this round was destroyed by the name it was given,
+and its label is in this folder only as a destroyed machine's label.
+The labels `yj-rlp-i1`,
+`yj-rlp-o1`,
+`yj-rlp-l1`,
+`yj-rlp-i2`,
+`yj-rlp-o2` and `yj-rlp-l2` were each used once,
+except `yj-rlp-o1`,
+which the four failed outside attempts also used,
+each of them destroyed before the next asked for it.
+No machine of this round stands,
+and no further create is planned;
+a later run that made one would take a label no machine of this round has had.
 
 ## What this round was not
 

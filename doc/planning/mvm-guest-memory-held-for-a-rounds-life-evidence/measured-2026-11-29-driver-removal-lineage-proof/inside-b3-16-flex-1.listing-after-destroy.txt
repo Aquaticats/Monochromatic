@@ -1,3 +1,4 @@
-machines listed (lines holding vCPUs): 4
-lines beginning with this round's prefix: 0
+# no listing's lines are kept here: only counts, and the count of this round's own prefix
+lines the project's listing showed: 4
+lines beginning with this round's own prefix: 0
 this run's arms printed every line they print: yes
