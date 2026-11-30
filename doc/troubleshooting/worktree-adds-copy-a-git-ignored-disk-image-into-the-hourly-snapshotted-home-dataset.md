@@ -1145,7 +1145,8 @@ and every number above follows from those documents.
 ## What changed since this page was written
 
 The first version of this page was written from measurements taken between 02:10 and 02:49
-on 2026-11-30 and merged at 03:04:20.
+on 2026-11-30 and merged at `b0dcc80a57`,
+whose `git log --format=%cI` is 2026-11-30T03:04:20-05:00.
 Three things changed on the machine after it was written,
 and this section states them so that no sentence above reads as a description of a machine that no longer exists.
 
