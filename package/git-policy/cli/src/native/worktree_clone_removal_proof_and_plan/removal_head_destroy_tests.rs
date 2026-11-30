@@ -70,6 +70,15 @@ use std::cell::{
 };
 use std::rc::Rc;
 
+/// The wait this file's controls give the destroy's re-ask:
+/// their own number and never the release's,
+/// because a control that spent the shipped second per case would slow every threaded run.
+const A_CONTROLS_RELEASE_WAIT: std::time::Duration = std::time::Duration::from_millis(30);
+/// The pause this file's controls state between two asks,
+/// which no control waits out:
+/// its body is a `RefCell` that only records.
+const A_CONTROLS_ASK_PAUSE: std::time::Duration = std::time::Duration::from_millis(2);
+
 /// The one live snapshot of the fixture,
 /// as the absence rule reads it.
 fn a_live(
@@ -251,11 +260,18 @@ fn the_head_request_is_written_before_the_request_and_its_proof_settles_every_na
         fixture.recorded().clone_guid,
         Rc::clone(&hidden),
     );
+    let paused: RefCell<Vec<std::time::Duration>> = RefCell::new(Vec::new());
+    let sleep = |period: std::time::Duration| {
+        paused.borrow_mut().push(period);
+    };
     let done = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
         probe: &probe,
         device: &head,
+        wait: A_CONTROLS_RELEASE_WAIT,
+        pause: A_CONTROLS_ASK_PAUSE,
+        sleep: &sleep,
     })
     .expect("the head destroy finishes");
     assert_eq!(
@@ -269,6 +285,18 @@ fn the_head_request_is_written_before_the_request_and_its_proof_settles_every_na
         "the plan said `requested` before the request arrived"
     );
     assert_eq!(done.head, HeadWord::Gone);
+    assert_eq!(
+        done.asks, 1,
+        "a destroy the pool takes is asked once and no pause is spent"
+    );
+    assert!(
+        paused.borrow().is_empty(),
+        "a pool that answers the first ask is never paused for"
+    );
+    assert!(
+        done.said.is_empty(),
+        "a destroy the pool took carries no refusal's words"
+    );
     assert_eq!(
         done.settled.len(),
         2,
@@ -300,11 +328,18 @@ fn a_refused_head_leaves_the_word_refused_and_no_name_settled() {
     let head: RefusingHead = RefusingHead {
         refuses: RefCell::new(0),
     };
+    let paused: RefCell<Vec<std::time::Duration>> = RefCell::new(Vec::new());
+    let sleep = |period: std::time::Duration| {
+        paused.borrow_mut().push(period);
+    };
     let done = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
         probe: &probe,
         device: &head,
+        wait: A_CONTROLS_RELEASE_WAIT,
+        pause: A_CONTROLS_ASK_PAUSE,
+        sleep: &sleep,
     })
     .expect("a refusal is an outcome, not a stop");
     assert_eq!(
@@ -327,6 +362,145 @@ fn a_refused_head_leaves_the_word_refused_and_no_name_settled() {
 }
 
 #[test]
+fn a_destroy_a_deferred_release_held_back_is_asked_until_the_pool_takes_it() {
+    let fixture =
+        crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture::healthy(
+            "head-released-late",
+        );
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let (folder, mut plan) = an_entered(&fixture, &pool);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: Pool::new(Vec::new()),
+        hidden: Rc::clone(&hidden),
+    };
+    // What: the pool answers a holder to the first three asks and takes the destroy at the fourth, which is the shape
+    //  a mount's last release leaves when the kernel parks it on a delayed work item.
+    // Why:  the act's re-ask is the subject here, and a device that answered every ask the same way would prove the
+    //  bound and never the ask that finally answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const head = ScriptedHead.succeeding(...).afterRefusing(3);
+    // ```
+    let held_back: usize = 3;
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    )
+    .after_refusing(held_back);
+    let paused: RefCell<Vec<std::time::Duration>> = RefCell::new(Vec::new());
+    let sleep = |period: std::time::Duration| {
+        paused.borrow_mut().push(period);
+    };
+    let done = destroy_the_head(&mut HeadDestroyRequest {
+        plan: &mut plan,
+        folder: &folder,
+        probe: &probe,
+        device: &head,
+        wait: A_CONTROLS_RELEASE_WAIT,
+        pause: A_CONTROLS_ASK_PAUSE,
+        sleep: &sleep,
+    })
+    .expect("a release that came is a destroy the pool took");
+    assert_eq!(
+        head.sent.borrow().len(),
+        held_back + 1,
+        "the destroy is asked once more than the pool refused it"
+    );
+    assert_eq!(
+        done.asks,
+        u32::try_from(held_back + 1).expect("a small count"),
+        "the answer says how many asks the pool saw"
+    );
+    assert_eq!(
+        paused.borrow().len(),
+        held_back,
+        "one pause stands between each pair of asks and none after the last"
+    );
+    assert!(
+        paused
+            .borrow()
+            .iter()
+            .all(|period| return *period > std::time::Duration::ZERO),
+        "no pause is zero, which would spend the bound asking without letting the kernel's work run"
+    );
+    assert_eq!(
+        done.head,
+        HeadWord::Gone,
+        "the ask that answered is the one the plan's word follows"
+    );
+    assert!(
+        done.said.is_empty(),
+        "a destroy the pool took carries no refusal's words"
+    );
+}
+
+#[test]
+fn a_pool_that_never_takes_the_destroy_is_asked_until_the_control_s_bound_passes() {
+    let fixture =
+        crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture::healthy(
+            "head-never-released",
+        );
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let (folder, mut plan) = an_entered(&fixture, &pool);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: StubbornProbe = StubbornProbe {
+        clone_guid: fixture.recorded().clone_guid,
+    };
+    let head: ScriptedHead = ScriptedHead::refusing(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let paused: RefCell<Vec<std::time::Duration>> = RefCell::new(Vec::new());
+    let sleep = |period: std::time::Duration| {
+        paused.borrow_mut().push(period);
+    };
+    let done = destroy_the_head(&mut HeadDestroyRequest {
+        plan: &mut plan,
+        folder: &folder,
+        probe: &probe,
+        device: &head,
+        wait: A_CONTROLS_RELEASE_WAIT,
+        pause: A_CONTROLS_ASK_PAUSE,
+        sleep: &sleep,
+    })
+    .expect("a bound that passes is an outcome, not a stop");
+    assert!(
+        done.asks > 1,
+        "a pool that answers a holder is asked again before the bound passes: {} ask",
+        done.asks
+    );
+    assert_eq!(
+        head.sent.borrow().len(),
+        usize::try_from(done.asks).expect("a small count"),
+        "every ask the answer counts is a request the pool received"
+    );
+    assert_eq!(
+        paused.borrow().len(),
+        usize::try_from(done.asks.saturating_sub(1)).expect("a small count"),
+        "no pause follows the last ask, because the wait had passed"
+    );
+    assert!(
+        done.waited >= A_CONTROLS_RELEASE_WAIT,
+        "the answering took at least the wait it was given: {:?}",
+        done.waited
+    );
+    assert_eq!(
+        done.head,
+        HeadWord::Refused,
+        "a clone every ask left standing is a refused head"
+    );
+    assert!(
+        done.said.contains("busy") || done.said.contains("EBUSY") || !done.said.is_empty(),
+        "the pool's own words travel with the answer: {}",
+        done.said
+    );
+}
+
+#[test]
 fn an_unprovable_absence_leaves_the_word_unknown() {
     let fixture =
         crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture::healthy(
@@ -336,11 +510,15 @@ fn an_unprovable_absence_leaves_the_word_unknown() {
     let (folder, mut plan) = an_entered(&fixture, &pool);
     let probe: UnreadableProbe = UnreadableProbe;
     let head: SucceedingHead = SucceedingHead;
+    let sleep = |_period: std::time::Duration| {};
     let stop: RemovalStop = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
         folder: &folder,
         probe: &probe,
         device: &head,
+        wait: A_CONTROLS_RELEASE_WAIT,
+        pause: A_CONTROLS_ASK_PAUSE,
+        sleep: &sleep,
     })
     .expect_err("an unreadable pool proves nothing");
     assert!(

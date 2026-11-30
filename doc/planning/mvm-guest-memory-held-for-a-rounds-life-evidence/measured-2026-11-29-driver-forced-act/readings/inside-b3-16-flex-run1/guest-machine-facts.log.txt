@@ -1,0 +1,14 @@
+release Ubuntu 24.04.4 LTS
+kernel 6.8.0-136-generic
+vcpus 4
+MemTotal:       15989956 kB
+processor AMD EPYC-Milan Processor
+openzfs-module 2.4.4-1
+openzfs-userspace zfs-2.4.4-1
+glibc ldd (Ubuntu GLIBC 2.39-0ubuntu8.8) 2.39
+rust cargo 1.100.0 (3acc79c0c 2026-11-05)
+nextest cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+release: 0.9.152
+commit-hash: <hex>
+commit-date: 2026-11-13
+host: x86_64-unknown-linux-gnu

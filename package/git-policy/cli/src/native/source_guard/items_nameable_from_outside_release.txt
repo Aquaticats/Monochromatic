@@ -263,6 +263,20 @@ foundation::the_holders_a_forced_removal_hands_over struct AHolderItCannotEnd
 foundation::the_holders_a_forced_removal_hands_over struct AHolderTheScanNamed
 foundation::the_holders_a_forced_removal_hands_over struct TheEndingsItMade
 foundation::the_holders_a_forced_removal_hands_over struct TheHoldersAForceAsksAbout
+#   The forced act's eighth round, which answers the removal's destroy bound through this seam rather than by threading
+#       a second value down every frame the arm already travels
+#       (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`, "Round 8"),
+#       22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that
+#       measures it
+#   publishes the two numbers the removal keeps asking its destroy by, which the removal's order reads from the arm the
+#       crate root builds
+foundation::the_holders_a_forced_removal_hands_over struct TheBoundsOnTheDestroysReAsk
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the pause between two asks, which the removal's order hands the head destroy
+foundation::the_holders_a_forced_removal_hands_over field TheBoundsOnTheDestroysReAsk::pause
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the bound on the asking, which the removal's order hands the head destroy
+foundation::the_holders_a_forced_removal_hands_over field TheBoundsOnTheDestroysReAsk::wait
 foundation::the_holders_a_forced_removal_hands_over trait TheHoldersAForceEnds
 foundation::the_holders_a_forced_removal_hands_over struct TheActToMake
 foundation::the_holders_a_forced_removal_hands_over field TheActToMake::slot
@@ -10069,6 +10083,19 @@ worktree_clone_forced_removal::descriptor_calls fn remove_directory_at
 worktree_clone_forced_removal::descriptor_calls fn remove_entry_at
 worktree_clone_forced_removal::descriptor_calls fn rename_at
 worktree_clone_forced_removal::descriptor_calls fn sync_directory
+# The forced act's eighth round, which asks its destroy again under a bound
+#       (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+#       "Round 8"), 22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest
+#       phase that measures it
+#   publishes the bound on how long the act keeps asking its destroy, which the guest phase that sizes it and the
+#       control beside it read
+worktree_clone_forced_removal::forced_arm_numbers const RELEASE_WAIT
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes how long the act waits between two asks of its destroy, which the remove's order and the guest phase read
+worktree_clone_forced_removal::forced_arm_numbers const RELEASE_ASK_PAUSE
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the reader of that bound, which the arm the crate root builds answers the removal's order with
+worktree_clone_forced_removal::forced_arm_numbers fn the_release_wait
 worktree_clone_forced_removal::forced_arm_numbers const GIVE_UP_HEARTBEATS
 worktree_clone_forced_removal::forced_arm_numbers const HEARTBEAT_PERIOD
 worktree_clone_forced_removal::forced_arm_numbers const STOP_WAIT
@@ -11816,6 +11843,74 @@ worktree_clone_removal_proof_and_plan::removal_entry field EnteringTheRemoval::f
 worktree_clone_removal_proof_and_plan::removal_entry field EnteredRemoval::forced
 worktree_clone_removal_proof_and_plan::removal_entry struct EnteringTheRemoval
 worktree_clone_removal_proof_and_plan::removal_entry fn enter_the_removal_with_force
+# The forced act's eighth round, which asks the head destroy again under a bound
+#       (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+#       "Round 8"), 22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest
+#       phase that measures it
+#   publishes the loop that asks a destroy again, which the head destroy and the guest phase that sizes the bound call
+worktree_clone_removal_proof_and_plan::removal_head_destroy fn ask_the_destroy_again
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes how many asks the pool saw, how long they took and its own words, which the removal's stop sentence and
+#       the report read
+worktree_clone_removal_proof_and_plan::removal_head_destroy field TheDestroyAwaited::asks
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the last refusal's kernel number, which the head destroy reads as the errno its word carries
+worktree_clone_removal_proof_and_plan::removal_head_destroy field TheDestroyAwaited::errno
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the last refusal's words, which the stop sentence names
+worktree_clone_removal_proof_and_plan::removal_head_destroy field TheDestroyAwaited::said
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the time the asking took, which the stop sentence and the report name
+worktree_clone_removal_proof_and_plan::removal_head_destroy field TheDestroyAwaited::waited
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes whether the pool took that destroy, which the guest phase's own line reads
+worktree_clone_removal_proof_and_plan::removal_head_destroy fn TheDestroyAwaited::it_answered
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes that number as a record's errno word, which the head destroy reads
+worktree_clone_removal_proof_and_plan::removal_head_destroy fn TheDestroyAwaited::errno_word
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes one ask of the destroy, its clone and the two bounds it keeps, which the head destroy and the guest
+#       phase answer
+worktree_clone_removal_proof_and_plan::removal_head_destroy struct TheDestroyReAsk
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the clone that ask names, which no caller varies
+worktree_clone_removal_proof_and_plan::removal_head_destroy field TheDestroyReAsk::clone
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the device the ask goes to, which the removal's order and the guest phase answer
+worktree_clone_removal_proof_and_plan::removal_head_destroy field TheDestroyReAsk::device
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes how long one pause is, which a control states for itself
+worktree_clone_removal_proof_and_plan::removal_head_destroy field TheDestroyReAsk::pause
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the pause itself, which a control answers without waiting
+worktree_clone_removal_proof_and_plan::removal_head_destroy field TheDestroyReAsk::sleep
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the bound the asking may take, which the removal's order reads from the forced act
+worktree_clone_removal_proof_and_plan::removal_head_destroy field TheDestroyReAsk::wait
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes what one asking came to, which the head destroy carries on and the guest phase prints
+worktree_clone_removal_proof_and_plan::removal_head_destroy struct TheDestroyAwaited
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the release's own pause between two asks, which the removal's order and the guest phase read
+worktree_clone_removal_proof_and_plan::removal_head_destroy fn wait_out_the_pause
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the bound the head destroy's request carries, which the removal's order fills from the forced act
+worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::wait
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the pause that request carries, which a control states for itself
+worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::pause
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes the pause the head destroy makes, which a control answers without waiting
+worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::sleep
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes how many asks the head destroy made, which the removal's stop sentence names
+worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::asks
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes those ask's words, which the stop sentence names
+worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::said
+#   22658f613b feat(git-policy-cli): the destroy is asked again under `T_release`, with the guest phase that measures it
+#   publishes how long they took, which the stop sentence names
+worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyed::waited
 worktree_clone_removal_proof_and_plan::removal_head_destroy enum CloneAbsence
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::device
 worktree_clone_removal_proof_and_plan::removal_head_destroy field HeadDestroyRequest::folder
