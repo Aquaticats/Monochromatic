@@ -288,7 +288,7 @@ which is 2 there):
   which is 851.3 s in run 1 and 887.7 s in run 2 for the two builds and their bookkeeping;
 - the peak from the sampler inside the build window:
   `AnonPages` 2,745,776 KiB (2.62 GiB) in run 1 and 2,801,360 KiB (2.67 GiB) in run 2,
-  `MemAvailable` never below 4,621,420 KiB (4.41 GiB),
+  `MemAvailable` never below 4,621,420 KiB (4.41 GiB) in run 1 and 4,617,448 KiB (4.40 GiB) in run 2,
   and no sample with any swap written.
 
 `inside-b3-16-flex` (4 vCPUs,
@@ -302,8 +302,8 @@ which is 2 there):
 - cargo's own `Finished` lines:
   4m 59s and 4m 55s;
 - the peak:
-  `AnonPages` 3,004,796 KiB (2.87 GiB),
-  `MemAvailable` never below 12,388,532 KiB (11.82 GiB),
+  `AnonPages` 3,004,796 KiB (2.87 GiB) in run 1 and 3,028,860 KiB (2.89 GiB) in run 2,
+  `MemAvailable` never below 12,388,532 KiB (11.82 GiB) in run 1 and 12,336,672 KiB (11.76 GiB) in run 2,
   and no sample with any swap written.
 
 The job count is the rule of the page's part "A larger size,
