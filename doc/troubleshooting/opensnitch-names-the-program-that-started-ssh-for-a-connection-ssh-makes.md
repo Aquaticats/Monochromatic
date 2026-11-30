@@ -6,7 +6,7 @@ Incomplete and unapproved;
 non-final.
 The owner declares work complete.
 Written 2026-11-30T13:02:23-05:00 by the coordinating Claude session.
-Rewritten 2026-11-30T15:02:11-05:00 by one Pi round on a rented OVHcloud machine,
+Rewritten 2026-11-30T15:07:07-05:00 (the commit's own time) by one Pi round on a rented OVHcloud machine,
 which is the round the owner asked for
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The reject rule on Git,
@@ -78,7 +78,7 @@ for the answers that fell on agent work:
   16,
   from 16:35 to 16:45 on 2026-11-27.
 
-Read again on 2026-11-30 at about 14:40 by this round:
+Read again on 2026-11-30 at 14:41 by this round:
 the current log holds 60 `Added new rule` lines,
 which is the count the first session also measured,
 and the daemon's configuration file on the workstation reads `FlushConnsOnStart` false,
