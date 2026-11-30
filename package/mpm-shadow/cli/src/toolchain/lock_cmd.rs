@@ -33,7 +33,7 @@ use super::error::ToolchainError;
 use super::load::{
     Loaded,
     load,
-    missing_lock_sentence,
+    the_missing_lock_refusal,
 };
 /// Imports what this module uses from `super::lock`.
 use super::lock::{
@@ -86,7 +86,7 @@ pub fn run_lock(
 ) -> Result<String, ToolchainError> {
     let loaded: Loaded = load(scope)?;
     let Some(parsed) = &loaded.lock else {
-        return Err(missing_lock_sentence(scope.kind, &scope.lock_file));
+        return Err(the_missing_lock_refusal(scope.kind, &scope.lock_file));
     };
     let verdict = compare(&loaded.plan, parsed);
     if mode == LockMode::Check {

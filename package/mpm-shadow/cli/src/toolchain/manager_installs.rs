@@ -117,6 +117,8 @@ pub use self::what_the_known_locks_name::{
     NamedInstalls,
     named_installs,
     names_in_lock,
+    the_remedy_for_a_lock_that_cannot_be_read,
+    the_remedy_for_a_lock_that_is_not_a_lock,
 };
 /// Re-exports what a manager answered,
 /// and what a `list` prints about the records,

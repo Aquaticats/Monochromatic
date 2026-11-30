@@ -149,28 +149,35 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 }
 
 /// What:
-/// The refusal of a command that needs the lock when the file does not exist yet,
-/// with the command that resolves the plan's tools and writes it,
+/// The refusal a command prints for a scope whose lock is not there at all,
+/// naming the file and the command that writes one,
 /// in the scope of the run that found no lock.
 /// Why:
-/// Every command that needs the lock refuses with the same sentence,
-/// so it is built here once;
-/// a machine-wide run's sentence must carry `-g`,
-/// because `mpm-shadow update` run outside a checkout exits 2 with
+/// `install`,
+/// `list`,
+/// `prune --managers` and `prune --toolchain` read their own lock before they decide anything,
+/// so a scope with no lock is refused rather than read as a lock that names nothing;
+/// `prune --toolchain` deletes version directories and has to refuse the same state with the same words,
+/// because a scope whose lock is missing says nothing about the versions it wants
+/// (F5 of the second-pass read of `0.2.7-alpha.29`).
+/// The sentence is built once here so every one of them says it the same way,
+/// and a machine-wide run's sentence carries `-g`:
+/// `mpm-shadow update` run outside a checkout exits 2 with
 /// `no toolchain.plan.jsonc in <dir> or any parent directory`,
 /// as issue 6402 measured on 2026-11-11.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function missingLockSentence(scope: 'repo' | 'global', lockFile: string): Error
+/// const theMissingLockRefusal = (scope: 'repo' | 'global', lock: string): Error =>
+///   new DriftError(`${lock} does not exist; run \`${theCommand(scope, 'update', '')}\` to resolve the plan's tools and write it`)
 /// ```
-pub fn missing_lock_sentence(
+pub fn the_missing_lock_refusal(
     scope: ScopeKind,
-    lock_file: &Path,
+    lock: &Path,
 ) -> ToolchainError {
     return ToolchainError::drift(format!(
         "{} does not exist; run `{}` to resolve the plan's tools and write it",
-        lock_file.display(),
+        lock.display(),
         the_command(scope, "update", "")
     ));
 }
@@ -195,7 +202,7 @@ pub fn missing_lock_sentence(
 pub fn load_agreeing(scope: &Scope) -> Result<(Plan, Lock), ToolchainError> {
     let loaded: Loaded = load(scope)?;
     let Some(parsed) = loaded.lock else {
-        return Err(missing_lock_sentence(scope.kind, &scope.lock_file));
+        return Err(the_missing_lock_refusal(scope.kind, &scope.lock_file));
     };
     let verdict = compare(&loaded.plan, &parsed);
     if !verdict.is_empty() {

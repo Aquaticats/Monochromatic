@@ -350,6 +350,7 @@ fn each_route_is_removed_with_its_own_managers_command() {
             &a_rustup_listing(&["1.85.0"]),
             0,
         );
+        rig.runner.answer("rustup show", THE_HOST_TUPLE_PRINTED, 0);
         rig.runner.answer_after("bin remove", "bin list", "", 0);
         rig.runner.answer(
             "bin list",
@@ -1052,6 +1053,21 @@ fn a_rustup_listing_of(names: &[String]) -> String {
     return text;
 }
 
+/// What:
+/// The first line `rustup show` prints for a machine whose host tuple is `x86_64-unknown-linux-gnu`,
+/// and the rest of its ordinary output.
+/// Why:
+/// A rustup channel is compared by the directory rustup resolves it to,
+/// and a run that cannot read that tuple keeps every rustup entry (F2 of the second-pass read of `0.2.7-alpha.29`),
+/// so every fixture that wants the matching compared spells the answer out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_HOST_TUPLE_PRINTED = 'Default host: x86_64-unknown-linux-gnu\nrustup home:  /nowhere\n\ninstalled toolchains\n'
+/// ```
+const THE_HOST_TUPLE_PRINTED: &str =
+    "Default host: x86_64-unknown-linux-gnu\nrustup home:  /nowhere\n\ninstalled toolchains\n";
+
 #[test]
 fn a_rustup_channel_answers_through_the_toolchain_listing() {
     let rig = Rig::new();
@@ -1066,6 +1082,14 @@ fn a_rustup_channel_answers_through_the_toolchain_listing() {
     );
     rig.runner
         .answer("rustup toolchain list", &a_rustup_listing(&["nightly-2026-10-30"]), 0);
+    // What: the host tuple, so the channel is compared by the directory rustup resolves it to.
+    // Why: a run that could not read it keeps every rustup entry (F2 of the second-pass read of `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rig.runner.answer('rustup show', THE_HOST_TUPLE_PRINTED, 0);
+    // ```
+    rig.runner.answer("rustup show", THE_HOST_TUPLE_PRINTED, 0);
     match ask_the_manager(&without_a_lock(&rig, &Host::current()), &entry) {
         super::manager_installs::ManagerAnswer::Listed {
             version,
@@ -1087,6 +1111,7 @@ fn a_rustup_channel_answers_through_the_toolchain_listing() {
     absent
         .runner
         .answer("rustup toolchain list", &a_rustup_listing(&["stable"]), 0);
+    absent.runner.answer("rustup show", THE_HOST_TUPLE_PRINTED, 0);
     assert_eq!(
         ask_the_manager(&without_a_lock(&absent, &Host::current()), &entry),
         super::manager_installs::ManagerAnswer::Absent,
@@ -1509,6 +1534,138 @@ fn a_worktree_whose_lock_is_a_link(
     return link;
 }
 
+/// What:
+/// The account's machine-wide lock file,
+/// which a repository scope reads as one of its known locks.
+/// Why:
+/// The machine-wide lock role is the one this round's F1 is about,
+/// and a control about it has to write that file and then make its folder unreachable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theMachineWideLock = (rig: Rig): string => rig.scope.otherScopeLock!
+/// ```
+fn the_machine_wide_lock(rig: &Rig) -> PathBuf {
+    return rig.scope.other_scope_lock.clone().expect("a repository scope names the machine-wide lock");
+}
+
+/// What:
+/// The machine-wide lock written with one pnpm row,
+/// which is a lock that names an install a checkout's own lock has dropped.
+/// Why:
+/// A lock that names nothing proves nothing about whether it was read:
+/// the control needs a name whose removal shows the difference between "read" and "not read".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theMachineWideLockWritten = (rig: Rig): string => { const lock = theMachineWideLock(rig); mkdirSync(dirname(lock), { recursive: true }); writeFileSync(lock, aLockNamingAPnpmPackage('gone')); return lock; }
+/// ```
+fn the_machine_wide_lock_written(rig: &Rig) -> PathBuf {
+    let lock: PathBuf = the_machine_wide_lock(rig);
+    fs::create_dir_all(lock.parent().expect("a folder")).expect("make the machine-wide folder");
+    fs::write(&lock, a_lock_naming_a_pnpm_package("gone")).expect("write the machine-wide lock");
+    return lock;
+}
+
+#[test]
+fn a_machine_wide_lock_behind_a_folder_that_is_a_link_to_nothing_keeps_every_install_and_names_why() {
+    // F1 of the second-pass read of 0.2.7-alpha.29: the fix for the lock file itself (M1 of the read of
+    // 0.2.7-alpha.28) asked about the lock path, and a folder ABOVE the lock that is a link to nothing answers the same
+    // "no such file or directory" for a lock that may name any install.
+    // What: the machine-wide lock names `gone`, the record holds a `gone` entry, and the folder above that lock is a
+    //  link whose target is not there.
+    // Why: the released build read this as a lock that is not there and removed the install only it names, with no
+    //  line naming the lock.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(&rig, "npm:gone", Route::MpmPnpm, Manager::Pnpm, "gone", "1.0.0", &["gone"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let lock: PathBuf = the_machine_wide_lock_written(&rig);
+    let folder: PathBuf = lock.parent().expect("a folder").to_path_buf();
+    let area: PathBuf = folder.parent().expect("a folder above").to_path_buf();
+    fs::remove_dir_all(&area).expect("the area the lock lives in is gone");
+    std::os::unix::fs::symlink(rig._directory.path().join("a-disk-that-is-not-mounted"), &area)
+        .expect("link the area to nothing");
+    // What: a manager that WOULD remove the package, so an unguarded run removes it.
+    // Why: a rig that answers no listing reads the entry as one it could not ask about, and the control would pass
+    //  with the guard removed.
+    rig.runner.answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);
+    rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a lock behind a link to nothing is a line, not a failure");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        !rig.runner.lines().iter().any(|line| return line.starts_with("pnpm remove")),
+        "the manager was never asked to remove it: {:?}",
+        questions_asked(&rig)
+    );
+    let line: &String = retirement
+        .left
+        .iter()
+        .find(|line| return line.contains(&area.display().to_string()))
+        .unwrap_or_else(|| panic!("one line names the folder above the lock: {retirement:?}"));
+    assert!(
+        line.contains("symbolic link whose target") && line.contains("cannot be read"),
+        "the line says which state the folder is in: {line}"
+    );
+    assert!(
+        installs_on_disk(&rig).contains_key("npm:gone"),
+        "the entry stays, because a lock behind that folder may name it"
+    );
+}
+
+#[test]
+fn a_machine_wide_lock_whose_folder_is_gone_keeps_what_the_record_says_it_read() {
+    // F1: a mount point whose file system is not mounted leaves an empty folder and answers "no such file or directory"
+    // for every path below it, which is the answer a lock nobody ever wrote gives too. The record of the locks this tool
+    // has read is the one witness that tells them apart, and a lock whose own folder was removed is the state in which
+    // only that record is left.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(&rig, "npm:gone", Route::MpmPnpm, Manager::Pnpm, "gone", "1.0.0", &["gone"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let lock: PathBuf = the_machine_wide_lock_written(&rig);
+    let folder: PathBuf = lock.parent().expect("a folder").to_path_buf();
+    // What: the record of read locks written, which is what a run that read this lock writes.
+    // Why: no test mounts anything, so the record is how a state that needs a file system away is planted.
+    let recorded: Option<String> = super::worktrees::record_that_this_run_read_the_machine_wide_lock(&rig.scope, true);
+    assert_eq!(recorded, None, "the record of read locks is written");
+    fs::remove_dir_all(&folder).expect("the folder that held the lock is gone");
+    rig.runner.answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);
+    rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    let line: &String = retirement
+        .left
+        .iter()
+        .find(|line| return line.contains("has read a lock below"))
+        .unwrap_or_else(|| panic!("the line says the record is why: {retirement:?}"));
+    assert!(
+        line.contains(&lock.display().to_string()),
+        "the line names the lock: {line}"
+    );
+    // The control: the same account with no record is a machine where nobody ever ran `--global`, so the lock names
+    // nothing and the install goes. Without this arm the keep above could be a keep for any reason.
+    let control = Rig::new();
+    control.install_binary("pnpm", "pnpm");
+    let other_entry = an_entry(&control, "npm:gone", Route::MpmPnpm, Manager::Pnpm, "gone", "1.0.0", &["gone"]);
+    plant_a_record(&control, std::slice::from_ref(&other_entry));
+    control.runner.answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);
+    control.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let control_retirement =
+        retire_with(&without_a_lock(&control, &host), false, Some(an_install_run_nobody_failed()), &[])
+            .expect("a plan");
+    assert_eq!(
+        control_retirement.removed.len(),
+        1,
+        "a machine with no machine-wide lock and no record of one removes what the checkout dropped: \
+         {control_retirement:?}"
+    );
+}
+
 #[test]
 fn a_lock_behind_a_link_whose_target_is_missing_keeps_every_install_and_names_why() {
     // M1 of the second-pass read of 0.2.7-alpha.28: reading through a symbolic link whose target is missing reports
@@ -1535,7 +1692,7 @@ fn a_lock_behind_a_link_whose_target_is_missing_keeps_every_install_and_names_wh
     assert_eq!(retirement.left.len(), 1, "{retirement:?}");
     assert!(
         retirement.left[0].contains(&link.display().to_string())
-            && retirement.left[0].contains("symbolic link whose target is not there")
+            && retirement.left[0].contains("symbolic link whose target")
             && retirement.left[0].contains("so nothing it might still ask for is removed"),
         "the line names the file and says why it cannot be read: {}",
         retirement.left[0]
@@ -1691,6 +1848,41 @@ fn the_remedy_a_locked_slot_prints_is_the_one_git_accepts_in_that_state() {
             "{shape}: every one of them starts with the unlock: {line}"
         );
     }
+    // What: the fourth state, a slot this run may not list.
+    // Why: the released build read an unreadable slot as an empty folder, called the live worktree's directory empty and
+    //  printed the remedy that drops its registration (F3 of the second-pass read of `0.2.7-alpha.29`).
+    if other.exists() {
+        fs::remove_dir_all(&other).expect("the previous shape is gone");
+    }
+    fs::create_dir_all(&other).expect("make the locked worktree");
+    fs::write(other.join("README.md"), "the files of a live checkout\n").expect("write a file");
+    let mut mode = fs::metadata(&other).expect("the worktree's metadata").permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o000);
+    fs::set_permissions(&other, mode).expect("make the slot unreadable");
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a line, not a failure");
+    let mut writable = fs::metadata(&other).expect("the worktree's metadata").permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut writable, 0o700);
+    fs::set_permissions(&other, writable).expect("the test can clean up");
+    assert_eq!(retirement.removed.len(), 0, "{retirement:?}");
+    let line: &String = retirement
+        .left
+        .iter()
+        .find(|line| return line.contains("cannot list it"))
+        .unwrap_or_else(|| panic!("the line says the slot cannot be listed: {retirement:?}"));
+    assert!(
+        !line.contains("holds nothing"),
+        "the line does not call an unreadable slot empty: {line}"
+    );
+    assert!(
+        !line.contains("`git worktree prune`") && !line.contains("`git worktree remove"),
+        "the remedy does not drop the registration of a worktree whose files may all be there: {line}"
+    );
+    assert!(
+        line.contains(&other.display().to_string()) && line.contains("may list"),
+        "the remedy names the folder and what to check: {line}"
+    );
 }
 
 #[test]
@@ -1744,15 +1936,23 @@ fn the_host_tuple_is_one_question_for_a_run_that_judges_and_removes_a_rustup_ent
 }
 
 #[test]
-fn a_host_tuple_that_cannot_be_read_is_one_line_and_the_run_falls_back_to_the_channel_text() {
-    // L3 of the second-pass read of 0.2.7-alpha.28: with `rustup show` failing, failing after printing or printing no
-    // first line, the run went back to the release before without a word, and the README stated the matching as a
-    // fact. Each state now prints one line naming what rustup answered.
+fn a_host_tuple_that_cannot_be_read_keeps_every_rustup_toolchain_and_says_so_first() {
+    // L3 of the second-pass read of 0.2.7-alpha.28 and F2 of the read of 0.2.7-alpha.29: with `rustup show` failing,
+    // failing after printing or printing no first line, the released build compared rustup entries by their channel
+    // text alone, removed a toolchain another lock names under another spelling, and printed the note about the
+    // fallback after the removal line.
+    // What: each of the three states, with a manager that WOULD remove the toolchain if the plan asked it to.
+    // Why: an assertion that only reads words passes with the guard removed, because a manager the run never asks
+    //  removes nothing; the listing below holds the toolchain the channel resolves to, so an unguarded run removes it.
     for (name, answer) in [
         ("fails", None),
         (
             "no-first-line",
             Some("rustup home:  /nowhere\n\ninstalled toolchains\n"),
+        ),
+        (
+            "fails-after-printing",
+            Some("Default host: x86_64-unknown-linux-gnu\nrustup home:  /nowhere\n"),
         ),
     ] {
         let rig = Rig::new();
@@ -1766,28 +1966,113 @@ fn a_host_tuple_that_cannot_be_read_is_one_line_and_the_run_falls_back_to_the_ch
             &["rustc"],
         );
         plant_a_record(&rig, std::slice::from_ref(&entry));
-        match answer {
-            Some(stdout) => rig.runner.answer("rustup show", stdout, 0),
-            None => rig.runner.fail("rustup show", "error: standin rustup show cannot read its settings"),
+        // What: the three answers a `rustup show` can give, including one that prints its lines and then fails.
+        // Why: the tuple is read from a program that exited 0, so a program that fails after printing answered nothing.
+        match (name, answer) {
+            ("fails", _) => rig.runner.fail("rustup show", "error: standin rustup show cannot read its settings"),
+            ("fails-after-printing", Some(stdout)) => rig.runner.answer_streams(
+                "rustup show",
+                stdout,
+                "error: standin rustup show: the active toolchain's manifest cannot be read",
+                1,
+            ),
+            (_, Some(stdout)) => rig.runner.answer("rustup show", stdout, 0),
+            (_, None) => rig.runner.fail("rustup show", "error: standin rustup show cannot read its settings"),
         }
         rig.runner.answer(
             "rustup toolchain list",
             &a_rustup_listing_of(&["stable-x86_64-unknown-linux-gnu".to_string()]),
             0,
         );
+        rig.runner.answer("rustup toolchain uninstall", "", 0);
+        rig.runner.answer_after("rustup toolchain uninstall", "rustup toolchain list", &a_rustup_listing_of(&[]), 0);
         let host: Host = Host::current();
         let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
-            .expect("a line, not a failure");
-        let note: &String = retirement
-            .left
-            .iter()
-            .find(|line| return line.contains("compared every rustup row by its channel text alone"))
-            .unwrap_or_else(|| panic!("{name}: one line says the tuple could not be read: {:?}", retirement.left));
+            .expect("a plan, not a failure");
         assert!(
-            note.contains("could not be read") && note.contains("Default host") || note.contains("exited with status"),
+            retirement.removed.is_empty(),
+            "{name}: a toolchain the tuple would have decided about is not removed on a comparison by channel text: \
+             {retirement:?}"
+        );
+        assert!(
+            !rig.runner.lines().iter().any(|line| return line.starts_with("rustup toolchain uninstall")),
+            "{name}: the manager was never asked to remove it: {:?}",
+            questions_asked(&rig)
+        );
+        assert!(
+            installs_on_disk(&rig).contains_key("rust"),
+            "{name}: the record keeps the install"
+        );
+        let note: &String = retirement
+            .notices
+            .iter()
+            .find(|line| return line.contains("kept every rustup toolchain"))
+            .unwrap_or_else(|| panic!("{name}: one line says the tuple could not be read: {retirement:?}"));
+        assert!(
+            (note.contains("Default host") || note.contains("exited with status")),
             "{name}: the line names what rustup answered: {note}"
         );
+        assert_eq!(
+            retirement.left.len(),
+            1,
+            "{name}: the entry keeps its own line: {retirement:?}"
+        );
+        assert!(
+            retirement.left[0].contains("the host tuple that decides which toolchain the channel stable names"),
+            "{name}: the line says which question went unanswered: {}",
+            retirement.left[0]
+        );
     }
+}
+
+#[test]
+fn the_notice_about_a_question_that_could_not_be_read_comes_before_every_removal_line() {
+    // F2 of the second-pass read of 0.2.7-alpha.29: the line about the question that could not be read decides what a
+    // run does, so a person reads it before the removals it explains.
+    // What: a run that both keeps a rustup toolchain (the tuple is unreadable) and removes a pnpm package.
+    // Why: the ordering is visible only when both kinds of line exist; `install` prints the removals before the lines
+    //  about what stays, so the notice would otherwise arrive after the removal.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    plant_a_record(
+        &rig,
+        &[
+            an_entry(&rig, "rust", Route::RustupToolchain, Manager::Rustup, "stable", "stable", &["rustc"]),
+            an_entry(&rig, "npm:gone", Route::MpmPnpm, Manager::Pnpm, "gone", "1.0.0", &["gone"]),
+        ],
+    );
+    rig.runner.fail("rustup show", "error: standin rustup show cannot read its settings");
+    rig.runner.answer(
+        "rustup toolchain list",
+        &a_rustup_listing_of(&["stable-x86_64-unknown-linux-gnu".to_string()]),
+        0,
+    );
+    rig.runner.answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);
+    rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a plan");
+    assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
+    assert_eq!(retirement.notices.len(), 1, "{retirement:?}");
+    // What: the report `install` prints from a retirement, which is the order a person reads.
+    // Why: the retirement's own lists say nothing about the order of the printed lines, and the report's own function
+    //  is where that order is written.
+    let report: String = super::sync_report_text::format_sync_report(&super::sync::SyncReport {
+        manager_install_notices: retirement.notices.clone(),
+        removed_manager_installs: retirement.removed.clone(),
+        manager_installs_left: retirement.left.clone(),
+        ..Default::default()
+    });
+    let notice_at: usize = report
+        .find("kept every rustup toolchain")
+        .unwrap_or_else(|| panic!("the notice is printed: {report}"));
+    let removal_at: usize = report
+        .find("removed the pnpm package gone")
+        .unwrap_or_else(|| panic!("the removal is printed: {report}"));
+    assert!(
+        notice_at < removal_at,
+        "the notice comes before the removal line: {report}"
+    );
 }
 
 #[test]
@@ -2104,6 +2389,7 @@ fn a_rustup_toolchain_that_is_not_a_dated_nightly_is_removed_by_this_tool() {
     let entry = an_entry(&rig, "rust", Route::RustupToolchain, Manager::Rustup, "1.85.0", "1.85.0", &["rustc"]);
     plant_a_record(&rig, std::slice::from_ref(&entry));
     rig.runner.answer("rustup toolchain list", &a_rustup_listing(&["1.85.0"]), 0);
+    rig.runner.answer("rustup show", THE_HOST_TUPLE_PRINTED, 0);
     rig.runner
         .answer_after("rustup toolchain uninstall", "rustup toolchain list", "", 0);
     let host: Host = Host::current();
@@ -2637,6 +2923,10 @@ fn a_forgotten_rustup_entry_names_its_channel_once() {
     let host = Host::current();
     let entry = an_entry(&rig, "rust", Route::RustupToolchain, Manager::Rustup, "1.85.0", "1.85.0", &["rustc"]);
     plant_a_record(&rig, std::slice::from_ref(&entry));
+    // What: the host tuple, so the plan compares the channel by the directory rustup resolves it to.
+    // Why: a run that could not read it keeps every rustup entry (F2), which is a different state from the one this
+    //  control is about: a manager that lists nothing at all.
+    rig.runner.answer("rustup show", "Default host: x86_64-unknown-linux-gnu\nrustup home:  /nowhere\n", 0);
     rig.runner.answer("rustup toolchain list", "", 0);
     let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[]).expect("a plan");
     assert_eq!(retirement.forgotten.len(), 1, "{retirement:?}");
@@ -2807,6 +3097,7 @@ fn a_rustup_channel_that_moved_leaves_the_older_toolchain_once_the_new_one_is_in
         tools: std::slice::from_ref(&tool),
     };
     rig.runner.answer("rustup toolchain list", &a_rustup_listing(&["1.80.0", "1.81.0"]), 0);
+    rig.runner.answer("rustup show", THE_HOST_TUPLE_PRINTED, 0);
     rig.runner.answer_after("rustup toolchain uninstall", "rustup toolchain list", "", 0);
     let installed: [String; 1] = ["rust".to_string()];
     let this_run: ThisRun = ThisRun {
@@ -3156,6 +3447,7 @@ fn a_rustup_listing_names_a_channel_only_by_the_toolchain_that_channel_resolves_
         let names: Vec<String> = listing.iter().map(|name| return (*name).to_string()).collect();
         rig.runner
             .answer("rustup toolchain list", &a_rustup_listing_of(&names), 0);
+        rig.runner.answer("rustup show", THE_HOST_TUPLE_PRINTED, 0);
         let answer: ManagerAnswer = ask_the_manager(&without_a_lock(&rig, &Host::current()), &entry);
         assert_eq!(
             answer == ManagerAnswer::Absent,
@@ -3500,6 +3792,7 @@ fn a_channel_installed_for_another_target_is_not_the_toolchain_the_record_names(
         &a_rustup_listing_of(&["nightly-x86_64-unknown-linux-musl".to_string()]),
         0,
     );
+    rig.runner.answer("rustup show", THE_HOST_TUPLE_PRINTED, 0);
     let sibling_only: ManagerAnswer = ask_the_manager(&without_a_lock(&rig, &Host::current()), &entry);
     assert_eq!(
         sibling_only,
@@ -3734,6 +4027,7 @@ fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() 
         &a_rustup_listing_of(&["stable-x86_64-unknown-linux-gnu".to_string()]),
         0,
     );
+    rig.runner.answer("rustup show", THE_HOST_TUPLE_PRINTED, 0);
     let other: std::path::PathBuf = rig
         .scope
         .root

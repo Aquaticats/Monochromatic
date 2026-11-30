@@ -7,6 +7,10 @@ import type {
   Api,
   Model,
 } from '@earendil-works/pi-ai';
+import {
+  PI_FALLBACK_CONTEXT_WINDOW,
+  PI_FALLBACK_MAX_TOKENS,
+} from './pi-fallback-limits.generated.ts';
 
 //region Public catalog and ordered targets
 
@@ -121,10 +125,12 @@ export function poolMembers(id: string,): readonly Member[] {
 
  Pi compacts on a threshold taken from the selected model's window, so a zero window would make it
  compact on any non-empty context, and Pi sizes each request's output limit from the same model. The
- pair below is Pi's own fallback for a model that declares no window: `@earendil-works/pi-coding-agent`
- dist/core/provider-composer.js `modelFromJson` reads `definition.contextWindow ?? 128000` and
- `definition.maxTokens ?? 16384`. It is nobody's window: no member's limit is typed here, and
- `poolModels` advertises the head registered member's pair instead as soon as a session binds.
+ pair below is Pi's own fallback for a model that declares no window, and nobody types it: it is read
+ from `src/pi-fallback-limits.generated.ts`, which Git ignores, and the build step
+ `src/generate-pi-fallback-limits.ts` writes it by asking the installed release, through its public
+ `ModelRuntime`, what window and cap it gives a model that declares neither (`AGENTS.md` rule `OLR`).
+ It is nobody's window: no member's limit comes out of it, and `poolModels` advertises the head
+ registered member's pair instead as soon as a session binds.
 
  What reads this value, and when: Pi composes each provider's catalog from `getModels()` and
  `virtualModelDefinitions()` while extensions load, before any `session_start`, which is what
@@ -135,12 +141,13 @@ export function poolMembers(id: string,): readonly Member[] {
  pair is Pi's placeholder rather than a member's, the pool refuses to dispatch before a session binds
  (`dispatchRequest` raises when no registry is bound), and the first `session_start` replaces it.
 
- The pair is held to Pi's own fallback by a control, not by this comment: `src/verify-pi-session.ts`
- composes a window-less model through the installed release's own `models.json` reader and compares.
+ The answer is held to Pi by a control as well as by the step that wrote it: `src/verify-pi-session.ts`
+ composes a window-less model through the installed release's own `models.json` reader and compares
+ (`src/verify-provisional-limits.ts`).
  */
 const PROVISIONAL_LIMITS: PoolLimits = {
-  contextWindow: 128_000,
-  maxTokens: 16_384,
+  contextWindow: PI_FALLBACK_CONTEXT_WINDOW,
+  maxTokens: PI_FALLBACK_MAX_TOKENS,
 };
 
 /**

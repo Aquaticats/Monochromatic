@@ -576,26 +576,60 @@ pub(super) fn the_unreadable_lock_sentence(
 
 /// What:
 /// The line a run prints when it needed rustup's host tuple and could not read it,
-/// naming what rustup answered and what this run compared instead.
+/// naming what rustup answered and what this run kept because of it.
 /// Why:
-/// Without the tuple every rustup entry is compared by its channel text alone,
-/// so a channel installed for another target reads as the same toolchain and the newer matching cannot happen;
-/// a run that said nothing about that made a person read the release's description of the matching as what
+/// Without the tuple no rustup entry can be told from a toolchain another lock spells another way,
+/// and comparing by channel text alone removed one that another lock names;
+/// a run that said nothing about keeping them made a person read the release's description of the matching as what
 /// happened (the second-pass read of `0.2.7-alpha.28`,
 /// L3).
 /// It is one line per run and not one per entry,
-/// because the question is asked once.
+/// because the question is asked once,
+/// and it is printed before any removal line,
+/// because every rustup entry the question would have decided about stays
+/// (F2 of the second-pass read of `0.2.7-alpha.29`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theHostTupleCouldNotBeReadSentence(why: string): string {
-///   return `compared every rustup row by its channel text alone, because the host tuple could not be read: ${why}`;
+///   return `kept every rustup toolchain this run would have removed, because the host tuple `rustup toolchain uninstall` resolves a channel with could not be read: ${why}; a toolchain another lock names under another spelling is not removed on a comparison by channel text alone`;
 /// }
 /// ```
 pub(super) fn the_host_tuple_could_not_be_read_sentence(why: &str) -> String {
     return format!(
-        "compared every rustup row by its channel text alone, because the host tuple `rustup toolchain uninstall` \
-         resolves a channel with could not be read: {why}"
+        "kept every rustup toolchain this run would have removed, because the host tuple `rustup toolchain \
+         uninstall` resolves a channel with could not be read: {why}; a toolchain another lock names under another \
+         spelling is not removed on a comparison by channel text alone, and `mpm-shadow install` removes them once \
+         `rustup show` answers"
+    );
+}
+
+/// What:
+/// The line for one recorded rustup toolchain that stays because the host tuple could not be read.
+/// Why:
+/// The one line per run says the question went unanswered,
+/// and this line names the toolchain that answer keeps,
+/// says what it would have been judged by,
+/// and gives the command that removes it by hand for a person who knows it is unwanted
+/// (F2 of the second-pass read of `0.2.7-alpha.29`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theHostTupleHeldItSentence(entry: Entry, why: string): string {
+///   return `left the rustup toolchain ${name} alone: the host tuple that decides which toolchain the channel ${entry.package} names could not be read (${why}), so this run cannot tell it from the toolchain another lock names under another spelling; ${theCommandOf(entry)} removes it if no lock wants it`;
+/// }
+/// ```
+pub(super) fn the_host_tuple_held_it_sentence(
+    entry: &Entry,
+    why: &str,
+) -> String {
+    return format!(
+        "left the rustup toolchain {} alone: the host tuple that decides which toolchain the channel {} names could \
+         not be read ({why}), so this run cannot tell it from the toolchain another lock names under another \
+         spelling; {} removes it if no lock wants it",
+        the_name_and_version(entry),
+        entry.package,
+        the_command_of(entry)
     );
 }
 

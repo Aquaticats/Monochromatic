@@ -61,7 +61,7 @@ use mpm_shadow::toolchain::install_argument::AddRefusal;
 use mpm_shadow::toolchain::install_support::artifact_for_host;
 use mpm_shadow::toolchain::load::{
     load_agreeing,
-    missing_lock_sentence,
+    the_missing_lock_refusal,
 };
 use mpm_shadow::toolchain::lock::{
     parse_lock,
@@ -275,8 +275,8 @@ fn a_missing_lock_read_by_install_names_the_runs_own_update() {
     let home = Home::new();
     let global = home.global();
     let repo = home.repo();
-    let global_error: ToolchainError = missing_lock_sentence(ScopeKind::Global, &global.lock_file);
-    let repo_error: ToolchainError = missing_lock_sentence(ScopeKind::Repo, &repo.lock_file);
+    let global_error: ToolchainError = the_missing_lock_refusal(ScopeKind::Global, &global.lock_file);
+    let repo_error: ToolchainError = the_missing_lock_refusal(ScopeKind::Repo, &repo.lock_file);
     assert_scope(&global_error.message, &repo_error.message);
     assert!(
         global_error.message.contains("mpm-shadow update -g"),

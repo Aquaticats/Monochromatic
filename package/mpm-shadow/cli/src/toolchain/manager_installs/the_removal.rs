@@ -26,6 +26,9 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports that this run read the machine-wide lock,
+/// which is what a later run's absence is judged against.
+use super::super::worktrees::record_that_this_run_read_the_machine_wide_lock;
 /// Imports `RunRequest` from `super::super::runner`.
 use super::super::runner::RunRequest;
 /// Imports `Context` from `super::super::context`.
@@ -82,6 +85,10 @@ use super::the_sentences::{
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Retirement {
+    /// What the run could not read and what that answer keeps,
+    /// one line each,
+    /// printed before any line about a removal.
+    pub notices: Vec<String>,
     /// One sentence per install this run removed.
     pub removed: Vec<String>,
     /// One sentence per install it left,
@@ -227,8 +234,24 @@ pub fn retire_with(
 ) -> Result<Retirement, ToolchainError> {
     let held: Vec<HeldRecord> = held_records(ctx)?;
     let plan = plan_the_retirement(ctx, &held, this_run, extra_locks)?;
+    // What: the lines this run adds about what it could not record, then the plan's own lines for what stays.
+    // Why: the record of read locks is what a later run reads a machine-wide lock's absence against, so a run that
+    //  read that lock writes it down, and a run that could not says so where a person is already reading about this
+    //  run's decisions (F1 of the second-pass read of `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = recordThatThisRunReadTheMachineWideLock(ctx.scope, !dryRun);
+    // const left = recorded ? [recorded, ...plan.left] : plan.left;
+    // ```
+    let mut left: Vec<String> = Vec::new();
+    if let Some(line) = record_that_this_run_read_the_machine_wide_lock(ctx.scope, !dry_run) {
+        left.push(line);
+    }
+    left.extend(plan.left);
     let mut outcome: Retirement = Retirement {
-        left: plan.left,
+        notices: plan.notices,
+        left,
         forgotten: plan.forgotten,
         ..Retirement::default()
     };

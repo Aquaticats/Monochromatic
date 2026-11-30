@@ -673,6 +673,13 @@ A1T:
  and a different task goes to a fresh agent,
  never into a running or resumed one.
 
+GPW:
+ Before work runs unattended,
+ open every gate on this machine that waits for a person (firewall prompt,
+ password dialog,
+ AppArmor denial,
+ provider quota) for each program the work starts.
+
 ## Before running a command
 
 ### Command execution conventions
@@ -733,6 +740,16 @@ AAQ:
  AppArmor denials on this machine are written to `/var/log/audit/audit.log`,
  never the kernel log:
  read that file before saying a profile denied nothing.
+
+OSW:
+ Answer an OpenSnitch deny by adding an allow rule for the program its log names,
+ never by moving the work;
+ log the rule and its saved copy in `doc/troubleshooting/`.
+
+OSQ:
+ OpenSnitch records each deny in `/var/log/opensnitchd.log` as `Added new rule: deny`,
+ and a prompt nobody answers becomes one:
+ read that log before saying the firewall blocked nothing.
 
 EDR:
  Parallel tool calls may run in any order,
