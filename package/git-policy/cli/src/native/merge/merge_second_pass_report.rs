@@ -142,8 +142,7 @@ pub fn part_text(
 ///   The owner's decision is that every merged part is visible by file and by part.
 ///   The path is written the way Git writes a path into a message read by line
 ///  (`quoted_path_text`),
-///  because a line standing in the journal and on standard error is also a line of the merge commit's
-///  message,
+///  because a line standing in the journal and on standard error is also a line of the merge commit's message,
 ///  where a line feed inside a name would split it and a name's part would then read as commentary.
 ///
 /// In TS you'd write (pseudocode):
