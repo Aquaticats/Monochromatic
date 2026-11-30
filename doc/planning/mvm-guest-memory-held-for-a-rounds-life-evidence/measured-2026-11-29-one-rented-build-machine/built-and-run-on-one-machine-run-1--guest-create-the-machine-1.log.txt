@@ -1,0 +1,2 @@
+[info] [2026-11-30T07:41:37.024Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+mvm: no region among <a region> can give the size named outright: region <a region> has no room for c3-16-flex (8 vCPUs, 16 GiB): memory: 40000 of 44000 used. The quota is OVHcloud's, per region; `mvm --backend ovh update` reports it for every region of the list.

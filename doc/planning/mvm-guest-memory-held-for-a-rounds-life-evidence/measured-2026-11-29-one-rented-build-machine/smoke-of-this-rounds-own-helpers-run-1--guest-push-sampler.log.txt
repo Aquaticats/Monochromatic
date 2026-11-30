@@ -1,0 +1,2 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh push yz-s1 <round folder>/logs/smoke-of-this-rounds-own-helpers-run-1/guest-meminfo-sampler.sh /mnt/shared/guest-meminfo-sampler.sh
+pushed <round folder>/logs/smoke-of-this-rounds-own-helpers-run-1/guest-meminfo-sampler.sh -> /mnt/shared/guest-meminfo-sampler.sh in VM yz-s1

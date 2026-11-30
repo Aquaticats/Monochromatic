@@ -1,0 +1,6 @@
+arm	run	size	jobs	billed-seconds	wall-seconds	build-seconds	build-peak-kib	arms-passed	billed-ratio-to-control	wall-ratio-to-control
+built-on-a-rented-machine	run-1	c3-16-flex+b3-8-flex	1	5137.925	2647.443	2010.000	7516904	yes	2.230	1.160
+control-inside-standing	run-1	b3-8-flex	1	2303.701	2281.490	1072.000	2637664	yes	1	1
+built-on-a-rented-machine	run-2	c3-16-flex+b3-8-flex	1	5039.057	2508.843	2075.000	7482952	yes	2.187	1.100
+control-inside-standing	run-2	b3-8-flex	1	1684.079	1671.790	814.000	2647032	yes	1	1
+built-and-run-on-one-machine	run-1	c3-16-flex	1	1924.956	1902.704	998.000	4335444	yes	1.143	1.138
