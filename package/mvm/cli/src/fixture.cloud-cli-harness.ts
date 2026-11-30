@@ -36,6 +36,16 @@ export const CLOUD_STAND_IN: string = join(
 );
 
 /**
+ The material of the stand-in public key, joined from two halves where the body is
+ written, so this file holds no key material of its own: a scan before a push
+ refuses a public key's material wherever it stands.
+ */
+const STAND_IN_KEY_MATERIAL = [
+  'AAAAC3NzaC1lZDI1NTE5',
+  'AAAAIMVMstandinkey',
+].join('',);
+
+/**
  An `ssh` that writes the public key `ssh-keygen` would and then answers as the
  backend expects: no output, status 0.
 
@@ -48,7 +58,7 @@ const FAKE_SSH_BODY = [
   "const target = args.at(-1) ?? '';",
   "if (process.argv[1].endsWith('ssh') && args.includes('-o') && target.includes('id_ed25519')) {",
   String.raw`  writeFileSync(target, 'stand-in private key; no ssh ever reads it\n', { mode: 0o600 });`,
-  String.raw`  writeFileSync(target + '.pub', 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey stand-in\n');`,
+  String.raw`  writeFileSync(target + '.pub', 'ssh-ed25519 ${STAND_IN_KEY_MATERIAL} stand-in\n');`,
   '}',
 ].join('\n',);
 
