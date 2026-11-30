@@ -95,6 +95,7 @@ use crate::service_work_storage_awaited::{
 };
 use crate::work_item::{
     Claimed,
+    ClaimsOfALook,
     FAILED,
     WorkKind,
 };
@@ -174,7 +175,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
     'round: loop {
         // One listing of `pending` for the whole round: each claim of it carries the reading of the moment it is taken, not of
         //  the start of the round, which a long round makes most of a lease old.
-        let claimed: Vec<Claimed> = match claim_all_awaiting(work_dir.as_path(), kinds).await {
+        let claims: ClaimsOfALook = match claim_all_awaiting(work_dir.as_path(), kinds).await {
             Ok(taken) => taken,
             Err(reason) => {
                 crate::service_error!("{reason}");
@@ -185,6 +186,24 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 break;
             }
         };
+        // What: A push record this look left waits for the programs of the command that asked for it, which still lives.
+        // Why:  Those programs reach this service's memory only with a wake that command owes it, so the record is not
+        //  claimed while that command lives (`push_record_waiting_for_its_programs.rs`); the look it was left by owes the
+        //  moment when the command may be gone, which is the same pause every other later look takes.
+        if !claims.waiting_for_programs.is_empty() {
+            crate::service_timing::log(
+                crate::push_record_waiting_for_its_programs::the_look_left_them_waiting(
+                    claims.waiting_for_programs.as_slice(),
+                    LOOK_AGAIN_AFTER_DEFERRING,
+                )
+                .as_str(),
+            );
+            look_again = Some(match look_again {
+                Some(sooner) => sooner.min(LOOK_AGAIN_AFTER_DEFERRING),
+                None => LOOK_AGAIN_AFTER_DEFERRING,
+            });
+        }
+        let claimed: Vec<Claimed> = claims.claimed;
         for item in &claimed {
             held.hold(item);
         }

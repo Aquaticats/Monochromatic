@@ -33,6 +33,7 @@ use crate::service_work_storage_step_awaited::{
 use crate::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 use crate::work_item::{
     Claimed,
+    ClaimsOfALook,
     WorkKind,
     claim_all_of,
 };
@@ -43,7 +44,8 @@ use std::path::{
 use std::time::Duration;
 
 /// What:
-///  Claim every pending record of `work_dir` of the kinds `kinds` names.
+///  Claim every pending record of `work_dir` of the kinds `kinds` names,
+///  and answer what it left waiting for the programs of a command that still lives.
 /// Why:
 ///   The listing and the renames are storage,
 /// and the answer is the drain's first step of a round.
@@ -51,17 +53,19 @@ use std::time::Duration;
 /// the round that holds the service claims the pushes alone,
 /// and the slow lane claims the rest
 ///  (`landing/service_work_slow_lane.rs`).
+/// A push record a merge or a pull left waits for the programs its command still owes it,
+///  and the drain is the caller that owes those records a later look.
 /// An error is the reason the directory could not be claimed,
 ///  which ends the round where it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const claimed = await claimAllAwaiting(workDir, kinds)
+/// const { claimed, waitingForPrograms } = await claimAllAwaiting(workDir, kinds)
 /// ```
 pub(crate) async fn claim_all_awaiting(
     work_dir: &Path,
     kinds: &'static [WorkKind],
-) -> Result<Vec<Claimed>, String> {
+) -> Result<ClaimsOfALook, String> {
     return claim_all_within_awaiting(the_claim_steps_ceiling(), work_dir, kinds).await;
 }
 
@@ -71,7 +75,7 @@ pub(crate) async fn claim_all_within_awaiting(
     ceiling: Duration,
     work_dir: &Path,
     kinds: &'static [WorkKind],
-) -> Result<Vec<Claimed>, String> {
+) -> Result<ClaimsOfALook, String> {
     let directory: PathBuf = work_dir.to_path_buf();
     return match a_storage_step_awaited_no_longer_than(
         ceiling,
