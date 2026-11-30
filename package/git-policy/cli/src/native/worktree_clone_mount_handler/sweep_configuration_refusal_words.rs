@@ -236,8 +236,8 @@ impl ConfigurationRefusal {
             } => format!(
                 "make {} one this program alone may write, with `chown root:root {}` and `chmod go-w {}`, then run the sweep again.",
                 path.display(),
-                path.display(),
-                path.display()
+                crate::shell_quote::shell_quote(path.as_os_str().as_encoded_bytes()),
+                crate::shell_quote::shell_quote(path.as_os_str().as_encoded_bytes())
             ),
             ConfigurationRefusal::Empty {
                 ..

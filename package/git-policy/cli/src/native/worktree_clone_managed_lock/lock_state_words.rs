@@ -96,8 +96,9 @@ pub fn line_of(
         ManagedLockState::NotTheAddsWords {
             cause,
         } => format!(
-            "the clone slot {slot} is locked by words its add did not write ({}), so the wrapper will not release it, and a removal refuses until a person unlocks it with `git worktree unlock {slot}`",
-            words_of_the_cause(cause)
+            "the clone slot {slot} is locked by words its add did not write ({}), so the wrapper will not release it, and a removal refuses until a person unlocks it with `git worktree unlock {quoted_slot}`",
+            words_of_the_cause(cause),
+            quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
         ),
         ManagedLockState::NoLock {
             nonce,

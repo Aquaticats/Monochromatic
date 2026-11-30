@@ -325,8 +325,9 @@ pub fn check_staging_bind_propagation(binds: &[StagingBind]) -> CheckOutcome {
             return finding(
                 "propagation",
                 format!(
-                    "the staging bind at {path} is not private ({}), so a mount made on it reaches another namespace; set it back with `mount --make-private {path}`",
-                    bind.sharing.join(", ")
+                    "the staging bind at {path} is not private ({}), so a mount made on it reaches another namespace; set it back with `mount --make-private {}`",
+                    bind.sharing.join(", "),
+                    crate::shell_quote::shell_quote(bind.mount_point.as_os_str().as_encoded_bytes())
                 ),
             );
         }

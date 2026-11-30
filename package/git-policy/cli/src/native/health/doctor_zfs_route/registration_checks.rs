@@ -162,7 +162,7 @@ pub fn check_registration(facts: &RegistrationFacts) -> CheckOutcome {
             facts.slot,
             gitdir.display(),
             facts.slot_git.display(),
-            facts.slot
+            crate::shell_quote::shell_quote(facts.slot.as_bytes())
         ),
     );
 }

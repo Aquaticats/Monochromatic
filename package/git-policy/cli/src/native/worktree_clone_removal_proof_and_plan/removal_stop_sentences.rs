@@ -238,8 +238,9 @@ impl RemovalStop {
                 path,
                 head,
             } => format!(
-                "the clone of the slot `{slot}` is proved gone, and the plan at {} says `head={head}`, so this run cannot have destroyed it. Nothing was changed. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <guid>` is the command for a clone destroyed outside its removal; a removal never settles a head it did not request.",
-                path.display()
+                "the clone of the slot `{slot}` is proved gone, and the plan at {} says `head={head}`, so this run cannot have destroyed it. Nothing was changed. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <guid>` is the command for a clone destroyed outside its removal; a removal never settles a head it did not request.",
+                path.display(),
+                quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
             ),
             RemovalStop::NoLiveIntent {
                 clone,
@@ -260,7 +261,8 @@ impl RemovalStop {
                     )
                 } else {
                     format!(
-                        "run `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <guid>` for a clone destroyed outside its removal, or run the removal again and it resumes the plan"
+                        "run `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <guid>` for a clone destroyed outside its removal, or run the removal again and it resumes the plan",
+                        quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
                     )
                 }
             ),

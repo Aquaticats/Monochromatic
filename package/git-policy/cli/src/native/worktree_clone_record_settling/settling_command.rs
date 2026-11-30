@@ -278,7 +278,8 @@ fn what_went(
 ) -> String {
     if checkout_begun {
         return format!(
-            "the records are gone and the registration and the slot stay, because a checkout had begun there: run `git worktree remove {slot}`, and `--force` if Git refuses it because the worktree holds files it did not index."
+            "the records are gone and the registration and the slot stay, because a checkout had begun there: run `git worktree remove {quoted_slot}`, and `--force` if Git refuses it because the worktree holds files it did not index.",
+            quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
         );
     }
     let registration: &str = match gone.registration_removed {

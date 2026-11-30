@@ -59,8 +59,9 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
             what_the_plan_could_not_do,
         } => Some(match what_the_plan_could_not_do {
             WhatThePlanCouldNotDo::BeRead => format!(
-                "{}\nWays forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force is this route's way through a plan it cannot read: `git worktree remove --force {slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records.",
-                refusal.message(path.as_path())
+                "{}\nWays forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force is this route's way through a plan it cannot read: `git worktree remove --force {quoted_slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records.",
+                refusal.message(path.as_path()),
+                quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
             ),
             WhatThePlanCouldNotDo::HaveItsFolderMade | WhatThePlanCouldNotDo::BePublished => {
                 format!(
@@ -75,8 +76,9 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
             recorded_guid,
             answered_guid,
         } => Some(format!(
-            "the clone of the slot `{slot}` cannot be proved: {cause} Nothing was destroyed, and no plan was written. Two forces pass this refusal: `git worktree remove --force --force {slot}` destroys the dataset the slot's record names even when the pool's answer does not match the record, which is the record's GUID `{recorded_guid}` against the pool's `{}`. That destroys whatever now stands under that name, and nothing can prove afterwards which clone it was.",
-            answered_guid.as_deref().unwrap_or("no answer")
+            "the clone of the slot `{slot}` cannot be proved: {cause} Nothing was destroyed, and no plan was written. Two forces pass this refusal: `git worktree remove --force --force {quoted_slot}` destroys the dataset the slot's record names even when the pool's answer does not match the record, which is the record's GUID `{recorded_guid}` against the pool's `{}`. That destroys whatever now stands under that name, and nothing can prove afterwards which clone it was.",
+            answered_guid.as_deref().unwrap_or("no answer"),
+            quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
         )),
         RemovalStop::ThePlanIsUnreadableAndTheCloneIsGone {
             slot,
@@ -97,7 +99,8 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
             slot,
             cause,
         } => Some(format!(
-            "the Git registration of the slot `{slot}` holds a lock this add cannot attribute to itself ({cause}), so a person's lock may stand there and this removal stops before it unmounts or destroys anything, with no force or one. The slot's claim file is the only record this run wrote, and stopping gives the slot back. Nothing was unmounted, nothing was destroyed, no intent was filed and no plan was written. Ways forward: run `git worktree unlock {slot}` to remove the lock and run the removal again, or run `git worktree remove --force --force {slot}`: two forces delete the lock file and then run this removal as it stands, which is Git's own gradation, `-f -f` among them."
+            "the Git registration of the slot `{slot}` holds a lock this add cannot attribute to itself ({cause}), so a person's lock may stand there and this removal stops before it unmounts or destroys anything, with no force or one. The slot's claim file is the only record this run wrote, and stopping gives the slot back. Nothing was unmounted, nothing was destroyed, no intent was filed and no plan was written. Ways forward: run `git worktree unlock {quoted_slot}` to remove the lock and run the removal again, or run `git worktree remove --force --force {quoted_slot}`: two forces delete the lock file and then run this removal as it stands, which is Git's own gradation, `-f -f` among them.",
+            quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
         )),
         RemovalStop::BookmarksRefused {
             clone,

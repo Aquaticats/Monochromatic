@@ -140,9 +140,10 @@ pub(crate) fn the_failed_acts_receipt_sentence(ask: &TheActsReceiptAsAPersonRead
         None => String::from(" and no errno"),
     };
     return format!(
-        "the forced removal of the slot `{slot}` did not finish: its child's receipt, filed under the clone GUID `{receipt}`, says `{outcome}` {at}{errno}. The destruction plan that still stands is what this line is read from, and a removal of this slot resumes it. Ways forward: `git worktree remove {slot}` resumes that plan, proves every name it records again, and carries what the act already destroyed into its report; `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot where the plan records nothing destroyed. Every command that reads this slot says this line again until that plan is gone, and nothing was written, moved or rewritten to say it.",
+        "the forced removal of the slot `{slot}` did not finish: its child's receipt, filed under the clone GUID `{receipt}`, says `{outcome}` {at}{errno}. The destruction plan that still stands is what this line is read from, and a removal of this slot resumes it. Ways forward: `git worktree remove {quoted_slot}` resumes that plan, proves every name it records again, and carries what the act already destroyed into its report; `git monochromatic-git-policy-cli cancel-worktree-removal {quoted_slot}` puts the clone back at its slot where the plan records nothing destroyed. Every command that reads this slot says this line again until that plan is gone, and nothing was written, moved or rewritten to say it.",
         receipt = ask.receipt.dataset.file_name(),
         outcome = ask.receipt.outcome.word(),
+        quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes()),
     );
 }
 
@@ -174,8 +175,9 @@ pub(crate) fn the_receipt_that_could_not_be_read(ask: &AReceiptNobodyCouldRead<'
     // const said = refusal.message().replaceAll('\n', ' ');
     // ```
     let said: String = ask.refusal.message().replace('\n', " ");
+    let quoted_slot: String = crate::shell_quote::shell_quote(slot.as_bytes());
     return format!(
-        "the slot `{slot}` has a file where a forced removal's receipt is filed, and it cannot be read as one: {said} This line stops nothing: the plan that stands is what a removal of this slot resumes (`git worktree remove {slot}`), and `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot. Nothing was written, moved or rewritten to say it."
+        "the slot `{slot}` has a file where a forced removal's receipt is filed, and it cannot be read as one: {said} This line stops nothing: the plan that stands is what a removal of this slot resumes (`git worktree remove {quoted_slot}`), and `git monochromatic-git-policy-cli cancel-worktree-removal {quoted_slot}` puts the clone back at its slot. Nothing was written, moved or rewritten to say it."
     );
 }
 
