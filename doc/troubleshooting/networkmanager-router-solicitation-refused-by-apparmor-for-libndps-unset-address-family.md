@@ -816,6 +816,420 @@ Trade-offs:
 - What was run is `ndptool` in a namespace.
   NetworkManager with the changed library was not run.
 
+### The distribution's package with the line, built and ready to install
+
+Prepared 2026-11-29T21:18:53-05:00,
+the second the build ended.
+Not installed and not approved:
+the owner declares completion.
+
+What was done:
+the distribution's own recipe was taken from its packaging repository,
+given the one line of the change above as a patch,
+built in a container from the distribution's own image as an unprivileged user with `makepkg`,
+proved to set the destination's family against the unchanged 1.9-1.1 as its control,
+and compared with that package field by field.
+What is open:
+it is not installed,
+NetworkManager has not run with it,
+and no AppArmor profile was touched.
+The install is the coordinating session's,
+and the commands for it and for the rollback are handed over beside the package.
+
+#### The recipe, and what the distribution's build adds to it
+
+The recipe is Arch Linux's,
+in `archlinux/packaging/packages/libndp`,
+at [commit `1626a3c7e6ab`, "Reduce differences to lib32-libndp"][pkg-commit],
+of 2024-07-03T09:48:10+02:00.
+That commit was the tip of the repository seven minutes before the package `cachyos-extra-znver4` ships was built
+(`1.9-1.1`,
+build date 1719993310,
+2024-07-03T07:55:10Z),
+and its `PKGBUILD` is still the file at the tip on 2026-11-29.
+The commit before it,
+[`59dcea27`, "1.9-1"][pkg-1-9-1],
+differs only in `cd $pkgname` becoming `cd libndp` and in the layout of `depends=(glibc)`,
+which the built files cannot show,
+so either names the same package.
+The recipe is one file at that commit,
+and it is this:
+
+```sh
+# Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+
+pkgname=libndp
+pkgver=1.9
+pkgrel=1
+pkgdesc="Library for Neighbor Discovery Protocol"
+url="http://libndp.org/"
+arch=(x86_64)
+license=(LGPL-2.1-or-later)
+depends=(
+  glibc
+)
+makedepends=(git)
+source=("git+https://github.com/jpirko/libndp#tag=v$pkgver")
+b2sums=('150f2bc4d0e67c44a694f6c6d0fb7f6927f7af2a8467b39fd77a41c0f5abb9df28d99432e444cff7328d0c8cd514516216d777cc416cfed3bb4cfa62007d6173')
+
+prepare() {
+  cd libndp
+  ./autogen.sh
+}
+
+build() {
+  local configure_options=(
+    --prefix=/usr
+    --sysconfdir=/etc
+    --localstatedir=/var
+    --libexecdir=/usr/lib
+    --disable-static
+  )
+
+  cd libndp
+  ./configure "${configure_options[@]}"
+  make
+}
+
+check() {
+  cd libndp
+  make check
+}
+
+package() {
+  cd libndp
+  make DESTDIR="$pkgdir" install
+}
+
+# vim:set sw=2 sts=-1 et:
+```
+
+`cachyos-extra-znver4` publishes no `libndp` directory of its own:
+`CachyOS/CachyOS-PKGBUILDs` has none,
+and `git log --all -- '*libndp*'` in that repository answers nothing.
+So the package is a rebuild of Arch's recipe,
+and what its build adds is on the package,
+not in the recipe.
+
+- The release number:
+  `1.9-1.1` where Arch builds `1.9-1`.
+  Arch's `extra` database,
+  fetched on 2026-11-29,
+  carries `libndp-1.9-1`,
+  and `cachyos-extra-znver4`'s carries `libndp-1.9-1.1`.
+  The suffix is CachyOS's habit for a rebuild of an Arch recipe,
+  measured on three packages the same day:
+  `libndp 1.9-1` against `libndp 1.9-1.1`,
+  `openssl 4.1.0-1` against `openssl 4.1.0-1.1`,
+  and `ncurses 6.6-2` against `ncurses 6.6-2.1`.
+  A package CachyOS builds from its own recipe carries no suffix:
+  `glibc 2.44+r78+gfcfb867c58ab-1` is the same version in both places.
+- The architecture the package records:
+  `x86_64_v4`,
+  where the recipe says `arch=(x86_64)`.
+  CachyOS's `makepkg` has a `PACKAGECARCH` knob for that field,
+  commented as `#PACKAGECARCH="x86_64"` in `/etc/makepkg.conf`,
+  which sets what the package records while the compile runs with the recipe's `CARCH`.
+  What the distribution's build server passes to it is not published.
+- The compile flags:
+  these are the build host's `/etc/makepkg.conf` and neither package records them.
+  What else built the distribution's is in its own `.BUILDINFO`,
+  and it was not the CachyOS image:
+  `buildtool = devtools`,
+  `buildtoolver = 1:1.2.0-2-any`,
+  `startdir = /startdir`,
+  `options = debug`,
+  and a set of Arch's generic packages,
+  among them `gcc-14.1.1+r58+gfc9fb69ad62-1-x86_64` and `glibc-2.39+r52+gf8e4623421-1-x86_64`.
+  The field says `x86_64_v4` and the compiler that filled it was Arch's own.
+
+#### The change, as the patch the recipe applies
+
+One line,
+the same one both open pull requests carry ([#32][ndp-32],
+[#33][ndp-33]),
+and nothing else in the source:
+
+```diff
+--- a/libndp/libndp.c
++++ b/libndp/libndp.c
+@@ -206,6 +206,7 @@ static int mysendto6(int sockfd, void *buf, size_t buflen, int flags,
+ 	ssize_t ret;
+ 
+ 	memset(&sin6, 0, sizeof(sin6));
++	sin6.sin6_family = AF_INET6;
+ 	memcpy(&sin6.sin6_addr, addr, sizeof(sin6.sin6_addr));
+ 	sin6.sin6_scope_id = ifindex;
+ resend:
+```
+
+It applies to the v1.9 tree
+(`git apply --check` against `2730638bf88984b09531813974f9bd14e1a50165`),
+and the build's `prepare()` prints `patching file libndp/libndp.c` once.
+The recipe's whole difference from the distribution's is this,
+a comment naming the source and a checksum line:
+
+```diff
+--- a/PKGBUILD
++++ b/PKGBUILD
+@@ -1,8 +1,20 @@
+ # Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
++#
++# The distribution's recipe, unchanged but for the release number and one
++# patch.  Source: archlinux/packaging/packages/libndp, commit
++# 1626a3c7e6ab724e403b313332ea6aa9eda76e38 (2024-07-03T09:48:10+02:00),
++# the tip of that repository when cachyos-extra-znver4 built 1.9-1.1
++# (its build date is 2024-07-03T07:55:10Z), and still the PKGBUILD at the
++# tip today.  pkgrel gains a level so pacman takes this package as newer
++# than 1.9-1.1 and still as older than any later release of the
++# distribution's.
++#
++# The patch sets the destination's address family in mysendto6, the one
++# line both open libndp pull requests carry (jpirko/libndp#32, #33).
+ 
+ pkgname=libndp
+ pkgver=1.9
+-pkgrel=1
++pkgrel=1.2
+ pkgdesc="Library for Neighbor Discovery Protocol"
+ url="http://libndp.org/"
+ arch=(x86_64)
+@@ -11,11 +23,14 @@
+   glibc
+ )
+ makedepends=(git)
+-source=("git+https://github.com/jpirko/libndp#tag=v$pkgver")
+-b2sums=('150f2bc4d0e67c44a694f6c6d0fb7f6927f7af2a8467b39fd77a41c0f5abb9df28d99432e444cff7328d0c8cd514516216d777cc416cfed3bb4cfa62007d6173')
++source=("git+https://github.com/jpirko/libndp#tag=v$pkgver"
++        "libndp-1.9-set-sin6-family.patch")
++b2sums=('150f2bc4d0e67c44a694f6c6d0fb7f6927f7af2a8467b39fd77a41c0f5abb9df28d99432e444cff7328d0c8cd514516216d777cc416cfed3bb4cfa62007d6173'
++        '6161e251defe38804ebb685d42974063b841948ad33272bab0c123707b896c16c6e1280974c657217dfde9f7aa6ada03c1c1ee5366b6f620c105aa574356263d')
+ 
+ prepare() {
+   cd libndp
++  patch --batch --forward --strip=1 --input="$srcdir/libndp-1.9-set-sin6-family.patch"
+   ./autogen.sh
+ }
+ 
+```
+
+#### The release number, and what the distribution's next release does to it
+
+`1.9-1.2`.
+The number has to be above `1.9-1.1` and below whatever the distribution ships next,
+and pacman's grammar for it admits one point only:
+the first number tried,
+`1.1.1`,
+was refused by `makepkg` with
+
+```text
+==> ERROR: pkgrel must be of the form 'integer[.integer]', not 1.1.1.
+```
+
+so `1.2` is the one step above `1.1` that stays under `2`.
+
+`vercmp`,
+which is what pacman compares versions with,
+on that number:
+
+```text
+vercmp 1.9-1.2 1.9-1.1  -> 1
+vercmp 1.9-1.2 1.9-1.2  -> 0
+vercmp 1.9-1.2 1.9-2    -> -1
+vercmp 1.9-1.2 1.9-2.1  -> -1
+vercmp 1.9-1.2 1.10-1   -> -1
+vercmp 1.9-1.2 1.10-1.1 -> -1
+```
+
+`1.9-2` is the next `pkgrel` Arch could give the same source,
+`1.9-2.1` the CachyOS rebuild of that,
+and `1.10-1` the next upstream release with Arch's rebuild of it as `1.10-1.1`.
+Any of them replaces this package on the next `pacman --sync --sysupgrade`,
+with or without the line,
+and nothing on the machine says which until the wait is seen again.
+
+#### The build
+
+- The image:
+  `docker.io/cachyos/cachyos-v4:latest`,
+  `sha256:bf95b0f6e8d7ca6f10008b6a3cd27b3613bbd3ca5e4984a47785270c85ff1a`,
+  the entry `doc/decision/container-base-distro.md` gives for a host whose CPU
+  reports `x86-64-v4 (supported, searched)`
+  (`/lib64/ld-linux-x86-64.so.2 --help`).
+- The run:
+  `podman run --rm --cpus=3 --memory=3g --pids-limit=512 --blkio-weight=10`,
+  inside a `systemd-run --user --scope` of this repository's agent slice,
+  with the recipe mounted read-only.
+  No host package was installed,
+  removed or changed.
+- As an unprivileged user:
+  the tools were installed as the container's own root,
+  and `makepkg` ran as the image's account `nobody`,
+  with `HOME` and `TMPDIR` in a folder of its own inside the container.
+- Two settings were written into the container's `/etc/makepkg.conf` and its flags were left as they are:
+  `PACKAGECARCH="x86_64_v4"`,
+  so both packages record the same architecture,
+  and `PACKAGER="local build of the distribution recipe"`,
+  the free-text line both packages carry.
+  The flags stayed the image's own,
+  `-march=native -O3` with `lto` in `OPTIONS`.
+- Wall time:
+  274 seconds from `podman run` to the container's exit.
+  The package's own clock puts the build at 1796004868
+  and its end at 2026-11-29T21:18:53-05:00.
+- Both sources passed their `b2sums`,
+  the patch applied once,
+  `make check` ran,
+  and `makepkg` ended with `==> Finished making: libndp 1.9-1.2 (Mon Nov 30 02:18:53 2026)`.
+- The package:
+  `libndp-1.9-1.2-x86_64_v4.pkg.tar.zst`,
+  23705 bytes,
+  sha256 `260efdcf66f56af3008f01492cd044dadfa104b175ff29126f88da0c47c7883b`.
+  The package it replaces is `libndp-1.9-1.1-x86_64_v4.pkg.tar.zst`,
+  20317 bytes,
+  sha256 `f8a1eadc4638e5e001e65cac97f6265e22f2dc3110b66d904199150b51c6b887`,
+  which is the sha256 `cachyos-extra-znver4`'s database gives for it.
+
+Two failures came before the package,
+both of this round's own:
+
+- `useradd` does not work in that image.
+  It answers `useradd: failure while writing changes to /etc/passwd`
+  while a plain `O_EXCL` create under `/etc` by the same process succeeds,
+  and `strace` shows its one failing call is
+  `openat(AT_FDCWD, "/etc/passwd.cioMaV3x8", O_RDWR|O_CREAT|O_EXCL, 0600) = -1 EACCES (Permission denied)`,
+  where the six letters after the point are `useradd`'s own random suffix.
+  The image's own `nobody` account carried the build instead.
+  Why that call is refused was not established:
+  `/var/log/audit/audit.log` is not readable by this account,
+  and `journalctl --dmesg` held no AppArmor line for the minutes around it.
+- `makepkg --log` writes no per-function log while `LOGDEST` is unset,
+  so the file the build script copied afterwards did not exist and that last line of the script failed;
+  the build itself had finished.
+  What is kept is the container's whole console output.
+
+#### The proof, with its control first
+
+One container with a network namespace of its own,
+its uplink brought down before either arm,
+and a `veth` pair created inside it whose link-local address the run waits for:
+without that address the kernel answers `EADDRNOTAVAIL` and no arm shows anything.
+
+The control is the distribution's package,
+unpacked into a prefix of its own and run first:
+
+```text
+--- control: the distribution's libndp 1.9-1.1, unchanged
+sendto(3, "\205\0\0\0\0\0\0\0", 8, 0, {sa_family=AF_UNSPEC, sa_data="\0\0\0\0\0\0\377\2\0\0\0\0\0\0\0\0\0\0\0\0\0\2\4\0\0\0"}, 28) = 8
++++ exited with 0 +++
+exit 0
+```
+
+and then this round's package the same way:
+
+```text
+--- this round's libndp 1.9-1.2, with the family set
+sendto(3, "\205\0\0\0\0\0\0\0", 8, 0, {sa_family=AF_INET6, sin6_port=htons(0), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "ff02::2", &sin6_addr), sin6_scope_id=if_nametoindex("v0")}, 28) = 8
++++ exited with 0 +++
+exit 0
+```
+
+Each arm ran
+`env LD_LIBRARY_PATH=<the arm's prefix>/usr/lib strace --trace=sendto --signal=none <the arm's prefix>/usr/bin/ndptool --msg-type=rs --ifname=v0 send`.
+
+Both arms return the byte count,
+so the only difference the probe shows is the destination it read,
+and the control is what proves the probe can show an unset family at all.
+AppArmor is not part of this proof and no profile was loaded:
+the send is refused by the kernel only for a confined task,
+and the task in this container is unconfined.
+The refusals under the profiles above are a separate run.
+
+#### Nothing else differs, and each difference found
+
+Measured on the two package files in the same container:
+
+- The file list is identical,
+  line for line:
+  `.BUILDINFO`,
+  `.MTREE`,
+  `.PKGINFO`,
+  `usr/bin/ndptool`,
+  `usr/include/ndp.h`,
+  `usr/lib/libndp.so`,
+  `usr/lib/libndp.so.0`,
+  `usr/lib/libndp.so.0.3.0`,
+  `usr/lib/pkgconfig/libndp.pc`,
+  `usr/share/man/man8/ndptool.8.gz`,
+  and the directories above them.
+  `diff` between the two sorted lists prints nothing.
+- The soname is `libndp.so.0` in both (`readelf --dynamic`).
+- The dynamic,
+  defined symbols are the same 78 names in both
+  (`nm --dynamic --defined-only`,
+  sorted,
+  `diff` prints nothing).
+- `depends` is `glibc` and `provides` is empty in both:
+  each package's `.PKGINFO` carries `depend = glibc` and no `provides` line.
+
+The differences,
+each with where it shows:
+
+- The version,
+  `1.9-1.1` and `1.9-1.2`,
+  as chosen above.
+- The compiler:
+  the built library's `.comment` says `GCC: (GNU) 16.2.1 20261122`,
+  the distribution's says `GCC: (GNU) 14.1.1 20240522`,
+  and their `.text` sections measure 0x1fda bytes and 0x1eea bytes.
+  So the machine code differs by more than the one line's,
+  for a reason neither package records:
+  the flags each compiler was given.
+  Neither library uses AVX-512 registers
+  (`objdump --disassemble` counts no `zmm` in either).
+- `.gnu_debuglink`:
+  the distribution's library has that section and this build's does not,
+  because its build ran with `options = debug` and this image's `/etc/makepkg.conf` has `!debug`.
+  The distribution ships no debug package of it,
+  so what that link pointed at is not in the repository either.
+- `builddate`,
+  `packager`,
+  `size` (58664 and 62616 bytes),
+  and `.BUILDINFO`'s `buildtool`,
+  `buildtoolver`,
+  `startdir`,
+  `pkgbuild_sha256sum`,
+  `options` and `installed` list:
+  build metadata,
+  and no part of it is read when the package is installed.
+- The architecture is `x86_64_v4` in both,
+  which is why `PACKAGECARCH` was set for this build.
+
+The install itself was rehearsed in a throwaway container that carries the two
+signature lines this machine's `/etc/pacman.conf` has,
+`SigLevel` at `Required DatabaseOptional`,
+`LocalFileSigLevel` at `Optional`.
+`pacman --upgrade` of 1.9-1.1 and then of 1.9-1.2 shows the second as an upgrade,
+`pacman --query libndp` answers `libndp 1.9-1.2`,
+and `pacman --query --check libndp` answers `libndp: 15 total files, 0 missing files`.
+So the package file needs no signature and no dependency change to install.
+
+#### What was not done
+
+- Not installed on this machine,
+  and no host package was installed or removed for the build,
+  the proof or the rehearsal.
+- NetworkManager has not run with this library.
+  The library reaches it when it next starts,
+  which the owner's answer puts at the next boot.
+- No AppArmor profile was loaded or recompiled,
+  and no profile was part of the proof.
+- No unit,
+  connection or setting was changed.
+- The distribution's build server's `makepkg.conf` was not read,
+  because it is not published.
+  The compile flags behind `1.9-1.1` are therefore stated as unrecorded and nothing is inferred from them.
+
 ### The profile compiled without the newer network class, shown on another profile only
 
 A profile whose file has no `abi` line is compiled for the parser's default feature set,
@@ -1330,6 +1744,8 @@ Since Linux 7.3 the refusing code is in mainline ([`map_addr()` in `security/app
 [ndp-31]: https://github.com/jpirko/libndp/issues/31
 [ndp-32]: https://github.com/jpirko/libndp/pull/32
 [ndp-33]: https://github.com/jpirko/libndp/pull/33
+[pkg-commit]: https://gitlab.archlinux.org/archlinux/packaging/packages/libndp/-/commit/1626a3c7e6ab724e403b313332ea6aa9eda76e38
+[pkg-1-9-1]: https://gitlab.archlinux.org/archlinux/packaging/packages/libndp/-/commit/59dcea27024fae11e22ca23ffd8a7e03f79f0fc2
 [ndp-submitting]: https://github.com/jpirko/libndp/blob/2730638bf88984b09531813974f9bd14e1a50165/SubmittingPatches
 [nm-ndisc-new]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/devices/nm-device.c#L13105-L13119
 [nm-iwd-stage3]: https://github.com/NetworkManager/NetworkManager/blob/7406dfbcc35beed79bf2734e3e7376ead320bd99/src/core/devices/wifi/nm-device-iwd.c#L2499-L2524
