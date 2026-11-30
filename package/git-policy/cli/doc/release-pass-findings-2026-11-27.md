@@ -3277,3 +3277,251 @@ and the sentence each one failed on is quoted above.
   it needs a service manager in a guest.
 - The real stage folders on this machine:
   the read was told not to touch them and this round did not either.
+
+## The alpha.57 read's four Lows: two record sentences, three controls that would stay green, and a child nobody read the line of
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`.
+Unapproved and non-final:
+only the owner declares work complete.
+
+A second-pass read of that release found one High,
+three Mediums and four Lows
+(`package/git-policy/cli`'s release of `f7c23421e9`),
+and this round took its four Lows.
+Each one is answered below with what the release did,
+what this round did,
+and the run that holds it.
+A read told to find issues returns issues whether or not each is worth acting on,
+so each of the four was checked against a build of this branch
+before anything was changed,
+and the check is named where it was made.
+
+### L1, held: a record sentence named two ways of reaching two of the four states that do not reach them
+
+What the release said:
+"Every one of the four states is reachable at a cloned slot,
+by what a person runs inside the clone:
+`git bisect start`,
+a rebase stopped at an `edit` or an `exec` step,
+`git checkout --orphan`,
+and `git refs migrate --ref-format=reftable` in the repository the slot belongs to."
+Two of those four ways do not reach the state at Git `v2.56.1`:
+
+- `git refs migrate --ref-format=reftable` in a repository that holds a linked worktree answers
+  `error: migrating repositories with worktrees is not supported yet` and status `255`,
+  and the same call answers `0` once the worktree is gone;
+  a slot is a linked worktree,
+  so no slot can be moved to reftable in place.
+  A repository made with `git init --ref-format=reftable` holds a linked worktree,
+  and a `status` in that worktree answers `0`.
+- `git checkout --orphan` inside a worktree leaves `HEAD` unborn and every file staged:
+  `git status --porcelain` printed `A  f`,
+  and an unforced `git worktree remove` refused with status `128` and
+  "contains modified or untracked files, use --force to delete it".
+  `git worktree add --orphan` writes no index,
+  `git status --porcelain` printed nothing there,
+  and the unforced removal answered `0`.
+  The proof's own unborn path needs an empty index,
+  which is what the SPEC sentence now says.
+
+Measured with real Git `2.56.1` in a container of this round's own
+(`podman run --network none` on the gate's base image),
+three times:
+the migration refusal and its success after the worktree went,
+the reftable repository with a linked worktree,
+and both orphan shapes.
+
+This round changed `SPEC.md`'s sentence to the ways measured,
+the index emptying included,
+and `README.md`'s passage says the same where a person reads it.
+The controls that reach those states already make a reftable repository with
+`git init --ref-format=reftable`
+(`worktree_clean_a_removals_proof_tests.rs:518` at the release),
+so the record was the only thing wrong.
+
+### L2, held: no record said that an ignored file goes with the removal, silently
+
+Measured with real Git `2.56.1`:
+a worktree holding an ignored `.env` with `SECRET=work-only-here`,
+`git status --porcelain` printed no line and `git status --ignored --porcelain` printed `!! .env`,
+the unforced `git worktree remove` answered `0` with `0` bytes on both streams,
+and the file and the worktree folder were gone.
+Git's own proof is the `git status` run at `builtin/worktree.c:1390` to `:1392`,
+which lists nothing an ignore rule covers,
+and `delete_git_work_tree` at `:1411` to `:1422` deletes the tree recursively.
+
+Neither `SPEC.md`'s removal passage nor `README.md`'s said it.
+Both say it now,
+with the reason this route is the same as Git's there:
+the clone route destroys the clone whole and reads no ignored file.
+No refusal was added:
+the owner's answer of 2026-11-29 covered the nine states issue 6689 measured and no ignore rule,
+so a refusal here would be a new decision and not this round's to make.
+
+### L3, held: three controls would have stayed green
+
+Each edit below is the read's own,
+applied to the release code of this branch,
+run,
+and removed.
+Every other control of the module stayed green against it,
+which is what the read said would happen.
+
+- The push's `simple` target compared the branch against its upstream with
+  `merge.ends_with(branch)`,
+  which pushes branch `main` to a tracked `release/main`.
+  Against it,
+  `a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed` failed with
+  `left: Pushed` and `right: Skipped`,
+  and the other 46 controls of the three push modules passed.
+  The control makes a branch called `main` tracking `origin/release/main`,
+  commits,
+  and requires a skip,
+  every remote ref unchanged,
+  and a note naming `release/main` and both commands.
+- `by_mode` sent `push.default=simple` to `ToUpstream::Named`,
+  which reads a written `simple` as `upstream`.
+  Against it,
+  `a_differently_named_upstream_under_push_default_simple_is_not_pushed` failed with the same two
+  answers,
+  and the other 46 controls passed.
+  The control writes the setting down,
+  which no fixture of the release did.
+- `REVERT_HEAD` was added to `MARKS_A_REMOVAL_READS_THROUGH`,
+  which makes the proof read through a revert in progress.
+  Against it,
+  `the_marks_outside_the_four_still_stop_the_proof` failed at its own `expect_err`,
+  and the other 9 controls of the module passed.
+  `REVERT_HEAD` is now one of the marks that control plants,
+  as `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `index.lock` and `sequencer` already were.
+- The stage's two signals were sent by number,
+  `libc::kill(blocker.pid, ASK)` and `libc::kill(blocker.pid, KILL)`,
+  in place of the pin's `signal`.
+  Against it,
+  `a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number` failed on the
+  stage's own record,
+  `left: …Survived` against `right: …ExitedAfterTheAsk`,
+  and the other 14 controls of the module passed.
+  The control runs the stage over a task that ignores the ask,
+  ends and reaps it inside the stage's own wait,
+  starts a task holding its number,
+  and requires the stage to record the pinned task as one that ended and the taker to be alive.
+  It runs in a PID namespace of its own,
+  as `a_pinned_childs_number_is_taken` does,
+  because only a namespace this account's user namespace owns lets a control choose a task's number;
+  and its pinned task is one process and no shell behind it,
+  because the kernel keeps a number out of a new task's reach while a process group of that number
+  is alive,
+  which a sleep left behind by a shell would be.
+
+### L4, held: the detached child went on to act when its parent never read its line, and `detach` answered "refused"
+
+The release's behaviour:
+`detach` forks,
+the child starts its session, changes to `/`, ignores `SIGHUP`,
+says one line through the pipe,
+and makes the act;
+`write_all` drops a write that fails and nothing sets a parent-death signal,
+so a parent that died before reading leaves a child that makes the act alone.
+`detach`'s `# Errors` listed that state among its refusals,
+which reads as "no act was made".
+
+The decision, from the package's records:
+the project's fifth answer of 2026-11-28
+("The removal detaches itself before it ends its own session")
+has the parent exit and gives up the terminal's output and the exit status,
+and the act it makes ends the session the command was started in,
+so a child that stopped with its command could not make the act at all.
+The design's own record of that answer now says the same,
+beside the progress-file pick it already had.
+Nothing sets a parent-death signal and no handshake was added:
+a handshake narrows the window and cannot close it,
+because the parent can be lost after any acknowledgement,
+and it would hold the act behind a parent the act may remove.
+
+What changed is what a caller is told:
+`detach`'s `# Errors` now separates the two answers no act follows
+(a pipe or a fork the system refused,
+and a child that said a call stopped it before it had a request to answer)
+from the two that leave the act running
+(a line this build cannot read,
+and a child that ended before it said which session it started),
+and says a caller settles the slot by the receipt and the plan.
+
+The control,
+`a_child_whose_parent_never_reads_its_line_still_makes_the_act`,
+closes the parent's read end of the pipe before the fork,
+runs the child's own path into it,
+and requires the child to end `0`,
+the act's marker to stand,
+and the receipt to say `Done`.
+Read against the posture it rules out,
+a child that says its line and stops there,
+it failed on
+"the act ran although the parent never read the line the child said before it",
+with the other 13 controls of its module green.
+
+### The lines that decided
+
+- `SPEC.md`'s "Which states a removal passes without a force":
+  "A removal without a force refuses at least what Git's own removal refuses."
+  That sentence is what makes a divergence a defect at all,
+  and it is why an ignored file's going with the removal is a fact to record and not a refusal to add.
+- The same passage's "Follow Git for four":
+  the owner's answer of 2026-11-29 covers four of the nine states issue 6689 measured and no state
+  beyond them,
+  so nothing here refuses a file an ignore rule covers.
+- `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The removal detaches itself before it ends its own session",
+  in the owner's words:
+  "the child starts its own session,",
+  "records itself as the requester and makes the act;",
+  "the parent exits."
+  A child that stopped with its parent could not make an act whose whole purpose is to outlive the
+  session it ends,
+  so the child's going on is the answer and not a gap in it.
+
+### The checks this round ran
+
+- Each red above,
+  and each control's green beside the controls of its module:
+  the modules are `push::auto_push`,
+  `push::auto_push_destination` and `push::auto_push_semantics` (47 tests),
+  `worktree::worktree_clean_a_removals_proof` (10),
+  `worktree_clone_forced_removal::blocker_end` (15),
+  and `worktree_clone_forced_removal::the_detached_child` (14).
+- The same controls threaded, one module per run,
+  as `how-to-write-this-packages-code-and-tests.md` asks:
+  `15 passed; 0 failed; 2 ignored` for `blocker_end`,
+  `14 passed` for `the_detached_child`,
+  `10 passed` for the proof,
+  `39 passed` for `auto_push`.
+- The modules of every control that reads a document this round changed:
+  `source_guard` whole (`238 passed; 0 failed`),
+  and the five modules that read `SPEC.md` or `README.md` (66 passed).
+- `mise run //package/git-policy/cli:native:clippy`,
+  `:native:clippy:test-only-switches` and `cargo fmt --check`:
+  no finding and no diff.
+- The repository's linter over every changed file:
+  no finding on a line this round wrote.
+  It reports the same 2,123 and then 2,123 `markdown/semantic-line-breaks-at-no-boundary`
+  findings on this repository's existing files as it did before the change,
+  and the twelve `rust/folder-uses-links` errors and one linter failure it reports belong to files
+  this round did not touch.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5` and read back.
+
+### What this round did not run, and why
+
+- The container gate:
+  a round runs the modules it touched and the controls of every sentence it changed
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+- The guest arms and any ZFS route:
+  nothing here opens `/dev/zfs`, mounts or changes a pool.
+- The line the detached child says under a live `detach`:
+  the control runs the child's own path with the parent's read end closed instead of killing a
+  parent between a fork and a read,
+  which no control can do without a race.
+  That the same drop happens under `detach` rests on the code both paths share.

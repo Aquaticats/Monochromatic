@@ -3772,6 +3772,16 @@ round 9's.
 A progress file that cannot be written leaves the receipt as the act's only trace and the act goes
 on,
 because both live in the same folder and a child that stopped there would answer nothing.
+A child whose parent never read the session line makes the act too,
+rather than stopping there or waiting for a handshake,
+because the answer this round builds on ends the session the command was started in,
+so a child held to its parent's read would not make the act the command asked for;
+the cost is that an act can run with nobody left to print which session it started,
+which the receipt and the progress file are for,
+and that two answers `detach` gives are "the act may be running" and never refusals
+(`the_detached_child_tests.rs`,
+`a_child_whose_parent_never_reads_its_line_still_makes_the_act`,
+and the `# Errors` of `detach` itself).
 The new names stay published to the crate and not to another crate,
 under a `dead_code` reason the round that wires the act deletes with its first caller,
 rather than about forty lines of the published-name list for a surface nothing outside reads.
