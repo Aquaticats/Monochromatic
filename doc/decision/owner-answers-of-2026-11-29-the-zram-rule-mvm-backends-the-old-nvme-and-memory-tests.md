@@ -1808,3 +1808,178 @@ is in the rule's reach,
 and so is every typed quota,
 rate and output cap.
 The planning round's list is widened to all of them.
+
+## The cleanup service stays off until a fixed release passes: "Stay off until fixed (Recommended)"
+
+Recorded 2026-11-30T02:02:52-05:00.
+Unapproved and non-final;
+the session wrote it.
+
+The condition is in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"What ends the wait":
+the service goes on when the next release of `cargo-shadow` is installed,
+its dry run lists neither of the two named trees,
+and neither that dry run nor that release's second-pass read names another removal that should not happen;
+"and the owner is asked again when the third does not".
+For `0.1.5-alpha.25` the third did not hold,
+so the owner was asked through the question tool.
+The question was put after 23:00:03 on 2026-11-29,
+and the session read the answer at 01:55:43 on 2026-11-30;
+when between the two the owner answered is not on record.
+
+### What the question said
+
+- The dry run on the real build folder had judged all 17,504 trees and listed neither named tree.
+  It would remove 214 trees (25.66 GiB by disk blocks) and 10 podman images,
+  retire no toolchain and remove no run record.
+  It had started at 18:49:52 and its process was still running.
+- The second-pass read
+  (a same-vendor second pass on Claude Sonnet)
+  names removals that should not happen:
+  an unregistered copy of this repository whose only pin is the lock file at its root loses its trees and its nightly,
+  a state this account does not hold today;
+  four kinds of workspace member are not read for their pins;
+  a source on a file system that is not mounted reads as gone;
+  a shard folder that cannot be listed hides a pin.
+  The release before did the same in each.
+- Three fix rounds answer the read;
+  two had merged and the third was running.
+- "The pool has 1.30 TiB free,
+  62% used."
+
+The ranking as asked:
+stay off,
+then one pass by hand,
+then on now.
+Stay off over one pass,
+because 25.66 GiB buys nothing worth a pass the read says can remove what it should not;
+one pass over on now,
+because a single pass carries the read's gaps once where the timer carries them on every pass.
+
+### The three options, as the owner saw them
+
+"Stay off until fixed (Recommended)":
+
+> How:
+> nothing changes on the machine now.
+> When the third fix round has merged I release the next cargo-shadow alpha (alphas go out unasked),
+> run its dry run on the real build folder and its second-pass read,
+> and turn the timer on only if the dry run lists neither named tree and neither names a removal that should not happen;
+> if one does,
+> you are asked again.
+> Stores:
+> nothing.
+> Gives up:
+> the 214 trees and 10 images stay until then,
+> and the build folder keeps growing against 1.18 TiB of room on its dataset.
+
+"One pass by hand now":
+
+> How:
+> I run `cargo-shadow lean run` once with 0.1.5-alpha.25,
+> outside any timer.
+> It judges again as it runs,
+> so it removes about what the dry run listed (214 trees,
+> 25.66 GiB,
+> 10 images),
+> changed by whatever was built or read since.
+> The service stays off afterwards.
+> Stores:
+> nothing.
+> Gives up:
+> the gaps the read names apply to that one pass;
+> everything it removes is build output that a build makes again,
+> at the cost of that build's time.
+
+"On now":
+
+> How:
+> I enable the timer with 0.1.5-alpha.25 as installed,
+> and it runs passes on its schedule from then on.
+> Stores:
+> the enabled timer.
+> Gives up:
+> every pass until the fixed release carries the read's gaps,
+> so a source disk that happens to be unmounted during a pass,
+> or a workspace member of one of the four unread kinds,
+> can lose its trees;
+> they are rebuilt by the next build.
+
+The owner chose the first.
+
+### What the dry run printed after the question was put
+
+It ended at 23:49:53 with exit status 0,
+after its own deadline:
+"the run's deadline passed:
+what was not reached waits for the next run;
+a dry run records no position,
+so the next run starts where this one did".
+The count of trees it would remove stayed 214.
+Its sweep of units built by older compilers read 7,305 of 9,719 profile directories before the deadline
+and would remove 28,085 units and 2 incremental directories (14.89 GiB);
+its size caps would remove nothing.
+The log is `~/temp/agent/cargo-shadow-alpha-25-lean-dry-run-2026-11-29.log`
+(scratch).
+
+### A sentence of the question that said more than was measured
+
+The ranking's ground,
+"nothing presses for space",
+rested on one reading of the pool.
+The dry run's own closing lines give two readings of the home file system five hours apart:
+1,524.10 GiB free at its start and 1,236.87 GiB at its end,
+287.23 GiB less.
+At 01:59:29 on 2026-11-30 the same file system read 1,259 GiB available,
+and the pool 61% full with 1,379.6 GiB free.
+
+The loss is not in the build folder,
+which is a dataset of its own without snapshots and which the cleanup service works on.
+It is in the home dataset.
+Each hourly snapshot of home records how much was written since the one before:
+
+- 20:00 to 21:00 on 2026-11-29:
+  282.0 GiB
+- 21:00 to 22:00:
+  151.2 GiB
+- 22:00 to 23:00:
+  76.6 GiB
+- 23:00 to 00:00:
+  136.3 GiB
+- 00:00 to 01:00 on 2026-11-30:
+  14.7 GiB
+- 01:00 to 02:00:
+  8.5 GiB
+
+`sanoid` keeps 25 hourly snapshots of home (`template_home` in `/etc/sanoid/sanoid.conf`),
+so a file written to home and deleted is held for about 25 hours;
+the snapshots of home held 778.8 GiB at 01:59.
+Round scratch (`~/temp/agent`) and round worktrees (`.claude/worktrees`) are in the home dataset.
+`zfs-space-guard` deletes the oldest hourly snapshots of home while the pool is above 85% full,
+keeping the newest.
+
+What this changes:
+the three options are ranked as before,
+because the service at its fullest would free 40.55 GiB of the build folder and reaches nothing in home.
+The sentence was still wrong to say nothing presses.
+At the worst hour's rate the pool would pass the guard's 85% in about three hours,
+and the guard would then delete the owner's hourly snapshots of home.
+Which folders took the writes was not known at this writing;
+a measurement of the largest folders and a round on the cause were started the same hour.
+The owner was told in the session's next message.
+
+### Where the three fix rounds stand
+
+Two are on `main`
+(`dae531254a`,
+`de1ee89c23`).
+The third,
+on a path whose file system is not mounted,
+had a script of its own making looping at full use of one processor thread from 22:06:51 on 2026-11-29 to 01:57:14 on 2026-11-30,
+when the session ended that one process and left the round a note.
+When it merges,
+the next alpha is released,
+its dry run and its second-pass read are made,
+and the service goes on only if all three parts of the condition hold;
+the owner is asked again if one does not.
