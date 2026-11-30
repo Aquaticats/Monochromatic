@@ -222,84 +222,6 @@ async function finishedActionIds({ state, }: {
 }
 
 /**
- One server a case wrote into its world.
- */
-type StandingServer = {
-  /**
-   Identifier of the action the server's delete answers, when the case named one.
-   */
-  readonly deleteActionId?: number;
-  /**
-   Server id the delete renames.
-   */
-  readonly id: number;
-};
-
-/**
- The servers a case wrote into its world file, read through one guard.
-
- @param world - the parsed world file
-
- @returns the servers it holds, each with the id its delete names
-
- @example
- ```ts
- serversOf({ world: { servers: [] } }); // []
- ```
- */
-function serversOf({ world, }: { readonly world: unknown; },): readonly StandingServer[] {
-  if ((typeof world) !== 'object')
-    return [];
-  if (world === null)
-    return [];
-  if (!('servers' in world))
-    return [];
-  /**
-   The world's servers, each checked by the filter below.
-   */
-  const { servers, } = world;
-  if (!Array.isArray(servers,))
-    return [];
-  return servers.filter(function named(entry: unknown,): entry is StandingServer {
-    return ((typeof entry) === 'object')
-      && (entry !== null)
-      && ('id' in entry);
-  },);
-}
-
-/**
- The servers the stand-in's listing holds now: the world's servers, less every
- server whose delete action has answered `success`.
-
- @param state - the state directory the world was written in
-
- @returns the servers the provider's own listing holds now
-
- @example
- ```ts
- expect(await listedNow({ state })).toStrictEqual([]);
- ```
- */
-async function listedNow({ state, }: { readonly state: string; },): Promise<readonly StandingServer[]> {
-  /**
-   The action ids a read has answered `success` for, which are the deletes that
-   finished.
-   */
-  const finished = new Set(await finishedActionIds({ state, },),);
-  return serversOf({
-    world: JSON.parse(await readFile(
-      join(
-        state,
-        'world.json',
-      ),
-      'utf8',
-    ),),
-  },).filter(function standing(server,) {
-    return !finished.has(String(server.deleteActionId ?? server.id,),);
-  },);
-}
-
-/**
  The lines of a command's output that hold a phrase, in order.
 
  @param output - what the child wrote to one stream
@@ -432,12 +354,43 @@ await describe({
         expect(firstLineStartingWith({ calls, phrase: 'DELETE /v1/servers/7', },),).toBeLessThan(
           firstLineStartingWith({ calls, phrase: 'GET /v1/actions/70', },),
         );
-        // The server is gone from the provider's own listing, which only a read of
-        // a `success` action takes it out of: the destroy ended after that read.
-        expect(await listedNow({ state, },),).toStrictEqual([],);
+        // The delete is recorded as finished, which is what takes the server out
+        // of the stand-in's listing.
+        expect(await finishedActionIds({ state, },),).toStrictEqual(['70',],);
+        // And a listing a person runs afterwards names no machine, which is the
+        // check the defect broke.
+        const listed = await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'hetzner',],
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            ...hetznerEnv({ state, },),
+          },
+          sandbox,
+        },);
+        // `list` says a listing that holds nothing on its standard error, which is
+        // where `cli.ts` writes that line.
+        expect(listed.exitCode,).toBe(0,);
+        expect(listed.stderr,).toContain('no VMs found',);
         // A status met twice is said once.
         expect(saidLines({ output: destroyed.stdout, phrase: 'still deleting', },),).toHaveLength(1,);
-        expect(destroyed.stdout,).toContain("Hetzner's action 70 reported success",);
+        /**
+         Where the still-deleting line stands in the destroy's output.
+         */
+        const stillDeleting = destroyed.stdout
+          .indexOf('is still deleting',);
+        /**
+         Where the gone line stands in it.
+         */
+        const gone = destroyed.stdout
+          .indexOf("Hetzner's action 70 reported success",);
+        expect(stillDeleting,).toBeGreaterThan(-1,);
+        expect(gone,).toBeGreaterThan(-1,);
+        // The wait's status line comes before the line that says the machine is
+        // gone, and that line comes before the folder's removal.
+        expect(stillDeleting,).toBeLessThan(gone,);
+        expect(gone,).toBeLessThan(destroyed.stdout
+          .indexOf('held 1 file',),);
         expect(destroyed.stdout,).toContain('held 1 file',);
       },
     },),
@@ -581,7 +534,24 @@ await describe({
               return line.endsWith('/71',);
             },),
         ).toHaveLength(2,);
-        expect(await listedNow({ state, },),).toStrictEqual([],);
+        // Both deletes are recorded as finished, and a listing afterwards names no
+        // machine.
+        expect(
+          (await finishedActionIds({ state, },)).toSorted(),
+        ).toStrictEqual(['70', '71',],);
+        const listed = await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'hetzner',],
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            ...hetznerEnv({ state, },),
+          },
+          sandbox,
+        },);
+        // `list` says a listing that holds nothing on its standard error, which is
+        // where `cli.ts` writes that line.
+        expect(listed.exitCode,).toBe(0,);
+        expect(listed.stderr,).toContain('no VMs found',);
         expect(saidLines({ output: destroyed.stdout, phrase: 'is still deleting', },),).toHaveLength(2,);
         expect(destroyed.stdout,).toContain('Hetzner accepted every delete; waiting for every action to report its server gone',);
       },

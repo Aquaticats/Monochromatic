@@ -75,6 +75,9 @@ type FetchMock = Disposable & { readonly calls: readonly Call[] };
 
  @param answers - statuses the action endpoint answers, in order
 
+ @param answeredActionId - id the answer's action body carries, 70 by default, so a
+ case can show a body of another action
+
  @returns the recorded calls, and the restore that dispose runs
 
  @example
@@ -82,7 +85,10 @@ type FetchMock = Disposable & { readonly calls: readonly Call[] };
  using mock = installActionStandIn([{ status: 'running' }, { status: 'success' }]);
  ```
  */
-function installActionStandIn(answers: readonly ActionAnswer[],): FetchMock {
+function installActionStandIn(
+  answers: readonly ActionAnswer[],
+  answeredActionId = 70,
+): FetchMock {
   /**
    Calls the child made, oldest first.
    */
@@ -120,7 +126,7 @@ function installActionStandIn(answers: readonly ActionAnswer[],): FetchMock {
               message: 'the stand-in says the delete action failed',
             }
             : null,
-          id: 70,
+          id: answeredActionId,
           status: answer?.status ?? 'success',
         },
       },
@@ -396,6 +402,30 @@ await describe({
       },
     },),
 
+    it({
+      name: 'a read that answers another action\'s body ends the wait, naming both actions and the machine',
+      fn: async () => {
+        using _token = withToken();
+        using _mock = installActionStandIn([{ status: 'success', },], 71,);
+        /**
+         The error that read threw.
+         */
+        const error = await errorFrom({
+          run: () => waitForDeleteActions({
+            deletes: [{ actionId: 70, name: 'dev', },],
+            pollIntervalMs: 1,
+            timeoutMs: 20,
+          },),
+        },);
+        /**
+         The sentence that error carries.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain("the read of Hetzner's action 70 for dev answered action 71 instead",);
+        expect(message,).toContain('mvm --backend hetzner list',);
+      },
+    },),
+
     //endregion One server
 
     //region Every server
@@ -481,7 +511,6 @@ await describe({
           ],
           pollIntervalMs: 1,
           rl: recordingLogger(said,),
-          timeoutMs: 5_000,
         },);
         // The machine that finished first stops being read, and the other keeps
         // the wait reading to its own success.

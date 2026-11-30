@@ -185,6 +185,9 @@ export function deleteActionsTimeoutMessage({
  @throws Error when a read of an action fails, naming the server and the action,
  with the reason it failed as its cause
  
+ @throws Error when a read of one action answers another action's body, which
+ says nothing about the server that action deletes
+ 
  @example
  ```ts
  await waitForDeleteActions({ deletes: [{ actionId: 70, name: 'dev-01' }] });
@@ -260,6 +263,13 @@ export async function waitForDeleteActions({
       action,
       target,
     } of reads) {
+      if (action.id !== target.actionId) {
+        throw new Error(
+          `the read of Hetzner's action ${String(target.actionId,)} for ${target.name} answered action ${
+            String(action.id,)
+          } instead, so where that server stands was never read; mvm --backend hetzner list names what the project holds`,
+        );
+      }
       if (action.status === 'success') {
         gone.add(target.actionId,);
         unfinished.delete(target.actionId,);
