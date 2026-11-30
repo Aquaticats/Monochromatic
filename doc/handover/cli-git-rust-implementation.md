@@ -7607,11 +7607,6 @@ and a copy that ended always leaves its record.
   each after a green dry run:
   `mpm-shadow` `0.2.7-alpha.30`,
   `search-shadow` `0.2.3-alpha.3` and `pnpm-shadow` `0.1.3-alpha.3`.
-  A Sonnet second pass of each is being read into
-  `~/temp/agent/second-pass-of-<tool>-<version>-2026-11-30/keep/review.md`;
-  each finding worth fixing gets a round.
-  `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
-  its alpha follows that round.
 - **The wrapper's `0.6.1-alpha.59`.**
   The gate on `main` at `16d3943026` ended red at 18:30:05:
   13,264 tests,
@@ -7640,15 +7635,32 @@ and a copy that ended always leaves its record.
   the mount-point round and the TypeScript round)
   and then one whole gate on `main`,
   green.
-- **`mpm-shadow` `0.2.7-alpha.31`.**
-  The second pass of alpha.30 found no high finding,
-  four medium and nine low,
-  each read and not run;
-  it stands at `package/mpm-shadow/cli/doc/second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md`.
-  Four rounds started at 18:34:14 mend all thirteen,
+- **The shadow tools' next alphas.**
+  The three alphas published on the evening of 2026-11-30 each had a Sonnet second pass,
+  copied into the package's `doc` folder as `second-pass-read-of-<version>-of-2026-11-30.md`:
+  `mpm-shadow` `0.2.7-alpha.30` (no high,
+  four medium,
+  nine low),
+  `pnpm-shadow` `0.1.3-alpha.3` (four low),
+  and `search-shadow` `0.2.3-alpha.3` (one medium,
+  seven low).
+  Every finding was judged worth a mend,
+  and ten rounds started between 18:34 and 18:44 take them,
   grouped by code area,
-  each writing under its own findings' headings in that file.
-  When the four have merged the next alpha goes out.
+  each writing under its own findings' headings in the read's file.
+  Three of them change the folder of source all four shadows copy
+  (the bound on arrival hops,
+  the marker's reader,
+  and the start that shows a digit as a started program's process name),
+  so they merge one at a time with the copies check between.
+  One round closes,
+  by its commits,
+  the `search-shadow` issues whose own reproduction it ran and saw mended.
+  When a tool's rounds have merged,
+  its next alpha goes out and gets its own second pass.
+  `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
+  its alpha follows that round,
+  and brings its copy of the shared folder level with the other three.
 - After any merge that changes `pnpm-lock.yaml` or `pnpm-workspace.yaml`,
   `mise run prepare:pnpm:install` is run in the main checkout,
   or no start rebuilds a plugin.
