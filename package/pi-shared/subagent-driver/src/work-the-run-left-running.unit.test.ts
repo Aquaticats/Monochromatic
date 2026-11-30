@@ -295,6 +295,18 @@ const LOOK_MILLISECONDS = 50;
 const HANDOVER_WAIT_MILLISECONDS = 20_000;
 
 /**
+ How long a login shell may take to reach the work it was given, which is the one wait of these that runs this machine's profile
+ scripts inside the login shell: a script of theirs may run a child of its own, and the shell runs the work only afterwards.
+
+ The bound is what a starved host may spend, not the measured cost: 8 login shells in flight at `CPUQuota=20%` reached their work
+ in 1,385 to 1,801 ms over 3 rounds at load average 150 to 152, and one round of this file at the same cap spent the whole 20,000 ms
+ this wait used to allow before failing with the shell's own state unread
+ (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`, "A killed child a suite found still there").
+ A wait that ends when the shell reaches the work costs nothing more than that.
+ */
+const SHELL_START_WAIT_MILLISECONDS = 60_000;
+
+/**
  The records the kernel keeps of one process, which a test copies from the real process folder into its fixture.
  */
 const RECORDS_OF_A_PROCESS: readonly string[] = [
@@ -777,7 +789,7 @@ async function waitForAChildRunning({
   /**
    When this wait must be over.
    */
-  const deadline = Date.now() + HANDOVER_WAIT_MILLISECONDS;
+  const deadline = Date.now() + SHELL_START_WAIT_MILLISECONDS;
   /**
    What the last look found the shell listing, and what the kernel's own record of the shell read, which the failure answers with:
    a shell that never started the work is told apart by these from one that started it and lost it.
@@ -795,9 +807,17 @@ async function waitForAChildRunning({
      */
     const listed = shown.trim()
       .split(' ',);
+    /**
+     What the kernel's own record says the shell is doing, or nothing when its entry has gone.
+     */
+    const shellState = await statShownByMachine({ pid, },);
     lastFound = `its children listed [${listed.filter((text,) => text !== '',).join(' ',)}] and its own state reads ${
-      (await statShownByMachine({ pid, },)) ?? 'gone from the process folder'
+      shellState ?? 'no state, so its entry has gone'
     }`;
+    // A shell whose own entry has gone is never going to run the work, so this says that now rather than at the bound.
+    if (shellState === undefined) {
+      throw new Error(`${String(pid,)} ended before it ran the work: ${lastFound}`,);
+    }
     for (const childText of listed) {
       if (childText === '') {
         continue;
@@ -813,7 +833,7 @@ async function waitForAChildRunning({
     }
     if (Date.now() >= deadline) {
       throw new Error(
-        `${String(pid,)} started no child running ${program} within ${String(HANDOVER_WAIT_MILLISECONDS,)} ms: ${lastFound}`,
+        `${String(pid,)} started no child running ${program} within ${String(SHELL_START_WAIT_MILLISECONDS,)} ms: ${lastFound}`,
       );
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait, one look at a time; see doc/lint/sequential-awaits.md
