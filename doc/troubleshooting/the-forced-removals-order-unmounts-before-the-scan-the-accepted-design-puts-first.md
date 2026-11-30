@@ -738,7 +738,7 @@ No process,
 `scope`,
 unit,
 container or guest of this round's work is left.
-Checked at 2026-11-30T15:58:00-05:00 with `systemctl --user list-units --no-ask-password --state=running --type=scope`,
+Checked at 2026-11-30T16:00:04-05:00 with `systemctl --user list-units --no-ask-password --state=running --type=scope`,
 which named no scope of this round,
 and with `ps --no-headers -eo pid,args` read into a file and searched for this round's worktree,
 which found only the round's own harness:
