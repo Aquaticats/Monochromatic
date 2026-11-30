@@ -16,7 +16,8 @@ use std::path::{
 };
 
 /// The link the sentence names,
-/// which no control writes: only its path is read.
+/// which no control writes:
+/// only its path is read.
 fn the_link(root: &Path) -> PathBuf {
     return root.join("runtime/monochromatic-git-policy-cli-bin");
 }
@@ -79,7 +80,8 @@ fn the_line_says_the_link_named_no_program() {
 
 /// A folder with a space and a line break in it reaches the line whole and escaped,
 /// so the line stays one line and a reader can still tell where the path ends
-/// (`\040` and `\012`, the escape the kernel's own mount table uses,
+/// (`\040` and `\012`,
+/// the escape the kernel's own mount table uses,
 /// `clone_holder_scan/holder_scan_text.rs`).
 #[test]
 fn a_path_with_a_space_and_a_line_break_lands_whole_and_escaped() {

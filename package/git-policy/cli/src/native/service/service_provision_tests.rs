@@ -2539,9 +2539,11 @@ fn a_shared_earlier_socket_file_without_unit_files_retires_the_service_at_its_ow
 /// const scene = aCheckoutWithAnInstall(machine); // { record real, this program, install }
 /// ```
 struct CheckoutWithAnInstall {
-    /// The file the record names, which is the install.
+    /// The file the record names,
+    /// which is the install.
     install: PathBuf,
-    /// This machine's program, which is a build at another path.
+    /// This machine's program,
+    /// which is a build at another path.
     build: PathBuf,
 }
 

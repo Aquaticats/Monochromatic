@@ -22,11 +22,14 @@
 //!  Git's directory of a linked worktree is `<common>/worktrees/<name>`,
 //!  and its `gitdir` file names that worktree's own `.git`,
 //!  while a main worktree's Git directory is `<root>/.git` itself.
-//!  No install is known, and then nothing is said, where none of that holds:
+//!  No install is known,
+//!  and then nothing is said,
+//!  where none of that holds:
 //!  a command outside a repository,
 //!  a bare repository,
 //!  a Git directory a `--separate-git-dir` put elsewhere,
-//!  a checkout whose launcher folder no install made (a fresh clone, the container gate's tree),
+//!  a checkout whose launcher folder no install made (a fresh clone,
+//!  the container gate's tree),
 //!  and a record that is not this tool's or that holds no `real`.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,7 +41,8 @@
 ///  The folder a checkout keeps the toolchain's launchers and their records in,
 ///  relative to the checkout's root (`package/mpm-shadow/cli/src/toolchain/launcher.rs`,
 ///  which writes a record beside the launcher it installs).
-///       `&str` is borrowed text compiled into the program; the sibling `String` would own a copy nothing needs.
+///       `&str` is borrowed text compiled into the program;
+///       the sibling `String` would own a copy nothing needs.
 /// Why:
 ///   The record sits beside a launcher of the checkout's own,
 ///  so the checkout's root is all a reader needs to find the file.
@@ -188,7 +192,8 @@ fn record_of(root: &std::path::Path) -> std::path::PathBuf {
 /// Why:
 ///   A linked worktree's Git directory keeps Git's own pointer to that worktree's `.git`,
 ///  and a main worktree's Git directory is `<root>/.git`;
-///  anything else (a bare repository, a separate Git directory) names no checkout,
+///  anything else (a bare repository,
+///  a separate Git directory) names no checkout,
 ///  and a guess there would read another repository's record.
 ///
 /// In TS you'd write (pseudocode):
@@ -214,7 +219,10 @@ fn checkout_root_of(git_dir: &std::path::Path) -> Option<std::path::PathBuf> {
     // ```ts
     // return basename(gitDir) === GIT_DIR_NAME ? dirname(gitDir) : undefined;
     // ```
-    if git_dir.file_name().is_some_and(|name| name == GIT_DIR_NAME) {
+    if git_dir
+        .file_name()
+        .is_some_and(|name| return name == GIT_DIR_NAME)
+    {
         return git_dir.parent().map(std::path::Path::to_path_buf);
     }
     return None;
@@ -227,7 +235,8 @@ fn checkout_root_of(git_dir: &std::path::Path) -> Option<std::path::PathBuf> {
 ///   It is Git's own record of the worktree a linked worktree's Git directory serves,
 ///  written as one pathname and a line break
 ///  (`/home/user/Monochromatic/.git/worktrees/<name>/gitdir` holds one path and no prefix,
-///  unlike the worktree's own `.git` file, whose line starts `gitdir: `),
+///  unlike the worktree's own `.git` file,
+///  whose line starts `gitdir: `),
 ///  and that path may be relative.
 ///
 /// In TS you'd write (pseudocode):

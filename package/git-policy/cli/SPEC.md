@@ -14455,7 +14455,8 @@ and
   (`service_provision_which_program_the_install_is.rs`,
   `package/mpm-shadow/cli/src/toolchain/launcher.rs`'s `real`),
   compared with this program as a file rather than as a spelling;
-  a checkout whose launcher folder no install filled (a fresh clone, the container gate's tree),
+  a checkout whose launcher folder no install filled (a fresh clone,
+  the container gate's tree),
   a bare repository and a Git directory a `--separate-git-dir` put elsewhere name no install,
   and a command there says nothing,
   because a program that cannot tell what the install is cannot say it is not it.

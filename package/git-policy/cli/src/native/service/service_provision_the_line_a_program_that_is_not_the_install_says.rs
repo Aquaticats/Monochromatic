@@ -4,8 +4,8 @@
 //!  the words,
 //!  and the reading that decides whether it is due.
 //! Why:
-//!  The owner answered on 2026-11-30 that a program which is not the install says so in one line on its error
-//!  output,
+//!  The owner answered on 2026-11-30
+//!  that a program which is not the install says so in one line on its error output,
 //!  naming the file it runs and the file the link named before,
 //!  once per change of the link and never for the installed wrapper
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -45,7 +45,7 @@
 ///  Whether this command is to say that the link now names a program that is not the installed wrapper.
 /// Why:
 ///  The whole decision sits in one place,
-///  so the call site reads as "the link moved, and then this",
+///  so the call site says what it means in one line,
 ///  and a control can ask the question without writing a link.
 ///
 /// In TS you'd write (pseudocode):
@@ -101,7 +101,8 @@ pub(crate) fn the_line_is_due(
 }
 
 /// What:
-///  The line: what happened to the link,
+///  The line:
+///  what happened to the link,
 ///  which program now serves every worktree whose service the manager starts,
 ///  and that nothing is asked of the person.
 /// Why:
@@ -160,10 +161,12 @@ pub(crate) fn the_line(
 ///   A folder may hold a space or a line break,
 ///  and a line that ended inside a path would name half of it and start another entry;
 ///  this is the spelling the kernel's own mount table gives a path,
-///  which `clone_holder_scan/holder_scan_text.rs` writes and reads back (`escape_path`, `unescape_path`),
+///  which `clone_holder_scan/holder_scan_text.rs` writes and reads back (`escape_path`,
+///  `unescape_path`),
 ///  so a reader of either line decodes both the same way.
 ///  It is written here rather than called from there because this folder may use no code of that one
-///  (`rust/folder-uses-links`: `src/native/service` has no link to `src/native/clone_holder_scan`,
+///  (`rust/folder-uses-links`:
+///  `src/native/service` has no link to `src/native/clone_holder_scan`,
 ///  and the allow list of tolerated uses may only shrink).
 ///
 /// In TS you'd write (pseudocode):

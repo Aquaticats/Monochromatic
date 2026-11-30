@@ -3,7 +3,8 @@
 //! and every state in which no install is known.
 //! Each scene is built by the writer that makes it in life
 //! (`package/mpm-shadow/cli/src/toolchain/launcher.rs`,
-//! `render_record`), and no control starts a program or reaches a manager.
+//! `render_record`),
+//! and no control starts a program or reaches a manager.
 
 use super::*;
 use crate::test_support::{
@@ -15,8 +16,10 @@ use std::path::{
     PathBuf,
 };
 
-/// The tool id `mpm-shadow` writes for this wrapper, copied from the record of this repository's own launcher
-/// (`package/git-policy/cli/.cache/toolchain-launchers/monochromatic-git-policy-cli.launch`, read 2026-11-30).
+/// The tool id `mpm-shadow` writes for this wrapper,
+/// copied from the record of this repository's own launcher
+/// (`package/git-policy/cli/.cache/toolchain-launchers/monochromatic-git-policy-cli.launch`,
+/// read 2026-11-30).
 const THIS_TOOL: &str = "cargo:monochromatic-git-policy-cli";
 
 /// The tool id a record of another tool holds,
