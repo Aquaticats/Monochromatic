@@ -6,7 +6,7 @@
 //! Why:
 //!  On 2026-11-23 a sweep's query waited out the fixture's whole sixty-second bound,
 //!  and the one line it left said the fixture's bound had ended it
-//!  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`, cause P).
+//!  (cause P of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
 //!  A pipe where Git opens a file it reads blocks that `open` with no load at all,
 //!  so the wait this control judges happens on demand and on every run,
 //!  and not only in a gate that a busy host slowed.
@@ -27,6 +27,7 @@ use super::fault::{
 };
 use super::support::{
     Fixture,
+    NATIVE_GIT_BOUND_SECONDS,
     RECOVERY_QUERY_BOUND_SECONDS,
     fixture,
     repository,
@@ -59,7 +60,8 @@ const WINDOWS_THE_CONTROL_ALLOWS: u32 = 4;
 /// Why:
 ///  This is the control cause P of the gate's record is held by:
 ///  it fails when a recovery's query is given the fixture's sixty-second window again,
-///  because the words then name sixty seconds and the wait lasts that long.
+///  because the wait then lasts longer than the fixture's own window
+///  and a failure inside it is no longer sooner than the fixture's stall guard would end one.
 #[test]
 fn a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries() {
     let fixture: Fixture = fixture("a-recovery-query-held-by-a-pipe");
@@ -109,6 +111,22 @@ fn a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries() {
     assert!(
         message.contains(named.as_str()),
         "the failure must name the query and the bound it carries, {named}: {message}"
+    );
+    // What: the window every fixture command carries, as a count of seconds.
+    // Why:  the query's own window must be shorter than this one, and the control says so from this bound rather
+    //        than from a number of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fixtureWindowSeconds = Number(NATIVE_GIT_BOUND_SECONDS);
+    // ```
+    let fixture_window_seconds: u64 = NATIVE_GIT_BOUND_SECONDS
+        .parse()
+        .expect("the fixture's shared bound is a count of seconds");
+    assert!(
+        taken < Duration::from_secs(fixture_window_seconds),
+        "the query must fail sooner than the fixture's own {fixture_window_seconds} s window takes, so that a wait it \
+         spends is the query's and not the fixture's: it took {taken:?} with the window {RECOVERY_QUERY_BOUND_SECONDS} s"
     );
     assert!(
         taken < Duration::from_secs(bound_seconds * u64::from(WINDOWS_THE_CONTROL_ALLOWS)),
