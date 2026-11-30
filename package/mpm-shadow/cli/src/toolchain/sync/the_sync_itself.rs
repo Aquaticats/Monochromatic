@@ -103,8 +103,12 @@ use super::the_bins_that_did_not_resolve::the_bins_that_did_not_resolve;
 /// Imports the order the tools are installed in.
 use super::the_install_order::sync_order;
 /// Imports the parts step of one row,
-/// which asks `rustup` and adds only the parts a toolchain lacks.
-use super::the_parts_step::the_parts_step;
+/// which asks `rustup` and adds only the parts a toolchain lacks,
+/// and the step of a `rustup-components` row.
+use super::the_parts_step::{
+    the_components_rows_step,
+    the_parts_step,
+};
 /// Imports the report a run answers with,
 /// the warning for a replaced version,
 /// the sentence for a version a killed install left unfinished,
@@ -352,7 +356,7 @@ pub fn sync_tools(
         // if (tool.route === 'rustup-components') { thePartsStep(ctx, tool, Recovered.default(), report); continue; }
         // ```
         if tool.declaration.route == Route::RustupComponents {
-            the_parts_step(ctx, tool, &Recovered::default(), &mut report);
+            the_components_rows_step(ctx, tool, &mut report);
             continue;
         }
         let mut recovered: Recovered = Recovered::default();

@@ -743,9 +743,21 @@ fn a_complete_row_is_unchanged_and_adds_nothing() {
         vec![row.declaration.id.clone()],
         "{report:?}"
     );
-    let adds: Vec<String> = rig
-        .runner
-        .lines()
+    // What: every question this install asked, and the adds it made.
+    // Why: a complete row is read once and then left alone,
+    // which is what says the parts step did not run for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = rig.runner.lines();
+    // ```
+    let lines: Vec<String> = rig.runner.lines();
+    let questions: usize = lines
+        .iter()
+        .filter(|line| return line.as_str() == THE_PARTS_QUESTION)
+        .count();
+    assert_eq!(questions, 1, "one question for a complete row: {lines:?}");
+    let adds: Vec<String> = lines
         .into_iter()
         .filter(|line| return line.contains(" add "))
         .collect();

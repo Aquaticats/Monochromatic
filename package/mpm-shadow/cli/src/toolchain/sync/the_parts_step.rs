@@ -18,6 +18,7 @@
 //! ```ts
 //! // the-parts-step.ts
 //! export function thePartsStep(ctx: Context, tool: LockedTool, recovered: Recovered, report: SyncReport): void
+//! export function theComponentsRowsStep(ctx: Context, tool: LockedTool, report: SyncReport): void
 //! ```
 
 /// Imports `Context` from `super::super::context`,
@@ -29,6 +30,10 @@ use super::super::error::ToolchainError;
 /// Imports `reconcile_rust_parts` from `super::super::install_rust_android`,
 /// which asks the one listing and adds only the parts it misses.
 use super::super::install_rust_android::reconcile_rust_parts;
+/// Imports `observe_tool` from `super::super::observe`,
+/// which answers whether a row is at what it asks,
+/// without adding anything.
+use super::super::observe::observe_tool;
 /// Imports `LockedTool` from `super::super::model`,
 /// whose declaration names the channel and the declared parts.
 use super::super::model::LockedTool;
@@ -93,4 +98,69 @@ pub(super) fn the_parts_step(
             .failed
             .push((tool.declaration.id.clone(), error.message)),
     }
+}
+
+/// What:
+/// The install step of one `rustup-components` row:
+/// read what the toolchain its channel names holds,
+/// report the row unchanged when every declared part is there,
+/// and run the parts step only when a part is missing.
+/// Why:
+/// The row installs nothing of its own,
+/// so its whole step is the parts it asks for;
+/// a complete machine then adds nothing,
+/// and a part that is missing is named by the sentence `reconcile_rust_parts` records.
+/// The reading is the one `list` reports,
+/// so `install` and `list` cannot disagree about whether a row is at its parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theComponentsRowsStep(ctx: Context, tool: LockedTool, report: SyncReport): void
+/// ```
+pub(super) fn the_components_rows_step(
+    ctx: &Context,
+    tool: &LockedTool,
+    report: &mut SyncReport,
+) {
+    // What: this row's reading,
+    // or the failure of a question that could not be read.
+    // Why: a question nobody answered must be a failure,
+    // rather than the absence an install acts on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observed = observeTool(ctx, tool);  // throws
+    // ```
+    let observed: Option<String> = match observe_tool(ctx, tool) {
+        Ok(observed) => observed,
+        Err(error) => {
+            report
+                .failed
+                .push((tool.declaration.id.clone(), error.message));
+            return;
+        }
+    };
+    // What: whether the toolchain holds every declared part,
+    // which the reading answers as the channel text.
+    // Why: the row's step adds parts,
+    // and a row that is at all of them has nothing to add.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (observed !== undefined) { report.unchanged.push(tool.id); return; }
+    // ```
+    if observed.is_some() {
+        report.unchanged.push(tool.declaration.id.clone());
+        return;
+    }
+    // What: the parts step,
+    // which asks the same question again and adds only the parts that are missing.
+    // Why: it is the one place that adds a part and records the sentence naming it,
+    // and this is the state where that work exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // thePartsStep(ctx, tool, Recovered.default(), report);
+    // ```
+    the_parts_step(ctx, tool, &Recovered::default(), report);
 }
