@@ -413,10 +413,12 @@ Both commits are on this branch,
 `a437ec3131` for the README,
 the captures and the real Pi arm.
 
-- `SERVER_ERROR_STATUSES = [500, 502, 504]` in `src/provider-wire-text.ts:41`,
-  read by `isServerErrorStatus`,
-  and `isTransientStatus` now admits them beside 503 and Cloudflare's 520 to 526.
-  The list is the three of Pi's own retryable statuses that say the provider failed,
+- One named constant for each of 500,
+  502 and 504 in `src/provider-wire-text.ts`,
+  and a `ReadonlySet` of the three at line 60,
+  which `isServerErrorStatus` asks.
+  `isTransientStatus` now admits them beside 503 and Cloudflare's 520 to 526.
+  The three are the statuses of Pi's own retryable list that say the provider failed,
   not the request.
 - `AttemptRefusal.serverError` (`src/attempt-refusal.ts:50`) reports which of them the refusal carried,
   from the status the adapter exposed or the one the text opens with.
