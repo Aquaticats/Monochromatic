@@ -10,11 +10,13 @@ import {
   chmod,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, dirname, join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
 import { promisify, } from 'node:util';
 import {
   describe,
@@ -54,6 +56,32 @@ const execFileAsync = promisifyExecFile(execFile,);
  The pool gate's entry, run from source so the test exercises the same file the task runs.
  */
 const GATE = new URL('start-pi-run-when-a-pool-has-room.ts', import.meta.url,).pathname;
+
+/**
+ Bytes of a stand-in's record that reach the log in its first append here, read from the two appends the launcher's unit command
+ left in `keep/gate-file-alone-2026-11-30T0919.writes` of the round of 2026-11-30: 1,024 bytes, then 173.
+
+ The control below cuts a record where this machine's fixture log cuts one, and at no other place: a record of any length reaches
+ the log whole or absent under the lock, so the fixture needs no number of its own.
+ */
+const FIRST_APPEND_BYTES = 1_024;
+
+/**
+ Seconds a stand-in waits between the pieces of a record it writes in more than one append: long enough for the control that plants
+ the pieces to see the first one and start another program, which is the window two appends leave a second writer in whenever the
+ host's log cuts a record.
+ */
+const BETWEEN_RECORD_APPENDS_SECONDS = 0.2;
+
+/**
+ Milliseconds between two looks at the log for the record the control waits to see begin.
+ */
+const LOG_LOOK_MILLISECONDS = 5;
+
+/**
+ How many looks the control may take before it says the log never showed a record beginning.
+ */
+const LOG_LOOKS = 400;
 
 /**
  A folder a test throws away, holding its own programs and runs folder.
@@ -232,7 +260,16 @@ async function makeBareFolder({
 }
 
 /**
- Writes one stand-in program.
+ Writes one stand-in program, whose record of its own call is one whole line of the folder's log.
+
+ A record that reaches the log as more than one append has a moment between those appends, and the gate, the launcher and the
+ launcher's wait start several stand-ins in that moment: an append of another program's record inside it cuts the first one in two,
+ so the words after the cut are missing from the log while the words before it are there. How many appends a record takes is the
+ file system's answer and not this fixture's: on 2026-11-30 the same stand-in wrote a 26,262-byte record as 8,192-byte appends in a
+ folder under `${HOME}/temp/agent`, where that log answered a block size of 26,624 bytes, and the launcher's own unit command as
+ 1,024 bytes and then 173 more in this suite's fixture folder, where the log answered 512. So a record is one append on one
+ host and several on another, and a case about a pool reads a cut record on the second while the pool never moved. The lock makes
+ the record whole or absent, whatever the append size is.
 
  @param folder - the folder the programs live in
 
@@ -249,17 +286,62 @@ async function writeProgram({
   folder,
   name,
   body,
+  recordAppends = 1,
 }: {
   readonly folder: string;
   readonly name: string;
   readonly body: string;
+
+  /**
+   How many appends the record reaches the log as. One is what a log whose append size is longer than the record gives, and two are
+   the pieces a log that cuts the record leaves; the control of the lock plants two, so that a writer which does not wait for the lock
+   meets the first piece's record with its own.
+   */
+  readonly recordAppends?: number;
 }): Promise<void> {
   /**
+   What the stand-in records, which is the program's name and the words it was called with.
+   */
+  const record = `printf '%s %s' '${name}' "$*"`;
+  /**
+   How the record reaches the log: one line, or the first piece and then the rest after a pause.
+   */
+  const written = (recordAppends === 1)
+    ? `printf '%s %s\\n' '${name}' "$*" >&9`
+    : [
+      `record="$(${record})"`,
+      `printf '%s' "\${record:0:${String(FIRST_APPEND_BYTES,)}}" >&9`,
+      `sleep ${String(BETWEEN_RECORD_APPENDS_SECONDS,)}`,
+      `printf '%s\\n' "\${record:${String(FIRST_APPEND_BYTES,)}}" >&9`,
+    ].join('\n',);
+  /**
    The program's file.
+
+   The record goes to the log through a descriptor of its own, so what the body prints is still the answer the caller reads, and the
+   lock is given up as soon as the record is written: closing the descriptor flushes the line before it drops the lock.
    */
   const file = join(folder, name,);
-  await writeFile(file, `#!/usr/bin/env bash\nprintf '%s %s\\n' '${name}' "$*" >> "$FAKE_LOG"\n${body}\n`,);
+  await writeFile(file, `#!/usr/bin/env bash\nexec 9>>"$FAKE_LOG"\nflock 9\n${written}\nexec 9>&-\n${body}\n`,);
   await chmod(file, 0o700,);
+}
+
+/**
+ The program name each stand-in of a folder writes its record under, as `writeProgram` writes it: every record of a folder's log
+ starts with one of these and a space, so a line that holds two of them holds two programs' records.
+
+ @param folder - the folder whose programs are named
+
+ @returns the names, one per program the folder holds
+
+ @example
+ ```ts
+ const names = recordStartsIn({ folder: bins, });
+ ```
+ */
+async function recordStartsIn({ folder, }: { readonly folder: string },): Promise<readonly string[]> {
+  return (await readdir(folder,)).map(function asARecordStart(name,) {
+    return `${name} `;
+  },);
 }
 
 /**
@@ -365,6 +447,63 @@ async function writeProcess({
 }
 
 /**
+ The `PATH` a folder's stand-in programs are found on: the folder itself, then the node that runs the gate, then the machine's own
+ programs.
+
+ @param folder - the folder the programs live in
+
+ @returns the path, in the order a lookup takes it
+
+ @example
+ ```ts
+ const path = programsPathOf({ folder, });
+ ```
+ */
+function programsPathOf({ folder, }: { readonly folder: BareFolder },): string {
+  return [
+    folder.bins,
+    dirname(process.execPath,),
+    '/usr/bin',
+  ].join(delimiter,);
+}
+
+/**
+ Runs one of a folder's stand-in programs with its own words, without waiting for it.
+
+ @param folder - the folder the program lives in
+
+ @param name - the program's name
+
+ @param words - the words it is called with
+
+ @returns what it printed and how it exited, as a promise
+
+ @example
+ ```ts
+ const done = runAStandIn({ folder, name: 'systemctl', words: ['--user', 'show',], });
+ ```
+ */
+function runAStandIn({
+  folder,
+  name,
+  words,
+}: {
+  readonly folder: BareFolder;
+  readonly name: string;
+  readonly words: readonly string[];
+}): Promise<{
+  readonly stdout: string;
+}> {
+  return execFileAsync(join(folder.bins, name,), [...words,], {
+    env: {
+      PATH: programsPathOf({ folder, },),
+      FAKE_LOG: folder.log,
+    },
+    encoding: 'utf8',
+  },);
+}
+
+/**
  Runs the pool gate.
 
  @param folder - the folder whose programs and runs the gate uses
@@ -396,11 +535,7 @@ async function runTheGate({
   /**
    The programs the gate may run, then the node that runs it.
    */
-  const path = [
-    folder.bins,
-    dirname(process.execPath,),
-    '/usr/bin',
-  ].join(delimiter,);
+  const path = programsPathOf({ folder, },);
   try {
     /**
      What the gate printed.
@@ -450,9 +585,9 @@ async function runTheGate({
 /**
  Reads what the stand-in programs were asked.
 
- @param folder - the folder whose log is read
+ @param folder - the folder whose log is read and whose programs name their own records
 
- @returns one line per program run
+ @returns one line per program run, in the order the programs wrote them
 
  @example
  ```ts
@@ -461,10 +596,10 @@ async function runTheGate({
  */
 async function programsAsked(folder: BareFolder,): Promise<readonly string[]> {
   try {
-    return (await readFile(folder.log, 'utf8',)).split('\n',)
-      .filter(function isLine(line,) {
-        return line !== '';
-      },);
+    return recordsAskedOf({
+      shown: await readFile(folder.log, 'utf8',),
+      starts: await recordStartsIn({ folder: folder.bins, },),
+    },);
   }
   catch (error) {
     // No program ran, which is what a test of the counts asks about.
@@ -473,6 +608,64 @@ async function programsAsked(folder: BareFolder,): Promise<readonly string[]> {
     }
     throw error;
   }
+}
+
+/**
+ Reads the records of the calls a folder's stand-in programs wrote into its log.
+
+ @param shown - the log's whole text
+
+ @param starts - the program name each record starts with, which is `recordStartsIn`'s answer
+
+ @returns one line per call, in the order the calls were written
+
+ @throws Error when a line is no program's record, or holds a second program's record inside it, which is the log being written by
+ more than one program at once
+ */
+function recordsAskedOf({
+  shown,
+  starts,
+}: {
+  readonly shown: string;
+  readonly starts: readonly string[];
+},): readonly string[] {
+  /**
+   The log's lines, each one call while the stand-ins take the log's lock.
+   */
+  const asked = shown.split('\n',)
+    .filter(function isLine(line,) {
+      return line !== '';
+    },);
+  for (const [index, line,] of asked.entries()) {
+    /**
+     The program whose record this line begins with.
+     */
+    const begins = starts.find(function beginsTheRecord(start,) {
+      return line.startsWith(start,);
+    },);
+    /**
+     Every other program whose record this line carries, which is a record appended inside this one. A record appended after a cut
+     may begin at the middle of a word, so the name is looked for anywhere after the start and not only after a space.
+     */
+    const inside = starts.filter(function isInsideTheLine(start,) {
+      return (start !== begins) && line.includes(start,);
+    },);
+    if ((begins === undefined) || (inside.length > 0)) {
+      throw new Error([
+        `the record of what the stand-ins were asked holds no whole line at line ${String(index + 1,)} of ${String(asked.length,)}:`,
+        `  it is ${String(line.length,)} bytes long,`,
+        (begins === undefined)
+          ? '  and begins with no program of this folder, so it is the rest of a record another program\'s write cut in two,'
+          : `  begins with ${begins.trim()}, and carries ${inside.map(function withoutItsSpace(start,) {
+            return start.trim();
+          },).join(', ')} after its own words, so two programs wrote into this log at once and the words after the cut are missing from it,`,
+        '  which is a fixture that let two writers into one log and not a word the pool gate left out:',
+        `  the line starts ${JSON.stringify(line.slice(0, 160,),)}`,
+        `  and ends ${JSON.stringify(line.slice(-160,),)}`,
+      ].join('\n',),);
+    }
+  }
+  return asked;
 }
 
 await describe({
@@ -803,6 +996,163 @@ await describe({
         },);
         expect(ran.stderr,).toContain('pool of unit pi-copy-route.service not read',);
       },
+    },),
+    it({
+      name: 'keeps two programs\' records apart when the second one writes while the first is still appending its own',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        /**
+         The unit command's stand-in, whose record reaches the log in the two pieces a log of this machine's append size leaves, with
+         the pause between them standing in for the moment a second writer meets.
+         */
+        await writeProgram({
+          folder: folder.bins,
+          name: 'systemd-run',
+          recordAppends: 2,
+          body: 'exit 0',
+        },);
+        await writeProgram({
+          folder: folder.bins,
+          name: 'systemctl',
+          body: 'exit 0',
+        },);
+        /**
+         What one option of the unit command holds, so the record is longer than the first append a log of this machine makes.
+         */
+        const option = '--property=MemoryMax=mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm';
+        /**
+         The unit command the launcher writes.
+         */
+        const record = `--user --wait --unit=pi-copy-route.service ${Array.from({ length: 60, }, function anOption() {
+          return option;
+        },).join(' ',)}`;
+        /**
+         The question the launcher's wait asks of the manager while its unit runs, which is what meets the unit command's record
+         when the two stand-ins do not wait for the log's lock.
+         */
+        const whileItWaits = '--user show pi-copy-route.service --property=ActiveState --value';
+        // The log is there before the first stand-in writes to it, so a look at it reads nothing rather than failing on a file that
+        // is not there yet.
+        await writeFile(folder.log, '',);
+        /**
+         The unit command's stand-in, which the test leaves running.
+         */
+        const unit = runAStandIn({
+          folder,
+          name: 'systemd-run',
+          words: [record,],
+        },);
+        /**
+         Whether the log has shown the first piece of that record, which is the moment the second program is started in.
+         */
+        let begun = false;
+        for (let look = 0; look < LOG_LOOKS; look += 1) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- one look at the log, then a wait, then the next look: the look is what says the record began, and two looks must not be taken at once
+          if ((await readFile(folder.log, 'utf8',)).length > 0) {
+            begun = true;
+            break;
+          }
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait between two looks, see the look above
+          await wait(LOG_LOOK_MILLISECONDS,);
+        }
+        expect(begun,).toBe(true,);
+        /**
+         What the wait's stand-in answered, which it could only answer once the record was whole.
+         */
+        const [,] = await Promise.all([
+          unit,
+          runAStandIn({
+            folder,
+            name: 'systemctl',
+            words: [whileItWaits,],
+          },),
+        ],);
+        /**
+         What the log holds, which is one whole line per call and no rest of a record on a line of its own.
+         */
+        const asked = await programsAsked(folder,);
+        expect(asked,).toEqual([
+          `systemd-run ${record}`,
+          `systemctl ${whileItWaits}`,
+        ],);
+      },
+    },),
+    describe({
+      name: recordsAskedOf.name,
+      children: [
+        it({
+          name: 'reads one call per line, and names the state rather than the missing word when another program\'s write cut a record in two',
+          fn: async () => {
+            await using folder = await makeBareFolder();
+            await writeStandIns({
+              folder: folder.bins,
+              units: '',
+              execStart: '',
+            },);
+            /**
+             What one option of the unit command holds, so the record is longer than the first append of a log on this machine.
+             */
+            const option = '--property=MemoryMax=mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm';
+            /**
+             The unit command the launcher writes, which is one record of the log.
+             */
+            const record = `systemd-run --user --wait --unit=pi-copy-route.service ${Array.from({ length: 60, }, function anOption() {
+              return option;
+            },).join(' ',)} --provider=${theFirstDefaultPool().provider}`;
+            /**
+             The record the launcher's wait writes a moment after the unit command, which is what cuts the unit command when the
+             two stand-ins write at once.
+             */
+            const whileItWaits = 'systemctl --user show pi-copy-route.service --property=ActiveState --value';
+            await writeFile(folder.log, `${record}\n${whileItWaits}\n`,);
+            /**
+             What the log answered while every record in it is whole.
+             */
+            const asked = await programsAsked(folder,);
+            expect(asked,).toEqual([
+              record,
+              whileItWaits,
+            ],);
+            await writeFile(
+              folder.log,
+              `${record.slice(0, FIRST_APPEND_BYTES,)}${whileItWaits}\n${record.slice(FIRST_APPEND_BYTES,)}\n`,
+            );
+            /**
+             What the cut log answered, or the failure it ended with.
+             */
+            let caught: unknown;
+            try {
+              await programsAsked(folder,);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            /**
+             What the case is told, which is the state and the log rather than the word that went missing.
+             */
+            const { message, } = caught as Error;
+            expect(message,).toContain('holds no whole line at line 1 of 2',);
+            expect(message,).toContain('begins with systemd-run, and carries systemctl after its own words',);
+            expect(message,).toContain(`it is ${String(FIRST_APPEND_BYTES + whileItWaits.length,)} bytes long`,);
+            expect(message,).toContain('two programs wrote into this log at once',);
+            expect(message,).toContain('which is a fixture that let two writers into one log and not a word the pool gate left out',);
+            /**
+             A record whose second append lands on a line of its own, which is the same cut read the other way.
+             */
+            await writeFile(folder.log, `${record}\n${record.slice(FIRST_APPEND_BYTES,)}\n`,);
+            let rest: unknown;
+            try {
+              await programsAsked(folder,);
+            }
+            catch (error) {
+              rest = error;
+            }
+            expect((rest as Error).message,).toContain('holds no whole line at line 2 of 2',);
+            expect((rest as Error).message,).toContain('begins with no program of this folder, so it is the rest of a record another program\'s write cut in two',);
+          },
+        },),
+      ],
     },),
   ],
 },);

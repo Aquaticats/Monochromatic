@@ -24,6 +24,14 @@ PJN:
  including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
+This package declares no Pi dependency,
+and no line of Pi reaches it.
+Its build does run the shared listing core's `build:generate`,
+which reads the installed Pi so that no limit Pi owns is typed
+(`OLR` of `AGENTS.md`):
+that step is the one place a build of this plugin touches Pi at all,
+and it writes the file the shared core imports rather than anything here.
+
 ## How it serves
 
 Activation is one settings write plus one bounded async fetch:
