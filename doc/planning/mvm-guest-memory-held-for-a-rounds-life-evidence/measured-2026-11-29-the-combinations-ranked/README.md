@@ -26,12 +26,17 @@ Each was fetched from `origin` with `git fetch origin <branch>`,
 and its folder under this evidence directory was read with `git show origin/<branch>:<path>`:
 its `README.md`,
 its `steps.tsv` and its `summary.tsv`.
-Every one of those tables was read back by a script of this round's own,
+Two rounds' folders were not on `origin` when this round began,
+and reached `main` while it ran;
+those two were read from the tree `origin/main` holds,
+at the commit that last wrote each folder.
+
+Every table was read back by a script of this round's own,
 which checked each line against its header and each `seconds` against its own `end` less its `start`;
-it found 0 findings over 19 folders.
+it found 0 findings over 21 folders.
 
 The commits the figures belong to,
-as each branch stood when this round read it:
+as each tree stood when this round read it:
 
 - the cancel-and-settle-commands driver:
   `c584e90e1f`,
@@ -63,6 +68,9 @@ as each branch stood when this round read it:
 - the sanoid-coverage driver:
   `b55705df02`,
   folder `measured-2026-11-29-driver-sanoid-coverage`;
+- the settling-command driver,
+  read from `main`'s tree at `a072ec2db4`,
+  folder `measured-2026-11-29-driver-settling-command`;
 - the shutdown-unmount driver:
   `c057aeab74`,
   folder `measured-2026-11-29-driver-shutdown-unmount`;
@@ -72,6 +80,9 @@ as each branch stood when this round read it:
 - the start-probe driver:
   `87addd2c08`,
   folder `measured-2026-11-29-driver-start-probe`;
+- the zfs-step-19 driver,
+  read from `main`'s tree at `636d9f5ec5`,
+  folder `measured-2026-11-29-driver-zfs-step-19`;
 - the zfs-step-21 driver:
   `688cdeb8e6`,
   folder `measured-2026-11-29-driver-zfs-step-21`;
@@ -105,31 +116,34 @@ and this page calls no difference smaller than a round's own spread.
 
 ## What could not be used
 
-Six of the twenty-five branches are not on `origin` at all,
-so neither a folder nor a table of theirs could be read:
+Four of the twenty-five branches are not on `origin`,
+and no folder of theirs reached `main` while this round ran:
 
 - the propagation-step driver's round;
-- the settling-command driver's round;
-- the zfs-step-19 driver's round;
 - the forced act's round on `c3-16-flex`;
 - the forced act's round on `b3-32-flex`;
 - the forced act's round on `c3-32-flex`.
 
-That leaves three drivers of the eighteen with no reading of any kind (the propagation-step,
-the settling-command and the zfs-step-19 drivers),
+That leaves one driver of the eighteen with no reading of any kind,
+the propagation-step driver,
 and it leaves the heavy end of the bigger sizes unmeasured:
 the lock driver is the lightest build,
 the forced act the heaviest,
 and only the light one has a size round.
 
-One branch holds a folder with a `README.md` and no tables:
+One folder holds a `README.md` and no tables:
 the shutdown-unmount driver's round.
 Its page states six machines and six arms in prose,
 with one billed window of 2,478 s for its control,
 and it says the run ended after those first readings.
 No line of any table of its is in this page's arithmetic,
-and where the shutdown-unmount driver's own chain is needed it is that 2,478 s of its `README.md`,
+and where its chain is needed it is that 2,478 s of its `README.md`,
 marked as a figure from prose and not from a table.
+
+One table holds a blank line between two runs' steps.
+A blank line carries no row,
+so nothing is lost,
+and it is the only place in the 21 folders where a line is not a line of its table.
 
 Runs that a round's own reason left out of the arithmetic,
 each quoted from that round:
@@ -139,6 +153,9 @@ each quoted from that round:
 - the doctor driver's `outside-standing` runs 1,
   1b and 1c,
   where the first two never reached an arm and the third's window carries a sixteen-minute poll of the round's own;
+- the zfs-step-19 driver's `inside-standing` run 1,
+  whose 3,807 s window the round's own page asks a reader not to take,
+  because two faults of the round's own are the whole of the gap to its second run;
 - the zfs-step-21 driver's two `outside-standing` attempts,
   which never completed an arm,
   leaving that driver with no outside reading at all;
@@ -148,7 +165,8 @@ each quoted from that round:
 Two rounds' arms never passed,
 and their windows are the cost of a route and not a passing arm's figure:
 the forced act's arm fails at its eleventh phase on this project's guests,
-and the zfs-step-22 driver refuses on this backend at every step.
+and the zfs-step-22 driver refuses on this backend at every step,
+and the zfs-step-19 driver's own steps stop where its page says.
 Their windows are used,
 each marked where it is used,
 because what this page ranks is the minutes a round costs and not a verdict.
@@ -231,7 +249,7 @@ and the page quotes them as the rounds do.
 
 Today's route,
 `inside-standing` on `b3-8-flex`,
-was measured for fourteen drivers,
+was measured for sixteen drivers,
 and its chains run 23.0 to 57.4 minutes:
 
 - the mount-git-worktree driver:
@@ -240,11 +258,16 @@ and its chains run 23.0 to 57.4 minutes:
 - the zfs-step-21 driver:
   3,301 s,
   one run;
-- the cancel-and-settle driver:
-  2,626.5 s and 3,193.9 s;
 - the zfs-step-22 driver:
   3,156 s and 2,655 s,
   its arms not run;
+- the cancel-and-settle driver:
+  2,626.5 s and 3,193.9 s;
+- the settling-command driver:
+  3,060 s and 2,633 s;
+- the zfs-step-19 driver:
+  2,746 s,
+  after the run its own page sets aside;
 - the removal-lineage driver:
   2,441 s and 2,560 s;
 - the lost-event driver:
@@ -270,26 +293,29 @@ and its chains run 23.0 to 57.4 minutes:
 - the slot-state driver:
   1,382 s and 1,430 s.
 
-The outside route on `b3-8-flex` was measured for thirteen drivers,
+The outside route on `b3-8-flex` was measured for fifteen drivers,
 each with its own wait for a slot:
 
-- the windows run 857 s to 1,861 s,
+- the windows run 848 s to 1,861 s,
   and the waits run 0 s to 2,361 s;
 - the longest slot wait is the forced act's 2,361 s,
   and the same round waited 1,951 s on a launch it ended itself;
 - the shortest is 0 s,
-  which three rounds recorded when a slot was free at the first attempt;
+  which five runs recorded when a slot was free at the first attempt;
 - every build of a driver's own target set took 196 s to 1,577 s,
   and the same build moved by 3.1 times between two runs of one round.
 
 The bigger size,
 `inside-b3-16-flex`,
-was measured for thirteen drivers,
+was measured for fifteen drivers,
 and its chains run 16.0 to 50.2 minutes:
 
 - the mount-git-worktree driver:
   3,011.9 s and 2,893.9 s,
   the longest;
+- the zfs-step-19 driver:
+  2,450 s,
+  its arms not passing;
 - the zfs-step-22 driver:
   2,227 s and 2,156 s;
 - the removal-lineage driver:
@@ -299,6 +325,8 @@ and its chains run 16.0 to 50.2 minutes:
   the second window holding a provider error at its destroy;
 - the cancel-and-settle driver:
   2,406.5 s and 2,350.0 s;
+- the settling-command driver:
+  2,235 s and 2,229 s;
 - the forced act:
   1,862 s,
   one run,
@@ -342,7 +370,7 @@ The heavy end is bounded and not measured:
 the forced act's in-guest build peaked at 7.09 GiB of anonymous memory and took 1,220 s at one job,
 and its one window on a bigger machine is 1,862 s on `b3-16-flex`.
 No round measured it on a `c3` size,
-because those three rounds are the ones `origin` does not hold.
+because three of the four branches `origin` does not hold are that driver's size rounds.
 
 The one rented build machine was measured twice,
 with one `c3-16-flex` build machine and one `b3-8-flex` test machine alive together:
@@ -391,9 +419,9 @@ No slot is held,
 because every machine compiles its own crate.
 
 Billed minutes:
-548.6 over the fourteen machines measured,
-which is 30.5 machine-hours.
-The four other drivers are carried at the longest measured chain,
+641.8 over the sixteen machines measured,
+which is 10.7 machine-hours.
+The two other drivers are carried at the longest measured chain,
 which changes no minute of the last result and leaves the billed total a floor.
 
 Quota at once:
@@ -413,13 +441,15 @@ not a wider compiler,
 because a `rustc` of this crate's tests is 2.5 to 7.1 GiB.
 
 Minutes to the last result:
-67.8 over eighteen,
-with the range 65.9 to 69.6.
-Over the thirteen drivers measured it is 49.2,
+67.0 over eighteen,
+with the range 65.9 to 68.0.
+Over the fifteen drivers measured it is 52.3,
 which is the mount-git-worktree driver's mean chain,
-and the four drivers without a reading are carried at that chain.
+and the two drivers without a reading are carried at that chain,
+and so is the zfs-step-21 driver,
+which has no bigger-size arm.
 Ratio to today's route:
-1.22.
+1.20.
 
 Waits:
 the region's room is what binds,
@@ -429,7 +459,7 @@ because a 16,000 MiB request loses to another round's 8,000 MiB machine already 
 No slot is held on this machine.
 
 Billed minutes:
-366.8 over the thirteen machines measured.
+444.9 over the fifteen machines measured.
 
 Quota at once:
 ten places hold 160,000 MiB and 40 cores,
@@ -532,12 +562,12 @@ The two slot files on this machine are the bound the coordinating session set,
 and every round of the twenty-five held one build at a time.
 
 Minutes to the last result:
-150.0 over eighteen,
-with the range 132.6 to 176.4,
-and 67.2 over the thirteen drivers with an outside reading and the zfs-step-21 driver carried at that longest chain,
-with the range 55.9 to 76.9.
+130.7 over eighteen,
+with the range 111.1 to 157.6,
+and 74.4 over the sixteen drivers with a reading,
+with the range 62.8 to 84.3.
 Ratio to today's route:
-2.69 over eighteen and 1.21 over the thirteen.
+2.35 over eighteen and 1.34 over the sixteen.
 
 Waits:
 the slot queue,
@@ -545,15 +575,16 @@ which is the cost the owner's correction asks to have counted.
 It is not the machine's bill:
 a round takes the slot before it creates anything,
 so the wait is on the round's clock and not on the rented minute.
-The last build ends 119.7 minutes after the first slot is taken,
+The last build ends 100.4 minutes after the first slot is taken over eighteen drivers,
+and 61.1 over the sixteen,
 and the longest single slot wait a round recorded is 2,361 s,
 which is 39.4 minutes.
 The wait for a build inside the machine is 0 to 1 s for every round but two,
 whose builds outlasted their preparation.
 
 Billed minutes:
-228.4 over the thirteen machines measured,
-and 321.4 over eighteen with the three uncovered drivers carried at the longest measured window.
+267.5 over the fifteen machines measured,
+and 329.5 over eighteen with the three uncovered drivers carried at the longest measured window.
 
 Quota at once:
 eighteen places of 8000 MiB,
@@ -606,32 +637,34 @@ and nineteen of 29 places.
 How:
 one route a driver,
 chosen by the mean of the chains its own arms measured:
-five drivers outside,
+seven drivers outside,
 eight on a bigger machine,
 and one inside on the size rounds name.
 
 Minutes to the last result:
-86.7 over eighteen,
-and 55.0 over the fourteen drivers whose own arms chose the route.
+70.5 over eighteen,
+and 55.0 over the sixteen drivers whose own arms chose the route.
 Ratio to today's route:
-1.56 over eighteen and 0.99 over the fourteen.
+1.27 over eighteen and 0.99 over the sixteen.
 
-The 86.7 is what the carry does and not what a mix delivers:
-the three drivers with no reading at all join the mix's outside half,
+The 70.5 is what the carry does and not what a mix delivers:
+the two drivers with no reading at all join the mix's outside half,
 where each is carried at the longest measured build,
 and that queue is what pushes the last result out.
-Over the fourteen drivers a route was measured for,
+Over the sixteen drivers a route was measured for,
 the mix buys 0.7 minutes against today's route,
-which is inside every spread this page holds.
+which is inside every spread this page holds,
+and its longest chain is not its own outside half's 44.2 minutes but the zfs-step-21 driver's inside window of 55.0,
+because that driver has no outside arm at all.
 
 Waits:
 the outside half's slot queue,
-whose last build ends 78.6 minutes in over eighteen and 26 minutes in over the fourteen,
+whose last build ends 59.6 minutes in over eighteen and 33.4 minutes in over the sixteen,
 and no wait for room,
 because the mix asks eight bigger places of the ten and one small one.
 
 Billed minutes:
-327.4 over the fourteen machines the mix uses.
+366.5 over the sixteen machines the mix uses.
 
 Quota at once:
 eight of the ten `b3-16-flex` places,
@@ -654,22 +687,22 @@ and two slots on this machine.
     1.00,
     range 55.0 to 57.4.
 4.  every driver built inside on `b3-16-flex`:
-    67.8 minutes,
-    1.22,
-    range 65.9 to 69.6.
+    67.0 minutes,
+    1.20,
+    range 65.9 to 68.0.
 5.  each driver on its own fastest route:
-    86.7 minutes,
-    1.56,
-    range 86.7 to 86.7 over eighteen and 55.0 over the fourteen measured.
+    70.5 minutes,
+    1.27,
+    range 70.5 to 70.5 over eighteen and 55.0 over the sixteen measured.
 6.  the light and the heavy build inside on `c3-16-flex`:
     122.8 minutes,
     2.20,
     range 110.0 to 279.3.
 7.  every driver's binaries built in a container on this machine,
     through the two slots:
-    150.0 minutes,
-    2.69,
-    range 132.6 to 176.4 over eighteen and 55.9 to 76.9 over the thirteen measured.
+    130.7 minutes,
+    2.35,
+    range 111.1 to 157.6 over eighteen and 62.8 to 84.3 over the sixteen measured.
 8.  the light and the heavy build inside on `c3-32-flex`:
     181.2 minutes,
     3.25,
@@ -688,57 +721,55 @@ in minutes delivered:
 2.  over 3:
     the build machine is 10.8 minutes ahead on its centre,
     and its range's high end of 51.2 is below today's low end of 55.0,
-    so this pair is the one clear gain this page can claim:
+    so this pair is a clear gain:
     one rented machine that builds once,
     and eighteen test machines that take its archive,
     finish no later than 51.2 minutes,
     where today's slowest driver finishes no earlier than 55.0.
 3.  over 4:
-    today's route is 12.1 minutes ahead of `b3-16-flex`,
+    today's route is 11.3 minutes ahead of `b3-16-flex`,
     whose own range starts at 65.9 and is above today's 57.4,
     so the bigger machine is the slower route once the places it costs are counted:
     ten places against twenty-nine.
 4.  over 5:
-    `b3-16-flex` is 18.9 minutes ahead of the mix on the eighteen-driver figures,
-    and 5.8 minutes ahead over the fourteen drivers each was measured for,
-    where the bigger size is 49.2 and the mix is 55.0.
-    The mix cannot come in under the bigger size,
-    because one driver,
-    the zfs-step-21 driver,
-    has no bigger-size reading at all,
-    and its own inside window of 55.0 minutes is what bounds the mix.
-    So the pair is ordered by 5.8 minutes over the drivers both cover,
-    which is above every spread here.
+    `b3-16-flex` is 3.5 minutes ahead of the mix on the eighteen-driver figures,
+    and 2.7 minutes ahead over the sixteen drivers both cover,
+    where the bigger size is 52.3 and the mix is 55.0.
+    Both gaps are about today's own 2.4-minute control spread,
+    and each figure rests on how many drivers it carries,
+    so no difference is claimed:
+    the pair is listed in this order because 52.3 is below 55.0 on the like-for-like basis.
 5.  over 6:
-    the mix is 36.1 minutes ahead of `c3-16-flex`,
+    the mix is 52.3 minutes ahead of `c3-16-flex`,
     whose two places are the whole of the difference:
     nine rounds of two machines against one round of eighteen.
 6.  over 7:
-    `c3-16-flex` is 27.2 minutes ahead of the two-slot route,
-    whose queue of one build at a time on this machine outlasts every machine's own bill:
-    119.7 minutes of builds against windows of 7.3 to 31.0 minutes.
+    `c3-16-flex` is 7.9 minutes ahead of the two-slot route on the centre,
+    and its own range of 110.0 to 279.3 overlaps the other's 111.1 to 157.6,
+    so no difference is claimed between them either:
+    two places and two slots are two different queues,
+    and the figures do not separate them.
 7.  over 8:
-    the two-slot route is 31.2 minutes ahead of `c3-32-flex`,
+    the two-slot route is 50.5 minutes ahead of `c3-32-flex`,
     whose single place makes eighteen rounds run one after another,
     and whose every round is only 10.0 to 10.2 minutes long.
 
 Two things the ranking is not.
 It is not a recommendation,
 and it is not a statement that every pair is separated.
-The first pair,
+Three pairs are not separated by these figures:
 `c3-8-flex` over the build machine,
-is inside both ranges,
-so no difference is claimed there.
+`b3-16-flex` over the mix,
+and `c3-16-flex` over the two-slot route.
 Three figures carry a bound this page has not measured,
 62.1,
 279.3 and 558.6 minutes for the heavy build,
 so their high ends are bounds and not readings.
-Every other pair is ordered by more than any round's own spread,
-which is 10.8,
-12.1,
-5.8,
-36.1,
-27.2 and 31.2 minutes in turn.
+The pairs that are separated are 10.8,
+11.3,
+52.3 and 50.5 minutes apart,
+each wider than every spread a round here measured,
+and the reason is the two bounds the next part names.
 
 ## What each combination stores for good, and what it gives up
 
@@ -804,7 +835,7 @@ and the isolation of eighteen arms from one build,
 so a wide build that fails stops every arm that waits for it.
 
 The mix stores whatever the routes it picks store,
-which is the image and the helper for its five outside drivers,
+which is the image and the helper for its seven outside drivers,
 the size word for its eight bigger ones,
 and nothing for the one driver that stays inside.
 
@@ -816,35 +847,35 @@ and neither is a minute a round could save by trying harder.
 The provider's quota is what keeps every bigger size's minutes up,
 and it is the owner's to weigh and not a round's to change.
 One `c3-32-flex` place makes eighteen rounds take eighteen turns,
-which is 181.2 minutes where one turn is 10.0;
-two `c3-16-flex` places make nine;
-ten `b3-16-flex` places make two.
+which is 181.2 minutes,
+where one turn is 10.0,
+and the 171.2 minutes between them are a place the project does not have.
+Two `c3-16-flex` places make nine turns,
+and ten `b3-16-flex` places make one wave of ten and eight rounds behind it.
 The same quota holds 29 of the small size,
 which is what lets eighteen rounds start together on today's route.
-So one `c3-32-flex` place turns eighteen rounds into eighteen turns,
-181.2 minutes where one turn is 10.0,
-and the 171.2 minutes between them are a place the project does not have.
 No budget on OVH Cloud buys a place,
 which is why the owner's "budget is no constraint" cannot reach it.
 
 The two host slots are what keeps the outside route's minutes up,
 and the machine that would deliver more is this one.
-The queue halves every two slots,
+The queue halves every few slots,
 counted over the eighteen drivers with the uncovered ones carried:
-one slot is 266.3 minutes,
-two are 150.0,
-three are 110.8,
-four are 90.2,
-five are 82.1,
-and eight are 59.9.
+one slot is 228.1 minutes,
+two are 130.7,
+three are 96.5,
+four are 82.1,
+five are 71.3,
+six are 63.9,
+and eight are 55.8.
 This host has 32 processors and 61.7 GiB,
 so eighteen slots at four cores and 10 GiB each ask 72 cores and about 180 GiB,
 which it does not have,
 and the night of 2026-11-27,
 when fourteen rounds started together and 23 build scopes ended `oom-kill`,
 is what a host asked for more than it holds does.
-So the slot bound keeps 90.1 minutes out of reach between two slots and eight,
-and 67.9 between two and five,
+So the slot bound keeps 74.9 minutes out of reach between two slots and eight,
+and 59.4 between two and five,
 and the machine's own capacity is the reason.
 
 A third bound keeps a faster route out of reach and is not a minute of any round here:
@@ -871,17 +902,27 @@ Each with the way not taken and what it costs.
   the billed window and the two named waits are the two columns every round read the same way.
 - **Every uncovered driver is carried at its route's longest measured chain.**
   How:
-  the four drivers a bigger size was not measured for,
-  and the three with no reading at all,
+  the two drivers a bigger size was not measured for,
+  and the one with no reading at all,
   are carried at the longest chain of the route they join.
   Way not taken:
   carrying them at the median chain of that route,
   or naming them and stopping.
   What that costs:
-  the outside route's eighteen-driver figure is 150.0 where its thirteen-driver figure is 67.2,
+  the outside route's eighteen-driver figure is 130.7 where its sixteen-driver figure is 74.4,
   and the difference is the carry.
   The line names the drivers it carries,
   so a reader can weigh it.
+- **The zfs-step-19 driver's first inside window is set aside.**
+  How:
+  its 2,746 s run stands and its 3,807 s run does not,
+  on its own page's word that two faults of the round's own are the whole of the gap.
+  Way not taken:
+  taking both,
+  which makes that driver the slowest control at 63.5 minutes.
+  What that costs:
+  the round's own page says a reader should not take it,
+  and taking it would raise today's route's high end from 57.4 to 63.5 minutes without changing its centre.
 - **A size's places are the counts the three size rounds computed from one reading of the provider's quota.**
   How:
   29,
@@ -894,7 +935,7 @@ Each with the way not taken and what it costs.
   What that costs:
   a reading is a call to the provider,
   which this round does not make,
-  and the figures are the ones the rounds read at 2026-11-29T21:12 to 2026-11-30T04:02,
+  and the figures are the ones the rounds read between 2026-11-29T21:12 and 2026-11-30T04:02,
   which other rounds were changing while they ran.
 - **A driver's own fastest route is chosen by the mean of its measured chains.**
   How:
@@ -906,7 +947,7 @@ Each with the way not taken and what it costs.
   or by the billed window alone,
   which picks the outside route for drivers whose slot wait was 39 minutes.
   What that costs:
-  five of the fourteen drivers keep the outside route in the mix,
+  seven of the sixteen drivers keep the outside route in the mix,
   and the round that waited longest for a slot is not one of them.
 - **The mixture is the driver's whole round,
   not the driver's driver file.**
@@ -931,15 +972,17 @@ from the worktree's root.
   checked each `seconds` against its own `end` less its `start`,
   and printed one line a file and one line a finding.
   Its answer:
-  19 folders,
+  21 folders,
   0 findings,
   and one folder with no table:
   the shutdown-unmount driver's,
   whose absence is stated above.
-  The same script's two earlier findings were its own defects and are corrected:
+  The same script's three earlier findings were its own defects and are corrected:
   one round writes the fraction of its stamps with a comma,
-  which ISO 8601 allows,
-  and one folder's tables are absent rather than empty.
+  which ISO 8601 allows;
+  one folder's tables are absent rather than empty;
+  and one table holds a blank line,
+  which is no row.
 - The repository's linter over this page,
   from the worktree's root:
   `.cache/toolchain-bin/monochromatic-lint README.md`.
@@ -980,13 +1023,13 @@ from the worktree's root.
   lint or test of any package was run,
   so no package's source is exercised by this round at all.
 - No wrapper executable and no wrapper test ran on this machine.
-- The six branches `origin` does not hold were not created:
+- The four branches `origin` does not hold were not created:
   they are other rounds' to push,
   and this page names what their absence leaves out.
 - No provider call was made,
   so the quota figures are the rounds' own readings and not this round's.
 - A driver's own fastest route on a `c3` size for the heavy build:
-  the three size rounds that would have measured it are the ones `origin` does not hold.
+  three of the four branches `origin` does not hold are that driver's size rounds.
 - A kept prepared machine,
   a kept snapshot at the provider,
   and a container build at more than four jobs:
@@ -1028,14 +1071,14 @@ each with what it costs and the way not taken.
     which is five at 4 cores each,
     or a build machine that is not this host.
     What each costs:
-    the two slots make the outside route 150.0 minutes over eighteen;
-    five make it 39.5;
+    the two slots make the outside route 130.7 minutes over eighteen;
+    five make it 71.3;
     a rented build machine makes it 44.9.
 4.  **Whether the heavy build is measured on the bigger sizes.**
     How:
     the forced act's round on `c3-16-flex`,
     `c3-32-flex` and `b3-32-flex`,
-    which are three of the six branches `origin` does not hold.
+    which are three of the four branches `origin` does not hold.
     Way not taken:
     ranking on the light build's figures,
     which is what this page does,
