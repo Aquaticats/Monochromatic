@@ -3220,11 +3220,11 @@ this session reads each round's report and merges.
   Its evidence is in `~/temp/agent/opensnitch-ebpf-module-rebuilt-against-kernel-7.3.6-3-2026-11-29/keep/`,
   which expires the same way.
 
-Two Claude Sonnet reads run,
-each a same-vendor second pass:
-of `mpm-shadow` `0.2.7-alpha.28` and of `cargo-shadow` `0.1.5-alpha.25`
-(briefs under `~/temp/agent/briefs-for-release-reads-written-2026-11-29/`,
-reviews at `~/temp/agent/<tool>-alpha-<number>-release-read-2026-11-29/keep/review.md`).
+One Claude Sonnet read runs,
+a same-vendor second pass,
+of `cargo-shadow` `0.1.5-alpha.25`
+(brief under `~/temp/agent/briefs-for-release-reads-written-2026-11-29/`,
+review at `~/temp/agent/cargo-shadow-alpha-25-release-read-2026-11-29/keep/review.md`).
 
 Seven rounds ended and merged between 18:15 and 18:54,
 each with its report read whole:
@@ -3239,33 +3239,254 @@ and the IPv6 repair unit (`67b1f002f5`).
 A waiter reports the next round to end
 (the rounds already read are listed in `~/temp/agent/rounds-read-by-the-coordinator-2026-11-29.txt`).
 
+#### What the forks started, and what they left with its reason
+
+Written 2026-11-29T19:07:12-05:00,
+from the forks' reports.
+The rounds running at any moment are listed by
+`systemctl --user list-units 'pi-*' --state=running`,
+and every brief's script is under `~/temp/agent/briefs-script-of-2026-11-29/`.
+
+- The wrapper's follow-ups:
+  five rounds
+  (the guest step driver's signal control,
+  the holder-scan script's load without a named backend,
+  the two controls that want a whole `/proc`,
+  and the split of `removal_entry.rs`),
+  from `wrapper-follow-ups-of-2026-11-29-five-rounds.py`.
+  Left,
+  each on a decision:
+  the twelve `rust/folder-uses-links` findings stand by "Merge red,
+  untangle later" (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
+  "Wiring uses merge with their findings unrecorded"),
+  and the crate split untangles them;
+  thirteen of the fourteen files over the line budget are in the crate's group folders,
+  where a new sibling needs an allow-list line that waits for round 7's move or an owner exception
+  (`doc/planning/cli-git-source-layout-target-tree.md`,
+  the note of 2026-11-26T20:03:52-05:00).
+- Other packages:
+  nine briefs from `nine-rounds-outside-the-wrappers-rust-zfs-gate-image-linter-driver-suite-and-built-copies.py`,
+  started by the unit `start-nine-rounds-outside-the-wrappers-rust-once-no-worktree-add-is-in-flight-2026-11-29`
+  (log:
+  `~/temp/agent/pi-runs/start-of-batch-of-2026-11-29-nine-rounds-outside-the-wrappers-rust.log`).
+  The linter's closure rule has a measurement round and no fix round:
+  no decided route builds it on the lock's nightly,
+  upstream's fix is merged and unreleased,
+  and the other routes are the owner's Dylint choice.
+  The `RUSTUP_TOOLCHAIN` error rounds see is what the linter's README says of running its binary outside `mise run lint:monochromatic-lint`.
+  The driver's wait-after-SIGKILL report already exists as issue 6651,
+  so nothing was filed.
+- The forced act,
+  the day's unrouted follow-ups,
+  the owner's parked questions and the router-solicitation failure:
+  their forks had not reported when this was written.
+
+#### The evening of 2026-11-29 from 19:30: the owner's answers, who merges, Pi first, and what runs
+
+Written 2026-11-29T20:14:49-05:00.
+The owner's words and each chosen option's text are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+from "Four more parked questions" to its end.
+
+What the owner decided,
+and what each started:
+
+- A push refused with GH009 keeps trying;
+  a skipped closure rule gets an exit status by cause;
+  the cleanup's tree rule stays as it ships.
+  Rounds on the first two run
+  (`git-policy-cli-a-push-github-refuses-with-gh009-is-tried-again-until-it-lands-and-every-other-hook-decline-stays-final`,
+  `monochromatic-lint-a-run-that-left-the-closure-rule-out-for-a-missing-dylint-driver-ends-with-a-status-of-its-own`).
+- Access times are on for the build folder's dataset since 19:31:16,
+  and rounds run on the worktree add ended on silence and on removal by access time
+  (`pi-shared-subagent-driver-a-worktree-add-is-ended-on-silence-and-never-while-it-shows-work`,
+  `cargo-shadow-lean-removes-a-build-unit-whole-once-nothing-read-it-for-a-day-by-its-access-time`).
+- The network stack goes to iwd alone,
+  as a direction only:
+  a design is written,
+  read by a second model and put to the owner before anything on the machine changes.
+- libndp with the address family set is installed once its round hands the package over;
+  it takes effect at the next boot.
+- Rule `DL3` now sends an external tool's diagnosed defects,
+  quirks and workarounds to `doc/troubleshooting/` that turn.
+- The Pi skill's description now fires before any subagent or fork is started.
+
+Who merges.
+A fork of the session reads and merges every round as it ends,
+and writes one entry per round to `~/temp/agent/merge-owner-digest-2026-11-29/keep/digest.md`.
+It returns after twelve merges or when its context is heavy;
+the session then starts its successor.
+The session merges no round while it runs.
+
+Pi first.
+The owner wrote "Use /pi-as-subagent more."
+after the session had started Claude forks
+for brief-writing,
+routing and one whole investigation.
+Such work goes to Pi rounds now,
+briefed by a script the session writes;
+a Claude fork is kept for merges with their scans,
+releases and the owner's words,
+and Claude Sonnet for gate reads and audits.
+The brief scripts load their shared first part from
+`~/temp/agent/briefs-script-of-2026-11-28/guest-memory-answers-four-rounds.py`,
+which is scratch and expires a day after its last change:
+it was touched at 20:12 on 2026-11-29,
+and moving that part into the driver's package is owed.
+
+What the evening's forks reported:
+
+- Twenty-five rounds measure guest builds,
+  every driver at once,
+  on bigger sizes and with one rented build machine;
+  ten were active at 20:06:52,
+  the launcher refused two,
+  and a unit starts again whatever has no run folder
+  (`start-again-the-guest-build-measurement-rounds-the-launcher-refused-and-confirm-every-start.service`).
+  A ranking round starts when all have ended.
+  Their labels use the prefixes `ya` to `yx` and `yz`,
+  which the trace scan's list now matches.
+- The second-pass read of `cargo-shadow` `0.1.5-alpha.25` found one High,
+  three Medium and six Low,
+  at `~/temp/agent/cargo-shadow-alpha-25-release-read-2026-11-29/keep/review.md`.
+  Its High:
+  an unregistered copy of this repository whose only pin is its lock file at the copy's root
+  still has its trees removed and its nightly retired.
+  Three fix rounds are briefed and start from the unit
+  `start-three-rounds-on-the-cargo-shadow-alpha-25-read-once-no-worktree-add-is-in-flight-2026-11-29.service`.
+  The owner's condition for switching the cleanup service on is not met,
+  because the read names removals that should not happen;
+  the service stays off,
+  and the dry run on the real folder was still running at 20:05.
+- The wrapper's `0.6.1-alpha.57` read still runs.
+- An audit on Claude Sonnet builds the ledger of troubleshooting records the session owes,
+  at `~/temp/agent/audit-of-troubleshooting-records-owed-by-the-session-2026-11-29/keep/ledger.md`,
+  and a fork starts Pi rounds for the ones already known.
+
+Corrections the evening forced:
+
+- Rented machines are counted by the lines of `mvm list --backend ovh` that hold `vCPUs`.
+  The listing prints each name without `mvm-` in front,
+  so the session's count of `^mvm-` lines read none while machines stood.
+  At 20:10:12 two stood,
+  with the prefixes `qr` and `qt`,
+  each owned by a running round.
+- Worktree adds overlapped again:
+  one launcher issued twenty-five adds about twenty seconds apart,
+  adds took up to eleven minutes,
+  and the launcher's preflight refused two rounds because the wrapper's `--help` did not answer within ten seconds.
+  The load average read 177 at 20:10.
+  The add ended on silence is in flight;
+  a round on the slow `--help` is briefed with this section.
+- Several units each wait for no worktree add to be in flight and then start a batch.
+  When the adds clear they start together,
+  which is the overlap the wait was meant to prevent.
+  Nothing serialises them yet.
+
+#### What waits to start, and what stands, written 2026-11-29T20:24:10-05:00
+
+Units that each start a batch once no worktree add is in flight:
+
+- `start-three-rounds-the-libndp-package-the-iwd-alone-design-and-the-slow-wrapper-help-in-their-turn-2026-11-29.service`,
+  the session's own,
+  for the libndp package,
+  the design of the move to iwd alone,
+  and the launcher's preflight that refused a slow wrapper.
+  It looks twice,
+  forty-one seconds apart,
+  starts only while at most sixty-one rounds run,
+  and ends itself after three hours.
+  Brief script:
+  `~/temp/agent/briefs-script-of-2026-11-29/two-rounds-the-libndp-package-for-the-owners-install-and-the-design-of-the-move-to-iwd-alone.py`.
+- `start-three-troubleshooting-record-rounds-once-no-worktree-add-is-in-flight-2026-11-29.service`,
+  for the records on AppArmor's learning profiles,
+  Dylint on a nightly,
+  and OpenZFS access times.
+  The fork that queued them found most of the known findings already recorded;
+  its list is `~/temp/agent/audit-of-troubleshooting-records-owed-by-the-session-2026-11-29/keep/rounds-started-for-known-owed-records.md`.
+- The unit for the three `cargo-shadow` fix rounds and the two for the guest-build measurements,
+  named under "The evening of 2026-11-29 from 19:30".
+
+None of these rounds was confirmed active when this was written.
+
+Rented machines at 20:23:00:
+four stood,
+with the prefixes `qr`,
+`qt`,
+`ya` and `yg`,
+and the round that owns each was active.
+
+The overdue watch named two rounds,
+the IVPN record's and the shelly record's.
+Both were alive:
+one in a link check through the browser,
+one in a container build.
+The watch ends at once while such a call is open,
+so a command waits for both rounds to end and then starts it again.
+
+The merge owner had merged six rounds by 20:23.
+The cleanup service's question is parked in `doc/handover/questions-for-the-owner.md` until the dry run ends.
+
+#### Spectacle, ZFS and the cache datasets, written 2026-11-29T21:00:00-05:00
+
+The owner reported Spectacle slow to open and suspected the old NVMe behind zram.
+The cause and the measurements are in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`.
+Five datasets that hold only caches have `sync=disabled` since 2026-11-29T20:57:22-05:00,
+by the owner's answer recorded in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+The home dataset keeps `sync=standard`.
+
+Open:
+
+- A watcher records where Spectacle waits the next time the owner opens it;
+  its file is `~/temp/agent/spectacle-slow-while-zram-writes-back-to-the-old-nvme-2026-11-29/keep/where-spectacle-waits-after-sync-disabled-on-the-cache-datasets.txt`,
+  and it ends by itself after two hours.
+- The record's upstream search and filing decision are not made;
+  a round follows it.
+- The second-pass read of the wrapper's `0.6.1-alpha.57` found one High,
+  three Medium and four Low,
+  at `~/temp/agent/git-policy-cli-alpha-57-release-read-2026-11-29/keep/review.md`:
+  a worktree that once populated a submodule loses the submodule's own repository at the settle step.
+  Its findings are not routed yet.
+- The audit of troubleshooting records the session owes returned thirty-six entries,
+  three owed and twelve partly covered,
+  at `~/temp/agent/audit-of-troubleshooting-records-owed-by-the-session-2026-11-29/keep/ledger.md`.
+  Rounds for those fifteen are not started yet.
+- A second merge owner,
+  a fresh agent on Claude Sonnet with its brief at
+  `~/temp/agent/merge-owner-digest-2026-11-29/brief-for-the-next-merge-owner.md`,
+  reads and merges rounds as they end;
+  the first merged seven.
+
 #### The wrapper's gate and its next release
 
-One whole gate runs on `main` at `cdda34f89f`,
-started 2026-11-29T18:42:59-05:00
+The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
+`12983 tests run: 12983 passed (7 slow), 53 skipped`,
+`gate-exit-status=0`
 (log:
-`~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-cdda34f89f-20261129T184259-0500.log`;
-verdict:
-`mise run //package/git-policy/cli:native:gate:verdict -- <that log> <seconds>`).
-It holds the two fixes the gate before it lacked:
-the image's download races a name's addresses,
-and the forced act's pin control mounts the restricted procfs the gate's container allows.
+`~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-cdda34f89f-20261129T184259-0500.log`).
 The gate before it,
 on `9d32bf07f7`,
-ended at 17:52:00 with `12983 tests run: 12982 passed (6 slow), 1 failed, 53 skipped`,
-the one failure being that pin control.
+had one failure,
+the forced act's pin control,
+which the round merged as `cdda34f89f` fixed.
 
-`0.6.1-alpha.57` follows a green gate.
+`0.6.1-alpha.57` was dispatched at 19:06:21 from `main` at `c808abe305`,
+where the wrapper's package is byte for byte what the gate ran
+(run 46326898870).
 It carries the push refusal of issue 6715,
 the removal that follows Git in four states,
 the fixes of the `0.6.1-alpha.56` reads,
 the forced act's rounds 4 and 7,
 and the list of published names brought back in step.
-A Claude Sonnet read follows its release.
+Owed once it is published:
+its release commit in this page,
+and a Claude Sonnet read,
+a same-vendor second pass.
 
-The same gate is the first real check of the hardware watcher's new rule:
-its tests abort processes by the dozen,
-and the watcher's journal after it is where `SYMPTOM-COUNTED` lines with no notification are read
+The same gate was the first real check of the hardware watcher's new rule:
+48 aborts counted and none shown
 (`doc/runbook/hardware-error-watch-on-this-machine.md`,
 "The watcher restarted on the rule for what takes the screen").
 
@@ -3296,13 +3517,21 @@ and the watcher's journal after it is where `SYMPTOM-COUNTED` lines with no noti
   its report read whole).
   On this checkout its `list` and its `prune --managers --dry-run` print what the installed `0.2.7-alpha.25` prints,
   status 0 each.
-  A Claude Sonnet read of it runs,
-  a same-vendor second pass
-  (brief:
-  `~/temp/agent/briefs-for-release-reads-written-2026-11-29/mpm-shadow-alpha-28-read.md`;
-  review:
-  `~/temp/agent/mpm-shadow-alpha-28-release-read-2026-11-29/keep/review.md`),
-  and the night's daily update installs this release.
+  Its Claude Sonnet read,
+  a same-vendor second pass,
+  ended at 19:03 with no High,
+  one Medium and five Low
+  (review:
+  `~/temp/agent/mpm-shadow-alpha-28-release-read-2026-11-29/keep/review.md`,
+  read whole).
+  The Medium:
+  a lock file that is a symbolic link whose target is missing is read as naming nothing,
+  so what it names is removed;
+  the release before does the same,
+  and all 21 lock files on this machine are regular files,
+  so the night's install of this release does not meet it.
+  The round `mpm-shadow-alpha-28-read-a-lock-behind-a-dangling-link-keeps-its-installs-and-the-printed-remedy-works-where-it-is-printed` answers every finding;
+  the next alpha follows its merge.
 - `mpm-shadow` `0.2.7-alpha.27` (`997efdbf10`) and `cargo-shadow` `0.1.5-alpha.24` (`d78988023e`),
   both published in the afternoon and both superseded the same day.
   The dry run of `0.1.5-alpha.24` on the real build folder ended 0 at 14:20:06 and named neither of the two trees.
@@ -3403,17 +3632,6 @@ The Dylint choice waits on a whole read of its proposal's decisions 5 to 7.
 - A guest arm for the removal resume's force handling
   (the lineage round's open item):
   it needs a live `unmount` intent on the clone.
-- What the rounds that ended at about 18:35 found outside their own task:
-  `bin/mvm-guest-step-command.unit.test.ts`'s "a signal that ends a driver" fails inside the wrapper package's whole unit run and passes alone,
-  measured four times;
-  the `holder-scan-arm-script-fixture` unit file fails at load when no guest backend is named;
-  `package/zfs/request-to-openzfs-kernel-device/gate.Containerfile` follows redirects the browserslist reader refuses;
-  two more controls want a whole `/proc` and pass in the gate without running
-  (`a_writer_in_a_real_nested_namespace_is_not_judged_gone`,
-  `a_commit_from_a_pid_namespace_lands`);
-  and the repository linter reports twelve `rust/folder-uses-links` errors on `main`,
-  in `src/native/invocation/` and `src/native/worktree_clone_cancel_and_settle_commands/`.
-  None has a round yet.
 - The driver suite's load-decided failures:
   the record's newest part has to be read before a brief can name them.
 - The linter's own test image naming its base by ID,
@@ -3473,7 +3691,16 @@ each with the failure it prevents:
   all in one start list.
   One list,
   because three lists side by side overlapped 27 worktree adds and sixteen of thirty starts failed (issue 6563).
-  A further list starts once `ps -eo args=` shows no `git worktree add` in flight.
+  A further list starts once no `git worktree add` is in flight,
+  read by command name and never from whole command lines:
+  `ps -eo comm=,args= | awk '($1 == "git" || $1 ~ /^monochromatic/) && $0 ~ / worktree add /' | wc --lines`
+  answering 0.
+  A test that searches whole command lines matches any waiter whose own command holds those words:
+  on 2026-11-29 at 19:05 one start waited on itself that way for five minutes,
+  bounded at an hour,
+  and another start's five-minute wait ran out on the same waiter,
+  so a round reported as started was not
+  until both were started again at 19:11.
 - A release does not hold `main`.
   `crate-release.yml` commits its bump through GitHub's API on whatever `main` is at that moment,
   and when `main` has moved it sends the commit again,

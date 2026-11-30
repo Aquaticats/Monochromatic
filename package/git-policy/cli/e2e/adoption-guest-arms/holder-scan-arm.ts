@@ -98,6 +98,7 @@ export async function holderScanArms({
   const script = holderScanScript({
     chosen,
     log: armLog,
+    backend,
   },);
   await detachedStep({
     chosen,
