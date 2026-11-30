@@ -1,3 +1,5 @@
 arm	run	size	jobs	billed-seconds	wall-seconds	build-seconds	build-peak-kib	arms-passed	billed-ratio-to-control	wall-ratio-to-control
 inside-standing	run1	b3-8-flex	1	3156.000	3174.773	1963.000	7220896	not-run		
 outside-standing	run1	b3-8-flex	4	1244.000	3114.946		9798340	not-run		
+inside-b3-16-flex	run1	b3-16-flex	1	2227.000	2238.937	1509.000	7413052	not-run		
+inside-standing	run2	b3-8-flex	1	2655.000	2673.274	1599.000	7277444	not-run		
