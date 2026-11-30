@@ -26,10 +26,9 @@ use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
-    AHolderItCannotEnd,
-    TheEndingsItMade,
-    TheHoldersAForceAsksAbout,
+    TheActToMake,
     TheHoldersAForceEnds,
+    WhereTheActWasMade,
 };
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
@@ -723,6 +722,8 @@ pub struct ScriptedForcedArm {
     /// The refusal every call answers,
     /// when a control plants one.
     pub refuses: Option<String>,
+
+    pub detaches: bool,
 }
 
 impl ScriptedForcedArm {
@@ -732,6 +733,7 @@ impl ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
             refuses: None,
+            detaches: false,
         };
     }
 
@@ -740,22 +742,30 @@ impl ScriptedForcedArm {
         return ScriptedForcedArm {
             requests: std::cell::RefCell::new(Vec::new()),
             refuses: Some(said),
+            detaches: false,
         };
     }
 
-    /// How many times the removal asked it.
+    pub fn detaching() -> ScriptedForcedArm {
+        return ScriptedForcedArm {
+            requests: std::cell::RefCell::new(Vec::new()),
+            refuses: None,
+            detaches: true,
+        };
+    }
+
     pub fn times_asked(&self) -> usize {
         return self.requests.borrow().len();
     }
 }
 
 impl TheHoldersAForceEnds for ScriptedForcedArm {
-    fn end_the_holders(
+    fn before_the_removal_acts(
         &self,
-        request: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
-        let mut kept: Vec<AHoldersAnswer> = Vec::with_capacity(request.holders.len());
-        for holder in request.holders {
+        over: &TheActToMake<'_>,
+    ) -> WhereTheActWasMade {
+        let mut kept: Vec<AHoldersAnswer> = Vec::with_capacity(over.holders.len());
+        for holder in over.holders {
             kept.push(AHoldersAnswer {
                 at: holder.at.clone(),
                 task: holder.task.clone(),
@@ -764,15 +774,28 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
         self.requests
             .borrow_mut()
             .push(TheHoldersAForceAsksAboutOwned {
-                slot: String::from(request.slot),
-                dataset: String::from(request.dataset),
+                slot: String::from(over.slot),
+                dataset: String::from(over.dataset),
                 holders: kept,
             });
+        if self.detaches {
+            return WhereTheActWasMade::InAChildOfItsOwnSession {
+                number: 4321,
+                session: 4321,
+                group: 4321,
+                receipt: PathBuf::from("/run/a-receipt"),
+                said: String::from(
+                    "two forces were given, so the act went to a child of its own session",
+                ),
+            };
+        }
         return match &self.refuses {
-            Some(said) => Err(AHolderItCannotEnd {
+            Some(said) => WhereTheActWasMade::Refused {
                 said: said.clone(),
-            }),
-            None => Ok(TheEndingsItMade::nothing()),
+            },
+            None => WhereTheActWasMade::InThisCommand {
+                lines: Vec::new(),
+            },
         };
     }
 }

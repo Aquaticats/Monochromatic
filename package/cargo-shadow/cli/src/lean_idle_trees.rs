@@ -49,11 +49,12 @@ use crate::lean_build_trees::{
 };
 /// The environment the guards read.
 use crate::lean_guard::GuardEnvironment;
-/// The run's deadline and the check that an entry's absence is confirmed.
-use crate::lean_identity::{
-    Deadline,
-    missing,
-};
+/// The run's deadline.
+use crate::lean_identity::Deadline;
+/// The check that an entry's absence is confirmed,
+/// both as the operating system answers it and as the mount table qualifies it.
+use crate::lean_mounts::confirmed_gone;
+use crate::lean_identity::missing;
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::{
     TRASH_DIRECTORY_NAME,
@@ -121,6 +122,7 @@ pub fn collect_idle_trees(
     earlier: &[Tree],
     scopes: &SourceScopes,
     retired: &HashSet<String>,
+    would_be_retired: &HashSet<String>,
     policy: &IdlePolicy,
     environment: &GuardEnvironment,
     now: i64,
@@ -313,7 +315,7 @@ pub fn collect_idle_trees(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const goneLeadWithRelative = 'lead' in found && found.lead.relativePrerequisites > 0 && missing(found.lead.source) && !toolchainRetired;
+        // const goneLeadWithRelative = 'lead' in found && found.lead.relativePrerequisites > 0 && confirmedGone(found.lead.source) && !toolchainRetired;
         // ```
         let gone_lead_with_relative: bool = matches!(
             &found,
@@ -321,10 +323,23 @@ pub fn collect_idle_trees(
                 source,
                 lists_relative_prerequisites: true,
                 ..
-            } if missing(source)
+            } if confirmed_gone(source)
         ) && !toolchain_retired;
         let qualified: Result<(String, i64), KeepReason> =
             qualifies(tree, &found, retired, policy, now, activity);
+        // What: `held_by_the_freeze` says this tree's toolchain is one no pin file this pass read names, so the retired arm would
+        // have judged it if a pin file or a ledger had not gone unread.
+        // Why: the tree is kept by its workspace's own reason, and a reader of the counts cannot tell that from a tree that would stay
+        // whatever retirement did (Low 5 of the second-pass read of `0.1.5-alpha.25`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = 'keyed' in tree.kind && wouldBeRetired.has(tree.kind.keyed);
+        // ```
+        let held_by_the_freeze: Option<&str> = match &tree.kind {
+            crate::lean_build_trees::TreeKind::Keyed(name) if would_be_retired.contains(name) => Some(name),
+            _ => None,
+        };
         // What: `judged_on_a_gone_lead` says this tree's own judgement came from the gone-lead arm, whether it goes or is kept inside
         // its period.
         // Why: the line says the trees were judged on that evidence, and counting only the removals left the kept ones out of the
@@ -350,9 +365,33 @@ pub fn collect_idle_trees(
         let (reason, needed): (String, i64) = match qualified {
             Ok(answered) => answered,
             Err(why) => {
+                // What: a tree the retired arm would have judged, kept only because a read the pass could not make switched
+                // retirement off, is counted under a cause of its own.
+                // Why: the tree stays inside its period whatever retirement does, and a tree kept by a live lead stays at any age,
+                // so only the two reasons the retired arm would have overridden belong in that count
+                // (Low 5 of the second-pass read of `0.1.5-alpha.25`).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const overridden = why.cause === 'workspace-present' || why.cause === 'prerequisite-present';
+                // ```
+                let overridden: bool = matches!(
+                    why.cause,
+                    KeepCause::WorkspacePresent | KeepCause::PrerequisitePresent
+                );
+                let kept: KeepReason = match (overridden, held_by_the_freeze) {
+                    (true, Some(name)) => KeepReason {
+                        cause: KeepCause::RetirementFrozen,
+                        why: format!(
+                            "{}; and its toolchain {name} is one no pin file this pass read names, so it would be retired if no pin file or ledger had gone unread",
+                            why.why
+                        ),
+                    },
+                    _ => why,
+                };
                 collection.outcomes.push(TreeOutcome {
                     tree: tree.path.clone(),
-                    verdict: TreeVerdict::Keep(why),
+                    verdict: TreeVerdict::Keep(kept),
                 });
                 continue;
             }

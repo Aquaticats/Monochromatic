@@ -200,6 +200,9 @@
 //!   the steps one removal takes while its clone still stands.
 //! - `removal_completion_head_gone.rs`:
 //!   the steps a removal takes when its plan's head word is already `gone`.
+//! - `removal_act_the_order_asks_for.rs`:
+//!   the act's own caller,
+//!   asked once by the order after the entry and before its first act.
 //! - `removal_completion.rs`:
 //!   the whole order from the plan to the report.
 //! - `removal_command_path.rs`:
@@ -232,6 +235,7 @@ pub mod plan_record;
 pub mod plan_record_bytes;
 pub mod plan_refusal;
 pub mod plan_words;
+pub mod removal_act_the_order_asks_for;
 pub mod removal_clock;
 pub mod removal_command_path;
 pub mod removal_completion;
