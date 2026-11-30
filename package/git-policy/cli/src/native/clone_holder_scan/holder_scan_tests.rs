@@ -12,6 +12,7 @@
 //!  a namespace whose tasks disagree about their root is incomplete and one at
 //!  its root is read,
 //!  a `/proc` root that cannot be listed is one incomplete read,
+//!  a flood of refused links leaves a holder behind it in the result,
 //!  the three bounds each stop the scan and are reported,
 //!  a long reason is cut,
 //!  and clear is false while a holder or an incomplete read stands.
@@ -659,6 +660,56 @@ fn the_detail_budget_stops_a_namespace_s_mounts_at_the_bound() {
         scan.incomplete.last().map(|read| return read.kind()),
         Some(DETAILS_PAST_THE_BOUND_WORD)
     );
+    assert!(!scan.is_clear());
+}
+
+/// One fixture thread whose namespace link is a plain file,
+/// so reading it is refused and the thread is one refused link.
+fn refused_link(
+    proc: &Path,
+    number: usize,
+    readers: &Path,
+) {
+    let pid: String = format!("{}", 3000 + number);
+    let task: PathBuf = proc
+        .join(pid.as_str())
+        .join(THREADS_FOLDER)
+        .join(pid.as_str());
+    std::fs::create_dir_all(task.as_path()).expect("the fixture thread is made");
+    std::fs::write(task.join("ns"), "")
+        .expect("a file stands where the namespace folder belongs");
+    std::os::unix::fs::symlink(readers, task.join("root")).expect("the root link is made");
+}
+
+/// A flood of refused links does not keep the scan from reading a namespace it
+/// may read,
+/// so a holder standing behind the flood is named as it is without one.
+/// Why:
+///  A refused link is one thread whose namespace is unknown and one line a
+///  report may spend.
+///  It is not a namespace,
+///  so the budget that names namespaces must not be spent on it.
+#[test]
+fn a_flood_of_refused_links_does_not_hide_a_holder_that_stands_after_it() {
+    let (proc, readers): (PathBuf, PathBuf) = fixture_root("holder-scan-refused-flood");
+    let flood: usize = MAXIMUM_DETAIL_LINES + 63;
+    for number in 0..flood {
+        refused_link(proc.as_path(), number, readers.as_path());
+    }
+    mounted(
+        proc.as_path(),
+        "9000",
+        "mnt:[9999]",
+        mount_line(42, "/", "/srv/holder").as_str(),
+        readers.as_path(),
+    );
+    let scan: HolderScan = scan_of(proc.as_path(), Some("mnt:[7]"), Some(readers.as_path()));
+    assert_eq!(
+        holder_namespaces(&scan),
+        vec!["mnt:[9999]"],
+        "a holder behind {flood} refused links"
+    );
+    assert_eq!(scan.namespaces_scanned, 1, "the one namespace it may read");
     assert!(!scan.is_clear());
 }
 
