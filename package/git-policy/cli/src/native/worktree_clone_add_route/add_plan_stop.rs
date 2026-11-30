@@ -47,7 +47,6 @@ use crate::worktree_clone_binding_record::plan_folder_read::{
     the_plan_naming_the_clone,
 };
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_removal_cancel::cancel_arguments::CANCEL_COMMAND_WORD;
 use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::the_failed_acts_line_beside_a_plan_file;
 
@@ -102,11 +101,24 @@ pub fn refuse_while_a_plan_stands(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const said = theFailedActsLine(found.plan, ReceiptsFolder.live());
+    // const traces = ForcedActTraces.home(route.commonDir);
+    // const said = theFailedActsLine(found.plan, traces);
     // return refusal([...(said ?? []), theSentenceBesideAPlan(found, presence, route.slot)]);
     // ```
+    // What: the answer a forced act of this slot filed, read where the account's own record home keeps it.
+    // Why:  an account without privilege cannot write the handler's folder,
+    //  so the answer the act filed lives beside the plan it answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const traces = ForcedActTraces.home(route.commonDir);
+    // ```
+    let traces: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
+        crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+            route.common_dir.as_path(),
+        );
     let act: Option<String> =
-        the_failed_acts_line_beside_a_plan_file(found.plan.as_path(), &ReceiptsFolder::live());
+        the_failed_acts_line_beside_a_plan_file(found.plan.as_path(), &traces);
     return Err(StepRefusal::refused(match act {
         Some(line) => format!(
             "{line}\n{}",
@@ -169,7 +181,7 @@ pub fn the_sentence_beside_a_plan(
         command.printed_line(slot)
     );
     if names_the_cancel_command(plan, presence) {
-        sentence.push_str(format!(" A person who wants the worktree kept keeps it: the plan records no destroy, and `git {word} {cancel} {slot}` reports that and restores nothing, so nothing else has to be run and the plan, the clone and the worktree's files stay as they stand.", word = COMMAND_WORD.current, cancel = CANCEL_COMMAND_WORD).as_str());
+        sentence.push_str(format!(" A person who wants the worktree kept keeps it: the plan records no destroy, and `git {word} {cancel} {quoted_slot}` reports that and restores nothing, so nothing else has to be run and the plan, the clone and the worktree's files stay as they stand.", word = COMMAND_WORD.current, cancel = CANCEL_COMMAND_WORD, quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())).as_str());
     }
     return sentence;
 }

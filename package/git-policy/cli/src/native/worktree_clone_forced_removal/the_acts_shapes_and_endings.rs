@@ -15,6 +15,8 @@
 //! const made = endHere(request, weighed, requester, sparesAUnit);
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     AHolderTheScanNamed,
@@ -99,6 +101,12 @@ pub(crate) struct TheActTheArmMakes<'a> {
     /// Whether this call is the detached child's own,
     /// which sits in neither the command's session nor its ancestry.
     pub(crate) detached: bool,
+    /// The claim the command holds on the slot,
+    /// which the detached child takes over before it acts.
+    pub(crate) claim: TheClaimTheChildTakesOver,
+    /// The two files the child files its answer and its own lines in,
+    /// and the request its answer names.
+    pub(crate) trace: TheForcedActsTrace<'a>,
 }
 
 /// What:
@@ -155,37 +163,142 @@ pub(super) fn end_here(
         std::thread::sleep,
     )
     .map_err(|refusal| return the_request_it_could_not_serve(refusal))?;
-    if stage.caller_gone {
-        return Err(AHolderItCannotEnd {
-            said: format!(
-                "the process that asked for the removal of {} went before the act ended its holders, so no further signal was sent and nothing else was changed",
-                request.slot
-            ),
-        });
-    }
-    let mut lines: Vec<String> = Vec::new();
+    // What: every ending the stage answered, collected before any of them is judged.
+    // Why:  an act that ended one holder and stopped at another still owes the person the line of what it
+    //       ended, and a return at the first ending that is no end drops that line with the local list
+    //       (the alpha.58 read's Finding 6).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended: string[] = []; const left: string[] = [];
+    // for (const [blocker, result] of stage.endings) { ... }
+    // ```
+    let mut ended: Vec<String> = Vec::new();
+    let mut left: Vec<String> = Vec::new();
     for (blocker, result) in &stage.endings {
         let at: &str = weighed
             .iter()
             .find(|holder| return holder.proved.pid == blocker.pid)
             .map(|holder| return holder.at)
             .unwrap_or("a namespace the scan named");
-        if *result != EndResult::ExitedAfterTheAsk && *result != EndResult::Killed {
-            return Err(AHolderItCannotEnd {
-                said: format!(
-                    "two forces were given, and the holder {at} was not ended ({}): nothing further was sent and nothing else was changed",
-                    result.word()
-                ),
-            });
+        match result {
+            // What: a holder this removal ended, by the ask or by the kill.
+            // Why:  a person reads which holder went and how it went, and that is the line the report prints.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ended.push(`two forces were given, so this removal ended the holder ${at} (${result.word()})`);
+            // ```
+            EndResult::ExitedAfterTheAsk | EndResult::Killed => ended.push(format!(
+                "two forces were given, so this removal ended the holder {at} ({})",
+                result.word()
+            )),
+            // What: a holder whose number named no process when the act pinned it, which means it left on its own.
+            // Why:  a task that is no longer there holds nothing and is no failure of the act, and a person reads
+            //       that it went rather than that the removal failed (the alpha.58 read's Finding 6).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ended.push(`two forces were given, and the holder ${at} had left on its own before the act pinned it (gone)`);
+            // ```
+            EndResult::Gone => ended.push(format!(
+                "two forces were given, and the holder {at} had left on its own before the act pinned it ({})",
+                result.word()
+            )),
+            // What: a holder the act could not end, which is a signal that was refused, a task that outlived the
+            //       kill, or a proof that failed.
+            // Why:  the sentence that stops the removal names every one of these, and the act ends none of them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // left.push(`the holder ${at} (${result.word()})`);
+            // ```
+            _other => left.push(format!("the holder {at} ({})", result.word())),
         }
-        lines.push(format!(
-            "two forces were given, so this removal ended the holder {at} ({})",
-            result.word()
-        ));
+    }
+    if stage.caller_gone {
+        return Err(AHolderItCannotEnd {
+            said: the_act_that_could_not_end_every_holder(
+                request,
+                ended.as_slice(),
+                left.as_slice(),
+                true,
+            ),
+        });
+    }
+    if !left.is_empty() {
+        return Err(AHolderItCannotEnd {
+            said: the_act_that_could_not_end_every_holder(
+                request,
+                ended.as_slice(),
+                left.as_slice(),
+                false,
+            ),
+        });
     }
     return Ok(WhereTheActWasMade::InThisCommand {
-        lines,
+        lines: ended,
     });
+}
+
+/// What:
+///  The sentence a person reads when the act ended some of the holders a scan named and not others.
+/// Why:
+///  A stranger has to tell three things apart from one line:
+///  what this act ended,
+///  what it did not end,
+///  and the state the removal is in,
+///  which is a clone already unmounted from its slot with its destruction plan written and nothing destroyed.
+///  A sentence that said only "nothing else was changed" was false of the slot and named no holder it ended
+///  (the alpha.58 read's Findings 6 and 10).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(theActThatCouldNotEndEveryHolder(request, ended, left, requesterWent));
+/// ```
+pub(super) fn the_act_that_could_not_end_every_holder(
+    request: &TheActTheArmMakes<'_>,
+    ended: &[String],
+    left: &[String],
+    the_requester_went: bool,
+) -> String {
+    // What: what this act ended, as the lines that would have gone into the report.
+    // Why:  a person who reads that the act stopped has to know what it already did, because no later command
+    //       restores a process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const itEnded = ended.length === 0 ? 'It ended no holder.' : `It ended:\n${ended.join('\n')}`;
+    // ```
+    let it_ended: String = if ended.is_empty() {
+        String::from("It ended no holder.")
+    } else {
+        format!("It ended:\n{}", ended.join("\n"))
+    };
+    // What: why no further signal was sent, in this act's own cause.
+    // Why:  a requester that went and a holder that would not end are two states a person meets with two
+    //       different next acts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const why = theRequesterWent ? '...' : '...';
+    // ```
+    let why: &'static str = if the_requester_went {
+        "The process that asked for this removal went before the act had ended every holder, so no further signal was sent; a holder the act had already asked may have ended, and this line cannot say which."
+    } else {
+        "The act stops at a holder it could not end, and no further signal is sent."
+    };
+    return format!(
+        "two forces were given, and this removal of the slot `{slot}` ({dataset}) could not end every holder the holder scan named.\n\
+         {why}\n\
+         {it_ended}\n\
+         It did not end:\n{left}\n\
+         Nothing was destroyed: this command had already unmounted the clone from `{slot}` and written its destruction plan, and that plan stands. Every holder named as not ended still holds what it held.\n\
+         Ways forward: read the holders named above, release each one, and run `git worktree remove {slot}` again, which adopts that plan and proves every name in it again before it destroys anything; `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes this act ended.\n",
+        left = left.join("\n"),
+        slot = request.slot,
+        dataset = request.dataset
+    );
 }
 
 /// What:

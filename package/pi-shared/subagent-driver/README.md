@@ -164,8 +164,7 @@ which a protected session already sets.
 Pi loads each of this repository's plugins from the file the plugin's `package.json` names under
 `pi.extensions`,
 `./dist/final/node/index.mjs`,
-which is a build product Git ignores,
-and the account's Pi settings name the plugin folders of the main checkout.
+which is a build product Git ignores.
 A merge changes a plugin's `src/` and nothing rebuilds that file,
 so until 2026-11-30 a merged change was not in effect until somebody ran the build by hand
 (`doc/troubleshooting/a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md`).
@@ -173,11 +172,30 @@ so until 2026-11-30 a merged change was not in effect until somebody ran the bui
 The launcher therefore brings those files up to the commit the main checkout stands at,
 before it asks Pi whether it loads what the session's settings name,
 so that question is asked of the files this start would load.
+It asks the same question again just before its unit starts,
+because a merge can land while the worktree is made.
 
+- What owes a build is decided by the checkout,
+  not by one folder of it:
+  every `package.json` below `package/` whose `pi.extensions` names an entry a build writes
+  (`src/reading-the-plugin-packages-of-a-checkout.ts`).
+  Eighteen packages answer so today,
+  seventeen under `package/pi-plugin` and `package/search-fetch/pi-plugin`,
+  and the account's Pi settings name the last of those too.
+  The account's settings file is never read on this path:
+  the checkout's own manifests are what it publishes to Pi,
+  they answer the same question for a checkout other than the account's,
+  and no file of the account's configuration enters a start.
+  A walk stops at a folder that holds a `package.json`,
+  because what lies below a package is its sources.
 - The question is the main checkout's commit,
   `git rev-parse HEAD`,
-  against the commit recorded in `.cache/pi-plugin-built-files.json` of that checkout.
+  against the commit recorded in `.cache/pi-plugin-built-files.json` of that checkout,
+  and against the hash the record keeps of every built file.
   A record naming another commit is stale;
+  a file whose hash is not the record's was replaced,
+  deleted or built by hand since,
+  and is rebuilt whatever the commit says;
   a record that is there and cannot be read makes every file be built again.
 - A stale record builds nothing unless `git diff --name-only <recorded> <head> -- package
   pnpm-lock.yaml pnpm-workspace.yaml` names something.
@@ -186,8 +204,9 @@ so that question is asked of the files this start would load.
   because a newer bundler changes every bundle's bytes while no source moved.
 - What is built is every plugin package whose manifest names a built file,
   with the same rolldown command the package's own `build:js:node` task runs.
-  Seventeen packages were measured at 3.03 s all at once on 2026-11-30 under load.
   A package whose `build` task adds a gate does not get that gate here.
+  A build that answers 0 and leaves no file is a failure,
+  because Pi loads a folder's entry only when the file exists and otherwise drops the plugin with no line of its own.
 - One refresh at a time is claimed through `.cache/pi-plugin-built-files.claim` of that checkout.
   Twenty starts that meet after one merge build once;
   a start that loses the claim waits for the winner's record,
@@ -197,22 +216,50 @@ so that question is asked of the files this start would load.
   each package's rolldown config renames its emitted file into place
   (`package/config/rolldown/src/atomic-output-dir.ts`),
   so two refreshes of the same sources write the same bytes.
-- Nothing here refuses a start.
-  A build that fails leaves the file that was there,
-  and one line says which plugin,
-  what the build answered and the command that mends it by hand.
-  A refresh that could not rebuild every plugin records nothing,
-  so the next start tries again.
-  A checkout with no `package/pi-plugin` folder is one that owes no built file,
+- Nothing here refuses a start,
+  and no state in which a file could not be brought up to date is silent.
+  Every such state ends in one line naming what could not be done,
+  why,
+  and what this start loads,
+  and the same line is kept in `pi-plugins-refresh.txt` of the run folder,
+  where a batch entry that succeeded still carries it:
+  - a commit no reader could read:
+    `could not read the commit <checkout> stands at (<what git said>),
+    so no built file was checked or rebuilt, and this start loads the files that are there`;
+  - a working tree holding changes no commit covers:
+    nothing is built,
+    because a build reads the tree and would put another writer's unfinished work into the files every Pi on the
+    machine loads,
+    and the line says how many paths and what the files were built for;
+  - an install that was not made from the checkout's lock file
+    (`node_modules/.pnpm/lock.yaml` differing from `pnpm-lock.yaml`):
+    nothing is built,
+    because the versions the commit names are not the versions installed,
+    and the line says so;
+  - a manifest no reader could read:
+    the line names it and says a plugin it names was not rebuilt;
+  - a build that failed:
+    the line names the plugin,
+    what the build answered and the
+    `mise run //<the plugin's own folder>:build` that mends it by hand;
+  - a claim that could not be made,
+    and another start still rebuilding at the bound;
+  - anything else this work did not expect,
+    caught and answered as one line.
+- A checkout with no `package/` folder is one that owes no built file,
   so nothing is claimed,
   built or recorded there,
   and the start says nothing about plugins.
-  Any other failure of this work,
-  a folder or a record the operating system refuses,
-  ends in one line naming what stopped it and in nothing recorded,
-  so a run starts either way.
-- When nothing changed this costs one `git rev-parse` and one file read:
-  8 to 12 ms measured in one running process on 2026-11-30.
+- What the refresh does not cover,
+  and cannot:
+  a plugin a Pi loads from outside the checkout is not built and nothing is said about it,
+  because the refresh reads the checkout's manifests and never the account's settings,
+  so it does not learn such a plugin exists;
+  and a session started before a merge keeps the code it loaded.
+- A start pays one walk of `package/` (40 to 58 ms),
+  one `git rev-parse` (40 to 44 ms) and one hash of each built file (1 to 10 ms) when every file is current,
+  measured interleaved in one scope on 2026-11-30;
+  the working-tree and install questions (98 to 231 ms for the first) are asked only when a build is due.
 
 `mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand,
 which is what a person whose own Pi session started on a file older than `main` runs,
@@ -220,7 +267,9 @@ though `package/pi-plugin/refresh-before-load` does it at each Pi start once it 
 It prints the same lines and exits non-zero when the built files are not the ones the checkout's commit would produce:
 a rebuild failed,
 the folder or a record could not be read,
-or the commit could not be read.
+the commit could not be read,
+the working tree holds changes no commit covers,
+or the install was not made from the lock file.
 
 `--quiet-when-current` says nothing when every built file is already current,
 which is what a Pi extension needs when it runs this refresh at every start:
@@ -911,6 +960,9 @@ or start a run it would refuse.
   and so does the driver when it is given that folder,
   because whatever is there is another attempt's record,
   whether that attempt finished its summary or was killed before it,
+  with one entry neither of them counts:
+  `pi-plugins-refresh.txt`,
+  the note the launcher itself writes there before it starts the driver,
   and no run writes over one.
   The refusal names the folder and what it found there,
   and offers three ways out:
@@ -2000,6 +2052,18 @@ before it makes anything
   A `main-checkout-guard` line says which folders the run's guard holds,
   or that it holds none and why
   (the section "The main checkout is read-only for a run").
+- `pi-plugins-refresh.txt`:
+  every line the refresh of the built Pi plugins owed a reader,
+  from both checks a start makes
+  (the section "The built files Pi loads"),
+  because a batch entry that succeeded keeps nothing of what it printed;
+  absent when the refresh owed none.
+  The launcher writes it before the driver starts,
+  so the driver's check for an earlier attempt's records leaves it out
+  (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).
+  From the merge `8a5b19f582` on 2026-11-30 until `ff81032163` the check counted it,
+  and every start whose refresh owed a line was refused before Pi started
+  (issue 6746).
 - `summary.json`:
   appears whole and last,
   so its presence means the driver has finished.

@@ -5,14 +5,12 @@
  */
 
 import type { Tool, } from '@earendil-works/pi-ai';
+import { estimateTextTokens, } from '@earendil-works/pi-ai/utils/estimate';
+import { maximumTextCharactersForTokens, } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
 import type { StructuredReviewPrompt, } from '@monochromatic-dev/pi-shared-model-review/ts';
 import type { TSchema, } from 'typebox';
 
-import {
-  ESTIMATED_CHARACTERS_PER_TOKEN,
-  REVIEW_FRAMING_TOKENS,
-  REVIEW_OUTPUT_TOKENS,
-} from './constants.ts';
+import { REVIEW_FRAMING_TOKENS, } from './constants.ts';
 import type {
   GoalReviewEvidence,
   GoalReviewVerdict,
@@ -140,8 +138,48 @@ const GOAL_REVIEW_VERDICT_PROPERTY_COUNT = 3;
 //region Prompt contracts
 
 /**
+ Candidate reviewer window and output cap read from its own model record.
+
+ The output cap is the reserve the review leaves for its verdict, and the same
+ cap is the request's output limit, so neither is typed here.
+ */
+type ReviewerModelBudget = {
+  /**
+   Candidate context window in tokens.
+   */
+  readonly contextWindow: number;
+  /**
+   Candidate's own published output cap in tokens.
+   */
+  readonly maxTokens: number;
+};
+
+/**
+ Candidate cannot be sized: no usable output cap, or no room left beside it.
+
+ The cap is the candidate's own published figure, so a record without one is
+ passed over rather than given a typed reserve.
+
+ @example
+ ```ts
+ throw new ReviewerOutputCapacityError('model publishes no output cap');
+ ```
+ */
+class ReviewerOutputCapacityError extends Error {
+  /**
+   Create candidate-specific output-capacity failure.
+   
+   @param message - output capacity diagnostic
+   */
+  constructor(message: string,) {
+    super(message,);
+    this.name = 'ReviewerOutputCapacityError';
+  }
+}
+
+/**
  Candidate reviewer lacks enough context for fixed framing and completion claim.
- 
+
  @example
  ```ts
  throw new ReviewerContextTooLargeError('model context too small');
@@ -165,6 +203,10 @@ class ReviewerContextTooLargeError extends Error {
 type BudgetedGoalReviewPrompt = StructuredReviewPrompt & {
   readonly transcriptTruncated: boolean;
   readonly estimatedInputTokens: number;
+  /**
+   Output tokens reserved for the verdict, equal to the candidate's own cap.
+   */
+  readonly maxOutputTokens: number;
 };
 
 //endregion Prompt contracts
@@ -422,32 +464,59 @@ function truncateTranscript(
 //region Prompt budgeting and retry
 
 /**
+ Read the review's output reserve from the candidate's own model record.
+
+ @param model - candidate window and its own published output cap
+
+ @returns output tokens reserved for the verdict, equal to that cap
+
+ @throws when the record publishes no positive finite cap
+
+ @example
+ ```ts
+ resolveReviewOutputReserve({ contextWindow: 200_000, maxTokens: 65_536 });
+ ```
+ */
+function resolveReviewOutputReserve(model: ReviewerModelBudget,): number {
+  if ((!Number.isFinite(model.maxTokens,))
+    || (model.maxTokens
+      < 1)) {
+    throw new ReviewerOutputCapacityError('Reviewer model publishes no usable output cap',);
+  }
+  return Math.floor(model.maxTokens,);
+}
+
+/**
  Build model-specific prompt within context and output reserves.
  
  @param evidence - objective and ordered transcript chunks
  
- @param contextWindow - candidate context window tokens
+ @param model - candidate window and its own published output cap
  
  @param humanInputAvailable - whether this session can reach the user directly
  
+ @param estimateTokens - token estimator, Pi's own unless a test stands one in
+ 
  @returns budgeted prompt and estimated token count
  
- @throws when fixed claim cannot fit candidate context
+ @throws when the candidate's cap leaves no room, or the fixed claim cannot fit
  
  @example
  ```ts
- buildBudgetedGoalReviewPrompt({ evidence, contextWindow: 128000, humanInputAvailable: true });
+ buildBudgetedGoalReviewPrompt({ evidence, model: { contextWindow: 128000, maxTokens: 8192 }, humanInputAvailable: true });
  ```
  */
 function buildBudgetedGoalReviewPrompt(
   {
     evidence,
-    contextWindow,
+    model,
     humanInputAvailable,
+    estimateTokens = estimateTextTokens,
   }: {
     readonly evidence: GoalReviewEvidence;
-    readonly contextWindow: number;
+    readonly model: ReviewerModelBudget;
     readonly humanInputAvailable: boolean;
+    readonly estimateTokens?: (text: string) => number;
   },
 ): BudgetedGoalReviewPrompt {
   /**
@@ -455,17 +524,27 @@ function buildBudgetedGoalReviewPrompt(
    */
   const systemPrompt = buildGoalReviewSystemPrompt({ humanInputAvailable, },);
   /**
-   Candidate input tokens after fixed output and framing reserves.
+   Candidate's own published output cap, reserved for its verdict.
    */
-  const inputTokens = contextWindow
-    - REVIEW_OUTPUT_TOKENS
-    - REVIEW_FRAMING_TOKENS;
-  if (inputTokens <= 0)
-    throw new ReviewerContextTooLargeError('Reviewer context is smaller than fixed output and framing reserves',);
+  const maxOutputTokens = resolveReviewOutputReserve(model,);
   /**
-   Maximum serialized request characters after fixed reserves.
+   Candidate input tokens after output and framing reserves.
    */
-  const maximumCharacters = inputTokens * ESTIMATED_CHARACTERS_PER_TOKEN;
+  const inputTokens = model.contextWindow
+    - maxOutputTokens
+    - REVIEW_FRAMING_TOKENS;
+  if (inputTokens <= 0) {
+    throw new ReviewerContextTooLargeError(
+      `Reviewer context of ${String(model.contextWindow,)} tokens leaves no room beside its ${String(maxOutputTokens,)}-token output cap and the ${String(REVIEW_FRAMING_TOKENS,)}-token framing allowance`,
+    );
+  }
+  /**
+   Maximum serialized request characters fitted by Pi's own token estimator.
+   */
+  const maximumCharacters = maximumTextCharactersForTokens({
+    estimateTokens,
+    tokens: inputTokens,
+  },);
   /**
    Non-truncatable objective framing.
    */
@@ -496,10 +575,8 @@ function buildBudgetedGoalReviewPrompt(
     systemPrompt,
     userContent,
     transcriptTruncated: truncated,
-    estimatedInputTokens: Math.ceil(
-      (systemPrompt.length + userContent.length)
-        / ESTIMATED_CHARACTERS_PER_TOKEN,
-    ),
+    estimatedInputTokens: estimateTokens(`${systemPrompt}${userContent}`,),
+    maxOutputTokens,
   };
 }
 
@@ -543,6 +620,7 @@ export {
   parseGoalReviewVerdict,
   remainingWorkDescribesReview,
   ReviewerContextTooLargeError,
+  ReviewerOutputCapacityError,
   truncateTranscript,
 };
 export type { BudgetedGoalReviewPrompt, };

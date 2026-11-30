@@ -27,6 +27,7 @@
 //! ```
 
 use crate::foundation::iso_time::now_iso;
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
 use crate::worktree_clone_forced_removal::forced_removal_words::{
     FAILED_STEP_MAXIMUM_BYTES,
     RefusalWord,
@@ -36,8 +37,6 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_unmount::staging_calls::BOOT_ID_PATH;
@@ -98,8 +97,8 @@ pub enum FilingRefusal {
         /// What the read answered.
         said: String,
     },
-    /// The receipts folder refused the write.
-    Folder(ReceiptsRefusal),
+    /// The file the answer is filed in could not be written.
+    Folder(String),
 }
 
 impl std::fmt::Display for FilingRefusal {
@@ -175,20 +174,23 @@ pub fn receipt_of(
 }
 
 /// What:
-///  File one answer in the receipts folder this boot names.
+///  File one answer in the file the removal handed the child,
+///  which is the wrapper's own record folder and not the handler's `/run` one.
 /// Why:
-///  The wrapper waits on this file and on nothing else,
-///  so the answer is read back by the folder's own reader before a byte is
-///  written,
-///  and a refusal here leaves the wrapper's wait to its own deadline rather
-///  than to a half-written file.
+///  The handler's folder is root's and mode `0755`,
+///  so a child of the account that typed the command could not file there and its answer was
+///  dropped;
+///  the account's own record home is where every record of a removal already stands,
+///  and the next command reads the answer from the file this answer names.
+///  The answer is read back through the same grammar before a byte is written,
+///  so a file under the clone's name is always one a reader can answer.
 ///
 /// # Errors
 /// The boot identifier could not be read,
 /// the word is too long for the receipts field,
-/// or the folder refused the write.
-pub fn file_the_receipt(
-    folder: &ReceiptsFolder,
+/// or the file could not be written.
+pub(crate) fn file_the_receipt(
+    trace: TheForcedActsTrace<'_>,
     answer: &TheActsAnswer,
 ) -> Result<(), FilingRefusal> {
     let boot: String = crate::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
@@ -200,9 +202,133 @@ pub fn file_the_receipt(
             };
         })?;
     let receipt: CloneMountReceipt = receipt_of(answer, boot.as_str(), now_iso().as_str())?;
-    return folder
-        .publish(&receipt)
-        .map_err(|refusal| return FilingRefusal::Folder(refusal));
+    // What: the answer's text over the file the removal named, which the next command reads.
+    // Why:  the account owns that folder, so no other account reads a half-written record, and the
+    //  write is the whole text or the earlier one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeTheWholeFile(trace.receipt, receipt.text());   // throws
+    // ```
+    return write_the_whole_file(trace.receipt, receipt.text().as_str())
+        .map_err(|said| return FilingRefusal::Folder(said));
+}
+
+/// What:
+///  Write the lines one forced act's own steps made,
+///  one to a line,
+///  over the file the removal named.
+/// Why:
+///  The answer names one bounded word and the lines say which holders were ended and which step
+///  stopped the rest,
+///  so the two files are what a person reads once the terminal is gone.
+///
+/// # Errors
+/// The file could not be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeTheLines(trace.lines, lines);
+/// ```
+pub(crate) fn write_the_lines(
+    path: &std::path::Path,
+    lines: &[String],
+) -> Result<(), String> {
+    // What: the lines as one text, one line each, and nothing where the act made none.
+    // Why:  a reader lists them back one by one, and a line's own end is the only separator the
+    //  act's sentences use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = lines.length === 0 ? '' : lines.join('\n') + '\n';
+    // ```
+    let text: String = match lines.is_empty() {
+        true => String::new(),
+        false => format!("{}\n", lines.join("\n")),
+    };
+    return write_the_whole_file(path, text.as_str());
+}
+
+/// What:
+///  Write one text over one file whole,
+///  mode `0600`,
+///  and make it durable.
+/// Why:
+///  The wrapper's record folder is the account's own and `0700`,
+///  so no other account reads a half-written record,
+///  and a file written here belongs to the account that wrote it.
+///
+/// # Errors
+/// The file cannot be made or written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeTheWholeFile(path, text);   // truncates, writes, syncs
+/// ```
+fn write_the_whole_file(
+    path: &std::path::Path,
+    text: &str,
+) -> Result<(), String> {
+    use std::io::Write;
+    use std::os::unix::fs::{
+        OpenOptionsExt,
+        PermissionsExt,
+    };
+    // What: the record's own mode, which is what every record of this folder carries.
+    // Why:  a record of the wrapper's folder is the account's and no other's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const RECORD_MODE = 0o600;
+    // ```
+    const RECORD_MODE: u32 = 0o600;
+    // What: the folder the record stands in, made when the act is the first to write there.
+    // Why:  the trace's own folder under the record home is made by the act that files into it,
+    //  so a removal that never detaches leaves no folder behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    // ```
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).map_err(|error| {
+            return format!(
+                "the folder at {} could not be made ({error})",
+                folder.display()
+            );
+        })?;
+    }
+    let mut file: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(RECORD_MODE)
+        .open(path)
+        .map_err(|error| {
+            return format!(
+                "the file at {} could not be opened ({error})",
+                path.display()
+            );
+        })?;
+    file.set_permissions(std::fs::Permissions::from_mode(RECORD_MODE))
+        .map_err(|error| {
+            return format!(
+                "the file at {} could not be given its mode ({error})",
+                path.display()
+            );
+        })?;
+    file.write_all(text.as_bytes()).map_err(|error| {
+        return format!(
+            "the file at {} could not be written ({error})",
+            path.display()
+        );
+    })?;
+    return file.sync_all().map_err(|error| {
+        return format!(
+            "the file at {} could not be flushed to the disk ({error})",
+            path.display()
+        );
+    });
 }
 
 /// What:

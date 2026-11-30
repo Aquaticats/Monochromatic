@@ -1,6 +1,7 @@
 import {
   mkdir,
   readFile,
+  readdir,
   realpath,
   writeFile,
 } from 'node:fs/promises';
@@ -22,11 +23,15 @@ import { runGateCommand } from './native-gate-run.ts';
 import { SCOPE_NOT_READ } from './native-check-scope-accounting.ts';
 import type { ScopeOutcome } from './native-capped-scope-command.ts';
 import {
-  failureLinesOf,
+  answerFileNameOf,
+  endedAnswerFileName,
   namedChecks,
   recordedCheckTasks,
-  resultLinesOf,
   scopeLabelOfTask,
+} from './native-check-answers.ts';
+import {
+  failureLinesOf,
+  resultLinesOf,
 } from './native-ts-checks.ts';
 import { fixtureGit } from './install-fixture-checkout-reads-for-tests.ts';
 import {
@@ -1014,11 +1019,14 @@ await describe({
       },
     }),
     it({
-      name: 'runs this package\'s own unit tests and type checks when the caller names none',
+      name: 'runs this package\'s own unit tests, its type check and its lint when the caller names none',
       fn: async () => {
+        // The owner's answer of 2026-11-30 starts these three beside each batch gate, so all three are what a run that
+        // names no task checks (`bin/native-check-answers.ts`).
         expect(recordedCheckTasks,).toEqual([
           '//package/git-policy/cli:test:unit',
           '//package/git-policy/cli:lint:types',
+          '//package/git-policy/cli:lint:oxlint',
         ],);
       },
     }),
@@ -1179,6 +1187,134 @@ await describe({
         });
         expect(printed.status,).toBe(0,);
         expect(printed.stdout,).toContain('reports no count of the files it checked',);
+      },
+    }),
+    it({
+      name: 'leaves one answer per check and the record of how the run ended when it is given a folder of its own',
+      fn: async () => {
+        await using standIn = await createScopeStandIn();
+        await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-ts-checks-', });
+        /**
+         The folder this run leaves its answers in, which a gate's launcher names.
+         */
+        const answersDirectory = join(
+          scratch.path,
+          'answers',
+        );
+        /**
+         How the command ended.
+         */
+        const printed = await tsChecks({
+          worktree: scratch.path,
+          args: [
+            '--results-directory',
+            answersDirectory,
+            '//package/a:b',
+            '//package/a:c',
+          ],
+          environment: await withStandInMise({ standIn, }),
+        });
+        expect(printed.status,).toBe(0,);
+        /**
+         The answers the run wrote, by the label the check's own name makes.
+         */
+        const answers = await Promise.all(['//package/a:b', '//package/a:c',].map(async function answerOf(task) {
+          return JSON.parse(await readFile(
+            join(
+              answersDirectory,
+              answerFileNameOf({ label: scopeLabelOfTask({ task, }), }),
+            ),
+            'utf8',
+          )) as Readonly<Record<string, unknown>>;
+        },));
+        expect(answers.map(function taskOf(answer) {
+          return answer.task;
+        }),).toEqual(['//package/a:b', '//package/a:c',],);
+        expect(answers.map(function passed(answer) {
+          return answer.passed;
+        }),).toEqual([true, true,],);
+        expect(answers[0]?.lines,).toEqual(['//package/a:b: exit 0',],);
+        expect(answers[0]?.scope,).toContain('gpc-check-package-a-b-',);
+        /**
+         The record of how the run ended.
+         */
+        const ended = JSON.parse(await readFile(
+          join(
+            answersDirectory,
+            endedAnswerFileName
+          ),
+          'utf8',
+        )) as Readonly<Record<string, unknown>>;
+        expect(ended.status,).toBe(0,);
+      },
+    }),
+    it({
+      name: 'leaves a failing check\'s answer with the lines that say why, and the run\'s status of 2',
+      fn: async () => {
+        await using standIn = await createScopeStandIn();
+        await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-ts-checks-', });
+        /**
+         The folder this run leaves its answers in.
+         */
+        const answersDirectory = join(
+          scratch.path,
+          'answers',
+        );
+        /**
+         How the command ended.
+         */
+        const printed = await tsChecks({
+          worktree: scratch.path,
+          args: [
+            '--results-directory',
+            answersDirectory,
+            '//package/a:b',
+            '//package/a:c',
+          ],
+          environment: await withStandInMise({
+            standIn,
+            environment: { [failTaskVariable]: '//package/a:c', },
+          }),
+        });
+        expect(printed.status,).toBe(2,);
+        /**
+         The failing check's answer.
+         */
+        const answer = JSON.parse(await readFile(
+          join(
+            answersDirectory,
+            answerFileNameOf({ label: scopeLabelOfTask({ task: '//package/a:c', }), }),
+          ),
+          'utf8',
+        )) as Readonly<Record<string, unknown>>;
+        expect(answer.passed,).toBe(false,);
+        expect(answer.lines,).toContain('error TS2322: Type string is not assignable to type number.',);
+        expect(
+          JSON.parse(await readFile(
+            join(
+              answersDirectory,
+              endedAnswerFileName
+            ),
+            'utf8',
+          )),
+        ).toMatchObject({ status: 2, },);
+      },
+    }),
+    it({
+      name: 'writes no answer at all when no folder is named, so a hand-run changes nothing on disk',
+      fn: async () => {
+        await using standIn = await createScopeStandIn();
+        await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-ts-checks-', });
+        /**
+         How the command ended.
+         */
+        const printed = await tsChecks({
+          worktree: scratch.path,
+          args: ['//package/a:b',],
+          environment: await withStandInMise({ standIn, }),
+        });
+        expect(printed.status,).toBe(0,);
+        expect(await readdir(scratch.path,),).toEqual([],);
       },
     }),
   ],

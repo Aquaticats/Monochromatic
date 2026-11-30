@@ -3,7 +3,8 @@
 //!  one for each half of the processes a removal never ends,
 //!  one for a holder the act could not end,
 //!  one for a locked holder,
-//!  one for the holders a two-force removal reaches the forced arm with while this build makes no ending,
+//!  one for the holders a two-force removal reaches the forced act with,
+//!  and the one a command prints when its own control-group line names no unit.
 //!  and the one a command prints when its own control-group line names no unit.
 //! Why:
 //!  The design fixes each text whole,
@@ -27,7 +28,11 @@
 //!  built here too (`the_refusal_text`),
 //!  because a sentence is a line a person reads and this module holds all of them;
 //!  the read it names is `the_requesters_unit.rs`'s,
-//!  and no command asks either one yet.
+//!  and the act's own caller asks it.
+//!  The other four answer no caller in this release:
+//!  the two about a holding folder belong to the preflight,
+//!  which no command reads,
+//!  and so do `a_holder_that_would_not_end` and `a_locked_holder`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

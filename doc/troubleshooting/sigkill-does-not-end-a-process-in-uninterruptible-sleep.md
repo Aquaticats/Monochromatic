@@ -49,6 +49,16 @@ The words are put to the owner in
 [`doc/planning/cli-git-notice-of-a-stopped-step-keeps-promising-a-stop.md`](../planning/cli-git-notice-of-a-stopped-step-keeps-promising-a-stop.md).
 The state below is still the state the wrapper waits through.
 
+AMENDED 2026-11-30:
+`cargo-shadow` does the same for the scope it stops,
+by the owner's answer of 2026-11-29,
+and its ceiling is the same five minutes.
+The rule,
+the two facts of a member's record it reads,
+the figures both ceilings rest on,
+and the lines a person sees are under
+[the section below](#cargo-shadows-stop-of-a-scope-waits-for-a-member-the-kernel-holds).
+
 ## Symptom
 
 A `git commit` the wrapper runs in its scratch repository reaches its ceiling.
@@ -243,7 +253,8 @@ and the fourth was rejected.
     `what_the_look_says`),
     one that found none has the usual ceiling end the step,
     and one that could not be made decides nothing:
-    the ceiling stays armed, the look is made again,
+    the ceiling stays armed,
+    the look is made again,
     and a step nothing can be learned about is ended at the bound it is waited for
     instead of at the usual ceiling;
     the ceiling stands aside once for a held step,
@@ -264,7 +275,8 @@ and the fourth was rejected.
     and the stop's words say it was already waited for;
     the words are taken whole from the enforcer that ended the step
     (`commit/scratch_step_stop_record.rs`),
-    and name the bound that really ended it, never one a ceiling stood aside for.
+    and name the bound that really ended it,
+    never one a ceiling stood aside for.
     Another bound is never needed:
     no commit is built twice,
     no scratch state of a stopped attempt is left behind,
@@ -375,6 +387,113 @@ and the fourth was rejected.
       which is what this ceiling exists to
       stop,
       and `AGENTS.md`'s rule is that nothing waits for ever.
+
+## `cargo-shadow`'s stop of a scope waits for a member the kernel holds
+
+Built 2026-11-30 on
+`fix/cargo-shadow-cli-the-stop-keeps-waiting-while-every-member-left-is-killed-and-in-an-uninterruptible-wait-up-to-a-ceiling-with-its-source`.
+Unapproved and non-final.
+
+The owner's answer of 2026-11-29
+([`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md),
+"How long `cargo-shadow`'s stop waits for a killed unit's members") is:
+
+> while every listed member has the kill pending and is in an uninterruptible wait,
+> the stop keeps waiting and says so every few seconds,
+> up to a ceiling sized from the worst stall measured on this machine,
+> then refuses.
+
+What `cargo-shadow` does with that:
+
+- The five-second bound (`QUIESCE_BOUND`) is unchanged.
+  Past it the stop lists the scope again and goes on waiting only when that listing read every group of the scope,
+  listed at least one member,
+  and every member it listed is held.
+- A member is held when **both** facts of the kernel's own record of it say so
+  (`package/cargo-shadow/cli/src/control_group_stop_report_members.rs`):
+  every thread of it is in state `D`
+  (the state letter,
+  `proc_pid_stat(5)`,
+  field 3:
+  "Waiting in uninterruptible disk sleep"),
+  and `SIGKILL` is pending for it,
+  read from the pending-signal masks `SigPnd` (the thread's) and `ShdPnd` (the process's) in `proc_pid_status(5)`.
+  `SIGKILL` is signal 9,
+  so its bit is `0x100`;
+  measured on this machine on 2026-11-30,
+  a process that blocked `SIGUSR1` (signal 10) and sent it to itself read `ShdPnd: 0000000000000200`,
+  and the same signal sent to its own thread read `SigPnd: 0000000000000200`,
+  which is the same bit arithmetic and shows why both masks are read.
+  A `SIGKILL` sent to a thread group is queued in the group's shared mask,
+  which is what `pidfd_send_signal` on a thread group's pidfd and `cgroup.kill` both do,
+  so that mask is where a held member's stop sits until the kernel lets the thread return.
+- A member in any other state ends the longer wait at once,
+  and the run is refused at the bound it already had:
+  a member that is running,
+  sleeping where a signal wakes it (`S`),
+  stopped (`T`,
+  `t`),
+  or already dead can act on the stop or write nothing,
+  so a longer wait would be waiting for something other than the kernel.
+  A member in `K` (wakekill) is not held either:
+  a fatal signal ends that wait,
+  which is what "killable" means.
+- A member whose record cannot be read is never read as held and never as gone.
+  The two causes are answered apart,
+  from the descriptor and the error code:
+  a member that went away between the listing and the read is proved ended by its pidfd and read as one that can write
+  nothing;
+  anything else (`EACCES` from the account,
+  a `/proc` entry hidden by a mount or another pid namespace,
+  a pidfd that cannot be opened,
+  a thread record that cannot be read,
+  the listing's own bound passing mid-read) is an unreadable record,
+  so the stop refuses at its bound and the refusal says the record could not be read and why.
+  Reading an unreadable record as held would wait on a guess,
+  and reading it as gone would claim a writer stopped.
+- The ceiling is `STALL_CEILING`,
+  five minutes from the start of the stop
+  (`package/cargo-shadow/cli/src/bounded_run.rs`,
+  where the derivation is written beside it).
+  The figures it rests on,
+  each measured on this machine:
+  the kernel's own detector reported two guest threads "blocked for more than 123 seconds" at
+  2026-11-22T20:55:27-05:00,
+  both inside ZFS's intent log
+  (the kernel reports a blocked task at 120 s of waiting,
+  `/proc/sys/kernel/hung_task_timeout_secs` read 120 at 2026-11-30T06:51:59-05:00,
+  so 123 s is the least such a wait can be and not the most);
+  a single `linkat` on this machine's pool waited 31.1 s on 2026-11-29;
+  and `git-policy`'s own two holds on 2026-11-11 were 37.153 s and 47.978 s.
+  Five minutes is 2.4 times the kernel's own figure and 6.25 times the longer hold,
+  and it is the figure this repository already ships for the same wait
+  (`package/git-policy/cli/src/native/service/wait_ceilings.rs`,
+  `SCRATCH_COMMIT_STEP_STALL_CEILING`).
+- While it waits,
+  the stop says one line on standard error every `STALL_NOTICE_INTERVAL` (five seconds),
+  and the refusal at the ceiling carries the same members,
+  states and the whole time waited:
+
+  ```text
+  cargo-shadow: the stop of /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1-i2.scope has waited 12.0041s for the kernel to report it empty, and every member it lists has the stop pending in an uninterruptible disk wait, so it goes on waiting to 300s before it refuses; it listed 1 member: 4242 (it has the stop pending in an uninterruptible disk wait, so it can still write)
+  ```
+
+  That text is built by `the_wait_goes_on` in `package/cargo-shadow/cli/src/control_group_stop_stall.rs`,
+  and the control that states it word for word is
+  `control_group_stop::stall::tests::the_line_of_the_longer_wait_names_the_stop_the_time_the_reason_the_ceiling_and_the_members`;
+  the path and the numbers in the sample are the control's own and not a run's.
+- What is not measured,
+  and cannot be on this machine:
+  the rule itself against a real held member.
+  A process in an uninterruptible disk wait needs a stalled disk,
+  a dead network file system or a stopped file-system server,
+  and the synthetic load that would stall one is banned (`AGENTS.md` rule `NLG`).
+  So the controls hand the stop a clock that runs sixty times faster and a member record the control writes,
+  while the scope,
+  its `cgroup.events` and its `cgroup.procs` are real
+  (`package/cargo-shadow/cli/src/control_group_stop_stall_tests.rs`).
+  The mask reader is measured on real `/proc` records of processes the tests start,
+  and the bit it looks for is measured by the `SIGUSR1` capture above.
 
 ## What does not work
 

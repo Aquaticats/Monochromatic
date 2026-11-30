@@ -1,0 +1,15 @@
+START arm=mended2 route=poweroff-typed boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-mended2-poweroff-typed-1796038666.service at=2026-11-30T11:37:50+00:00
+RESULT arm=mended2 route=poweroff-typed status=1 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:37:51+00:00
+START arm=mended2 route=poweroff-dbussend boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-mended2-poweroff-dbussend-1796038719.service at=2026-11-30T11:38:43+00:00
+RESULT arm=mended2 route=poweroff-dbussend status=1 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:38:43+00:00
+START arm=mended2 route=reboot-shutdown boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-mended2-reboot-shutdown-1796038772.service at=2026-11-30T11:39:36+00:00
+START arm=mended2 route=desktop-reboot boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/session-37.scope at=2026-11-30T11:40:38+00:00
+RESULT arm=mended2 route=desktop-reboot status=0 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:40:38+00:00
+START arm=closed-bus-masked route=reboot-typed boot=e16809a7-4a8f-4adc-ad20-c4c69e06b38c cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-closed-bus-masked-reboot-typed-1796038885.service at=2026-11-30T11:41:32+00:00
+RESULT arm=closed-bus-masked route=reboot-typed status=1 boot=e16809a7-4a8f-4adc-ad20-c4c69e06b38c at=2026-11-30T11:41:32+00:00
+START arm=three-state-second-account-owner-tree route=probe-as-second-account boot=e16809a7-4a8f-4adc-ad20-c4c69e06b38c cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-three-state-second-account-owner-tree-probe-as-second-account-1796038949.service at=2026-11-30T11:42:37+00:00
+RESULT arm=three-state-second-account-owner-tree route=probe-as-second-account status=0 boot=e16809a7-4a8f-4adc-ad20-c4c69e06b38c at=2026-11-30T11:43:05+00:00
+START arm=three-state-second-owner route=probe-as-second-account boot=e16809a7-4a8f-4adc-ad20-c4c69e06b38c cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-three-state-second-owner-probe-as-second-account-1796039389.service at=2026-11-30T11:49:55+00:00
+RESULT arm=three-state-second-owner route=probe-as-second-account status=2 boot=e16809a7-4a8f-4adc-ad20-c4c69e06b38c at=2026-11-30T11:49:55+00:00
+START arm=closed-bus-clean route=reboot-typed boot=e16809a7-4a8f-4adc-ad20-c4c69e06b38c cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-closed-bus-clean-reboot-typed-1796040323.service at=2026-11-30T12:05:33+00:00
+RESULT arm=closed-bus-clean route=reboot-typed status=0 boot=e16809a7-4a8f-4adc-ad20-c4c69e06b38c at=2026-11-30T12:05:33+00:00

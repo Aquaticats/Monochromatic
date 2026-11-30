@@ -891,7 +891,7 @@ that section left for
 `doc/handover/cli-git-rust-implementation.md`,
 entry "Answers about this machine and the owner's accounts",
 on 2026-11-19),
-and this machine's host name is `cachyos-pc1`,
+and this machine's host name is `<host name>`,
 so whether this host carries the same policy is not shown by anything I read.
 The repository's `.kopiaignore` lists
 `node_modules`,
