@@ -9,7 +9,8 @@
 //! Only a real process shows what a person meets:
 //! a shell and `execvp` pass such a candidate over and run the next one,
 //! where the shadow used to commit to it and end the search with status 126 (issue 6774).
-//! The fixture's `HOME`, `XDG_RUNTIME_DIR` and `PATH` are its own,
+//! The fixture's `HOME`,
+//! `XDG_RUNTIME_DIR` and `PATH` are its own,
 //! so no run reaches the session it was started from.
 //!
 //! In TS you'd write (pseudocode):
@@ -85,7 +86,8 @@ struct World {
     /// Its name starts with an underscore because no test reads it:
     /// it is here to keep the folders named below alive.
     _root: tempfile::TempDir,
-    /// The folder whose links are first on `PATH`, as the toolchain puts them.
+    /// The folder whose links are first on `PATH`,
+    /// as the toolchain puts them.
     shadow_folder: PathBuf,
     /// The folder holding the candidate the caller cannot use.
     cannot_run_folder: PathBuf,
@@ -118,7 +120,9 @@ impl World {
     /// the input file,
     /// and the home and runtime folders of its own.
     /// Why:
-    /// A run must see its own `HOME`, `XDG_RUNTIME_DIR` and `PATH` and nothing else of the session's environment.
+    /// A run must see its own `HOME`,
+    /// `XDG_RUNTIME_DIR` and `PATH`,
+    /// and nothing else of the session's environment.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -177,12 +181,15 @@ impl World {
 
     /// What:
     /// `fn run(&self, program: &Path, arguments: &[&str]) -> Output` starts a program in the fixture and collects
-    /// its output: its own working directory,
+    /// its output:
+    /// its own working directory,
     /// this fixture's `HOME`,
     /// `XDG_RUNTIME_DIR` and `PATH`,
     /// and nothing else of the session's environment.
     /// Why:
-    /// The same call starts the shadow link and, for the comparison, the program behind it.
+    /// The same call starts the shadow link and,
+    /// for the comparison,
+    /// the program behind it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -261,7 +268,8 @@ fn the_caller_is_root() -> bool {
 /// The marker says which program answered,
 /// so the output of a run names the program that ran.
 /// A child process writes it because a file this process holds open for writing must not be inherited by another
-/// test thread's child, or the start is refused with `Text file busy` (issue 6527).
+/// test thread's child,
+/// or the start is refused with `Text file busy` (issue 6527).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -413,5 +421,62 @@ fn skips_a_candidate_that_is_a_shadow() {
         directly.stdout,
         "the shadow did not run the program behind the copy of itself: {}",
         String::from_utf8_lossy(&through_shadow.stdout)
+    );
+}
+
+/// What:
+///     `fn ends_at_a_candidate_whose_interpreter_is_missing()` is the decision test of the interpreter case:
+///     the candidate may be executed,
+///     its interpreter is not there,
+///     and the search ends there with status 126 rather than at the program behind it.
+/// Why:
+///     This pins what the lookup decides and not what it prints.
+///     Measured 2026-11-30 in this round's own fixture:
+///     `bash` stops on such a candidate the same way,
+///     with status 126 and a line of its own naming the missing interpreter,
+///     where `env` passes the candidate over and runs the next program of that name.
+///     A shadow that tried the next candidate would have to start this one first to learn it cannot start,
+///     and starting a search tool runs its search.
+///     The words of the line are another round's (`issue 6781`),
+///     so this test reads the status and the output and never the message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('ends at a candidate whose interpreter is missing', () => { ... });
+/// ```
+#[test]
+fn ends_at_a_candidate_whose_interpreter_is_missing() {
+    let world: World = World::make();
+    // A program the caller may execute, whose first line names an interpreter no machine has.
+    let body: &str = "#!/nonexistent/interpreter\nprintf 'NEVER RUNS %s\\n' \"$*\"\n";
+    crate::through_a_child_process::write_program(
+        &world.cannot_run_folder.join("grep"),
+        body.as_bytes(),
+    );
+    let real: PathBuf = write_candidate(&world.real_folder, "REAL");
+
+    let through_shadow: Output = world.run(&world.shadow_folder.join("grep"), &ARGUMENTS);
+    let directly: Output = world.run(&real, &ARGUMENTS);
+
+    assert_eq!(
+        through_shadow.status.code(),
+        Some(126),
+        "the shadow did not end with the system's cannot-start status: {}",
+        String::from_utf8_lossy(&through_shadow.stderr)
+    );
+    assert!(
+        through_shadow.stdout.is_empty(),
+        "the shadow ran something: {}",
+        String::from_utf8_lossy(&through_shadow.stdout)
+    );
+    assert!(
+        !String::from_utf8_lossy(&through_shadow.stdout).contains("REAL"),
+        "the shadow passed the candidate over and ran the program behind it: {}",
+        String::from_utf8_lossy(&through_shadow.stdout)
+    );
+    assert_eq!(
+        directly.status.code(),
+        Some(0),
+        "the fixture's program behind the candidate does not run"
     );
 }
