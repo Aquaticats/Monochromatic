@@ -319,32 +319,34 @@ unapproved and non-final):
 both halves,
 and the source is the two files this finding names:
 the README at the commit this round's branch was made from holds exactly the two sentences quoted above,
-and the record's lines 4842 to 4850 say what this finding quotes of it.
+and the F1 section of `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` says what this finding
+quotes of it (the lines the finding numbers have moved down by this round's note, which sits above them).
 The control is one command per marker,
 on that README and on this branch's,
 run before the passage was written into the branch:
 
 - `grep --count --fixed-strings 'register of mounts'`:
-  0 on `origin/main`'s copy and 2 on this branch's.
+  0 on the commit this branch was made from, 0 on `origin/main`, and 2 on this branch's.
 - `grep --count --fixed-strings 'state this rule cannot close'`:
-  0 and 1.
+  0, 0 and 1.
 - `grep --count --fixed-strings 'wrote into while it was away'`:
-  0 and 1.
+  0, 0 and 1.
 
 A count of 0 is this finding red and a count above 0 is it green.
 The log is `readme-open-state-control.log` in the folder this round kept,
 which expires a day after its last change;
-the `origin/main` it read is `92a989421f`.
+it names the two commits it read (`54e9af49f8` and `92a989421f`),
+and their READMEs are the same file in that respect.
 
 The mend is the README's known-locks bullet,
 which now says,
 after the sentence this finding quotes,
 which state reads as that harmless one and is not,
 which account meets it,
-what a person in it loses (``install``,
-``prune --managers`` and ``prune --toolchain`` in a checkout remove the installs only the machine-wide lock asks
-for,
-with nothing in the output to tell the two states apart),
+what a person in it loses,
+in the README's own words,
+"and `install`, `prune --managers` and `prune --toolchain` in a checkout remove the installs only that lock asks for,
+with nothing in the output to tell the two states apart",
 and that the answer which would close it is a register of mounts,
 with the reason this tool keeps none:
 what it keeps is the record of the locks it has read,
@@ -529,7 +531,7 @@ the mount table's answer is given before the record is read,
 so a folder the table names ends the question with "the lock names nothing",
 and the folder that table answer is about is the deepest ancestor of the lock path that exists,
 not the lock's own folder.
-The one control of that order,
+The control that pins the table's answer where it stands,
 `a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away`,
 plants the table naming the lock's own folder only,
 so no control covered a table that names a folder above it.
@@ -544,17 +546,19 @@ and hands the rule a mount table that names `XDG_CONFIG_HOME`,
 which is then the deepest folder above the lock that is there.
 Red on this branch before the change:
 the test ended at the keep it expects,
+with the message
 ```
 a mount point above the lock's own folder does not hide a lock the record names
 ```
-at test file line 273,
+from the `.expect` that asks for it,
 and `test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1113 filtered out`.
 Green after it:
 `Summary [   0.063s] 13 tests run: 13 passed, 1220 skipped`.
 The guard is shown failing with the guard taken out:
 with the mount table's answer put back before the record,
 and every other line of the change left in place,
-the same test fails at line 281,
+the same test fails at the same `.expect`
+(`the_machine_wide_lock_that_is_not_there_tests.rs:281`),
 and the run is `Summary [   0.032s] 6/13 tests run: 5 passed, 1 failed, 1220 skipped`.
 The three logs are in the folder this round kept,
 named `red-l6-control-before-the-code-change.log`,
@@ -577,7 +581,7 @@ and the same mount point over a record this run cannot read keeps,
 because such a record says nothing about whether a lock was read below the folder.
 
 The README states the order as the rule now asks it,
-and the record of the alpha.29 round carries a note saying which branch changed the order and how.
+and the record of the alpha.29 round carries a note saying which round changed the order and how.
 
 #### L-7: the busy-start budget is a sum of requested pauses, and the message reports that sum as the wait
 
