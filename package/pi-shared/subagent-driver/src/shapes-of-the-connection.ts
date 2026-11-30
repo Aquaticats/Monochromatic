@@ -10,6 +10,7 @@ import type {
   PiRecord,
 } from './driver-types.ts';
 import type { TextMasking, } from './secret-value-masking.ts';
+import type { Clock, } from './the-clock-a-connection-reads.ts';
 
 /**
  What the connection tells the run about.
@@ -66,6 +67,15 @@ export type ConnectionRequest = {
    How long Pi gets at each stage of ending; tests shorten it.
    */
   readonly graceMilliseconds?: number;
+
+  /**
+   The clock every wait for an answer counts its bounds on, and the clock a compaction's start is stamped with.
+
+   A caller that owns a clock hands one in, so no bound is decided by how the host schedules the processes that carry Pi's records:
+   a test hands a clock it moves itself, and a wait whose report arrives late then still outlives the bound it was given. Absent,
+   the machine's clock is read. Nothing here waits on this clock; it only says what time it is (`the-clock-a-connection-reads.ts`).
+   */
+  readonly now?: Clock;
 };
 
 /**
@@ -81,8 +91,9 @@ export type CommandRequest = {
   readonly answerMilliseconds?: number;
 
   /**
-   When the wait must end whatever Pi is doing, as milliseconds since the epoch. This is the outer bound: a compaction that
-   never ends, or one that is reported every few seconds, cannot hold a command past it.
+   When the wait must end whatever Pi is doing, as milliseconds since the epoch on the clock the connection was given
+   (`the-clock-a-connection-reads.ts`). This is the outer bound: a compaction that never ends, or one that is reported every
+   few seconds, cannot hold a command past it.
    */
   readonly deadline: number;
 };

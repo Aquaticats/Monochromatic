@@ -1454,6 +1454,94 @@ with `TS2305`:
 21 of the 23 it names,
 each needing the same declaration or to stop reading the built copy.
 
+None of the 23 is left to the caller now:
+`package/mvm/cli` and `package/mcp/mvm` carried the declaration already,
+and the rounds this section records declared it for the other 21.
+
+Eight of those 23 now declare the build their readers need,
+ each of them the copy that package itself writes:
+`package/mutation-test/cli`,
+`package/pi-shared/model-review`,
+`package/repository-move/cli`,
+`package/rolldown-plugin/import-attributes`,
+`package/terminal-exec/cli`,
+`package/test-harness/core-matrix`,
+`package/vmsync/cli` depend on `build:js:node` from `lint:types`,
+`lint:oxlint` and `format:oxlint`,
+and `package/upstream-fork/conf` depends on `build:js:browser` from the same three because it builds a neutral bundle and no node one;
+seven depend on `build` from `test:unit`,
+`package/test-harness/core-matrix` from the `test` task that runs its suites in its place,
+and each `lint` runs its two readers one after the other rather than through the shared fanout.
+Three name a further task that spawns a file reading that copy:
+`test:integration` in `package/mutation-test/cli`,
+`test:container` in `package/upstream-fork/conf`,
+and `test:e2e` in `package/vmsync/cli`.
+Each has a guard test at `src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` that asks `mise tasks info --json`
+for the declarations,
+and `lint:types` exited 0 in all eight from a tree with no built copy of the package and from a tree whose copy was older than its
+sources,
+as the two remedies above ask.
+Five of those packages read their own built copy through their own name,
+not through a `dist` path in an import statement:
+`package/config/lfs-r2-worker`,
+`package/css/cli`,
+`package/llm/image-diff`,
+`package/mcp/stdio`,
+and `package/or-throw/core`,
+whose unit test files import that package name,
+and whose exports map resolves it to `dist/final/node/index.d.mts`
+or `dist/final/neutral/index.d.mts`.
+With no `dist` present,
+each package's `lint:types` named that one package name and no other module:
+`TS2307` where the name resolved nowhere,
+and `TS2305` for `package/css/cli` and `package/llm/image-diff`,
+whose node_modules walk climbed out of the worktree to the main checkout's copy,
+which is older than the branch.
+Each of the five now declares `depends` on the task that writes its folder,
+`build:js:node`,
+or `build:js:browser` for a neutral bundle,
+on `lint:types`,
+`lint:oxlint`,
+and `format:oxlint`,
+`depends = ["build"]` on `test:unit`,
+and two readers one after the other in `lint`;
+each carries a guard test that asks `mise tasks info --json` for those declarations,
+and `package/config/lfs-r2-worker` also stops reading another package's copy,
+since four of its test files now name `@monochromatic-dev/logger-core/ts`,
+that package's TypeScript source,
+rather than its built bundle.
+
+Eight packages now declare it too,
+each of which reads its own built copy from unit test files,
+counted over `src` on 2026-11-29:
+`package/agent-harness-shared/model-selection` (19 of its 20 unit test files,
+and the fixture module `src/test-fixtures.ts`),
+`package/backup-path/cli` (its one unit test file,
+which also spawns the built entry as the CLI),
+`package/config/pnpr` (7 of 9),
+`package/electron-infra/core` (6 of 7),
+`package/git-executable/core` (4 of 5,
+and the fixture module `src/disposable-executable-fixture.ts`),
+`package/kv-store/core` (4 of 5),
+`package/oxlint-plugin/shared` (3 of 4),
+and `package/oxlint-plugin/test-support` (both of its behaviour files).
+Each declares `depends = ["build:js:node"]` on `lint:types`,
+`lint:oxlint` and `format:oxlint`,
+and `depends = ["build"]` on `test:unit`,
+which `package/config/pnpr`,
+`package/oxlint-plugin/shared` and `package/oxlint-plugin/test-support`
+already declared for the suite while missing the three lint ones;
+each runs its two lint readers one after the other in `lint`,
+and each carries a guard test that asks `mise tasks info --json` for those
+declarations and fails when one of them goes.
+The declaration is the pick the questions file carries with the owner's veto
+open against the root `mise.toml` sentence that bans `depends`,
+the same pick the three worked examples above took.
+With the copy deleted every one of the eight failed `lint:types` with `TS2307`,
+with the copy the main checkout left (`2026-10-20` to `2026-11-05`,
+older than each package's last source commit) every one failed with `TS2305`,
+and after the change both states exit 0.
+
 ### What does not work
 
 Deleting `dist/final/types/tsconfig.tsbuildinfo` does not surface the errors.

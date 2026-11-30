@@ -1,0 +1,12 @@
+yg-inside-1              active  (2 vCPUs, 8 GiB)  in <region>
+yj-rlp-i1                active  (2 vCPUs, 8 GiB)  in <region>
+yf-i1                    active  (2 vCPUs, 8 GiB)  in <region>
+yi-inside-standing-1     active  (2 vCPUs, 8 GiB)  in <region>
+yk-i1                    active  (2 vCPUs, 8 GiB)  in <region>
+yb-doc-i1                active  (2 vCPUs, 8 GiB)  in <region>
+ya-cs-inside-1           active  (2 vCPUs, 8 GiB)  in <region>
+yc-is1                   active  (2 vCPUs, 8 GiB)  in <region>
+ye-inside-standing-1     active  (2 vCPUs, 8 GiB)  in <region>
+qt-release-wait          active  (2 vCPUs, 8 GiB)  in <region>
+qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in <region>
+qr-removal-resume-2026-11-29 active  (2 vCPUs, 8 GiB)  in <region>

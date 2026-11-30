@@ -224,6 +224,35 @@ pub fn git_lock_reader_at(
 }
 
 /// What:
+/// `pub fn check_ignore_stop(relative: &str, limit: Duration) -> String` words the line a `git check-ignore` that ran past its
+/// bound leaves:
+/// the call and the path it was asked about,
+/// the bound it was given,
+/// and what the caller did instead.
+/// Why:
+/// This stop used to be silent,
+/// so a run of the tool could not say that a crate's answer came from a question Git never answered.
+/// The words are this call's own rather than `RunError::TimedOut`'s,
+/// because that text asks for the command to be run again,
+/// and this read leaves nothing half-done and gains nothing by being repeated.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const checkIgnoreStop = (relative: string, limit: number): string =>
+///   `\`git check-ignore --quiet -- ${JSON.stringify(relative)}\` (cargo-shadow asks it whether a crate directory is git-ignored) did not finish within ${limit} ms; ` +
+///   'it and every process it started were stopped. This read changes no file. The crate is treated as not ignored, so every version locked in it is checked against the catalog policy';
+/// ```
+pub(crate) fn check_ignore_stop(
+    relative: &str,
+    limit: Duration,
+) -> String {
+    // Macro `format!`: builds a `String` from a template.
+    return format!(
+        "`git check-ignore --quiet -- {relative:?}` (cargo-shadow asks it whether a crate directory is git-ignored) did not finish within {limit:?}; it and every process it started were stopped. This read changes no file. The crate is treated as not ignored, so every version locked in it is checked against the catalog policy"
+    );
+}
+
+/// What:
 /// `pub fn is_git_ignored(root: &Path, relative: &str) -> bool` says whether git ignores a path of the repository at `root`
 /// (`git check-ignore`,
 /// exit status 0).
@@ -250,9 +279,35 @@ pub fn is_git_ignored(
     root: &Path,
     relative: &str,
 ) -> bool {
+    // What: `Path::new("git")` is the program Git is started as, taken from `PATH` as every other call here takes it.
+    // Why: production starts the `git` the user's shell would, which on this host is the repository's wrapper.
+    let program: &Path = Path::new("git");
+    // What: `Duration::from_secs(GIT_CALL_SECONDS)` is the bound of one Git call, as a length of time.
+    // Why: this read is one of the calls that bound covers, and one number serves every one of them.
+    let limit: Duration = Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS);
+    return is_git_ignored_with(root, relative, program, limit);
+}
+
+/// What:
+/// `pub(crate) fn is_git_ignored_with(root, relative, program, limit) -> bool` is the same question asked of a named program under a
+/// given bound.
+/// Why:
+/// The program and the bound are arguments so a test can drive a stop without waiting a minute,
+/// while production keeps the one spelling `git` and the shipped bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isGitIgnoredWith(root: string, relative: string, program: string, limit: Duration): boolean
+/// ```
+pub(crate) fn is_git_ignored_with(
+    root: &Path,
+    relative: &str,
+    program: &Path,
+    limit: Duration,
+) -> bool {
     // A plain child with a deadline, not a contained run: the question only reads, it writes nothing that needs a scope to stop, and
     // it must not start a scope (or take a fault meant for the first contained run) on every invocation of the shadow.
-    let mut child = match Command::new("git")
+    let mut child = match Command::new(program)
         .args(["check-ignore", "--quiet", "--", relative])
         .current_dir(root)
         .stdin(std::process::Stdio::null())
@@ -263,8 +318,9 @@ pub fn is_git_ignored(
         Ok(started) => started,
         Err(_) => return false,
     };
-    let deadline: std::time::Instant =
-        std::time::Instant::now() + Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS);
+    // What: `std::time::Instant::now() + limit` is the moment this call must be finished by, on the monotonic clock.
+    // Why: the loop below compares against it instead of counting sleeps, so a slow host still ends the call on time.
+    let deadline: std::time::Instant = std::time::Instant::now() + limit;
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return status.code() == Some(0),
@@ -274,6 +330,9 @@ pub fn is_git_ignored(
         if std::time::Instant::now() >= deadline {
             let _ = child.kill();
             let _ = child.wait();
+            // Macro `eprintln!`: writes one line to standard error, which is the log this crate already writes.
+            // Why: this stop used to leave no trace at all, so nobody reading a run could tell that Git never answered.
+            eprintln!("cargo-shadow: warning: {}", check_ignore_stop(relative, limit));
             return false;
         }
         std::thread::sleep(Duration::from_millis(2));

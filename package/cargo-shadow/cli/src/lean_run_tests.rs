@@ -13,6 +13,7 @@
 use std::{
     collections::HashSet,
     fs,
+    os::unix::fs::PermissionsExt,
     path::{
         Path,
         PathBuf,
@@ -48,7 +49,7 @@ use crate::lean_progress::{
     LongPass,
     Progress,
 };
-use crate::lean_run::retired_toolchain_names;
+use crate::lean_run::retirement_of;
 use crate::lean_rustup_toolchains::Pins;
 use crate::lean_run::{
     Mechanism,
@@ -65,7 +66,9 @@ use crate::lean_run_trees::TreeTally;
 use crate::lean_run_trees::{
     counted_by_cause,
     tree_report,
+    tree_report_with_the_folders_not_listed,
     trees_in_order,
+    trees_in_order_with_the_folders_not_listed,
 };
 use crate::lean_test_support::{
     DAY,
@@ -106,24 +109,25 @@ fn a_keyed_folder_spelled_with_the_target_triple_is_not_retired_while_its_short_
     let pinned: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16")]);
     let folder: Tree = keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu");
     assert!(
-        retired_toolchain_names(std::slice::from_ref(&folder), &Pins::from_names(&pinned)).is_empty(),
+        retirement_of(std::slice::from_ref(&folder), &Pins::from_names(&pinned)).names.is_empty(),
         "the pinned nightly's folder is not retired"
     );
     // The short spelling is not retired either, which is the case that already held.
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).is_empty(),
+        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).names.is_empty(),
         "the short spelling of a pinned nightly is not retired"
     );
     // The positive control: a dated nightly nobody pins is retired in either spelling.
     assert_eq!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-01")], &Pins::from_names(&pinned)),
+        retirement_of(&[keyed("nightly-2026-11-01")], &Pins::from_names(&pinned)).names,
         HashSet::from([String::from("nightly-2026-11-01")])
     );
     assert_eq!(
-        retired_toolchain_names(
+        retirement_of(
             &[keyed("nightly-2026-11-01-x86_64-unknown-linux-gnu")],
             &Pins::from_names(&pinned)
-        ),
+        )
+        .names,
         HashSet::from([String::from("nightly-2026-11-01-x86_64-unknown-linux-gnu")])
     );
 }
@@ -149,13 +153,21 @@ fn report(
         start: PathBuf::from("/"),
         why_trees: why,
     };
-    let trees: Vec<Tree> = trees_in_order(base);
+    // What: the base's trees with the folders of it the pass could not list, which the report names.
+    // Why: a control of a folder that cannot be listed has to see what the pass says about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listing = treesInOrderWithTheFoldersNotListed(base);
+    // ```
+    let listing = trees_in_order_with_the_folders_not_listed(base);
     let scopes: SourceScopes = SourceScopes::new(
         base,
         &base.parent().expect("the fixture root").join(".cargo"),
     );
-    return tree_report(
-        &trees,
+    return tree_report_with_the_folders_not_listed(
+        &listing.trees,
+        &listing.folders_not_listed,
         0,
         &options,
         &Deadline::after(Duration::from_secs(120)),
@@ -437,6 +449,14 @@ fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
         &format!("toolchain/nightly-old/{shard}/{key}"),
         Some(&inside),
     );
+    // A tree kept only because a pin file this pass could not read switched retirement off: its workspace is there, and its
+    // toolchain is one no pin names.
+    let (frozen_shard, frozen_key) = crate::lean_keyed_folder::workspace_key(&root.path().join("live-workspace"));
+    let _frozen: PathBuf = make_tree(
+        &base,
+        &format!("toolchain/nightly-frozen/{frozen_shard}/{frozen_key}"),
+        Some(&root.path().join("live-workspace")),
+    );
     // A tree nothing identifies and nothing feeds, old enough to go: the control shows a pass that both keeps and removes, so a
     // count of kept trees is not a count of every tree the pass met.
     let _removable: PathBuf = make_tree(&base, "ab/00000000000029", None);
@@ -451,6 +471,7 @@ fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
         &[],
         &SourceScopes::new(&base, &root.path().join(".cargo")),
         &HashSet::from([String::from("nightly-old")]),
+        &HashSet::from([String::from("nightly-old"), String::from("nightly-frozen")]),
         &policy,
         &real_environment(),
         NOW,
@@ -543,7 +564,7 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     let pinned: HashSet<String> =
         HashSet::from([String::from("nightly-2026-11-16-x86_64-unknown-linux-gnu")]);
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).is_empty(),
+        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).names.is_empty(),
         "a long pin names the short folder"
     );
     // A folder spelled with one triple is another directory, so a pin of a second triple does not name it: the folder goes, which
@@ -551,16 +572,16 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     let other_triple: HashSet<String> =
         HashSet::from([String::from("nightly-2026-11-16-aarch64-apple-darwin")]);
     assert!(
-        retired_toolchain_names(
+        retirement_of(
             &[keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu")],
             &Pins::from_names(&other_triple)
-        )
+        ).names
         .contains("nightly-2026-11-16-x86_64-unknown-linux-gnu"),
         "a pin of another triple leaves this folder unpinned"
     );
     // And with no pin at all the folder is retired, which is the retirement the first assertion holds back.
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&HashSet::new()))
+        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&HashSet::new())).names
             .contains("nightly-2026-11-16")
     );
 }
@@ -1157,4 +1178,83 @@ fn a_removed_tree_is_named_by_every_spelling_of_a_linked_base() {
         &link.join("ab").join("00000000000071"),
         &root.path().join("no-such-base").join("ab").join("00000000000071")
     ));
+}
+
+/// Medium 3 of the second-pass read of `0.1.5-alpha.25`,
+/// in the trees pass:
+/// a folder under the base that is there and cannot be listed hides the trees inside it,
+/// and the pass left them out of its counts with no line at all,
+/// so a person read `idle trees: 1 of 1 trees judged` where the same base with a listable folder says two.
+/// The lines name the folder now,
+/// and the counts are what they were.
+#[test]
+fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_counted() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-workspace-that-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    // What: one tree in a shard the pass can list, and a second shard holding a tree nothing can list.
+    // Why: the second tree is the one that vanished from the counts, and the control needs the first to show the count moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = makeTree(base, 'ab/00000000000001', alive); const hiddenTree = makeTree(base, 'cd/00000000000002', alive);
+    // ```
+    let kept: PathBuf = make_tree(&base, "ab/00000000000001", Some(&alive));
+    let hidden_tree: PathBuf = make_tree(&base, "cd/00000000000002", Some(&alive));
+    let shard: PathBuf = hidden_tree.parent().expect("the shard folder").to_path_buf();
+    age_everything(&base, NOW);
+    // The control: both shards are listable, so both trees are counted.
+    let readable: Vec<String> = report(&base, Vec::new());
+    assert!(
+        readable.iter().any(|line| {
+            return line.contains("2 of 2 trees judged");
+        }),
+        "{readable:?}"
+    );
+    assert!(
+        !readable.iter().any(|line| {
+            return line.contains("could not be listed");
+        }),
+        "a base every folder of which can be listed names no folder: {readable:?}"
+    );
+    // What: the shard folder holding the second tree is there and denies a listing of it.
+    // Why: the tree behind it is not counted, and the finding is that nothing said so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(shard, 0o000); const lines = report(base, []);
+    // ```
+    fs::set_permissions(&shard, fs::Permissions::from_mode(0o000)).expect("mode");
+    let denied: Vec<String> = report(&base, Vec::new());
+    fs::set_permissions(&shard, fs::Permissions::from_mode(0o700)).expect("mode");
+    assert!(
+        denied.iter().any(|line| {
+            return line.contains("1 of 1 trees judged");
+        }),
+        "the tree behind the folder is not counted, as before: {denied:?}"
+    );
+    assert!(
+        denied.iter().any(|line| {
+            return line.contains(&shard.display().to_string()) && line.contains("could not be listed");
+        }),
+        "a line names the folder whose trees were not judged: {denied:?}"
+    );
+    assert!(
+        !denied.iter().any(|line| {
+            return line.contains(&kept.display().to_string());
+        }),
+        "the tree the pass did judge is not named as one behind such a folder: {denied:?}"
+    );
+    // The second control: a folder that is not there is not named, because only the file system's own answer of absence is one.
+    let other: PathBuf = root.path().join("base-without-a-second-shard");
+    fs::create_dir_all(&other).expect("the second base");
+    make_tree(&other, "ab/00000000000003", Some(&alive));
+    let alone: Vec<String> = report(&other, Vec::new());
+    assert!(
+        !alone.iter().any(|line| {
+            return line.contains("could not be listed");
+        }),
+        "a base with nothing missing names no folder: {alone:?}"
+    );
 }

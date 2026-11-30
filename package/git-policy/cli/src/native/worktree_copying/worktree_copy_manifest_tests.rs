@@ -248,3 +248,72 @@ fn a_name_that_is_not_text_is_one_entry_with_its_own_bytes() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A walk whose root's file system is stated leaves out every entry that answers another one,
+///  and names each of them with its own repository path.
+/// Why:
+///   A mount point inside a checkout is a whole other file system,
+///  and a copy of it costs what that file system holds;
+///  the arm that keeps the same tree when one file system answers for both proves the rule,
+///  not the walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const foreign = manifestOn({ root, ownDevice: own + 1n }); assert(foreign.length === 0 && leftOut.otherFileSystem.length === entries.length);
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_walk_leaves_out_every_entry_that_stands_on_another_file_system() {
+    let root: PathBuf = fixture("manifest-other-file-system");
+    std::fs::create_dir_all(root.join("output/qcow2")).expect("output");
+    std::fs::write(root.join("output/qcow2/disk.qcow2"), b"an image").expect("image");
+    std::fs::write(root.join("output/manifest.json"), b"{}").expect("manifest");
+    let own: u64 = device_of(root.as_path()).expect("the fixture's directory has a file system");
+    let mut kept_out: LeftOut = LeftOut::default();
+    let elsewhere: Vec<WorktreeCopyEntry> = collect_manifest_on(
+        root.as_path(),
+        &[b"output".to_vec()],
+        &[],
+        Prune::Never,
+        &mut kept_out,
+        &CopyCeiling::unbounded(),
+        Some(own + 1),
+    )
+    .expect("manifest of another file system");
+    assert!(
+        elsewhere.is_empty(),
+        "no entry of another file system reaches a copy"
+    );
+    assert_eq!(
+        kept_out.other_file_system,
+        vec![b"output".to_vec()],
+        "the mount point is named once, whole"
+    );
+    let mut kept_on: LeftOut = LeftOut::default();
+    let here: Vec<WorktreeCopyEntry> = collect_manifest_on(
+        root.as_path(),
+        &[b"output".to_vec()],
+        &[],
+        Prune::Never,
+        &mut kept_on,
+        &CopyCeiling::unbounded(),
+        Some(own),
+    )
+    .expect("manifest of one file system");
+    assert!(kept_on.other_file_system.is_empty());
+    let paths: Vec<&[u8]> = here
+        .iter()
+        .map(|entry| return entry.relative_path.as_slice())
+        .collect();
+    assert_eq!(
+        paths,
+        vec![
+            b"output".as_slice(),
+            b"output/manifest.json",
+            b"output/qcow2",
+            b"output/qcow2/disk.qcow2",
+        ]
+    );
+    remove(root.as_path());
+}

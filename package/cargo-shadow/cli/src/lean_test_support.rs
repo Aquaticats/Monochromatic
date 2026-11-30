@@ -29,6 +29,9 @@ use rustix::fs::{
     mknodat,
 };
 
+/// The three times a fixture states for the files it writes.
+use crate::lean_identity::FileTimes;
+
 /// The lock file name of a profile directory.
 pub const BUILD_LOCK: &str = ".cargo-build-lock";
 
@@ -107,6 +110,27 @@ pub fn set_time(
 }
 
 /// What:
+/// `pub fn set_accessed(path: &Path, seconds: i64)` sets the access time of a file and leaves its modification time as it was.
+/// Why:
+/// The case that tells an old access time from an old status-change time is made by dating the access time back,
+/// and the call that does it moves the status-change time to now,
+/// which is exactly the state the floor reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const setAccessed = (path: string, seconds: number): void => { const file = openSync(path); futimesSync(file, seconds, undefined); };
+/// ```
+pub fn set_accessed(
+    path: &Path,
+    seconds: i64,
+) {
+    let file: File = File::open(path).expect("open to set the access time");
+    let times = fs::FileTimes::new()
+        .set_accessed(UNIX_EPOCH + Duration::from_secs(u64::try_from(seconds).expect("positive time")));
+    file.set_times(times).expect("set the access time");
+}
+
+/// What:
 /// `pub fn make_profile(root: &Path, name: &str) -> PathBuf` makes an empty profile directory with its build lock.
 /// Why:
 /// The lock file marks a directory Cargo has built in.
@@ -129,6 +153,75 @@ pub fn make_profile(
 }
 
 /// What:
+/// `pub fn state_the_times(path: &Path, times: FileTimes)` makes every later read of exactly this path on this thread answer these three
+/// times.
+/// Why:
+/// No fixture can give a file an old status-change time,
+/// so the cases that tell one day from two are stated rather than made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function stateTheTimes(path: string, times: FileTimes): void
+/// ```
+pub fn state_the_times(
+    path: &Path,
+    times: FileTimes,
+) {
+    crate::lean_identity::age_times::state_the_times(path, times);
+}
+
+/// What:
+/// `pub fn forget_stated_times()` drops every time this thread stated,
+/// so a later read of the same paths answers the file system's own times.
+/// Why:
+/// The arm that shows what real files can show must not read a statement a fixture made for another arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function forgetStatedTimes(): void
+/// ```
+pub fn forget_stated_times() {
+    crate::lean_identity::age_times::forget_stated_times();
+}
+
+/// What:
+/// `pub fn the_same_three_times(seconds: i64) -> FileTimes` is one moment written as all three times a file carries.
+/// Why:
+/// A fixture that dates a whole unit to one moment says it once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const theSameThreeTimes = (seconds: number): FileTimes => ({ accessed: seconds, modified: seconds, changed: seconds });
+/// ```
+pub fn the_same_three_times(seconds: i64) -> FileTimes {
+    return FileTimes {
+        accessed: seconds,
+        modified: seconds,
+        changed: seconds,
+    };
+}
+
+/// What:
+/// `fn state_a_unit(files: &[&Path], invoked: i64)` states the three times of every file of a unit as the moment it was invoked.
+/// Why:
+/// A fixture cannot make a status-change time old,
+/// and the rules read the status-change time as a floor,
+/// so an unstated fixture would read as written a moment ago.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stateAUnit = (files: string[], invoked: number): void => { for (const file of files) stateTheTimes(file, theSameThreeTimes(invoked)); };
+/// ```
+fn state_a_unit(
+    files: &[&Path],
+    invoked: i64,
+) {
+    for file in files {
+        state_the_times(file, the_same_three_times(invoked));
+    }
+}
+
+/// What:
 /// `pub fn add_old_unit(profile: &Path, package: &str, hash: &str, compiler: u64, invoked: i64) -> Vec<PathBuf>` writes a unit in the old layout.
 /// Why:
 /// It has a fingerprint directory,
@@ -146,6 +239,48 @@ pub fn add_old_unit(
     compiler: u64,
     invoked: i64,
 ) -> Vec<PathBuf> {
+    return add_old_unit_with(profile, package, hash, compiler, invoked, true);
+}
+
+/// What:
+/// `pub fn add_old_unit_as_written(profile: &Path, package: &str, hash: &str, compiler: u64, invoked: i64) -> Vec<PathBuf>` writes the
+/// same unit as `add_old_unit` and leaves the three times of its files to the file system.
+/// Why:
+/// An arm that shows what real files can show must not read a time a fixture stated,
+/// because a stated time answers every read of that path for the whole thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const addOldUnitAsWritten = (profile, pkg, hash, compiler, invoked) => addOldUnitWith(profile, pkg, hash, compiler, invoked, false);
+/// ```
+pub fn add_old_unit_as_written(
+    profile: &Path,
+    package: &str,
+    hash: &str,
+    compiler: u64,
+    invoked: i64,
+) -> Vec<PathBuf> {
+    return add_old_unit_with(profile, package, hash, compiler, invoked, false);
+}
+
+/// What:
+/// `fn add_old_unit_with(profile, package, hash, compiler, invoked, stated) -> Vec<PathBuf>` writes one old-layout unit and says whether
+/// the three times of its files are stated or left to the file system.
+/// Why:
+/// One writer keeps the two arms' units the same in every other way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const addOldUnitWith = (profile, pkg, hash, compiler, invoked, stated) => { ... };
+/// ```
+fn add_old_unit_with(
+    profile: &Path,
+    package: &str,
+    hash: &str,
+    compiler: u64,
+    invoked: i64,
+    stated: bool,
+) -> Vec<PathBuf> {
     let fingerprint: PathBuf = profile
         .join(".fingerprint")
         .join(format!("{package}-{hash}"));
@@ -157,6 +292,24 @@ pub fn add_old_unit(
     .expect("fingerprint json");
     fs::write(fingerprint.join("invoked.timestamp"), b"").expect("invoked");
     set_time(&fingerprint.join("invoked.timestamp"), invoked);
+    // What: the extensionless file Cargo writes beside the fingerprint is what a reusing build reads.
+    // Why: the age rule judges that file, so a unit without one is a unit nothing can tell the use of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(fingerprint, `lib-${pkg}`), '0123456789abcdef');
+    // ```
+    fs::write(fingerprint.join(format!("lib-{package}")), b"0123456789abcdef").expect("hash file");
+    if stated {
+        state_a_unit(
+            &[
+                &fingerprint.join(format!("lib-{package}.json")),
+                &fingerprint.join("invoked.timestamp"),
+                &fingerprint.join(format!("lib-{package}")),
+            ],
+            invoked,
+        );
+    }
     let artifact: PathBuf = profile
         .join("deps")
         .join(format!("lib{package}-{hash}.rlib"));
@@ -193,6 +346,16 @@ pub fn add_new_unit(
     .expect("json");
     fs::write(unit.join("fingerprint").join("invoked.timestamp"), b"").expect("invoked");
     set_time(&unit.join("fingerprint").join("invoked.timestamp"), invoked);
+    fs::write(unit.join("fingerprint").join(format!("lib-{package}")), b"0123456789abcdef")
+        .expect("hash file");
+    state_a_unit(
+        &[
+            &unit.join("fingerprint").join(format!("lib-{package}.json")),
+            &unit.join("fingerprint").join("invoked.timestamp"),
+            &unit.join("fingerprint").join(format!("lib-{package}")),
+        ],
+        invoked,
+    );
     fs::write(unit.join("out").join("artifact"), vec![9_u8; 4096]).expect("artifact");
     return unit;
 }
@@ -324,4 +487,21 @@ pub fn make_tree(
         .expect("ledger");
     }
     return tree;
+}
+
+/// What:
+/// `pub fn no_mount_named() -> MountTable` is a mount table,
+/// a register and a record that name no mount point,
+/// which a control installs so that the only fact about a fixture's absent path is the folder it is missing from.
+/// Why:
+/// A control of the absence rule must not read this machine's mounts,
+/// and a fixture folder this account's `findmnt` has no row for would make the test's answer depend on the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noMountNamed = (): MountTable => fromParts(names([]), names([]), names([]));
+/// ```
+pub fn no_mount_named() -> crate::lean_mounts::MountTable {
+    let none: crate::lean_mounts::DeclaredMounts = crate::lean_mounts::DeclaredMounts::Names(Vec::new());
+    return crate::lean_mounts::MountTable::from_parts(none.clone(), none.clone(), none);
 }

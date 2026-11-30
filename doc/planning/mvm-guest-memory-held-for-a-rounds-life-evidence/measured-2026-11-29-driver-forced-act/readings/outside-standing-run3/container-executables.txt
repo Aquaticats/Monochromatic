@@ -1,0 +1,5 @@
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/03704aeb57e5893f/out/native_candidates-03704aeb57e5893f
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/65d9fb9dbdd2ff17/out/monochromatic_git_policy_cli-65d9fb9dbdd2ff17
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/898115057201c135/out/native_binary-898115057201c135
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f0a8d801d0805730/out/git_policy_cli-f0a8d801d0805730
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli

@@ -1,0 +1,2 @@
+[//package/git-policy/cli:e2e:managed-git-lock] $ node e2e/managed-git-lock-guest.ts pool --name yz-t1 --log-dir <round folder>/logs/built-on-a-rented-machine-run-1/test-machine
+git-policy lock guest: step 'pool' finished; logs in <round folder>/logs/built-on-a-rented-machine-run-1/test-machine

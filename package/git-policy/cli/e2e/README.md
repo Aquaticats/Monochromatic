@@ -1069,7 +1069,7 @@ three guest tests at `test result: ok. 1 passed` each,
 with every `DOCTOR-GUEST-REMOVAL` and `CLONE-FACTS-GUEST` line they print.
 The third test,
 `zfs_doctor_route_guest_three_groups_and_each_finding`,
-fails at `binary_zfs_doctor_route_guest_tests.rs:1568` on a product answer:
+fails at `src/native/binary/binary_zfs_doctor_route_guest_tests.rs:1583` on a product answer:
 with the step-19 and step-20 facts unread,
 it expects the `cancel-command` check to be
 `unknown` and the product answers `pass`.
@@ -1442,14 +1442,14 @@ so the driver holds no plain long command at all and is not in the list below.
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm and its measurement
 MVM_BACKEND=ovh node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
+```
+
 ## The ZFS shutdown pass's arm
 
 `shutdown-unmount-guest.ts` runs plan step 19's shutdown pass end to end,
-which is the work the gate unit's `ExecStopPost` will do once the mode that
-refuses in this build is wired to it.
+which is the work the gate unit's `ExecStopPost` will do once the mode that refuses in this build is wired to it.
 The pass is `src/native/worktree_clone_shutdown_unmount_pass/`,
-the arm is `src/native/binary/binary_zfs_shutdown_unmount_guest_tests.rs`
-under the `native_binary` target,
+the arm is `src/native/binary/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
 and the two scripts it runs are `e2e/shutdown-unmount-guest-scripts.ts`:
 the build unpacks this worktree and compiles the crate's test targets,
 and the arm runs one `nextest` filterset.
@@ -1458,8 +1458,7 @@ because either can pass five minutes,
 and the driver reads the status each script wrote into its own log.
 
 The arm builds the design's layout on the guest's own file-backed pool:
-a checkout dataset mounted at the configured path with its private
-propagation,
+a checkout dataset mounted at the configured path with its private propagation,
 the sibling clone container,
 two clones of the checkout dataset's snapshot with a mount intent each,
 and both mounted at their slots with `mount -t zfs`,
@@ -1488,8 +1487,7 @@ one `SHUTDOWN-UNMOUNT` marker each:
   and admits no attach
   (`src/native/worktree_clone_add_route/add_preflight.rs`,
   `admit_the_handler`);
-- both clones' `org.mochromatic:git-worktree-clone-mount-desired-state`
-  property is exactly what it was;
+- both clones' `org.mochromatic:git-worktree-clone-mount-desired-state` property is exactly what it was;
 - a second pass,
   run on the same machine after the withdrawal,
   answers one line saying this boot published no readiness record,
@@ -1650,7 +1648,80 @@ and the run passes only when the pulled log holds every line and no `SKIPPED` li
   the two ways answer `holder-locked` before it,
   the unit,
   its control group and its namespace go with it,
-  and the host's unmount and the head destroy follow.
+  and the host's unmount and the head destroy follow;
+- the destroy the act asks again after the last holder has left,
+  one `release-*` phase per shape and signal:
+  a holder of each kind the act ends (a working directory in the clone,
+  a file of the clone open,
+  and a mount namespace of its own),
+  ended by each of the two signals,
+  with the pool's destroy asked while the holder still holds as the positive control,
+  and the count of asks and the time from the `waitpid` that reported the exit to the first destroy the pool took,
+  which is the reading `T_release` is sized from.
+- the stop's fallback for such a unit,
+  where the stop did not end it:
+  a unit whose own stop ends it takes no fallback and is never signalled,
+  and a unit the manager refused to stop,
+  a unit whose task stayed past the stop,
+  and a unit the manager brought back
+  each have their tasks ended through the signal stage,
+  with the pool read after them.
+
+### The release the destroy's re-ask waits for, measured
+
+The six `release-*` phases are a step of their own,
+`release`,
+because the arm's own test stops at its first failing phase,
+and the reading the fourth wait is sized from must not stand behind another round's.
+It pulls `forced-act-release.log` back,
+and it ran three times in one guest:
+
+- the guest read `FORCEDACT guest=<its own name> kernel=6.8.0-136-generic zfs=zfs-2.4.4-1`,
+  it was an OVHcloud `b3-8-flex` instance of two vCPUs and 8000 MiB and 50 GB on Ubuntu 24.04,
+  and the crate inside it was built from `9996755876`
+  (2026-11-29T21:54:23-05:00);
+- each phase asks the destroy while its holder still holds,
+  which is the positive control:
+  the pool answered `refused-errno-16` every time,
+  so the probe can see a refusal;
+- and every ask the pool took was its first,
+  `tries=1` in all eighteen readings,
+  so the deferred release the kernel's own one-tick work and RCU grace period can delay
+  never outlasted this driver's first ask.
+
+One run's six lines,
+whole:
+
+```text
+FORCEDACT phase=release-cwd-term while-held=refused-errno-16 our-unmount-while-held=errno-16 slot-mount-while-held=present our-unmount-after=accepted slot-mount-after=absent answer=gone tries=1 to-accepted-ms=15.705 wait-ms=1000 pool-answers-the-clone=no ms=96
+FORCEDACT phase=release-cwd-kill while-held=refused-errno-16 our-unmount-while-held=errno-16 slot-mount-while-held=present our-unmount-after=accepted slot-mount-after=absent answer=gone tries=1 to-accepted-ms=14.768 wait-ms=1000 pool-answers-the-clone=no ms=94
+FORCEDACT phase=release-open-file-term while-held=refused-errno-16 our-unmount-while-held=errno-16 slot-mount-while-held=present our-unmount-after=accepted slot-mount-after=absent answer=gone tries=1 to-accepted-ms=13.805 wait-ms=1000 pool-answers-the-clone=no ms=76
+FORCEDACT phase=release-open-file-kill while-held=refused-errno-16 our-unmount-while-held=errno-16 slot-mount-while-held=present our-unmount-after=accepted slot-mount-after=absent answer=gone tries=1 to-accepted-ms=13.266 wait-ms=1000 pool-answers-the-clone=no ms=72
+FORCEDACT phase=release-own-namespace-term while-held=refused-errno-16 our-unmount-while-held=accepted slot-mount-while-held=absent our-unmount-after=errno-22 slot-mount-after=absent answer=gone tries=1 to-accepted-ms=7.051 wait-ms=1000 pool-answers-the-clone=no ms=95
+FORCEDACT phase=release-own-namespace-kill while-held=refused-errno-16 our-unmount-while-held=accepted slot-mount-while-held=absent our-unmount-after=errno-22 slot-mount-after=absent answer=gone tries=1 to-accepted-ms=6.721 wait-ms=1000 pool-answers-the-clone=no ms=97
+```
+
+The same six phases in the two runs after it,
+`to-accepted-ms` each:
+
+- `release-cwd-term`:
+  15.293 and 14.617;
+- `release-cwd-kill`:
+  13.097 and 16.054;
+- `release-open-file-term`:
+  12.912 and 14.593;
+- `release-open-file-kill`:
+  13.019 and 13.242;
+- `release-own-namespace-term`:
+  7.797 and 6.693;
+- `release-own-namespace-kill`:
+  7.484 and 7.515.
+
+The shape that ends a task in a namespace of its own answers `our-unmount-after=errno-22`,
+because the namespace's mount goes with the task
+and the slot holds nothing to unmount by then;
+the other two shapes leave a mount of ours at the slot that the host unmounts,
+`our-unmount-after=accepted slot-mount-after=absent`.
 
 ### The measurement that step the arms owed
 
@@ -1682,6 +1753,79 @@ which is what a second look at one phase costs instead of a whole build.
 MVM_BACKEND=ovh node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
 # the arm alone, after a `run` that built it
 MVM_BACKEND=ovh node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
+```
+
+## The forced act's stop fallback, 2026-11-30T00:29:29-05:00
+
+Round 6's phase for the stop's fallback ran against a real manager and a real pool,
+and the arm's log holds its line with the design's three states in it.
+It is one guest of the recipe,
+built from the tree at `53cc942a18`,
+and this round changed nothing outside this package and its records.
+Only the owner declares the round complete:
+what follows is unapproved and non-final.
+
+The arm's `run` ended 1.
+Eight phases printed before this round's,
+and each answered what its own assertion list asks for;
+this round's phase printed every field it promises,
+with the stop refused
+(`refused-why=the-stop-was-refused`),
+a task still in the unit's control group when the wait ended
+(`kept-why=the-unit-stayed`),
+and a unit the manager reported running again
+(`returning-why=the-unit-came-back` at `returning-ms=3009`);
+and the arm then stopped at round 10's `system-unit-task-ended` phase,
+whose own last two fields it does not get (`unmount=errno 2 destroy=refused`).
+`SPEC.md` gives that phase to round 10,
+so a whole arm that ends zero waits on round 10's work and not on this round's.
+
+The guest was a `b3-8-flex` OVHcloud instance.
+Its create's line read
+`flavor b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), image Ubuntu 24.04`;
+the guest answered kernel `6.8.0-136-generic`,
+and its preparation built and loaded OpenZFS `2.4.4-1`,
+which `zfs version` answered as `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`.
+The record names no region and no machine identifier:
+the guest's own name stands in angle brackets below and in the lines quoted.
+
+The steps' own wall times,
+each from the run's log folder and the clock of the machine that drove it:
+
+- the recipe's `create` ran from 2026-11-29T23:08:44-05:00 to 2026-11-29T23:10:16-05:00 (92 s);
+- the recipe's `prepare` ran from 2026-11-29T23:10:16-05:00 to 2026-11-29T23:22:03-05:00 (11 m 47 s);
+- the recorded `run` ran from 2026-11-30T00:13:28-05:00 to 2026-11-30T00:35:11-05:00 (21 m 43 s),
+  of which the crate's test build took 2026-11-30T00:13:49-05:00 to 2026-11-30T00:29:21-05:00 (15 m 32 s)
+  and the arm 2026-11-30T00:29:29-05:00 to 2026-11-30T00:35:11-05:00 (5 m 42 s);
+  the test itself finished in 69.20 s;
+- the recipe's `destroy` ran from 2026-11-30T00:37:00-05:00 to 2026-11-30T00:37:27-05:00 (27 s),
+  and the project's listing named none of it afterwards.
+
+Three runs of the same phase came before this one,
+and each named what it lacked:
+one ended at the manager's own start of its timer,
+one reported `the-unit-stayed` for a unit its journal shows running again one second after
+the stop,
+and the third carried the manager's own sentence for it.
+The design's round 6 paragraph holds what each changed.
+
+The lines `guest-forced-act-shell.log` holds,
+in the order the arm printed them:
+
+```text
+FORCEDACT guest=<the guest's name> kernel=6.8.0-136-generic zfs=zfs-2.4.4-1
+FORCEDACT phase=path-holder-asked control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10092
+FORCEDACT phase=path-holder-killed control=refused end=killed unmount=accepted destroy=gone caller-job=alive ms=20098
+FORCEDACT phase=namespace-way8-systemd-shape parent=shared way-eight=true mount=402 holders-copy=gone hosts-copy=stays holder=alive unmount=accepted destroy=gone caller-job=alive ms=93
+FORCEDACT phase=namespace-way8-peer-sent-to-way7 way-eight=false outside=the-host route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed unmount=accepted destroy=gone caller-job=alive ms=274
+FORCEDACT phase=namespace-way7-repaired parent-before=private way-eight=false route=slave-move-and-unmount parent-after=private holders-copy=gone hosts-copy=stays directory=removed mount=402 unmount=accepted destroy=gone caller-job=alive ms=94
+FORCEDACT phase=namespace-way7-shared parent-before=slave way-eight=false route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed mount=402 unmount=accepted destroy=gone caller-job=alive ms=94
+FORCEDACT phase=locked-holder-refused owner=another way8=holder-locked way7=holder-locked holders-copy=stays hosts-copy=stays unmount-after=accepted destroy-after=gone caller-job=alive ms=315
+FORCEDACT phase=taskless-namespace-unlistable listns=ENOSYS refusal=holder-unendable ending=enter-and-take-the-copy-out caller-job=alive ms=60
+FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=another unit=forced-act-holder.service way8=holder-locked way8-said=umount2: the copy at the handle's dentry way7=holder-structural way7-said=mkdirat: way 7's directory in the checkout holders-copy=stays stop-wait=a-value stopped=forced-act-holder.service stopped-namespace=mnt:[4026532365] namespace-after=gone tasks-after=gone hosts-copy=stays unmount-after=accepted destroy-after=gone checkout-after=unmounted caller-job=alive ms=164
+FORCEDACT phase=locked-unit-fallback manager=running stop-wait=a-value stops-task=gone returning-ms=3009 timer-state=inactive returning-state=inactive stops-stop=accepted:forced-act-fallback-stops.service stops-why=no-fallback stops-ended=none stops-tasks=0 stops-after=none stops-said=none refused-stop=refused:holder-locked refused-why=the-stop-was-refused refused-ended=158440:exited-after-the-ask refused-tasks=1 refused-after=the-manager-holds-no-unit:the manager holds no unit of that name refused-said=the manager answered org.freedesktop.systemd1.OnlyByDependency: Operation refused, unit forced-act-fallback-refused.service may be requested by dependency only (it is configured to refuse manual start/stop). kept-stop=refused:holder-locked kept-why=the-unit-stayed kept-ended=158445:exited-after-the-ask kept-tasks=1 kept-after=the-manager-holds-no-unit:the manager holds no unit of that name kept-said=a task is still in the unit's control group when the wait ends returning-stop=refused:holder-locked returning-why=the-unit-came-back returning-ended=158464:gone,158453:exited-after-the-ask,158463:exited-after-the-ask returning-tasks=3 returning-after=the-unit-is-active-again:active returning-said=the manager reports the unit active again hosts-copy=stays unmount-after=accepted destroy-after=gone checkout-after=unmounted caller-job=alive ms=17604
+FORCEDACT phase=other-account-task-ended account=another control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10118
+FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10103
 ```
 
 ## The forced removal's guest arms
@@ -1897,9 +2041,12 @@ so `the_removal_lineage_guest_arms`,
 the arm whose markers the bookmark merge added,
 did not run at all:
 its filterset carries no `--no-fail-fast`
-(`removal-lineage-proof-guest-arm-scripts.ts:284`),
+(`removal-lineage-proof-guest-arm-scripts.ts:284`;
+since `561d416a54` on 2026-11-29T06:09:28-05:00 the arm's command line is
+built at `removal-lineage-proof-guest-arm-scripts.ts:257` and carries `--no-fail-fast`),
 where the forced removal's own script carries one
-(`removal-force-guest-arm-scripts.ts:189`).
+(`removal-force-guest-arm-scripts.ts:189`,
+at `removal-force-guest-arm-scripts.ts:193` since `86dc0cb62d` on 2026-11-28T22:37:32-05:00).
 
 The lines the three passing arms printed:
 
@@ -1928,6 +2075,11 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11511 filtered o
      Summary [   3.906s] 4/5 tests run: 3 passed, 1 failed, 11507 skipped
 ```
 
+The line it names is the arm's `panic!` at
+`src/native/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:659:18`
+since `fcbb41f64f` on 2026-11-29T06:45:06-05:00,
+where it says the same sentence with `as one the wrapper cannot prove` inserted.
+
 Its cause in one sentence:
 the arm asserts the proof's own `IdentityDiffers` for a replacement clone,
 and the removal answers a clone it cannot prove with `TheCloneCannotBeProved`
@@ -1944,6 +2096,11 @@ thread 'zfs_removal_refusal_guest::zfs_removal_refusal_guest' (161516) panicked 
 `git worktree remove` is refused: the clone bound to the slot `fix-flaky-test` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force fix-flaky-test`, which destroys the clone with whatever its dataset holds: one force passes this refusal.
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 0.48s
 ```
+
+The line it names is the arm's unmounted-clone assertion at
+`src/native/binary/binary_zfs_removal_refusal_guest_tests.rs:675:5`
+since `e02a5842f8` on 2026-11-29T06:03:22-05:00,
+which reads the refusal's own sentence rather than the whole refusal.
 
 Its cause in one sentence:
 the arm reads the promotion and bookmark refusals through an unforced removal of a clone that is not mounted at its slot,
@@ -1989,7 +2146,9 @@ and the line above shows both halves ran.
 The step still ended 1,
 because one line its driver expects is no longer printed:
 the driver looks for `REMOVAL wrapper class=known-unmounted-clone status=removed clone=gone records=gone`
-(`slot-state-and-move-refusal-guest.ts:97`),
+(`slot-state-and-move-refusal-guest.ts:97`;
+since `1dc9b56796` on 2026-11-29T06:11:35-05:00 the list holds that line with `force=one`,
+at `slot-state-and-move-refusal-guest.ts:91`),
 and the arm prints the same line with `force=one` before `status=removed`.
 
 ### The step 21 arms
@@ -2226,6 +2385,12 @@ and the scene it stops at was added on 2026-11-28 by `42656b1848`:
 thread 'worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325:18:
 one force refuses at the bookmark rule, not APlanStands { slot: "fix-flaky-test", path: "/home/zfs-step-14-fixture/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/6990944645625972490" }
 ```
+
+The scene this names was rewritten by `10855b1e34` on 2026-11-29T13:26:43-05:00:
+`src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325`
+now holds a blank line between two arms,
+and `one force refuses at the bookmark rule` stands at
+`src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:347`.
 
 That arm's first scene enters the removal and writes a destruction plan.
 The scene that expects one force to refuse at a bookmark nothing explains then enters the same fixture with one force,
@@ -2503,6 +2668,137 @@ It printed two result lines:
 `Summary [   4.107s] 5 tests run: 5 passed, 11632 skipped` and
 `Summary [   2.376s] 1 test run: 1 passed, 1397 skipped`.
 
+### The resume's force counts at a plan that stands beside a bookmark nothing explains, 2026-11-29T20:07:49-05:00
+
+Issue 6722's round held the bookmark rule for a fresh removal and named what it left:
+no guest arm covered the resume's own force handling:
+a destruction plan that stands,
+a bookmark nothing explains,
+and one force and two.
+This part is that scene read once with no force,
+once with one and once with two.
+It is one `b3-8-flex` guest,
+the recipe's `create` and `prepare`,
+a fresh build of `96e83fe5b52b09ed9e599e9d7519cf66102c97ab` inside the guest,
+and one `e2e:removal-lineage-proof` `run`.
+The arm enters the removal once and leaves the plan it writes standing,
+bookmarks a snapshot made after that record and destroys the snapshot,
+so the bookmark carries a tuple no plan line and no live snapshot explains,
+and the `unmount` request the first entry filed stands on the clone,
+which is the state a run killed after that write leaves.
+No release source of the package changes,
+and only the owner declares it complete:
+what follows is unapproved and non-final.
+
+The create's own line printed the size and the image it took,
+abridged here because a committed record names no machine identifier,
+and the guest's own release name was not read this run:
+
+```text
+[info] [2026-11-30T00:51:04.371Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <the project's region>
+[info] [2026-11-30T00:51:04.371Z] [mvm] [ovhCreate] creating <the machine's name> (flavor b3-8-flex, image Ubuntu 24.04) in <the project's region>
+```
+
+It booted kernel `6.8.0-136-generic`,
+and the preparation built and loaded OpenZFS `2.4.4-1` in it:
+
+```text
+prepare: the guest now runs the module this recipe built (zfs 2.4.4-1, spl 2.4.4-1, from /lib/modules/6.8.0-136-generic/extra/zfs.ko and /lib/modules/6.8.0-136-generic/extra/spl.ko)
+```
+
+`zfs version` answered `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1` beside it.
+
+The steps' own wall times,
+each from `date --iso-8601=seconds` at that step's start and end:
+
+- the recipe's `create` ran from 2026-11-29T19:50:45-05:00 to 2026-11-29T19:52:08-05:00;
+- the recipe's `prepare` ran from 2026-11-29T19:52:20-05:00 to 2026-11-29T20:03:29-05:00;
+- `e2e:removal-lineage-proof`'s `run` ran from 2026-11-29T20:07:49-05:00 to 2026-11-29T20:37:52-05:00,
+  and the guest's build inside it read ``Finished `release` profile [optimized] target(s) in 26m 11s``;
+- the recipe's `destroy` ran from 2026-11-29T22:25:14-05:00 to 2026-11-29T22:26:24-05:00.
+
+The `run` ended zero,
+and these are the lines `removal-lineage-arm.log` holds,
+in the order the arms printed them:
+
+```text
+CANCEL destroyed=zfsstep17cancel/clones/fix-flaky-test@sanoid-hourly-2026-11-22_03 plan=kept mounted=at-its-slot
+CANCEL already-cancelled=reported plan=removed requests=0
+CANCEL done
+FINISH guest=<the guest's name> pool=zfsstep16finish
+FINISH step=arm-1-build
+FINISH step=arm-1-enter
+FINISH left=head-gone registration=standing binding=standing
+FINISH step=arm-2-enter
+FINISH settled=registration records=removed plan=removed claim=released lines=2
+FINISH done
+COMPLETION guest=<the guest's name> pool=zfsstep16completion
+COMPLETION step=arm-1-build
+COMPLETION step=arm-1-enter
+COMPLETION mounted=refused sent=0 snapshot=kept
+COMPLETION step=arm-2-build
+COMPLETION step=arm-2-enter
+COMPLETION healthy=destroyed snapshots=2 head=gone origin=gone registration=gone
+COMPLETION step=arm-3-build
+COMPLETION step=arm-3-enter
+COMPLETION blocked=origin registration=settled plan=removed record=blocked
+COMPLETION step=arm-4-build
+COMPLETION step=arm-4-first-enter
+COMPLETION step=arm-4-second-enter
+COMPLETION resume=finished requests=0 registration=settled
+COMPLETION done marks=0
+DESTRUCTION guest=<the guest's name> pool=zfsstep15destruction
+DESTRUCTION step=fixture-open
+DESTRUCTION step=arm-1-build
+DESTRUCTION step=arm-1-enter
+DESTRUCTION healthy=destroyed snapshots=2 remaining=0 head=present
+DESTRUCTION step=arm-2-build
+DESTRUCTION step=arm-2-enter
+DESTRUCTION look=refused stop=origin-check-refused cause=origin-marked-before-the-unmount pending=none plan=none
+DESTRUCTION step=arm-3-build
+DESTRUCTION step=arm-3-enter
+DESTRUCTION first-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy sent=0 lost=nothing
+DESTRUCTION step=arm-4-build
+DESTRUCTION step=arm-4-enter
+DESTRUCTION head-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy plan=kept registration=kept
+DESTRUCTION step=arm-5-build
+DESTRUCTION step=arm-5-enter
+DESTRUCTION replacement=refused stop=the-clone-cannot-be-proved field=cloneGuid recorded=17537519123391652005 answered=2304445357529704072 origin-marked=1 sent=0 plan=none
+DESTRUCTION done marks=0/1
+REMOVAL guest=<the guest's name> pool=zfsstep14
+REMOVAL healthy=entered snapshots=1 bookmarks=0
+REMOVAL promoted=refused cause="origin-is-not-the-recorded-one" protected=survived
+REMOVAL reverse-promotion=proved origin=zfsstep14/checkout@origin
+REMOVAL bookmark-live=passed
+REMOVAL bookmark-stale=refused name=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL bookmark-count=one-refused name=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL bookmark-count=two-passed lost=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL grants=lineage-changing-absent
+REMOVAL replacement=refused field=cloneGuid
+REMOVAL done
+RESUME guest=<the guest's name> pool=zfsstep14resume
+RESUME fresh=entered snapshots=1 plan=stands
+RESUME bookmark-nothing-explains=zfsstep14resume/clones/fix-flaky-test#from-made-after source-snapshot=gone
+RESUME no-force=refused refusal=bookmarks-refused asked=0 plan=kept request=kept
+RESUME one-force=refused refusal=bookmarks-refused asked=0 plan=kept request=kept
+RESUME two-forces=adopted refusal=none asked=1 lines-kept=1 plan=rewritten bookmark=lost request=this-runs
+RESUME done
+```
+
+The status lines that say which arms those markers came from:
+
+```text
+        PASS [   0.614s] (1/6) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
+        PASS [   0.403s] (2/6) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+        PASS [   1.104s] (3/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+        PASS [   1.324s] (4/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+        PASS [   0.564s] (5/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
+        PASS [   0.404s] (6/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_resume_guest_arm_tests::the_removal_resume_guest_arms
+     Summary [   4.423s] 6 tests run: 6 passed, 11636 skipped
+        PASS [   2.378s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
+     Summary [   2.379s] 1 test run: 1 passed, 1397 skipped
+```
+
 ## Guest work that runs longer than the agent's safe length
 
 A guest command of a driver's step runs in a process group of its own,
@@ -2545,9 +2841,8 @@ So `removal-lineage-proof-guest.ts`,
 `cancel-and-settle-commands-guest.ts`,
 `forced-act-guest.ts` and
 `zfs-step-22-measurements-guest.ts` hold no plain `guest()` command at all,
-and the three plain commands
-`mount-git-worktree-clone-datasets-guest.ts` still holds
-are `e2e/adoption-guest-arms/store-dataset-and-fsync.ts:115`,
+and the three plain commands `mount-git-worktree-clone-datasets-guest.ts` still holds
+are `e2e/adoption-guest-arms/store-dataset-and-fsync.ts:119`,
 `e2e/adoption-guest-arms/delegation-arm.ts:155` and
 `e2e/adoption-guest-arms/snapdir-arm.ts:73`,
 each bounded at 900 s and none timed on its own.
@@ -2571,11 +2866,11 @@ None of them is changed by issue 6639.
 The durations are the round of issue 6612's own guest run of 2026-11-27,
 where a step's duration is its whole step:
 
-- `e2e/deferred-origin-check-guest.ts:214` is the crate's test build,
+- `e2e/deferred-origin-check-guest.ts:224` is the crate's test build,
   with a bound of 2,400 s.
   It took 9m 21s at two jobs,
   then 13m 59s at one job.
-- `e2e/deferred-origin-check-guest.ts:246` is that driver's arm,
+- `e2e/deferred-origin-check-guest.ts:256` is that driver's arm,
   with a bound of 900 s.
   Its whole `run` took 568 s at two jobs and 843 s at one,
   of which the build is 561 s and 839 s.
@@ -2585,29 +2880,31 @@ where a step's duration is its whole step:
   The build took 8m 30s at two jobs and 14m 35s at one job before that,
   then 34m 55s and 39m 22s on 2026-11-27 and 2026-11-28 while five or more
   other guests ran on this host.
-- `e2e/managed-git-lock-guest.ts:200` is the guest's pool,
+- `e2e/managed-git-lock-guest.ts:207` is the guest's pool,
   with a bound of 1,800 s.
   It is not timed on its own.
-- `e2e/managed-git-lock-guest.ts:255` is the crate's test build,
+- `e2e/managed-git-lock-guest.ts:262` is the crate's test build,
   with a bound of 2,400 s.
   It took 11m 31s as the narrowed `--test native_binary` build.
-- `e2e/managed-git-lock-guest.ts:285` is the lock arm,
+- `e2e/managed-git-lock-guest.ts:292` is the lock arm,
   with a bound of 1,800 s.
   Its whole `run` took 697 s,
   of which the build is 691 s.
-- `e2e/slot-state-and-move-refusal-guest.ts:297` is the slot-state arm,
+- `e2e/slot-state-and-move-refusal-guest.ts:257` is the slot-state arm,
   with a bound of 1,800 s;
-  its build runs detached (`e2e/slot-state-and-move-refusal-guest.ts:269`,
+  its build runs detached (`e2e/slot-state-and-move-refusal-guest.ts:232`,
   through `e2e/slot-state-guest-build.ts`),
   since it took 6m 07s on 2026-11-27.
   Its whole `run` took 371 s,
   of which the build is 367 s.
-- `e2e/doctor-zfs-route-guest.ts:267` is the crate's build,
-  with a bound of 2,400 s.
-  It took 516 s.
-- `e2e/doctor-zfs-route-guest.ts:308` is the doctor arm,
-  with a bound of 900 s.
-  It is not timed on its own;
+- `e2e/doctor-zfs-route-guest.ts` was two of these,
+  its crate build and its doctor arm,
+  with bounds of 2,400 s and 900 s;
+  both started detached on 2026-11-28,
+  the build at `e2e/doctor-zfs-route-guest.ts:331` with a bound of 5,400 s
+  and the arm at `e2e/doctor-zfs-route-guest.ts:386` with a bound of 2,700 s.
+  The build took 516 s.
+  The arm is not timed on its own;
   it printed its 25 claims and passed.
 - The same step runs the gatherer's arm,
   `zfs_doctor_clone_facts_guest` in
@@ -2630,17 +2927,17 @@ where a step's duration is its whole step:
   # package/git-policy/cli: one throwaway guest for both arms
   MVM_BACKEND=ovh node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
   ```
-- `e2e/sanoid-coverage-guest.ts:278` is the Sanoid install,
+- `e2e/sanoid-coverage-guest.ts:288` is the Sanoid install,
   with a bound of 600 s.
   It is part of a whole `all` of 575 s.
-- `e2e/sanoid-coverage-guest.ts:320` is the crate's build,
+- `e2e/sanoid-coverage-guest.ts:330` is the crate's build,
   with a bound of 2,400 s.
   It took 4m 01s.
-- `e2e/sanoid-coverage-guest.ts:360` is the Sanoid arm,
+- `e2e/sanoid-coverage-guest.ts:370` is the Sanoid arm,
   with a bound of 1,200 s.
   It is part of the same 575 s.
-- `e2e/adoption-guest-arms/store-dataset-and-fsync.ts:115` is the store's
-  dataset and its publication-fsync probe,
+- `e2e/adoption-guest-arms/store-dataset-and-fsync.ts:119` is the store's dataset
+  and its publication-fsync probe,
   with a bound of 900 s.
   It is not timed on its own,
   and the driver's whole `run` took 1,758 s with its detached arms.
@@ -2684,10 +2981,10 @@ where a step's duration is its whole step:
 - `e2e/start-probe-arms/key-arms.ts:152` is the `m1-read-write` arm,
   with a bound of 900 s.
   It is not timed on its own.
-- `e2e/start-probe-arms/timing-arms.ts:128` is the `timings` arm,
+- `e2e/start-probe-arms/timing-arms.ts:133` is the `timings` arm,
   with a bound of 1,500 s.
   It took 14 s.
-- `e2e/start-probe-arms/timing-arms.ts:198` is the `timings-boot-first` arm,
+- `e2e/start-probe-arms/timing-arms.ts:202` is the `timings-boot-first` arm,
   with a bound of 900 s.
   It took 12 s.
 - `e2e/lost-event-arms/zed-arms.ts`'s judge is the one test the lost-event

@@ -15,7 +15,9 @@
  - the healthy removal enters, writes its plan and prints the one own snapshot it loses;
  - VM item 11's promote: the proof refuses a promoted clone before the first delete, every protected snapshot and
    bookmark tuple survives, and reverse promotion restores the recorded lineage;
- - VM item 13's bookmarks: a bookmark a live snapshot explains passes, and one whose snapshot went refuses and is named;
+ - VM item 13's bookmarks: a bookmark a live snapshot explains passes, and one whose snapshot went refuses and is named,
+   and the force count at a bookmark nothing explains beside a destruction plan that stands, once with no force, once
+   with one and once with two;
  - VM item 12's replacement and grants: the decided grant set carries no lineage-changing permission, and a same-name
    replacement clone refuses on its GUID;
 
@@ -31,7 +33,7 @@
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `removal-lineage-arm.log`, pulled back into the log directory, and a run passes only when
- every one of the six arms printed its own lines and nextest reported no arm as failed, with no `SKIPPED` line, so an
+ every one of the seven arms printed its own lines and nextest reported no arm as failed, with no `SKIPPED` line, so an
  arm that returned without running fails the run instead of reporting a green suite. A refusal names the arm and what
  nextest reported about it (`removal-lineage-proof-guest-arms-fixture.ts`).
  */

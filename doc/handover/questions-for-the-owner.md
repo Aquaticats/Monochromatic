@@ -18,6 +18,17 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: hand-built templates stay in mvm's data folder (recorded 2026-11-29T21:17:21-05:00)
+
+The owner chose the cache folder for mvm's images on a question that called every file there one that can be fetched again.
+Three are hand-built.
+The session narrowed the answer:
+what mvm downloads or bakes moves,
+a hand-built template stays under `~/.local/share/mvm/images`.
+The broader reading,
+every image in the cache folder,
+is a different build and waits for the owner's word.
+
 ## Waiting off the priority path: two things the IPv6 repair unit's round asks (recorded 2026-11-29T18:57:46-05:00)
 
 Unapproved and non-final.

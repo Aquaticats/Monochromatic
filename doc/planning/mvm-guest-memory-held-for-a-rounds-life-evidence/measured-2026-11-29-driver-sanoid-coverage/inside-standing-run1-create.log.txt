@@ -1,0 +1,2 @@
+zfs step 2 fixture: step 'create' finished; logs in <round folder>/logs/inside-standing-run1
+[//package/git-policy/cli:e2e:sanoid-coverage] $ node e2e/sanoid-coverage-guest.ts create --name yk-i1 --log-dir <round folder>/logs/inside-standing-run1

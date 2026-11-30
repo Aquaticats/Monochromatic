@@ -2,6 +2,7 @@
 //!  every kind has a row,
 //!  a locked holder that is this account's own unit is stopped through its
 //!  manager,
+//!  and every other locked holder's tasks are ended,
 //!  the taskless namespace's ending is built and names the round that showed it,
 //!  the two kinds a request ends name the control that showed their ending,
 //!  and name the arm still owed,
@@ -15,13 +16,14 @@ use crate::worktree_clone_forced_removal::holder_endings::*;
 /// and no row appears twice.
 #[test]
 fn every_kind_has_one_row() {
-    let kinds: [HolderKind; 6] = [
+    let kinds: [HolderKind; 7] = [
         HolderKind::SessionTask,
         HolderKind::OtherAccountTask,
         HolderKind::UnitTask,
         HolderKind::TasklessNamespace,
         HolderKind::PathHolder,
         HolderKind::LockedHolder,
+        HolderKind::LockedUnitHolder,
     ];
     let mut seen: Vec<HolderKind> = Vec::new();
     for kind in kinds {
@@ -43,8 +45,9 @@ fn every_kind_has_one_row() {
 /// and the taskless namespace's ending is the one the walk measured.
 #[test]
 fn the_taskless_row_keeps_the_ending_its_guest_arm_measured_and_a_unit_of_ours_is_stopped() {
-    let locked: KindEvidence = ending_of(HolderKind::LockedHolder).expect("the locked row");
-    assert_eq!(locked.ending, Ending::StopTheAccountsOwnUnitThenGoOn);
+    let locked_unit: KindEvidence =
+        ending_of(HolderKind::LockedUnitHolder).expect("the locked unit's row");
+    assert_eq!(locked_unit.ending, Ending::StopTheAccountsOwnUnitThenGoOn);
     // The row the owner's answer of 2026-11-26 refused now names the ending the walk measured, and the text that
     // said why it was refused stays beside it as the record of what changed.
     let taskless: KindEvidence =
@@ -66,11 +69,20 @@ fn the_taskless_row_keeps_the_ending_its_guest_arm_measured_and_a_unit_of_ours_i
         "the superseded reason says what it now is: {TASKLESS_NOT_BUILT}"
     );
     // The rows name the evidence they have and the arm that would settle what is still open.
-    assert!(locked.shown_by.contains("guest arm"), "{}", locked.shown_by);
     assert!(
-        locked.owed_arm.contains("not a service unit"),
+        locked_unit.shown_by.contains("guest arm"),
         "{}",
-        locked.owed_arm
+        locked_unit.shown_by
+    );
+    assert!(
+        locked_unit.owed_arm.contains("round 6"),
+        "the row names the round that builds the stop's fallback: {}",
+        locked_unit.owed_arm
+    );
+    assert!(
+        locked_unit.owed_arm.contains("no arm yet watches"),
+        "{}",
+        locked_unit.owed_arm
     );
     // The taskless row's owed arm is no longer the guest that measures the walk, because this round measured it.
     assert!(!taskless.owed_arm.contains("6.19 or newer"));
@@ -104,6 +116,8 @@ fn every_rows_evidence_says_what_is_shown_and_what_is_owed() {
 ///  The locked row's clause was true while no mechanism ended a task of a unit of any manager;
 ///  the one mechanism both kinds take makes it false,
 ///  and a row that still said it would be a sentence about code that is no longer there.
+///  The locked rows are two rows now,
+///  so the clause that said a locked holder is refused for want of an arm belongs to neither of them.
 #[test]
 fn the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed() {
     for kind in [HolderKind::OtherAccountTask, HolderKind::UnitTask] {
@@ -150,18 +164,55 @@ fn the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed() {
         ending_of(HolderKind::OtherAccountTask).expect("the other account's row");
     let unit: KindEvidence = ending_of(HolderKind::UnitTask).expect("the unit's row");
     assert_ne!(other.shown_by, unit.shown_by);
-    // The locked row's owed arm loses the clause that said this removal may never stop such a unit, because the
-    //  mechanism both kinds take ends a task of any manager's unit.
+    // The locked rows' owed arms name one arm each, and neither says a locked holder is refused for want of an arm.
     let locked: KindEvidence = ending_of(HolderKind::LockedHolder).expect("the locked row");
+    let locked_unit: KindEvidence =
+        ending_of(HolderKind::LockedUnitHolder).expect("the locked unit's row");
     assert!(
-        !locked.owed_arm.contains("may never stop"),
+        !locked_unit.owed_arm.contains("may never stop"),
         "{}",
-        locked.owed_arm
+        locked_unit.owed_arm
+    );
+    assert_ne!(locked.owed_arm, locked_unit.owed_arm);
+    assert_ne!(locked.shown_by, locked_unit.shown_by);
+}
+
+/// What:
+///  The two locked kinds take the two endings the owner's answers give them:
+///  a locked namespace that is no service unit of this account's own manager has its tasks ended,
+///  and one that is such a unit takes that manager's stop.
+/// Why:
+///  No unmount reaches a copy the kernel locked,
+///  so the tasks of the namespace are what frees it;
+///  and a service unit of the person's own manager is stopped through that manager first,
+///  which this table's row keeps.
+///  The control that would fail if either row moved to the other ending is this one,
+///  and it is the gate the signal stage asks `ends_blockers` for.
+#[test]
+fn the_two_locked_rows_take_the_two_endings_the_answers_give() {
+    let locked: KindEvidence = ending_of(HolderKind::LockedHolder).expect("the locked row");
+    let locked_unit: KindEvidence =
+        ending_of(HolderKind::LockedUnitHolder).expect("the locked unit's row");
+    assert_eq!(locked.ending, Ending::EndBlockersThenUnmount);
+    assert!(
+        ends_blockers(locked.ending),
+        "the signal stage ends a locked namespace's tasks, which is what frees the copy"
+    );
+    assert_eq!(locked_unit.ending, Ending::StopTheAccountsOwnUnitThenGoOn);
+    assert!(
+        !ends_blockers(locked_unit.ending),
+        "this act sends no signal into the namespace of a unit its own manager stops"
+    );
+    // The locked unit's row carries the stop's fallback, and the row says which phase and which controls show it.
+    assert!(
+        locked_unit.owed_arm.contains("the stop's fallback"),
+        "{}",
+        locked_unit.owed_arm
     );
     assert!(
-        locked.owed_arm.contains("no arm yet watches"),
-        "{}",
-        locked.owed_arm
+        locked_unit.shown_by.contains("phase locked-unit-fallback"),
+        "the fallback's own phase is named where the row's evidence is: {}",
+        locked_unit.shown_by
     );
 }
 
@@ -169,7 +220,7 @@ fn the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed() {
 /// a unit's stop ends none either,
 /// a taskless namespace's ending sends no signal either,
 /// and each ending that does answers true,
-/// which is what keeps a locked holder's jobs from being signalled.
+/// which is what keeps the own unit's jobs and a taskless namespace free of signals.
 #[test]
 fn a_refusal_ends_no_blocker() {
     assert!(!ends_blockers(Ending::Refuse(RefusalWord::HolderLocked)));
@@ -184,12 +235,12 @@ fn a_refusal_ends_no_blocker() {
 /// A kind the table lacks is a named error and not a default ending.
 #[test]
 fn a_kind_without_a_row_is_a_named_error() {
-    // The table is the design's six kinds, so a seventh has no row; the function's own signature is what a caller
+    // The table is the design's seven kinds, so an eighth has no row; the function's own signature is what a caller
     // relies on, and the message names the kind it could not answer for.
     let missing: MissingKind = MissingKind {
-        kind: HolderKind::LockedHolder,
+        kind: HolderKind::LockedUnitHolder,
     };
     let sentence: String = missing.to_string();
-    assert!(sentence.contains("locked-holder"), "{sentence}");
+    assert!(sentence.contains("locked-unit-holder"), "{sentence}");
     assert!(sentence.contains("no measured ending"), "{sentence}");
 }
