@@ -23,6 +23,12 @@
 //! export function knownLocks(scope: Scope, runner: Runner, extra: string[]): KnownLocks  // throws
 //! ```
 
+/// Imports `fs` from `std`,
+/// which asks a path's own metadata without following a symbolic link.
+use std::fs;
+/// Imports the error type a read hands back,
+/// so the state of a lock that is there can quote it.
+use std::io::Error;
 /// Imports what this module uses from `std::path`.
 use std::path::{
     Path,
@@ -49,7 +55,8 @@ pub struct ListedWorktree {
     /// The worktree's directory as git prints it.
     pub directory: PathBuf,
     /// Whether git marks it `prunable` (the `.git` file the entry points at is gone and `git worktree prune` would
-    /// drop it, unless the entry is locked).
+    /// drop it,
+    /// unless the entry is locked).
     pub prunable: bool,
     /// Whether the entry is locked,
     /// which is what a managed clone's registration is from its first moment and what a person's worktree is not.
@@ -291,55 +298,170 @@ pub fn worktree_lock_files(
             continue;
         }
         // What: the locked registration whose directory is there and whose lock file is not.
-        // Why: a managed clone that is not mounted is what this state is: the wrapper registers it locked from its
-        //  first moment (`package/git-policy/cli/SPEC.md`, "the design registers a slot locked from its first
+        // Why: a managed clone that is not mounted is one of the states here: the wrapper registers it locked from
+        //  its first moment (`package/git-policy/cli/SPEC.md`, "the design registers a slot locked from its first
         //  moment") and the clone's own `toolchain.lock.json` lives inside the clone, so the slot shows only the
         //  `.git` file git wrote (`SPEC.md`, "while the clone is unmounted"). git marks no locked entry prunable (a
-        //  probe of git 2.56.1 in this round's scratch folder printed `locked managed clone` and no `prunable` for
-        //  every one of those states), so the prunable branch above never saw it, and the missing lock was read as
-        //  one that names nothing (the second-pass read of `0.2.7-alpha.27`, H1). The lock of a managed clone is
-        //  therefore a lock this run could not read, and the run keeps what it may name.
+        //  probe of git 2.56.1 printed `locked managed clone` and no `prunable` for every one of those states), so
+        //  the prunable branch above never saw it, and the missing lock was read as one that names nothing (the
+        //  second-pass read of `0.2.7-alpha.27`, H1). The lock of a managed clone is therefore a lock this run could
+        //  not read, and the run keeps what it may name. A worktree a person locked is the same state to git, and
+        //  this round tells the two apart by what the slot holds (the second-pass read of `0.2.7-alpha.28`, L2).
         //```ts
         // if (worktree.locked) { ...unreadable...; continue; }
         // ```
         if worktree.locked {
-            // What: the state, which says the registration is locked and its lock file is not in the slot.
-            // Why: the lock flag is what tells this state from a worktree a person emptied and left unlocked, so a
-            //  person reading the line learns which of the two git reports and that this run kept everything.
+            // What: the names inside the slot, which is what tells a clone that is not mounted from a mount point
+            //  whose disk is not there and from a worktree a person locked whose files are all there.
+            // Why: the three states need three sentences and three remedies, and a slot that cannot be listed is
+            //  read as a slot this run cannot see into, which keeps what the lock may name.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const state = `is behind the worktree ${dir}, which git lists as locked and whose toolchain.lock.json is not there (a managed clone that is not mounted keeps only the .git file git wrote in its slot, and a worktree a person emptied keeps nothing), so it cannot be read`;
+            // const held = readDirNames(dir);  // [] when the directory cannot be listed
+            // const onlyGitFile = held.length > 0 && held.every((name) => name === '.git');
+            // const empty = held.length === 0;
             // ```
+            let held: Vec<std::ffi::OsString> = the_names_in_a_directory(&worktree.directory);
+            let only_the_git_file: bool = !held.is_empty() && held.iter().all(|name| return name == ".git");
+            let empty: bool = held.is_empty();
+            // What: the state and the remedy for each of the three shapes a locked slot can have, chosen once.
+            // Why: a person reading the line has to know which state their worktree is in, because the command that
+            //  works there is the one for that state and each of the others is refused by git (the second-pass read
+            //  of `0.2.7-alpha.28`, L1 and L2).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [what, remedy] = onlyGitFile
+            //   ? [`the slot holds only the `.git` file git wrote in it, which is what a managed clone that is not mounted keeps`,
+            //      `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\` and then \`git worktree remove --force ${dir}\` if the clone is not coming back`]
+            //   : empty
+            //     ? [`the directory is there and holds nothing, which is what an unmounted disk and a worktree a person emptied both leave`,
+            //        `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\` and then \`git worktree prune\` if it is gone (prune drops the registration and leaves the directory)`]
+            //     : [`its files are there and its commit holds no \`toolchain.lock.json\`, which is what a worktree a person locked on an older commit looks like`,
+            //        `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\`, which ends this keep: a checkout with no lock file names nothing, and that worktree's next install puts back what it wants`];
+            // ```
+            let (what_the_slot_shows, remedy): (String, String) = if only_the_git_file {
+                (
+                    "the slot holds only the `.git` file git wrote in it, which is what a managed clone that is not \
+                     mounted keeps"
+                        .to_string(),
+                    format!(
+                        "mount that disk if the worktree is on one, or run `git worktree unlock {}` and then \
+                         `git worktree remove --force {}` if the clone is not coming back",
+                        worktree.directory.display(),
+                        worktree.directory.display()
+                    ),
+                )
+            } else if empty {
+                (
+                    "the directory is there and holds nothing, which is what an unmounted disk and a worktree a \
+                     person emptied both leave"
+                        .to_string(),
+                    format!(
+                        "mount that disk if the worktree is on one, or run `git worktree unlock {}` and then \
+                         `git worktree prune` if it is gone (prune drops the registration and leaves the directory)",
+                        worktree.directory.display()
+                    ),
+                )
+            } else {
+                (
+                    "its files are there and its commit holds no `toolchain.lock.json`, which is what a worktree a \
+                     person locked on an older commit looks like"
+                        .to_string(),
+                    format!(
+                        "mount that disk if the worktree is on one, or run `git worktree unlock {}`, which ends this \
+                         keep: a checkout with no lock file names nothing, and that worktree's next install puts \
+                         back what it wants",
+                        worktree.directory.display()
+                    ),
+                )
+            };
             let state: String = format!(
                 "is behind the worktree {}, which git lists as locked and whose toolchain.lock.json is not there \
-                 (a managed clone that is not mounted keeps only the `.git` file git wrote in its slot, and a worktree \
-                 a person emptied keeps nothing), so it cannot be read",
-                worktree.directory.display()
+                 ({}), so it cannot be read",
+                worktree.directory.display(),
+                what_the_slot_shows
             );
-            // What: the remedy, which is not `git worktree prune` while the entry is locked.
-            // Why: prune does nothing to a locked entry, so naming it would send a person in a circle; mounting the
-            //  disk brings the clone back, and unlock-and-remove is what clears a slot that is gone.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const remedy = `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\` and then \`git worktree remove ${dir}\` if it is gone`;
-            // ```
             unreadable.push(UnreadableLock {
                 file: lock,
                 state,
-                remedy: format!(
-                    "mount that disk if the worktree is on one, or run `git worktree unlock {}` and then \
-                     `git worktree remove {}` if it is gone",
-                    worktree.directory.display(),
-                    worktree.directory.display()
-                ),
+                remedy,
             });
             continue;
         }
         files.push(lock);
     }
     return Ok((files, unreadable));
+}
+
+/// What:
+/// The names inside `directory`,
+/// or none at all when the directory cannot be listed.
+/// Why:
+/// The names are what tells the slot of a locked registration from a checkout a person locked:
+/// a clone that is not mounted keeps the `.git` file git wrote and nothing else,
+/// a mount point whose disk is not there holds nothing,
+/// and a worktree a person locked holds the files its commit tracks,
+/// so a directory this run cannot list keeps what the lock may name rather than read as empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNamesInADirectory(directory: string): string[] {
+///   try { return readdirSync(directory); } catch { return []; }
+/// }
+/// ```
+fn the_names_in_a_directory(directory: &Path) -> Vec<std::ffi::OsString> {
+    let mut names: Vec<std::ffi::OsString> = Vec::new();
+    // The directory's own entries, or nothing when it cannot be read: an unreadable slot keeps, and the states above
+    // are the three a slot a person can look at is in.
+    let Ok(listed) = fs::read_dir(directory) else {
+        return names;
+    };
+    for entry in listed.flatten() {
+        names.push(entry.file_name());
+    }
+    return names;
+}
+
+/// What:
+/// The words for a lock path that is there and whose bytes could not be read because the read said "no such file",
+/// or nothing when the path itself is not there.
+/// Why:
+/// Reading through a symbolic link whose target is missing reports "no such file or directory",
+/// which is the answer an
+/// absent file gives too,
+/// and the two states are not the same:
+/// a lock that is not there names nothing,
+/// while a lock
+/// that is there and cannot be read through may name any install,
+/// so the run keeps what it may ask for
+/// (the second-pass read of `0.2.7-alpha.28`,
+/// M1).
+/// `symlink_metadata` is what tells them apart,
+/// because it asks about the path itself and never follows the link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStateOfALockThatIsThereAndCannotBeReadThrough(file: string, error: Error): string | undefined {
+///   const metadata = lstatSync(file);  // undefined when the path itself is not there
+///   if (!metadata) return undefined;
+///   if (metadata.isSymbolicLink()) return `is a symbolic link whose target is not there, so the lock it points at cannot be read (${error.message})`;
+///   return `is there and cannot be read (${error.message})`;
+/// }
+/// ```
+pub fn the_state_of_a_lock_that_is_there_and_cannot_be_read_through(
+    file: &Path,
+    error: &Error,
+) -> Option<String> {
+    // The path's own metadata, which is an error only when the path itself is not there (or cannot be reached).
+    let metadata: fs::Metadata = fs::symlink_metadata(file).ok()?;
+    if metadata.file_type().is_symlink() {
+        return Some(format!(
+            "is a symbolic link whose target is not there, so the lock it points at cannot be read ({error})"
+        ));
+    }
+    return Some(format!("is there and cannot be read ({error})"));
 }
 
 /// What:

@@ -4189,3 +4189,509 @@ and the verbs neither arm ran (`update`,
 - The daily update,
   whose use of `install` as a hard step this round also took from the read.
 - Windows and macOS.
+
+## The alpha.28 read: a lock behind a dangling link keeps its installs, the printed remedy works where it is printed, and every finding fixed or answered (read written 2026-11-29T19:03:03-05:00)
+
+First shipped:
+none yet.
+No published release carries what this section describes:
+`0.2.7-alpha.28` is the release the pass read,
+and every fix below is this round's own commit on the branch that carries this section,
+with its red a test or a fixture run against this release's source.
+When a release ships them this line names that release,
+as every other section of this file does.
+
+Status:
+**unapproved and non-final**.
+The pass read `0.2.7-alpha.28` from 2026-11-29T18:21:38-05:00 to 19:03:03-05:00,
+was another agent of the same vendor as the coordinating session,
+so a second pass and not an independent review,
+and named one Medium and five Lows.
+Its folder expires a day after its last change,
+so its findings are carried here in its own words,
+and this round's red and green stand beside them,
+on fixtures of a throwaway `HOME`,
+`XDG_CACHE_HOME`,
+`XDG_CONFIG_HOME`,
+`XDG_DATA_HOME`,
+`XDG_RUNTIME_DIR`,
+`TMPDIR`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`PNPM_HOME`,
+`UV_TOOL_DIR` and `UV_TOOL_BIN_DIR`,
+a fixture repository whose `git` had its own `HOME` and `XDG_RUNTIME_DIR`,
+stand-in managers,
+one real `rustup 1.29.3` in a throwaway `RUSTUP_HOME`,
+one process per run in its own capped scope,
+and no real package manager and no network.
+The released `0.2.7-alpha.28` archive was downloaded from its GitHub release,
+checked against its release's `sha256sums.txt`,
+and used for the red arm and for the comparison below.
+The red of a test is the same test against this release's source,
+committed before the fix
+(`6f6f0f50f8`).
+
+### What the read found, in its own words
+
+Medium 1,
+Low 5.
+The read's own list follows,
+copied as it stands,
+so the backticks and the line breaks in it are the read's.
+
+```text
+- M1 (Medium): a lock behind a symbolic link whose target is missing is read as naming nothing, so `install`, the real
+  `prune --managers` and the real `prune --toolchain` remove what that lock names, locked registration or not. Code comment
+  `worktrees.rs:195-205` says the opposite. Not a regression. Evidence `s31-link-locked-missing-a28.txt`,
+  `s31-link-unlocked-missing-a28.txt`, controls `s31-link-locked-present-a28.txt`, `s31-link-unlocked-present-a28.txt`.
+- L1 (Low): the remedy the new line prints (`git worktree unlock P` then `git worktree remove P`) is refused by git at its second
+  command in four of the five locked states built (the stub, the SPEC's own slot and the emptied mount point are the states the line is for; the fourth,
+  a healthy locked worktree, is refused partly because my fixture's worktree is dirty), and works only when the directory is gone. Evidence `s28-remedy-stub_only_locked.txt`,
+  `s28-remedy-designed_clone_locked.txt`, `s28-remedy-empty_locked.txt`, `s28-remedy-gone_locked.txt`, `s28-remedy-healthy_locked_no_lock.txt`.
+- L2 (Low): a healthy worktree a person locked whose commit holds no `toolchain.lock.json` is kept for good, `prune --toolchain` refuses on
+  every run, and the line describes it as unmounted or emptied. alpha.27 removed what it named, by the recorded design. Evidence
+  `s20-probe-gitthere_nolock_locked-a28.txt`, `-a27.txt`, `s20-real-gitthere_nolock_locked-a28.txt`.
+- L3 (Low): the host tuple is one unchecked input. Unreadable (`show` fails, fails late, prints no first line), `install` falls back to
+  alpha.27 without a word: the M1 state ends 1 on every run and the L4 state removes a toolchain another lock names; README.md:2759 and
+  :2880 state the matching unconditionally. A tuple that disagrees with the one `uninstall` uses (modelled; rustup's source rules it out)
+  removes the toolchain another lock names and ends 1. Evidence `s30-summary-a28.txt`, `s30-summary-a27.txt`, `s30b-summary-a28.txt`.
+- L4 (Low): the reader's resolution differs from rustup's `PartialToolchainDesc::resolve` in two small ways: it fills the env from the host
+  when the name already names an os, and it has no `1.0` to `1.8` to `x.y.0` rewrite. Evidence `s26-one-rustup-toolchain-two-spellings-a28.txt`,
+  `s21-summary-counts.txt`.
+- L5 (Low): the README and the record say the host tuple costs "one more question" per row; the stand-in's call log shows one `rustup show`
+  per run that judges any non-dated rustup entry (even when every such entry is kept by a lock), one more per entry asked, one more per
+  removal read-back, and `list` and `prune --managers --dry-run` run them too. Not timed (no real rustup). Evidence `rustup-show-calls-per-verb.txt`.
+```
+
+### M1: a lock that is there and cannot be read through keeps what it may name
+
+Held,
+and fixed.
+The mechanism:
+`worktrees.rs` hands any lock path `symlink_metadata` sees to the reader,
+and the reader went on past a `read_to_string` that said "no such file",
+which is the answer an absent lock gives and also the answer a lock behind a symbolic link whose target is
+missing gives.
+So the link read as a lock that names nothing.
+A lock that is there may name any install,
+so it is now a state the reader names:
+the retirement keeps every entry it would have judged and its line names the file and why,
+and `prune --toolchain` refuses rather than deleting on that silence,
+which is what its own sentence already promised.
+
+Red,
+on this release's source,
+both registrations,
+with the read's control:
+the fixture's other worktree (`wt-x`) holds a lock naming `foo`,
+`bar` and `cargo/ripgrep` 14.0.0,
+`main`'s lock drops `foo` and `bar`,
+and `wt-x`'s `toolchain.lock.json` is a symbolic link into a folder that is gone.
+`list` ended 1 with `would remove` both installs,
+`prune --managers --dry-run` said the same,
+`prune --toolchain --dry-run` said `would delete …/cargo/ripgrep/14.0.0`,
+the real `prune --managers` removed both packages,
+the real `prune --toolchain` deleted the version folder,
+and nothing stood afterwards
+(`a_lock_behind_a_link_whose_target_is_missing_keeps_every_install_and_names_why` and
+`a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_nothing` failed on this release's source).
+The control is the same link with its target in place:
+the lock's bytes are read,
+they name nothing,
+and the version folder goes,
+which is the lock's own answer rather than the link's.
+
+Green,
+with the same fixture and the shipped binary:
+`list` and `prune --managers --dry-run` end 0 with
+``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is a symbolic link whose target is not there, so the lock it points at cannot be read (No such file or directory (os error 2)), so nothing it might still ask for is removed; check where the link points and put its target back, or replace the link with the lock itself``,
+the real `prune --managers` removes nothing,
+the real `prune --toolchain` refuses with the same words and `nothing was deleted`,
+and the installs and the version folder stand.
+Both registrations (locked and unlocked) remove nothing now,
+and the other four shapes the read did not build are the same state:
+a link whose target is there and cannot be read (`permission denied`),
+a link to a directory (`is a directory`),
+a link that points at itself (`too many levels of symbolic links`),
+and a link through a folder this account cannot search.
+Each keeps everything in the fixture,
+and each of the six shapes was run on both binaries
+(`s42-<shape>-<registration>-<arm>.txt`).
+
+### L1: the remedy names the command git accepts in the state it is printed for
+
+Held,
+and fixed.
+The line used to end `git worktree unlock P` and then `git worktree remove P` in every locked state,
+and git refuses the second command in three of the four,
+as the read found.
+The commands were run as printed,
+with plain `git` (which on this repository's own machines is the policy wrapper,
+`monochromatic-git-policy-cli 0.6.1-alpha.55`) and with `/usr/bin/git`,
+from the main checkout of a fixture,
+and both git spellings answered the same:
+
+- a slot holding only the `.git` file:
+  `git worktree unlock P` exits 0;
+  `git worktree remove P` exits 128 with `contains modified or untracked files, use --force to delete it`;
+  `git worktree remove --force P` exits 0 and drops the registration and the directory.
+- an emptied mount point (the directory is there and holds nothing):
+  `git worktree unlock P` exits 0 and the entry becomes `prunable`;
+  `git worktree remove P` exits 128 with `validation failed, cannot remove working tree: 'P/.git' does not exist`;
+  `git worktree remove --force P` and `git worktree remove -f -f P` are refused with the same words;
+  `git worktree prune` exits 0,
+  drops the registration,
+  and leaves the directory.
+- the directory gone:
+  `git worktree unlock P` exits 0 and `git worktree remove P` exits 0.
+- a checkout whose files are there:
+  `git worktree unlock P` exits 0 and ends the keep.
+
+So the line now names,
+per state,
+`git worktree remove --force P` for the slot that holds only the `.git` file,
+`git worktree prune` after the unlock for an emptied mount point,
+and the unlock alone where the worktree's files are there.
+The three commands were then run exactly as the shipped binary prints them,
+taken from its own line,
+and each ended the keep:
+after the slot's pair the registration is gone and the next `install` removed both installs;
+after the mount point's pair the registration is gone and the next `install` removed both;
+after the checkout's single unlock the next `install` removed both
+(`s43-<state>.txt`).
+`git worktree unlock` alone ends the keep even where a registration lingers,
+which is why the line says so rather than leaving a person with a half-applied pair.
+
+### L2: a locked worktree whose files are there is not an unmounted disk
+
+Held,
+and fixed,
+by telling the three locked states apart from what the tool already reads.
+The read named the state exactly:
+a worktree a person locked whose commit holds no `toolchain.lock.json`,
+whose files are all there,
+was described as a disk that is not mounted or a worktree that was emptied,
+was kept for good,
+and made `prune --toolchain` refuse on every run;
+the release before removed what it named,
+by the recorded design for a worktree that is not locked.
+
+What decides it:
+the names inside the slot.
+A managed clone that is not mounted keeps the `.git` file git wrote and nothing else;
+a mount point whose disk is not there holds nothing;
+and a worktree a person locked holds the files its commit tracks.
+So a locked slot holding only `.git` or nothing keeps what the lock may name,
+and a locked slot holding the worktree's own files is a checkout whose commit names nothing,
+which is the design the read said the release before followed.
+The line for the third state says what ends the keep:
+``its files are there and its commit holds no `toolchain.lock.json`, which is what a worktree a person locked on an older commit looks like``,
+and its remedy is `git worktree unlock P`,
+which ends it.
+Red:
+`the_remedy_a_locked_slot_prints_is_the_one_git_accepts_in_that_state` failed on this release's source in that state;
+green:
+it passes,
+and `install` then removed both stale installs in the fixture.
+The way not taken is keeping the third state as the read asked:
+it keeps every install every run judges forever,
+makes `prune --toolchain` refuse every run,
+and tells a person their checkout is a disk that is not mounted,
+which is false and is the reason the read filed it.
+What the taken way costs:
+a locked worktree on a commit with no lock file loses the installs a lock nobody can read might name,
+on the night its lock file is missing,
+because its own files say the commit names nothing;
+a worktree whose commit is empty of files would be read as a clone that is not mounted,
+and it keeps.
+
+### L3: the host tuple is one input, it says so when it could not be read, and a caller's colour cannot change it
+
+Held,
+and fixed in three parts.
+
+One line when the tuple could not be read:
+the answer is now a value that carries its own words,
+and a run that needed the tuple and did not get it prints
+``compared every rustup row by its channel text alone, because the host tuple `rustup toolchain uninstall` resolves a channel with could not be read: rustup exited with status 1: …``
+once,
+before the entries it judged,
+in `list`,
+`install` and `prune --managers`.
+Red:
+`a_host_tuple_that_cannot_be_read_is_one_line_and_the_run_falls_back_to_the_channel_text`
+failed against this release's source for both a `show` that fails and one that prints no `Default host: ` line.
+Green:
+the two shapes end with that line and the channel-text fallback the releases before made.
+
+The README says the fallback where it says the matching,
+in the passage under "A manager that cannot be asked keeps its entry".
+
+A caller's colour cannot change what the tool reads.
+From rustup's own source at tag `1.29.3`:
+`src/process.rs:224-231`,
+`color_choice`,
+answers `ColorChoice::Always` when `RUSTUP_TERM_COLOR` is `always`
+and `Never` for `never` or for a pipe with nothing set;
+`src/cli/rustup_mode.rs:1196-1200`,
+`show`,
+writes `{HEADER}Default host: {HEADER:#}{}`,
+so a style escape stands before `Default host: `;
+`src/cli/common.rs:357-360`,
+`print_toolchain`,
+writes `{toolchain}{CONTEXT}{status_str}{CONTEXT:#}{toolchain_path}`,
+so a style escape follows the name even when the status is empty.
+A real `rustup 1.29.3` in a throwaway `RUSTUP_HOME` printed,
+in a pipe:
+`Default host: x86_64-unknown-linux-gnu` and `nightly-x86_64-unknown-linux-gnu` with the variable unset or `never`,
+and with `always` a first line beginning `ESC[1mESC[92mDefault host: ESC[0m`
+and a listing row `nightly-x86_64-unknown-linux-gnu ESC[1mESC[94mESC[0m`
+(`probe.sh` and `probe2.sh` in this round's `keep/`,
+run against `rustup 1.29.3 (2026-11-11)`).
+So every `rustup` question this crate asks now carries `RUSTUP_TERM_COLOR=never` beside `RUSTUP_AUTO_INSTALL=0`,
+and the caller's own setting reaches nothing.
+Red:
+`a_callers_colour_choice_never_reaches_the_rustup_a_run_reads` failed against this release's source,
+which carried only `RUSTUP_AUTO_INSTALL`;
+green:
+both `show` and `toolchain list` carry the two variables.
+In the fixture,
+a caller's `RUSTUP_TERM_COLOR=always` leaves this round's build reading every row it read without it,
+while the release forgets every judged rustup record under the words `rustup no longer lists it`
+(`s30-summary-a28.txt` against `s30-summary-mine.txt`,
+the `color` rows).
+
+### L4: rustup's own resolution, one rule at a time
+
+Held,
+and all three followed rustup's source at tag `1.29.3`.
+
+The environment is filled from the host only when the name names no operating system:
+`src/dist/mod.rs:230-236`,
+`PartialToolchainDesc::resolve`,
+is `if self.target.os.is_some() { self.target.env } else { self.target.env.or(host_env) }`.
+A real rustup resolved `stable-linux` to `stable-x86_64-linux`
+and `stable-unknown-linux` to `stable-x86_64-unknown-linux`,
+and `stable` and `stable-gnu` to `stable-x86_64-unknown-linux-gnu`
+(`rustup which --toolchain <name> rustc` in a throwaway `RUSTUP_HOME`).
+The reader followed the other rule and kept `stable` for a lock spelling `stable-unknown-linux`,
+which is a toolchain rustup never installs.
+Red:
+`a_name_that_names_an_operating_system_keeps_the_tuple_it_names` failed against this release's source;
+green:
+it passes,
+and in the fixture a lock spelling `stable-unknown-linux` now leaves `stable`'s toolchain to be removed as it should,
+while a lock spelling `stable-gnu` still keeps it
+(`s46-summary-a28.txt` against `s46-summary-mine.txt`).
+
+The two-part versions `1.0` to `1.8` are settled on `x.y.0`:
+`src/dist/mod.rs:166-179`,
+`ParsedToolchainDesc::from_str`,
+rewrites exactly those nine channel texts before `Channel::from_str`.
+A real rustup resolved `1.8` to `1.8.0-x86_64-unknown-linux-gnu`.
+Red:
+`the_two_part_versions_one_point_zero_to_one_point_eight_are_the_channels_rustup_settles_on` failed;
+green:
+it passes,
+and a lock naming `1.8` beside a row recorded as `1.8.0` no longer removes what the lock names
+(`s46-summary-a28.txt` against `s46-summary-mine.txt`).
+
+The beta suffix with a leading zero is answered rather than fixed,
+because the read's reading of it was the pattern alone:
+`src/dist/mod.rs:155` accepts `-beta(?:\.[0-9]{1,2})?`,
+and the channel text that matches goes to `Channel::from_str`,
+which hands the part after the hyphen to `semver::Prerelease` (`src/dist/mod.rs:446-453`,
+`PartialVersion::from_str`),
+and semver refuses a numeric prerelease identifier with a leading zero.
+A real rustup answered `1.80.0-beta.01` as a custom name
+(``error: toolchain '1.80.0-beta.01' is not installed``),
+while `1.80.0-beta.1` resolved to `1.80.0-beta.1-x86_64-unknown-linux-gnu`.
+So this crate refuses it and so does rustup,
+and the control `a_beta_tag_rustup_refuses_is_no_channel_of_this_tool_either` passes on both.
+
+### L5: one question answers a run
+
+Held,
+and fixed.
+The record and the README said the host tuple costs "one more question" per row;
+the release asked `rustup show` once per run that judges a non-dated rustup entry,
+once more per entry it asks the manager about,
+and once more per removal's read-back,
+and `list` and `prune --managers --dry-run` asked too.
+Measured on the release:
+a removing `install` for one stale bare rustup entry made this sequence:
+`show`,
+`toolchain list`,
+`show`,
+`uninstall`,
+`toolchain list`,
+and `show` once more (`shows 3`),
+and the fixture's call log carries the six calls.
+Now the answer is kept on the run's `Host` and every caller reuses it:
+the same removing `install` makes one `show` and no more,
+and its own `[manager calls]` line carries one `rustup show`,
+the plan's `rustup toolchain list`,
+the `rustup toolchain uninstall`,
+and the read-back's `rustup toolchain list`,
+with no second `show` between them
+(`s30-summary-mine.txt`,
+every row `shows 1`,
+against `s30-summary-a28.txt`,
+`shows 2` and `shows 3`;
+the two call logs are `s30-control-bare-alone-ok-mine.txt` and `s30-control-bare-alone-ok-a28.txt`,
+and `check-the-quotations.sh` compares them).
+What it costs as the code has it now,
+which the README says:
+one `rustup show` per run that judges a rustup entry that is not a dated nightly,
+and none for a run that judges only pnpm or uv entries or only a dated nightly.
+
+### The read's "Changes no record accounts for", answered
+
+The read's last item named three changes this release's record did not account for.
+Each is answered here.
+
+- `list` and `prune --managers --dry-run` run `rustup show` too:
+  that is L5 above.
+  They now run it once,
+  and only when they judge a rustup entry that is not a dated nightly,
+  and the README says so where it says what the question costs.
+- A dated nightly is keyed by the directory it resolves to when the same run judges any non-dated rustup entry,
+  and by its own text when it does not,
+  so the same entry is described another way in the two runs:
+  the read measured it
+  (`s35-dated-alone.txt` against `s35-dated-and-stable.txt`).
+  It stays as it is,
+  and this is why:
+  a dated nightly is never removed here,
+  so the only difference is whether its record entry stays or is forgotten for `cargo-shadow lean`,
+  and both runs leave the toolchain on the machine.
+  Removing the difference would mean asking `rustup show` on every run of a lock whose only rustup row is a
+  dated nightly,
+  which is this repository's own lock,
+  and paying that question on the daily update to change a sentence about an install that stays either way.
+- `the_rustup_answer`'s doc said an entry with a custom name is compared by its own text,
+  and the code never compares a listing name with it,
+  so such an entry is always absent.
+  The doc now says what the code does:
+  a custom name resolves to no directory and no listing row stands for it,
+  so the entry is one the manager does not list,
+  and the record entry is forgotten while the toolchain stays.
+  No lock row can carry one,
+  because `rustup toolchain install` refuses a custom name,
+  so nothing about an install changes.
+
+### The sentences the read checked
+
+- README:
+  "git marks no locked entry prunable at all" stays as it was,
+  and this round's fixtures print `locked` and never `prunable` for a locked entry in all eleven locked states.
+  - README:
+    "`prune --toolchain` deletes version directories,
+    so it refuses for each of the states whose lock
+  cannot be read rather than deleting on their silence" was false for the link state,
+  rather than deleting on their silence" was false for the link state,
+  and it is true now that the link state is one of those states (M1).
+- README:
+  the sentence that the line names the remedy for a locked entry was false in three of the four states,
+  and the passage now names the three commands and the state each one clears (L1,
+  L2).
+- README:
+  "the row costs one more question" was understated and is now the run's one question (L5).
+- README:
+  "A row's channel is therefore matched by the toolchain that channel resolves to on this machine" and the same
+  claim in the known-locks passage hold only when `rustup show` answers,
+  and both passages now say what the run does when it does not (L3).
+
+### The README's passages this round changed
+
+- The locked-registration passage says the three shapes of a locked slot,
+  what the line says about each,
+  and the command that ends each keep,
+  including why the slot holding only the `.git` file needs `--force`.
+- The same passage says a lock file that is there and cannot be read through is a lock the run could not read,
+  names the four shapes and gives the line for it.
+- The rustup-row passage says the host tuple is one question per run,
+  when it is asked,
+  what a run prints when it could not read it,
+  that every question carries `RUSTUP_TERM_COLOR=never` and `RUSTUP_AUTO_INSTALL=0`,
+  and the two rules of rustup's own resolution the reader now follows:
+  ``1.0`` to ``1.8`` settled on ``x.y.0``,
+  and an environment that is not filled in for a name that names an operating system,
+  with the beta suffix rustup itself refuses.
+
+### The released binary against this round's build, on a healthy fixture
+
+Both arms ran the same scenario in accounts of the same layout:
+a checkout whose lock holds a dated nightly row and every other row,
+a second readable worktree,
+a machine-wide plan,
+then `--version`,
+every subcommand's help in both spellings,
+`install`,
+`list`,
+`prune --managers --dry-run`,
+`prune --toolchain --dry-run`,
+`bin`,
+`install` again,
+`list` again,
+the machine-wide `install`,
+`list` and `prune --managers --dry-run`,
+a moved version and a moved dated nightly,
+and a dropped row beside a readable worktree.
+After normalising the account path,
+the version and the binary label,
+no line differs and no exit status differs (`[diff exit 0]`).
+The comparison is shown able to see a difference:
+the same two transcripts before normalising differ in 122 lines,
+and the same scenario with a lock behind a dangling link differs in the lines,
+the exit of `list` and the installs
+that stand afterwards
+(`s47-healthy-diff-the-release-against-this-round.txt` and `s47-the-probe-sees-a-difference.txt`).
+
+### What each arm removes, state by state
+
+The twenty worktree states of the read were run on both binaries,
+each in probe mode (`list`,
+both dry runs,
+`install`) and in real mode (both prunes without `--dry-run`),
+with a fresh account per state and arm
+(`s44-summary-worktree-states-both-arms.txt`).
+The two arms remove the same installs in every state but two,
+and neither of those two is a removal this round added:
+
+- the two link states (a lock behind a dangling link,
+  locked and unlocked):
+  the release removes `foo`,
+  `bar` and `cargo/ripgrep` 14.0.0 and its `prune --toolchain` ends 0;
+  this round's build removes nothing and its `prune --toolchain` refuses with the line M1 describes.
+- every other state removes the same set in both arms,
+  including the four that remove nothing (`healthy`,
+  `healthy_locked`,
+  `gitfilegone_lockthere`,
+  and its locked variant,
+  `gitfiledangling`) and the six whose `prune --toolchain` refuses in both.
+This round's build adds no removal anywhere in those states.
+The one removal it adds anywhere in this round's fixtures is a record's line rather than an install:
+a lock file that is there and cannot be read through no longer lets a removal happen,
+and the count of installs kept by a lock that could not be read goes up by one per kept install.
+
+### What this round did not run
+
+- A real `pnpm`,
+  `uv`,
+  `cargo` or `bin`:
+  the stand-ins of the read were used for them,
+  and every install and removal in the fixtures went through a stand-in.
+- A real unmounted ZFS clone and the wrapper's own add:
+  the slot was a fixture directory holding what Git records of one,
+  and the SPEC's add was built with git's own `worktree add --no-checkout --lock --reason`.
+- A real `git` older than 2.56.1,
+  and a git config that changes `worktree list`.
+- `update`,
+  `outdated` and `verify-archive`:
+  their routes need the network,
+  and this round ran no network route.
+- The daily update itself,
+  whose use of `install` is read from its own plan.
+- Windows and macOS.

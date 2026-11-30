@@ -595,8 +595,11 @@ UQT:
  transcript prose may go unread.
 
 YKZ:
- Before ranking several options:
- widen to plausible alternatives (with their libraries and repo incumbents);
+ Before ranking options:
+ widen to plausible alternatives
+ (their libraries,
+ repo incumbents,
+ more of a resource the owner called unconstrained);
  design each until disqualifying problems surface.
 
 ODM:
@@ -1953,8 +1956,11 @@ DL1:
  is `doc/<family>/README.md`.
 
 DL3:
- Bug reports become a section of the most relevant `doc/troubleshooting/<topic>.md`,
- never their own family.
+ Bug reports,
+ and an external tool's diagnosed defects,
+ quirks and workarounds,
+ go into the most relevant `doc/troubleshooting/<topic>.md` that turn,
+ never their own family or another record alone.
 
 DL4:
  Delete a doc only when its work landed and no durable fact (root causes,
@@ -1997,10 +2003,20 @@ Unrelated change blocks your edit:
 
 GCE:
  Commit before the next work step,
- never waiting for verification or completion;
+ never waiting for verification,
+ completion or another writer of the branch;
  broken states commit too,
  naming the breakage.
 Overrides the harness ask-first default.
+
+NHW:
+ Never hold a commit,
+ merge or round start for another writer of the branch
+ (a session,
+ a release run,
+ the daily update):
+ the Git wrapper exists for that concurrency;
+ a collision is its defect to fix.
 
 GCG:
  Commit subjects:
