@@ -2898,25 +2898,31 @@ With `--force`,
 a removal ends the holders other than the caller and its session,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 the removal's order asks it once,
-after the entry wrote the plan and before its first unmount request,
-holder scan or destroy,
+after the entry unmounted the clone and wrote the plan,
+and before this removal's first destroy,
 and it reads every holder the fresh scan named,
 refuses the whole act when a record cannot be read or a kind's ending is not the blockers' end,
 and otherwise sends `SIGTERM` through each holder's own pin,
 waits `T_wait`,
 and sends `SIGKILL` to a survivor.
+The unmount comes first:
+a holder that refuses it stops the removal before the act is asked,
+and every holder the act meets is one that did not refuse the unmount.
 The requester's own pin is the authority read before every signal,
 so a request whose command has gone ends nothing.
 A holder that is the command's own session leader or one of its ancestors is ended by a child of the
 command's own session
-(`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
+(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+over `the_detached_child.rs`):
 the command forks,
 the child starts a session of its own,
 rereads the plan,
 makes the act and the rest of the removal,
 and files its receipt,
-and the command stops with the line that names the child and the receipt's file,
-ending `0`.
+and the command stops with the line that names the child,
+what the command had already done
+(unmounting the clone and writing the plan),
+the receipt's file and the status it ends with.
 The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
@@ -2931,8 +2937,13 @@ which is the account's own user manager,
 an enclosing unit,
 or a control group the unit's own sits inside;
 the machine's first process is in the set by its number.
-A holder there refuses the removal in both arms,
+A holder there refuses the removal where the preflight is read,
 and with `--force` the word it answers is `caller-protected-holds`.
+No command reads that set in this release:
+`TheNeverEndSet` answers no caller,
+and what a command's own act spares in place is the command,
+its session leader and its ancestors,
+which is the last entry below.
 The caller's session and the ancestors of the command are no longer the set:
 a removal started in a scope spares the scope's own tasks and not the shell that launched it,
 and the ancestors are walked for the set the request records of the processes the detached child may end
@@ -2942,11 +2953,14 @@ the last component of that line must end `.service` or `.scope`,
 and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
 A line whose last component names no unit refuses only where the account's service manager started the command,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
-a command no manager started, such as one inside a container that reads `0::/`, keeps its removal.
+a command no manager started,
+such as one inside a container that reads `0::/`,
+keeps its removal.
 What this caller does not reach is the structural stage of one holder namespace,
-and its unmount stage,
-and the `T_release` wait the destroy is re-asked under;
-the rounds beside this one build those.
+and its unmount stage;
+the `T_release` wait the destroy is re-asked under it does reach,
+because every removal asks that seam;
+and the rounds beside this one build the two stages.
 
 The child the act runs in is reached by a command whose holder is the command's own session
 leader or one of its ancestors
@@ -2999,19 +3013,23 @@ prints nothing.
 The preflight's refusal for a holder that is the command's own session or an ancestor is a route for
 that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded.
-The two kinds only another account's privilege reaches,
-a task of another account and a task of a unit,
-take one mechanism:
+The one mechanism every holder the act ends takes,
+and the kinds it tells apart,
+(`src/native/worktree_clone_forced_removal/blocker_end.rs`):
 a request naming each holder by its number,
 its start time and its kind,
 a `pidfd` taken before any signal,
 and `SIGTERM`,
-the wait and `SIGKILL` through that descriptor alone
-(`src/native/worktree_clone_forced_removal/blocker_end.rs`).
+the wait and `SIGKILL` through that descriptor alone.
 Two host controls show it over children this account started in place of such tasks,
 and two more show a locked namespace's tasks ending the same way,
 over a child this account started in a user namespace and a mount namespace of its own,
 so each row says a stand-in showed its ending and names the guest arm still owed.
+The signal is the wrapper's own call from its own process,
+with no root handler in the path,
+so another account's task and a system unit's task are signalled by an unprivileged caller,
+which the kernel answers `EPERM` for,
+and a task whose mount-namespace link this account cannot read is never named as a holder at all.
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
 takes one of two routes,
@@ -3023,7 +3041,8 @@ so the tasks of its namespace are what frees it:
 the preflight hands the act each task of that namespace the endability read proved endable,
 the signal stage ends them through their pins,
 and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
-A locked namespace that holds no task the act may end still refuses `holder-locked`,
+A locked namespace that holds no task the act may end still refuses `holder-locked`
+where the preflight is read,
 and its sentence names the act a person can take instead.
 The stop is built and was measured in a guest on 2026-11-27
 (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
@@ -3048,8 +3067,10 @@ the wait a stop is given has a value and no caller spends it,
 so this fallback is reached by no line of this release.
 A typed `git worktree remove --force --force` does reach the signal stage,
 through the act's own caller (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`),
-so a holder the table ends by ending its blockers is ended by a command of this release,
-and a locked holder of either kind is still met by a refusal.
+so a holder the table ends by ending its blockers is ended by a command of this release.
+A locked holder is met by no refusal there:
+the act weighs each holder the scan named by the account its task runs as and reads no lock,
+so a locked namespace's copy goes when the act ends the task the scan named there.
 
 
 Before a `git worktree prune` the wrapper compares each managed clone's pointer with the bytes the add recorded,

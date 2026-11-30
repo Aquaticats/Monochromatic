@@ -1,5 +1,6 @@
 //! What:
-//!  The act's own caller, asked once by the removal's order:
+//!  The act's own caller,
+//!  asked once by the removal's order:
 //!  the fresh scan that sees the holders,
 //!  the plan the order wrote,
 //!  and the answer the act gives.
@@ -7,8 +8,10 @@
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the requester's unit,
 //!  and round 7 built the detached child;
-//!  this file is where the removal's order asks them, once, after the entry wrote the plan
-//!  and before the first unmount request, holder scan or destroy.
+//!  this file is where the removal's order asks them,
+//!  once,
+//!  after the entry unmounted the clone and wrote the plan,
+//!  and before this removal's first destroy.
 //!  The order may not name the forced folder,
 //!  so the ask and its answer travel by the seam in `foundation`
 //!  (`foundation/the_holders_a_forced_removal_hands_over.rs`).
@@ -43,8 +46,11 @@ use std::path::Path;
 ///  Two forces end what holds the clone,
 ///  and a holder that is the command's own session leader or one of its ancestors
 ///  can be ended by no process this command started in place,
-///  so the act must be asked before the first unmount request, holder scan or destroy
-///  rather than after them.
+///  so the act is a step of the order rather than a pass after it.
+///  It is asked after the entry's own unmount and plan,
+///  which is what makes the clone the act meets one already unmounted from its slot:
+///  a holder that refuses that unmount stops the removal before this call,
+///  and the holder the act meets is one that did not refuse it.
 ///  A scan that saw no holder asks nothing and the removal goes on as it does without one,
 ///  and a smaller count never reaches the act.
 ///

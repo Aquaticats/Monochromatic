@@ -209,7 +209,7 @@ impl RemovalStop {
                 holders,
                 incomplete,
             } => format!(
-                "a fresh all-namespace scan sees this clone held again, in {} namespace(s), after the forced act ended the holders the scan before it saw:\n{}\n{incomplete} further read(s) could not be completed. Nothing further was ended and nothing was destroyed, the plan keeps every line it had, and the clone stays unmounted. Ways forward: run the removal again, and release what took the clone after the act ended its holders.",
+                "a fresh all-namespace scan sees this clone held again, in {} namespace(s), and this removal asked the forced act once, before this scan ran:\n{}\n{incomplete} further read(s) could not be completed. Nothing was destroyed and nothing further was ended: the plan keeps every line it had, and the clone stays unmounted. The scan names a mount namespace that keeps a copy, and it does not say whether the act ended a task there and another took the copy afterwards, or whether the act never named that namespace at all. Ways forward: run `git worktree remove --force --force` again, which asks the holders a fresh scan sees to be ended, and release anything a person holds inside a folder of the clone: no scan of this release names a process that holds the clone through its working directory or an open file in this command's own mount namespace, and no force count ends one.",
                 holders.len(),
                 holders.join("\n")
             ),
@@ -287,7 +287,7 @@ impl RemovalStop {
                 step,
                 said,
             } => format!(
-                "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again; a removal with one force or none ends no holder, two forces hand the holders to the forced arm, and `git worktree remove` offers no other way to ask it."
+                "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan and before the forced act is asked. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again. The commonest holder is a process of this command's own mount namespace whose working directory or open file is inside the clone, such as a shell standing in the slot: no read of this release names one, and no force count ends one, so leaving that folder or ending that job is what frees this unmount. Two forces end the holders a fresh all-namespace scan names in another mount namespace, and that act runs only after this step has proved the clone unmounted, so no force count reaches the holder that stopped this unmount."
             ),
             RemovalStop::TheStagingFolderCouldNotBeMade {
                 step,
