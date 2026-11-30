@@ -63,6 +63,44 @@ fn walk(items: &[&str]) -> WalkDescription {
 }
 
 /// What:
+/// `fn unbounded_rg(items: &[&str]) -> Option<String>` asks the policy about one unpiped invocation at a
+/// repository root,
+/// which is where the wide-walk refusal lives.
+/// Why:
+/// The unknown-word rule has to be read on both refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unboundedRg = (items: string[]) => rgRefusal('rg', items, false, true, 'none', '/repo');
+/// ```
+fn unbounded_rg(items: &[&str]) -> Option<String> {
+    return rg_refusal("rg", &texts(items), false, true, StdinKind::None, "/repo");
+}
+
+/// What:
+/// `fn piped_rg(items: &[&str]) -> Option<String>` declares a helper that asks the policy about one piped invocation
+/// (standard input is a pipe,
+/// the working directory is not a repository root).
+/// Why:
+/// Every case below differs only in the arguments,
+/// and the lost-input risk does not depend on the directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pipedRg = (items: string[]) => rgRefusal('rg', texts(items), false, false, 'pipe', '/anywhere');
+/// ```
+fn piped_rg(items: &[&str]) -> Option<String> {
+    return rg_refusal(
+        "rg",
+        &texts(items),
+        false,
+        false,
+        StdinKind::Pipe,
+        "/anywhere",
+    );
+}
+
+/// What:
 /// `#[test]` marks the next function as a test case.
 /// Why:
 /// The runner finds the tests by it.
@@ -83,6 +121,7 @@ fn a_plain_search_is_not_wide_and_names_no_path() {
             short_replace: false,
             files_mode: false,
             stdin_marker_named: false,
+            unknown_flag_seen: false,
         }
     );
 }
@@ -221,6 +260,143 @@ fn the_standard_input_marker_counts_only_where_a_path_may_stand() {
     assert!(!walk(&["X", "some/dir"]).stdin_marker_named);
 }
 
+/// `-` as the value of `-f` / `--file` / `--in` / `--in0` is ripgrep's standard input as well:
+/// the patterns are read from the pipe there,
+/// or the list of search paths is.
+/// A piped search of that shape runs and prints its match, so the pipe refusal must not fire.
+#[test]
+fn a_flag_value_of_dash_names_ripgreps_standard_input() {
+    for arguments in [
+        &["-f", "-", "a.txt"][..],
+        &["--file=-", "a.txt"],
+        &["--file", "-", "a.txt"],
+        &["-f-", "a.txt"],
+        &["--in", "-", "needle"],
+        &["--in0", "-", "needle"],
+        &["--in=-", "needle"],
+        &["--in0=-", "needle"],
+    ] {
+        assert!(walk(arguments).stdin_marker_named, "{arguments:?}");
+        assert_eq!(piped_rg(arguments), None, "{arguments:?} reads the pipe");
+    }
+    // The pattern file is a name on disk instead, so only the named path is left and the refusal still fires.
+    assert!(!walk(&["-f", "patterns.txt", "a.txt"]).stdin_marker_named);
+    assert!(piped_rg(&["-f", "patterns.txt", "a.txt"]).is_some());
+    // A named pattern file and no path leaves ripgrep the pipe as the input it searches.
+    assert_eq!(piped_rg(&["-f", "patterns.txt"]), None);
+}
+
+/// The value flags ripgrep 16's manual names and the shadow did not (`--max-bytes`, `--glob-not`,
+/// `-G`, `--hostname-bin`, `--in`, `--in0`) each take a value,
+/// so that value is not a search path and a piped search of that shape runs.
+#[test]
+fn a_value_flag_from_ripgreps_manual_does_not_name_a_search_path() {
+    for arguments in [
+        &["--max-bytes", "10000", "needle"][..],
+        &["--max-bytes=10000", "needle"],
+        &["--glob-not", "*.txt", "needle"],
+        &["-G", "*.txt", "needle"],
+        &["-G*.txt", "needle"],
+        &["--hostname-bin", "/usr/bin/hostname", "needle"],
+        &["--hostname-bin=/usr/bin/hostname", "needle"],
+        &["--in", "paths.txt", "needle"],
+        &["--in0", "paths.txt", "needle"],
+        &["--in=paths.txt", "needle"],
+    ] {
+        assert_eq!(walk(arguments).path_count, 0, "{arguments:?}");
+    }
+    // No search path and no piped pattern file: the pipe is the input, so the search runs.
+    for arguments in [
+        &["--max-bytes", "10000", "needle"][..],
+        &["--glob-not", "*.txt", "needle"],
+        &["-G", "*.txt", "needle"],
+        &["--hostname-bin", "/usr/bin/hostname", "needle"],
+    ] {
+        assert_eq!(piped_rg(arguments), None, "{arguments:?} runs for the real ripgrep");
+    }
+}
+
+/// A hidden walk with a value flag in front of it read that flag's value as a search path and ran over
+/// the whole repository (issue 6771).
+/// It is refused exactly as `rg --hidden needle` is.
+#[test]
+fn refuses_a_hidden_walk_behind_a_value_flag() {
+    for arguments in [
+        &["--hidden", "--max-bytes", "100000", "needle"][..],
+        &["--hidden", "--max-bytes=100000", "needle"],
+        &["--hidden", "--glob-not", "*.nope", "needle"],
+        &["--hidden", "-G", "*.nope", "needle"],
+        &["--no-ignore", "--hostname-bin", "/usr/bin/hostname", "needle"],
+    ] {
+        let message = rg_refusal(
+            "rg",
+            &texts(arguments),
+            false,
+            true,
+            StdinKind::None,
+            "/repo",
+        );
+
+        assert!(
+            message.is_some(),
+            "{arguments:?} walks the whole repository and must be refused"
+        );
+    }
+    // A named path still bounds the walk beside the value flag.
+    assert_eq!(
+        rg_refusal(
+            "rg",
+            &texts(&["--hidden", "--max-bytes", "100000", "needle", "."]),
+            false,
+            true,
+            StdinKind::None,
+            "/repo"
+        ),
+        None
+    );
+}
+
+/// A word the shadow cannot place is not grounds for refusing.
+/// A flag ripgrep gains later may take the next word as its value,
+/// so the count of search paths is a guess,
+/// and a guess would refuse a search that works.
+/// The cost of the rule is that such a command line gets no refusal either,
+/// and the real ripgrep decides.
+#[test]
+fn a_flag_the_shadow_does_not_know_refuses_nothing() {
+    // The value of an unknown flag is not counted as a path.
+    assert!(walk(&["--a-flag-ripgrep-does-not-have", "VALUE", "PATTERN"]).unknown_flag_seen);
+    assert_eq!(
+        piped_rg(&["--a-flag-ripgrep-does-not-have", "VALUE", "PATTERN"]),
+        None
+    );
+    // The same for a one-letter flag the shadow does not know.
+    assert!(walk(&["-Q", "PATTERN", "a/path"]).unknown_flag_seen);
+    assert_eq!(piped_rg(&["-Q", "PATTERN", "a/path"]), None);
+    // The wide walk gets no refusal either, because the same guess would be needed.
+    assert_eq!(
+        unbounded_rg(&["--hidden", "--a-flag-ripgrep-does-not-have", "PATTERN"]),
+        None
+    );
+    // The `-r` ban is not a guess, so an unknown word does not lift it.
+    assert!(
+        rg_refusal(
+            "rg",
+            &texts(&["-r", "X", "--a-flag-ripgrep-does-not-have", "PATTERN"]),
+            false,
+            false,
+            StdinKind::None,
+            "/anywhere"
+        )
+        .is_some()
+    );
+    // A word after `--` is a pattern or a path, never a flag.
+    assert!(!walk(&["--", "--a-flag-ripgrep-does-not-have"]).unknown_flag_seen);
+    // Every flag ripgrep's own manual names is known, so an ordinary command line is still read exactly.
+    assert!(!walk(&["--hidden", "--no-heading", "-n", "needle"]).unknown_flag_seen);
+    assert!(unbounded_rg(&["--hidden", "--no-heading", "-n", "needle"]).is_some());
+}
+
 /// A flag's value must not be mistaken for a path or a pattern.
 #[test]
 fn a_flags_value_is_not_a_positional() {
@@ -278,29 +454,6 @@ fn refuses_a_wide_rg_walk_with_no_path_at_a_repository_root() {
     assert!(text.contains("narrower path"));
 }
 
-/// What:
-/// `fn piped_rg(items: &[&str]) -> Option<String>` declares a helper that asks the policy about one piped invocation
-/// (standard input is a pipe,
-/// the working directory is not a repository root).
-/// Why:
-/// Every case below differs only in the arguments,
-/// and the lost-input risk does not depend on the directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const pipedRg = (items: string[]) => rgRefusal('rg', texts(items), false, false, 'pipe', '/anywhere');
-/// ```
-fn piped_rg(items: &[&str]) -> Option<String> {
-    return rg_refusal(
-        "rg",
-        &texts(items),
-        false,
-        false,
-        StdinKind::Pipe,
-        "/anywhere",
-    );
-}
-
 /// A pipe on standard input with a named search path loses the piped lines:
 /// ripgrep reads the paths and never the pipe.
 /// It is refused wherever it runs,
@@ -340,6 +493,14 @@ fn refuses_a_piped_search_that_names_a_search_path() {
         assert!(
             text.contains("name `-` beside the path"),
             "the message must offer reading both inputs: {text}"
+        );
+        assert!(
+            text.contains("`-f -`") && text.contains("--file=-"),
+            "the message must offer the patterns from the pipe: {text}"
+        );
+        assert!(
+            text.contains("`--in -`") && text.contains("--in0 -"),
+            "the message must offer the search paths from the pipe: {text}"
         );
     }
 }

@@ -6,6 +6,10 @@
 //! Second is a pipe on standard input beside a named search path:
 //! ripgrep reads the paths and never the pipe,
 //! so the caller's lines are lost.
+//! A `-` named where ripgrep reads one of its own inputs is not that case:
+//! as a search path (`rg PATTERN -`),
+//! or as the value of `-f` / `--file` / `--in` / `--in0`,
+//! ripgrep reads the pipe itself.
 //! Third is a repository-wide unrestricted walk:
 //! a flag that includes hidden or ignored files (`--hidden` / `--no-ignore*` / `-u` / `-.`)
 //! with no search path,
@@ -18,6 +22,16 @@
 //! (`.git` / `.cache` / `.claude/worktrees` / `node_modules` / `target`)
 //! and stalls the NVMe for every session on the machine.
 //! Naming a path makes the walk bounded.
+//!
+//! A flag the shadow does not know (`rg_flags.rs`) is a word neither refusal decides on.
+//! Such a flag may take the next word as its value,
+//! so the count of search paths is a guess,
+//! and a guess would either refuse a search that runs or let a full walk through.
+//! Both refusals therefore decline and the real ripgrep decides:
+//! a refused search costs the search,
+//! while a passed search costs one walk at the lowest disk priority.
+//! The lists are complete for ripgrep 16.0.0,
+//! and a test holds them against the installed ripgrep's own manual.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -43,96 +57,35 @@ use crate::policy_grep::grep_refusal;
 use crate::stdin_kind::StdinKind;
 
 /// What:
-/// `const WIDE_LONG_FLAGS: &[&str] = &[...]` is a private constant list of ripgrep's long flags that widen a
-/// walk to hidden or ignored files.
-/// `&[&str]` is a borrowed read-only list of string slices (the siblings are `Vec<&str>` / `[&str; 9]`).
+/// The next `use` imports the questions the flag lists answer:
+/// whether a long flag or a short letter is one ripgrep's manual names at all,
+/// whether it takes a value,
+/// whether it widens a walk,
+/// whether it only prints,
+/// and whether it reads its file from standard input when the value is `-`.
 /// Why:
-/// The parser checks every `--flag` against it.
-/// It is a constant slice and not a `Vec` because it never changes.
+/// The lists themselves live in `rg_flags.rs`,
+/// one file for ripgrep's own vocabulary,
+/// and this file only asks about the words it reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WIDE_LONG_FLAGS: readonly string[] = ['--hidden', '--no-ignore', /* ... */];
+/// import { isKnownLongFlag, longFlagTakesValue, longFlagWidensWalk, longFlagOnlyPrints, longFlagReadsStdin } from './rg-flags.ts';
 /// ```
-const WIDE_LONG_FLAGS: &[&str] = &[
-    "--hidden",
-    "--no-ignore",
-    "--no-ignore-vcs",
-    "--no-ignore-parent",
-    "--no-ignore-global",
-    "--no-ignore-dot",
-    "--no-ignore-exclude",
-    "--no-ignore-files",
-    "--unrestricted",
-];
-
-/// The long flags that only print information (help / version / lists),
-/// so there is no walk to refuse.
-const INFORMATIONAL_LONG_FLAGS: &[&str] = &[
-    "--help",
-    "--version",
-    "--type-list",
-    "--pcre2-version",
-    "--generate",
-];
-
-/// The long flags that take a value in the next argument (`--glob '*.ts'`).
-/// With `=` the value is inline instead.
-const VALUE_LONG_FLAGS: &[&str] = &[
-    "--after-context",
-    "--before-context",
-    "--context",
-    "--regexp",
-    "--file",
-    "--glob",
-    "--iglob",
-    "--type",
-    "--type-not",
-    "--type-add",
-    "--type-clear",
-    "--max-count",
-    "--max-depth",
-    "--maxdepth",
-    "--max-filesize",
-    "--max-columns",
-    "--threads",
-    "--replace",
-    "--encoding",
-    "--sort",
-    "--sortr",
-    "--color",
-    "--colors",
-    "--engine",
-    "--field-context-separator",
-    "--field-match-separator",
-    "--path-separator",
-    "--pre",
-    "--pre-glob",
-    "--context-separator",
-    "--dfa-size-limit",
-    "--regex-size-limit",
-    "--ignore-file",
-    "--hyperlink-format",
-];
+use crate::rg_flags::{
+    is_known_long_flag,
+    is_known_short_letter,
+    long_flag_only_prints,
+    long_flag_reads_stdin,
+    long_flag_takes_value,
+    long_flag_widens_walk,
+    short_letter_reads_stdin,
+    short_letter_takes_value,
+    short_letter_widens_walk,
+};
 
 /// What:
-/// `const VALUE_SHORT_LETTERS: &str = "..."` is a constant text slice holding the one-letter flags that take a
-/// value (`-g '*.ts'` / `-A3` / `-e pattern`).
-/// Why:
-/// Inside a cluster such as `-uA3` the first value letter ends the flags and the rest is its value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const VALUE_SHORT_LETTERS = 'ABCEMTdefgjmrt';
-/// ```
-const VALUE_SHORT_LETTERS: &str = "ABCEMTdefgjmrt";
-
-/// The one-letter flags that widen a walk:
-/// `-u` (unrestricted and repeatable) and `-.` (hidden).
-const WIDE_SHORT_LETTERS: &str = "u.";
-
-/// What:
-/// `pub struct WalkDescription { ... }` declares a record type with four public fields (like a TS `type`).
+/// `pub struct WalkDescription { ... }` declares a record type with seven public fields (like a TS `type`).
 /// `usize` is the unsigned integer wide enough to count items on this machine
 /// (the siblings are `u32` / `u64` / `i32`).
 /// `#[derive(Debug, PartialEq)]` is an attribute that asks the compiler to generate printing and `==`
@@ -147,7 +100,7 @@ const WIDE_SHORT_LETTERS: &str = "u.";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WalkDescription = { widened: boolean; informational: boolean; pathCount: number };
+/// type WalkDescription = { widened: boolean; informational: boolean; pathCount: number; shortReplace: boolean; filesMode: boolean; stdinMarkerNamed: boolean; unknownFlagSeen: boolean };
 /// ```
 #[derive(Debug, PartialEq)]
 pub struct WalkDescription {
@@ -164,9 +117,19 @@ pub struct WalkDescription {
     /// which lists files instead of searching,
     /// so no input is read and no pattern is taken.
     pub files_mode: bool,
-    /// Whether a search path is exactly `-`,
-    /// ripgrep's explicit way to say "read standard input".
+    /// Whether ripgrep's standard-input marker `-` is named where ripgrep reads one of its own
+    /// inputs:
+    /// as a search path (`rg PATTERN -`),
+    /// or as the value of a flag that reads its file from the pipe (`--file=-` reads the patterns,
+    /// `--in -` reads the search paths).
+    /// The pipe refusal does not apply there, because the pipe is read.
     pub stdin_marker_named: bool,
+    /// Whether the argument list holds a word this file cannot place:
+    /// a long flag outside ripgrep's own manual, or a short letter ripgrep does not have.
+    /// Neither refusal may then decide,
+    /// because the value of such a flag may be the next word,
+    /// so no count of search paths can be trusted.
+    pub unknown_flag_seen: bool,
 }
 
 /// What:
@@ -212,6 +175,50 @@ fn is_stdin_marker(path: &str) -> bool {
 }
 
 /// What:
+/// `fn inline_value(token: &str) -> Option<&str>` declares a private function that returns the borrowed text
+/// after a word's first `=`, or nothing when the word holds no `=`.
+/// `Option<&str>` is Rust's "a text or nothing" (the TS `string | undefined`).
+/// Why:
+/// `--file=-` states its value inside the word while `--file -` states it in the next one,
+/// and both spellings have to be read for the same question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function inlineValue(token: string): string | undefined {
+///   const index = token.indexOf('=');
+///   return index === -1 ? undefined : token.slice(index + 1);
+/// }
+/// ```
+fn inline_value(token: &str) -> Option<&str> {
+    // `if let Some((_, value)) = ...` runs the block only when the word holds an `=`, naming the text after it.
+    if let Some((_, value)) = token.split_once('=') {
+        return Some(value);
+    }
+    return None;
+}
+
+/// What:
+/// `fn cluster_value_is_stdin_marker(letters: &[char], position: usize) -> bool` declares a private function that
+/// answers whether a one-letter flag's value, spelled inside the same word, is exactly `-`.
+/// `&[char]` is a borrowed read-only list of characters and `usize` the unsigned index type.
+/// Why:
+/// `-f-` reads the patterns from the pipe, exactly as `-f -` does,
+/// and the value there is the rest of the word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clusterValueIsStdinMarker(letters: string[], position: number): boolean {
+///   return letters.length === position + 2 && letters[position + 1] === '-';
+/// }
+/// ```
+fn cluster_value_is_stdin_marker(
+    letters: &[char],
+    position: usize,
+) -> bool {
+    return letters.len() == position + 2 && letters[position + 1] == '-';
+}
+
+/// What:
 /// `pub fn describe_walk(arguments: &[String]) -> WalkDescription` declares a public function.
 /// `&[String]` is a borrowed read-only view of a list of owned texts
 /// (the siblings are `Vec<String>`,
@@ -230,7 +237,7 @@ fn is_stdin_marker(path: &str) -> bool {
 /// ```
 pub fn describe_walk(arguments: &[String]) -> WalkDescription {
     // What:     `let mut widened = false;` creates a variable that CAN be reassigned (`mut`); plain `let` is like
-    // `const`. The same applies to the six variables that follow.
+    // `const`. The same applies to the variables that follow.
     // Why:      The loop below records what it saw.
     //
     // In TS you'd write (pseudocode):
@@ -242,6 +249,8 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
     let mut pattern_from_flag: bool = false;
     let mut files_mode: bool = false;
     let mut short_replace: bool = false;
+    let mut unknown_flag_seen: bool = false;
+    let mut stdin_marker_named: bool = false;
     let mut positionals: Vec<String> = Vec::new();
     let mut after_double_dash: bool = false;
     let mut index: usize = 0;
@@ -279,18 +288,18 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
             let name: &str = long_flag_name(token);
             let has_inline_value: bool = token.contains('=');
 
-            // What:     `WIDE_LONG_FLAGS.contains(&name)` asks whether the list holds `name`; `&name` lends the text
-            // because `contains` compares by reference.
+            // What:     `long_flag_widens_walk(name)` asks the flag lists whether this flag includes hidden or
+            // ignored files.
             // Why:      Record that this flag widens the walk.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (WIDE_LONG_FLAGS.includes(name)) widened = true;
+            // if (longFlagWidensWalk(name)) widened = true;
             // ```
-            if WIDE_LONG_FLAGS.contains(&name) {
+            if long_flag_widens_walk(name) {
                 widened = true;
             }
-            if INFORMATIONAL_LONG_FLAGS.contains(&name) {
+            if long_flag_only_prints(name) {
                 informational = true;
             }
             if name == "--regexp" || name == "--file" {
@@ -299,8 +308,27 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
             if name == "--files" {
                 files_mode = true;
             }
+            // A flag the shadow cannot place may take the next word as its value, so no count of search paths
+            // can be trusted and both refusals decline to decide (`rg_refusal`). The next word is read on its own.
+            if !is_known_long_flag(name) {
+                unknown_flag_seen = true;
+                continue;
+            }
+            // `--file=-`, `--in -` and `--in0=-` name a file that is ripgrep's standard input.
+            if long_flag_reads_stdin(name) {
+                // `inline_value(token)` is the text after the `=` of `--file=-`; the `map` call reads the next
+                // argument as text for the `--file -` spelling.
+                let value: Option<&str> = if has_inline_value {
+                    inline_value(token)
+                } else {
+                    arguments.get(index).map(String::as_str)
+                };
+                if value == Some("-") {
+                    stdin_marker_named = true;
+                }
+            }
             // A flag that takes a value without `=` consumes the next argument too.
-            if VALUE_LONG_FLAGS.contains(&name) && !has_inline_value {
+            if long_flag_takes_value(name) && !has_inline_value {
                 index += 1;
             }
             continue;
@@ -320,7 +348,7 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
             let mut position: usize = 0;
             while position < letters.len() {
                 let letter: char = letters[position];
-                if WIDE_SHORT_LETTERS.contains(letter) {
+                if short_letter_widens_walk(letter) {
                     widened = true;
                 }
                 if letter == 'h' || letter == 'V' {
@@ -333,10 +361,27 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
                 if letter == 'r' {
                     short_replace = true;
                 }
-                if VALUE_SHORT_LETTERS.contains(letter) {
+                // A letter ripgrep does not have may take the rest of this word as its value, so the rest is not
+                // read as flags and no count of search paths can be trusted (`rg_refusal`).
+                if !is_known_short_letter(letter) {
+                    unknown_flag_seen = true;
+                    break;
+                }
+                if short_letter_takes_value(letter) {
                     // The value is the rest of this token, or the next argument when this letter ends the token.
-                    if position == letters.len() - 1 {
+                    if position + 1 == letters.len() {
+                        // `-f -` reads the patterns from the pipe, so the pipe is ripgrep's own input there.
+                        if short_letter_reads_stdin(letter)
+                            && arguments.get(index).map(String::as_str) == Some("-")
+                        {
+                            stdin_marker_named = true;
+                        }
                         index += 1;
+                    } else if short_letter_reads_stdin(letter)
+                        && cluster_value_is_stdin_marker(&letters, position)
+                    {
+                        // `-f-` spells the same value inside the word itself.
+                        stdin_marker_named = true;
                     }
                     break;
                 }
@@ -355,12 +400,15 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
         1
     };
     let path_count: usize = positionals.len().saturating_sub(first_path_index);
-    // `-` anywhere a path may stand is ripgrep's "read standard input", so the pipe is not lost there.
-    let stdin_marker_named: bool = positionals
+    // `-` anywhere a path may stand is ripgrep's "read standard input" too, so the pipe is not lost there.
+    if positionals
         .iter()
         .skip(first_path_index)
         .map(String::as_str)
-        .any(is_stdin_marker);
+        .any(is_stdin_marker)
+    {
+        stdin_marker_named = true;
+    }
 
     // What:     `WalkDescription { widened, informational, path_count, ... }` builds the record from the variables of the
     // same names (shorthand for `widened: widened`).
@@ -377,6 +425,7 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
         short_replace,
         files_mode,
         stdin_marker_named,
+        unknown_flag_seen,
     };
 }
 
@@ -419,14 +468,17 @@ pub fn rg_refusal(
     // A pipe on standard input beside a named search path loses the caller's lines: ripgrep reads the paths and never
     // the pipe. This holds in any directory, so it comes before the repository-root question and has no wide-walk escape
     // hatch (`SEARCH_SHADOW_ALLOW_WIDE` names a full walk, not a dropped pipe).
+    // A word this file cannot place makes the count of search paths a guess, and a guess is not grounds for refusing:
+    // a refused search costs the search, and the flag's value may be the word taken for a path (`rg_flags.rs`).
     let pipe_would_be_ignored: bool = stdin.is_pipe()
         && !walk.informational
         && !walk.files_mode
         && !walk.stdin_marker_named
+        && !walk.unknown_flag_seen
         && walk.path_count > 0;
     if pipe_would_be_ignored {
         let pipe_message: String = format!(
-            "search-shadow: refused `rg {}`. Its standard input is a pipe, and ripgrep reads the named search paths and never the pipe, so the piped lines would be dropped. To filter those lines, drop the search path: with no path ripgrep reads its standard input. To search the path, run the same command without a pipe. To read both, name `-` beside the path: ripgrep treats `-` as its standard input.",
+            "search-shadow: refused `rg {}`. Its standard input is a pipe, and with these arguments ripgrep reads the named search paths and never the pipe, so the piped lines would be dropped. To filter those lines, drop the search path: with no path ripgrep reads its standard input. To search the path, run the same command without a pipe. To read both, name `-` beside the path: ripgrep treats `-` as its standard input. To keep the pipe and still name paths, hand ripgrep a file that is the pipe: `-f -` or `--file=-` reads the patterns from it, and `--in -` or `--in0 -` reads the list of search paths from it.",
             arguments.join(" "),
         );
         return Some(pipe_message);
@@ -445,7 +497,9 @@ pub fn rg_refusal(
         return None;
     }
 
-    if walk.informational || !walk.widened || walk.path_count > 0 {
+    // A word this file cannot place makes the count of search paths a guess, and a guess is not grounds for refusing
+    // (`rg_flags.rs`).
+    if walk.informational || !walk.widened || walk.path_count > 0 || walk.unknown_flag_seen {
         return None;
     }
 

@@ -569,6 +569,105 @@ fn runs_a_piped_search_that_names_no_path() {
     );
 }
 
+/// Every spelling that hands ripgrep the pipe through a flag's value (`-f -`, `--file=-`, `--file -`,
+/// `-f-`, `--in -`, `--in0 -`) and every value flag the shadow once read as a search path
+/// (`-G`, `--glob-not`, `--max-bytes`, `--hostname-bin`) must reach the real tool through a real pipe.
+/// The fake real `rg` prints its arguments, so its own line is the proof that the shadow did not refuse.
+#[test]
+fn runs_every_piped_spelling_that_hands_the_pipe_or_a_value_to_ripgrep() {
+    let (root, path_variable) = make_world();
+    let repository = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+
+    // `--in=-` is the spelling that already passed; it stays beside the others so a change to it shows.
+    for arguments in [
+        &["-f", "-", "a.txt"][..],
+        &["--file=-", "a.txt"],
+        &["--file", "-", "a.txt"],
+        &["-f-", "a.txt"],
+        &["--in", "-", "needle"],
+        &["--in0", "-", "needle"],
+        &["--in=-", "needle"],
+        &["-G", "*.txt", "needle"],
+        &["--glob-not", "*.txt", "needle"],
+        &["--max-bytes", "10000", "needle"],
+        &["--hostname-bin", "/usr/bin/hostname", "needle"],
+    ] {
+        let output = run_rg_with_piped_stdin(
+            root.path(),
+            &texts(arguments),
+            &repository,
+            &path_variable,
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+        let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "{arguments:?} was refused although ripgrep reads that pipe: {stderr}"
+        );
+        assert!(
+            stdout.contains("REAL "),
+            "{arguments:?} did not reach the real tool: {stdout}"
+        );
+    }
+}
+
+/// A flag the shadow does not know refuses nothing:
+/// the real tool decides, exactly as it would without a shadow.
+#[test]
+fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {
+    let (root, path_variable) = make_world();
+
+    let output = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--a-flag-ripgrep-does-not-have", "VALUE", "PATTERN"]),
+        root.path(),
+        &path_variable,
+    );
+
+    assert!(
+        output.status.success(),
+        "the shadow refused an argument list it cannot read: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("REAL "),
+        "the real tool did not run"
+    );
+}
+
+/// The wide walk behind a value flag:
+/// `100000` is the value of `--max-bytes`, not a search path,
+/// so `rg --hidden --max-bytes 100000 needle` walks the whole repository and is refused.
+#[test]
+fn refuses_a_wide_walk_whose_value_flag_sits_before_the_pattern() {
+    let (root, path_variable) = make_world();
+    let repository = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+
+    let refused = run_rg(
+        root.path(),
+        &texts(&["--hidden", "--max-bytes", "100000", "needle"]),
+        &repository,
+        &path_variable,
+        &[],
+    );
+    let bounded = run_rg(
+        root.path(),
+        &texts(&["--hidden", "--max-bytes", "100000", "needle", "."]),
+        &repository,
+        &path_variable,
+        &[],
+    );
+
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("refused"));
+    assert!(refused.stdout.is_empty(), "the real tool must not have run");
+    assert!(String::from_utf8_lossy(&bounded.stdout).contains("REAL --hidden --max-bytes 100000 needle ."));
+}
+
 /// An unbounded find from a repository root is refused,
 /// and the same find with a small depth limit runs.
 #[test]
