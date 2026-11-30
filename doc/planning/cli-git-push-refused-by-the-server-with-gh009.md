@@ -2408,14 +2408,14 @@ Their counts at `d264250d21`:
   with whitespace collapsed,
   and reports each as found or not found.
   It read `15` quoted blocks and found all `15`.
-  It also read `23` double-quoted spans of prose:
+  It also read `22` double-quoted spans of prose:
   `12` are in a cited record and were found,
-  and the other `11` are not quotations of a record at all.
-  Six of those are the second read's own finding headings,
+  and the other `10` are not quotations of a record at all.
+  Five of those are the second read's own finding headings,
   one is a phrase of the previous revision of this page quoted while it is corrected,
   one is the issue's words,
-  and two are the external documents.
-  The eleventh is a hint line of the `git-lfs` client's own source,
+  two are the external documents,
+  and the tenth is a hint line of the `git-lfs` client's own source,
   read in the round's scratch folder at `commands/uploader.go:289` and named there;
 - the second reads every `path:line` this page writes,
   against the file in the worktree it was written in,
