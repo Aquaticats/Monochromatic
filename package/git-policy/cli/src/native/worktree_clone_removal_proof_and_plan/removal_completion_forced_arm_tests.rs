@@ -1047,7 +1047,7 @@ fn a_holder_of_a_kind_this_build_cannot_end_refuses_before_the_unmount() {
             }],
         },
         TimeoutWindow::of_the_constants().expect("the build sets its waits"),
-        |_pause: std::time::Duration| return (),
+        |_pause: std::time::Duration| {},
     )
     .expect_err("a kind the table does not end by ending its blockers refuses the whole request")
     .said;
