@@ -46,6 +46,8 @@ Disabling IVPN split tunneling exposed an independent `wg-quicker` defect in the
  A fresh request then added transmitted WireGuard bytes but received none and timed out.
  `wg-quicker down mx-que-mx1` removed the recursive routes and restored physical connectivity.
 
+The IPv6 rules the same client wrote before an IPv6 route existed are in [`ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md`](./ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md).
+
 ## Root cause
 
 This is the interaction of intended IVPN inverse-mode semantics and the old `wg-quicker` route design.

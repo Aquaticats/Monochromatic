@@ -1492,11 +1492,14 @@ Two things in the question were wrong,
 found after the answer:
 
 - The question called all of the folder's files ones that can be fetched again.
-  About 8.6 GiB of it is what mvm downloads or bakes:
+  About 8.6 GiB of it,
+  as the file system stores it,
+  is what mvm downloads or bakes:
   the registry's images,
   the installer ISOs,
   the WinFsp installer and the `template-*.qcow2` files.
-  About 2.9 GiB is hand-built:
+  About 2.9 GiB as stored is hand-built
+  (its largest file is 3.9 GiB before the file system compresses it):
   `cachyos-7.3.5-1-zfs-2.4.4.qcow2`,
   its folder of pinned packages with their signatures,
   and `rawhide.qcow2`.
@@ -1540,3 +1543,217 @@ Destroying either dataset is not decided.
 It would also change the wrapper's list of datasets left out of snapshots,
 `package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` lines 133 and 134 with its tests,
 and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+
+## Spectacle removed: LumineCapture for screenshots, OBS for recordings
+
+Recorded 2026-11-29T21:20:24-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The owner had installed `lumine-capture-bin` 0.5.0
+(LumineCapture,
+a Wayland screenshot tool,
+at `/usr/bin/lumine-capture`) at 2026-11-29T20:38:27-05:00,
+after reporting Spectacle slow to open
+(section "Spectacle slow to open:
+`sync=disabled` on the datasets that hold only caches" of this record).
+Then,
+in messages between about 21:00 and 21:14:
+
+"Replace spectacle with lumine-capture."
+
+"Delete spectacle and shadow it with a stub that says use lumine-capture or obs."
+
+"hall-monitor is paused,
+so we shouldn't do any actual work on it."
+
+### The screenshot keys
+
+What Spectacle held,
+read from `org.kde.kglobalaccel` at about 21:05:
+
+- Print launched Spectacle.
+- Meta+Shift+S and Meta+Shift+Print captured a rectangular region.
+- Meta+Ctrl+Print captured the window under the cursor.
+- Shift+Print and Meta+Print captured the entire desktop.
+- Alt+Print captured the active window.
+- Meta+Shift+R,
+  Meta+Ctrl+R and Meta+Alt+R started and stopped region,
+  screen and window recordings.
+
+Where each went,
+the session's own mapping and open to the owner's correction:
+
+- Print,
+  Meta+Shift+S,
+  Meta+Shift+Print and Meta+Ctrl+Print run `lumine-capture`,
+  which opens its editor over the whole workspace;
+  a drag there picks an area and a click picks a window.
+- Shift+Print and Meta+Print run `lumine-capture --full`,
+  which captures the whole workspace with no editor.
+- Alt+Print runs `lumine-capture --window`.
+- The recording keys are free.
+  LumineCapture records nothing,
+  and no OBS hotkey was set.
+
+What a finished capture does follows LumineCapture's own setting,
+`to = "cs"` in `~/.config/LumineCapture/config.toml`:
+the shot is saved and copied to the clipboard.
+LumineCapture's README gives its save folder as `~/Pictures/screenshots/<year-month>/`;
+Spectacle saved to `~/Pictures/Screenshots/`.
+Neither setting was changed.
+
+How the keys were moved:
+command shortcuts
+`net.local.lumine-capture-editor.desktop`,
+`net.local.lumine-capture-full-workspace.desktop`
+and `net.local.lumine-capture-active-window.desktop`
+in `~/.local/share/applications/`,
+written with the keys the Shortcuts settings page writes for a command
+(`KCMKeys::addCommand` in `kcms/keys/kcm_keys.cpp` of plasma-desktop v6.8.3),
+then registered and bound with the `org.kde.kglobalaccel` calls that page makes
+(`doRegister`,
+`unregister` and `setForeignShortcutKeys`,
+in `kcms/keys/globalaccelmodel.cpp`),
+after Spectacle's keys were set to none.
+Each file also carries `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`,
+copied from `/usr/share/applications/lumine-capture.desktop`,
+in case KWin matches the `lumine-capture` executable to one of these files when it decides who may take screenshots;
+how KWin matches was not read in its source.
+After the files were in place,
+`lumine-capture --full --nonotify --to o` still returned the whole workspace,
+`lumine-capture --window --nonotify --to o` returned the active window,
+and each command reported itself active to `org.kde.kglobalaccel` (`isActive`).
+Each key read back from `org.kde.kglobalaccel` as bound to its new command,
+and `~/.config/kglobalshortcutsrc` holds them.
+They show in System Settings under Shortcuts,
+where they can be changed or removed.
+
+Not tested:
+a real key press.
+Firing a binding would have opened the editor over the owner's screens or replaced the clipboard,
+so the first press of Print is the owner's.
+The owner pressed it and answered "Print opens the editor"
+at about 2026-11-29T22:04:41-05:00.
+
+### Spectacle removed and shadowed
+
+`pacman --remove spectacle` ran at 2026-11-29T21:17:33-05:00 (`/var/log/pacman.log`).
+It was `1:6.8.3-1.1` from `cachyos-extra-znver4`,
+a member of the `plasma` group,
+and nothing required it.
+Spectacle was not running.
+
+The stub is `~/.local/bin/spectacle`,
+a Node program that writes these lines to standard error and exits with status 1:
+
+```text
+spectacle has been removed from this machine.
+For screenshots use lumine-capture (run "lumine-capture --help" for its modes).
+For screen recordings use obs.
+```
+
+`~/.local/bin` comes before `/usr/bin` in the `PATH` of fish as a login shell,
+of the agent shell,
+and of the user manager (`systemctl --user show-environment`),
+so a command that finds `spectacle` through `PATH` reaches the stub,
+even after a later `pacman -S plasma` would bring Spectacle back.
+Such a reinstall would still start Spectacle from its menu entry,
+its D-Bus activation and its user unit,
+because the cached package's `org.kde.spectacle.desktop`,
+both D-Bus service files and `app-org.kde.spectacle.service` name `/usr/bin/spectacle` by its full path.
+Run from an agent shell and from a `systemd-run --user` unit,
+it printed those lines and exited with status 1.
+OBS Studio `33.0.3-1.1` is installed as `/usr/bin/obs`.
+
+Left as they were:
+`~/.config/spectaclerc`,
+Spectacle's group in `~/.config/kglobalshortcutsrc` (every key `none`),
+and the read rule for Spectacle's drag folder in `/etc/apparmor.d/local/helium`,
+which now matches nothing
+(`doc/troubleshooting/spectacle-screenshot-drag-helium-tempfile.md`).
+
+### LumineCapture saves without the ZFS wait
+
+Traced with `strace` at about 21:19,
+`lumine-capture --full --nonotify --to s --output <folder>` created its PNG with one `openat` using `O_CREAT|O_EXCL`,
+appended to `~/.local/state/LumineCapture/lumine.log`,
+and made no `O_TMPFILE` open,
+no `linkat` and no rename.
+So its saves do not take the path that waits for a transaction-group sync in
+`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`.
+The trace covered a save with no editor;
+the editor's own path was not traced.
+
+### hall-monitor: not changed
+
+The package is paused,
+and the owner said no work on it.
+`package/hall-monitor/daemon/src/infra/capture.ts` still runs `spectacle -f -b -n -o <file>`,
+which now reaches the stub,
+writes no file,
+and fails its screenshot step.
+A probe at about 21:03 showed that `lumine-capture --full --nonotify --to o` writes the whole workspace as one PNG on standard output,
+with no file saved and the clipboard untouched:
+one route for that step when the package resumes.
+
+## Context limits are never typed as a number: the owner's words of 2026-11-29 at about 22:12 and 22:17
+
+Recorded 2026-11-29T22:22:56-05:00,
+from the session's transcript.
+Unapproved and non-final as a record;
+the owner's words are theirs.
+
+The session had told the owner that two rounds ended on a model error.
+The owner:
+"What model error?
+Shouldn't the virtual model deal with it automatically?"
+
+What the session found is in
+`doc/troubleshooting/pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`:
+the error was `400 "Context limit exceeded"` from one member of the virtual writer,
+and the plugin,
+Pi and the driver each let it end the run.
+Its first plan for the plugin's part was to leave room for the answer when the router admits a member.
+
+The owner,
+before any brief was written:
+"Nothing should manually set context limits to a number.
+I consider that a code smell."
+
+What the session takes from that,
+as the project's decision:
+
+- no fix types a window,
+  a margin or a reserve;
+  a member's bound is what its owner publishes at run time,
+  or what its own refusal shows;
+- a refusal for size is handed to the next member,
+  so the run never sees it while any member can hold the request.
+
+Where a window is typed today,
+outside tests and stand-ins,
+counted at about 22:20:
+
+- `package/agent-harness-shared/qwen-token-plan-individual-listing/src/model-facts.data.ts`:
+  thirteen rows of `contextWindow: 1_000_000`,
+  a curated table copied from Pi's own catalog;
+- `package/pi-plugin/rate-limit-fallback/src/model-pools.ts` line 129:
+  `contextWindow: 128_000`,
+  the window the virtual model carries before a session binds;
+- `package/agent-harness-shared/neuralwatt-listing/src/snapshot-chunk-2.ts` and `snapshot-chunk-3.ts`:
+  `max_context_length` values in a recorded copy of the provider's own listing;
+- this account's Pi configuration holds no model with a typed window
+  (three providers,
+  no model rows).
+
+Synthetic's 524,288 is in none of those,
+so it comes from outside this repository;
+a provider's published number is therefore not enough by itself,
+since that member refuses below it.
+
+Not asked yet:
+whether this becomes a rule in `AGENTS.md`,
+stays in the Pi packages' own documents,
+or neither.
