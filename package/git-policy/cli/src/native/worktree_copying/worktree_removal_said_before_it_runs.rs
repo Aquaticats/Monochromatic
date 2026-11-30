@@ -21,6 +21,19 @@
 //!  so a refused write is dropped and the removal runs all the same
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 16).
+//!  Nor is a terminal that stopped reading:
+//!  a write into a pipe nobody drains waits in the kernel until a reader resumes,
+//!  so the line is written on a thread of its own and waited for no longer than
+//!  `WARNING_WRITE_CEILING`,
+//!  which is the bargain every notice of this crate makes
+//!  (`foundation/standard_error_off_the_calling_thread.rs`,
+//!  issue 6421),
+//!  and a line the reader did not take is dropped.
+//!  The stream the release hands it is this process's own descriptor and not
+//!  `std::io::stderr()`,
+//!  because a write left behind at the ceiling would hold the one standard-error
+//!  lock every later line of the process needs
+//!  (`foundation/standard_error_descriptor.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,6 +41,8 @@
 //! const answer = sayThenRunTheRemoval({ said, saidTo: stderr, theRemoval: () => remove() });
 //! ```
 
+use crate::wait_ceilings::WARNING_WRITE_CEILING;
+use crate::work_awaited_within_a_ceiling::write_within;
 use crate::worktree_clone_binding_record::THE_REMOVALS_WORDS;
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::TheRemovalAnswer;
 use crate::worktree_clone_removal_proof_and_plan::removal_force::THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE;
@@ -161,8 +176,10 @@ pub(crate) struct TheRemovalSaidBeforeItRuns<'a> {
     /// and the slot's own report.
     pub said: &'a str,
     /// Where the line goes,
-    /// which is this process's standard error in the release.
-    pub said_to: &'a mut dyn Write,
+    /// which is this process's standard error descriptor in the release.
+    ///  It is this call's own stream and not a borrow of one,
+    ///  because the write runs on a thread of its own and a borrow could not go there.
+    pub said_to: Box<dyn Write + Send>,
     /// The removal the line announces.
     pub the_removal: &'a dyn Fn() -> TheRemovalAnswer,
 }
@@ -175,16 +192,35 @@ pub(crate) struct TheRemovalSaidBeforeItRuns<'a> {
 ///  The removal's own answer is what the command ends with,
 ///  and the line is said before it starts rather than after it ends,
 ///  so this is the one place the two are ordered.
+///  The line is written by a thread of its own and waited for no longer than
+///  `WARNING_WRITE_CEILING`,
+///  so a reader that stopped draining the terminal costs the person that line and
+///  never the removal,
+///  and a reader that takes it has it out before the removal starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// saidTo.write(said); saidTo.flush(); return theRemoval();
+/// const delivered = writeWithin(WARNING_WRITE_CEILING, saidTo, said); if (delivered === 'unwritten') debug(...); return theRemoval();
 /// ```
 pub(crate) fn say_then_run_the_removal(said: TheRemovalSaidBeforeItRuns<'_>) -> TheRemovalAnswer {
-    // A closed terminal is not a reason to keep a removal the person asked for from running, so neither the write
-    //  nor the flush can fail this call.
-    let _written = said.said_to.write_all(said.said.as_bytes());
-    let _flushed = said.said_to.flush();
+    // A closed terminal is not a reason to keep a removal the person asked for from running, so neither a refusal nor
+    //  a reader that took nothing at the ceiling can fail this call; the line is a notice and the removal is the work.
+    let delivered: Option<std::io::Result<()>> =
+        write_within(WARNING_WRITE_CEILING, said.said_to, String::from(said.said));
+    match delivered {
+        Some(Ok(())) => {}
+        Some(Err(error)) => crate::diagnostic_log::debug(
+            "sayThenRunTheRemoval",
+            format!("the line before the removal was not written: {error}").as_str(),
+        ),
+        None => crate::diagnostic_log::debug(
+            "sayThenRunTheRemoval",
+            format!(
+                "the line before the removal was not written within {WARNING_WRITE_CEILING:?}, so the reader took none of it"
+            )
+            .as_str(),
+        ),
+    }
     return (said.the_removal)();
 }
 

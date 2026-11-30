@@ -414,7 +414,7 @@ pub fn the_removal_with(
         RemovalReads::Live => {
             let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
                 said: stderr.as_str(),
-                said_to: &mut std::io::stderr(),
+                said_to: Box::new(crate::standard_error_descriptor::StandardErrorDescriptor),
                 the_removal: &|| {
                     return complete_the_bound_clones_removal(
                         request.common_dir,
