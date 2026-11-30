@@ -3622,15 +3622,19 @@ and what was found beside it:
   Its third fix round still runs;
   a script of that round's own making looped at full use of one processor thread from 22:06:51 to 01:57:14,
   and the session ended that one process and left the round a note.
-- The same section holds a correction:
-  home lost 287.23 GiB of free space between 18:49:52 and 23:49:53,
-  written to the home dataset and held by its 25 hourly snapshots,
-  which the cleanup service does not reach.
-  The pool was 61% full at 01:59:29;
+- The same section holds a correction to the question:
+  the pool's available space fell 287.23 GiB between 18:49:52 and 23:49:53,
+  and had risen by about 22 GiB at 01:59:29,
+  with the pool 61% full.
+  Which dataset grew and what wrote it is not known.
+  The session first wrote that the home dataset's hourly snapshots held it;
+  that was a reading of dataset figures that count a reflink copy at full size,
+  corrected at 2026-11-30T02:11:43-05:00 in the record and by a note to the round.
   `zfs-space-guard` deletes home's oldest hourly snapshots above 85%.
-  What wrote it is not known yet.
-  A round writes the record and a proposal page
-  (`troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space`),
+  The round
+  `troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space`
+  (its name carries the first reading)
+  measures which dataset grew,
   and a command waits on the pool reaching 75%.
 
 What was started between 01:57 and 02:05:
