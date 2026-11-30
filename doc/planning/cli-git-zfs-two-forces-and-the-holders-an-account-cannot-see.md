@@ -818,7 +818,7 @@ The third revision put one question about the namespaces that stay unread.
 This revision does not ask it.
 The project's own record of the round that read the third revision says why:
 
-<!-- quote: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4180-4186 -->
+<!-- quote: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4192-4198 -->
 > - The page on holders the scan cannot see asked one question in its third revision.
 >   Its reader found that the records already decide it:
 >   an incomplete scan is reported and does not refuse a two-force removal,
@@ -1082,7 +1082,7 @@ so the page states the narrowing rather than the headline alone.
 
 The project decided the order at `2026-11-30T17:35:58-05:00`:
 
-<!-- quote: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4154-4164 -->
+<!-- quote: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4166-4176 -->
 > - Whether a two-force removal makes its refusals before the clone leaves its slot:
 >   "Refuse first (Recommended)".
 >   Before the removal asks for the unmount it makes the refusals it can make from reads,
@@ -1098,7 +1098,7 @@ The project decided the order at `2026-11-30T17:35:58-05:00`:
 The record answers a second question the same minute,
 about a shell standing in the clone where the unmount refuses,
 and its answer keeps the endings after the plan
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4169-4176`).
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4181-4188`).
 It says of the first answer that the refusals a read can make come before the unmount and the plan,
 and that the endings stay after the plan,
 in the child.
@@ -1793,7 +1793,7 @@ and `:2996-2999`),
 the acceptance's own words
 (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md:35-37`),
 and the project's record of this round
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4180-4186`).
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4192-4198`).
 What the page now says:
 the section "What a two-force removal does with a namespace the scan could not read"
 quotes each of them and states the answer as adopted,
