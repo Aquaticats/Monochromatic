@@ -1001,9 +1001,12 @@ The whole package suite,
 at `CPUQuota=400%`,
 `MemoryMax=12G`,
 `TasksMax=3072` and `IOWeight=1`,
-started 2026-11-29T19:24:30-05:00 and 2026-11-29T20:52:39-05:00,
-saw 241 `[PASS]` lines and no `[FAIL]` line in each,
-in 172.28 s and 179.56 s.
+was run before the change and after each of the round's two merges of `origin/main`,
+started 2026-11-29T19:24:30-05:00,
+2026-11-29T20:52:39-05:00 and 2026-11-29T21:08:50-05:00,
+in 172.28 s,
+179.56 s and 205.78 s,
+and every one of them saw 241 `[PASS]` lines and no `[FAIL]` line.
 The file itself at `CPUQuota=20%` then passed 3 rounds in a row,
 in 203.39 s,
 151.41 s and 127.08 s.
