@@ -4735,24 +4735,35 @@ the session wrote it.
   at most three times each;
   its script names the day in its note,
   so it is stopped before midnight.
-- **What three members cost,
-  measured 2026-11-30T09:23:12-05:00.**
-  In the 73 run feeds written since 08:40,
-  read by kind and by each retry entry's own fields and never by a message's text:
-  8,123 assistant entries,
-  and 1,266 times that Pi scheduled a retry because no member took a request,
-  in 66 rounds.
-  For the 808 of those whose entry could be parsed the waits Pi scheduled add up to 3,047 seconds,
-  about fifty-one minutes over all rounds together:
-  712 on Synthetic's `429 "Too many concurrent requests"`,
-  75 on its `500`,
+- **What three members cost**,
+  measured 2026-11-30T09:24:20-05:00.
+  From the run feeds written since 08:40,
+  read by kind and by each retry entry's own fields (its try number and its wait) and never by a message's text:
+  Pi scheduled a retry 1,349 times in 67 rounds because no member took a request,
+  and the waits it scheduled add up to 6,091 seconds,
+  about 101 minutes over all rounds together.
+  By the refusal that was handed up:
+  733 on Synthetic's `429 "Too many concurrent requests"` (2,766 seconds),
+  517 on the flex pool's limit of requests at once (2,948 seconds),
+  76 on Synthetic's `500` (258 seconds),
   17 on a `429` reading "Rate limit exceeded.
-  Please try again later.",
-  and 4 on a connection timeout.
-  The other 458 entries were cut short by the feed's preview length and open like the flex pool's limit of requests at once;
-  their waits are not in the sum.
-  No retry was the last one Pi allows.
-  Of the nine runs that ended since 08:38,
+  Please try again later."
+  (60 seconds),
+  4 on a connection timeout,
+  and 2 on another rate-limit wording.
+  By try number:
+  467 first tries,
+  348 second,
+  257 third,
+  163 fourth,
+  78 fifth,
+  29 sixth,
+  5 seventh,
+  and 2 that were the eighth and last Pi allows.
+  An earlier version of this entry counted only the 808 entries whose text parsed whole and said no retry was the last;
+  the feed cuts a long entry short,
+  and the figures here read the try number and the wait from the text as it stands.
+  Of the nine runs that ended between 08:38 and 09:19,
   six ended normally,
   two on every member being held (one round,
   twice),
