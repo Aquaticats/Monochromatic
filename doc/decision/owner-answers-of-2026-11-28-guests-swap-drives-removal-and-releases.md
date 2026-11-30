@@ -45,6 +45,69 @@ builds outside the guest,
 and where more memory comes from".
 Nine was never set against the limit of the unit the guests run in.
 
+### Carried from the questions file on 2026-11-30: what bounds the guests and the builds at once
+
+The heading `A question that waits: what bounds the guests and the builds that run at once?`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this section's answers are what it waited on:
+"Let it ride (Recommended)" for the rounds running then,
+and "Bound guests alive (Recommended)" alone for later batches.
+
+What the entry measured,
+which nothing else in the repository holds:
+
+- The machine ran out of memory three times on the night of 2026-11-27,
+  the second and third for about twenty minutes each.
+- Fourteen rounds on the ZFS route had been started within five minutes of each other,
+  on the direction to parallelize better,
+  with no start waiting on memory.
+- The reading of 2026-11-27T23:20:27-05:00 corrects an earlier text of the entry,
+  which named the builds as the load:
+  the unit that holds the guests held 29.9 GB of memory and 50.7 GB of swap with ten guests alive,
+  each at the 8,192 MiB the owner kept until the crate split,
+  and all the rounds' builds together held 15.8 GB and 1.4 GB.
+  That reading counts what was left,
+  taken seconds after twelve builds had been killed,
+  with three compilers alive.
+- Over its life the builds' slice peaked at 55,702,958,080 bytes of memory and 56,149,524,480 of swap,
+  and the guests' unit,
+  since it started at 20:03:51,
+  at 33,109,938,176 and 52,823,150,592,
+  by `MemoryPeak` and `MemorySwapPeak` read at 23:25:24.
+  So neither is shown to be the larger at the moment the memory ran out.
+- Both readings show that the guests' unit holds about 50 GB of the 64.7 GB of swap the whole time,
+  whether a guest is in use or not,
+  while a build holds its peak for minutes.
+  The builds are what the machine kills when the swap is full.
+- What it cost:
+  23 build scopes ended `oom-kill` between 22:34 and 23:20,
+  the wrapper gate lost its build after 41 minutes and ran no test,
+  one round's start was refused,
+  and for a third to a half of the worst fourteen minutes no task ran.
+  No round and no guest was lost.
+  By the owner's criteria of 2026-11-13 the stall fails no level of agents at once,
+  and those criteria say nothing of a killed build.
+
+The five options the entry put,
+and its ranking:
+a bound on guests alive at once,
+found the way the disk's ceiling is found in `doc/handover/agents-at-once-on-this-machine.md`,
+with ten as a level that failed;
+smaller guests for rounds that build nothing in the guest,
+which would have reopened the guest memory proposal the owner shelved on 2026-11-26;
+a bound on rounds that compile the wrapper at once;
+no bound,
+with a killed build made cheap;
+and the crate split,
+which goes with any of the others.
+The entry ranked the bound on guests over smaller guests,
+because it needs no shelved decision reopened;
+smaller guests over the bound on builds,
+because a guest holds its memory for its round's whole life and a build for minutes;
+the bound on builds over no bound,
+because it removes work that the other only repeats;
+and the split beside whichever is taken.
+
 ## The guests' memory: the unit's cap, builds outside the guest, and where more memory comes from
 
 Asked through the question tool after 2026-11-28T05:41:48-05:00
@@ -1358,6 +1421,59 @@ the join keeps the host line's bound (decision 3,
 already released),
 and the first repair covers the whole tree in one round (decision 8).
 All of these are unapproved and non-final beyond what the question's text said.
+
+### Carried from the questions file on 2026-11-30: the round that revised the proposal against its fifth gate read
+
+The heading `The line-break proposal, revised against its fifth gate read` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because the proposal's own Status now records what its fourteen decisions came to:
+"The fourteen decisions now stand as answered by the owner,
+taken as stated in a question's text,
+or picked with the veto open"
+(`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md:9`).
+
+Round:
+`line-break-proposal-fifth-revision-its-first-screen-and-six-text-corrections`,
+branch `docs/planning-line-break-proposal-fifth-revision-its-first-screen-and-six-text-corrections`,
+merge into `main` `288f750187`.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The four mid-line headings,
+  and the wrong cross-reference ("the per-kind table in decision 4"),
+  were fixed.
+  Way not taken:
+  leave them.
+  Cost of leaving them:
+  four section headings that cannot render,
+  and a pointer to the wrong decision,
+  in a page whose reader is the owner.
+  Cost of fixing:
+  four newlines and one word,
+  in lines no figure and no claim rests on.
+- The added commits carry file counts taken from `git diff --shortstat` against the first parent,
+  and a kept record holds the command and its whole output.
+  Way not taken:
+  delete "they are the largest" and add no counts,
+  which leaves that claim resting on numbers written nowhere a reader can rerun,
+  the read's own probe folder expiring a day after it was last touched.
+- A new entry in the survey folder's `README.md`,
+  so the record is listed with the other figures.
+  Way not taken:
+  leave the README,
+  which leaves a folder whose own index no longer lists its files.
+- "What the numbers are" names the derived figures as derived,
+  one class of figure rather than a label on each.
+  Way not taken:
+  a mark on each,
+  which costs a label per figure in the prose.
+- Decision 1's order kept as it was,
+  with a corrected reason.
+  Way not taken:
+  rank the third above the first now that a command clears today's findings,
+  which the fixer's three unfixed defects do not support,
+  since a sweep's output would be checked file by file either way.
 
 ## Picks the session took without asking, with the veto open
 

@@ -1798,3 +1798,32 @@ and the figure above is the run as it was measured then.
   which that read could not build
   (git refused to create a repository there),
   for the git reads and `lean`.
+### Carried from the questions file on 2026-11-30: the release that waited for issue 6629's round
+
+The heading `` `0.1.5-alpha.16` waits for issue 6629's round `` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because the wait ended when that round merged,
+and the package's own record of the asking again holds what the entry measured
+(`package/cargo-shadow/cli/doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`).
+
+The entry's ranking,
+taken by the coordinating session:
+wait,
+over release now and again after the round,
+because the wait was one round long and the cost of releasing early lands on every call of a kind.
+The wait ended when the round merged as `aa7b4eb927` at 2026-11-27T17:49:46-05:00,
+and the release started after it.
+The package stands at `0.1.5-alpha.27` (`package/cargo-shadow/cli/Cargo.toml`),
+read on 2026-11-30.
+
+What the round left open,
+and the pick taken:
+a host whose manager died and left its socket file or its directory behind is still asked five times,
+which the package's record states under "A manager that died and left its files behind".
+The pick is to leave it,
+because in the round's sampling a reexec answered `Connection refused` in 393 of 399 refused asks,
+which is what a socket file with nothing listening answers too,
+and a wrong guess there refuses a call across a reexec.
+Telling such a socket from a manager that is reexecuting would ask that host once,
+at the cost of a rule nobody has found.
+Issue 6629 stays open for it.

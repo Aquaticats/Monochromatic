@@ -4619,44 +4619,6 @@ Its cost has a round of its own,
 issue 6629:
 a call with no manager to reach asks once.
 
-### `0.1.5-alpha.16` waits for issue 6629's round
-
-- Wait (taken by the coordinating session):
-  the release and its lock would put the five asks into every call where no manager answers,
-  and the repository's workflows install the locked binary.
-  The cost is that this machine keeps `0.1.5-alpha.15` for as long as the round takes,
-  in which one failed ask still reads as a host with no delegated control group.
-- Release now and again after the round:
-  this machine gets the asking again at once.
-  The cost is that wait on every such call until the next release.
-
-Ranking,
-the coordinating session's:
-wait > release now,
-because the wait is one round long and the cost of releasing lands on every call of a kind.
-
-That wait is over:
-the round merged as `aa7b4eb927` at 2026-11-27T17:49:46-05:00,
-a call with no user manager to reach makes one ask again,
-and the release started after it.
-One thing the round left:
-a host whose manager died and left its socket file or its directory behind is still asked five times.
-
-- Leave it (taken):
-  the cost is the five asks on such a host and nothing anywhere else.
-- Tell a dead socket from a manager that is reexecuting:
-  such a host would be asked once.
-  The cost is a rule nobody has found:
-  in the round's sampling a reexec answered `Connection refused` in 393 of 399 refused asks,
-  which is what a socket file with nothing listening answers too,
-  and a wrong guess there refuses a call across a reexec.
-
-Ranking,
-the round's and the coordinating session's:
-leave it > tell them apart,
-because the second risks the failure the asking again exists to prevent.
-Issue 6629 stays open for it.
-
 ### What stays unexplained
 
 The ten failures of 2026-11-27 came after the reexec had ended,
@@ -5512,19 +5474,6 @@ because the first makes the rule match what works,
 the second leaves a rule that 90 package files contradict,
 and the third breaks `test:unit -- <file>` wherever a build must come first.
 
-### The test tasks: packages whose tests read a built copy the task does not build
-
-96 more packages are in the state issue 6635 cured for the driver
-(issue 6637 lists them),
-and the root aggregate `test:unit` builds nothing.
-Ranking:
-give each package's `test:unit` the same line > make the root aggregate build > leave,
-because the fault is quiet wherever the stale copy still exports every name a test asks for,
-and a per-package line keeps a package's own task right when it is run alone.
-The cost is one build per run of each such task.
-No round runs on it:
-it changes packages this work does not own.
-
 ### The store fixture's deadline
 
 - The value.
@@ -5561,25 +5510,6 @@ Not taken:
 move the steps to `e2e/` and change the lint or the names around that rule.
 The round also left one case to a unit test alone:
 a run that keeps its guest (`--keep-guest`) was run in no guest.
-
-## Proposed: an `AGENTS.md` rule on the holds a session carries (recorded 2026-11-27T20:47:01-05:00)
-
-The owner's "parallelize better" found three holds the coordinating session kept with no failure on record:
-`main` held still through every release,
-one command at a time,
-and the ZFS route's next step sequenced behind rounds that had merged.
-`AGENTS.md` already asks for the rest:
-"start every ready tracked item unasked",
-"run independent jobs in parallel",
-and that a precaution which makes work wait "names the recorded failure it prevents".
-What it does not say is when a hold is read again.
-Proposed,
-its code to be chosen and checked when accepted:
-"A hold a session carries in its notes or summary is read against its recorded failure each time it makes work wait;
-a hold with none is dropped that turn."
-Not applied:
-`AGENTS.md` is the owner's.
-The handover's "How work is run side by side" holds what the session does now.
 
 ## Veto open: what was done or picked on 2026-11-27 after 20:00 (recorded 2026-11-27T20:47:01-05:00)
 
@@ -5893,104 +5823,6 @@ and each can be undone.
   and the doc fence in `policy/policy_forbidden_strings.rs` is closed where its block ended.
 
 ## For the owner, and veto open: what the night of 2026-11-27 left after 22:15 (recorded 2026-11-27T23:01:36-05:00)
-
-### A question that waits: what bounds the guests and the builds that run at once?
-
-
-Answered on 2026-11-28:
-the rounds of that night ride,
-and a later batch is bounded by guests alive
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
-This entry leaves the file at its next cut.
-
-The machine ran out of memory three times on the night of 2026-11-27,
-the second and third time for about twenty minutes each
-(`doc/handover/cli-git-rust-implementation.md`,
-"Memory";
-`doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md`).
-Fourteen rounds on the ZFS route had been started within five minutes of each other,
-on the direction to parallelize better and with no start waiting on memory,
-as the owner said on 2026-11-26.
-An earlier text of this entry named the builds as the load.
-A reading of 2026-11-27T23:20:27-05:00 corrects it:
-the unit that holds the guests held 29.9 GB of memory and 50.7 GB of swap with ten guests alive,
-each at the 8,192 MiB the owner kept until the crate split,
-and all the rounds' builds together held 15.8 GB and 1.4 GB.
-That reading counts what was left:
-it was taken seconds after twelve builds had been killed,
-with three compilers alive.
-Over its life the builds' slice has peaked at 55,702,958,080 bytes of memory and 56,149,524,480 of swap,
-and the guests' unit,
-since it started at 20:03:51,
-at 33,109,938,176 and 52,823,150,592
-(`MemoryPeak` and `MemorySwapPeak`,
-read at 23:25:24),
-so neither is shown to be the larger at the moment the memory ran out.
-What both readings of the night show is that the guests' unit holds about 50 GB of the 64.7 GB of swap the whole time,
-whether a guest is in use or not,
-and a build holds its peak for minutes.
-The builds are what the machine kills when the swap is full.
-What it cost,
-measured:
-23 build scopes ended `oom-kill` between 22:34 and 23:20,
-the wrapper gate lost its build after 41 minutes and ran no test,
-one round's start was refused,
-and for a third to a half of the worst fourteen minutes no task ran.
-No round and no guest was lost.
-By the owner's criteria of 2026-11-13 the stall fails no level of agents at once;
-those criteria say nothing of a killed build.
-The options:
-
-- A bound on guests alive at once,
-  found the way the disk's ceiling is found
-  (`doc/handover/agents-at-once-on-this-machine.md`),
-  with ten as a level that failed.
-  For:
-  it aims at the largest holder measured,
-  and rounds that need no guest stay bounded by 64 alone.
-  Against:
-  it is a rule on starts,
-  rounds that need a guest queue,
-  and the search costs runs.
-- Smaller guests for rounds that build nothing in the guest.
-  For:
-  ten guests would hold half as much at 4 GiB.
-  Against:
-  the owner shelved the guest memory proposal until the crate split on 2026-11-26,
-  because its figures measure guests building today's one crate,
-  so this reopens a decision.
-- A bound on rounds that compile the wrapper at once.
-  For:
-  it removes the builds the machine kills.
-  Against:
-  rounds wait,
-  and the guests' share of the swap stays as it is.
-- No bound,
-  and a killed build made cheap:
-  every brief says that a kill by the machine is run again and says nothing about the change.
-  For:
-  no rule on starts.
-  Against:
-  each kill throws a compile away,
-  and tonight the kills came faster than the builds finished.
-- The crate split,
-  which waits for the owner's answer on its fourth round:
-  it lowers the compiler's peak and lets the guest question be measured again.
-  It goes with any of the others and replaces none tonight.
-
-Ranking:
-the bound on guests over smaller guests,
-because it needs no shelved decision reopened;
-smaller guests over the bound on builds,
-because a guest holds its memory for its round's whole life and a build for minutes,
-though at their peaks the two hold the same range and both bounds can be taken;
-the bound on builds over no bound,
-because it removes work that the other only repeats;
-the split beside whichever is taken.
-Until this is answered the coordinating session starts no second batch of that size:
-it starts the next round that makes a guest or compiles the wrapper as a running one ends.
-That is its own measure,
-with the veto open.
 
 ### Veto open
 
@@ -6573,70 +6405,6 @@ What it leaves for a later round or the coordinating session:
 Kept files a file in this repository cites by path:
 none.
 
-### The line-break proposal, revised against its fifth gate read
-
-Round:
-`line-break-proposal-fifth-revision-its-first-screen-and-six-text-corrections`.
-Branch:
-`docs/planning-line-break-proposal-fifth-revision-its-first-screen-and-six-text-corrections`.
-Merge into `main`:
-`288f750187`.
-The proposal it revised:
-`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
-whose fourteen decisions stay in the proposal,
-each with what a yes leaves undecided beside it there.
-
-What it chose that its brief did not decide:
-
-- The four mid-line headings,
-  and the wrong cross-reference ("the per-kind table in decision 4"):
-  fixed.
-  Way not taken:
-  leave them.
-  Cost:
-  four section headings that cannot render,
-  and a pointer to the wrong decision,
-  in a page whose reader is the owner.
-  Cost of fixing:
-  four newlines and one word,
-  in lines no figure and no claim rests on.
-- The added commits carry file counts taken from `git diff --shortstat` against the first parent,
-  and a kept record holds the command and its whole output.
-  Way not taken:
-  delete "they are the largest" and add no counts.
-  Cost:
-  the claim that the five are not the largest would rest on numbers written nowhere a reader can rerun,
-  and the read's probe folder expires a day after it was last touched.
-- A new entry in the survey folder's `README.md`,
-  so the record is listed with the other figures.
-  Way not taken:
-  leave the README.
-  Cost:
-  a folder whose own index no longer lists its files.
-- "What the numbers are" names the derived figures as derived (one class of figure,
-  the ones it lists) rather than labelling each figure where it is used.
-  Way not taken:
-  a mark on each.
-  Cost:
-  a label per figure in the prose,
-  against one class of figures named once.
-- Decision 1's order kept as it was,
-  with a corrected reason.
-  Way not taken:
-  rank the third above the first now that a command clears today's findings.
-  Cost of that:
-  the fixer's three defects are unfixed in the record this page read,
-  so a sweep's output would be checked file by file either way;
-  the first keeps the queue where the owner put it.
-
-What it asks the owner beyond the proposal's own list:
-nothing.
-
-What it leaves for a later round or the coordinating session:
-nothing the report says is owed to one.
-
-Kept files a file in this repository cites by path:
-none.
 
 ### The mvm sizes proposal, revised against its third gate read
 
@@ -6712,52 +6480,6 @@ What it chose that its brief did not decide:
   including the euro flex rows.
 
 What it asks the owner beyond the proposal's own list:
-nothing.
-
-What it leaves for a later round or the coordinating session:
-nothing the report says is owed to one.
-
-Kept files a file in this repository cites by path:
-none.
-
-### The two-forces design, revised against its gate read
-
-Round:
-`zfs-two-forces-design-revised-against-its-gate-read-with-one-table-of-holders-and-the-settling-runs-made`.
-Branch:
-`docs/planning-zfs-two-forces-design-revised-against-its-gate-read-with-one-table-of-holders-and-the-settling-runs-made`.
-Merge into `main`:
-`0d8230bed6`.
-The design it revised:
-`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-whose ten numbered decisions stay in the design,
-each with what a yes leaves undecided beside it there.
-
-What it chose that its brief did not decide:
-
-- The detach candidate is recommended first,
-  before the unit route.
-  The brief asked for it to be designed and put beside the unit route;
-  it does not say where it ranks.
-  The way not taken is the unit route first,
-  which costs a manager and lingering on every account and gives back a journal line.
-- The unenterable namespace is no longer a refusal.
-  The read asked why a locked namespace is passed by ending its tasks while an unenterable one is refused,
-  and the same act works on both.
-  The way not taken is keeping the refusal,
-  which costs a removal that could have finished.
-- A system unit's task refuses (question 2's exception).
-  The way not taken is ending it,
-  which costs a machine-wide service on the strength of a typed flag.
-- `T_release` is proposed as a new constant with no measured lower bound.
-  The way not taken is no retry at all,
-  which costs a refusal for a removal the kernel has already freed.
-- Ten questions rather than five.
-  The read's M3 asks for the bundles split;
-  the way not taken is five questions with the bundles,
-  which costs an owner an answer he did not mean to give.
-
-What it asks the owner beyond the design's own list:
 nothing.
 
 What it leaves for a later round or the coordinating session:

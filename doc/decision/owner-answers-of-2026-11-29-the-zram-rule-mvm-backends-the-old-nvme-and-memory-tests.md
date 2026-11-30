@@ -34,6 +34,37 @@ each once whatever it waits for has returned.
 What was started is in `doc/handover/cli-git-rust-implementation.md`,
 "Rounds running".
 
+### Carried from the questions file on 2026-11-30: the rule on the holds a session carries
+
+The heading `Proposed: an AGENTS.md rule on the holds a session carries` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because `AGENTS.md` now carries that rule as `HLD`:
+"A precaution that makes work wait (a hold,
+a freeze,
+a serial order,
+a stopped run) names the recorded failure it prevents;
+none on record:
+read the source,
+then drop it or file the defect."
+This section's own reading is the same one:
+every item that waits for nothing starts in the same turn.
+
+What found the gap was the owner's "Can we parallelize better?"
+of 2026-11-29.
+It turned up three holds the coordinating session had kept with no failure on record:
+`main` held still through every release,
+one command at a time,
+and the ZFS route's next step sequenced behind rounds that had merged.
+Both of the first two were dropped in the section before this one,
+which records that "A hold names the failure on record that it prevents,
+and neither had one".
+
+The wording the entry proposed,
+and which `HLD` now carries in shorter form,
+its code to be chosen when accepted:
+"A hold a session carries in its notes or summary is read against its recorded failure each time it makes work wait;
+a hold with none is dropped that turn."
+
 ## `mvm` itself refuses a command that names no backend: "Merge the branch (Recommended)"
 
 Asked and answered through the question tool between 05:55:34 and 05:57:54 on 2026-11-29.
@@ -2556,6 +2587,29 @@ The owner chose "Named packages only",
 against the session's recommendation.
 So rounds of this session take work only in those five packages,
 and unused capacity is no reason to take another package's issue.
+
+### Carried from the questions file on 2026-11-30: the test tasks whose tests read a built copy
+
+The heading `The test tasks: packages whose tests read a built copy the task does not build`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this record's answer names the packages rounds work,
+and the packages in that state are not among them.
+
+The entry's measurement:
+96 more packages are in the state issue 6635 cured for the driver,
+which issue 6637 lists,
+and the root aggregate `test:unit` builds nothing.
+
+Its ranking:
+give each package's `test:unit` the same line,
+over making the root aggregate build,
+over leaving it,
+because the fault is quiet wherever the stale copy still exports every name a test asks for,
+and a per-package line keeps a package's own task right when it is run alone.
+No round ran on it,
+because it changes packages the work of that session did not own,
+and this answer keeps it that way:
+`mvm`'s and the four other named packages' tasks are the only ones rounds repair.
 
 ### The cleanup timer's bar: "Keep the bar, ask less (Recommended)"
 
