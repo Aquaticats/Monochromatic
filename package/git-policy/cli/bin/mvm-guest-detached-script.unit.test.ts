@@ -25,6 +25,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
 
 /**
@@ -34,6 +36,10 @@ const ownerOnlyMode = 0o700;
 
 /**
  Milliseconds a case waits for the driver program to end.
+
+ This is the case's own patience and never a promise of the driver, whose work here is three stand-in starts and one pull
+ of a log that is already on this host. It only stops a hang, and a finished case leaves no timer of it behind: a timer
+ outliving its case held this file's own process open for a minute after its suites had passed.
  */
 const driverEndWaitMilliseconds = 60_000;
 
@@ -63,6 +69,33 @@ const waitRefusedWords = 'the guest script did not finish inside';
  The status a case answers the launcher's `exec` with when it is about a launcher that was refused.
  */
 const REFUSED_STATUS = 1;
+
+/**
+ The value a driver program's exit status is read as when a signal ended it instead of an exit.
+
+ This is the sentinel the package's own gate commands use for the same case (`bin/native-gate-run.ts`).
+ */
+const NO_STATUS = -1;
+
+/**
+ Milliseconds one start of the driver program is given to write all three of its `mvm` calls and no more.
+
+ A start that has not been asked its last call by then is a start that hung, so this bound names the case rather than
+ measuring the host: a start that never asked its launcher is the one a case cannot judge.
+ */
+const callsWaitedForMilliseconds = 30_000;
+
+/**
+ How often a case looks again for the calls a driver program's stand-in was given.
+ */
+const callsPollMilliseconds = 20;
+
+/**
+ The `mvm` calls the refused case's driver program makes: the two pushes and the launcher that was refused.
+
+ This is what proves the case's driver program reached the end of its work rather than lingering on a pipe of its own.
+ */
+const refusedCaseCalls = 3;
 
 /**
  The program run as the driver: it starts one detached guest script, as an adoption arm does, and then, when the start
@@ -173,11 +206,76 @@ process.exit(process.argv.slice(2).includes('exec') ? ${String(execStatus,)} : 0
 }
 
 /**
+ The calls the stand-in recorded so far, which a case reads to see how far its driver program got.
+
+ @param callsPath - where the stand-in appends one JSON list of words per call
+
+ @returns the calls, in the order it was given them
+
+ @example
+ ```ts
+ readTheCalls({ callsPath: '/scratch/mvm-calls.jsonl' });
+ ```
+ */
+function readTheCalls({ callsPath, }: { readonly callsPath: string; },): readonly (readonly string[])[] {
+  return readFileSync(callsPath, 'utf8',)
+    .split('\n',)
+    .filter(function isACall(line: string,): boolean {
+      return line.length > 0;
+    },)
+    .map(function wordsOf(line: string,): readonly string[] {
+      return JSON.parse(line,) as readonly string[];
+    },);
+}
+
+/**
+ Wait, bounded, until the stand-in `mvm` has been given its last call.
+
+ A driver program that ends at once still has the calls of its work recorded, because the stand-in writes each one before
+ it exits and the driver program waits for it. What this rules out is the other shape: a program whose work was cut short
+ by something of its own, leaving a stand-in child that still holds the streams this case reads and the exit status this
+ case judges.
+
+ @param callsPath - where the stand-in appends one JSON list of words per call
+
+ @param wanted - how many calls the driver program's work makes
+
+ @throws Error when the calls are not there inside {@link callsWaitedForMilliseconds}, naming what it waited for
+
+ @example
+ ```ts
+ await waitUntilTheCallsAreThere({ callsPath: '/scratch/mvm-calls.jsonl', wanted: refusedCaseCalls });
+ ```
+ */
+async function waitUntilTheCallsAreThere({
+  callsPath,
+  wanted,
+  began = Date.now(),
+}: {
+  readonly callsPath: string;
+  readonly wanted: number;
+  readonly began?: number;
+},): Promise<void> {
+  if (readTheCalls({ callsPath, },).length >= wanted)
+    return;
+  if ((Date.now() - began) >= callsWaitedForMilliseconds)
+    throw new Error(`this case waited ${String(callsWaitedForMilliseconds,)} ms for the driver program to be given ${String(wanted,)} calls, and its stand-in had ${String(readTheCalls({ callsPath, },).length,)}`);
+  await sleep(callsPollMilliseconds,);
+  await waitUntilTheCallsAreThere({
+    callsPath,
+    wanted,
+    began,
+  },);
+}
+
+/**
  Run the driver program once against a stand-in `mvm` whose launcher status the case chose.
 
  @param scratch - the folder this case owns
 
  @param execStatus - the status the stand-in answers the launcher's `exec` with
+
+ @param program - the program the driver is started as, which is this Node unless a case hands it one the kernel refuses
 
  @returns what the driver program printed, and the calls the stand-in was given
 
@@ -189,9 +287,11 @@ process.exit(process.argv.slice(2).includes('exec') ? ${String(execStatus,)} : 0
 async function driveTheStart({
   scratch,
   execStatus,
+  program = process.execPath,
 }: {
   readonly scratch: string;
   readonly execStatus: number;
+  readonly program?: string;
 },): Promise<DrivenStart> {
   /**
    The folder the fixture's own `bin` and the run's logs live in.
@@ -235,7 +335,7 @@ async function driveTheStart({
    The driver program, started as a program of its own because its search path names the fixture's stand-in.
    */
   const child = spawn(
-    process.execPath,
+    program,
     [
       '--input-type=module-typescript',
       '--eval',
@@ -282,40 +382,84 @@ async function driveTheStart({
     },);
   },);
   /**
-   The driver program's own end, which these cases wait for so the stand-in has been asked everything it will be.
+   The signal that ends this case's wait at its bound, which is cleared whichever way the wait ended.
+
+   A timer kept past the wait holds this file's process open after its suites have passed, so the bound would spend a
+   minute of the suite's time even when the driver program ended at once.
+   */
+  const gaveUp = new AbortController();
+  /**
+   The driver program's own end, which these cases wait for so the stand-in has been asked everything it will be, or the
+   kernel's refusal to start it at all.
+
+   A start the kernel refuses is not an end: Node reports it as an `error` event and a `close` of minus eleven, and never
+   as an `exit`, so a wait that listens for the end alone spends its whole bound on a program that never ran and then
+   blames the bound. Measured on 2026-11-30 with a control group at its task bound: every stdio shape answers
+   `error EAGAIN` and `close code=-11`, and no `exit` (`doc/troubleshooting/node-reports-a-refused-fork-as-an-error-and-a-close-and-never-an-exit.md`).
    */
   const ended = await Promise.race([
-    new Promise<{ readonly code: number }>(function waitForTheEnd(resolve) {
+    new Promise<
+      | {
+        readonly kind: 'ended';
+        readonly code: number;
+        readonly signal: string;
+      }
+      | {
+        readonly kind: 'refused';
+        readonly cause: unknown;
+      }
+    >(function waitForTheEnd(resolve) {
       child.once(
         'exit',
-        function exited(code) {
-          resolve({ code: code ?? (-1), },);
+        function exited(
+          code,
+          signal,
+        ) {
+          resolve({
+            kind: 'ended',
+            code: code ?? NO_STATUS,
+            signal: signal ?? '',
+          },);
         },
       );
+      child.once('error', function refused(cause: unknown) {
+        resolve({
+          kind: 'refused',
+          cause,
+        },);
+      },);
     },),
-    sleep(driverEndWaitMilliseconds,)
-      .then(function gaveUp(): never {
+    sleep(
+      driverEndWaitMilliseconds,
+      undefined,
+      { signal: gaveUp.signal, },
+    )
+      .then(function gaveUpAtTheBound(): never {
         child.kill('SIGKILL',);
         throw new Error(`this case waited ${String(driverEndWaitMilliseconds,)} ms for the driver program to end`,);
       },),
-  ],);
+  ],)
+    .finally(function theBoundIsDone() {
+      gaveUp.abort();
+    },);
   await streamsEnded;
+  if (ended.kind === 'refused') {
+    throw new Error(`the driver program was never started: ${caughtValueText(ended.cause,)}`);
+  }
   /**
    Everything the driver program printed, joined.
    */
   const printed = output.join('',);
-  if (ended.code !== 0)
-    throw new Error(`the driver program exited ${String(ended.code,)} and printed: ${printed}`,);
+  if (ended.code !== 0) {
+    throw new Error(
+      ended.signal === ''
+        ? `the driver program exited ${String(ended.code,)} and printed: ${printed}`
+        : `the driver program was ended by ${ended.signal} and printed: ${printed}`,
+    );
+  }
   return {
     printed,
-    calls: readFileSync(callsPath, 'utf8',)
-      .split('\n',)
-      .filter(function isACall(line: string,): boolean {
-        return line.length > 0;
-      },)
-      .map(function wordsOf(line: string,): readonly string[] {
-        return JSON.parse(line,) as readonly string[];
-      },),
+    calls: readTheCalls({ callsPath, },),
   };
 }
 
@@ -363,6 +507,43 @@ await describe({
         const launchFile = join(folder, 'logs', `${logName}.launch.sh`,);
         expect(existsSync(stepFile,),).toBe(true,);
         expect(existsSync(launchFile,),).toBe(true,);
+        // The three calls are there before the case reads them, so no child of this case's own is still working while it
+        // judges: a stand-in left writing would be a program the case never ended.
+        await waitUntilTheCallsAreThere({
+          callsPath: join(folder, 'mvm-calls.jsonl',),
+          wanted: refusedCaseCalls,
+        },);
+      },
+    },),
+    it({
+      name: 'says at once that a driver program the kernel refused to start was never started',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'mvm-guest-detached-unstartable-', },);
+        /**
+         The program the fixture hands the start, which the kernel refuses to exec because it carries no execute bit.
+         */
+        const unstartable = join(scratch.path, 'a-program-with-no-execute-bit',);
+        writeFileSync(unstartable, '#!/bin/sh\ntrue\n', { mode: ownerOnlyMode, },);
+        chmodSync(unstartable, 0o600,);
+        /**
+         What the case's own start threw.
+         */
+        let caught: unknown;
+        try {
+          await driveTheStart({
+            scratch: scratch.path,
+            execStatus: 0,
+            program: unstartable,
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        // The sentence is the point: a start the kernel refuses is not an end of the program, and a case that read one as
+        // the other spent its whole bound on a program that never ran.
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('the driver program was never started',);
+        expect((caught as Error).message,).toContain('EACCES',);
       },
     },),
     it({

@@ -1261,6 +1261,247 @@ What the two share is only the general fact that a killed process takes as long 
 which is a bound on the kernel's own work.
 This section changes nothing of 6651's subject.
 
+## The wait for the work a run left behind, decided on a control group, 2026-11-30
+
+Recorded 2026-11-30T10:04:27-05:00,
+the commit time of `7e08bb5d62`,
+which is the change this section is about.
+It is unapproved and non-final:
+the owner declares completion.
+
+`startAProcessThatLeavesTheRun` in `package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts` starts the shape an agent leaves behind with a background job:
+a `sleep` a shell of the test's puts in the background and then leaves,
+so whatever took that shell's place is the work's parent and no chain of parents reaches the test.
+The helper returns a `stop()` that ends that work,
+and its `await using` calls the same function at the end of the test.
+This section says what that wait read,
+what it reads now,
+the controls that show the difference between them,
+and what was not measured.
+
+### What the wait read, and the message it gave
+
+Quoted from that file as it stood at `main` when this round started:
+
+```ts
+// package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts:542-544
+    if ((await cgroupShownByMachine({ pid, },)) !== '') {
+      process.kill(pid, 'SIGKILL',);
+    }
+```
+
+```ts
+// the same file, line 555
+        throw new Error(`${String(pid,)} is still there after the test ended it`,);
+```
+
+Between those two statements the wait looked at the same control group record,
+`/proc/<pid>/cgroup` through `cgroupShownByMachine`,
+every `LOOK_MILLISECONDS` until the record read empty or `HANDOVER_WAIT_MILLISECONDS` was spent.
+So both the decision and the message were about the number in the process folder and never about the process:
+
+- a record that still answers says the kernel holds a task for the number,
+  which stays true after the process ended and until whoever holds it reaps it;
+- a record that answers nothing says the number was reaped,
+  not that the process ended;
+- the message named the number and said it "is still there after the test ended it",
+  which reads as a process that did not die.
+
+The wait was therefore a wait on the user manager's reaping,
+and the work is not the test's child,
+so the test had no event of its own to wait for either.
+
+### What the wait reads now
+
+`stop()` still sends the one signal it sent before,
+and the wait is now one named function,
+`waitForTheProcessToEnd`,
+which `stop()` calls and a control drives directly.
+The guard the signal keeps,
+a control group record that answers,
+is the same one:
+it decides whether that number may be signalled at all,
+which is a different question from whether the process ended.
+It reads the state letter after the program's name in `/proc/<pid>/stat`,
+through `statShownByMachine`,
+which the file already had for its wait for a login shell's child:
+
+- `Z` is a process that ended and whose entry the folder keeps until it is reaped;
+- `X` is a process the kernel reports dead;
+- an entry the folder no longer holds,
+  `ENOENT` or `ESRCH`,
+  is a process that ended too.
+
+The message for each case:
+
+- a state letter of `Z` or `X`,
+  or an entry that has gone:
+  no message,
+  because the work ended;
+- the bound spent with any other letter:
+  `<pid> had not ended when the 20000 ms this test gives a process it ended was spent: its state read R, and only Z or X are a process that ended`,
+  where the letter is whatever the last look read,
+  such as `R`,
+  `S` or `D`.
+
+A reader can tell the two failures apart from that text:
+a letter that is neither `Z` nor `X` is a process that had not ended,
+and the wait never reports one that ended and waits to be reaped,
+because that case is the `Z` the same read sees.
+
+Nothing else of the fixture moved:
+the shell still puts the work in the background and leaves,
+the helper still reports the work's number and the folder the kernel says it works in,
+the `stop()` an `await using` calls is the same function,
+and every test that uses the helper keeps its name.
+
+### The bound, and the reason it keeps its figure
+
+`HANDOVER_WAIT_MILLISECONDS` stays at 20,000 ms,
+and the reason recorded beside it stays the one the file already gave:
+it is not the subject of any test,
+it is what turns work that never ends into a failed test rather than a held suite.
+
+No measurement changed the figure,
+and none was needed to:
+the wait no longer depends on a third party's reaping,
+which is what the former bound had to cover.
+The measurement in this record,
+6 rounds at `CPUQuota=100%` in which a killed child was `Z` at the look after its signal and its entry left the folder 0 to 27 ms later ("What was measured:
+who ends the child,
+and when"),
+is what says the state letter is there at the next look rather than at the bound.
+
+The controls pass a shorter bound,
+`CONTROL_WAIT_MILLISECONDS` of 250 ms,
+because a control writes the records itself and a state that never changes would otherwise hold the suite for the helper's own bound.
+A control's message therefore names 250 ms where the helper's would name 20,000 ms,
+which is the figure the wait was given,
+not a second limit of the suite.
+
+### Whether the two waits can be one function
+
+They can be joined,
+and this record did not join them:
+
+- `endWithinTheHandoverWait` waits on an event the kernel delivers for a child of the test's,
+  a promise of the process's own exit,
+  and races it against a timer;
+- `waitForTheProcessToEnd` waits on a record it reads,
+  and has to make its own looks,
+  because the work is nobody's child here and no event will come.
+
+One function would take both as evidence of the same ending,
+so the polling wait would have to hand the event wait a promise that settles only when the record says the process ended.
+That costs two things:
+
+- the event arm would carry a look at a process folder in the path it is documented never to take,
+  which is the property that fixed issue 6319;
+- a race the bound wins would leave the polling loop's pending pause running after the failure,
+  which is a timer the file does not keep today.
+
+The two waits share `HANDOVER_WAIT_MILLISECONDS` and the sentence about what a bound is for,
+and each one's comment names the other's subject,
+so a reader meets both.
+What they do not share is one body.
+
+### The controls, red and then green
+
+The controls stand in for the process folder through the package's own seam,
+`READS_OF_A_PROCESS_FOLDER` from `src/reads-of-a-process-folder.ts`,
+so a case says what a record answers and no real process has to end between two of the wait's looks.
+
+Three of them drive `waitForTheProcessToEnd`:
+
+- a number whose control group record answers nothing while its own state reads `R`,
+  which the control-group evidence calls ended and the state evidence calls still running;
+- a number whose state reads `Z` while its control group record still answers,
+  which the state the suite met calls ended and the control-group evidence calls still there;
+- a number whose entry the folder no longer holds,
+  `ENOENT` and `ESRCH` each,
+  which both call ended.
+
+The fourth is not a stand-in:
+the file's own case `never names a real process the run left behind that has left its own process tree, though it works in the run folder` starts the real detached `sleep` through this helper,
+calls its `stop()`,
+and asserts the number's record is empty afterwards.
+That case passed under both evidences,
+which is the honest result:
+a real process's control group record stops answering within tens to hundreds of milliseconds of the signal,
+so the case never reaches the bound either way.
+
+Red,
+against the control-group evidence,
+the wait as commit `95195a664c` had it:
+
+```text
+[error] [2026-11-30T14:10:06.519Z] [waitForTheProcessToEnd] [keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent] [FAIL] (9.5ms) AssertionError: expected undefined to be an instance of Error  @work-the-run-left-running.unit.test.ts:1647 expect(thrown,).toBeInstanceOf(Error,); at fn (file://package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts:1647:29) at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[error] [2026-11-30T14:10:06.520Z] [waitForTheProcessToEnd] [reads a state of Z as a process that ended, though its control group record still answers] [FAIL] (266ms) Error: 486667 is still there after the test ended it  @work-the-run-left-running.unit.test.ts:549 throw new Error(`${String(pid,)} is still there after the test ended it`,); at waitForTheProcessToEnd (file://package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts:549:13) at runNextTicks (node:internal/process/task_queues:65:5) at process.processTimers (node:internal/timers:615:9) at async fn (file://package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts:1656:13)
+[info] [2026-11-30T14:10:06.520Z] [waitForTheProcessToEnd] [PASS] reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH
+[error] [2026-11-30T14:10:06.520Z] [waitForTheProcessToEnd] [FAIL] (301ms) AggregateError: 2 children failed in suite "waitForTheProcessToEnd"
+```
+
+The file's whole run of that arm ended `Finished in 64.96s` with `Error: test files failed: .../work-the-run-left-running.unit.test.ts`.
+
+Green,
+against the state evidence,
+two runs of the same file after the change:
+
+```text
+[info] [2026-11-30T15:17:23.110Z] [waitForTheProcessToEnd] [PASS] keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent, reads a state of Z as a process that ended, though its control group record still answers, reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH (348ms)
+Finished in 144.20s
+```
+
+```text
+[info] [2026-11-30T15:20:52.809Z] [waitForTheProcessToEnd] [PASS] keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent, reads a state of Z as a process that ended, though its control group record still answers, reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH (321ms)
+Finished in 198.63s
+```
+
+Every other suite of the file passed in both green runs,
+the real `sleep`'s case included,
+and each of those seven suites' rollup line named exactly the children the red arm's line for it named.
+`waitForTheProcessToEnd` is the only suite whose result changed,
+from two failed children to none.
+
+### What was not verified
+
+- That the old wait fails on a real host,
+  rather than in a control.
+  It was not made to fail here:
+  a real process's control group record stops answering quickly,
+  and the reaping that the failure needs is the user manager's to time.
+  The control is a stand-in for that state,
+  and no claim about a real host rests on it alone.
+- That the message changes what any test does.
+  No test asserts the message a real run prints;
+  the message is for the person reading a failed suite,
+  and the case that reads it checks its own stood-in state.
+- Whether the two waits should be one function.
+  This record gives the cost of joining them and the reason this round did not;
+  the owner decides.
+- That the package's whole suite passes.
+  Only this file ran,
+  twice,
+  at `CPUQuota=200%` and `MemoryMax=8G`;
+  the whole suite is the owner's to run against a merged `main`,
+  where this file is one of 82.
+- That the package's `lint:oxlint` is clean.
+  That task is red on `main` for findings in other files (issue 6726),
+  and its log names five findings in this round's file:
+  one warning and four errors at constructs this round did not write,
+  which are the unfinished `.catch` in `waitForAChildRunning`,
+  its `let lastFound`,
+  the bare `catch` in `startAShellWhoseChildWorks`,
+  and `statShownByMachine`'s return type.
+  A copy of the file at `main`,
+  linted alone through the repository's own oxlint wrapper,
+  shows one warning and four errors at those same constructs.
+  The round's own first draft showed two more,
+  on the returned state letter and on one line's indent,
+  and both were mended.
+  One run of the task after the change crashed inside its own output augmentation,
+  so this rests on a second run that finished.
+
 ## A wall clock sized from another run's moment, seen in the suite on 2026-11-16 and measured on 2026-11-29
 
 Unapproved and non-final:
@@ -1489,6 +1730,209 @@ Those draws are no steadier:
   and every draw of that minute was stretched,
   so the plant could not be separated from the load it was measured under,
   and this record draws no conclusion from those four runs.
+
+## The pool gate's provider case read a record that two programs cut in two, caught in the suite on 2026-11-30
+
+This section answers issue 6393 and covers one case of one file,
+`starts the run through the launcher, whose unit names the pool the gate chose, and whose folder is a new number` in `package/pi-shared/subagent-driver/src/start-pi-run-when-a-pool-has-room.unit.test.ts`,
+whose `--provider=` assertion at line 645 the issue quotes.
+It states the failing output the round of 2026-11-30 kept (from 2026-11-30T09:05:45-05:00),
+the cause measured from it,
+the fixture fix,
+and two controls.
+It is unapproved and non-final:
+the owner declares completion.
+
+### What the failing run printed
+
+One whole run of the package's suite,
+`mise run //package/pi-shared/subagent-driver:test:unit`,
+started 2026-11-30T09:05:45-05:00 and ended 09:12:47-05:00 at a load average of 270.76,
+in its own `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota=250%`,
+`MemoryMax=10G`,
+`TasksMax=3072`,
+`IOWeight=1` and `RuntimeMaxSec=3600`,
+exited 1 after 397.23 s with 268 `[PASS]` lines and 7 `[FAIL]` lines.
+The case failed like this:
+
+```text
+[error] [2026-11-30T14:08:37.381Z] [start-pi-run-when-a-pool-has-room] [starts the run through the launcher, whose unit names the pool the gate chose, and whose folder is a new number] [FAIL] (39.5s) AssertionError: expected 'systemd-run --user --wait --unit=pi-c…' to include '--provider=qwen-token-plan-individual'  @start-pi-run-when-a-pool-has-room.unit.test.ts:645 expect(unit,).toContain(`--provider=${chosen.provider}`,); at fn (file://package/pi-shared/subagent-driver/src/start-pi-run-when-a-pool-has-room.unit.test.ts:645:23)
+```
+
+The harness prints a long `actual` cut for the line,
+and the failing run's own value is what names the cause.
+It reads,
+from the launcher's `--run-folder=` on:
+
+```text
+--run-folder=/home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/runs/copy-route-2
+--working-folder=/home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/.claude/worktrees/pi-copy-route
+--prompt-file=/home/user/.cache/monochromsystemctl --user show pi-copy-route.service --property=ActiveState --value
+```
+
+The line the case read as the unit command is 1,098 bytes long and holds two programs' records:
+the launcher's unit command stops inside the `--prompt-file=` value at byte 1,024,
+and `systemctl --user show pi-copy-route.service --property=ActiveState --value`,
+which the launcher's wait for that unit asks a moment after starting it,
+begins at that byte with no newline between them.
+The words the case then looked for,
+`--provider=`,
+`--model=` and `--turn-cap=50`,
+are the rest of the record,
+and they stand on the lines after it.
+The pool the gate chose was never in question:
+the gate's own line,
+`slot free: … copy-route goes on qwen-plan-deepseek`,
+passed the assertion above it in the same case.
+
+### The cause, measured
+
+Every stand-in program of that folder appends the record of its own call to one log,
+`printf '%s %s\n' '<name>' "$*" >> "$FAKE_LOG"`,
+and a record reaches a file in as many appends as the file system takes for it.
+That the unit command is two appends on this machine's fixture folder,
+and one append elsewhere,
+was read from the kernel's own calls:
+
+- `strace -f -y -e trace=write` on one run of the file alone (started 2026-11-30T09:20:13-05:00,
+  `CPUQuota=300%`) recorded the launcher's stand-in writing its record as `write(1</home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-vqhghS/commands.log>, …, 1024) = 1024` and then `write(1<…>, …, 173) = 173`,
+  from process 3146565;
+- the same stand-in writing a 26,262-byte record into a log under `${HOME}/temp/agent` recorded 8,192 bytes three times and 1,686 once,
+  and `stat` answered a block size of 26,624 bytes for that log against 512 for the fixture folder's own.
+  So the fixture's answer is its folder's and not the code's:
+  the same stand-in is one append on one dataset and two on the other;
+- `flock` excludes and a record is in the log before the lock is given up,
+  which is what a fix has to rest on:
+  in one scope one writer held the lock and a second waited 0.85 s for it,
+  and a writer that closed its descriptor before its own pause had its 3,106 bytes in the log while it still ran.
+
+The failing run's cause is therefore the fixture and not the gate:
+two stand-ins wrote into one log,
+the kernel wrote the unit command as more than one append,
+and the launcher's wait for the unit put its own record between two of them.
+The cut is where the words after it are missing,
+which is why the case reported a missing `--provider=` rather than a wrong one.
+
+The natural rate of that meeting was not measured:
+this round's own scratch folder is on the dataset whose appends are 8,192 bytes,
+so the same pair of stand-ins writing at once never cut a record there (96 of 96 whole,
+16 pairs at a time,
+six rounds of one scope at `CPUQuota=50%`,
+each pair's two stand-ins started together),
+and a probe cannot be pointed at the suite's own folder without writing outside the round's scratch.
+What is measured is the cut itself,
+its byte counts,
+and the shape that reproduces it on purpose.
+
+### What changed
+
+- `writeProgram` writes every stand-in so that its record reaches the log under an exclusive `flock` on that log,
+  held for that one line and given up before the body runs:
+  `exec 9>>"$FAKE_LOG"; flock 9; printf … >&9; exec 9>&-`.
+  A record is then whole or absent,
+  whatever append size the host gives.
+- `programsAsked` reads the log through `recordsAskedOf`,
+  which refuses a line that carries another program's record after its own,
+  and a line that begins with no program of the folder at all,
+  and stops the case with the state:
+  `the record of what the stand-ins were asked holds no whole line at line 1 of 2`,
+  the line's byte count,
+  the program whose record cut it,
+  `which is a fixture that let two writers into one log and not a word the pool gate left out`,
+  and the head and tail of the line.
+  A case that fails this way now names the fixture instead of a word the gate never wrote.
+
+### The controls, red and then green
+
+Two controls are committed in the file,
+each in a suite of its own.
+
+The first,
+`reads one call per line, and names the state rather than the missing word when another program's write cut a record in two`,
+holds the diagnosis:
+it writes a whole log and a cut one,
+and asserts that the cut one is refused with the state above.
+Its red is a run of the file at `CPUQuota=300%` with `recordsAskedOf` made to return the log unread,
+started 2026-11-30T10:30:44-05:00 and kept as `keep/red-check-the-reader-removed-2026-11-30T1036.log`:
+the file exited 1 after 118.07 s and this control failed with `AssertionError: expected undefined to be an instance of Error`,
+which is a case reading a cut record as a call.
+Its green is the same file with the reader's check in place.
+An earlier form of it caught the cut line but not the rest of the record standing on the line after,
+and a run of 2026-11-30T09:48:06-05:00 failed it for that reason:
+the reader now refuses both shapes.
+
+The second,
+`keeps two programs' records apart when the second one writes while the first is still appending its own`,
+holds the lock:
+the unit command's stand-in writes its record in the two appends this machine's fixture log leaves it,
+with a pause where the second append goes,
+and the test starts the wait's stand-in once the log has shown the first append.
+Its two arms are one run each at `CPUQuota=300%`,
+kept as `keep/red-check-the-lock-removed-run-2-2026-11-30T1145.log` and `keep/green-check-the-lock-back-2026-11-30T1157.log`:
+
+- the fixture's record with the lock taken out of `writeProgram`,
+  exit 1,
+  `Finished in 141.13s`,
+  the control failing with `Error: the record of what the stand-ins were asked holds no whole line at line 1 of 2:` `it is 1098 bytes long,` `begins with systemd-run, and carries systemctl after its own words, so two programs wrote into this log at once and the words after the cut are missing from it,` and the line it quotes ends `…mmmmmmmmmmmmsystemctl --user show pi-copy-route.service --property=ActiveState --value`,
+  which is the failing suite run's own shape;
+- the same with the lock in place,
+  exit 0,
+  `Finished in 79.16s`,
+  all ten cases green,
+  the control among them at `(2.6s)`.
+
+That control's own first red was lost to a race of the control and not of the fixture:
+it read the log before any stand-in had made it,
+and it now writes the empty log before it starts one.
+This host's clock disagreed with its own elapsed times while these arms ran (the wall clock between two `date` calls was 231 s where the task printed `Finished in 154.83s`),
+so a reader comparing two runs should take each run's time from its own kept log.
+
+### The suite, before and after
+
+- Before the change,
+  the file alone passed at `CPUQuota=300%` (started 2026-11-30T09:20:13-05:00,
+  exit 0,
+  `Finished in 154.83s`,
+  all eight cases),
+  which is what the issue says of the case:
+  it passes alone.
+- After the change,
+  the file alone passed three times at `CPUQuota=300%` (started 09:52:10-05:00,
+  exit 0,
+  `Finished in 73.42s`,
+  ten cases;
+  started 09:55:34-05:00,
+  exit 0,
+  `Finished in 31.16s`;
+  started 10:14:28-05:00,
+  exit 0,
+  `Finished in 79.16s`),
+  and the whole suite at `CPUQuota=250%` (started 2026-11-30T10:20:53-05:00,
+  exited 1 after 399.37 s with 267 `[PASS]` lines and 21 `[FAIL]` lines) passed this case and both controls at `(10.4s)`.
+  Its 21 failures were none of this case:
+  4 were `sops --encrypt` calls meeting the 15,000 ms fixture deadline in `every name a store declares is armed from every place it holds a value` and three cases of `the values of this machine`,
+  which is the deadline the section above on the fixture's own bound sizes,
+  and 14 were `mise run <task> -- --help` calls that did not answer within 120 s in `a task of this package`,
+  which is this host at a load average of 160.
+
+### What this section does not prove, and what stays open
+
+- It does not give the rate at which two stand-ins meet inside one record,
+  on a host whose appends cut it.
+  One suite run produced it once,
+  and no loop was run to count it.
+- It does not name why the kernel answers 1,024 bytes for one dataset's log and 8,192 for another's.
+  What the record rests on is the appends themselves and the block sizes `stat` answered,
+  not a rule about block sizes.
+- It does not change anything the gate or the launcher ships:
+  the defect was in the fixture,
+  and no pool,
+  count or word of the commands changed.
+- `src/batch-run-as-a-unit.unit.test.ts` writes its stand-ins' records inside each body and shares one log between them,
+  so it can be cut the same way.
+  Nothing in it asserts a word a cut would remove,
+  so no failure of it has been seen or is explained here;
+  it is left as it is and named as open.
 
 ## Limits of this record
 

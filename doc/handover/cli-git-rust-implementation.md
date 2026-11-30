@@ -997,7 +997,9 @@ Unapproved and non-final.
 - Every live round that runs guest arms was told at 07:34 to stop using its local guest,
   and at 07:44 how to run its arms on OVHcloud:
   through its driver's own mise task with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16` in front,
-  a create only when the project lists fewer than six machines,
+  a create only when the project lists fewer than six machines
+  (that bound was replaced on 2026-11-29 by the provider's quota in each region,
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
   its own machine destroyed by name.
   The note as sent is in `~/temp/agent/all-guest-work-moves-to-ovhcloud-2026-11-28/keep/`,
   scratch that expires a day after its last change.
@@ -4810,6 +4812,29 @@ the session wrote it.
   (10.40 over ten seconds against 12.94 over a minute).
   What the wrapper's 115 processes were reading is not split further;
   the open task on the pool's slow syncs under round load is where that belongs.
+  At 2026-11-30T10:01:46-05:00 the kernel's figure for all tasks stalled on memory reached 46.10 over ten seconds
+  (16.33 over a minute),
+  with 62 rounds and 36 compiles running,
+  4.5 GiB of memory available and 40.2 GiB of swap in use;
+  the figure for the drive stood at 26.13 over a minute.
+  A minute later it read 2.49 over ten seconds.
+  Where memory was at 10:02:45:
+  `rustc` 15.1 GiB resident in 25 processes,
+  Node 9.5 GiB in 337,
+  Pi 8.6 GiB in 64,
+  `mise` 4.1 GiB in 39;
+  `agent-work.slice` 23.9 GiB resident and 5.8 GiB swapped,
+  `app.slice` 15.4 GiB and 26.2 GiB;
+  zram held 33.9 GiB of swapped pages in 2.7 GiB,
+  and the swap partition on the old NVMe held none.
+  The one-minute figures are at the level the stall of 2026-11-25 was recorded at
+  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`).
+  Nothing was held back for it.
+  A sampler writes these figures every thirty seconds to
+  `~/temp/agent/pressure-samples-while-sixty-rounds-run-2026-11-30/keep/samples.tsv`
+  (unit `sample-pressure-every-thirty-seconds-while-sixty-rounds-run-2026-11-30`,
+  six hours),
+  to be copied into that record before the scratch folder expires.
 - **The eight fix rounds on the wrapper's alpha.58 reads**,
   at 08:53:
   four merged,

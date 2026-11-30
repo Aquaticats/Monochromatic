@@ -39,6 +39,7 @@ use crate::clone_holder_scan::incomplete_reads::{
     NAMESPACES_PAST_THE_BOUND_WORD,
     NO_LIVE_MEMBER_WORD,
     NO_TASK_AT_THE_NAMESPACE_ROOT_WORD,
+    REFUSED_LINKS_PAST_THE_BOUND_WORD,
     TABLE_UNREADABLE_WORD,
     TASK_ENDED_WORD,
 };
@@ -74,6 +75,15 @@ pub(crate) fn incomplete_of(value: &str) -> Result<IncompleteRead, HolderScanRef
             Ok(IncompleteRead::NamespaceLinkUnreadable {
                 thread: unescape_path(thread),
                 reason: String::from(reason),
+            })
+        }
+        REFUSED_LINKS_PAST_THE_BOUND_WORD => {
+            let Some((counted, bound)) = rest.split_once(' ') else {
+                return Err(incomplete_refusal(value));
+            };
+            Ok(IncompleteRead::RefusedLinksPastTheBound {
+                counted: decimal_count(INCOMPLETE_KEY, counted)?,
+                bound: decimal_count(INCOMPLETE_KEY, bound)?,
             })
         }
         TASK_ENDED_WORD | TABLE_UNREADABLE_WORD => {
