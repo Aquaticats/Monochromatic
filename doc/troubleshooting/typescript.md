@@ -1454,6 +1454,30 @@ with `TS2305`:
 21 of the 23 it names,
 each needing the same declaration or to stop reading the built copy.
 
+Eight of those 23 now declare the build their readers need,
+ each of them the copy that package itself writes:
+`package/mutation-test/cli`,
+`package/pi-shared/model-review`,
+`package/repository-move/cli`,
+`package/rolldown-plugin/import-attributes`,
+`package/terminal-exec/cli`,
+`package/test-harness/core-matrix`,
+`package/vmsync/cli` depend on `build:js:node` from `lint:types`,
+`lint:oxlint` and `format:oxlint`,
+and `package/upstream-fork/conf` depends on `build:js:browser` from the same three because it builds a neutral bundle and no node one;
+seven depend on `build` from `test:unit`,
+`package/test-harness/core-matrix` from the `test` task that runs its suites in its place,
+and each `lint` runs its two readers one after the other rather than through the shared fanout.
+Three name a further task that spawns a file reading that copy:
+`test:integration` in `package/mutation-test/cli`,
+`test:container` in `package/upstream-fork/conf`,
+and `test:e2e` in `package/vmsync/cli`.
+Each has a guard test at `src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` that asks `mise tasks info --json`
+for the declarations,
+and `lint:types` exited 0 in all eight from a tree with no built copy of the package and from a tree whose copy was older than its
+sources,
+as the two remedies above ask.
+
 ### What does not work
 
 Deleting `dist/final/types/tsconfig.tsbuildinfo` does not surface the errors.
