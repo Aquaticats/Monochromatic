@@ -3257,3 +3257,139 @@ The owner chose "Leave everything",
 against the session's recommendation.
 So the machine id and the host name are not changed,
 and the history is not rewritten.
+
+## Demanding work goes to rented machines, the firewall is opened beforehand, and paused rounds resume by search: 2026-11-30 from 12:34 to 13:32
+
+Unapproved and non-final.
+Written 2026-11-30T13:35:35-05:00 by the coordinating session.
+
+### What the owner typed
+
+At 2026-11-30T12:34:46-05:00 (the session transcript's own time for the message):
+
+> A lot of things were blocked on opensnitch,
+> also the RAM has been at 100% for long.
+> This is kinda your fault.
+> You should have pre-allowlisted things in opensnitch,
+> even if your limits ran out midway.
+> And my Claude Code restarted itself.
+
+Between 12:59:08 and 13:10:26,
+while the session was at work:
+
+> What is going on?
+> We have OVH to use and we don't have to do all the demanding stuff locally.
+
+At 13:11:31:
+
+> Did you just hallucinate 6 machines at a time limit for OVH?
+
+The answer to the last,
+given then:
+the bound was a line of the standing yes of 2026-11-28 ("at most six alive at once"),
+which this record's section "The provider's quotas bound the rented machines alive at once" replaced on 2026-11-29.
+It still stood in `package/git-policy/cli/e2e/README.md` and two other pages,
+and was taken out of them in commit `8e075c31dc`.
+
+### What was measured before the questions
+
+- The firewall daemon's log held 31 deny answers for `/usr/bin/scp` between 09:00 and 12:20 that day and 13 for `/usr/bin/virtqemud` between 09:50 and 10:13;
+  the account is in `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`.
+- From 10:03 to 12:42,
+  in 289 half-minute samples:
+  memory available had a median of 5.2 GiB and was under 3 GiB in 61 samples;
+  swap in use ran from 25.6 to 63.1 GiB;
+  the kernel's one-minute figure for all tasks stalled on memory was 10 or more in 36 samples and 70.9 at its highest.
+- Up to 20 builds of the wrapper crate ran at once at 12:59,
+  each 2.6 to 4.8 GiB resident.
+  The desktop's own programs held 1.3 GiB resident with 3.0 GiB of theirs swapped out.
+- The provider's quota,
+  read with `mvm --backend ovh update` at 13:13:55:
+  32 machines,
+  82 cores and 244,000 MB in all nine regions together.
+
+### Three questions, asked through the question tool and answered before 2026-11-30T13:32:37-05:00
+
+How the quota is settled.
+The options were "I raise it myself (Recommended)",
+"Raise it through the API" and "Keep today's quota".
+The owner wrote in their own words:
+
+> My quota has just been raised.
+
+with a picture of the control panel's quota table:
+each of nine regions at "0 / 10" servers,
+"0 / 34" vCPU and "0 B / 430.08 GB" of memory.
+Read back with `mvm --backend ovh update` at 13:32:37:
+0 of 90 machines,
+0 of 306 cores and 0 of 3,870,720 MB used.
+
+What runs on the workstation until builds can go to rented machines.
+The options were "A few at a time (Recommended)",
+"Nothing heavy here" and "All of them,
+as before".
+The owner wrote in their own words:
+
+> Bisect up.
+
+Whether a rule on the firewall goes into `AGENTS.md`.
+The owner chose "Add the rule (Recommended)",
+whose preview read:
+
+> OSW:
+>  Before an unattended run reaches the network,
+>  check every program it starts against OpenSnitch's rules
+>  and add the missing allow rules first;
+>  a prompt nobody answers is a deny.
+
+with the note:
+
+> Too narrow..
+
+### What follows
+
+- Demanding work,
+  which that day was the builds and test runs of the wrapper crate,
+  runs on rented machines and not on the workstation.
+  For that work this replaces the sentence of `doc/handover/agents-at-once-on-this-machine.md`,
+  "So no session starts fewer runs,
+  or runs heavy things one at a time,
+  on account of memory",
+  and it answers the prepared question on guest builds away from a container build on the workstation.
+- "Bisect up."
+  is read as the search that page already describes,
+  "Levels go four,
+  then double until one fails,
+  then halve the gap between the last that held and the one that failed",
+  with a level "held at least an hour",
+  applied to the rounds that build the wrapper crate on the workstation.
+  The 39 rounds that compile Rust there were frozen at 13:10:26 and are resumed by that search from 13:33:18.
+  The symptom that fails a level is the owner's of that day,
+  memory full for long;
+  its numbers are the session's picks,
+  open to a veto:
+  memory available under 8 GiB in more than one sample in twenty,
+  or the kernel's one-minute memory stall at 10 or more in any sample,
+  or two samples in a row under 3 GiB.
+- The rule was widened on the note "Too narrow..",
+  into three rules the session wrote,
+  open to a veto:
+  `GPW` (open every gate that waits for a person before work runs unattended),
+  `OSW` (answer an OpenSnitch deny with an allow rule for the program its log names)
+  and `OSQ` (where OpenSnitch records a deny).
+- The size a round's build machine takes is the session's pick,
+  open to a veto,
+  under the owner's "Wherever results in fewest total minutes overall to build and release features.":
+  `c3-16-flex`,
+  8 vCPUs.
+  Measured on 2026-11-29 for one driver's test build:
+  267 to 311 s on it,
+  174 to 194 s on `c3-32-flex`,
+  910 to 1,111 s on `b3-8-flex`.
+  A region's 34 cores hold four of the 8-core size and two of the 16-core size,
+  so 36 machines at once against 18,
+  and 26 rounds built the wrapper crate that day.
+- No rule was written for `virtqemud`:
+  its prompts came from one round that started guests on the workstation,
+  which rounds do not do,
+  and the round was told so.

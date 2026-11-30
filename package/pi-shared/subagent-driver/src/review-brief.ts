@@ -2,15 +2,19 @@
  Fills the brief a review of a change reads: the rules file first, the commit under review, the files to read, and where the
  review's own files go.
 
- The text lives in `briefs/review-of-a-change-template.ts`, one placeholder for each part this module fills, so a placeholder
- nobody fills fails a test rather than reaching a reviewer as its task.
+ Two briefs are filled from the text in `briefs/review-of-a-change-template.ts`: one for a change of code, and one for a change
+ to tests alone, which adds the paragraph that asks for a break planted under each changed test. The text carries one placeholder
+ for each part this module fills, so a placeholder nobody fills fails a test rather than reaching a reviewer as its task.
 
  @module
  */
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
-import { REVIEW_OF_A_CHANGE_TEMPLATE, } from './briefs/review-of-a-change-template.ts';
+import {
+  REVIEW_OF_A_CHANGE_TEMPLATE,
+  REVIEW_OF_A_CHANGE_TO_TESTS_TEMPLATE,
+} from './briefs/review-of-a-change-template.ts';
 import {
   EARLIER_REVIEW_FOLDERS_IN_HOME,
   reproductionsFolderOfAReview,
@@ -24,8 +28,9 @@ import {
 } from './template-with-placeholders.ts';
 
 /**
- Every placeholder the review brief carries, in the order the text reads them. The template's own placeholders are compared with
- this list, so a placeholder added to the text and not filled here fails a test.
+ Every placeholder the review briefs carry, in the order the text reads them. Both briefs carry the same names: the one that asks
+ for a break planted under each test reads its changed tests in `FILES`. The template's own placeholders are compared with this
+ list, so a placeholder added to the text and not filled here fails a test.
  */
 export const REVIEW_BRIEF_PLACEHOLDERS: readonly string[] = [
   'RULES',
@@ -66,6 +71,22 @@ export function subjectOfAReview({ source, }: { readonly source: string },): str
 }
 
 /**
+ Reads the sentence that says the review reads a change to tests alone.
+
+ @param source - the folder whose changes are reviewed, from the top of the checkout
+
+ @returns the sentence's object, without the full stop
+
+ @example
+ ```ts
+ const subject = subjectOfAChangeToTests({ source: 'package/a/src', },);
+ ```
+ */
+export function subjectOfAChangeToTests({ source, }: { readonly source: string },): string {
+  return `a change to the tests under \`${source}\``;
+}
+
+/**
  Builds the value of every placeholder the review brief carries.
 
  @param review - the change the review reads
@@ -84,6 +105,8 @@ export function subjectOfAReview({ source, }: { readonly source: string },): str
 
  @param rulesFile - the rules file's path, which the brief names first
 
+ @param subject - the sentence that names the change, which a brief of a change to tests alone says another way
+
  @returns the value of each placeholder, by its name
 
  @example
@@ -100,6 +123,7 @@ export function reviewBriefValues({
   reviewsFolder,
   runsFolder,
   rulesFile,
+  subject = subjectOfAReview({ source, },),
 }: {
   readonly review: string;
   readonly commit: string;
@@ -109,6 +133,7 @@ export function reviewBriefValues({
   readonly reviewsFolder: string;
   readonly runsFolder: string;
   readonly rulesFile: string;
+  readonly subject?: string;
 }): Readonly<Record<string, string>> {
   return {
     RULES: rulesFile,
@@ -129,7 +154,7 @@ export function reviewBriefValues({
       reviewsFolder,
       review,
     },),
-    SUBJECT: subjectOfAReview({ source, },),
+    SUBJECT: subject,
     FILES: files.map(function asAListItem(path,) {
       return `- \`${path}\``;
     },)
@@ -221,4 +246,83 @@ export function briefOfAReview({
  */
 export function placeholdersInTheReviewBrief(): readonly string[] {
   return placeholdersIn({ template: REVIEW_OF_A_CHANGE_TEMPLATE, },);
+}
+
+/**
+ Fills the brief of one review of a change to tests alone: the changed tests, and the demand for a break planted under each of
+ them.
+
+ @param review - the change the review reads
+
+ @param commit - the commit under review
+
+ @param source - the folder whose changes are reviewed
+
+ @param files - the tests the reviewer judges
+
+ @param focus - what the reviewer looks hardest at
+
+ @param reviewsFolder - folder that holds one folder per review
+
+ @param runsFolder - folder the driver writes its runs into
+
+ @param rulesFile - the rules file's path, which the brief names first
+
+ @returns the brief's text
+
+ @throws TemplatePlaceholderError when the text carries a placeholder no value fills
+
+ @example
+ ```ts
+ const brief = briefOfAChangeToTests({ review: 'a', commit: 'abc123', source: 'package/a/src', files: ['package/a/src/x.unit.test.ts'], focus: 'a test that catches nothing', reviewsFolder: '/reviews', runsFolder: '/runs', rulesFile: '/repo/package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md', },);
+ ```
+ */
+export function briefOfAChangeToTests({
+  review,
+  commit,
+  source,
+  files,
+  focus,
+  reviewsFolder,
+  runsFolder,
+  rulesFile,
+}: {
+  readonly review: string;
+  readonly commit: string;
+  readonly source: string;
+  readonly files: readonly string[];
+  readonly focus: string;
+  readonly reviewsFolder: string;
+  readonly runsFolder: string;
+  readonly rulesFile: string;
+}): string {
+  return filledTemplate({
+    template: REVIEW_OF_A_CHANGE_TO_TESTS_TEMPLATE,
+    values: reviewBriefValues({
+      review,
+      commit,
+      source,
+      files,
+      focus,
+      reviewsFolder,
+      runsFolder,
+      rulesFile,
+      subject: subjectOfAChangeToTests({ source, },),
+    },),
+    name: `the brief of ${runNameOfAReview({ review, },)}`,
+  },);
+}
+
+/**
+ Reads the placeholders the brief of a change to tests alone carries.
+
+ @returns every placeholder the text carries, in the order it reads them
+
+ @example
+ ```ts
+ const placeholders = placeholdersInTheBriefOfAChangeToTests();
+ ```
+ */
+export function placeholdersInTheBriefOfAChangeToTests(): readonly string[] {
+  return placeholdersIn({ template: REVIEW_OF_A_CHANGE_TO_TESTS_TEMPLATE, },);
 }
