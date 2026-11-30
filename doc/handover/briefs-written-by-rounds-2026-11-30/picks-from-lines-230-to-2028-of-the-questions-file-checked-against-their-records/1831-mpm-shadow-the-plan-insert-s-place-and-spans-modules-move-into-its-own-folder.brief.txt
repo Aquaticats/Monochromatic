@@ -1,0 +1,157 @@
+NAME: mpm-shadow-the-plan-inserts-place-and-spans-modules-move-into-the-plan-inserts-own-folder
+KIND: refactor
+ISSUES: none
+TITLE: The plan insert's place and spans modules move into a `plan_insert/` folder, so `pub(super)` on their names means the plan insert again and the compiler refuses any other module of `toolchain` that reaches them
+  CPU: 800
+MEMORY: 24G
+QUOTE: doc/handover/questions-for-the-owner.md :: move both files into a `plan_insert/` folder, so `pub(super)` means the plan insert again. The compiler then refuses any other module of `toolchain` that reaches them.
+QUOTE: doc/handover/questions-for-the-owner.md :: B > A, because B makes the compiler hold the reach the code had before the split, and A leaves it to readers.
+QUOTE: package/mpm-shadow/cli/src/toolchain/mod.rs :: mod plan_insert_place;
+QUOTE: package/mpm-shadow/cli/src/toolchain/mod.rs :: mod plan_insert_spans;
+QUOTE: package/mpm-shadow/cli/src/toolchain/plan_insert_place.rs :: use super::plan_insert_spans::{
+QUOTE: package/mpm-shadow/cli/src/toolchain/archive_staging/the_completion_marker.rs :: use super::super::error::ToolchainError;
+QUOTE: doc/handover/questions-for-the-owner.md :: Open: four choices the release passes of 2026-11-27 left, with five picks beside them
+REPORT: the moved paths and the two module paths that change; the two `use` lines before and after, and the compiler's answer to the same reaching line before the move and after; the count of `pub(super)` declarations in each moved file; every file the search for the two old names answered and what you did with it; the tasks you ran with their own result lines; what you did not verify, and why
+BODY:
+## What this is
+
+`package/mpm-shadow/cli` builds `mpm-shadow`,
+a Rust program that owns this repository's toolchain plan and lock and shadows `mpm`
+(`package/mpm-shadow/cli/README.md`, first section).
+People write `toolchain.plan.jsonc` by hand,
+so the code that adds a tool to the plan does not rewrite the file:
+it splices the new entry into the text at the place the JSONC parser reports,
+and keeps every other byte, comment, trailing comma and the entry order as they were
+(`src/toolchain/plan_insert.rs`, its module doc at lines 1 to 15).
+
+The plan insert is four files under `src/toolchain/`, declared in `src/toolchain/mod.rs`:
+`pub mod plan_insert;` (line 92),
+`mod plan_insert_place;` (line 96),
+`mod plan_insert_spans;` (line 99),
+and `mod plan_insert_tests;` (line 408).
+The place module reads where in a plan's text one new entry goes;
+the spans module pairs each value with the position the parser reported,
+so a list that does not line up with the tree is refused rather than misread.
+The plan insert's tests read only `plan_insert::plan_with_entries` (`plan_insert_tests.rs:14`),
+and the command that adds to the plan calls it from
+`src/toolchain/install_argument/adding_them_to_the_plan.rs:233`.
+
+On 2026-11-27 the release pass narrowed seventeen declarations in the two beside-files from `pub` to
+`pub(super)` (merge `cc61079f82`, 2026-11-27T08:48:10, on `main`).
+With the two files beside `plan_insert.rs`, `pub(super)` means all of `toolchain`.
+Both modules' own docs say that is not what they are for:
+each says, in its `//!` header, that only the plan insert reads it,
+which is why every name in it is `pub(super)` (`plan_insert_place.rs:12` to `:13`,
+`plan_insert_spans.rs:10` to `:11`).
+Nothing else reads those names: `plan_insert.rs:41` imports them from `super::plan_insert_place`,
+and the place module imports `super::plan_insert_spans` at `:25`.
+So what holds that reach today is a reader's attention, not the compiler,
+and a third module of `toolchain` can reach both modules today.
+
+The crate already keeps split pieces the way this task moves these two:
+`archive_staging.rs`, `sync.rs` and `prune_cargo.rs` each declare their pieces as `mod` children
+(reached with `use self::...,` as at `archive_staging.rs:126`)
+and a module inside such a folder names the parent's own module with `super::super::`
+(`archive_staging/the_completion_marker.rs:39`, `use super::super::error::ToolchainError;`).
+
+## The pick, as the project's own
+
+The coordinating session took it on 2026-11-27 with the veto open,
+in the questions file's section
+"Open: four choices the release passes of 2026-11-27 left, with five picks beside them":
+
+> move both files into a `plan_insert/` folder, so `pub(super)` means the plan insert again.
+> The compiler then refuses any other module of `toolchain` that reaches them.
+
+(questions file, lines 1840 to 1846).
+Its ranking, in the same entry:
+
+> B > A, because B makes the compiler hold the reach the code had before the split,
+> and A leaves it to readers.
+
+(lines 1853 to 1856).
+The pick stays open to the owner's veto.
+The entry also records what the move costs and what it does not:
+"it changes two module paths, and it adds folder findings under the layout rules,
+which this crate does not switch on" (lines 1844 to 1846).
+
+## Your task
+
+One thing: those two modules live in `src/toolchain/plan_insert/`,
+and the compiler, not a reader, holds their reach from there.
+
+1.  Move `src/toolchain/plan_insert_place.rs` to `src/toolchain/plan_insert/plan_insert_place.rs`
+    and `src/toolchain/plan_insert_spans.rs` to
+    `src/toolchain/plan_insert/plan_insert_spans.rs`.
+    Keep both file names, so the change is a move and not a rename;
+    the folder is `plan_insert/` beside `plan_insert.rs`, the shape `archive_staging.rs`,
+    `sync.rs` and `prune_cargo.rs` already have.
+2.  Move the two `mod` lines from `src/toolchain/mod.rs:96` and `:99` into `plan_insert.rs`
+    (`mod plan_insert_place;` and `mod plan_insert_spans;`, each with the `///` line that stands above
+    it in `mod.rs`), where the crate's own folder modules declare their children.
+3.  Every path that has to follow the move, and only those:
+    `plan_insert.rs:41` (the place module is now its child),
+    `plan_insert_place.rs:25` (the spans module is now its sibling),
+    and the two error imports (`plan_insert_place.rs:23` and `plan_insert_spans.rs:27`),
+    which are two levels below `toolchain` now and become `super::super::error::ToolchainError`,
+    as the crate writes it elsewhere.
+    Each module's `//!` header stays true of the new place;
+    where one of its sentences names a path, correct it.
+    `plan_insert_tests` stays a child of `toolchain` and reads only
+    `plan_insert::plan_with_entries`, so it changes nothing.
+4.  `pub(super)` stays `pub(super)` on every declaration that carries it now.
+    Do not write `pub(in crate::toolchain)` or `pub(crate)` to keep a reach the pick closes.
+    `rg -c 'pub\(super\)'` answers 8 in the place file and 11 in the spans file today,
+    which is more mentions than the entry's seventeen declarations
+    (a mention on a struct field or in an `impl` is not a declaration of an item),
+    so count the declarations yourself and put both counts in your report.
+5.  Search the whole repository for the two old paths and for every mention of them,
+    and correct the ones that name the file as it is now.
+    `package/linter/monochromatic-lint/doc/a-survey-of-line-breaks-at-no-semantic-boundary/files.txt`
+    lists both paths as they were at the time of that survey: it is a record of that reading and stays
+    as it is.
+
+## What the build has to meet
+
+- **The control, shown red first.**
+  Before the move, add one line to a production module of `toolchain` that is neither `plan_insert.rs`
+  nor one of the two beside-files, reaching a name of the place module
+  (`use crate::toolchain::plan_insert_place::ToolsRecord;`, and the same for a name of the spans
+  module), and build: it compiles, which is the defect the entry names.
+  After the move, the same line, written against the new path, must be refused by the compiler
+  (`E0603` for the private module, or the private-name error).
+  Quote both outputs whole in your report, and remove the line afterwards:
+  the shipped tree carries no such `use`.
+- **A person who uses the tool sees no change**: the same plan text for the same `add` command,
+  the same comments and order kept, and `mpm-shadow`'s own messages unchanged.
+- **The plan insert's tests pass unchanged**, and no test file is edited for the move.
+- **The layout rules.** The entry says the folder adds findings under layout rules, and that this crate
+  does not switch them on. Read `package/mpm-shadow/cli/mise.toml` (its `lint` and `lint:types` tasks
+  run `cargo check`, and `lint:types` adds clippy with warnings denied), say which of the repository's
+  layout rules this crate's tasks enforce, and add no `uses/` folder and no link the crate does not have.
+- **Once, after your last change**, each in its own capped scope from the package folder:
+  `mise run //package/mpm-shadow/cli:lint:types` and `mise run //package/mpm-shadow/cli:test`.
+  For the red-green loop on the plan insert's tests:
+  `mise run //package/mpm-shadow/cli:test:filter -- plan_insert`.
+  Quote each run's own last line.
+
+## How this package's code and tests are written
+
+Read `.agents/skills/dum-dum-non-ts/SKILL.md` whole before your first change:
+it is how a file of this crate is shaped, documented and reviewed.
+This package has no guide of its own beyond its `README.md`,
+and every doc comment in the files you touch keeps its `///` shape and its In TS you'd write block
+where it has one.
+
+## What your report must say
+
+The paths the two files now have,
+and the two module paths that changed;
+the two `use` lines before and after, whole;
+the compiler's answer to the reaching line before the move and after it, quoted whole,
+and that the line is gone from the tree;
+the count of `pub(super)` declarations in each moved file, before and after;
+every hit the search for the two old names answered, with what you did with each;
+which layout rules the crate's tasks enforce, and that you added no folder for them;
+each task you ran, with its own last line;
+what you did not verify, and why.

@@ -249,7 +249,19 @@ pub fn install_bin_sourced(
         .clone()
         .unwrap_or_default();
     seed_bin_config(&ctx.scope.toolchain_bin_dir, &ctx.scope.bin_config_file)?;
-    let Some(cli) = ctx.find_bin_of("bin", "bin", &[]) else {
+    // What:
+    // the `bin` CLI, or the failure of a `rustup` question this command ended —
+    // which cannot arise for this row, because `bin` installs by its archive route and asks rustup nothing.
+    // Why:
+    // `?` keeps the failure travelling rather than turned into "not installed" here,
+    // and the absent arm below is the answer that matters for this row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cli = findBinOf(ctx, 'bin', 'bin', []);  // throws the deadline failure
+    // if (cli === undefined) throw failure(`the bin CLI is not installed; expected it under ...`);
+    // ```
+    let Some(cli) = ctx.find_bin_of("bin", "bin", &[])? else {
         return Err(ToolchainError::failure(format!(
             "the bin CLI is not installed; expected it under {}",
             ctx.scope.toolchain_bin_dir.display()
@@ -285,6 +297,9 @@ pub fn install_bin_sourced(
                 args,
                 env: Some(env.clone()),
                 cwd: None,
+                // `bin install` downloads a release, so it is waited for however long it needs;
+                // only the two read-only `rustup` questions carry a deadline.
+                deadline: None,
             };
             let outcome: RunOutcome = ctx.run(&request);
             if outcome.succeeded() {
@@ -298,6 +313,8 @@ pub fn install_bin_sourced(
                 stdout: String::new(),
                 stderr: "no attempt ran".to_string(),
                 code: 1,
+                // Nothing ran here, so no deadline ended anything.
+                ended_at_the_deadline_after: None,
             });
             return Err(failed_step(
                 &format!("bin install ({name})"),

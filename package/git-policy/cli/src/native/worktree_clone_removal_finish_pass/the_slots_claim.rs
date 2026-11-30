@@ -78,10 +78,12 @@ pub fn take_the_slots_claim(
         Err(RemovalStop::TheSlotIsClaimed {
             pid,
             path,
+            forced_act_since,
             ..
         }) => TheClaim::Busy(BusyOwner {
             pid,
             path,
+            forced_act_since,
         }),
         Err(stop) => TheClaim::Refused {
             said: stop.message(),

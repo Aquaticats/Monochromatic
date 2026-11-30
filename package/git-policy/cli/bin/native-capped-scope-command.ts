@@ -77,34 +77,46 @@ export type ScopeCaps = {
 /**
  The caps every check's scope carries: what its control group may use, sized from the checks' own readings.
 
- Measured on 2026-11-27 on this host, one scope per run with a task bound of 8192 and a memory bound of 16G that no run
- met, reading that scope's `pids.peak`, `memory.peak`, `cpu.stat` and its events before it ended, with the host's load
- average beside each run (12.7 to 25.5, other sessions building): `//package/git-policy/cli:test:unit` peaked at 434 to
- 463 tasks and 1,820.6 to 2,218.8 MiB, using 70.4 to 76.9 s of CPU time; `lint:types` at 33 to 39 tasks and 401.4 to
- 416.7 MiB; `lint:oxlint` at 62 to 89 tasks and 810.3 to 1,016.0 MiB. A suite run at the 200% below read 382 to 445
- tasks and 1,842.1 to 2,158.5 MiB, and met no task or memory bound either.
+ Measured twice on this host, one scope per run with a task bound and a memory bound no run met, reading that scope's
+ `pids.peak`, `memory.peak` and `cpu.stat` while it ran. The readings of 2026-11-27 (a 8192 task bound and 16G, host load
+ average 12.7 to 25.5, other sessions building): `//package/git-policy/cli:test:unit` peaked at 434 to 463 tasks and
+ 1,820.6 to 2,218.8 MiB, using 70.4 to 76.9 s of CPU time; `lint:types` at 33 to 39 tasks and 401.4 to 416.7 MiB;
+ `lint:oxlint` at 62 to 89 tasks and 810.3 to 1,016.0 MiB.
 
- `TasksMax` 1024 is 2.2 times the highest task peak measured (463) and 561 tasks above it. The value every earlier run
- carried was 400, below the peak the suite reaches, so a loaded host turned the bound into six test failures (issue
- 6605).
+ The readings of 2026-11-30, taken again because the package had grown from 63 to 101 unit test files, in the same shape
+ (a 8192 task bound and 16G, host load average 13.7 to 19.3, `nproc` 4, two rounds with the arms' order reversed and the
+ run's own log kept): `test:unit` peaked at 506 to 541 tasks and 2,393.8 to 2,519.3 MiB, using 99.3 to 110.3 s of CPU
+ time in 125.8 to 145.0 s; `lint:types` at 33 to 54 tasks and 402.7 to 465.7 MiB; `lint:oxlint` at 62 to 90 tasks and
+ 872.6 to 1,117.7 MiB. So the suite's peak memory rose 13.5 per cent and its peak tasks 16.8 per cent in three days,
+ while the type check and the lint stayed where they were.
 
- `MemoryMax` 4G is 4,096 MiB, 1.85 times the highest peak charged (2,218.8 MiB) and 1,877 MiB above it, which is what the
- gate's own suite container carries against the peak it measured (`bin/native-gate-container-limits.ts`).
+ `TasksMax` 1024 is 1.89 times the highest task peak measured (541) and 483 tasks above it. The value every earlier run
+ carried was 400, below the peak the suite reaches, so a loaded host turned the bound into six test failures (issue 6605).
+
+ `MemoryMax` 5G is 5,120 MiB, 2.03 times the highest peak charged (2,519.3 MiB on 2026-11-30) and 2,601 MiB above it. It
+ was 4G, 1.85 times the 2,218.8 MiB the suite charged on 2026-11-27, which left 1.58 GiB of room once the package grew by
+ 38 test files; the margin is kept above twice the measured peak because a bound met turns a legitimate peak into a
+ memory kill that reads like a failing test.
 
  `CPUQuota` 800% is the quota at which these checks finish in the time their work takes. At the 200% every earlier run
- carried, the same round measured the unit suite at 2.66 to 2.79 times the wall time of its 800% runs (37.81, 39.06 and
- 38.27 s against 14.23, 14.46 and 13.72 s), the type check at 2.6 to 3.4 times (3.46 to 4.42 s against 1.31 to 1.35 s)
- and the lint at 1.4 to 2.4 times; the suite's tasks waited 8.77 to 9.19 times as long for the 200% quota as they ran,
- against 1.35 to 1.59 at 800%. The gate these checks run beside caps its own unit at 1000% and its suite container at four
- CPUs, and 800% is a ceiling these checks reach in bursts rather than a reservation: their measured average use at 800%
- was 4.98 to 5.13 threads.
+ carried, the round of 2026-11-27 measured the unit suite at 2.66 to 2.79 times the wall time of its 800% runs (37.81,
+ 39.06 and 38.27 s against 14.23, 14.46 and 13.72 s), the type check at 2.6 to 3.4 times (3.46 to 4.42 s against 1.31 to
+ 1.35 s) and the lint at 1.4 to 2.4 times; the suite's tasks waited 8.77 to 9.19 times as long for the 200% quota as they
+ ran, against 1.35 to 1.59 at 800%. The round of 2026-11-30 measured the same two arms on a host whose load average was
+ 13.7 to 19.3: the suite 126.1 and 125.8 s at 800% against 145.0 and 143.2 s at 200% (1.14 to 1.15 times), the type check
+ 3.53 and 1.72 s against 6.01 and 5.35 s (1.70 to 3.11 times), and the lint 23.32 and 9.99 s against 17.93 and 14.23 s,
+ which is the 200% arm faster than the 800% one. The same quota's two rounds differed by 2.3 times for the lint, so the
+ spread inside one arm is larger than the difference between the arms on that host: those timings size nothing, and the
+ value stays the one the 2026-11-27 readings sized. The gate these checks run beside caps its own unit at 1000% and its
+ suite container at four CPUs, and 800% is a ceiling these checks reach in bursts rather than a reservation: their measured
+ average use at 800% was 4.98 to 5.13 threads on 2026-11-27 and 6.8 threads on 2026-11-30.
 
  `IOWeight` 1 is the lowest disk weight every other capped unit of the repository uses (rule `RXS`); the scratch script's
  30 is above what a per-command control group may carry.
  */
 export const defaultCheckScopeCaps: ScopeCaps = {
   unitCpuQuota: '800%',
-  unitMemoryMax: '4G',
+  unitMemoryMax: '5G',
   unitTasksMax: 1_024,
   unitIoWeight: 1,
 };

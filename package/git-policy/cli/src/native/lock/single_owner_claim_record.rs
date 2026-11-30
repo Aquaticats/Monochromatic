@@ -34,6 +34,16 @@ const CLAIM_HEADER: &str = "monochromatic-git-policy-cli owner-claim v1";
 /// The line of a released claim.
 const RELEASED_LINE: &str = "released";
 
+/// The line a claim whose owner is a forced removal's detached child carries,
+/// which no command's own claim writes.
+const FORCED_ACT_LINE: &str = "act=forced-act";
+
+/// The prefix of the line that says when the owner took the claim over.
+/// Why:
+///  A person who meets the refusal needs the moment the act began,
+///  and a file's own time is a fact of the file rather than of the claim.
+const SINCE_PREFIX: &str = "since=";
+
 /// What:
 ///  What a claim file says,
 /// as [`decode`] reads it.
@@ -52,7 +62,8 @@ pub enum ClaimRecord {
     Released,
     /// A process owns the item:
     /// its id,
-    /// birth identity and PID namespace (`-` when unknown).
+    /// birth identity and PID namespace (`-` when unknown),
+    /// and the moment it took the claim over where it is a forced removal's child.
     Owned {
         /// The owner's process id,
         /// which a claim names no lower than one.
@@ -63,6 +74,20 @@ pub enum ClaimRecord {
         /// The owner's PID namespace,
         /// absent when its own namespace is the reader's or cannot be read.
         namespace: Option<String>,
+        /// What:
+        ///  The moment a forced removal's detached child took the claim over,
+        ///  and nothing when the owner is a command's own removal.
+        /// Why:
+        ///  A second command that meets this claim must be told that a forced act is in flight and
+        ///  since when,
+        ///  and only the owner knows the moment;
+        ///  an owner of the earlier grammar writes no line for it and reads as a command's own.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// forcedActSince?: string;   // undefined for a command's own claim
+        /// ```
+        forced_act_since: Option<String>,
     },
 }
 
@@ -74,10 +99,36 @@ pub(crate) fn encode(record: &ClaimRecord) -> String {
             pid,
             birth,
             namespace,
-        } => format!(
-            "{CLAIM_HEADER}\npid={pid}\nbirth={birth}\nnamespace={}\n",
-            namespace.as_deref().unwrap_or("-")
-        ),
+            forced_act_since,
+        } => {
+            // What: the three owner lines every claim of this grammar carries.
+            // Why:  a released claim and an owned one are told apart by their second line alone.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let text = `${CLAIM_HEADER}\npid=${pid}\nbirth=${birth}\nnamespace=${namespace ?? '-'}\n`;
+            // ```
+            let mut text: String = format!(
+                "{CLAIM_HEADER}\npid={pid}\nbirth={birth}\nnamespace={}\n",
+                namespace.as_deref().unwrap_or("-")
+            );
+            // What: the two lines a forced removal's child adds, and nothing for any other owner.
+            // Why:  an owner of the earlier grammar writes neither,
+            //  so a claim of a command's own removal keeps the exact text it always had.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (forcedActSince !== undefined) text += `${FORCED_ACT_LINE}\n${SINCE_PREFIX}${forcedActSince}\n`;
+            // ```
+            if let Some(since) = forced_act_since {
+                text.push_str(FORCED_ACT_LINE);
+                text.push('\n');
+                text.push_str(SINCE_PREFIX);
+                text.push_str(since);
+                text.push('\n');
+            }
+            text
+        }
     };
 }
 
@@ -112,6 +163,36 @@ pub fn decode(text: &str) -> Option<ClaimRecord> {
     if birth.is_empty() {
         return None;
     }
+    // What: the two lines a forced removal's child writes after the three owner lines,
+    //       which an owner of the earlier grammar writes neither of.
+    // Why:  a claim that names the act and no moment,
+    //  or a moment and no act,
+    //  is not a text this command wrote,
+    //  and reading it as one would put a moment a person acts on beside no act at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const act = lines.next();
+    // const forcedActSince = act === undefined ? undefined : readTheForcedAct(lines, act);
+    // ```
+    let forced_act_since: Option<String> = match lines.next() {
+        None => None,
+        Some(FORCED_ACT_LINE) => {
+            let since: &str = lines.next()?.strip_prefix(SINCE_PREFIX)?;
+            if since.is_empty() {
+                return None;
+            }
+            Some(String::from(since))
+        }
+        Some(_other) => return None,
+    };
+    // What: the owner record with the moment where the child wrote one.
+    // Why:  one decoder answers every reader of a claim, so the act and its moment arrive together.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { kind: 'owned', pid, birth, namespace, forcedActSince };
+    // ```
     return Some(ClaimRecord::Owned {
         pid,
         birth,
@@ -120,5 +201,6 @@ pub fn decode(text: &str) -> Option<ClaimRecord> {
         } else {
             Some(namespace)
         },
+        forced_act_since,
     });
 }

@@ -1,0 +1,40 @@
+```text
+NAME: search-shadow-link-keeps-the-bytes-of-its-directory-argument
+KIND: fix
+ISSUES: 6783
+TITLE: `search-shadow link DIR` acts on the directory the argument's bytes name, or refuses with a line that says so, and never on a different one
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: It deletes or replaces only its own links:
+REPORT: the red with an argument holding byte 0xFF, quoted; which road you took and why; what the line and the status are after; each control red and green; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program with two faces. Started under the name of a tool it shadows (`rg`, `grep`, `find`, `du` and others) it lowers its own disk priority and replaces itself with the real tool. Started as `search-shadow` it offers `link DIR`, which writes a symbolic link in `DIR` for every shadowed tool whose real program is on `PATH`, takes over the links an older release wrote, and leaves anything else alone. Read `package/search-shadow/cli/README.md` whole first, especially "Use", then `src/main.rs`, `src/cli.rs` and `src/link.rs` whole.
+
+The shadow face passes argument bytes through unchanged (`run_shim` takes the original `OsString` values), and the command-line face does not: `package/search-shadow/cli/src/main.rs:86-89` converts every argument with `to_string_lossy()`, which replaces each byte that is not valid UTF-8 with the replacement character.
+
+GitHub issue 6783 is open. `search-shadow link /path/linkdir<0xFF>` creates a folder named `linkdir<U+FFFD>`, links every tool into it, prints those paths, and exits 0; the person has not named that folder and, on this machine's file system, could not have created the one they meant.
+
+## Your task
+
+One thing: `link` acts on the directory the argument's bytes name, or refuses with a line that says why, and never on a different one.
+
+1. Show it red first, in a fixture with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH`: pass a directory argument whose last byte is `0xFF`, and quote the output, the exit status and the folder that was made (the listing as bytes is enough).
+2. Choose the road, and say why: take the directory as operating-system text all the way to the link call, so the bytes reach the file system; or refuse an argument that is not valid text, with a line that names it and gives the road a person can take. Design the other until its disqualifying problem shows. The first is what the shadow face already does and what the crate's README claims of arguments; the file system this crate is developed on refuses to create a name that is not valid UTF-8, so a round must say what its control can show here.
+3. Whatever you choose, the command's other behaviour is unchanged: it links only names whose real tool exists, removes a shadow link whose tool has gone, takes over a link a shadow made, and leaves a foreign file, folder or link alone and names it on standard error.
+4. The README's "Use" section states what `link` does with a directory argument that is not valid text, if that is a state a person can meet. Quote the sentence before and after.
+
+## What the build has to meet
+
+- The red first, quoted, with the status and the folder that appeared.
+- After the change: an argument whose bytes are not valid UTF-8 either acts on the directory those bytes name (shown by a directory whose name is valid text and whose path is reached by those bytes, if the file system allows it) or ends with a line that names the argument and a status that is not 0, and in no case does a directory the person did not name appear or receive links.
+- The behaviour of step 3 held by the existing tests, which stay green, and a new control in `package/search-shadow/cli/src/link_tests.rs` or `tests/shim.rs` that goes red on today's code.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red, quoted, with the status and the folder that appeared. Which road you took, what disqualified the other, and what the line and status are now. What a file name that is not valid UTF-8 on this machine's file system lets your control show and what it does not. Each control's red and green. What you did not verify, and why.
