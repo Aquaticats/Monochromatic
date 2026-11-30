@@ -1,5 +1,11 @@
 # An OVHcloud delete that reached `DELETING` fails the destroy on one 500 from the project's listing
 
+Sibling record:
+`doc/troubleshooting/ovhcloud-public-cloud-lists-storage-only-regions-gpu-images-and-memory-labels-that-do-not-match-what-a-guest-holds.md`
+carries what the same provider answers about a region that makes no machine,
+an image named after a distribution,
+and a size's memory label.
+
 ## What you see
 
 `mvm --backend ovh destroy <name>` sends the delete,

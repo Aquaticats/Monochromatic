@@ -3,7 +3,10 @@
  @module
  */
 
-import type { AssistantMessage, } from '@earendil-works/pi-ai';
+import {
+  type AssistantMessage,
+  isContextOverflow,
+} from '@earendil-works/pi-ai';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { describeCaught, } from './error-class-name.ts';
 import {
@@ -51,6 +54,21 @@ const QWEN_REQUEST_RATE_WAIT_MS = 60_000;
  Distinguishes OpenAI's policy stop from a 429 that only mentions risk.
  */
 const OPENAI_POLICY_OPENING = 'this content was flagged for possible ';
+
+/**
+ Refusal wordings that state a request outgrew the context window, in the form a member on this
+ machine answered with and that Pi's own overflow list does not read.
+
+ Capture: `400 "Context limit exceeded"`, 28 characters, recorded in `doc/captures.md` under
+ "Synthetic's size refusal, quoted form", from four runs that ended on it on 2026-11-29. The quoted
+ shape is the `openai` SDK's `APIError.makeMessage` printing a JSON-string body
+ (`openai` `core/error.mjs`), not Pi's own formatting.
+
+ `@earendil-works/pi-ai` 1.7.0 `dist/utils/overflow.js` reads `context window exceeded`,
+ `context_length_exceeded`, `too many tokens` and `token limit exceeded`, and none of them matches
+ this text, which is why the pool reads it here as well as through Pi's list.
+ */
+const SIZE_REFUSAL_WORDINGS = ['context limit exceeded',] as const;
 
 /**
  Policy labels that accept a single space, underscore, or hyphen as the separator.
@@ -139,6 +157,43 @@ export function unreachableCode({
   if (leadingStatus(text,) !== 0)
     return NO_TRANSPORT_CODE;
   return transportFailureCode(text,);
+}
+
+/**
+ Whether the failure states that the request outgrew the context window the member holds it in.
+
+ Two readings, either of which is enough, because both describe the same event: the one Pi itself
+ acts on, and the one a member on this machine answered with and Pi's list misses. Delegating the
+ first to `isContextOverflow` keeps the pool and Pi's own recovery agreeing on every wording Pi
+ learns, without this package keeping a second copy of that list (`@earendil-works/pi-ai`
+ dist/utils/overflow.js).
+
+ A wording in neither reading is not a size refusal here: the request ends at that member and its
+ refusal goes up unchanged, where Pi still reads it with the same list. `README.md`, "Order and
+ refusal policy" states that, and `doc/captures.md` records how a new wording is added once a capture
+ exists.
+
+ @param message - terminal assistant result, which never represents a successful reply here
+
+ @returns whether dispatch may ask the next member instead of ending the request at this one
+
+ @example
+ ```ts
+ isSizeRefusal({ message: { stopReason: 'error', errorMessage: '400 "Context limit exceeded"' } }); // true
+ ```
+ */
+export function isSizeRefusal({ message, }: { readonly message: AssistantMessage; },): boolean {
+  if (message.stopReason !== 'error')
+    return false;
+  if (isContextOverflow(message,))
+    return true;
+  /**
+   Case-folded refusal text, so a member that capitalizes it differently still reads.
+   */
+  const text = foldProviderText(message.errorMessage ?? '',);
+  return SIZE_REFUSAL_WORDINGS.some(function statesSize(wording,) {
+    return text.includes(wording,);
+  },);
 }
 
 /**
@@ -388,6 +443,53 @@ export function syntheticReset(quota: unknown,): number {
     subscriptionReset,
     weeklyReset,
   );
+}
+
+/**
+ The size below which a member answered, learned from a refusal for size.
+
+ A member that refuses a request of one size is not asked for a request that size or larger for the
+ rest of the Pi session. The bound is a request size, not a window: the record shows a member that
+ refused a request well below the window it publishes
+ (`doc/troubleshooting/pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`,
+ "The member refuses below the window it is registered with"), so the published window cannot be the
+ bound. It is also not a number this package sets: it is the estimate of the request the member
+ refused, or a count the refusal itself names.
+
+The knowledge is kept for the session and never widens: a provider that raises its limit costs that
+ member the requests at or above the bound until a new session reads its window again, while every
+ request below the bound is still asked of it. Nothing here demotes the member: the bound is size
+ evidence, and a request it does not cover is admitted as before.
+ */
+export type SizeBound = {
+  /**
+   Estimated input tokens of the request the member refused, which it is not asked at or above.
+   */
+  readonly refusedAtTokens: number;
+};
+
+/**
+ Whether a member's learned bound covers this request.
+
+ @param bound - learned bound, which the caller reads only after the member refused for size
+
+ @param requestTokens - input tokens this request is estimated to carry
+
+ @returns whether the member should be passed over for this request
+
+ @example
+ ```ts
+ exceedsLearnedBound({ bound: { refusedAtTokens: 519_384 }, requestTokens: 519_384 }); // true
+ ```
+ */
+export function exceedsLearnedBound({
+  bound,
+  requestTokens,
+}: {
+  readonly bound: SizeBound;
+  readonly requestTokens: number;
+},): boolean {
+  return requestTokens >= bound.refusedAtTokens;
 }
 
 //endregion Provider error and timestamp formats

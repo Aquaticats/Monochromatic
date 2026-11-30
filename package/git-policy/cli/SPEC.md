@@ -6690,7 +6690,17 @@ takes one of two routes on its kind of holder:
   (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 - Every other locked holder,
   a bubblewrap sandbox or a rootless container started by hand,
-  has no manager to stop it through and refuses `holder-locked`.
+  has no manager to stop it through,
+  so its tasks are what frees the copy:
+  the preflight hands the act every task of that namespace the endability read proved endable,
+  the signal stage below ends them through their pins,
+  and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
+  A locked namespace whose tasks the endability read proved none of still refuses `holder-locked`,
+  because nothing else frees its copy.
+  That ending rests on a host control over a child this account started in a user namespace and a mount namespace of its own
+  (`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
+  `a_request_ends_a_locked_namespaces_tasks`),
+  and the guest phase that shows a real sandbox's copy go with its tasks is round 10's to run.
 
 Measured on 2026-11-27 in a throwaway Ubuntu 24.04 guest of systemd 255 and kernel
 `6.8.0-147-generic`,
@@ -6755,9 +6765,12 @@ one for each kind
 (`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
 `a_request_ends_a_task_of_another_account`,
 and `a_request_kills_a_task_of_a_unit_that_ignores_the_ask`),
-and a third shows the pin's own rule,
+a third shows the pin's own rule,
 where the kernel has given a pinned child's ended number to another task
-(`the_pin_names_the_process_and_not_its_number`).
+(`the_pin_names_the_process_and_not_its_number`),
+and two more show a locked namespace's tasks ending the same way,
+over a child of this account in a user namespace and a mount namespace of its own
+(`a_request_ends_a_locked_namespaces_tasks` and `a_request_kills_a_locked_namespaces_task_that_ignores_the_ask`).
 Those children are stand-ins.
 A real task of another account and a real task of a system unit are what the guest arm's
 `other-account-task-ended` and `system-unit-task-ended` phases end,
@@ -6843,15 +6856,72 @@ The read the detached child makes hands the same holder to the act,
 and passes no other refusal of that list:
 a blind read,
 a namespace the act cannot enter,
-a locked holder that is no unit of this account's own,
+and a locked namespace whose tasks the endability read proved none of,
 a parent that is not the checkout's,
 a structure the design refuses,
 and a holder the endability read proved cannot be ended,
 all still refuse.
+One route is not the detach's:
+a locked namespace that is no service unit of this account's own manager whose tasks the endability read proved
+is handed to the act by the command's own read as well,
+because the copy it holds is freed by ending those tasks and by nothing else.
 What a person's two-force command reaches is therefore the arm's sentence and nothing else:
 nothing of this release starts a child,
 detaches one,
 or ends a holder.
+
+A failure in that child reaches a person at the next command that reads the slot.
+The child files its answer in the receipts folder,
+alone,
+and the plan stands until a removal ends it,
+or the settling command,
+or the finish pass,
+so the plan is the state a reader asks,
+and no marker records that a line was shown.
+Three reads of the slot print one line of that receipt in this release:
+the finish pass,
+which runs before every forwarded `git` command,
+and which appends the line of every plan it leaves standing
+(`src/native/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`,
+`finish_the_removal_plans`,
+which `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` prints),
+the add's own read of the plan,
+which says it before the stop a standing plan leaves
+(`src/native/worktree_clone_add_route/add_plan_stop.rs`,
+`refuse_while_a_plan_stands`),
+and the two management words
+(`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
+`the_failed_acts_line_a_word_says`,
+read by `a_cancel_command_answered.rs`,
+and by `a_settling_command_answered.rs`,
+before either word runs,
+and answered by
+`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`the_failed_acts_line_of_the_live_slot`,
+because the two words' folder of uses may only lose uses).
+The line is printed again on every such command until the plan is gone,
+and it names the slot a person types,
+what the receipt says the act came to and at which step,
+the errno where the act's own call answered one,
+and the two commands that answer it.
+`git worktree remove <slot>` resumes the plan,
+and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back at its slot,
+where the plan records nothing destroyed.
+A receipt the reader cannot read is said to be so,
+with the file and what the read answered,
+and stops no command;
+a receipt of an act that finished says nothing,
+and neither does a receipt of a nonce the plan does not record,
+which is how one run's answer to a reused clone name is told from this plan's.
+Nothing is stored to say the line was shown:
+no file under the receipts folder or the plan folder is written,
+moved or rewritten
+(`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`;
+the sentence is `the_failed_acts_receipt_sentence.rs`'s,
+`the_failed_acts_receipt_sentence`,
+which sits beside `removal_stop_sentences.rs`,
+where the rounds that write the act's words change it).
+`doctor`'s ZFS route reads the same plan and prints no such line in this release.
 
 #### The settling command
 
@@ -10343,6 +10413,19 @@ so a reader that starts draining again before the command ends may still take it
 and the next command then shows the record a second time:
 the statement is kept,
 and a notice shown twice is the price of never losing one.
+A command whose standard error is the null device shows no notice and takes none:
+the kernel answers every byte as written while nothing keeps it,
+so a record taken there is one no person read and no later command can show.
+What a command can tell apart is the null device,
+by the device number the kernel reports for it and never by its name
+(`src/native/foundation/standard_error_a_reader_can_read.rs`):
+a terminal is a person reading,
+a pipe or a socket is read by a program or by a person,
+and a regular file is read afterwards,
+so each of those carries the words and keeps the rule above.
+A reader that stopped draining is not this rule's:
+the thread that writes the line answers that it did not reach the stream,
+and the record stays already.
 
 #### A blocked commit is never published
 
@@ -15840,7 +15923,7 @@ which is why the removal needs no repair afterwards.
 The pass runs once in the wrapper's own process before the command reaches Git
 (`entry.rs`,
 `meet_the_locks_of_the_working_directory`),
-so every command of any kind meets a clear repository,
+so every command that reaches Git meets a clear repository,
 and the commit service runs it before its landing waits for the index
 (`service_land_take_index_lock.rs`),
 so a commit is not withdrawn over a lock the service can prove dead.
@@ -15850,6 +15933,16 @@ and stops at `MOST_ENTRIES` entries,
 which reads about 8,192 entries of a Git directory.
 A repository with no lock pays that walk and one failed lookup of its record folder,
 and starts no Git.
+The one invocation the pass skips is the namespace's own help question,
+`git monochromatic-git-policy-cli --help` in either spelling of its word and flag:
+its whole answer is a constant that touches no lock and no repository,
+and the walk cost it 1,158.2 ms of a 1,163.3 ms answer on 2026-11-29 while the same question outside any repository took
+5.1 ms
+(`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
+"A start refused because the wrapper answered slowly").
+`wrapper_invocation::asks_for_the_namespace_help` reads the words the way Git's own global options leave them and asks the
+namespace's grammar whether they are that question,
+so no spelling of a command that reads the repository is skipped.
 A command that removed a lock prints one line naming the file,
 the number its PID file held,
 and what the record proved,
