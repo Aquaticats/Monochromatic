@@ -1107,8 +1107,9 @@ with one option removed.
 ### What each figure and statement rests on
 
 - The owner said yes to the repair unit:
-  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:600`
-  to 640 records three options and his answer "Repair unit (Recommended)",
+  lines 600 to 640 of
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
+  give three options and record his answer "Repair unit (Recommended)",
   and what that option's text said:
   "a small package in this repository,
   built by a round and installed as a root timer;
@@ -1139,11 +1140,13 @@ with one option removed.
   `package/firewall/ivpn-ipv6-rule-repair/doc/what-ivpn-writes-and-what-this-repairs.md`,
   section "The filter chains:
   five shapes in inverse mode" (line 80),
-  gives the no-interface chains and says "the two drop rules are the same text,
-  so a build with the block argument writes the rule twice in each chain" (lines 112 to 130),
+  gives the no-interface chains and says,
+  at lines 121 to 123,
+  "the two drop rules are the same text,
+  so a build with the block argument writes the rule twice in each chain",
   checked.
 - The repair leaves that shape as the client wrote it:
-  `package/firewall/ivpn-ipv6-rule-repair/src/step.ts:170` ends the pass with "nothing to do:
+  `package/firewall/ivpn-ipv6-rule-repair/src/step.ts:177` ends the pass with "nothing to do:
   IVPN wrote its chains for a machine with no IPv6 default route,
   where the nat chain names no interface,
   and this repair decides no blocking policy of the client's",
