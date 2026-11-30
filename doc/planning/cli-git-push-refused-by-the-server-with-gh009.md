@@ -279,8 +279,12 @@ because bounding the bare shape amends a recorded owner decision and is therefor
   and it does only when a push takes more than `13.5` seconds,
   and the page now says so and gives the window as pauses plus the pushes' own times.
   The inversion test is corrected:
-  what would put a bounded answer above C is a clearance timed inside its window,
-  and what would put C below is a refusal still refused after every try C makes.
+  a clearance timed between a bounded answer's last try and C's next one confirms that answer's
+  place rather than inverting it,
+  and what would invert the order is a clearance timed after every bounded answer has stopped,
+  which would put C first,
+  or a refusal still refused after every try,
+  which would put every bounded answer below C on nothing but the host's load.
   What changed:
   the arithmetic section,
   the corrected test,
