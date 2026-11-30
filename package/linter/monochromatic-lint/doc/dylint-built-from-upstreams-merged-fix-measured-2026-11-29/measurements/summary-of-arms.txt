@@ -1,0 +1,74 @@
+read 2026-11-29T20:07:18-05:00
+each line is the `summary:` line the arm wrote, taken whole from its log
+
+arm-driver-build-offline-2026-11-28.log
+summary: arm=driver-build-offline-2026-11-28 channel=nightly-2026-11-28 warm_ms=33214 warm_status=1 warm_scope_status=0 driver="absent" lint_ms=72155 lint_status=0 lint_scope_status=0 records=6 closure_records=6 skip_lines=0 processing_failures=0
+  finding offsets: "offset":7146 "offset":1649 "offset":1962 "offset":2526 "offset":4978 "offset":2292 
+  driver binary: 
+  crate archives the warm added to the registry cache: 0
+
+arm-released-2026-11-16.log
+summary: arm=released-2026-11-16 channel=nightly-2026-11-16 warm_ms=55125 warm_status=0 warm_scope_status=0 driver="absent" lint_ms=758 lint_status=0 lint_scope_status=0 records=6 closure_records=6 skip_lines=0 processing_failures=0
+  finding offsets: "offset":7146 "offset":1649 "offset":1962 "offset":2526 "offset":4978 "offset":2292 
+  driver binary: 41437912 bytes
+  crate archives the warm added to the registry cache: 0
+
+arm-released-2026-11-29.log
+summary: arm=released-2026-11-29 channel=nightly-2026-11-29 warm_ms=7079 warm_status=1 warm_scope_status=0 driver="absent" lint_ms=671 lint_status=2 lint_scope_status=0 records=1 closure_records=0 skip_lines=0 processing_failures=1
+  finding offsets: "offset":0 
+  driver binary: 
+  crate archives the warm added to the registry cache: 0
+
+arm-released-2026-11-29-with-linting-patch.log
+summary: arm=released-2026-11-29-with-linting-patch channel=nightly-2026-11-29 warm_ms=48488 warm_status=1 warm_scope_status=0 driver="absent" lint_ms=48254 lint_status=2 lint_scope_status=0 records=1 closure_records=0 skip_lines=0 processing_failures=1
+  finding offsets: "offset":0 
+  driver binary: 
+  crate archives the warm added to the registry cache: 0
+
+arm-upstream-2026-11-29.log
+summary: arm=upstream-2026-11-29 channel=nightly-2026-11-29 warm_ms=218 warm_status=1 warm_scope_status=0 driver="absent" lint_ms=419 lint_status=2 lint_scope_status=0 records=1 closure_records=0 skip_lines=0 processing_failures=1
+  finding offsets: "offset":0 
+  driver binary: 
+  crate archives the warm added to the registry cache: 0
+
+arm-upstream-2026-11-29-with-linting-patch-cold-cache.log
+summary: arm=upstream-2026-11-29-with-linting-patch-cold-cache channel=nightly-2026-11-29 warm_ms=56781 warm_status=0 warm_scope_status=0 driver="nightly-2026-11-29-x86_64-unknown-linux-gnu 6.4.0 " lint_ms=1557 lint_status=0 lint_scope_status=0 records=6 closure_records=6 skip_lines=0 processing_failures=0
+  finding offsets: "offset":7146 "offset":1649 "offset":1962 "offset":2526 "offset":4978 "offset":2292 
+  driver binary: 14495424 bytes
+  crate archives the warm added to the registry cache: 67
+
+arm-upstream-2026-11-29-with-linting-patch-cold-cache-no-network.log
+summary: arm=upstream-2026-11-29-with-linting-patch-cold-cache channel=nightly-2026-11-29 warm_ms=10875 warm_status=1 warm_scope_status=0 driver="absent" lint_ms=321 lint_status=0 lint_scope_status=0 records=1 closure_records=1 skip_lines=1 processing_failures=0
+  finding offsets: "offset":0 
+  driver binary: 
+  crate archives the warm added to the registry cache: 0
+
+arm-upstream-2026-11-29-with-linting-patch.log
+summary: arm=upstream-2026-11-29-with-linting-patch channel=nightly-2026-11-29 warm_ms=112290 warm_status=0 warm_scope_status=0 driver="absent" lint_ms=2738 lint_status=0 lint_scope_status=0 records=6 closure_records=6 skip_lines=0 processing_failures=0
+  finding offsets: "offset":7146 "offset":1649 "offset":1962 "offset":2526 "offset":4978 "offset":2292 
+  driver binary: 14492192 bytes
+  crate archives the warm added to the registry cache: 0
+
+arm-upstream-2026-11-29-with-linting-patch-second-run.log
+summary: arm=upstream-2026-11-29-with-linting-patch-second-run channel=nightly-2026-11-29 warm_ms=853 warm_status=0 warm_scope_status=0 driver="nightly-2026-11-29-x86_64-unknown-linux-gnu 6.4.0 " lint_ms=587 lint_status=0 lint_scope_status=0 records=6 closure_records=6 skip_lines=0 processing_failures=0
+  finding offsets: "offset":7146 "offset":1649 "offset":1962 "offset":2526 "offset":4978 "offset":2292 
+  driver binary: 14492192 bytes
+  crate archives the warm added to the registry cache: 0
+
+arm-upstream-2026-11-29-with-linting-patch-third-run-both-steps-offline.log
+summary: arm=upstream-2026-11-29-with-linting-patch-third-run-both-steps-offline channel=nightly-2026-11-29 warm_ms=81709 warm_status=0 warm_scope_status=0 driver="nightly-2026-11-29-x86_64-unknown-linux-gnu 6.4.0 " lint_ms=14279 lint_status=0 lint_scope_status=0 records=6 closure_records=6 skip_lines=0 processing_failures=0
+  finding offsets: "offset":7146 "offset":1649 "offset":1962 "offset":2526 "offset":4978 "offset":2292 
+  driver binary: 14492192 bytes
+  crate archives the warm added to the registry cache: 0
+
+arm-upstream-2026-11-29-with-linting-patch-warm-cache.log
+summary: arm=upstream-2026-11-29-with-linting-patch-warm-cache channel=nightly-2026-11-29 warm_ms=31139 warm_status=1 warm_scope_status=0 driver="absent" lint_ms=39970 lint_status=0 lint_scope_status=0 records=6 closure_records=6 skip_lines=0 processing_failures=0
+  finding offsets: "offset":7146 "offset":1649 "offset":1962 "offset":2526 "offset":4978 "offset":2292 
+  driver binary: 
+  crate archives the warm added to the registry cache: 0
+
+arm-upstream-head-2026-11-29-with-linting-patch.log
+summary: arm=upstream-head-2026-11-29-with-linting-patch channel=nightly-2026-11-29 warm_ms=147393 warm_status=0 warm_scope_status=0 driver="nightly-2026-11-29-x86_64-unknown-linux-gnu 6.4.0 " lint_ms=10676 lint_status=0 lint_scope_status=0 records=6 closure_records=6 skip_lines=0 processing_failures=0
+  finding offsets: "offset":7146 "offset":1649 "offset":1962 "offset":2526 "offset":4978 "offset":2292 
+  driver binary: 14496408 bytes
+  crate archives the warm added to the registry cache: 0

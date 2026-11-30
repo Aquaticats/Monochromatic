@@ -21,11 +21,21 @@ use std::path::{
 };
 // Imports `std::process::Command`.
 use std::process::Command;
+/// What:
+/// `use std::time::Duration;` imports a span of time.
+/// Why:
+/// The control below names the bound it gives its stand-in program.
+use std::time::Duration;
 
 // Imports `crate::git_base::{git_lock_reader_at, resol...`.
 use crate::git_base::{
     git_lock_reader_at,
     resolve_trust_base,
+};
+// Imports `crate::test_scratch::scratch`.
+use crate::test_scratch::probe_test_in_a_child::{
+    is_the_child,
+    the_same_test_in_a_child,
 };
 // Imports `crate::test_scratch::scratch`.
 use crate::test_scratch::scratch;
@@ -588,13 +598,24 @@ fn a_blocking_environment_variable_is_asked_of_git() {
 }
 
 #[test]
-fn a_worktree_specific_configuration_is_asked_of_git() {
+fn a_worktree_specific_configuration_is_read_from_the_working_trees_own_file() {
     let (root, work, pushed, _local) = repository_ahead_of_its_upstream();
     // Borrow `&work`: lends the value without copying or giving it away.
     git(&work, &["config", "extensions.worktreeConfig", "true"]);
+    // What: the working tree's own file names the branch's upstream, which the shared one does not.
+    // Why: issue 6555 is about this file: Git reads it, so the reader reads it and starts no Git for the base.
+    std::fs::write(
+        work.join(".git/config.worktree"),
+        "[branch \"main\"]\n\tremote = origin\n\tmerge = refs/heads/main\n",
+    )
+    .expect("config.worktree");
 
     // Borrow `&chosen`: lends the value without copying or giving it away.
-    assert_asked_git(&chosen(&root, &work, false), &pushed);
+    let base = chosen(&root, &work, false);
+    assert_eq!(
+        (base.spelling.as_str(), base.commit, base.git_starts),
+        ("@{upstream}", Ok(pushed), 0)
+    );
 }
 
 #[test]
@@ -687,4 +708,60 @@ fn an_explicit_base_is_verified_by_git() {
     // `.clone()`: an independent owned copy.
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!((base.commit.clone(), base.git_starts), (Ok(pushed), 1));
+}
+
+/// Issue 6555,
+/// the work item the page words "give the silent stops a voice":
+/// a `git check-ignore` that ran past its bound used to leave no line at all,
+/// so a run said nothing about the crate whose answer came from a question Git never answered.
+/// The child asks the question of a program that never answers under a bound of 50 ms,
+/// and the outer half reads what it printed.
+#[test]
+fn a_check_ignore_that_passes_its_bound_says_what_was_stopped_and_for_which_path() {
+    // What: `is_the_child()` says whether this is the half the outer one started.
+    // Why: the child asks the question and returns, and the outer half reads its standard error.
+    if is_the_child() {
+        let root = scratch();
+        // What: `program` is an executable stand-in that replaces itself with a `sleep`, so the kill ends the program and nothing it started.
+        // Why: this stands in for a Git that never answers, which is the only way to reach the bound in a test.
+        let program: PathBuf = root.path().join("a-git-that-never-answers");
+        // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+        std::fs::write(&program, "#!/bin/sh\nexec sleep 30\n").expect("stand-in");
+        // Borrow `&program`: lends the value without copying or giving it away.
+        std::fs::set_permissions(
+            &program,
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .expect("executable");
+        // What: `is_git_ignored_with(root, relative, program, limit)` asks the named program whether the path is ignored, within that bound.
+        // Why: 50 ms is far below what a script needs, so the stop is the branch this test is about.
+        let ignored = crate::git_base::is_git_ignored_with(
+            root.path(),
+            "crate-dir",
+            &program,
+            Duration::from_millis(50),
+        );
+        assert!(
+            !ignored,
+            "a question that never answered is not a clear `ignored` answer"
+        );
+        return;
+    }
+    // What: `the_same_test_in_a_child(...)` runs this test again and hands back what it wrote.
+    // Why: the line is on the child's standard error, which this half cannot read from inside itself.
+    let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    assert!(
+        heard.contains("`git check-ignore --quiet -- \"crate-dir\"`"),
+        "the line does not name the call and the path it was stopped for: {heard}"
+    );
+    assert!(
+        heard.contains("did not finish within 50ms"),
+        "the line does not say after how long it was stopped: {heard}"
+    );
+    assert!(
+        heard.contains(
+            "The crate is treated as not ignored, so every version locked in it is checked against the catalog policy"
+        ),
+        "the line does not say what the command did instead: {heard}"
+    );
 }

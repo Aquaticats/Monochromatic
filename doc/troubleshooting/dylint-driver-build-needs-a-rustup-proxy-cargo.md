@@ -322,3 +322,7 @@ measures rather than a second way through the driver build.
 A round on a toolchain at or past the compiler that moved `ErrorOutputType`
 reaches this same message with the proxy arm,
 and no setting of the two arms above avoids it.
+The refusal itself,
+its cause,
+the first nightly that carries it and the merged fix are recorded in
+`doc/troubleshooting/dylint-linting-6-4-0-does-not-compile-on-a-nightly-where-erroroutputtype-is-private.md`.

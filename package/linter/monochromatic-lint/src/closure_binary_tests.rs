@@ -26,6 +26,7 @@ use closure_stub_support::{
 };
 use monochromatic_lint::CLOSURE_RULE;
 use monochromatic_lint::run_failure::PROCESSING_FAILURE;
+use monochromatic_lint::run_output::DRIVER_GAP_STATUS;
 use serde_json::Value;
 use std::{
     path::{
@@ -490,7 +491,11 @@ fn a_non_diagnostic_cargo_failure_exits_two() {
     );
 }
 
-/// A machine without the tools skips every package with one warning finding each and exit status 0.
+/// A machine-wide gap skips every package with one warning finding each and exit status 0.
+/// The record of 2026-11-29 names no status for this cause,
+/// and this round reads the decision narrowly:
+/// the driver gap is the status of its own,
+/// and a machine with no `cargo-dylint` keeps the status it has.
 #[test]
 fn a_machine_without_cargo_dylint_skips_everything() {
     let fixture: Fixture = Fixture::new();
@@ -644,16 +649,24 @@ fn run_on_machine(
     };
 }
 
-/// A missing Dylint driver that the cargo cache cannot build is a warning finding with the warm command
-/// and exit status 0,
-/// as for a cold dependency cache,
+/// A missing Dylint driver that the cargo cache cannot build is a warning finding with the warm command,
+/// as a cold dependency cache is,
+/// and the run ends with the status the owner gave that cause on 2026-11-29,
+/// rather than `0`,
+/// because the rule checked nothing at all.
+/// What the run prints is unchanged,
 /// and nothing is fetched or run.
 #[test]
-fn a_missing_driver_is_a_warning_finding_and_exit_zero() {
+fn a_missing_driver_is_a_warning_finding_with_a_status_of_its_own() {
     let fixture: Fixture = Fixture::new();
     let stub = scenario(&COLD_DRIVER);
     let output: Run = run_on_machine(&fixture, &stub, None, None, &["my pkg"]);
-    assert_eq!(output.status, 0, "{}", output.stderr);
+    assert_eq!(
+        output.status,
+        i32::from(DRIVER_GAP_STATUS),
+        "{}",
+        output.stderr
+    );
     let found: Vec<Value> = records(&output.stdout);
     assert_eq!(found.len(), 1, "{}", output.stdout);
     assert_eq!(found[0]["severity"], "warn");
@@ -680,8 +693,24 @@ fn a_missing_driver_is_a_warning_finding_and_exit_zero() {
             .any(|call| return call.starts_with("dylint|") || call.contains("fetch")),
         "{calls:?}"
     );
+    // What: the two runs that hide the record.
+    // Why: quiet and silent change what is printed and never the status,
+    // and the status is the only thing a gate reads from a quiet run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual([quiet.status, quiet.stdout], [3, '']);
+    // ```
+    let quiet: Run = run_on_machine(&fixture, &stub, None, None, &["--quiet", "my pkg"]);
+    assert_eq!(
+        (quiet.status, quiet.stdout.as_str()),
+        (i32::from(DRIVER_GAP_STATUS), "")
+    );
     let silent: Run = run_on_machine(&fixture, &stub, None, None, &["--silent", "my pkg"]);
-    assert_eq!((silent.status, silent.stdout.as_str()), (0, ""));
+    assert_eq!(
+        (silent.status, silent.stdout.as_str()),
+        (i32::from(DRIVER_GAP_STATUS), "")
+    );
 }
 
 /// With a current driver on the same machine the run goes ahead,
@@ -761,7 +790,9 @@ fn a_cargo_dylint_that_printed_a_record_is_a_checked_package() {
 /// the library's own toolchain file names a toolchain this machine has not installed,
 /// so the packages of that library are skipped with the command that installs it,
 /// `cargo dylint` never runs,
-/// and the record is a warning with exit status `0`.
+/// and the record is a warning.
+/// It is one of the driver gaps the record of 2026-11-29 gives a status of its own:
+/// no driver can exist for a toolchain the machine has not installed.
 #[test]
 fn a_toolchain_that_is_not_installed_skips_the_package() {
     let fixture: Fixture = Fixture::new();
@@ -773,7 +804,12 @@ fn a_toolchain_that_is_not_installed_skips_the_package() {
         Some(("1", TOOLCHAIN_NOT_INSTALLED)),
         &["my pkg"],
     );
-    assert_eq!(output.status, 0, "{}", output.stderr);
+    assert_eq!(
+        output.status,
+        i32::from(DRIVER_GAP_STATUS),
+        "{}",
+        output.stderr
+    );
     let found: Vec<Value> = records(&output.stdout);
     assert_eq!(found.len(), 1, "{}", output.stdout);
     assert_eq!(found[0]["code"], CLOSURE_RULE);
