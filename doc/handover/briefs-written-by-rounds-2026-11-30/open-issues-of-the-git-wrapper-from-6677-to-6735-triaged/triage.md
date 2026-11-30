@@ -2,8 +2,8 @@
 
 Written by the round of 2026-11-30 that took the eleven open issues of `package/git-policy/cli`
 listed in issue 6735 to 6677,
-against `main` as this branch merged it last (`c2835da31c`),
-whose commit time is 2026-11-30T06:31:55-05:00,
+against `main` as this branch merged it last (`8bac162990`),
+whose commit time is 2026-11-30T06:33:17-05:00,
 and whose lines are checked again in this tree,
 in the worktree the round was started in.
 This triage and the briefs beside it are unapproved and not final;

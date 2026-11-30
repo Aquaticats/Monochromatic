@@ -40,7 +40,7 @@ in its own words:
 Where the two part: a plan whose try at the count comes back without the `GH006` words (a stall, an offline failure, or a bare `(failed)` refusal) is not reported as failed. It stays on the uncounted schedule and ends only at the first later try the server answers with `GH006`, or when the push lands or the branch moves. So a plan can make more tries than `PROTECTED_BRANCH_TRIES` "in all", and the record never says the service stopped while the later tries keep coming back in another shape.
 ```
 
-Where that stands on `main` as this branch merged it last (`c2835da31c`):
+Where that stands on `main` as this branch merged it last (`8bac162990`):
 
 - `package/git-policy/cli/src/native/push/push_retry_failure.rs:401` to `:406` is the classifier,
   and `:405` is the line the issue quotes:
