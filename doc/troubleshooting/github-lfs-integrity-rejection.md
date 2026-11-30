@@ -276,8 +276,7 @@ which the planning page read with a bounded `journalctl --user --since "2026-11-
 in the window 2026-11-26T09:53:47-05:00 to 2026-11-27T03:21:07-05:00.
 Its journal is no longer retained,
 so every figure in this section is copied from [the planning page][the gh009 planning page],
-and that page is where they come from,
-and none of them can be taken again.
+and none of them can be taken again from the journal.
 The copies are what this record keeps,
 because an external tool's quirk goes into this family and never into another record alone
 (`AGENTS.md` rule `DL3`).
@@ -528,19 +527,21 @@ recorded in
 [the owner's answers of that day](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md),
 "A push GitHub refuses with GH009:
 keep trying".
-The answer makes a `GH009` refusal one the commit service retries,
-and amends for that one refusal the decision of 2026-11-03 that a hook's decline is final.
+It amends,
+for that one refusal,
+the decision of 2026-11-03 that a hook's decline is final.
 
-At this record's commit the change is not in `main`:
-the classifier still reads the reason `hook declined` as final
-(`package/git-policy/cli/src/native/push/push_retry_failure.rs:192`,
-whose `HOOK_DECLINED` is declared at `:72`),
-no file under `package/git-policy/cli/src` holds `GH009`,
-and the round carrying the change works on
-`feat/git-policy-cli-a-push-github-refuses-with-gh009-is-tried-again-until-it-lands-and-every-other-hook-decline-stays-final`,
-which `git merge-base --is-ancestor <branch> origin/main` reports as not an ancestor at 2026-11-29T22:33:00-05:00.
-That round writes its own section into this file;
-this section does not describe what its code does.
+What the commit service now does with such a refusal is recorded in this file's section
+"What the commit service does with this refusal since 2026-11-29T20:58:46-05:00",
+and this record does not repeat it.
+That section arrived in `main` with the round's branch,
+merged at `dfd3eab2b5` (2026-11-29T22:46:01-05:00),
+and the classifier it describes reads the code with its own words at
+`package/git-policy/cli/src/native/push/push_retry_failure.rs:155`,
+from `final_failure` at `:243`.
+Before that merge,
+the same function read a `pre-receive hook declined` reason as final unless GitHub's protected-branch code stood
+in the push's output.
 
 ### What could not be measured
 
