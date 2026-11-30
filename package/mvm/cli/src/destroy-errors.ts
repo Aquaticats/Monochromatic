@@ -80,33 +80,41 @@ function commandAnswer(step: ReadonlyDeep<FailedStep>,): readonly string[] {
 }
 
 /**
- Lines quoting what the operating system answered, under a label naming the work.
+ Lines quoting what a failed call answered, under a label naming who answered.
 
- @param work - what was being done when the operating system refused
+ The listing mvm asks after a failed undefine is not a command whose words are the
+ operating system's, so the label is the caller's: `the operating system's answer`
+ for a filesystem refusal, and `the listing's answer` for a listing that failed.
 
  @param failure - the caught refusal
 
- @returns the label line and one line per line of the system's answer
+ @param label - who answered, as the label's subject
+
+ @param work - what was being done when it answered
+
+ @returns the label line and one line per line of the answer
 
  @example
  ```ts
- systemAnswer({ failure, work: 'removing /vms/dev' });
+ callAnswer({ failure, label: 'the operating system\'s answer', work: 'removing /vms/dev' });
  ```
  */
-function systemAnswer({
+function callAnswer({
   failure,
+  label,
   work,
 }: {
   readonly failure: unknown;
+  readonly label: string;
   readonly work: string;
 },): readonly string[] {
   /**
-   What the operating system answered, as the caught value renders it.
+   What the answering side said, as the caught value renders it.
    */
   const written = caughtValueText(failure,)
     .trim();
   return [
-    `the operating system's answer (${work}):`,
+    `${label} (${work}):`,
     ...written
       .split('\n',)
       .map(function indent(line,) {
@@ -289,8 +297,9 @@ export class DestructionUnknownError extends Error {
         `mvm removed nothing from this host: the folder ${folder} and everything in it is as it was`,
         `next: run \`mvm --backend libvirt list\` to see whether ${VM_PREFIX}${name} is still defined, then run \`mvm --backend libvirt destroy ${name}\` again`,
         ...commandAnswer(undefine,),
-        ...systemAnswer({
+        ...callAnswer({
           failure: listingFailure,
+          label: 'the listing\'s answer',
           work: `the listing mvm asks after a failed undefine, ${VM_PREFIX}${name}`,
         },),
       ].join('\n',),
@@ -406,8 +415,9 @@ export class FolderLeftError extends Error {
             'libvirt also reported that it could not remove the machine\'s storage, so a volume the definition named may be left outside this folder, and its answer follows',
             ...commandAnswer(storageLeft,),
           ]),
-        ...systemAnswer({
+        ...callAnswer({
           failure: cause,
+          label: 'the operating system\'s answer',
           work: `removing ${folder}`,
         },),
       ].join('\n',),

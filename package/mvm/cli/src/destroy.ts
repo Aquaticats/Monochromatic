@@ -154,6 +154,7 @@ async function undefineIfDefined({
    */
   const found: {
     defined: boolean;
+    stopFailed?: FailedStep;
     storageLeft?: FailedStep;
   } = { defined: false, };
 
@@ -167,11 +168,11 @@ async function undefineIfDefined({
     /**
      The failed force-stop, quoted in whichever message ends this destroy.
      */
-    const stopStep: FailedStep = {
+    found.stopFailed = {
       commandLine: stop.commandLine,
       failure: stop.failure,
     };
-    rl.debug(`the force-stop of ${name} failed: ${stopStep.failure.message}`,);
+    rl.debug(`the force-stop of ${name} failed, so mvm asked libvirt for the domain's state`,);
     /**
      What libvirt reports about the machine now, which says whether it is still up.
      */
@@ -186,7 +187,7 @@ async function undefineIfDefined({
         folder,
         name,
         state: reported.state,
-        step: stopStep,
+        step: found.stopFailed,
       },);
     }
     // A domain libvirt reports as stopped, or does not report at all, leaves the
@@ -227,7 +228,7 @@ async function undefineIfDefined({
         folder,
         name,
         step,
-        ...((stop.failure === undefined) ? {} : { stop: stopStep, }),
+        ...((found.stopFailed === undefined) ? {} : { stop: found.stopFailed, }),
       },);
     }
     if (found.defined) {
