@@ -572,6 +572,10 @@ host;
 the module release matches.
 Host `zfs list` reported `zpcachyos/nosnap/vm-builder-output` mounted at
 `/home/user/Monochromatic/package/vm-builder/cli/output`.
+The owner destroyed that dataset on 2026-11-30,
+so that sentence is what the host said when the measurement was taken;
+`zfsowed9/nosnap/vm-builder-output` in the lines below is the guest's fixture name,
+which builds its own pool.
 The guest output dataset was likewise separate
 in dataset ancestry but nested by path.
 The checkout had `mountpoint=legacy`.

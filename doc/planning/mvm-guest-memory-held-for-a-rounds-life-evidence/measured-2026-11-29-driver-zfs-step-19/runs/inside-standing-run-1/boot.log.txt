@@ -1,0 +1,13 @@
+file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/bin/mvm-guest-script.ts:93
+    throw new GuestDriverError(`mvm exec exited ${String(status,)}; see ${log}`,);
+          ^
+
+GuestDriverError: mvm exec exited 1; see guest-step19-boot-read-healthy.log.again
+    at guest (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/bin/mvm-guest-script.ts:93:11)
+    at async runOneGuestTest (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/step-19-guest-arms/guest-test-run.ts:125:12)
+    at async readTheBoot (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/step-19-guest-arms/boot.ts:289:18)
+    at async boot (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/step-19-guest-arms/steps.ts:193:9)
+    at async runTheStep (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/zfs-step-19-guest.ts:222:3)
+    at async file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/zfs-step-19-guest.ts:298:1
+
+Node.js v26.13.1

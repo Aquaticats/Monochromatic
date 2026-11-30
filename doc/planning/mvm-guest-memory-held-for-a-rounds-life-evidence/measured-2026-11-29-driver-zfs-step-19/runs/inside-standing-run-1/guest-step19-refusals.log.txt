@@ -1,0 +1,4 @@
+STEP19-REFUSAL drop-in:
+Failed to prepare filename /etc/systemd/system/reconcile-git-worktree-clone-mounts.service.d/zz-checkout-stop-failure-mode.conf: Invalid argument
+STEP19-REFUSAL propagation-service:
+checkout-propagation.service: Failed to create checkout-propagation.service/start: Unit home-zfs\x2dstep19\x2dfixture-home-monochromatic\x2dgit\x2dcheckout.mount not found.
