@@ -3961,6 +3961,12 @@ although no branch reaches it.
 `main` is not rewritten.
 A branch carried this way is from now on named in the new commit's message by its branch name only.
 
+Asked what should be done about it,
+with GitHub's own guide quoted on commits that stay reachable by name and on what its Support removes,
+the owner chose "Leave it (Recommended)" (recorded at 2026-11-30T15:49:01-05:00):
+nothing more is done,
+and no request goes to GitHub.
+
 ## How the two libraries go, the firewall's patched kernel program, and the checks owed before any upstream report: answers of 2026-11-30 from 15:19 to 15:29 -05:00
 
 Unapproved and non-final.
