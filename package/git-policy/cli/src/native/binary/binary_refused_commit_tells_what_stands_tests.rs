@@ -306,6 +306,9 @@ fn a_commit_git_builds_that_the_service_refuses_says_what_stands_of_it() {
         "the terminal held Git's summary (line {summary_at}) before the refusal (line {refusal_at}): {:?}",
         run.lines
     );
+    // What: The whole of what the terminal held, so a reader of this run's log reads the lines this control is about.
+    // Why:  The claim is about two of the lines and their order, and a log that dropped both would say nothing.
+    println!("what a refused commit showed:\n{}", run.lines.join("\n"));
     let before_the_refusal: &[String] = &run.lines[..refusal_at];
     assert!(
         before_the_refusal
@@ -324,12 +327,8 @@ fn a_commit_git_builds_that_the_service_refuses_says_what_stands_of_it() {
         "the refusal names the commit Git printed, {name}: {refusal}"
     );
     assert!(
-        refusal.contains("was built") && refusal.contains("no reference is proven to name it"),
-        "the refusal says the commit was built and that no reference names it: {refusal}"
-    );
-    assert!(
-        refusal.contains("git update-ref"),
-        "the refusal names the way a person keeps the commit: {refusal}"
+        refusal.contains("was built") && refusal.contains("no branch names it"),
+        "the refusal says the commit was built and that no branch names it: {refusal}"
     );
     // The object the refusal names is in the repository, and the wrapper's own read of it answers.
     let read: Observed = run_wrapped(&fixture, repo.as_path(), &["cat-file", "-t", name.as_str()]);
@@ -348,6 +347,55 @@ fn a_commit_git_builds_that_the_service_refuses_says_what_stands_of_it() {
         git_head(&fixture, repo.as_path()),
         before,
         "no branch names the commit: the branch did not move"
+    );
+    // What: The two commands the refusal names are the wrapper's own, and both answer.
+    // Why:  A remedy a person cannot run through the `git` they type is no remedy,
+    //       and the branch the second command writes is the one the object is then named by.
+    assert!(
+        refusal.contains(&format!("git show {name}")),
+        "the refusal names the read of the commit: {refusal}"
+    );
+    assert!(
+        refusal.contains(&format!("refs/heads/<the name you want> {name}")),
+        "the refusal names the command that gives the commit a branch: {refusal}"
+    );
+    let read_it: Observed =
+        run_wrapped(&fixture, repo.as_path(), &["show", "--stat", name.as_str()]);
+    assert_eq!(
+        read_it.code,
+        Some(0),
+        "the wrapper's own `git show` reads the commit the refusal names: {}",
+        String::from_utf8_lossy(read_it.stderr.as_slice())
+    );
+    let named: String = String::from("kept-by-hand");
+    let given: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &[
+            "update-ref",
+            format!("refs/heads/{named}").as_str(),
+            name.as_str(),
+        ],
+    );
+    assert_eq!(
+        given.code,
+        Some(0),
+        "the wrapper's own `git update-ref` gives the commit a branch: {}",
+        String::from_utf8_lossy(given.stderr.as_slice())
+    );
+    assert_eq!(
+        git_head_of(
+            &fixture,
+            repo.as_path(),
+            format!("refs/heads/{named}").as_str()
+        ),
+        String::from_utf8_lossy(
+            git(&fixture, repo.as_path(), &["rev-parse", name.as_str()])
+                .stdout
+                .as_slice()
+        )
+        .trim(),
+        "the branch the refusal's command writes names the commit Git printed"
     );
     remove_settled(&fixture);
 }
@@ -388,7 +436,9 @@ fn a_commit_the_service_builds_and_refuses_keeps_the_sentence_without_a_commit()
     let refusal_at: usize = run.at(WHAT_A_REFUSAL_BEGINS_WITH);
     assert_eq!(
         run.lines[refusal_at],
-        render(&ClientFailure::Unavailable),
+        render(&ClientFailure::Unavailable {
+            built: None
+        }),
         "a refusal of a commit no object was built for keeps its own words: {:?}",
         run.lines
     );
@@ -403,6 +453,18 @@ fn a_commit_the_service_builds_and_refuses_keeps_the_sentence_without_a_commit()
         "no commit was made"
     );
     remove_settled(&fixture);
+}
+
+/// The commit one reference of a repository is at.
+fn git_head_of(
+    fixture: &Fixture,
+    repo: &Path,
+    reference: &str,
+) -> String {
+    let output: std::process::Output = git(fixture, repo, &["rev-parse", "--verify", reference]);
+    return String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_string();
 }
 
 /// The commit a worktree's branch is at.
