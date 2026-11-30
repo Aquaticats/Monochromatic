@@ -44,6 +44,12 @@ mod the_plan;
 /// The installs the known locks still name,
 /// read from the locks the version cleanup already reads.
 mod what_the_known_locks_name;
+
+/// What one lock row's own fields name,
+/// which is the operating systems,
+/// the package or channel,
+/// and the programs a row declares.
+mod what_a_rows_fields_name;
 /// Whether a rustup channel is a dated nightly,
 /// whose retirement belongs to `cargo-shadow lean`.
 mod a_dated_nightly_belongs_to_lean;
