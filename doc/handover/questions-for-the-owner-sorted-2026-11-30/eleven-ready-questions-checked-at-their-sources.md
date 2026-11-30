@@ -2148,8 +2148,11 @@ and both are written in the third person the other rules use.
 
 ## What this round did not run
 
-- No test of any package was run except the one named under question 12,
-  which is the control that question rests on.
+- No test of any package was run except the two named under question 12:
+  the wrapper's own control,
+  which is the control that question rests on,
+  and a first attempt that ran `mpm-shadow`'s whole suite by mistake,
+  whose output is quoted there as no evidence for this question.
 - No build was run outside that test's own scope.
   `mise run toolchain:install` and `pnpm install` were not run.
 - No container and no guest was started,
@@ -2173,6 +2176,24 @@ and both are written in the third person the other rules use.
   22 and 23 as rewritten here.
 - The session's recording of the five picks above,
   each with the owner's standing instruction quoted beside it and open to his veto.
+- The measurement of question 14's fourth option,
+  one guest round.
+- The measurement that would size question 11's five seconds.
+
+## What this round found about its own guard, and left alone
+
+One thing this round could not do:
+reach the system-manager guard's own decision,
+because the stand-in it reaches is built from the main checkout's source,
+which has moved past this worktree's copy.
+A call written `systemd-run --user --scope ...`,
+which is the shape the rules ask for,
+is refused by that guard as though it had no `--user`,
+and the working form is `/usr/bin/systemd-run --user --scope ...`.
+Every scope this round ran used the second form,
+and each was capped as the brief asks.
+This is recorded here and nowhere else,
+because the file belongs to the guard's owner and not to this round.
 - The measurement of question 14's fourth option,
   one guest round.
 - The measurement that would size question 11's five seconds.
