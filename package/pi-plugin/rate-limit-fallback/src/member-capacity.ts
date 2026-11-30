@@ -15,7 +15,10 @@ import {
   type QuotaEvidence,
   type RoutingRegistry,
 } from './quota-endpoints.ts';
-import { UNREACHABLE_MEMBER_HOLD_MS, } from './rate-limit-evidence.ts';
+import {
+  type SizeBound,
+  UNREACHABLE_MEMBER_HOLD_MS,
+} from './rate-limit-evidence.ts';
 import { digitsEnd, } from './provider-wire-text.ts';
 
 //region One live view per exact member
@@ -63,7 +66,43 @@ export type MemberCapacity = {
     readonly concurrency: number;
     readonly periodEnd: number
   };
+  /**
+   Size this member refused for want of room, which it is not asked at or above again this session.
+   */
+  size?: SizeBound;
 };
+
+/**
+ Note that a member refused a request of one size before producing anything.
+
+ The bound only tightens: a later refusal at a larger size leaves the smaller one in force, because
+ nothing was learned that widens what the member holds. A request below the bound is still asked, so a
+ member that refuses one large request keeps serving the rest.
+
+ @param capacity - member state this session holds
+
+ @param requestTokens - input tokens the refused request was estimated to carry
+
+ @example
+ ```ts
+ noteSizeRefusal({ capacity, requestTokens: 519_384 });
+ ```
+ */
+export function noteSizeRefusal({
+  capacity,
+  requestTokens,
+}: {
+  capacity: MemberCapacity;
+  readonly requestTokens: number;
+},): void {
+  /**
+   Bound this member had learned, which a larger request does not tighten.
+   */
+  const known = capacity.size;
+  if ((known !== undefined) && (known.refusedAtTokens <= requestTokens))
+    return;
+  capacity.size = { refusedAtTokens: requestTokens, };
+}
 
 /**
  Get or initialize one member's state.
@@ -102,8 +141,7 @@ export function capacityOf({
     retryAt: 0,
     unreachableUntil: 0,
     evidence: {},
-  };
-  members.set(
+  };  members.set(
     label,
     capacity,
   );

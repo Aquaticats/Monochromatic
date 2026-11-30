@@ -30,9 +30,25 @@ export type PoolObservations = {
    */
   lastRefusal?: TerminalError;
   /**
+   Member that refused this request for its size, with the window it publishes, or absent when none
+   did. The refusal's own text is not kept: the pool raises its own failure so Pi reads the event as
+   the overflow it is, and Pi's recovery needs the wording rather than the member's.
+   */
+  sizeRefusal?: {
+    readonly label: string;
+    readonly window: number
+  };
+  /**
    Named reasons that registered members were not admitted, each naming its member and its state.
    */
   admissionStops: string[];
+  /**
+   Whether every named reason was the request's size, so no member was left out for another cause.
+
+   Starts true and stays true only while every stop is about size, because a stop for a provider's
+   hold or a local ceiling means the size is not the only thing standing in the request's way.
+   */
+  everyStopTooLarge: boolean;
 };
 
 //endregion The observations one request keeps

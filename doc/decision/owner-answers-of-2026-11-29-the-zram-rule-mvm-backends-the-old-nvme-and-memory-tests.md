@@ -1925,49 +1925,78 @@ The log is `~/temp/agent/cargo-shadow-alpha-25-lean-dry-run-2026-11-29.log`
 
 ### A sentence of the question that said more than was measured
 
+Corrected 2026-11-30T02:11:43-05:00;
+what the first text of this section got wrong is at its end.
+
 The ranking's ground,
 "nothing presses for space",
 rested on one reading of the pool.
-The dry run's own closing lines give two readings of the home file system five hours apart:
-1,524.10 GiB free at its start and 1,236.87 GiB at its end,
-287.23 GiB less.
-At 01:59:29 on 2026-11-30 the same file system read 1,259 GiB available,
-and the pool 61% full with 1,379.6 GiB free.
+The dry run's own closing lines give two readings of available space five hours apart:
+1,524.10 GiB at its start (18:49:52) and 1,236.87 GiB at its end (23:49:53),
+287.23 GiB less,
+about 57 GiB an hour.
+It prints that pair once for home and once for the build folder with the same numbers,
+because both read the pool's one figure.
+At 01:59:29 on 2026-11-30 the figure read 1,259 GiB,
+and the pool was 61% full with 1,379.6 GiB free of 3,568.0 GiB.
 
-The loss is not in the build folder,
-which is a dataset of its own without snapshots and which the cleanup service works on.
-It is in the home dataset.
-Each hourly snapshot of home records how much was written since the one before:
+What is not known:
+which dataset's real use grew in those five hours,
+and what wrote it.
 
-- 20:00 to 21:00 on 2026-11-29:
+Figures that exist,
+and what they do not show.
+Each hourly snapshot of home records `written`,
+what the dataset counts as written since the snapshot before:
+
+- 19:00 to 20:00 on 2026-11-29:
   282.0 GiB
-- 21:00 to 22:00:
+- 20:00 to 21:00:
   151.2 GiB
-- 22:00 to 23:00:
+- 21:00 to 22:00:
   76.6 GiB
-- 23:00 to 00:00:
+- 22:00 to 23:00:
   136.3 GiB
-- 00:00 to 01:00 on 2026-11-30:
+- 23:00 to 00:00:
   14.7 GiB
-- 01:00 to 02:00:
+- 00:00 to 01:00 on 2026-11-30:
   8.5 GiB
 
+These are a dataset's own accounting and not disk space.
+The pool shares blocks between files by block cloning:
+at 01:59:29 the datasets' `used` summed to 5,405 GiB on a pool with 2,188.4 GiB allocated,
+and the pool reported `bclonesaved` 3,206.6 GiB.
+A worktree made as a reflink copy of the checkout counts at its full size in `written`
+and in what the snapshots are said to hold (778.8 GiB),
+and costs almost nothing.
+Twenty-five rounds had their worktrees made between 19:24 and 20:26.
+
+Two settings bear on it whatever the cause turns out to be:
 `sanoid` keeps 25 hourly snapshots of home (`template_home` in `/etc/sanoid/sanoid.conf`),
-so a file written to home and deleted is held for about 25 hours;
-the snapshots of home held 778.8 GiB at 01:59.
-Round scratch (`~/temp/agent`) and round worktrees (`.claude/worktrees`) are in the home dataset.
-`zfs-space-guard` deletes the oldest hourly snapshots of home while the pool is above 85% full,
+and `zfs-space-guard` deletes the oldest of them while the pool is above 85% full,
 keeping the newest.
 
 What this changes:
 the three options are ranked as before,
-because the service at its fullest would free 40.55 GiB of the build folder and reaches nothing in home.
-The sentence was still wrong to say nothing presses.
-At the worst hour's rate the pool would pass the guard's 85% in about three hours,
-and the guard would then delete the owner's hourly snapshots of home.
-Which folders took the writes was not known at this writing;
-a measurement of the largest folders and a round on the cause were started the same hour.
+because the service at its fullest would free 40.55 GiB of the build folder.
+The sentence was still wrong to rest on one reading.
+At the rate measured over those five hours,
+the 844 GiB between the pool's state at 01:59 and the guard's 85% would last about fifteen hours;
+the figure has risen since 23:49,
+so that rate did not hold.
+A command of the session waits on the pool reaching 75%,
+and a round measures which dataset grew and what wrote it.
 The owner was told in the session's next message.
+
+The first text of this section,
+committed as `eefa327b7c`,
+said three things nobody had measured.
+It gave the snapshots' hours one hour late.
+It took the dataset's figures for disk space,
+and from them worked out "about three hours" to the guard's limit.
+And it said the loss was in the home dataset and not in the build folder.
+A second-pass reviewer of the session's work caught all three at about 02:10,
+and the round started on that reading was sent the correction.
 
 ### Where the three fix rounds stand
 
