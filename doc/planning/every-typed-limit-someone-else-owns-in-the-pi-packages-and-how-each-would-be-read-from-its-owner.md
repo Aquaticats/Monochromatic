@@ -296,7 +296,12 @@ and the picks below that would have decided it by paragraph point at that questi
   because what Pi composes for an extension model that declares no `maxTokens` was not measured this round,
   and a change would rest on that guess.
   Veto open.
-- The goal reviewer's and the advisor's own reserves stay typed until the owner answers Question 4,
+- The goal reviewer's and the advisor's own reserves stayed typed until the owner answered Question 4.
+  The owner's answer came on 2026-11-30,
+  and it was "Yes,
+  derive from the model".
+  "Budgets subtracted from someone else's window" says what each package reads now.
+  What follows is the record this page asked for at the time:
   and each gets the record that gives its origin cited beside it:
   the goal's three are copies of the advisor's defaults by decision
   (`doc/planning/pi-goal-stop-hook.md` lines 643 to 656),
@@ -1097,39 +1102,58 @@ a change to one is a change to the other.
 
 ### Budgets subtracted from someone else's window
 
-`package/pi-plugin/goal/src/constants.ts`:
-`REVIEW_OUTPUT_TOKENS = 16_384` (line 55),
-`REVIEW_FRAMING_TOKENS = 256` (line 60),
-`ESTIMATED_CHARACTERS_PER_TOKEN = 4` (line 65).
-`src/review-contract.ts` lines 460 to 468 subtract the first two from a candidate's
-`contextWindow` to decide how much evidence fits,
-and turn the difference into characters with the third.
+`package/pi-plugin/goal/src/constants.ts` holds only `REVIEW_FRAMING_TOKENS = 256`,
+of the three numbers this entry first counted.
+The owner answered Question 4 on 2026-11-30,
+with "Yes,
+derive from the model".
+`src/review-contract.ts` now reads the output reserve from the candidate's own model record,
+which is the cap pi holds for it as `maxTokens`.
+It fits the evidence with `maximumTextCharactersForTokens`,
+over pi's `estimateTextTokens`
+(`@earendil-works/pi-ai` `dist/utils/estimate.js`,
+3.5 characters per token).
+So `REVIEW_OUTPUT_TOKENS` and `ESTIMATED_CHARACTERS_PER_TOKEN` no longer exist.
+The framing allowance stays typed,
+because the answer named no owner for it.
+The same cap is the output limit the reviewer request sends.
+A candidate whose record publishes no usable cap is passed over,
+and so is one whose cap leaves no room beside the framing allowance.
+Each pass-over writes one diagnostic line naming the candidate.
 
 One literal of the goal package is a documentation example rather than a default:
-`buildBudgetedGoalReviewPrompt({ evidence, contextWindow: 128000, humanInputAvailable: true })`
-in the `@example` at line 439.
+`buildBudgetedGoalReviewPrompt({ evidence, model: { contextWindow: 128000, maxTokens: 8192 }, humanInputAvailable: true })`
+in that function's `@example`.
 It is counted by the inventory because the field is named `contextWindow` and is assigned a literal,
 and it needs nothing done to it.
 
 The window is the candidate's,
 so its owner is whoever serves that model.
-The other three are ours:
-an output request,
+The other three were ours when this entry was written,
+which are an output request,
 a framing allowance and a ratio.
-They are in the list because they are numbers about somebody else's window that decide
-whether the request is truncated before it is sent.
+They are in the list because they are numbers about somebody else's window,
+and they decide whether the request is truncated before it is sent.
+What stands now is in "The answer that replaced three of them".
 
-`package/agent-harness-shared/advisor/src/constants.ts`:
-`DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` (line 56),
-`DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256` (line 51).
-The advisor clamps the output it requests to the route's own advertised capacity
-(`src/advisor-client.ts` lines 253 to 272:
-`requestMaxTokens = Math.min(maxAdvisorOutputTokens, advertisedOutputTokens)`),
-but the context budget in `src/context.ts` lines 240 to 248 subtracts the configured `maxAdvisorOutputTokens`,
-not the clamped value,
-so a route advertising less than 32,000 still loses 32,000 of its window to the reserve.
-The page first said "the route's number wins where there is one",
-which is true of the request and false of the budget.
+`package/agent-harness-shared/advisor/src/constants.ts` keeps both defaults.
+`DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` is now the request budget alone.
+The owner answered Question 4 on 2026-11-30,
+so `src/context.ts` subtracts the selected model record's own `maxTokens` as the reserve.
+It reads the character budget from the host transcript estimator,
+through `maximumTextCharactersForTokens`,
+so the configured 32,000 no longer decides how much evidence fits.
+The advisor still clamps the output it requests to the route's own advertised capacity,
+which is `requestMaxTokens = Math.min(maxAdvisorOutputTokens, advertisedOutputTokens)` in `src/advisor-client.ts`,
+and that is unchanged by this answer.
+The context budget was subtracting a configured value the request never asked for,
+which is the defect this page named.
+Reading the record's own cap in the budget removes it.
+`DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256` stays typed,
+because no owner was named for it.
+A candidate record that publishes no usable cap is passed over with a line in the selection reason,
+and so is one whose cap leaves no room beside the framing allowance.
+An explicit request for it is refused.
 
 #### Where each of these numbers came from
 
@@ -1156,19 +1180,55 @@ which the page's first revision did not look for:
   So the goal's 16,384 copies the value that failure replaced,
   which is worth knowing before either is cited as measured.
 
+#### The answer that replaced three of them, and the evidence room it costs
+
+The owner answered Question 4 on 2026-11-30,
+and the answer was "Yes,
+derive from the model".
+It is recorded in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Whether our own reserves count as typed limits".
+What shipped:
+
+- the goal reviewer's output reserve is the candidate's `maxTokens`,
+  and the request asks for that same cap;
+- the advisor's reserve is the selected record's `maxTokens`,
+  while its request budget stays the configured one,
+  clamped to the cap;
+- both packages read a character budget from the estimator in hand,
+  through `maximumTextCharactersForTokens`,
+  which lives in `package/agent-harness-shared/model-selection/src/token-estimate.ts`.
+  The pi plugins use pi's own estimator,
+  and DSH keeps the shared four-character one;
+- both 256-token framing allowances stay typed,
+  because the answer named no owner for them.
+
+The answer accepted a loss of evidence room "by an amount nobody has measured".
+It is measured now,
+for every candidate this account's plugins can choose,
+in [`evidence-room-before-and-after-2026-11-30.md`](every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/evidence-room-before-and-after-2026-11-30.md),
+whose capture script sits beside it.
+One candidate on this account publishes a cap as wide as its window,
+which is `opencode-go/kimi-k3.1-pro`,
+so it leaves no evidence room at all and both plugins now pass it over.
+
 #### Who owns these five, and which rule governs them
 
-Ours,
-all five.
-A model's cap is a candidate's,
+This page first read them as ours,
+all five:
+a model's cap is a candidate's,
 but the reviewer's need for room,
-the advisor's request and both framing allowances are our own choices about somebody else's window.
-So rule `OLR` does not reach them:
-nobody publishes a reviewer's output need.
-Rule `LQM` does reach them,
-because they are shipped limits:
-each should cite a workload measurement or an owner decision beside it,
-and the two records above are the citations to write.
+the advisor's request and both framing allowances looked like our own choices about somebody else's window,
+so rule `OLR` did not reach them,
+and rule `LQM` did,
+each shipped limit citing a measurement or an owner decision beside it.
+The owner's answer of 2026-11-30 settled the working reading the other way:
+the output reserve comes from the candidate's own published cap,
+and the token figure from the estimator in hand,
+so `OLR` reaches both.
+The two 256-token framing allowances stay typed,
+with no owner named for either,
+until the owner answers that question.
 The project's working reading of the owner's sentence is wider than the sentence,
 and it names reserves:
 "no fix types a window,
@@ -1182,9 +1242,11 @@ which is Question 4,
 and the ratio is one of the five rather than a separate decision.
 
 The advisor's budget subtracting its configured 32,000 while its request is clamped to a route's
-smaller cap is a defect in code we own (rule `WDQ`),
-so it is work for a later round and not a question:
-the fix is to subtract the value the request actually asks for.
+smaller cap was a defect in code we own (rule `WDQ`),
+so it was work for a later round and not a question.
+That round came with this answer:
+the budget now subtracts the selected record's own cap,
+which is what the request is clamped to.
 
 ### Scripted models in verification sessions
 
@@ -2502,8 +2564,11 @@ and the page applies `OLR` to numbers whose owner is us.
 
 Held:
 yes.
-The five are `REVIEW_OUTPUT_TOKENS = 16_384`,
+The five were,
+at the time of that gate read,
+`REVIEW_OUTPUT_TOKENS = 16_384`,
 `REVIEW_FRAMING_TOKENS = 256` and `ESTIMATED_CHARACTERS_PER_TOKEN = 4`
+(the first and third are gone since the owner answered Question 4 on 2026-11-30)
 (`package/pi-plugin/goal/src/constants.ts` lines 55,
 60 and 65),
 and `DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` and `DEFAULT_CONTEXT_OVERHEAD_TOKENS = 256`
@@ -4951,6 +5016,38 @@ which no provider publishes,
 and the advisor's value has a recorded failure behind it that a model's published cap would not have prevented:
 the cap was 16,384 and reasoning spent it anyway;
 B delivers a number that is not the reviewer's need and spends evidence room nobody has measured.
+
+#### The answer: "Yes, derive from the model", against the session's recommendation
+
+The owner chose B on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Whether our own reserves count as typed limits").
+What it changed,
+by the package that carries each value:
+
+- `package/pi-plugin/goal`:
+  the reserve is the candidate's `maxTokens`,
+  the request asks for that cap,
+  the character budget comes from pi's `estimateTextTokens`;
+  `REVIEW_OUTPUT_TOKENS` and `ESTIMATED_CHARACTERS_PER_TOKEN` are gone,
+  `REVIEW_FRAMING_TOKENS` stays.
+- `package/agent-harness-shared/advisor`:
+  the reserve is the selected record's `maxTokens`,
+  the character budget comes from the host transcript estimator;
+  both constants stay,
+  and the configured 32,000 now only sizes the request.
+- `package/pi-plugin/advisor`:
+  binds pi's own estimator to the transcript port,
+  so the core reads 3.5 characters per token rather than four.
+- `package/dsh-plugin/advisor`:
+  keeps the shared four-character estimator and its own catalog substitution,
+  so its character budget is unchanged and its reserve is whatever record its catalog serves.
+- Both 256-token framing allowances stay typed until an owner for one is named.
+
+The evidence room the answer costs,
+for every candidate this account's plugins can choose,
+is measured in
+[`evidence-room-before-and-after-2026-11-30.md`](every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/evidence-room-before-and-after-2026-11-30.md).
 
 ### Question 5: does the rule reach this account's own Pi configuration?
 

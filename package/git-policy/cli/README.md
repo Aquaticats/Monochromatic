@@ -5459,7 +5459,7 @@ When every conflicted file resolves,
 the operation is finished the way Git finishes it after a clean run (through the wrapper's
  own command path,
 so the commit policies apply):
-a merge commits with its prepared message,
+a merge commits with its prepared message and the lines of every part the pass settled (see below),
 a cherry-pick or revert commits and
  continues,
 a rebase continues,
@@ -5500,6 +5500,45 @@ your side and the other side,
 ```text
 monochromatic-git-policy-cli: word-level merge: notes.md: part 1 of 1: base line 3, ours line 3, theirs lines 3 to 4 became "Flags are optional, see below.\nExit code is zero on success.\n"
 ```
+
+The commit that ends a merge the pass settled carries those same lines,
+after the message Git prepared or the message you gave (`-m`,
+`-F`,
+an edited one),
+which is kept byte for byte and separated from them by one blank line.
+The example is one run of this package's build on 2026-11-30,
+in a throwaway repository whose `HOME` and `XDG_RUNTIME_DIR` are its own:
+real Git stopped on the merge,
+the pass settled the file,
+and the commit was made with the words the finish's own commit carries.
+
+```text
+Merge branch 'topic'
+
+word-level merge: notes.md: part 1 of 1: base lines 3 to 4, ours lines 3 to 4, theirs lines 3 to 5 became "Flags are required.\nExit code is zero on success.\nRetries are bounded.\n" from base blob 6db139ac510a8e7ae02ffeba07fc2116a0b360f5, ours blob d9ad5bc16a03387ef62311a080e2e5deef4db70e, theirs blob 6d19a4e67e4fe239af900ed1f4142aac35172555
+Each part line ends with the three blobs it came from; `git cat-file blob <oid>` shows one.
+```
+
+The lines are written into `MERGE_MSG`,
+the message every command that concludes the merge reads,
+so a `git commit` you type after `--no-commit` or `--squash`,
+the editor `--edit` opens
+and a commit you make after resolving the remaining files by hand all carry them,
+and so does the finish's own commit,
+which writes them after cutting Git's conflict hint from that file.
+A `git commit -m` or `git commit -F` you type after `--no-commit` or `--squash` names a message of its own,
+which Git reads in place of the prepared one,
+and that message carries no line.
+A path in those lines is written the way Git writes a path into a message
+(`core.quotePath` on,
+as `git ls-tree` does),
+so a name holding a line feed,
+a tab or a quote stays on the one line that names it
+and no part of it reads as a comment or as the scissors line.
+A merge the pass did not touch keeps exactly the message it had,
+and a cherry-pick's,
+a revert's and a rebase's commit message keeps the picked commit's,
+without these lines.
 
 The journal gets one entry per merged file (`journalctl --identifier=monochromatic-git-policy-cli`),
 with the fields
@@ -8350,7 +8389,8 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and `--refresh` first re-resolves only the entries a raised floor made unsatisfiable,
   which writes a lockfile before it checks again.
   It exits nonzero when any locked check failed.
-- `native:ts-checks` runs this package's TypeScript unit tests and type checks,
+- `native:ts-checks` runs this package's TypeScript unit tests,
+  its type check and its lint,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -8529,14 +8569,39 @@ mise run //package/git-policy/cli:native:gate:verdict -- <log path> <deadline se
   or `GIT_POLICY_GATE_WORKTREE`)
   at the commit `main` points at now,
   then starts a gate there labelled `<worktree name minus gate->-on-<sha>`,
-  so the log names the commit it tested.
+  so the log names the commit it tested,
+  and starts the package's three TypeScript checks on that same worktree:
+  `test:unit`,
+  `lint:types`,
+  and `lint:oxlint`,
+  which is the owner's answer of 2026-11-30
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Where the wrapper package's TypeScript checks start").
+  The checks are their own transient unit,
+  `<gate unit>-ts-checks`,
+  capped at 200 per cent CPU,
+  1G of memory,
+  256 tasks and disk weight 1,
+  and each of the three runs in a capped scope of its own inside it,
+  so the checks take about a minute beside a gate that takes the better part of an hour.
+  What the gate itself runs is unchanged.
+  The checks' log is `<gate unit>-ts-checks.log` beside the gate's,
+  and their answers lie in `<gate unit>-ts-checks/`,
+  a folder named after the gate's own unit,
+  which carries the commit:
+  answers another gate or another commit wrote are never read as this gate's.
   The worktree has to exist already:
   the task moves it and never makes one,
   so a checkout without one fails before a gate starts.
-  It prints `gate worktree at <sha>` and `launch status <n>`,
+  It prints `gate worktree at <sha>`,
+  `launch status <n>`,
+  and `checks status <n>`,
   and a worktree holding uncommitted work is not moved:
   the status is printed and the command exits 2,
   because another session's work is never thrown away (rule `EC1`).
+  Without a gate there are no checks beside it:
+  a refused gate start queues no checks and leaves no answer folder,
+  and the command exits 1.
   Run it from a folder inside the checkout,
   or name the checkout with `--repository <path>`.
 - `native:gate:verdict` waits,
@@ -8549,11 +8614,23 @@ mise run //package/git-policy/cli:native:gate:verdict -- <log path> <deadline se
   (`doc/troubleshooting/systemd-run-collect-reports-success-for-a-failed-unit.md`).
   The unit therefore writes its own exit status as the log's last line,
   `gate-exit-status=<n>`,
-  and that line is part of the printed verdict.
-  The exit status of this command says whether a verdict arrived,
-  never whether the gate passed:
-  a passing run and a failing one both earn a zero,
-  and the printed line and summary carry the difference.
+  and that line is part of the printed verdict,
+  whatever that status was:
+  the gate's own answer is that line,
+  never this command's exit status.
+  After the gate's lines come the answers of the three TypeScript checks started beside it,
+  read from the folder the gate's own unit names,
+  so a gate with no checks beside it,
+  which is every gate started by hand or by an older command,
+  prints that none were started and never earns a zero.
+  For each check the reader prints `passed`,
+  `failed` with the lines the check named,
+  `still running`,
+  or that the run ended without an answer for it.
+  Its exit status is 0 only when a verdict arrived and every check passed,
+  2 when a verdict arrived but a check is red,
+  still running or missing,
+  and 1 when no verdict arrived at all.
   `--poll-milliseconds` sets the interval between two looks
   (default 20 seconds,
   shortened to what the deadline leaves).
@@ -8596,9 +8673,21 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   A check that passed prints its status alone;
   a check that failed prints its status and then the lines that name the failure and the tail of its output,
   which is what a person reads.
-  The tasks are this package's `test:unit` and `lint:types` when the command line names none,
-  and every positional argument is a task to run instead,
+  The tasks are this package's three checks when the command line names none:
+  `test:unit`,
+  `lint:types`,
+  and `lint:oxlint`,
+  which are the three a batch gate's launcher starts beside the gate.
+  Every positional argument is a task to run instead,
   so the same run serves any package a change touched.
+  `--results-directory <path>` makes the run leave its answer where a gate's verdict reads it:
+  one file per check with its task,
+  its scope,
+  whether the run counts it as passed and the lines it printed,
+  written as that check ends,
+  and the record of how the run itself ended once every check has.
+  A run that names no folder writes nothing at all.
+  The answers' files and the gate they belong to live in `bin/native-check-answers.ts`.
   `--worktree <path>` names the checkout
   (the caller's own folder by default)
   and its commit is printed above the checks,
@@ -8606,7 +8695,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   Every check has a deadline,
   `--deadline-seconds`
   (900 by default,
-  ten times the 91 seconds the two default checks took in one full run on 2026-11-11),
+  7.1 times the 126.1 seconds one full run of all three took on 2026-11-30),
   and a check still running then has its scope ended by name and is reported as stopped at its deadline
   rather than waited on:
   killing the `systemd-run` client alone would leave the command running in the scope.
@@ -8622,22 +8711,37 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   which ended that check with status 2 without running it.
   The caps the scopes carry are sized from readings of these checks' own control groups
   (`bin/native-capped-scope-command.ts`),
-  taken on 2026-11-27 on this host:
+  taken on 2026-11-27 and again on 2026-11-30 on this host:
   `CPUQuota=800%`,
-  `MemoryMax=4G`,
+  `MemoryMax=5G`,
   `TasksMax=1024`
   and `IOWeight=1`.
-  `TasksMax` was 400 until this round,
-  below the 434 to 463 tasks the unit suite peaks at,
+  The suite's peak memory and tasks grew with the package,
+  from 63 to 101 unit test files:
+  the readings of 2026-11-30 put it at 2,393.8 to 2,519.3 MiB and 506 to 541 tasks,
+  against 1,820.6 to 2,218.8 MiB and 434 to 463 tasks three days before,
+  while the type check peaked at 402.7 to 465.7 MiB and the lint at 872.6 to 1,117.7 MiB.
+  So `MemoryMax` moves from 4G to 5G,
+  2.03 times the highest peak charged and 2,601 MiB above it,
+  which keeps the margin above twice the peak that a bound met would otherwise spend as a memory kill.
+  `TasksMax` was 400 until the round of 2026-11-27,
+  below the tasks the unit suite peaks at,
   so a loaded host turned that bound into six test failures (issue 6605);
-  1024 is 2.2 times the highest peak measured.
-  `MemoryMax=4G` is 1.85 times the highest charge those runs reached (2,218.8 MiB).
-  At the 200% every earlier run carried,
-  the same round took 2.66 to 2.79 times the wall time for the unit suite
-  (37.81 to 39.06 s against 13.72 to 14.46 s at 800%),
+  1024 is 1.89 times the highest peak measured.
+  The quota stays 800%:
+  the round of 2026-11-27 took 2.66 to 2.79 times the wall time for the unit suite at the 200% every earlier run
+  carried (37.81 to 39.06 s against 13.72 to 14.46 s at 800%),
   2.6 to 3.4 times for the type check and 1.4 to 2.4 times for the lint,
-  and the suite's tasks waited 8.77 to 9.19 times as long for the quota as they ran;
-  at 800% they waited 1.35 to 1.59 times.
+  and the suite's tasks waited 8.77 to 9.19 times as long for the quota as they ran,
+  against 1.35 to 1.59 times at 800%;
+  the same two arms on 2026-11-30,
+  on a host whose load average was 13.7 to 19.3,
+  measured the suite at 1.14 to 1.15 times,
+  the type check at 1.70 to 3.11 times,
+  and the lint with the 200% arm faster than the 800% one,
+  while the lint's two rounds at one quota differed by 2.3 times:
+  a spread wider than the arms' difference sizes nothing,
+  so that reading left the value as it was.
   The disk weight is 1 rather than the scratch script's 30,
   because a per-command control group never carries more than 10 (rule `RXS`).
   `--unit-cpu-quota`,

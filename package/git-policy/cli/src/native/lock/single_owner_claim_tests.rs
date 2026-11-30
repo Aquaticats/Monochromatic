@@ -11,6 +11,11 @@
 
 use super::*;
 use crate::process_identity::current_birth_identity;
+use crate::single_owner_claim_liveness::{
+    forced_act_since_of,
+    own_record_for_a_process_that_makes_a_commands_own_removal,
+    own_record_of_a_forced_acts_child,
+};
 use crate::test_support::{
     fixture,
     remove,
@@ -80,7 +85,8 @@ fn a_live_owner_stops_the_next_claimant() {
         owner,
         BusyOwner {
             pid: i64::from(std::process::id()),
-            path: first.path.clone()
+            path: first.path.clone(),
+            forced_act_since: None
         }
     );
     assert_eq!(
@@ -264,6 +270,7 @@ fn a_claim_an_earlier_release_wrote_is_read_as_a_claim() {
         pid: i64::from(std::process::id()),
         birth: String::from("linux:42"),
         namespace: None,
+        forced_act_since: None,
     };
     assert_eq!(decode(earlier(encode(&owned)).as_str()), Some(owned));
     assert!(
@@ -291,6 +298,7 @@ fn an_owner_in_another_pid_namespace_is_alive_while_its_claim_is_young() {
         pid: unused_pid_for_tests(),
         birth: String::from(NO_SUCH_BIRTH),
         namespace: Some(String::from("pid:[not-this-namespace]")),
+        forced_act_since: None,
     };
     std::fs::write(
         path_of(directory.as_path(), prefix(), FIRST),
@@ -312,11 +320,13 @@ fn the_text_of_a_claim_round_trips() {
             pid: i64::from(std::process::id()),
             birth: String::from("linux:42"),
             namespace: None,
+            forced_act_since: None,
         },
         ClaimRecord::Owned {
             pid: i64::from(std::process::id()),
             birth: String::from("linux:43"),
             namespace: Some(String::from("pid:[1]")),
+            forced_act_since: None,
         },
     ] {
         assert_eq!(decode(encode(&record).as_str()), Some(record));
@@ -378,6 +388,7 @@ fn a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_not
         pid: unused_pid_for_tests(),
         birth: String::from(NO_SUCH_BIRTH),
         namespace: Some(String::from("pid:[not-this-namespace]")),
+        forced_act_since: None,
     };
     let claim: PathBuf = path_of(directory.as_path(), prefix(), FIRST);
     std::fs::write(&claim, encode(&record)).expect("planted claim");
@@ -431,6 +442,7 @@ fn a_claim_of_another_namespace_older_than_the_patience_is_refused_and_named_and
         pid: unused_pid_for_tests(),
         birth: String::from(NO_SUCH_BIRTH),
         namespace: Some(String::from("pid:[not-this-namespace]")),
+        forced_act_since: None,
     };
     let claim: PathBuf = path_of(directory.as_path(), prefix(), FIRST);
     std::fs::write(&claim, encode(&record)).expect("planted claim");
@@ -542,4 +554,160 @@ fn a_claim_on_a_flushing_thread_flushes_its_record_and_its_directory() {
             remove(directory.as_path());
         },
     );
+}
+
+/// What:
+///  A claim a forced removal's detached child holds says so, and says when it began,
+///  so a second command on the slot is told a forced act is in flight rather than that another
+///  command of the wrapper is working there.
+/// Why:
+///  The refusal a person reads is built from this record alone,
+///  and the sentence about another command's own removal sends them looking for a command that
+///  has already gone (the alpha.58 read's finding 4).
+#[test]
+fn a_claim_a_forced_acts_child_holds_names_the_act_and_the_moment_it_began() {
+    let directory: PathBuf = fixture("claim-forced-act-record");
+    let moment: &str = "2026-11-30T05:41:07-05:00";
+    let record: ClaimRecord =
+        own_record_of_a_forced_acts_child(moment).expect("this process's own identity");
+    let written: String = encode(&record);
+    assert!(
+        written.ends_with(&format!("\nact=forced-act\nsince={moment}\n")),
+        "the record carries the act and its moment after the three owner lines: {written:?}"
+    );
+    assert_eq!(
+        decode(written.as_str()),
+        Some(record.clone()),
+        "the record reads back as the one that was written"
+    );
+    assert_eq!(
+        forced_act_since_of(&record),
+        Some(moment),
+        "the moment is the one the reader answers with"
+    );
+    // A command's own claim writes neither line, so its text is the one the earlier grammar wrote.
+    let commands: ClaimRecord =
+        own_record_for_a_process_that_makes_a_commands_own_removal().expect("this process");
+    assert!(
+        !encode(&commands).contains("act="),
+        "a command's own claim writes no act line"
+    );
+    assert_eq!(forced_act_since_of(&commands), None);
+    remove(directory.as_path());
+}
+
+/// What:
+///  A claim that names the act and no moment,
+///  or a moment and no act,
+///  is not a text this command wrote.
+/// Why:
+///  A person acts on the moment,
+///  and a record that carried one beside no act would name a wait nothing describes.
+#[test]
+fn a_claim_that_names_an_act_without_its_moment_is_not_one_this_command_wrote() {
+    let header: &str = "monochromatic-git-policy-cli owner-claim v1";
+    for text in [
+        format!("{header}\npid=42\nbirth=linux:42\nnamespace=-\nact=forced-act\n"),
+        format!("{header}\npid=42\nbirth=linux:42\nnamespace=-\nsince=2026-11-30T05:41:07-05:00\n"),
+        format!("{header}\npid=42\nbirth=linux:42\nnamespace=-\nact=forced-act\nsince=\n"),
+        format!("{header}\npid=42\nbirth=linux:42\nnamespace=-\nact=something-else\n"),
+    ] {
+        assert_eq!(
+            decode(text.as_str()),
+            None,
+            "this text is refused: {text:?}"
+        );
+    }
+}
+
+/// What:
+///  The claim a child takes over names the child,
+///  and a second command's attempt meets a live forced act with the moment it began.
+/// Why:
+///  The command that forked the child ends before the act does,
+///  so a claim that still named it would say the slot is free while the child destroys,
+///  and a second removal of that slot would write the same plan and destroy the same clone.
+#[test]
+fn a_claim_a_child_took_over_names_the_child_and_stops_the_next_command() {
+    let directory: PathBuf = fixture("claim-taken-over");
+    let mut held_claim: OwnerClaim = held(take_claim(directory.as_path(), prefix()));
+    let file: PathBuf = held_claim.path().to_path_buf();
+    // The moment a child would write, which is a value of the control's own.
+    let moment: &str = "2026-11-30T05:41:07-05:00";
+    // The child's own record, written over the one the command held, as the child writes it.
+    let childs: ClaimRecord =
+        own_record_of_a_forced_acts_child(moment).expect("this process's own identity");
+    crate::single_owner_claim_files::rewrite_as_owned(directory.as_path(), file.as_path(), &childs)
+        .expect("the claim file takes the child's record");
+    // The command's own hold gives the file back as if it had been released, which it must not do
+    //  over a record a child wrote.
+    held_claim.hand_over();
+    drop(held_claim);
+    assert_eq!(
+        read_record(file.as_path()).expect("the file reads"),
+        Some(childs),
+        "the file still names the child after the command's own hold ended"
+    );
+    let owner: BusyOwner = busy(take_claim(directory.as_path(), prefix()));
+    assert_eq!(
+        owner.forced_act_since,
+        Some(String::from(moment)),
+        "the refusal names the moment the forced act began"
+    );
+    assert_eq!(
+        owner.pid,
+        i64::from(std::process::id()),
+        "and the process that holds it"
+    );
+    remove(directory.as_path());
+}
+
+/// What:
+///  A child that finds another command's claim on the slot after the fork stops instead of acting.
+/// Why:
+///  Two writers of one clone are the state the design forbids,
+///  and the newer generation is the command that took the slot,
+///  so the child must not write over it nor act beside it.
+#[test]
+fn a_child_whose_claim_went_to_another_command_does_not_take_it_over() {
+    let directory: PathBuf = fixture("claim-taken-by-another");
+    let held_claim: OwnerClaim = held(take_claim(directory.as_path(), prefix()));
+    let file: PathBuf = held_claim.path().to_path_buf();
+    // Another command's claim on the same slot, published as a newer generation.
+    let other: ClaimRecord = ClaimRecord::Owned {
+        pid: unused_pid_for_tests(),
+        birth: String::from(NO_SUCH_BIRTH),
+        namespace: None,
+        forced_act_since: None,
+    };
+    crate::single_owner_claim_files::publish_new(
+        directory.as_path(),
+        crate::single_owner_claim_files::path_of(directory.as_path(), prefix(), FIRST + 1)
+            .as_path(),
+        &other,
+    )
+    .expect("another command's claim");
+    let refused: MigrateError = take_claim_over(
+        directory.as_path(),
+        prefix(),
+        file.as_path(),
+        "2026-11-30T05:41:07-05:00",
+    )
+    .expect_err("the claim is no longer the newest generation");
+    assert!(
+        format!("{refused}").contains("another command took the claim"),
+        "the refusal says which command took the slot: {refused}"
+    );
+    assert_eq!(
+        read_record(file.as_path()).expect("the file reads"),
+        Some(ClaimRecord::Owned {
+            pid: i64::from(std::process::id()),
+            birth: current_birth_identity().expect("this process's birth"),
+            namespace: current_pid_namespace(),
+            forced_act_since: None,
+        }),
+        "the claim the command held was not rewritten"
+    );
+    drop(held_claim);
+    remove(directory.as_path());
 }

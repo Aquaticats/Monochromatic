@@ -358,6 +358,24 @@ pub fn stop_the_unit(
     the: &TheUnitsStop<'_>,
     wait: Duration,
 ) -> Result<StoppedUnit, UnitNotStopped> {
+    // What: the socket refused when it is the system manager's and not this account's session manager's.
+    // Why:  the removal stops a unit of the person's own manager,
+    //  and a socket this module was handed could name the machine's system manager,
+    //  which a person's command never asks
+    //  (the alpha.58 read's finding 15).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isTheSystemBus(busSocket)) throw new UnitNotStopped('the-bus-refused', ...);
+    // ```
+    if crate::service::systemd_dbus_session_address::is_the_system_bus(bus_socket) {
+        return Err(UnitNotStopped::TheBusRefused {
+            said: format!(
+                "the socket {} is the machine's system manager's and not this account's own, so no stop was sent; this stop asks the person's own manager and never the system one",
+                bus_socket.display()
+            ),
+        });
+    }
     // What: the connection to the account's own session bus, bounded by the wait.
     // Why:  a bus that accepts and says nothing must not hold the removal past its own bound.
     //
