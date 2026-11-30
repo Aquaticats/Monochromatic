@@ -4037,6 +4037,53 @@ Every check on a merged round is as that round reported it.
 - **The hardware watch** ended its eight-hour wait at 04:39 by its own bound with no attested line,
   and waits again.
 
+#### `main` names one rented machine that stands, found 2026-11-30T05:00:53-05:00
+
+Unapproved and non-final;
+the session wrote it,
+and it corrects what the session told the owner at 04:25,
+that every label in the merged guest rounds belongs to a machine that no longer exists.
+
+- **Measured at 04:57:54.**
+  For each of the eight machines standing,
+  the files on `origin/main` that hold its name as a whole word were counted
+  (`git grep --files-with-matches --word-regexp --fixed-strings`,
+  printing a two-letter prefix and a count).
+  Seven count 0.
+  The machine of prefix `yq` counts 6:
+  six logs under `doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`,
+  each a whole listing of the project's rented machines that a guest round kept as evidence
+  (`*-list-before-create.log.txt`,
+  `*-list-after-destroy.log.txt`,
+  `guest-list-after-destroy.log.txt`),
+  written at about 01:19,
+  02:06 and 03:10 and brought by three of the ninth merge owner's merges.
+  A line of such a listing holds a label,
+  a state,
+  a size and a region,
+  and no address.
+- **The scratch scan passed each of those branches** with no live machine named.
+  Why is not known;
+  the round that makes the scan a repository tool was told the fact and asked to make this case a control
+  (`mvm-cli-a-guest-rounds-branch-is-scanned-for-traces-of-rented-machines-by-a-repository-tool-before-it-is-pushed`).
+- **What was done by 05:00.**
+  The seven running guest rounds each have a note:
+  a listing kept as evidence holds only the round's own prefix's lines,
+  listings already committed are rewritten by a new commit,
+  and no machine name is used twice.
+  The round of prefix `yq` is also asked to destroy the machine it holds when its current arm has ended.
+  The tenth merge owner was told to run the direct count before each guest merge and to refuse on any count above 0.
+  Nothing on `main` was rewritten:
+  the label stays in the public history whatever a new commit does,
+  and it stops being a live machine's label when that machine is destroyed.
+- **A command waits** until `main` names no standing machine,
+  or names one of another prefix
+  (`~/temp/agent/briefs-script-of-2026-11-29/wait-until-main-names-no-standing-machine-or-names-another.sh.txt`,
+  bounded at under four hours).
+  Owed when it ends:
+  the time in this page,
+  and the owner told.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `059db1f982` ended green at 2026-11-30T04:43:17-05:00:
