@@ -30,6 +30,8 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
 };
+use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::{
     FreshHolderScan,
     the_holder_lines,
@@ -85,16 +87,35 @@ pub(crate) struct TheHoldersABriefReadSees<'a> {
 /// ```ts
 /// const rows = theHoldersTheScanNamed(scan);
 /// ```
-pub(crate) fn the_holders_the_scan_named(
-    scan: &crate::clone_holder_scan::holder_scan::HolderScan
-) -> Vec<AHolderTheScanNamed> {
+pub(crate) fn the_holders_the_scan_named(scan: &HolderScan) -> Vec<AHolderTheScanNamed> {
+    // What: the rows built so far, one per namespace the scan saw holding this clone.
+    // Why:  the caller wants them all as one list, in the scan's own order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rows: AHoldersAnswer[] = [];
+    // ```
     let mut rows: Vec<AHolderTheScanNamed> = Vec::with_capacity(scan.holders.len());
     for holder in &scan.holders {
+        // What: one row, which is the scan's line about the namespace and the task it read it through.
+        // Why:  the arm names a holder by the line and reads its record through the task.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // rows.push({ at: theScanLine(holder), task: holder.task });
+        // ```
         rows.push(AHolderTheScanNamed {
             at: the_scan_line(holder),
             task: holder.task.clone(),
         });
     }
+    // What: the whole list, which is what the arm is handed.
+    // Why:  a value the caller borrows as one slice, so the arm and the sentence see the same rows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return rows;
+    // ```
     return rows;
 }
 
@@ -110,9 +131,23 @@ pub(crate) fn the_holders_the_scan_named(
 /// ```ts
 /// const line = `namespace ${holder.namespace} holds it at ${holder.mounts.map((m) => m.mountPoint).join(', ')}`;
 /// ```
-fn the_scan_line(holder: &crate::clone_holder_scan::namespace_holder::NamespaceHolder) -> String {
+fn the_scan_line(holder: &NamespaceHolder) -> String {
+    // What: the mount points this namespace holds the clone at, as text.
+    // Why:  a person reads where the copy is, and one namespace can hold it at more than one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const points: string[] = [];
+    // ```
     let mut points: Vec<String> = Vec::with_capacity(holder.mounts.len());
     for mount in &holder.mounts {
+        // What: one mount's place as text, which the `.display()` call makes of a path.
+        // Why:  a path is bytes, and a sentence is text, so the lossy conversion is deliberate.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // points.push(mount.mountPoint);
+        // ```
         points.push(mount.mount_point.display().to_string());
     }
     return format!(
@@ -150,10 +185,27 @@ pub(crate) fn refuse_the_holders_a_read_sees_before_the_unmount(
     let (Some(holders), Some(forced_arm)) = (the.holders, the.forced_arm) else {
         return Ok(());
     };
+    // What: whether this command carried the count that ends a holder, which is two and no other.
+    // Why:  one force and none end nothing, so their holders are met after the plan as they always were.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!the.force.isTwice()) return;
+    // ```
     if !the.force.is_twice() {
         return Ok(());
     }
-    let scan = holders.holders_of(the.clone.clone_dataset.as_str(), the.clone.clone_guid)?;
+    // What: one fresh all-namespace scan of the clone the add recorded, or the scan's own refusal.
+    // Why:  the rows the arm weighs are this removal's own read, and the `?` hands a scan that could not run to the caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scan = holders.holdersOf(clone.cloneDataset, clone.cloneGuid);   // throws RemovalStop
+    // ```
+    let scan: HolderScan = holders.holders_of(
+        the.clone.clone_dataset.as_str(),
+        the.clone.clone_guid,
+    )?;
     // What: every place the scan saw this clone held, before anything weighs them.
     // Why:  the act is reached only when a scan named a holder, so a scan that named none asks the arm nothing here either.
     //

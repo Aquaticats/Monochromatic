@@ -270,9 +270,8 @@ with the reading that rejects it:
 - **Its reading of what the design's `holder-locked` refusal still does.**
   The second pass asked for a surviving refusal to replace the stale example,
   and named "a holder it proves cannot be ended" among them;
-  the table gives every kind this build weighs an ending,
-  so that refusal is asked of no holder
-  (see the third entry of this list's own successor in "The order as it is built now").
+  the table gives both kinds this build weighs an ending that ends their blockers,
+  so that refusal is asked of no holder.
   The example this record now uses is a blind read,
   which the table neither ends nor excuses.
 - **Its count of the specification's wrong clause as a second finding of the first rank.**
@@ -530,7 +529,7 @@ The read that the accepted design calls the preflight is not on that path at all
 `plan_the_forced_removal` (`holder_preflight.rs:445`) has no caller outside its own folder's tests;
 the specification says so itself:
 
-<!-- quote-block: package/git-policy/cli/SPEC.md:7162-7171 -->
+<!-- quote-block: package/git-policy/cli/SPEC.md:7185-7194 -->
 ```text
 The command's own preflight read is not made by anything,
 and where it were made,
@@ -640,7 +639,7 @@ after the entry unmounted the clone and wrote the plan,
 The one record that speaks of the departure as a departure is the coordinating session's,
 and it defers the question rather than deciding it:
 
-<!-- quote-block: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3936-3937 -->
+<!-- quote-block: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3959-3960 -->
 ```text
   Its reader also found that the accepted design scans before the first unmount while the build unmounts first;
   that is checked by a round of its own.
