@@ -3428,7 +3428,9 @@ names which rows carry the owner's number and which carry a session's reading,
 quotes line 207,
 and asks whether a measured refusal may keep setting a row;
 "Which rows rest on the owner's words and which on a measured refusal" in "The driver's pool table"
-now says two rows carry a session's reading and four carry the owner's number.
+now says three rows carry the owner's number,
+one carries a number whose origin no record shows,
+one carries a session's reading of refusals and one a copy of that reading.
 
 ### Third finding 2: Question 2 and "Waits on a reading" call known numbers unknown, and omit two owner statements about published limits
 
@@ -4024,9 +4026,9 @@ and where its wording did not hold I say so in the report rather than here.
 ## Waits on a reading
 
 Two readings are named here.
-Both are reads no task in this repository performs,
-this round writes no task for them,
-and no provider was called by this round other than by the repository's own quota-deadline check below.
+No task in this repository makes either,
+and this round writes no task for them and calls no provider by hand,
+other than through the repository's own quota-deadline check described below.
 The first is the input of a question that is asked (Question 2a),
 and the second would settle whether a third option exists for Question 3.
 
@@ -4065,7 +4067,6 @@ What a fresh read would add:
 the account's values today,
 and so whether the flex rows' 20 still equals `flex_floor` minus two.
 The package's live check,
-the package's live check,
 `mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline`,
 which reads every pool member's quota endpoint once per round under the shipped deadline and records the member,
 the round,
@@ -4080,7 +4081,7 @@ no request for the qwen plan or `opencode-go` because neither publishes one,
 and the control abandoned at the deadline.
 So the endpoints answer for this account,
 and the check records no number they return,
-which is why it cannot settle the option.
+which is why it cannot supply the row's number.
 
 What it would settle:
 Question 2a's Option A rests on this read being makeable at a batch start,
@@ -4754,7 +4755,7 @@ May a measured refusal keep setting a row's number?
   nothing new.
 - Gives up:
   a row that follows a measured answer you have not answered for,
-  so a provider that enforces less than 18 stays over-set until you say otherwise.
+  so a row stays above what a session measured until you say otherwise.
 
 #### Option B: yes; a session may lower a row from measured refusals and records the measurement
 
@@ -4862,8 +4863,8 @@ How should the table be kept?
 
 Ranking:
 A > B.
-A beats B because twelve rows then carry no typed number and the table follows the owner that Pi's
-own catalog defers to,
+A beats B because twelve rows then carry no typed number and the table follows the catalog Pi itself ships,
+which is the owner the 2026-11-11 design defers to,
 where B delivers a diagnosis when the test runs and keeps every row typed until a person edits it.
 
 A third form exists and is not offered here:
