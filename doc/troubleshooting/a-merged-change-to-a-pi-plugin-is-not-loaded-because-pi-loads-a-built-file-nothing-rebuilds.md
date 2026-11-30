@@ -301,8 +301,10 @@ and that trigger is a move,
 not a merge:
 `main` moved 234 times in the 24 hours to 2026-11-30T11:29 and 104 of those moves touch `package/`,
 `pnpm-lock.yaml` or `pnpm-workspace.yaml`
-(`keep/measure-closure-and-cost-final.txt` of the round's scratch folder,
-command named there).
+(`git rev-list --first-parent --count --since='24 hours ago' HEAD`
+for the first,
+and `git log --first-parent --since='24 hours ago' --name-only -- package pnpm-lock.yaml pnpm-workspace.yaml`
+counting its `@@` lines for the second).
 Its own check,
 when every file is current,
 costs one walk of `package/` for the manifests (39.8 to 57.9 ms),
@@ -368,12 +370,12 @@ plus the two lock files,
 and rebuilt everything when a manifest could not be read,
 was measured and left unbuilt.
 
-Measured on 2026-11-30 (`keep/measure-closure-and-cost-final.txt`,
-first-parent moves,
+Measured on 2026-11-30:
+first-parent moves of `main` in 24 hours,
 18 plugins,
-closure over `workspace:*` dependencies and,
-in the wide arm,
-dev and peer too):
+and each plugin's closure read from every `package.json` under `package/` whose `workspace:*` entries name another
+package,
+once over `dependencies` and once with `devDependencies` and `peerDependencies` added:
 
 - it would have rebuilt after 6 moves (dependencies only) or 9 moves (dev and peer added) of 234 in a day,
   against 104 today;
