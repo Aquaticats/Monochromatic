@@ -1,0 +1,43 @@
+```text
+NAME: search-shadow-the-wide-walk-refusals-read-beyond-the-first-tokens
+KIND: fix
+ISSUES: 6780
+TITLE: A `bfs` option that takes a value is not read as a start point, and what a ripgrep configuration file does is either refused or written down as a limit
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: Also refuses `find` or `bfs` that start at a wide path without `-maxdepth` of 3 or less.
+REPORT: the red for each `bfs` option, quoted, with the stand-in that says it is one; what the start-point reading does now; what the configuration file does and what you chose; each control red and green; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family, the finders and the whole-tree counters. Started under one of those names it lowers its own disk priority and replaces itself with the real tool, and it refuses a walk that would read hundreds of thousands of files: a wide `rg` walk at a repository root, a wide recursive `grep`, and a `find` or `bfs` that starts at a wide path without a small `-maxdepth`. Read `package/search-shadow/cli/README.md` whole first, especially the bullet "Refuses a recursive `grep`" and the one on `find` and `bfs`, then `src/policy_find.rs` and the parts of `src/policy.rs` that read `rg`'s arguments.
+
+GitHub issue 6780 is open, with two halves.
+
+The first is the start points. `find_start_points` skips the options `LEADING_FLAGS` names and then reads every word before the first expression as a start directory, defaulting to `.`. `bfs` has three leading options that take a value and are not in that list: `-S bfs|dfs|ids|eds`, `-jN` and `-f PATH` (bfs 4.1.7, `bfs(1)`). So `bfs -S dfs / -name x` reads `dfs` as the start point and refuses the walk as one of `.`, and `bfs -j 2 / -name x` and `bfs -f / -name x` do the same, where `bfs / -name x` is refused as a walk of `/`.
+
+The second is a configuration file. The refusals read the argument list only, and ripgrep reads flags from the file `RIPGREP_CONFIG_PATH` names. With a file holding `--hidden` and `--no-ignore`, `rg needle` at a repository root lists every file under it and exits 0, where the same flags on the command line are refused.
+
+## Your task
+
+One thing: the refusals decide from what the command will actually do, or say plainly where they cannot.
+
+1. Show both red first, in a fixture with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH`, from a folder that is not a repository and from one that is. `bfs` is not installed on this machine: build a stand-in whose own text says it is a stand-in that shows the shadow's decision and nothing about `bfs` itself. Quote each refusal's start point and each line and status.
+2. The start points: read the value of every leading option that takes one, from `bfs`'s manual and `find`'s, and say which list a person reads to keep it right when a new option arrives. `bfs -S dfs /`, `-j 2 /` and `-f /` are then refused as walks of `/`; `-maxdepth 2` still runs; `find`'s own leading options are unchanged.
+3. The configuration file: decide, and say why, between closing it and writing it down. Closing it means either adding `--no-config` to the call, which changes what the real tool reads and must be said in the README, or reading the file's flags, which makes the shadow depend on a file the tool may read differently; writing it down means a README sentence that names the file and the flags that matter. Design both until a disqualifying problem shows and build the one that is best for a person searching through this shadow.
+4. Whatever you build, a refusal must not name a start point the command does not have, and a walk that would read a whole repository must not pass because of how its flags are spelled.
+5. The README's bullets on `find` and `bfs` and on the `rg` walk say what the code now does. Quote each sentence before and after.
+
+## What the build has to meet
+
+- The red first, quoted, for `bfs -S dfs / -name x`, `bfs -j 2 / -name x` and `bfs -f / -name x`, and for `rg needle` at a repository root with the configuration file, each beside the same walk spelled on the command line.
+- After the change: each `bfs` walk of `/` is refused with a line that names `/`; `bfs -maxdepth 2 / -name x` still runs; a walk of a narrow directory still runs; the configuration file's state is the one you chose, and the README says so.
+- A control in `package/search-shadow/cli/src/policy_walk_tests.rs` for each `bfs` option and one in `src/policy_tests.rs` for the configuration decision, each going red on today's code; the stand-in `bfs` says in its own text that it is one.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red for each `bfs` option and for the configuration file, quoted, with the stand-in named as one and the command-line spelling beside it. What the start-point reading does now, and which list keeps it right. What you chose for the configuration file, what disqualified the other way, and the README sentences before and after. Each control's red and green. What you did not verify (no real `bfs` was run), and why.
