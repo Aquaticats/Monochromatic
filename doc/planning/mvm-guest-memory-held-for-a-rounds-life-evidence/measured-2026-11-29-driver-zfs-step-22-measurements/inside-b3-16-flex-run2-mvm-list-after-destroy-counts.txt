@@ -1,0 +1,3 @@
+the project's listing: 11 machines hold 'vCPUs', 0 of them begin 'yr-'
+by state: 11 x active
+by size: 4 x 4 vCPUs, 16 GiB, 5 x 2 vCPUs, 8 GiB, 1 x 16 vCPUs, 32 GiB, 1 x 4 vCPUs, 8 GiB
