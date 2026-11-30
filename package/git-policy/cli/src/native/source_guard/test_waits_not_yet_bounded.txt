@@ -86,9 +86,7 @@ binary/binary_fault_stream_tests.rs | the binary folder is not moved yet; its co
 binary/binary_fault_stream_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_fault_stream_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_fault_support.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
-binary/binary_fault_support.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
-binary/binary_fault_trace_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
-binary/binary_fault_trace_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
+binary/binary_fault_trace_a_query_after_a_kill_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_fixture_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_fixture_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_forwarded_command_makes_no_thread_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
@@ -113,6 +111,7 @@ binary/binary_housekeeping_beside_a_commit_tests.rs | the binary folder is not m
 binary/binary_housekeeping_beside_a_commit_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_housekeeping_beside_a_commit_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_kept_references_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
+binary/binary_killed_holder_lock_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_killed_holder_lock_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_killed_holder_lock_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_killed_holder_lock_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
@@ -185,6 +184,8 @@ binary/binary_push_probe_tests.rs | the binary folder is not moved yet; its cont
 binary/binary_push_programs_end_to_end_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_push_programs_end_to_end_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_push_programs_end_to_end_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
+binary/binary_push_programs_end_to_end_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
+binary/binary_push_programs_end_to_end_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_push_programs_held_in_memory_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_push_programs_held_in_memory_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_push_programs_held_in_memory_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
@@ -199,6 +200,7 @@ binary/binary_push_stacking_tests.rs | the binary folder is not moved yet; its c
 binary/binary_push_stacking_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_push_stops_before_a_refused_commit_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_reconcile_report_shown_once_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
+binary/binary_refused_commit_tells_what_stands_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_repository_naming_commit_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_repository_naming_commit_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_repository_naming_commit_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
@@ -328,6 +330,7 @@ binary/binary_supervisor_tests.rs | the binary folder is not moved yet; its cont
 binary/binary_supervisor_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_supervisor_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_support.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
+binary/binary_support_a_fillings_record_moves.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_support_a_full_standard_error.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_support_fixture_directories.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_support_fixture_service.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
@@ -394,6 +397,7 @@ binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved ye
 binary/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_zfs_managed_lock_guest_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_zfs_managed_lock_guest_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
+binary/binary_zfs_removal_force_guest_holders_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_zfs_removal_force_guest_lock_and_changes_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_zfs_removal_force_guest_lock_and_changes_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
 binary/binary_zfs_removal_force_guest_lock_and_changes_tests.rs | the binary folder is not moved yet; its controls wait on the built wrapper with no bound of their own, and a later round takes the folder file by file
@@ -514,6 +518,7 @@ invocation/real_git_candidate_tests.rs | this file's wait has no bound of its ow
 invocation/startup_gate_tests.rs | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 invocation/startup_gate_tests.rs | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 landing/held_push_holder_and_verdict_tests.rs | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/push_record_waiting_for_its_programs_tests.rs | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 landing/service_handoff_tests.rs | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 landing/service_index_claim_tests.rs | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 landing/service_index_lock_by_creation_tests.rs | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
@@ -683,6 +688,7 @@ testing/strace_the_controls_run_under.rs | a fixture builder of this folder wait
 testing/test_support_dead_copy_owner.rs | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/test_support_tests.rs | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/test_support_tests.rs | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/test_support_tests.rs | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 transaction/transaction_owner_tests.rs | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 worktree/shell_quote_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
 worktree/worktree_add_option_table_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
@@ -701,6 +707,8 @@ worktree/worktree_landed_removal_tests.rs | this folder's controls wait on a fix
 worktree/worktree_process_inside_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
 worktree/worktree_process_inside_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
 worktree/worktree_process_inside_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree/worktree_process_inside_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
+worktree/worktree_process_mount_namespace_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
 worktree/worktree_remove_hand_over_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
 worktree/worktree_remove_hand_over_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
 worktree/worktree_trash_entries_tests.rs | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
