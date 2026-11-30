@@ -44,8 +44,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   Under kyber it is accepted and ignored.
   If the kernel refuses the call,
   the tool runs at normal priority.
-  This is the crate's only `unsafe` code,
-  in `src/priority.rs`.
+  The crate's `unsafe` code is the single `ioprio_set` call in `src/priority.rs`
+  and the single `execve` call in `src/exec_directly.rs`.
 - Refuses the short flag `-r` for `rg` anywhere with exit code 2.
   In ripgrep `-r` is `--replace`,
   not grep's "recursive":
@@ -141,6 +141,8 @@ so the rule has three parts that do not depend on either:
   so a path made to name a shadow after the check cannot reach the start.
   A script,
   an unreadable program or a launcher is started by its path.
+  The start is `execve` itself and never `execvp`,
+  so no shell stands between the file and the kernel (see "When a start fails").
 - Arrival.
   Every start of the real tool that the shim makes sets `MONOCHROMATIC_SHADOW_STARTED_BY` to the starter's mode (`exec` or `spawn`),
   process number,
@@ -175,6 +177,55 @@ fails when they differ:
 a change to the copy in `cargo-shadow`,
 `mpm-shadow` or `pnpm-shadow` fails all four suites,
 and a change to `search-shadow`'s own copy alone fails only its own.
+
+## When a start fails
+
+The real tool is started with `execve` itself, never through `execvp`.
+`execvp` answers a file the kernel refuses (`ENOEXEC`) by running `/bin/sh` on it,
+and a compiled program is started through a descriptor that is closed on exec,
+so that shell found `/proc/self/fd/3` closed and printed
+`/bin/sh: /proc/self/fd/3: No such file or directory` with status 127:
+a message naming no tool, in place of this crate's line.
+`execve` makes no such retry,
+so the kernel's own answer reaches the line below
+(issue 6773).
+
+Every start this crate cannot make ends with one line on standard error and status 126:
+
+```text
+search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>. <what to check>
+```
+
+The first name is the tool the person typed, which is the name the shadow was started under.
+The path is the program the PATH lookup chose, never the descriptor path the kernel is given.
+One sentence follows the system's own words, chosen by a cause this crate can tell apart:
+
+- The program is gone.
+  The `stat` of its path at that moment answers that no file exists there,
+  so something moved it between the lookup and the start,
+  and the line says so and asks for the command again.
+- The program is there and its interpreter or loader is missing.
+  The line names that file:
+  the program after `#!` on a script's first line,
+  or the dynamic linker a compiled program's own file points at.
+  A program the shadow may not read is the one case its bytes cannot name (issue 6781).
+- The caller may not execute the program.
+  The line names the execute bit to add,
+  the folders on the way to search,
+  and a `noexec` mount, which refuses every program on it.
+- The kernel refuses the file.
+  The line says which shape its first bytes show:
+  the ELF magic (cut short, damaged, or built for another processor),
+  a `#!` line the kernel will not take,
+  or neither.
+- The chosen file turned out to be a shadow.
+  The line names the shadow and says to put the real tool first on PATH.
+
+A fault no sentence knows keeps the system's own words and claims no cause.
+A start that reaches a program the shell then refuses is not a refused start:
+a script whose mode has no read bit for you is started by the kernel through its own interpreter,
+that interpreter cannot read the file either,
+and its message stands, because this crate may not read the file to see that it is a script.
 
 ## Version and help
 

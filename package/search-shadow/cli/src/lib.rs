@@ -75,9 +75,17 @@ pub mod walk_target;
 /// The PATH lookup that finds the real tool while skipping the shadow itself.
 pub mod real_binary;
 
+/// The system call that replaces this process with the real tool,
+/// with no shell in between.
+pub mod exec_directly;
+
+/// The interpreter a program's own file names:
+/// a script's `#!` program, or a compiled program's dynamic linker.
+pub mod named_interpreter;
+
 /// What a refused start gives its callers:
 /// the one line the shadow prints,
-/// and the error it hands a caller that reports a start it could not make.
+/// and the reason it describes.
 pub mod refused_start;
 
 /// The rule that a shadow never starts a shadow:

@@ -14,6 +14,9 @@
 //! ```
 /// Imports the file-system module that opens and reads the chosen program.
 use std::fs;
+/// Imports the owned operating-system text type,
+/// which the path handed to the kernel is built as.
+use std::ffi::OsString;
 /// Imports the error type and its kinds,
 /// which the start's message is chosen by.
 use std::io::{
@@ -193,6 +196,44 @@ pub fn vet(program: &Path) -> Result<Vetted, VetRefusal> {
 
 /// The command that starts the program that was vetted.
 impl Vetted {
+    /// What:
+    /// `pub fn spelled(&self) -> &Path` is the path the program was chosen under,
+    /// which is the name a person typed on PATH.
+    /// Why:
+    /// The line about a start that did not happen has to name the program the lookup chose,
+    /// and this is that name,
+    /// never the descriptor path the kernel was given.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const spelled = (vetted: Vetted): string => vetted.spelled;
+    /// ```
+    pub fn spelled(&self) -> &Path {
+        return &self.spelled;
+    }
+
+    /// What:
+    /// `pub fn exec_target(&self) -> OsString` is the path the kernel is given to start the file that was checked:
+    /// `/proc/self/fd/<n>` for a compiled program,
+    /// and the path the program was found at for everything else.
+    /// Why:
+    /// A caller that starts the program with `execve` needs the same choice this type makes for the child it starts,
+    /// and the choice is written once, here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function execTarget(vetted: Vetted): string {
+    ///   return vetted.throughDescriptor ? `/proc/self/fd/${vetted.file.fd}` : vetted.spelled;
+    /// }
+    /// ```
+    pub fn exec_target(&self) -> OsString {
+        /// Imports the trait that gives an open file its descriptor number.
+        use std::os::fd::AsRawFd;
+        if self.through_descriptor {
+            return OsString::from(format!("/proc/self/fd/{}", self.file.as_raw_fd()));
+        }
+        return self.spelled.as_os_str().to_os_string();
+    }
     /// What:
     /// `pub fn command(&self) -> Command` is the command that starts the vetted program.
     /// Why:

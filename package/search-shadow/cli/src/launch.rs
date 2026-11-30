@@ -5,11 +5,16 @@
 //! signals and terminal behavior exactly as they are
 //! and leaves no extra process behind,
 //! so the shadow adds almost no latency.
+//! The replacement is made with `execve` itself and not with `Command::exec`:
+//! `Command::exec` ends in `execvp`,
+//! which answers a file the kernel refuses by running `/bin/sh` on it,
+//! so a shell printed a message about a descriptor instead of this crate's line
+//! (`exec_directly.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // launch.ts
-//! export function replaceProcess(program: string, args: string[]): Error { ... }
+//! export function replaceProcess(program: string, args: string[]): StartFault { ... }
 //! // Node cannot replace its own process; the closest thing is spawnSync with stdio: 'inherit' and process.exit(code).
 //! ```
 
@@ -28,103 +33,106 @@
 use std::ffi::OsString;
 
 /// What:
-/// `use std::io;` imports the standard input/output module for its error type `io::Error`.
+/// `use std::io::Error;` imports the error type a system call that failed answers with.
 /// Why:
-/// A failed launch is reported as an `io::Error`.
+/// A failed launch is reported as that error, wrapped in the reason the caller prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Errors are plain Error objects in TS.
 /// ```
-use std::io;
-
-/// What:
-/// `use std::os::unix::process::CommandExt;` imports a trait (a named bundle of methods that types can opt
-/// into) that adds Unix-only methods (here `.exec()`) to `Command`.
-/// Why:
-/// Without this import `.exec()` does not exist on `Command`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No equivalent: Node has no exec().
-/// ```
-use std::os::unix::process::CommandExt;
+use std::io::Error;
 
 /// Imports `Path` (a borrowed read-only file path).
 use std::path::Path;
 
-/// Imports `Command`,
-/// the builder for starting another program.
-use std::process::Command;
-
-/// Imports the error a refusal becomes for the caller that prints it.
-use crate::refused_start::into_error;
+/// Imports the system call that starts the program with no shell in between,
+/// and the record it takes.
+use crate::exec_directly::{
+    DirectStart,
+    exec_directly,
+};
+/// Imports the reason a start did not happen and the two names its line carries.
+use crate::refused_start::StartFault;
 /// Imports the check of the chosen program and the arrival marker of its start.
 use crate::shadow_identity::{
+    ARRIVAL_VARIABLE,
     StartMode,
     Vetted,
-    mark_start,
+    arrival_value,
     vet,
 };
 
 /// What:
-/// `pub fn replace_process(program: &Path, arguments: &[OsString]) -> io::Error` declares a public function.
-/// It returns an `io::Error` and never returns at all when everything works.
+/// `pub fn replace_process(program: &Path, arguments: &[OsString]) -> StartFault` starts the real tool and never
+/// returns at all when everything works.
 /// Why:
-/// On success the operating system swaps this process's code for the real tool,
+/// On success the kernel swaps this process's code for the real tool,
 /// so there is no later line to run.
 /// If we ever get a return value,
 /// either the start check refused the program
 /// (a shadow,
 /// or a file the system would not open)
-/// or the swap failed,
-/// and the error says which:
+/// or the start itself failed,
+/// and the reason says which:
 /// a program that is gone keeps the system's `NotFound`,
-/// and a shadow's sentence travels as an error of the kind `Other`.
+/// and a shadow's sentence travels in its own arm.
 /// Gotcha:
 /// A function whose success path never returns has no TypeScript analogue.
 /// Read the return value as "this is only what went wrong".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function replaceProcess(program: string, args: string[]): Error {
+/// function replaceProcess(program: string, args: string[]): StartFault {
 ///   // Not possible in Node; the nearest idea is: spawn the program, then exit with its code.
 /// }
 /// ```
 pub fn replace_process(
     program: &Path,
     arguments: &[OsString],
-) -> io::Error {
+) -> StartFault {
     // What:     `vet(program)` opens the chosen program and refuses it when it is a shadow or leads to one;
-    // `vetted.command()` then builds the command that starts the very file that was checked.
+    // `vetted.exec_target()` then answers the path that starts the very file that was checked.
     // Why:      A path can be made to name a shadow between the lookup and the start (`shadow_identity.rs`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const command = vet(program).command();
+    // const vetted = vet(program);
     // ```
     let vetted: Vetted = match vet(program) {
         Ok(checked) => checked,
-        // What:     `Err(refusal)` is the start check's refusal, handed on as the error this function returns.
-        // Why:      The caller prints one line for both shapes, and a program that is gone keeps the system's `NotFound`.
-        Err(refusal) => return into_error(refusal),
+        // What:     `StartFault::from(refusal)` is the start check's refusal, turned into the reason this function
+        // returns.
+        // Why:      The caller prints one line for both shapes, and a program that is gone keeps the system's
+        // `NotFound`.
+        Err(refusal) => return StartFault::from(refusal),
     };
-    let mut command: Command = vetted.command();
 
-    // `command.args(arguments)` appends every argument; `arguments` is already a borrowed list.
-    command.args(arguments);
+    // What:     `arrival_value(StartMode::Exec)` builds the marker a shadow further down reads to know that a shadow
+    // started it.
+    // Why:      The start does not go through `Command`, which is what adds that marker on the spawn path, so this
+    // path adds it to the environment itself.
+    let arrival: String = arrival_value(StartMode::Exec);
 
-    // The arrival marker: a shadow that this start reaches finds that a shadow started it, and stops.
-    mark_start(&mut command, StartMode::Exec);
+    // What:     `vetted.exec_target()` is the path the kernel is given: `/proc/self/fd/<n>` for the file that was
+    // checked while open, or the path the program was found at.
+    // Why:      Starting the checked inode is what closes the window between the check and the start.
+    let target: OsString = vetted.exec_target();
 
-    // What:     `command.exec()` asks the operating system to replace this process with the program. It returns an
-    // `io::Error` only when that failed.
-    // Why:      This is the launch.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const error = replaceCurrentProcess(command);
-    // ```
-    let error: io::Error = command.exec();
-    return error;
+    // What:     `exec_directly(...)` hands the kernel the path, the program's own name as `argv[0]`, every argument
+    // and the environment with the marker added, and answers only when the start failed.
+    // Why:      This is the launch, and the error is the one answer the caller below describes.
+    let error: Error = exec_directly(DirectStart {
+        program: target.as_os_str(),
+        argument_zero: vetted.spelled().as_os_str(),
+        arguments,
+        added_variable: ARRIVAL_VARIABLE,
+        added_value: &arrival,
+    });
+
+    // What:     `StartFault::System { error }` wraps the system's own answer, kind and text together.
+    // Why:      The line the caller prints chooses what to say about the cause by those two.
+    return StartFault::System {
+        error,
+    };
 }
