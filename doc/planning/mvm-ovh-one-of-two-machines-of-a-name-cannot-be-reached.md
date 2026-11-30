@@ -152,7 +152,8 @@ it leaves the person holding an identifier that no command of this build takes.
 How it works:
 the refusal `mvmInstancesNamed` throws gains each machine's identifier,
 with the status the listing gave it,
-so every command that finds by name says which two machines are there:
+so every command that finds by name says which two machines are there,
+in the shape this page proposes and no build writes yet:
 
 ```text
 ambiguous: 2 mvm-managed OVHcloud instances named dev (9f2b1c4e-... as ACTIVE, 4d7e0a11-... as SHUTOFF)
