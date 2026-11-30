@@ -6,8 +6,7 @@
 //! `std::process::Command::exec` ends in `execvp`,
 //! and `execvp` answers a file the kernel refuses with `ENOEXEC` by running `/bin/sh` on it.
 //! A file this crate starts through `/proc/self/fd/<n>` is closed-on-exec,
-//! so that shell finds the descriptor closed and prints
-//! `/bin/sh: /proc/self/fd/3: No such file or directory`,
+so that shell finds the descriptor closed and prints `/bin/sh: /proc/self/fd/3: No such file or directory`,
 //! with the status of "command not found":
 //! a message that names no tool,
 //! in place of this crate's own line.
@@ -28,7 +27,8 @@
 /// The siblings are `String` (always valid UTF-8 and not zero-terminated) and `OsString` (which keeps bytes but adds no
 /// zero).
 /// Why:
-/// The system call takes pointers to zero-terminated text, and `CString` is the type that guarantees the zero.
+/// The system call takes pointers to zero-terminated text,
+/// and `CString` is the type that guarantees the zero.
 use std::ffi::CString;
 
 /// What:
@@ -36,8 +36,8 @@ use std::ffi::CString;
 /// `c_char` is one byte of text,
 /// and `c_int` is the 32-bit integer a system call answers with.
 /// Why:
-/// The call below is declared in the C library with exactly these types, and a pointer of another type would not
-/// compile.
+/// The call below is declared in the C library with exactly these types,
+/// and a pointer of another type would not compile.
 use std::ffi::{
     c_char,
     c_int,
@@ -47,7 +47,8 @@ use std::ffi::{
 /// `use std::ffi::{OsStr, OsString};` imports the borrowed and the owned operating-system text,
 /// which carries bytes that are not valid UTF-8.
 /// Why:
-/// A path or an argument may hold any byte, and the environment this crate passes on may hold it too.
+/// A path or an argument may hold any byte,
+/// and the environment this crate passes on may hold it too.
 use std::ffi::{
     OsStr,
     OsString,
@@ -62,7 +63,8 @@ use std::io::Error;
 /// What:
 /// `use std::os::unix::ffi::OsStrExt;` imports a trait that adds `.as_bytes()` to `OsStr`.
 /// Why:
-/// The bytes of a path, an argument and an environment entry are what the C strings are built from.
+/// The bytes of a path,
+/// an argument and an environment entry are what the C strings are built from.
 use std::os::unix::ffi::OsStrExt;
 
 /// What:
@@ -71,7 +73,8 @@ use std::os::unix::ffi::OsStrExt;
 /// what the program is called in its own argument list,
 /// the arguments after that name,
 /// and the one environment variable this start adds.
-/// `'a` is a lifetime: every field only borrows text the caller owns,
+/// `'a` is a lifetime:
+/// every field only borrows text the caller owns,
 /// so building this record copies nothing.
 /// Why:
 /// One record keeps the four values together,
@@ -213,11 +216,14 @@ pub fn exec_directly(start: DirectStart<'_>) -> Error {
 
 /// What:
 /// `fn as_c_string(bytes: &[u8]) -> Result<CString, Error>` turns bytes into the zero-terminated text the system call
-/// takes, or reports why it cannot.
+/// takes,
+/// or reports why it cannot.
 /// Why:
-/// Paths, arguments and environment entries all need the same conversion,
+/// Paths,
+/// arguments and environment entries all need the same conversion,
 /// and each of them may hold no zero byte;
-/// a zero byte inside one is reported once, in one place.
+/// a zero byte inside one is reported once,
+/// in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

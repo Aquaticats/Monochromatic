@@ -172,7 +172,8 @@ the same check and the same marker are in the other three shadows
 `package/pnpm-shadow/cli`),
 as byte-identical copies of `src/shadow_identity.rs` and its parts under `src/shadow_identity/`:
 the four crates share no dependency,
-and `tests/shadow_identity_copies.rs`, itself one of the copies,
+and `tests/shadow_identity_copies.rs`,
+itself one of the copies,
 fails when they differ:
 a change to the copy in `cargo-shadow`,
 `mpm-shadow` or `pnpm-shadow` fails all four suites,
@@ -180,12 +181,14 @@ and a change to `search-shadow`'s own copy alone fails only its own.
 
 ## When a start fails
 
-The real tool is started with `execve` itself, never through `execvp`.
+The real tool is started with `execve` itself,
+never through `execvp`.
 `execvp` answers a file the kernel refuses (`ENOEXEC`) by running `/bin/sh` on it,
 and a compiled program is started through a descriptor that is closed on exec,
 so that shell found `/proc/self/fd/3` closed and printed
 `/bin/sh: /proc/self/fd/3: No such file or directory` with status 127:
-a message naming no tool, in place of this crate's line.
+a message naming no tool,
+in place of this crate's line.
 `execve` makes no such retry,
 so the kernel's own answer reaches the line below
 (issue 6773).
@@ -196,9 +199,12 @@ Every start this crate cannot make ends with one line on standard error and stat
 search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>. <what to check>
 ```
 
-The first name is the tool the person typed, which is the name the shadow was started under.
-The path is the program the PATH lookup chose, never the descriptor path the kernel is given.
-One sentence follows the system's own words, chosen by a cause this crate can tell apart:
+The first name is the tool the person typed,
+which is the name the shadow was started under.
+The path is the program the PATH lookup chose,
+never the descriptor path the kernel is given.
+One sentence follows the system's own words,
+chosen by a cause this crate can tell apart:
 
 - The program is gone.
   The `stat` of its path at that moment answers that no file exists there,
@@ -212,10 +218,13 @@ One sentence follows the system's own words, chosen by a cause this crate can te
 - The caller may not execute the program.
   The line names the execute bit to add,
   the folders on the way to search,
-  and a `noexec` mount, which refuses every program on it.
+  and a `noexec` mount,
+  which refuses every program on it.
 - The kernel refuses the file.
   The line says which shape its first bytes show:
-  the ELF magic (cut short, damaged, or built for another processor),
+  the ELF magic (cut short,
+  damaged,
+  or built for another processor),
   a `#!` line the kernel will not take,
   or neither.
 - The chosen file turned out to be a shadow.
@@ -225,7 +234,8 @@ A fault no sentence knows keeps the system's own words and claims no cause.
 A start that reaches a program the shell then refuses is not a refused start:
 a script whose mode has no read bit for you is started by the kernel through its own interpreter,
 that interpreter cannot read the file either,
-and its message stands, because this crate may not read the file to see that it is a script.
+and its message stands,
+because this crate may not read the file to see that it is a script.
 
 ## Version and help
 
@@ -363,9 +373,13 @@ mise run //package/search-shadow/cli:test:container
 
 ## Owner answers of 2026-11-10
 
-- Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited
-  too, the owner answered at 2026-11-10T08:23:02-05:00: "Cap its output (Recommended)". So the shadow caps
-  its own output, rather than treating known scratch roots as a repository root.
+- Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited too,
+  the owner answered at 2026-11-10T08:23:02-05:00:
+  "Cap its output (Recommended)".
+  So the shadow caps its own output,
+  rather than treating known scratch roots as a repository root.
 - Asked whether `SEARCH_SHADOW_ALLOW_WIDE=1` should lift the refusal of `rg` with a piped standard input and
-  a named path, the owner answered at 2026-11-10T08:23:02-05:00: "Keep no override". So the refusal stands
-  whatever that variable says.
+  a named path,
+  the owner answered at 2026-11-10T08:23:02-05:00:
+  "Keep no override".
+  So the refusal stands whatever that variable says.

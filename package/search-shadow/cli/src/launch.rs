@@ -35,7 +35,8 @@ use std::ffi::OsString;
 /// What:
 /// `use std::io::Error;` imports the error type a system call that failed answers with.
 /// Why:
-/// A failed launch is reported as that error, wrapped in the reason the caller prints.
+/// A failed launch is reported as that error,
+/// wrapped in the reason the caller prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,8 +73,7 @@ use crate::shadow_identity::{
 /// If we ever get a return value,
 /// either the start check refused the program
 /// (a shadow,
-/// or a file the system would not open)
-/// or the start itself failed,
+/// or a file the system would not open) or the start itself failed,
 /// and the reason says which:
 /// a program that is gone keeps the system's `NotFound`,
 /// and a shadow's sentence travels in its own arm.

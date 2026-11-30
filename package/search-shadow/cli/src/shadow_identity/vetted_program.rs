@@ -218,7 +218,8 @@ impl Vetted {
     /// and the path the program was found at for everything else.
     /// Why:
     /// A caller that starts the program with `execve` needs the same choice this type makes for the child it starts,
-    /// and the choice is written once, here.
+    /// and the choice is written once,
+    /// here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

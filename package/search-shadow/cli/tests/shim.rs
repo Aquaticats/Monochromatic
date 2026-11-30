@@ -639,7 +639,8 @@ fn make_own_home(root: &Path) -> (PathBuf, PathBuf) {
 
 /// What:
 /// `fn run_in_its_own_world(...) -> Output` runs the `rg` shadow link with the fixture's own `HOME`,
-/// `XDG_RUNTIME_DIR` and `PATH`, and with every other variable dropped.
+/// `XDG_RUNTIME_DIR` and `PATH`,
+/// and with every other variable dropped.
 /// Why:
 /// `env_clear` is what keeps this machine's session bus address out of the run,
 /// and the two directories are what a start may read and write.

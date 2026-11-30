@@ -27,20 +27,24 @@ use crate::shadow_identity::vet;
 use crate::test_scratch::scratch;
 
 /// `const NO_SUCH_FILE: i32 = 2;` is the kernel's number for a file that is not there
-/// (`asm-generic/errno-base.h`), written as the errors below are built with it.
+/// (`asm-generic/errno-base.h`),
+/// written as the errors below are built with it.
 const NO_SUCH_FILE: i32 = 2;
 
-/// `const EXEC_FORMAT: i32 = 8;` is the kernel's number for a file it will not start, which is `ENOEXEC`.
+/// `const EXEC_FORMAT: i32 = 8;` is the kernel's number for a file it will not start,
+/// which is `ENOEXEC`.
 const EXEC_FORMAT: i32 = 8;
 
 /// `const PERMISSION: i32 = 13;` is the kernel's number for a permission the caller does not hold.
 const PERMISSION: i32 = 13;
 
 /// `const FIRST_LINE: &str = "#!/nonexistent/interpreter\n";` is the first line of the script whose interpreter is
-/// missing, quoted by the tests that read the sentence about it.
+/// missing,
+/// quoted by the tests that read the sentence about it.
 const FIRST_LINE: &str = "#!/nonexistent/interpreter\n";
 
-/// `const ELF_HEADER_BYTES: usize = 64;` is how many bytes a 64-bit program's header takes, which a file has to hold
+/// `const ELF_HEADER_BYTES: usize = 64;` is how many bytes a 64-bit program's header takes,
+/// which a file has to hold
 /// before its program-header table can be read.
 const ELF_HEADER_BYTES: usize = 64;
 
@@ -60,12 +64,13 @@ const PROGRAM_HEADER_TYPE_AT: usize = 0;
 const PROGRAM_HEADER_FILE_OFFSET_AT: usize = 8;
 const PROGRAM_HEADER_FILE_SIZE_AT: usize = 32;
 
-/// `const PROGRAM_HEADER_TYPE_INTERPRETER: u32 = 3;` is `PT_INTERP`, the entry whose payload is the path of the
-/// dynamic linker.
+/// `const PROGRAM_HEADER_TYPE_INTERPRETER: u32 = 3;` is `PT_INTERP`,
+/// the entry whose payload is the path of the dynamic linker.
 const PROGRAM_HEADER_TYPE_INTERPRETER: u32 = 3;
 
 /// `const ELF_CLASS_AT: usize = 4;` and `const ELF_DATA_AT: usize = 5;` are where a program's header says which
-/// layout its numbers use, and `const ELF_64: u8 = 2;` with `const LITTLE_ENDIAN: u8 = 1;` are the two values a 64-bit
+/// layout its numbers use,
+/// and `const ELF_64: u8 = 2;` with `const LITTLE_ENDIAN: u8 = 1;` are the two values a 64-bit
 /// file whose numbers are least significant byte first carries.
 const ELF_CLASS_AT: usize = 4;
 const ELF_DATA_AT: usize = 5;
@@ -101,9 +106,11 @@ fn refused_start(
 ///     `fn copy_with_a_missing_loader(from, to)` copies the compiled program at `from` and rewrites the path of the
 ///     dynamic linker inside the copy to a path of the same length that exists nowhere.
 /// Why:
-///     Only a compiled program is in the state this fault describes: its own file is whole and the loader it names is
-///     not there, which is what a copy taken from another machine or another root filesystem looks like.
-///     The path is rewritten in place, so every byte offset in the file stays where it was.
+///     Only a compiled program is in the state this fault describes:
+///     its own file is whole and the loader it names is not there,
+///     which is what a copy taken from another machine or another root filesystem looks like.
+///     The path is rewritten in place,
+///     so every byte offset in the file stays where it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

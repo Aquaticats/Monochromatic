@@ -80,7 +80,8 @@ pub mod real_binary;
 pub mod exec_directly;
 
 /// The interpreter a program's own file names:
-/// a script's `#!` program, or a compiled program's dynamic linker.
+/// a script's `#!` program,
+/// or a compiled program's dynamic linker.
 pub mod named_interpreter;
 
 /// What a refused start gives its callers:

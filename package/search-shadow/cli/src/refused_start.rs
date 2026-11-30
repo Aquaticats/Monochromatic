@@ -32,8 +32,8 @@ use std::io::{
 };
 
 /// What:
-/// `use std::fs;` imports the file-system module, whose `metadata` is the `stat` the line about a missing file is
-/// chosen by.
+/// `use std::fs;` imports the file-system module,
+/// whose `metadata` is the `stat` the line about a missing file is chosen by.
 /// Why:
 /// The system's answer for a start cannot say whether the program itself is gone,
 /// and a `stat` of its path at that moment can.
@@ -42,8 +42,8 @@ use std::fs;
 /// What:
 /// `use std::path::PathBuf;` imports the owned path type.
 /// Why:
-/// The program the lookup chose is kept as an owned path, because the line is printed after the lookup's own values
-/// are gone.
+/// The program the lookup chose is kept as an owned path,
+/// because the line is printed after the lookup's own values are gone.
 use std::path::PathBuf;
 
 /// What:
@@ -69,7 +69,9 @@ use crate::shadow_identity::VetRefusal;
 /// What:
 /// `const ENOEXEC: i32 = 8;` is the number the kernel answers with when a file is not a program it can start
 /// ("Exec format error").
-/// `i32` is the 32-bit signed integer the sibling kinds are numbered in (`u8`, `u32`, `i64`).
+/// `i32` is the 32-bit signed integer the sibling kinds are numbered in (`u8`,
+/// `u32`,
+/// `i64`).
 /// Why:
 /// `std::io::ErrorKind` has no variant of its own for it
 /// (`Error::from_raw_os_error(8).kind()` is `Uncategorized`),
@@ -85,12 +87,17 @@ const ENOEXEC: i32 = 8;
 /// What:
 /// `const ELF_MAGIC: &[u8] = b"\x7fELF";` is the four bytes every compiled program for this system begins with,
 /// and `const SHEBANG_MAGIC: &[u8] = b"#!";` is the two bytes a script's first line begins with.
-/// `&[u8]` is a borrowed slice of bytes (siblings: `[u8; 4]`, a fixed array, and `Vec<u8>`, a growable one).
+/// `&[u8]` is a borrowed slice of bytes (siblings:
+/// `[u8; 4]`,
+/// a fixed array,
+/// and `Vec<u8>`,
+/// a growable one).
 /// Why:
 /// The two shapes are what the sentence about a refused file names,
 /// and a comparison written here spells each of them once.
 const ELF_MAGIC: &[u8] = b"\x7fELF";
-/// The first two bytes of a script, which name the program that starts it.
+/// The first two bytes of a script,
+/// which name the program that starts it.
 const SHEBANG_MAGIC: &[u8] = b"#!";
 
 /// What:
@@ -111,7 +118,9 @@ pub enum StartFault {
     /// and its own words are kept whole.
     System {
         /// The system's answer,
-        /// with its kind and, when it has one, its own number.
+        /// with its kind and,
+        /// when it has one,
+        /// its own number.
         error: Error,
     },
     /// The file is a shadow,
