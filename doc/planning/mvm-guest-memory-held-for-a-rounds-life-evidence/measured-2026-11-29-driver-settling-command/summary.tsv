@@ -2,3 +2,4 @@ arm	run	size	jobs	billed-seconds	wall-seconds	build-seconds	build-peak-kib	arms-
 inside-standing	1	b3-8-flex	1	3060.000	3060.000	1938.000	7240300	yes	1	1
 outside-standing	1	b3-8-flex	4	848.000	2099.000	447.000	65124	yes	0.28	0.69
 inside-b3-16-flex	1	b3-16-flex	1	2235.000	2235.000	1638.000	7433188	yes	0.73	0.73
+outside-standing	2	b3-8-flex	4	873.000	881.000	391.000	9802140	yes	0.29	0.29

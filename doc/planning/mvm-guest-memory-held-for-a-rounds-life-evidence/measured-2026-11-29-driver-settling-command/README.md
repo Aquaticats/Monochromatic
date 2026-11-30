@@ -297,6 +297,39 @@ because podman's systemd cgroup manager puts the container in a cgroup of its ow
 The round then read the container's own `/sys/fs/cgroup/memory.peak` from inside the container,
 which is what every later run of this arm states.
 
+### `outside-standing`, run 2, `b3-8-flex`, four jobs in the container
+
+The machine `yl-o2`,
+created 2026-11-30T03:32:23-05:00 and destroyed 2026-11-30T03:46:56-05:00.
+
+This run found a slot free at once,
+so its wait for a slot is 2.0 s against run 1's 1,240.7 s,
+and its wall clock is 881.0 s (14.8 minutes) against run 1's 2,099.0 s.
+What did not move is the billed window:
+873.0 s (14.6 minutes) against run 1's 848.0 s,
+a spread of 25.0 s (3.0 percent) between the two runs.
+
+The container build is 391.0 s whole against run 1's 447.0 s,
+with `cargo`'s line `Finished ... in 6m 21s` and the load average at 7.48 with 34,768,952 kB of this machine's memory
+available when it started;
+its own `/sys/fs/cgroup/memory.peak`,
+read from inside the container,
+is 10,037,391,360 bytes (9.35 GiB),
+while the systemd scope that held the `podman run` client peaked at 83,210,240 bytes.
+The create is 70.0 s,
+the facts 4.7 s,
+prepare 659.3 s,
+the source push 11.8 s,
+the artifacts push 25.1 s,
+the place step 12.2 s,
+the arm 46.6 s,
+the pull 5.4 s and destroy 31.1 s.
+The arm passed with all four marker lines and no `SKIPPED` line.
+
+Run 2's peak is the container's own and run 1's is the scope's,
+which is why the two peaks in `summary.tsv` are not one quantity:
+65,124 KiB for run 1's client-only scope and 9,802,140 KiB for run 2's container.
+
 ### What the arm's probes found
 
 The act of starting the pushed binary is not the driver's own,
@@ -392,30 +425,41 @@ and the load average on this host when the build ran was the same order as the c
 
 `summary.tsv` holds one line an arm and run.
 Read from it,
-with the control's own line as 1:
+with each control line as 1:
 
 - `inside-standing`,
-the control:
+the control,
+run 1:
 3,060.0 s billed,
 3,060.0 s on the wall clock,
-a 1,938.0 s build at a 7,240,300 kB peak;
-- `outside-standing`:
+  a 1,938.0 s build at a 7,240,300 kB peak;
+- `outside-standing`,
+run 1:
 848.0 s billed,
-which is 0.28 of the control,
+0.28 of the control,
 and 2,099.0 s on the wall clock,
-which is 0.69 of it
+0.69 of it,
   because the 1,240.7 s wait for a slot stands there;
-  the container's build is 447.0 s;
-- `inside-b3-16-flex`:
+- `outside-standing`,
+run 2:
+873.0 s billed,
+0.29 of the control,
+and 881.0 s on the wall clock,
+0.29 of it,
+  because its wait for a slot was 2.0 s;
+- `inside-b3-16-flex`,
+run 1:
 2,235.0 s billed,
-which is 0.73 of the control,
-and the same on the wall clock;
-  the build is 1,638.0 s at a 7,433,188 kB peak.
+0.73 of the control,
+and the same on the wall clock,
+  with a 1,638.0 s build at a 7,433,188 kB peak.
 
-Each of these is one run,
-and no difference smaller than the spread of this round's own repeated runs is called a difference:
-with one run of each arm there is no spread yet,
-and the second run of each arm is what would give it.
+The two outside runs differ by 25.0 s of billed window,
+which is 3.0 percent,
+and their wall clocks differ by the whole of the first one's wait for a slot.
+The control has one run and `inside-b3-16-flex` has one,
+so their two figures are one line each,
+and no difference smaller than the 25.0 s the outside route's own two runs spread by is called a difference here.
 
 ## Files in this folder
 
