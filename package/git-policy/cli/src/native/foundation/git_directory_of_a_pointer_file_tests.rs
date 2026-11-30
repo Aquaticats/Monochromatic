@@ -21,7 +21,7 @@
 
 use super::{
     directory_named_by,
-    named_by,
+    the_bytes_it_names,
 };
 use crate::test_support::{
     fixture,
@@ -156,7 +156,7 @@ fn only_the_line_ends_at_the_files_end_are_taken() {
     // expect(namedBy(crlf)?.toString()).toBe(`${admin}`);
     // ```
     assert_eq!(
-        named_by(crlf.as_slice()).map(<[u8]>::to_vec),
+        the_bytes_it_names(crlf.as_slice()).map(<[u8]>::to_vec),
         Some(admin.display().to_string().into_bytes()),
         "no byte of the name itself is taken"
     );

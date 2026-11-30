@@ -104,7 +104,7 @@ pub(crate) fn directory_named_by(
     // ```ts
     // const named = namedBy(pointer);
     // ```
-    let named: &[u8] = named_by(pointer)?;
+    let named: &[u8] = the_bytes_it_names(pointer)?;
     // What:     the path those bytes spell, built without a text conversion that a name outside UTF-8 would fail.
     // Why:      a Git directory whose name is no UTF-8 text still names the directory a command works in.
     //
@@ -140,15 +140,13 @@ pub(crate) fn directory_named_by(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function namedBy(pointer: Buffer): Buffer | undefined {
+/// function theBytesItNames(pointer: Buffer): Buffer | undefined {
 ///   if (!pointer.subarray(0, 8).equals(Buffer.from('gitdir: '))) return undefined;
-///   let end = pointer.length;
-///   while (end > 8 && (pointer[end - 1] === 10 || pointer[end - 1] === 13)) end--;
-///   const named = pointer.subarray(8, end);
+///   const named = withoutTheLineEnds(pointer.subarray(8));
 ///   return named.length === 0 ? undefined : named;
 /// }
 /// ```
-fn named_by(pointer: &[u8]) -> Option<&[u8]> {
+pub(crate) fn the_bytes_it_names(pointer: &[u8]) -> Option<&[u8]> {
     // What:     everything after the eight bytes Git requires, and nothing when the file does not open with them.
     // Why:      a file Git refuses names no directory, and the caller answers nothing rather than a guessed path.
     //
@@ -157,26 +155,14 @@ fn named_by(pointer: &[u8]) -> Option<&[u8]> {
     // const rest = pointer.subarray(8); // undefined when the file does not start with 'gitdir: '
     // ```
     let rest: &[u8] = pointer.strip_prefix(PREFIX)?;
-    // What:     where the name ends: just past its last byte that is neither a carriage return nor a line feed.
-    // Why:      these two bytes are the whole of what Git removes, so a space or a tab at the end stays part of the name.
+    // What:     the name itself, with the bytes Git takes off its end gone.
+    // Why:      those two bytes are the whole of what Git removes, so a space or a tab at the end stays part of the name.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let end = rest.length;
-    // while (end > 0 && (rest[end - 1] === 10 || rest[end - 1] === 13)) end--;
+    // const named = withoutTheLineEnds(rest);
     // ```
-    let mut end: usize = rest.len();
-    while end > 0 && (rest[end - 1] == b'\r' || rest[end - 1] == b'\n') {
-        end -= 1;
-    }
-    // What:     the name itself, lent from the bytes read rather than copied.
-    // Why:      the caller builds a path from it at once, so one copy of the file's bytes is enough.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const named = rest.subarray(0, end);
-    // ```
-    let named: &[u8] = &rest[..end];
+    let named: &[u8] = without_the_line_ends(rest);
     // What:     an empty name is no name, which is Git's `READ_GITFILE_ERR_NO_PATH`.
     // Why:      `gitdir:` and a line feed alone would otherwise name the worktree itself, a directory Git never names.
     //
@@ -188,6 +174,46 @@ fn named_by(pointer: &[u8]) -> Option<&[u8]> {
         return None;
     }
     return Some(named);
+}
+
+/// What:
+///  `bytes` without every carriage return and line feed at its end,
+///  and with nothing else taken.
+/// Why:
+///  Git takes exactly these bytes off every file it wrote a path into,
+///  a worktree's `.git` pointer and a registration's `gitdir` and `commondir` among them
+///  (`read_gitfile_raw` and `get_common_dir_noenv`, `setup.c`),
+///  so a directory whose name ends in a space is that directory in every one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutTheLineEnds(bytes: Buffer): Buffer {
+///   let end = bytes.length;
+///   while (end > 0 && (bytes[end - 1] === 10 || bytes[end - 1] === 13)) end--;
+///   return bytes.subarray(0, end);
+/// }
+/// ```
+pub(crate) fn without_the_line_ends(bytes: &[u8]) -> &[u8] {
+    // What:     where the text ends: just past its last byte that is neither a carriage return nor a line feed.
+    // Why:      a run of them at the end is what Git wrote, and one pass from the end takes the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let end = bytes.length;
+    // while (end > 0 && (bytes[end - 1] === 10 || bytes[end - 1] === 13)) end--;
+    // ```
+    let mut end: usize = bytes.len();
+    while end > 0 && (bytes[end - 1] == b'\r' || bytes[end - 1] == b'\n') {
+        end -= 1;
+    }
+    // What:     the bytes before that point, lent from the caller's buffer rather than copied.
+    // Why:      every caller builds a path or a comparison from them at once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return bytes.subarray(0, end);
+    // ```
+    return &bytes[..end];
 }
 
 /// The rule is controlled in the test module.

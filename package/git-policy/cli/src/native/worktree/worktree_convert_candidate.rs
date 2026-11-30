@@ -122,7 +122,12 @@ pub fn inspect(path: &Path) -> Result<Candidate, String> {
         "has no gitdir file",
     )?;
     // The registration may spell this worktree through a symbolic link or relative to itself; the question is which file it names.
-    let recorded_path: PathBuf = recorded_path(admin.as_path(), recorded.trim_ascii());
+    // Git wrote the registration's back-link with one line feed, and it takes only the line ends off a record it reads
+    //  (`get_common_dir_noenv`, `setup.c`), so a worktree whose name ends in a space is named whole.
+    let recorded_path: PathBuf = recorded_path(
+        admin.as_path(),
+        crate::git_directory_of_a_pointer_file::without_the_line_ends(recorded.as_slice()),
+    );
     if !crate::real_git_candidate::same_file(recorded_path.as_path(), git_path.as_path()) {
         return Err(format!(
             "{} does not name {} back (it names {}), so the registration is stale or points elsewhere",
@@ -136,8 +141,13 @@ pub fn inspect(path: &Path) -> Result<Candidate, String> {
         admin.as_path(),
         "has no commondir",
     )?;
+    // The `commondir` record Git wrote names a directory whose own name may end in a space, and Git takes only the line
+    //  ends off it.
+    let common_named: PathBuf = admin.join(std::ffi::OsStr::from_bytes(
+        crate::git_directory_of_a_pointer_file::without_the_line_ends(common_text.as_bytes()),
+    ));
     let common: PathBuf = subject_failure(
-        std::fs::canonicalize(admin.join(common_text.trim())),
+        std::fs::canonicalize(common_named.as_path()),
         &"the common directory",
         "cannot be resolved",
     )?;

@@ -91,7 +91,7 @@ fn a_caller_tells_the_service_which_records_can_no_longer_run() {
         }
     }
     let records: Vec<String> = vec![String::from(
-        "push-0123456789abcdef0123456789abcdef01234567-aaaa",
+        "push-0123456789abcdef0123456789abcdef01234567-0123456789abcdef",
     )];
     NothingWoken.forget_programs(Path::new("/repository/.git"), records.as_slice());
     assert!(
@@ -120,16 +120,16 @@ fn a_caller_tells_the_service_which_records_can_no_longer_run() {
 ///  and the order it replaced provisioned first:
 /// that wrote the unit links of a worktree a command only wanted to tell nothing
 ///  (the low a Claude Sonnet review of this branch left).
-///  No control constructed `AskTheService`,
-///  so putting the old order back left every control green
+///  No control constructed `AskTheService`
+///  until
+///  `a_settled_records_values_reach_the_service_of_their_worktree` beside this one did,
+///  and while none did,
+///  putting the old order back left every control green
 ///  (`closure3-mutation-the-seam-with-provision-before-the-ask.log` in the review's folder).
-///  The control that constructs `AskTheService` is
-///  `a_settled_records_values_reach_the_service_of_their_worktree` beside this one,
-///  and it settles the line this control does not:
-///  that a record a command settled is told to the service the command's own route names,
-///  and that a command with nothing to forget reaches no service at all.
-///  This control reads the order alone.
-///  The route is handed in for that reason:
+///  The two controls settle different lines:
+///  this one reads the order of the manager's question and the provisioning,
+///  and the other reads that a record the seam is given reaches the service and that nothing to forget reaches none.
+///  This control's route is handed in for that reason:
 ///  the seam reads the process environment otherwise,
 ///  and this control proves the order with no session bus and no manager.
 ///  The positive half is the route's own provisioning,
@@ -186,7 +186,7 @@ fn a_forget_for_a_service_that_is_not_running_provisions_nothing() {
         provision: Some(host.clone()),
     };
     let records: Vec<String> = vec![String::from(
-        "push-0123456789abcdef0123456789abcdef01234567-aaaa",
+        "push-0123456789abcdef0123456789abcdef01234567-0123456789abcdef",
     )];
     super::forget_programs_through(&route, git_dir.as_path(), records.as_slice());
     assert!(
@@ -214,14 +214,13 @@ fn a_forget_for_a_service_that_is_not_running_provisions_nothing() {
 ///   and a command that reaches the service it does not hold a record for asks another worktree's memory to give
 ///   up what it never had.
 ///   `AskTheService` is the seam a real command uses,
-///   and no control constructed it until this one:
+///   and no control constructed it before this one:
 ///   the order control beside this one hands the route to `forget_programs_through` itself.
 ///   The stand-in service is a socket at the address this worktree's own route names,
 ///   so the proof is the connection the seam makes and the line it writes,
 ///   and never a claim about it.
-///   Measured 2026-11-30:
-///   the two calls answer in 8 ms and 2 ms,
-///   and the empty call makes no connection.
+///   The stand-in's address is the one this worktree's own route names,
+///   so a route that reached another worktree's socket would leave this control's stand-in silent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -230,8 +229,8 @@ fn a_forget_for_a_service_that_is_not_running_provisions_nothing() {
 ///   const address = socketAddressOf(runtime, instanceOf(gitDir)); const service = bind(address);
 ///   runTheBodyWithAnEnvironmentOfItsOwn(modulePath(), 'a_settled_records_values_reach_the_service_of_their_worktree', [[RUNTIME_DIRECTORY_SWITCH, runtime]], [BUS_ADDRESS_SWITCH], () => {
 ///     const ask = new AskTheService(gitContext());
-///     ask.forgetPrograms(gitDir, ['push-0123...-aaaa']);
-///     expect(decodeClient(capturedLine)).toEqual({ type: 'forget-programs', gitDir, records: ['push-0123...-aaaa'] });
+///     ask.forgetPrograms(gitDir, ['push-0123...-0123456789abcdef']);
+///     expect(decodeClient(capturedLine)).toEqual({ type: 'forget-programs', gitDir, records: ['push-0123...-0123456789abcdef'] });
 ///     ask.forgetPrograms(gitDir, []);
 ///     expect(service.accept()).toBe(WOULD_BLOCK); // no record, no connection
 ///   });
@@ -315,10 +314,10 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const records = ['push-0123456789abcdef0123456789abcdef01234567-aaaa'];
+    // const records = ['push-0123456789abcdef0123456789abcdef01234567-0123456789abcdef'];
     // ```
     let records: Vec<String> = vec![String::from(
-        "push-0123456789abcdef0123456789abcdef01234567-aaaa",
+        "push-0123456789abcdef0123456789abcdef01234567-0123456789abcdef",
     )];
     // What:     the runtime directory the child is given, and the bus address it is told nothing of.
     // Why:      the route reads a session's places from the process, and a test build reads them only from what a
@@ -336,17 +335,34 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
         named.as_slice(),
         cleared.as_slice(),
         || {
-            // What:     the stand-in service, listening where this worktree's own service would.
-            // Why:      a socket at that address is what makes the route this worktree's own and lets the seam reach
-            //           something a control can read, with no session bus and no manager asked.
+            // What:     the runtime directory this body was given, which is the one the seam's own route reads.
+            // Why:      the child of this control is a second run of this test, so the directory it made for itself is not
+            //           the one the parent handed in; binding at the given one is what makes the route and the stand-in
+            //           the same address.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const address = socketAddressOf(runtime, instance); const service = bind(address);
+            // const given = runtimeDirectory()!; // the switch the parent set
             // ```
+            let given: PathBuf =
+                crate::session_runtime_directory_and_bus_address::runtime_directory()
+                    .expect("the runtime directory this body was handed");
+            // What:     the address this worktree's own service listens at, and the folder that address's file stands in.
+            // Why:      a service's socket lives in a folder provisioning makes, and this stand-in is the first thing to
+            //           write there, so the folder is made before the bind rather than by the seam.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const address = socketAddressOf(given, instance); mkdirSync(dirname(address.path), { recursive: true }); const service = bind(address);
+            // ```
+            let address: crate::service_server::Bind =
+                socket_address_of(given.as_path(), instance.as_str());
+            if let crate::service_server::Bind::Path(socket) = &address {
+                std::fs::create_dir_all(socket.parent().expect("a socket file inside a folder"))
+                    .expect("the folder the socket stands in");
+            }
             let service: UnixListener =
-                bind(&socket_address_of(runtime.as_path(), instance.as_str()))
-                    .expect("the stand-in service binds the address of this worktree");
+                bind(&address).expect("the stand-in service binds the address of this worktree");
             let served: UnixListener = service
                 .try_clone()
                 .expect("a second handle on the stand-in");

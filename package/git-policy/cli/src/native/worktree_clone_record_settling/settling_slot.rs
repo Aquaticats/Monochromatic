@@ -40,10 +40,6 @@ use std::path::{
     PathBuf,
 };
 
-/// The pointer's own opening words,
-/// which Git writes and the add's finder reads.
-const POINTER_PREFIX: &str = "gitdir: ";
-
 /// The pointer file's name inside the slot.
 pub const POINTER_NAME: &str = ".git";
 
@@ -181,13 +177,22 @@ fn entry_names(folder: &Path) -> Result<Vec<String>, String> {
 }
 
 /// The pointer's target,
-/// with Git's own line ending trimmed.
-fn the_pointer_names(bytes: &[u8]) -> Option<PathBuf> {
-    let text: String = String::from_utf8_lossy(bytes)
-        .trim_end_matches('\n')
-        .to_string();
-    let target: &str = text.strip_prefix(POINTER_PREFIX)?;
-    return Some(PathBuf::from(target));
+/// read by Git's own rule for that file (`git_directory_of_a_pointer_file`):
+/// the eight bytes `gitdir: `, then everything before the last carriage return or line feed,
+/// so a registration whose name ends in a space is that registration and a relative name is resolved against the slot.
+/// Why:
+///  This step removes only a pointer whose bytes name this registration,
+///  so the name it compares has to be the one Git reads, or the pointer of another folder is taken for this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const target = (slot, bytes) => directoryNamedBy(slot, bytes);
+/// ```
+fn the_pointer_names(
+    slot: &Path,
+    bytes: &[u8],
+) -> Option<PathBuf> {
+    return crate::git_directory_of_a_pointer_file::directory_named_by(slot, bytes);
 }
 
 /// What:
@@ -237,7 +242,7 @@ fn read_the_pointer(
             said: error.to_string(),
         };
     })?;
-    return match the_pointer_names(bytes.as_slice()) {
+    return match the_pointer_names(slot, bytes.as_slice()) {
         Some(target) if target == registration => Ok(ThePointer::NamesThis),
         _ => Ok(ThePointer::NamesAnother {
             found: String::from_utf8_lossy(bytes.as_slice())
