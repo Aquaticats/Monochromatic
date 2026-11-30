@@ -784,18 +784,18 @@ and every region but the first held the sizes this round named.
   the create's own two lines,
   the size it made and the machine it made,
   with the region replaced by a placeholder;
-- `<arm>-<run>.guest-build.log`:
+- `<arm>-<run>.guest-build.log.txt`:
   the guest's own build log,
   its swap file,
   its two clock lines,
   cargo's own lines and its "Finished";
 - `<arm>-<run>.guest-step-windows.txt`:
   the two clock lines the guest wrote around its build and its arms;
-- `<arm>-<run>.guest-meminfo-samples.log`:
+- `<arm>-<run>.guest-meminfo-samples.log.txt`:
   the guest's `/proc/meminfo` every two seconds through the build;
-- `<arm>-<run>.arm.log`:
+- `<arm>-<run>.arm.log.txt`:
   the pulled arm log the driver's own reading reads;
-- `<arm>-<run>.container-build.log` and `.container-build.peak.txt`:
+- `<arm>-<run>.container-build.log.txt` and `.container-build.peak.txt`:
   the container's own run,
   its epochs,
   its duration,
@@ -806,6 +806,10 @@ and every region but the first held the sizes this round named.
   two counts taken from the project's listing once the run's machine was gone,
   the count of all its lines and the count of lines beginning with this round's own prefix,
   beside a first line saying that no listing's lines are kept;
+
+Every log in this folder is named `.log.txt`,
+because this repository's `.gitignore` ignores `*.log`,
+and a log that ends that way would never be committed.
 
 ## The six runs side by side
 
