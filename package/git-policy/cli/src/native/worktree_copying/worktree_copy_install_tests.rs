@@ -472,12 +472,16 @@ fn a_parallel_install_where_no_thread_can_start_is_made_in_turn() {
 }
 
 /// What:
-///  A recorder that, after the first creation batch, takes the directory the copy fills away and makes
+///  A recorder that,
+///  after the first creation batch,
+///  takes the directory the copy fills away and makes
 ///  another one at that path,
 ///  as a removal of the worktree and a writer that makes its own directories do.
 /// Why:
-///  This is the window issue 6298 is about: the copy installed one batch into the worktree, the removal
-///  took the worktree, and a write whose own directories were made again stands where the next batch
+///  This is the window issue 6298 is about:
+///  the copy installed one batch into the worktree,
+///  the removal took the worktree,
+///  and a write whose own directories were made again stands where the next batch
 ///  would land.
 ///
 /// In TS you'd write (pseudocode):
@@ -518,7 +522,8 @@ impl InstallRecorder for ReplacingRecorder {
 ///  A stage of more than one batch of entries,
 ///  so an installation has a second batch to write.
 /// Why:
-///  The proof is made before every batch, and a copy of one batch never meets it.
+///  The proof is made before every batch,
+///  and a copy of one batch never meets it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -540,10 +545,11 @@ fn many_entry_stage(root: &Path) -> (PathBuf, Vec<WorktreeCopyEntry>) {
 ///  that stands at that path,
 ///  and says that the directory is no longer the worktree it was made for.
 /// Why:
-///  The copy is the writer of issue 6298's first sighting: it recreates the directories it writes with,
+///  The copy is the writer of issue 6298's first sighting:
+///  it recreates the directories it writes with,
 ///  so a batch written after the removal puts the folder back.
-///  A write of this program must not reach a directory that is not the worktree it was made for, and
-///  a rollback must not remove names it made in the directory that is gone.
+///  A write of this program must not reach a directory that is not the worktree it was made for,
+///  and a rollback must not remove names it made in the directory that is gone.
 #[test]
 fn a_batch_after_the_worktree_is_taken_writes_nothing_into_the_directory_that_stands_there() {
     let root: PathBuf = fixture("install-worktree-taken");

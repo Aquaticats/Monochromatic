@@ -202,14 +202,19 @@ fn install_batch(
 
 /// What:
 ///  How an installation ended when it did not finish.
-///  `Step` is a step of this installation failing, whose own created paths roll back;
+///  `Step` is a step of this installation failing,
+///  whose own created paths roll back;
 ///  `TheWorktreeIsNotTheOneProven` is the directory it fills being another directory than the one it
-///  started in, whose created paths must not be removed from it.
+///  started in,
+///  whose created paths must not be removed from it.
 /// Why:
-///  A rollback removes the paths this installation recorded creating, and those names were made in the
+///  A rollback removes the paths this installation recorded creating,
+///  and those names were made in the
 ///  directory the copy was for:
-///  once that directory is gone or replaced, a removal by the same names reaches another program's
-///  files, so the two endings need two answers.
+///  once that directory is gone or replaced,
+///  a removal by the same names reaches another program's
+///  files,
+///  so the two endings need two answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,7 +239,8 @@ impl From<WorktreeCopyError> for InstallFailure {
 /// Why:
 ///   A failed installation ends with the destination as it was before,
 /// apart from paths the rollback could not prove were its own;
-/// and an installation whose worktree is gone rolls nothing back, because the names it would remove
+/// and an installation whose worktree is gone rolls nothing back,
+///  because the names it would remove
 /// belong to whatever stands there now.
 ///
 /// In TS you'd write (pseudocode):

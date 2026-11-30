@@ -891,8 +891,9 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
 /// Why:
 ///  The promise of issue 6298 is one sentence and it holds on every route:
 ///  a removal that reports success reports a folder that is gone.
-///  The folder that comes back is made by the step the run takes after a removal ended well, which is
-///  where a writer of this wrapper lands when it is still writing, so the writer stands there at every
+///  The folder that comes back is made by the step the run takes after a removal ended well,
+///  which is where a writer of this wrapper lands when it is still writing,
+///  so the writer stands there at every
 ///  run of this control and never twice in eight.
 #[cfg(unix)]
 #[test]
@@ -963,8 +964,10 @@ fn a_folder_a_writer_fills_after_gits_own_removal_is_taken_again_and_the_command
 ///  A folder that a writer fills after Git's own removal and that this removal may not take makes the
 ///  command fail with the one line that names it and the command that ends it.
 /// Why:
-///  A removal that cannot finish says so; a folder that stands there with the registration gone leaves
-///  nothing that could remove it but the person's own command, and a success would send them to a
+///  A removal that cannot finish says so;
+///  a folder that stands there with the registration gone leaves
+///  nothing that could remove it but the person's own command,
+///  and a success would send them to a
 ///  `git worktree add` that answers only that the path exists.
 #[cfg(unix)]
 #[test]

@@ -265,11 +265,14 @@ pub fn run_wrapper_own_git(
 
 /// What:
 ///  The folder a finished removal left at the name the person asked to be free,
-///  after what stands there has been taken, or nothing when the name is free.
+///  after what stands there has been taken,
+///  or nothing when the name is free.
 /// Why:
-///  A program of this wrapper may be writing into a worktree after its add returned, so Git's own
+///  A program of this wrapper may be writing into a worktree after its add returned,
+///  so Git's own
 ///  walk can be beaten by that write;
-///  this is the one place the settled run answers for that, and it answers from the records of the
+///  this is the one place the settled run answers for that,
+///  and it answers from the records of the
 ///  repository the command runs in.
 ///
 /// In TS you'd write (pseudocode):

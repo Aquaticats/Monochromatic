@@ -192,21 +192,18 @@ use crate::worktree_remove_clears_the_registration::finish;
 // import { theRegistrationHoldsASubmoduleRepository } from './worktree_clean_a_removals_proof';
 // ```
 use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
-// What:     `use crate::worktree_removal_the_folder_a_removal_left::{TheRecordsPresent,
-//           the_folder_a_look_finds};` imports the last look at the name this removal removed, the
-//           records that name a writer of this program, and the look itself.
-// Why:      A write into the worktree after its add returned can put the folder back after the
-//           destroy, and a removal that reported success with the folder standing is the one thing
-//           this command may never do.
+// What:     `use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_removal;`
+//           imports the ending a removal of a subvolume worktree reports once its registration is
+//           cleared.
+// Why:      The name it freed is proved free there, because a program of this wrapper may be writing
+//           into the worktree the destroy took.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { TheRecordsPresent, theFolderALookFinds } from './worktree_removal_the_folder_a_removal_left';
+// import { theEndingOfAFinishedRemoval } from './worktree_removal_the_folder_a_removal_left';
 // ```
-use crate::worktree_removal_the_folder_a_removal_left::{
-    TheRecordsPresent,
-    the_folder_a_look_finds,
-};
+use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_removal;
+// What:     `use crate::worktree_remove_reports::{...};` imports the words a removal
 //           ends with: one report for a leftover conversion stage and its state, one for
 //           a volume the registration holds, one for the snapshots ahead of an add, one
 //           for the pending deletions, one for a registration that cannot be walked, and
@@ -563,30 +560,11 @@ pub fn remove_with(
     }
     let outcome: RemoveOutcome = finish(&held, &registration, request);
     // A removal that finished has nothing left for a later command; one that could not remove the registration keeps its
-    // record, which is what the next command finishes.
+    // record, which is what the next command finishes. A finished removal proves the name it freed is free: a program of
+    // this wrapper may be writing into the worktree it took, and a write whose own directories are made again puts the
+    // folder back there (issue 6298).
     if outcome == RemoveOutcome::Removed {
-        forget_destroy(request.common_dir, registration.id.as_os_str());
-        // The destroy is one kernel call and a program of this wrapper may be writing into the worktree it takes: a write
-        // whose own directories are made again puts the folder back at the name the person asked to be free. So the name is
-        // looked at once more through the parent this removal holds, what stands there is taken, and a folder that stays is
-        // reported instead of a removal that finished (issue 6298).
-        let records: TheRecordsPresent<'_> = TheRecordsPresent {
-            common_dir: request.common_dir,
-        };
-        if let Some(report) = the_folder_a_look_finds(
-            &held.parent,
-            held.parent_path.as_path(),
-            held.name.as_os_str(),
-            &records,
-        ) {
-            warn(TAG, report.as_str());
-            return RemoveOutcome::Incomplete(report);
-        }
-        // The files went in this command, not in a later round of the commit service, so the ending says which of the two
-        // happened: the hand-over's line promises a delete on this path that nobody will make.
-        if marked {
-            return RemoveOutcome::DestroyedInPlace;
-        }
+        return the_ending_of_a_finished_removal(&held, &registration, request, marked);
     }
     return outcome;
 }

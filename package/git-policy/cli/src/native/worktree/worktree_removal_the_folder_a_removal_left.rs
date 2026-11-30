@@ -9,10 +9,11 @@
 //!  the add returned,
 //! and a write whose own directories are made again can put the folder back after
 //!  the destroy or after Git's walk.
-//!  The look is made through the descriptor of the parent the removal holds, so the
-//!  name is taken in that directory and never through a path another process could
+//!  The look is made through the descriptor of the parent the removal holds,
+//!  so the name is taken in that directory and never through a path another process could
 //!  have pointed elsewhere;
-//!  what stands there is removed by the same walk the trash uses, which refuses a
+//!  what stands there is removed by the same walk the trash uses,
+//!  which refuses a
 //!  volume this program did not make and follows no link,
 //!  so a folder that came back once goes and a folder the removal may not touch is
 //!  named instead.
@@ -40,6 +41,19 @@
 // import { identityAt } from '../fs_beneath';
 // ```
 use crate::fs_beneath::identity_at;
+// What:     `use crate::worktree_remove_reports::AWriterOfOurs;` imports the record of one writer of
+//           this program, and `a_folder_that_came_back_report` the words for a folder that stays.
+// Why:      A folder that comes back is answered in one line that names the writer this wrapper knows,
+//           and the words are one subject in the file every refusal is worded in.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { AWriterOfOurs, aFolderThatCameBackReport } from './worktree_remove_reports';
+// ```
+use crate::worktree_remove_reports::{
+    AWriterOfOurs,
+    a_folder_that_came_back_report,
+};
 // What:     `use crate::worktree_trash_remove::{Removal, remove_tree_beneath};` imports the walk that
 //           removes one directory tree below a held parent, and its two answers.
 // Why:      The folder that came back is removed with the walk the wrapper already trusts: it follows
@@ -88,9 +102,11 @@ use std::path::{
 /// Why:
 ///   A writer whose write has ended leaves the folder at the first look and the removal takes it;
 ///   a writer whose write lands between a look and the removal's own `rmdir` leaves it at the
-///   second; a third look is what makes the two ends of that window (a look that finds nothing and
+///   second;
+///  a third look is what makes the two ends of that window (a look that finds nothing and
 ///   a write that arrives after it) rare enough that the words below are true when they are printed.
-///   A look costs one `rmdir`-shaped attempt and waits for nothing, so three of them hold no command
+///   A look costs one `rmdir`-shaped attempt and waits for nothing,
+///  so three of them hold no command
 ///   up.
 ///
 /// In TS you'd write (pseudocode):
@@ -100,12 +116,15 @@ use std::path::{
 pub(crate) const LOOKS: u32 = 3;
 
 /// What:
-///  The names of what a folder holds at its top, at most as many as the words name.
+///  The names of what a folder holds at its top,
+///  at most as many as the words name.
 /// Why:
 ///  A person reading the line needs to know what wrote there rather than that something did,
 ///  and the first names of the folder are what tells a copy of an ignored `node_modules` from
 ///  something else;
-///  the listing reads the top only, follows no link, and counts nothing.
+///  the listing reads the top only,
+///  follows no link,
+///  and counts nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,31 +168,10 @@ fn first_entries(folder: &Path) -> (Vec<String>, bool) {
 }
 
 /// What:
-///  The wrapper's own record that names one worktree,
-/// as the words of a folder that came back say it.
-/// Why:
-///  A writer of this wrapper keeps a record of what it is doing in one worktree,
-///  so the person can be told which program wrote there and what ends it,
-///  and the words have one shape whatever record it was.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type AWriterOfOurs = { record: string; what: string; ends: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct AWriterOfOurs {
-    /// The path of the record, which the line prints.
-    pub(crate) record: PathBuf,
-    /// What that record says is being written.
-    pub(crate) what: &'static str,
-    /// What ends it, in the person's words.
-    pub(crate) ends: &'static str,
-}
-
-/// What:
 ///  The records that name a worktree.
 /// Why:
-///  The words name the writer when this wrapper wrote, and the copy and the package repair keep their
+///  The words name the writer when this wrapper wrote,
+///  and the copy and the package repair keep their
 ///  records in different places under the common directory;
 ///  a control answers this trait with its own record rather than writing a journal or queueing work.
 ///
@@ -182,7 +180,8 @@ pub(crate) struct AWriterOfOurs {
 /// interface TheRecordsThatNameAWorktree { writerFor(target: string): AWriterOfOurs | undefined }
 /// ```
 pub(crate) trait TheRecordsThatNameAWorktree {
-    /// The record this wrapper keeps about a write into `target`, when it keeps one.
+    /// The record this wrapper keeps about a write into `target`,
+    /// when it keeps one.
     fn writer_for(
         &self,
         target: &Path,
@@ -190,7 +189,8 @@ pub(crate) trait TheRecordsThatNameAWorktree {
 }
 
 /// What:
-///  The records of one repository, read as they are.
+///  The records of one repository,
+///  read as they are.
 /// Why:
 ///  The copy's journal and the package state's work item are the two writes this wrapper makes into a
 ///  worktree after its add returned,
@@ -207,9 +207,12 @@ pub(crate) struct TheRecordsPresent<'a> {
 
 impl TheRecordsPresent<'_> {
     /// What:
-    ///  The copy of a worktree's ignored state, when a pending journal names that worktree.
+    ///  The copy of a worktree's ignored state,
+    ///  when a pending journal names that worktree.
     /// Why:
-    ///  A copy that is staging, or that was cut short, has a journal under the common directory
+    ///  A copy that is staging,
+    ///  or that was cut short,
+    ///  has a journal under the common directory
     ///  naming the worktree it fills,
     ///  and no later command finishes it while that record stands.
     ///
@@ -236,7 +239,8 @@ impl TheRecordsPresent<'_> {
     }
 
     /// What:
-    ///  The package state of a worktree, when the queue still holds work for it.
+    ///  The package state of a worktree,
+    ///  when the queue still holds work for it.
     /// Why:
     ///  The relink and the Cargo build directory of a new worktree are the service's work after the
     ///  add returned,
@@ -309,13 +313,18 @@ impl TheRecordsThatNameAWorktree for TheRecordsPresent<'_> {
 ///  Whether the name a removal removed is free of the folder a writer put back,
 ///  taking what stands there and saying what it met when it cannot.
 /// Why:
-///  The removal promises a folder that is gone, and this is the one place that answer is checked and
+///  The removal promises a folder that is gone,
+///  and this is the one place that answer is checked and
 ///  made true:
 ///  a folder that came back after the destroy or after Git's walk is taken by the walk above,
-///  and a folder that a writer keeps putting back, or that this walk may not touch, is answered with
+///  and a folder that a writer keeps putting back,
+///  or that this walk may not touch,
+///  is answered with
 ///  the reason the words need.
-///  Nothing here changes the registration, the volumes below the worktree or the trash's records: it
-///  acts on one name in the directory the removal already holds, which is the name the person asked
+///  Nothing here changes the registration,
+///  the volumes below the worktree or the trash's records:
+///  it acts on one name in the directory the removal already holds,
+///  which is the name the person asked
 ///  to be gone.
 ///
 /// In TS you'd write (pseudocode):
@@ -369,24 +378,24 @@ pub(crate) fn the_folder_a_look_finds(
         Ok(_identity) => {}
     }
     let (names, more): (Vec<String>, bool) = first_entries(folder.as_path());
-    return Some(
-        crate::worktree_remove_reports::a_folder_that_came_back_report(
-            folder.as_path(),
-            names.as_slice(),
-            more,
-            records.writer_for(folder.as_path()),
-            refused.as_deref(),
-        ),
-    );
+    return Some(a_folder_that_came_back_report(
+        folder.as_path(),
+        names.as_slice(),
+        more,
+        records.writer_for(folder.as_path()),
+        refused.as_deref(),
+    ));
 }
 
 /// What:
 ///  The one call a run makes that holds no descriptor of the directory that holds the worktree,
 ///  from the path the person named.
 /// Why:
-///  The removal holds the parent open and the settled run does not, so the two callers differ in the
+///  The removal holds the parent open and the settled run does not,
+///  so the two callers differ in the
 ///  descriptor they have and not in what they ask;
-///  the walk needs a held parent, which this call opens for itself and closes again.
+///  the walk needs a held parent,
+///  which this call opens for itself and closes again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -396,12 +405,8 @@ pub(crate) fn the_folder_a_removal_left(
     target: &Path,
     records: &dyn TheRecordsThatNameAWorktree,
 ) -> Option<String> {
-    let Some(parent_path) = target.parent() else {
-        return None;
-    };
-    let Some(name) = target.file_name() else {
-        return None;
-    };
+    let parent_path: &Path = target.parent()?;
+    let name: &OsStr = target.file_name()?;
     // What:     the directory that holds the worktree, held open for the length of this call.
     // Why:      the walk takes a descriptor and never a path, so the name is read in the directory that
     //           holds it as this call found it.
@@ -418,6 +423,55 @@ pub(crate) fn the_folder_a_removal_left(
     // The path the words print is the one the person's command named, never the descriptor this call
     // holds: `/proc/self/fd/<n>` is nothing they typed and nothing a later command could use.
     return the_folder_a_look_finds(&parent, parent_path, name, records);
+}
+
+/// What:
+///  How a removal of a subvolume worktree ends once the registration is cleared:
+///  the destroy's record forgotten,
+///  the name it freed proved free of a folder a writer put back,
+///  and the ending this command reports.
+/// Why:
+///  The promise of the command is checked in one place whoever performs the pass,
+///  and the removal's own steps are already at the length a reader keeps in mind,
+///  so the check
+///  and its two endings sit here with the look they are about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = theEndingOfAFinishedRemoval({ held, registration, request, marked }); // Removed | DestroyedInPlace | Incomplete
+/// ```
+pub(crate) fn the_ending_of_a_finished_removal(
+    held: &crate::worktree_removal_holds_the_worktree::Held,
+    registration: &crate::worktree_remove_registry::Registration,
+    request: &crate::worktree_remove_request_and_last_look::RemoveRequest<'_>,
+    marked: bool,
+) -> crate::worktree_remove_outcome::RemoveOutcome {
+    crate::worktree_removal_interrupted_destroy::forget_destroy(
+        request.common_dir,
+        registration.id.as_os_str(),
+    );
+    let records: TheRecordsPresent<'_> = TheRecordsPresent {
+        common_dir: request.common_dir,
+    };
+    if let Some(report) = the_folder_a_look_finds(
+        &held.parent,
+        held.parent_path.as_path(),
+        held.name.as_os_str(),
+        &records,
+    ) {
+        crate::diagnostic_log::warn(
+            crate::worktree_remove_request_and_last_look::TAG,
+            report.as_str(),
+        );
+        return crate::worktree_remove_outcome::RemoveOutcome::Incomplete(report);
+    }
+    // The files went in this command, not in a later round of the commit service, so the ending says
+    // which of the two happened: the hand-over's line promises a delete on this path that nobody will
+    // make.
+    return match marked {
+        true => crate::worktree_remove_outcome::RemoveOutcome::DestroyedInPlace,
+        false => crate::worktree_remove_outcome::RemoveOutcome::Removed,
+    };
 }
 
 /// Controls of the folder a removal left stay out of the release executable.

@@ -31,8 +31,10 @@ use std::path::{
 ///  with one action that runs after the destroy removed the folder.
 /// Why:
 ///  A program of this wrapper writing into a worktree after its add returned is what puts the
-///  folder back, and a control cannot time a real writer against a real destroy;
-///  this action stands where that write lands, so the folder comes back at every run of the
+///  folder back,
+///  and a control cannot time a real writer against a real destroy;
+///  this action stands where that write lands,
+///  so the folder comes back at every run of the
 ///  control instead of twice in eight.
 ///
 /// In TS you'd write (pseudocode):
@@ -42,7 +44,8 @@ use std::path::{
 struct Stand {
     /// The directories the stand-in calls subvolume roots.
     subvolumes: Vec<PathBuf>,
-    /// Runs once, after the destroy removed the directory.
+    /// Runs once,
+    /// after the destroy removed the directory.
     after_destroy: RefCell<Option<Box<dyn FnOnce()>>>,
 }
 
@@ -72,18 +75,16 @@ impl RemoveOperations for Stand {
         let own_common_dir: &Path = admin.parent().and_then(Path::parent).ok_or_else(|| {
             return String::from("no common directory");
         })?;
-        return crate::worktree_clean::check_clean(
+        // The proof's source is not this control's subject: the store is what matters here.
+        return match crate::worktree_clean::check_clean(
             request.context,
             request.plan.target.as_path(),
             admin,
             own_common_dir,
-        )
-        .map(|_source| {
-            return ();
-        })
-        .map_err(|refusal| {
-            return refusal.reason;
-        });
+        ) {
+            Ok(_clean) => Ok(()),
+            Err(refusal) => Err(refusal.reason),
+        };
     }
 
     fn destroy(
@@ -176,9 +177,11 @@ fn run(
 /// What:
 ///  The tree a writer of this program leaves when it writes into a worktree whose own directories
 ///  are made again:
-///  `node_modules/.pnpm-store/v11/files`, the shape the report of 2026-11-13 left behind.
+///  `node_modules/.pnpm-store/v11/files`,
+///  the shape the report of 2026-11-13 left behind.
 /// Why:
-///  A real install writes this with its own directories made for it, so this is what a control has
+///  A real install writes this with its own directories made for it,
+///  so this is what a control has
 ///  to leave at the name to stand where that write lands.
 ///
 /// In TS you'd write (pseudocode):
@@ -196,8 +199,11 @@ fn a_writer_puts_the_folder_back(folder: &Path) {
 ///  folder gone,
 ///  and with nothing the writer left.
 /// Why:
-///  This is the promise of issue 6298: a removal that reports success reports a folder that is gone.
-///  The writer stands where the real one lands, after the destroy, so the folder comes back at every
+///  This is the promise of issue 6298:
+///  a removal that reports success reports a folder that is gone.
+///  The writer stands where the real one lands,
+///  after the destroy,
+///  so the folder comes back at every
 ///  run of this control instead of twice in eight.
 #[test]
 fn a_folder_a_writer_puts_back_after_the_destroy_is_taken_again_and_the_removal_finishes() {
@@ -237,9 +243,11 @@ fn a_folder_a_writer_puts_back_after_the_destroy_is_taken_again_and_the_removal_
 ///  what stands there,
 ///  and the command that ends it.
 /// Why:
-///  A removal that cannot finish says so, and the one line names the folder and the command; a
-///  removal that reported success here would leave a person looking for a worktree that is gone
-///  beside a folder only the registration names, which no longer stands.
+///  A removal that cannot finish says so,
+///  and the one line names the folder and the command;
+///  a removal that reported success here would leave a person looking for a worktree that is gone
+///  beside a folder only the registration names,
+///  which no longer stands.
 #[test]
 fn a_folder_that_stays_makes_the_removal_answer_with_the_line_that_names_it() {
     let root: PathBuf = fixture("folder-left-report");
@@ -288,8 +296,10 @@ fn a_folder_that_stays_makes_the_removal_answer_with_the_line_that_names_it() {
 ///  and the command that ends the state.
 /// Why:
 ///  A person told only that "something" is writing into a folder cannot decide whether to wait or
-///  to end it, and a folder of thousands of entries has to stay one line;
-///  this is the whole of the line the promise of issue 6298 asks for, read from the words alone.
+///  to end it,
+///  and a folder of thousands of entries has to stay one line;
+///  this is the whole of the line the promise of issue 6298 asks for,
+///  read from the words alone.
 #[test]
 fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_command() {
     let folder: PathBuf = PathBuf::from("/home/someone/worktrees/one");
@@ -361,10 +371,13 @@ fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_comman
 ///  The records of a repository name a relink still queued for a worktree,
 ///  and name nothing for a worktree the queue does not hold.
 /// Why:
-///  The relink is the writer the report of 2026-11-13 names: its tool is `pnpm install` in the new
-///  worktree, and a write whose own directories are made again leaves
+///  The relink is the writer the report of 2026-11-13 names:
+///  its tool is `pnpm install` in the new
+///  worktree,
+///  and a write whose own directories are made again leaves
 ///  `node_modules/.pnpm-store/v11` behind.
-///  The words are only worth reading if they name that record, so the reader is proved against a
+///  The words are only worth reading if they name that record,
+///  so the reader is proved against a
 ///  real queue.
 #[test]
 fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {

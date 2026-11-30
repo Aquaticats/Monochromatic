@@ -35,7 +35,10 @@
 
 use crate::subvolume_remove_walk::Boundary;
 use crate::worktree_remove_registry::Registration;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The command that forgets a registration whose directory is gone,
 /// aimed at the repository of `common_dir`.
@@ -429,14 +432,22 @@ pub(crate) fn snapshots_ahead_report(
 ///  which record of this wrapper names the writer when one does,
 ///  and every command that ends the state.
 /// Why:
-///  The removal promises a folder that is gone, so a folder that is there must never be reported as a
+///  The removal promises a folder that is gone,
+///  so a folder that is there must never be reported as a
 ///  removal that finished;
-///  the words name the folder, what put it back, and what ends it, because a person who reads of one
+///  the words name the folder,
+///  what put it back,
+///  and what ends it,
+///  because a person who reads of one
 ///  `git worktree add` that the path still exists would otherwise look for a worktree that is gone.
-///  Two states are told apart: a writer this wrapper knows by its record, whose command ends on its own,
-///  and a program outside it, which this command cannot name;
+///  Two states are told apart:
+///  a writer this wrapper knows by its record,
+///  whose command ends on its own,
+///  and a program outside it,
+///  which this command cannot name;
 ///  the second says what it does not know rather than guessing.
-///  A walk that refused the folder quotes its own reason, so a link or a volume someone put there is
+///  A walk that refused the folder quotes its own reason,
+///  so a link or a volume someone put there is
 ///  answered with what the person has to remove.
 ///
 /// In TS you'd write (pseudocode):
@@ -447,7 +458,7 @@ pub(crate) fn a_folder_that_came_back_report(
     target: &Path,
     names: &[String],
     more: bool,
-    writer: Option<crate::worktree_removal_the_folder_a_removal_left::AWriterOfOurs>,
+    writer: Option<AWriterOfOurs>,
     refused: Option<&str>,
 ) -> String {
     let quoted_target: String =
@@ -511,6 +522,30 @@ pub(crate) fn a_folder_that_came_back_report(
         met = met,
         quoted_target = quoted_target
     );
+}
+
+/// What:
+///  The wrapper's own record that names one worktree,
+/// as the words of a folder that came back say it.
+/// Why:
+///  A writer of this wrapper keeps a record of what it is doing in one worktree,
+///  so the person can be told which program wrote there and what ends it,
+///  and the words have one shape whatever record it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AWriterOfOurs = { record: string; what: string; ends: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct AWriterOfOurs {
+    /// The path of the record,
+    /// which the line prints.
+    pub(crate) record: PathBuf,
+    /// What that record says is being written.
+    pub(crate) what: &'static str,
+    /// What ends it,
+    /// in the person's words.
+    pub(crate) ends: &'static str,
 }
 
 /// Controls for the commands these reports print stay out of the release executable.

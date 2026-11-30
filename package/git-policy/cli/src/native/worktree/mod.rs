@@ -351,10 +351,6 @@
 //! - `worktree_removal_takes_its_pending_deletions.rs`:
 //!   the subvolumes this program left inside a worktree for its commit service to delete,
 //!   moved out of that tree before its removal hands anything to the kernel or to Git.
-//! - `worktree_removal_the_folder_a_removal_left.rs`:
-//!   the last look a removal takes at the name it removed,
-//!   the folder a writer of this program puts back there,
-//!   and the words for a folder that stays.
 //! - `worktree_remove_plan.rs`:
 //!   the plan of a `git worktree remove` that names one directory and no option.
 //! - `worktree_trash_manifest.rs`:
@@ -589,6 +585,13 @@
 //! - `worktree_removal_goes_around_a_foreign_volume.rs`:
 //!   the removal that goes around a subvolume or a mount point it did not make,
 //!   and the words it says about what it left.
+//! - `worktree_trash_remove.rs`:
+//!   removal of a directory tree beneath a held parent handle,
+//!   never following a link.
+//! - `worktree_removal_the_folder_a_removal_left.rs`:
+//!   the last look a removal takes at the name it removed,
+//!   the folder a writer of this program puts back there,
+//!   and the words for a folder that stays.
 //! - `worktree_remove_around.rs`:
 //!   the half of a removal that goes around a volume it did not make:
 //!   the record a killed pass leaves,
@@ -655,9 +658,6 @@
 //!   the manifest a trash carries inside itself,
 //!   written before the swap publishes it,
 //!   so a later pass can prove what the trash is without a record.
-//! - `worktree_trash_remove.rs`:
-//!   removal of a directory tree beneath a held parent handle,
-//!   never following a link.
 //! - `worktree_trash_entries.rs`:
 //!   the removal of the entries a snapshot's leave-out moved into its trash,
 //!   side by side.
@@ -943,12 +943,6 @@ pub mod worktree_move_source;
 /// and the lock that keeps a worktree.
 pub mod worktree_removal_holds_the_worktree;
 
-/// The last look a removal takes at the name it removed,
-/// the folder a writer of this program puts back there,
-/// and the words for a folder that stays.
-#[cfg(target_os = "linux")]
-pub mod worktree_removal_the_folder_a_removal_left;
-
 /// The operations of one removal that touch the kernel or start Git,
 /// behind one trait,
 /// and the kernel and Git as they are.
@@ -986,6 +980,11 @@ pub mod worktree_remove_outcome;
 /// and the one place that chooses between them.
 pub mod worktree_remove_notices;
 
+/// The last look a removal takes at the name it removed,
+/// the folder a writer of this program puts back there,
+/// and the words for a folder that stays.
+#[cfg(target_os = "linux")]
+pub mod worktree_removal_the_folder_a_removal_left;
 /// The half of a removal that goes around a volume it did not make:
 /// the record a killed pass leaves,
 /// the continuation that record proves,
@@ -1003,6 +1002,10 @@ pub mod worktree_remove_hand_over_records_beside_the_registration;
 pub mod worktree_remove_hand_over_service_git_and_pool;
 pub mod worktree_remove_hand_over_service_removal;
 pub mod worktree_remove_hand_over_subvolume_delete;
+/// Removal of a directory tree beneath a held parent handle,
+/// never following a link.
+#[cfg(target_os = "linux")]
+pub mod worktree_trash_remove;
 
 pub mod worktree_remove_registry;
 
@@ -1712,11 +1715,6 @@ pub mod worktree_trash_own_manifest;
 ///  which trash it records again,
 ///  and the wake that tells the service so.
 pub mod worktree_trash_unaccounted;
-
-/// Removal of a directory tree beneath a held parent handle,
-/// never following a link.
-#[cfg(target_os = "linux")]
-pub mod worktree_trash_remove;
 
 /// The record that says the wrapper made one linked worktree,
 /// which every automatic removal asks for first.

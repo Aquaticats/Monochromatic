@@ -4397,6 +4397,27 @@ and removes the empty `worktrees` directory when the
 last registration goes,
 as the wrapper does.
 
+A removal reports success only for a folder that is gone.
+A program of this wrapper writes into a new worktree after its add returned:
+the package state the commit service relinks or fills,
+and the ignored-state copy a later add makes.
+A write that makes its own directories again puts the folder back at the name the destroy or Git's own walk freed,
+so a removal that finished looks at that name once more through the descriptor of the directory that holds it,
+takes what stands there with the walk the trash uses,
+and answers with one line instead of success when a folder stays:
+the folder,
+what it holds,
+the record of the writer when this wrapper keeps one,
+and the command that takes it once nothing writes there.
+A line that names no record says that no record this wrapper keeps names the folder,
+so a program outside it wrote there,
+and never guesses which one.
+The writer's own answer is the other half:
+the ignored-state copy proves before every batch of entries that the directory it fills is still the worktree it was
+made for,
+and a copy that stops there rolls nothing back,
+because the names it would remove were made in the directory that is gone.
+
 The unshown push-failure notices and the unfinished push records of a linked worktree live in its own Git directory,
 which the removal deletes,
 so before `git worktree remove` or `git worktree prune` runs,
