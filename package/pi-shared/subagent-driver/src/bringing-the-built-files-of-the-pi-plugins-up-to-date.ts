@@ -15,11 +15,13 @@
    ordering, not a safety property: two refreshes of the same sources write the same bytes, so a claim taken over from a holder that
    died costs the work twice and never a wrong file.
  - A build that fails changes nothing: the file that was there stays, the start goes ahead, and one line says which plugin and the
-   command that mends it by hand. A start is never refused by this work.
+   command that mends it by hand. A start is never refused by this work: a checkout with no folder of plugin packages owes no built
+   file, and every failure this work did not expect ends in one line naming it.
 
  @module
  */
 
+import type { Dirent, } from 'node:fs';
 import {
   readFile,
   readdir,
@@ -27,6 +29,7 @@ import {
 import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
+import { errorCodeOf, } from './error-code-of.ts';
 import type { RunCommand, } from './run-command.ts';
 import {
   builtFilesOfPluginFolder,
@@ -34,6 +37,7 @@ import {
   PluginManifestUnreadableError,
   PI_PLUGIN_FOLDER_PARTS,
   lineOfAClaimThatCouldNotBeMade,
+  lineOfARefreshThatStopped,
   lineOfAnUnreadableManifest,
   lineOfAnUnreadableRecord,
   stampIsCurrentFor,
@@ -49,6 +53,19 @@ import {
   refreshWithTheClaimHeld,
   waitForAnotherStartsRefresh,
 } from './building-every-pi-plugin-that-owes-a-build.ts';
+
+//region Constants
+
+/**
+ The codes the operating system answers a path that is not there, which is a checkout of another shape: its parent is missing, or its
+ parent is not a folder. Every other answer is a fault this module reports rather than one it reads as an empty folder.
+ */
+const ABSENT_FOLDER_CODES: ReadonlySet<string> = new Set<string>([
+  'ENOENT',
+  'ENOTDIR',
+]);
+
+//endregion Constants
 
 //region What the refresh answers
 
@@ -71,6 +88,13 @@ export type PiPluginsRefresh = {
    The plugins whose build failed, in the order their folders were read.
    */
   readonly failed: readonly string[];
+
+  /**
+   Whether every built file this checkout owes is the one its commit would produce, as far as this refresh could tell: false when a
+   build failed or the refresh stopped on something it did not expect. A caller that stops on a file older than `main` reads this,
+   and a start never does, because a start goes ahead whatever this says.
+   */
+  readonly current: boolean;
 
   /**
    The commit the main checkout stood at, or no commit when git did not answer one, which is what a person running this by hand needs
@@ -99,20 +123,22 @@ type ManifestAnswer =
     };
 
 /**
- The built file of every plugin of this repository, and the folders whose manifest cannot be read.
+ The built file of every plugin of this repository, the folders whose manifest cannot be read, and whether the folder of plugin
+ packages was there at all.
 
  @param mainCheckout - the checkout whose packages are the plugins Pi loads
 
- @returns the plugins that owe a build, and the lines naming the ones no reader could read
+ @returns the plugins that owe a build, the lines naming the ones no reader could read, and whether that folder was there
 
  @example
  ```ts
- const { plugins, lines } = await pluginBuiltFilesIn({ mainCheckout: '/repo', },);
+ const { plugins, lines, folderIsThere } = await pluginBuiltFilesIn({ mainCheckout: '/repo', },);
  ```
  */
 async function pluginBuiltFilesIn({ mainCheckout, }: { readonly mainCheckout: string },): Promise<{
   readonly plugins: readonly PiPluginBuiltFile[];
   readonly lines: readonly string[];
+  readonly folderIsThere: boolean;
 }> {
   /**
    The folder every plugin package sits in.
@@ -122,12 +148,16 @@ async function pluginBuiltFilesIn({ mainCheckout, }: { readonly mainCheckout: st
     ...PI_PLUGIN_FOLDER_PARTS,
   );
   /**
-   Every entry of that folder, which holds one folder per package.
+   Every entry of that folder, which holds one folder per package, or nothing at all when the checkout has no such folder.
    */
-  const entries = await readdir(
-    packagesFolder,
-    { withFileTypes: true, },
-  );
+  const entries = await entriesOf({ packagesFolder, },);
+  if (entries === undefined) {
+    return {
+      plugins: [],
+      lines: [],
+      folderIsThere: false,
+    };
+  }
   /**
    Each package folder's answer, read at once because each answer is one small file and the answer for one folder owes nothing to
    another's.
@@ -191,7 +221,38 @@ async function pluginBuiltFilesIn({ mainCheckout, }: { readonly mainCheckout: st
     lines: answers.flatMap(function lineOf(answer: ManifestAnswer,): readonly string[] {
       return answer.kind === 'unreadable' ? [answer.line,] : [];
     },),
+    folderIsThere: true,
   };
+}
+
+/**
+ Reads what a folder holds, answering nothing when the folder is not there.
+
+ A checkout of another shape has no folder of plugin packages and owes no built file, so a run must start there and say nothing
+ about plugins. Every other answer is a fault the caller reports, which is what keeps a start from being refused by this work.
+
+ @param packagesFolder - the folder every plugin package sits in
+
+ @returns its entries, or nothing when it is not there
+
+ @example
+ ```ts
+ const entries = await entriesOf({ packagesFolder: '/repo/package/pi-plugin', },);
+ ```
+ */
+async function entriesOf({ packagesFolder, }: { readonly packagesFolder: string },): Promise<readonly Dirent[] | undefined> {
+  try {
+    return await readdir(
+      packagesFolder,
+      { withFileTypes: true, },
+    );
+  }
+  catch (error) {
+    if (!ABSENT_FOLDER_CODES.has(errorCodeOf(error,),)) {
+      throw error;
+    }
+    return undefined;
+  }
 }
 
 /**
@@ -312,8 +373,8 @@ async function bundleSourcesChanged({
  Brings the built files of this repository's plugins up to the commit the main checkout stands at, and says what it did.
 
  A start calls this before it asks Pi whether it loads what its settings name, so the question is asked of the files this start would
- load. Nothing here refuses a start: a checkout whose commit cannot be read, a build that fails and a refresh another start holds all
- end in a line or in silence, and the run goes ahead.
+ load. Nothing here refuses a start: a checkout whose commit cannot be read, a checkout with no folder of plugin packages, a build that
+ fails, a refresh another start holds and every failure this work did not expect all end in a line or in silence, and the run goes on.
 
  @param mainCheckout - the checkout whose built files Pi loads
 
@@ -323,7 +384,8 @@ async function bundleSourcesChanged({
 
  @param claimWaitMilliseconds - how long a start waits for another start's refresh, which a test shortens
 
- @returns the lines to print, and the plugins whose file changed or could not be rebuilt
+ @returns the lines to print, the plugins whose file changed or could not be rebuilt, and whether every file is the one this commit
+ would produce
 
  @example
  ```ts
@@ -341,12 +403,69 @@ export async function bringTheBuiltFilesOfThePiPluginsUpToDate({
   readonly waitBetweenLooks?: () => Promise<void>;
   readonly claimWaitMilliseconds?: number;
 },): Promise<PiPluginsRefresh> {
+  try {
+    return await refreshTheBuiltFiles({
+      mainCheckout,
+      run,
+      claimWaitMilliseconds,
+      ...(waitBetweenLooks === undefined ? {} : { waitBetweenLooks, }),
+    },);
+  }
+  catch (error) {
+    // A start must never be refused by this work, so a folder, a record, a claim or a build that answers with something this module
+    // did not expect ends in one line naming it, and in a refresh no caller may read as current.
+    return {
+      lines: [lineOfARefreshThatStopped({
+        mainCheckout,
+        reason: caughtValueText(error,),
+      },),],
+      rebuilt: [],
+      failed: [],
+      current: false,
+    };
+  }
+}
+
+/**
+ One refresh as it runs when nothing goes wrong: the reading, the recording, the claiming and the building, in the order a start needs
+ them.
+
+ @param mainCheckout - the checkout whose built files Pi loads
+
+ @param run - how a command is run
+
+ @param waitBetweenLooks - how the wait between two looks at another start's refresh is made, when a test shortens it
+
+ @param claimWaitMilliseconds - how long a start waits for another start's refresh
+
+ @returns what the refresh did
+
+ @throws whatever a folder, a record, a claim or a build throws, which `bringTheBuiltFilesOfThePiPluginsUpToDate` answers as one line
+
+ @example
+ ```ts
+ const refresh = await refreshTheBuiltFiles({ mainCheckout: '/repo', run, claimWaitMilliseconds: 0, },);
+ ```
+ */
+async function refreshTheBuiltFiles({
+  mainCheckout,
+  run,
+  waitBetweenLooks,
+  claimWaitMilliseconds,
+}: {
+  readonly mainCheckout: string;
+  readonly run: RunCommand;
+  readonly waitBetweenLooks?: () => Promise<void>;
+  readonly claimWaitMilliseconds: number;
+},): Promise<PiPluginsRefresh> {
   /**
-   Every plugin that owes a build, and the lines naming the manifests no reader could read.
+   Every plugin that owes a build, the lines naming the manifests no reader could read, and whether the folder of plugin packages was
+   there at all.
    */
   const {
     plugins,
     lines: unreadable,
+    folderIsThere,
   } = await pluginBuiltFilesIn({ mainCheckout, },);
   /**
    The commit the checkout stands at, without which no refresh knows what it would bring the files to.
@@ -355,11 +474,24 @@ export async function bringTheBuiltFilesOfThePiPluginsUpToDate({
     run,
     mainCheckout,
   },);
+  if (!folderIsThere) {
+    // A checkout of another shape owes no built file, so there is nothing to claim, build or record, and a start says nothing: a line
+    // per start about plugins a checkout never had is one a reader learns to skip. The commit is still read, so the command a person
+    // runs by hand can say that nothing was owed at it.
+    return {
+      lines: [],
+      rebuilt: [],
+      failed: [],
+      current: true,
+      ...(head === undefined ? {} : { head }),
+    };
+  }
   if (head === undefined) {
     return {
       lines: unreadable,
       rebuilt: [],
       failed: [],
+      current: false,
     };
   }
   /**
@@ -386,6 +518,7 @@ export async function bringTheBuiltFilesOfThePiPluginsUpToDate({
       lines: said,
       rebuilt: [],
       failed: [],
+      current: true,
       head,
     };
   }
@@ -413,6 +546,7 @@ export async function bringTheBuiltFilesOfThePiPluginsUpToDate({
       lines: said,
       rebuilt: [],
       failed: [],
+      current: true,
       head,
     };
   }
@@ -432,6 +566,7 @@ export async function bringTheBuiltFilesOfThePiPluginsUpToDate({
         ],
         rebuilt: [],
         failed: [],
+        current: false,
         head,
       };
     }
