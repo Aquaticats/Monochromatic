@@ -595,6 +595,29 @@ Before the first commit on any branch other than the one the worktree came with,
 `git rev-parse --abbrev-ref @{upstream}` either fails or names that same branch on the remote.
 Quote each new test's failing output in the report.
 
+A commit is public the moment it is pushed,
+and a push follows every commit here,
+so nothing a run commits lists what the home folder holds beside this project.
+A listing kept as evidence (`du`,
+`find`,
+`ls`,
+`tree`,
+a snapshot's contents) holds only rows under the checkout and under `~/temp/agent`;
+everything else of the home folder is one row,
+"the other folders of the home folder",
+with their count and their total.
+Filter the listing when it is written,
+never afterwards,
+and say in the file's first line or its README what was left out:
+a file once pushed stays in the public history,
+whatever a later commit removes.
+On 2026-11-30 a round committed two listings of the whole home folder to depth three as evidence,
+names and sizes of folders that had nothing to do with its task,
+after its brief had told it not to;
+they were reduced on `main` an hour later and are still in the history
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The home folder listings that reached the public history").
+
 ## The final report
 
 Give each change,
