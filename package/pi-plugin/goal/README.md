@@ -129,6 +129,48 @@ When every configured reviewer attempt fails:
   JSON,
   and print modes terminate goal as `review_unavailable` without another turn.
 
+## Reviewer budget read from its owners
+
+The review reads its output reserve from the candidate model's own published cap,
+and it reads its character budget from pi's own token estimator.
+Both figures fall under rule `OLR`,
+and the answer that placed them there is
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Whether our own reserves count as typed limits".
+
+- Output reserve and request limit:
+  the candidate's `maxTokens` in the model record pi holds for it,
+  which is `Model<Api>.maxTokens` in `@earendil-works/pi-ai` `dist/types.d.ts`.
+  `buildBudgetedGoalReviewPrompt` reserves that many tokens of the window,
+  and returns the same figure as `maxOutputTokens`.
+  So the request asks for exactly the cap its own reserve was sized from.
+- Token estimate:
+  pi's own `estimateTextTokens`,
+  from `@earendil-works/pi-ai` `dist/utils/estimate.js`.
+  It counts UTF-16 code units,
+  and rounds up once at its own figure of 3.5 characters per token.
+  `maximumTextCharactersForTokens` reads the evidence budget from that estimator,
+  through `@monochromatic-dev/agent-harness-shared-model-selection`.
+  This package therefore holds no characters-per-token figure.
+- Framing:
+  `REVIEW_FRAMING_TOKENS` (256) stays typed.
+  The owner's answer of 2026-11-30 named no owner for a framing allowance,
+  so that value waits on its own question.
+
+A candidate whose record publishes no positive finite cap is passed over,
+and so is one whose cap leaves no room beside the framing allowance.
+Each pass-over writes one diagnostic line naming the candidate and the reason,
+and the next candidate is tried.
+The review never falls back to a typed reserve,
+so a model whose cap fills its whole window cannot review at all.
+
+The evidence room each candidate on this account had before this change,
+and has after it,
+in tokens and in characters,
+stands in [the planning page's evidence][goal-budget-evidence].
+
+[goal-budget-evidence]: ../../../doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/evidence-room-before-and-after-2026-11-30.md
+
 ## Local installation
 
 Build and verify before changing global Pi settings:
