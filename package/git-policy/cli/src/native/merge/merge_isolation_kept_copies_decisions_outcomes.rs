@@ -175,7 +175,7 @@ pub(crate) async fn remove_the_copy_because_git_holds_it_awaiting<W: Write + ?Si
                     copy.location.display(),
                     object,
                     object,
-                    copy.location.display()
+                    crate::shell_quote::shell_quote(copy.location.as_os_str().as_encoded_bytes())
                 )
                 .as_bytes(),
             );

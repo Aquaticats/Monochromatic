@@ -1,0 +1,107 @@
+NAME: git-policy-cli-a-relative-pathspec-is-read-from-the-commands-directory-and-only-git-refuses-it
+KIND: test
+ISSUES: 6438
+TITLE: A commit whose pathspec is written relative to the command's own directory is refused only when Git itself says that pathspec matched nothing.
+ CPU: 400
+MEMORY: 24G
+QUOTE: package/git-policy/cli/SPEC.md :: a pathspec Git itself refuses for matching nothing
+QUOTE: package/git-policy/cli/src/native/commit/commit_pathspec_matching_nothing.rs :: Git refuses a pathspec that matches nothing before anything lands and before anything reaches the real index,
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: A filtered run counts only when it ran the tests you meant
+REPORT: what each control showed before and after, whether the wrapper refuses a relative pathspec Git accepts, the module's test result line, and what you did not reproduce
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.
+When a commit names its own paths, the wrapper stages those paths in a private index and lands the
+commit.
+Where Git refuses a pathspec for matching nothing, the wrapper reports that as the caller's input
+error, the finding `explicit-path-commit/pathspec-matches-nothing`
+(`src/native/commit/commit_pathspec_matching_nothing.rs`,
+whose own account is that
+"Git refuses a pathspec that matches nothing before anything lands and before anything reaches the real
+index,").
+`SPEC.md` states the same among the refusals a commit may end with:
+"a pathspec Git itself refuses for matching nothing".
+
+Entry 2 of the issue says:
+
+> A commit refused by the wrapper with `explicit-path-commit/pathspec-matches-nothing` for relative
+> pathspecs, where absolute ones went through. One agent's report, not reproduced. A relative pathspec
+> is read from the current directory, so it may be a use error. `src/native/binary/binary_commit_tests.rs`
+> asserts the finding in several tests; none was read for a relative pathspec.
+
+So the sighting is one report, not reproduced,
+and the reading that would explain it is a use error:
+a relative pathspec is read from the directory the command runs in,
+which for a commit run with `-C <dir>` is the directory after the last `-C`,
+and a path the person wrote for another directory matches nothing there.
+
+The issue's own list of entries says what would settle this one:
+each is reproduced against the installed wrapper first, or closed with a reason.
+This entry's subject is one question:
+does the wrapper refuse a relative pathspec that Git accepts,
+or does it report the finding only where Git said that path matched nothing?
+
+## Your task
+
+One thing: the relative pathspec, measured, with a control that holds the answer.
+
+1.  Reproduce the sighting from `src/native/binary/binary_commit_tests.rs`, which is where the finding's
+   binary controls live, and read the tests that assert the finding:
+   none of them was read for a relative pathspec, and that is the gap.
+2.  Add controls to that file, each shown red first where the code is wrong and green after
+   (`AGENTS.md`'s `GFP`):
+   a relative pathspec naming a file under the command's own directory is staged and committed, with
+   the finding absent;
+   a relative pathspec that matches nothing there is refused with the finding, and real Git, run on the
+   same fixture without the wrapper, refuses the same path with its own sentence;
+   a relative pathspec under `-C <dir>` is read from `<dir>`, not from where the wrapper was started,
+   and the same commit typed from `<dir>` without `-C` gives the same result;
+   an absolute pathspec naming the same file behaves as the relative one does, which is the pair the
+   sighting set against each other;
+   and a relative pathspec that climbs out of the command's directory with `..` names what Git names,
+   with no finding of the wrapper's own.
+3.  If a control shows the wrapper refusing a relative pathspec Git accepts, fix it and keep the
+   control.
+   The finding stays for what Git refuses, and for nothing the wrapper predicted itself.
+   If no control shows it, say so in the report: the sighting was the use error the issue names, and
+   the controls hold the behaviour.
+4.  State in the report what the wrapper's answer is for each of the five cases, with the finding's
+   presence or absence quoted.
+
+## What the build must meet
+
+- A person sees nothing new:
+  the same commit, the same finding for the same Git refusal, and no new sentence.
+  Where a fix changes a sentence a person reads, `SPEC.md` and `README.md` say what the code now does.
+- Each control is in the `native_binary` target, whose fixtures follow the guide:
+  its own `HOME` and `XDG_RUNTIME_DIR`,
+  commits through the standing Git in the environment the guide's section
+  "A fixture commits through the standing Git, in an environment that names no session place"
+  describes,
+  and no commit service of this account started.
+- Run once after your last change:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  the binary target's own task with a filter that names these controls
+  (`mise run //package/git-policy/cli:native:test:binary:host`, whose `mise.toml` entry states its
+  filter),
+  and the library module of any file you changed.
+  A run counts only with its `test result` line and the controls' names in it
+  ("A filtered run counts only when it ran the tests you meant").
+  Change no Rust under `src/native` without running the whole `source_guard` module first.
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+  The guide's sections "One fixture folder per test" and "A fixture commits through the standing Git,
+  in an environment that names no session place" are this task's own.
+
+## What the report must say
+
+Each of the five cases, with the command, the wrapper's answer and the finding;
+whether the wrapper refused a relative pathspec Git accepts, and if so the cause and the fix;
+each control red and then green;
+the binary module's `test result` line;
+whether the sighting was the use error the issue names;
+and what you did not reproduce.

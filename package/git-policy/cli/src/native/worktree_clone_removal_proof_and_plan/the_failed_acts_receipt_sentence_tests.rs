@@ -106,6 +106,38 @@ fn the_sentence_names_the_slot_the_step_and_the_two_commands() {
     assert!(!said.contains('\n'), "the sentence is one line: {said}");
 }
 
+/// What:
+///  The sentence says what the step word means,
+///  that a clone still held needs two forces,
+///  and that neither command restores a process the act ended.
+/// Why:
+///  A person read `holder-unendable` with no meaning,
+///  was offered a removal that at no force ends no holder,
+///  and was told the cancel command puts the clone back,
+///  without being told that the processes the act ended stay ended
+///  (the alpha.58 read's Finding 10).
+#[test]
+fn the_sentence_says_what_the_step_word_means_and_what_the_commands_do_not_restore() {
+    let receipt: CloneMountReceipt =
+        a_receipt(ReceiptOutcome::Failed, Some(THE_STEP), Some(libc::EBUSY));
+    let said: String = the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
+        slot: THE_SLOT,
+        receipt: &receipt,
+        lines: None,
+        lines_path: THE_LINES_PATH.into(),
+    });
+    for expected in [
+        "is the act's own name for the step that stopped it",
+        "a removal that carries fewer than two forces ends no holder, so a clone that is still held needs `--force --force`",
+        "neither command restores a process the act ended",
+    ] {
+        assert!(
+            said.contains(expected),
+            "the sentence says {expected:?}: {said}"
+        );
+    }
+}
+
 /// A step the act chose cannot rewrite the line it lands in.
 #[test]
 fn a_step_that_holds_an_escape_cannot_rewrite_the_line() {

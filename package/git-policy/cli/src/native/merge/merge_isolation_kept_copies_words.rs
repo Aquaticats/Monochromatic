@@ -53,16 +53,24 @@ pub(crate) fn say_the_copy_stays<W: Write + ?Sized>(
     } else {
         "A merge set it aside for"
     };
+    // What: the two names as a shell reads them back, so the commands below name these files and no other.
+    // Why:  a path with a space, a quote or a `$` would otherwise split or expand when the line is pasted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedAside = shellQuote(aside); const quotedLocation = shellQuote(location);
+    // ```
+    let quoted_aside: String =
+        crate::shell_quote::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
+    let quoted_location: String =
+        crate::shell_quote::shell_quote(copy.location.as_os_str().as_encoded_bytes());
     let _said = out.write_all(
         format!(
             "monochromatic-git-policy-cli: {} holds a copy of a file, and {} holds something else, so the copy stays where it is and \
-             nothing of yours was removed. {whose} that path. `mv -- {} {}` puts the copy back in the checkout, `rm -- {}` drops the \
+             nothing of yours was removed. {whose} that path. `mv -- {quoted_aside} {quoted_location}` puts the copy back in the checkout, `rm -- {quoted_aside}` drops the \
              copy, and a later command removes the copy by itself once {} holds its bytes again.\n",
             copy.aside.display(),
             copy.location.display(),
-            copy.aside.display(),
-            copy.location.display(),
-            copy.aside.display(),
             copy.location.display()
         )
         .as_bytes(),
@@ -151,15 +159,16 @@ fn the_copy_stays_sentence(
     but: &str,
     ends_when: &str,
 ) -> String {
+    let quoted_aside: String =
+        crate::shell_quote::shell_quote(copy.aside.as_os_str().as_encoded_bytes());
+    let quoted_location: String =
+        crate::shell_quote::shell_quote(copy.location.as_os_str().as_encoded_bytes());
     return format!(
         "monochromatic-git-policy-cli: {} holds a copy of a file, and {} holds those same bytes, but {but}, so the copy stays where it is \
-         and nothing of yours was removed. `mv -- {} {}` puts the copy back over what is there, `rm -- {}` drops the copy, \
+         and nothing of yours was removed. `mv -- {quoted_aside} {quoted_location}` puts the copy back over what is there, `rm -- {quoted_aside}` drops the copy, \
          and a later command decides it again once {ends_when}.\n",
         copy.aside.display(),
-        copy.location.display(),
-        copy.aside.display(),
-        copy.location.display(),
-        copy.aside.display()
+        copy.location.display()
     );
 }
 

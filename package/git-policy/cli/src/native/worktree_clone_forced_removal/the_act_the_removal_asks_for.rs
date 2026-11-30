@@ -12,11 +12,14 @@
 //!  and round 7 built the child that takes the act out of the command's session;
 //!  none of them had a caller outside its own tests
 //!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-//!  the rounds of 2, 3, 4 and 7).
+//!  the rounds of 2,
+//!  3,
+//!  4 and 7).
 //!  This file is that caller:
 //!  the removal's order asks it once,
-//!  before the first unmount request, holder scan or destroy,
-//!  with the plan the order wrote and the holders one fresh scan saw.
+//!  with the plan the order wrote and the holders one fresh scan saw,
+//!  after the entry unmounted the clone and wrote the plan,
+//!  and before this removal's first destroy.
 //!  It ends nothing the table does not end,
 //!  it refuses whole rather than ending part of a request,
 //!  and a holder the command's own protected set names is ended only by the detached child,
@@ -64,10 +67,16 @@ use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 ///  and end the ones the table ends,
 ///  here or in a child of the command's own session.
 /// Why:
-///  The order asks once before its first act,
-///  so a refusal here changes nothing,
-///  and a detach is the only answer that lets a command go on to end
-///  a process it could not end itself.
+///  This is the act a person's two-force removal makes:
+///  it reads the unit the command's own line names and refuses a manager's child whose line names none,
+///  weighs every holder a fresh scan named,
+///  and ends the ones the table ends by ending their blockers,
+///  here or in a child of the command's own session.
+///  It runs after the entry's unmount and plan,
+///  so a refusal here has already changed the slot,
+///  and a holder that holds the clone through its working directory in the command's own namespace is
+///  named by no read of this file:
+///  an unmount such a holder refuses stops the removal before this act is asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
