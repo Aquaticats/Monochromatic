@@ -4070,7 +4070,14 @@ which counted `main` alone and supposed the merge scans had missed a label.
   a state,
   a size and a region,
   and no address.
-  What the 104 files of the round's own branch hold beside the label was not read.
+  The two rounds' own branches were scanned at 05:11 with the scratch scan,
+  its per-class counts read and no match printed:
+  in each,
+  0 addresses of either kind,
+  0 identifiers of the provider's two shapes,
+  0 provider host names,
+  0 lines of key material and 0 key names;
+  100 added lines of the `yq` round's branch and 1 of the `yg` round's name a standing machine.
 - **Names are used again.**
   The `yq` round's branch logs 12 creates under 3 machine names.
   In `main`'s guest evidence the seven standing prefixes have 7,
