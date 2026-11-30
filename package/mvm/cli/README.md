@@ -1519,8 +1519,8 @@ and never one of them.
   the class reads the handle and the number a provider gives it.
   The project's own identifier is one of them,
   and is reported.
-- A commit message already pushed cannot be mended,
-  without rewriting the branch's history,
+- A commit message already pushed cannot be mended by editing a file,
+  because mending it means rewriting the branch's history,
   so a finding in one is a branch to rewrite,
   and not a file to edit.
 
