@@ -39,7 +39,10 @@ import {
   LOG_FILE_MODE,
   POLL_INTERVAL_MS,
 } from './mvm-guest-bounds.ts';
-import { guestBackend, } from './mvm-guest-backend.ts';
+import {
+  type GuestBackend,
+  guestBackend,
+} from './mvm-guest-backend.ts';
 import { ensureTheGuestSharedFolder, } from './mvm-guest-shared-folder.ts';
 import { GuestDriverError, } from './mvm-guest-error.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
@@ -112,6 +115,9 @@ async function pushIntoSharedFolder({
 
  @param nameCheck - which of the two files carries the guest's name check, if either
 
+ @param backend - the backend this run drives, and how it starts the script, which a caller names when the script must run
+ as the account rather than as root
+
  @throws GuestDriverError when the launcher was refused, or when it never started or was stopped at its bound
 
  @example
@@ -131,12 +137,14 @@ export async function startDetachedGuestScript({
   log,
   timeoutMilliseconds,
   nameCheck,
+  backend = guestBackend(),
 }: {
   readonly chosen: GuestFacts;
   readonly script: string;
   readonly log: string;
   readonly timeoutMilliseconds: number;
   readonly nameCheck: GuestNameCheck;
+  readonly backend?: GuestBackend;
 },): Promise<void> {
   /**
    The step and launcher files this script runs from, one of which carries the guest's name check.
@@ -147,11 +155,8 @@ export async function startDetachedGuestScript({
     log,
     timeoutMilliseconds,
     nameCheck,
+    backend,
   },);
-  /**
-   The backend this run drives, which decides the guest's shared folder and how a root command is started.
-   */
-  const backend = guestBackend();
   /**
    The file holding the script, its bound and the status line it ends with.
    */

@@ -15,9 +15,19 @@ import {
   type GuestBackend,
   guestBackend,
 } from './mvm-guest-backend.ts';
+import { join, } from 'node:path';
+
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
-import { runQuietStepCommand, } from './mvm-guest-step-command.ts';
+import {
+  readLog,
+  runStepCommand,
+} from './mvm-guest-step-command.ts';
 import { HOST_COMMAND_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
+
+/**
+ The log the folder-making command writes, which a refusal reads `mvm`'s own words out of.
+ */
+const SHARED_FOLDER_LOG = 'guest-shared-folder.log';
 
 /**
  The guests this process has already made the folder in, so a run of several pushes makes it once.
@@ -33,7 +43,13 @@ export type GuestStepRunner = (run: {
 }) => Promise<number>;
 
 /**
- Start one command inside the guest through `mvm exec`, quietly: the folder's making prints nothing a run reads.
+ What the machine answered the command with, read out of the log the command wrote.
+ */
+export type GuestStepAnswer = (run: { readonly chosen: GuestFacts; },) => Promise<string>;
+
+/**
+ Start one command inside the guest through `mvm exec`, its answer kept in its own log: the folder's making normally
+ prints nothing a run reads, and what a refused one printed is what a person needs.
 
  @param chosen - the run's guest and log folder
 
@@ -52,12 +68,13 @@ async function aGuestCommand({
 }: {
   readonly chosen: GuestFacts;
   readonly argumentWords: readonly string[];
-}): Promise<number> {
+},): Promise<number> {
   /**
    The backend this run drives, whose words select it and whose root words start the command.
    */
   const backend = guestBackend();
-  return await runQuietStepCommand({
+  return await runStepCommand({
+    logDirectory: chosen.logDir,
     program: 'mvm',
     argumentWords: [
       ...backend.mvmArgumentWords,
@@ -67,8 +84,39 @@ async function aGuestCommand({
       ...backend.rootWords,
       ...argumentWords,
     ],
+    log: SHARED_FOLDER_LOG,
     timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
   },);
+}
+
+/**
+ What the machine answered the folder-making command with, which is empty text when no log was written.
+
+ A read of a provider that failed is not a fact about the folder: `mvm exec` answers a failed read of the machine the
+ same way it answers a command that ran and failed, so the log it left is the only thing that tells the two apart.
+
+ @param chosen - the run's guest and log folder
+
+ @returns the log's whole text, or empty text when the log could not be read
+
+ @example
+ ```ts
+ const said = await aGuestAnswer({ chosen });
+ ```
+ */
+async function aGuestAnswer({ chosen, }: { readonly chosen: GuestFacts; },): Promise<string> {
+  /**
+   The log's text, or the failure that kept this process from reading it, which is read as nothing said.
+   */
+  const [read] = await Promise.allSettled([
+    readLog({
+      path: join(
+        chosen.logDir,
+        SHARED_FOLDER_LOG,
+      ),
+    }),
+  ],);
+  return (read.status === 'fulfilled') ? read.value : '';
 }
 
 /**
@@ -95,10 +143,12 @@ export async function ensureTheGuestSharedFolder({
   chosen,
   backend = guestBackend(),
   run = aGuestCommand,
+  said = aGuestAnswer,
 }: {
   readonly chosen: GuestFacts;
   readonly backend?: GuestBackend;
   readonly run?: GuestStepRunner;
+  readonly said?: GuestStepAnswer;
 }): Promise<void> {
   if (backend.makesTheSharedFolder === undefined)
     return;
@@ -131,8 +181,12 @@ export async function ensureTheGuestSharedFolder({
       ...backend.rootWords,
       ...command,
     ].join(' ',);
+    /**
+     What the machine answered, which names a read of the provider that failed where that is what happened.
+     */
+    const answered = (await said({ chosen, },)).trim();
     throw new Error(
-      `mvm ${backendWords} exec ${chosen.name} -- ${refused} exited ${String(status,)}: the guest has no ${backend.guestSharedFolder} folder, so no pushed file could reach it`,
+      `mvm ${backendWords} exec ${chosen.name} -- ${refused} exited ${String(status,)}: the machine did not make ${backend.guestSharedFolder}, so no pushed file could reach it${(answered.length === 0) ? '' : `; mvm said: ${answered}`}; '${chosen.name}' stands, so running the same command again is what a read the provider did not answer asks for`,
     );
   }
 }
