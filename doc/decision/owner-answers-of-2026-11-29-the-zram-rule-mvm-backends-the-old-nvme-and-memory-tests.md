@@ -2208,3 +2208,141 @@ so the fourteen are gone.
 Which command of which day removed them was not read.
 The three that stand were left by copies of the evening of 2026-11-29 and had not been removed six hours on,
 which the round on the ignored-state copy takes up.
+
+## Four answers of 2026-11-30 at about 05:22: the cleanup service, the two datasets, and no rule on question dialogs
+
+Recorded 2026-11-30T05:26:11-05:00 by the session.
+The owner wrote "Ask the questions now."
+and answered four questions in the question tool.
+Each option below is the text the owner saw,
+shortened only where it repeated the question.
+
+### The cleanup service: "Stay off for now (Recommended)"
+
+The question stated the three parts of the condition,
+the dry run of `cargo-shadow` `0.1.5-alpha.26` on the real build folder
+(it ended with status 0 at 05:03:09,
+lists neither named tree,
+and would remove 216 of 18,246 idle trees,
+26.69 GiB,
+2,972 units of older compilers,
+3.95 GiB,
+and 13 podman images),
+the two removals its read names in fault states this machine is not in,
+and that the fix merged at 05:09 with `0.1.5-alpha.27` being released.
+
+The options:
+
+- "Stay off for now (Recommended)":
+  "the timer stays disabled and nothing is removed.
+  When alpha.27 is installed,
+  its dry run lists neither tree and its read names no wrong removal,
+  I turn the timer on without asking;
+  if any part fails I ask you again."
+- "One hand pass":
+  install alpha.26,
+  confirm the build dataset is mounted,
+  run `cargo-shadow lean run` once,
+  timer off.
+- "Timer on now":
+  install alpha.26 and enable the timer.
+
+The owner chose the first.
+So the earlier condition stands,
+now named for `0.1.5-alpha.27`:
+installed,
+a dry run that lists neither tree,
+and a read that names no removal that should not happen;
+all three and the session turns the timer on,
+any one missing and the owner is asked again.
+
+### `zpcachyos/nosnap/vm-builder-output`: "Destroy it (Recommended)"
+
+The question stated that the dataset was mounted inside the checkout at `package/vm-builder/cli/output`,
+that the builder writes to `~/.cache/monochromatic-dev/vm-builder/output` since 2026-11-29,
+that the one old image was moved there at 02:54,
+and that the dataset held 0.00 GiB.
+
+The options:
+
+- "Destroy it (Recommended)":
+  "`sudo zfs destroy zpcachyos/nosnap/vm-builder-output` after checking it still holds no image;
+  `output/` becomes an ordinary Git-ignored folder of the checkout.
+  A round then takes the dataset out of the wrapper's list of datasets left out of snapshots."
+- "Keep it":
+  the empty dataset stays mounted inside the checkout.
+
+The owner chose the first.
+
+What was done.
+Looked at first,
+at 05:24:32:
+no regular file inside,
+one empty folder (`qcow2`),
+no snapshot,
+no child,
+no clone,
+204,800 bytes used,
+no process with a file open under it,
+no unit file,
+no `/etc/fstab` line and no line of `/etc/sanoid/sanoid.conf` that names it.
+Then `sudo zfs destroy zpcachyos/nosnap/vm-builder-output` answered 0 at 05:24:32.
+Afterwards `zfs list` says the dataset does not exist,
+no mount stands at the folder,
+`package/vm-builder/cli/output` is an empty folder on the home dataset,
+and Git shows no change in the builder's package.
+
+The way back:
+`sudo zfs create -o mountpoint=<the main checkout>/package/vm-builder/cli/output zpcachyos/nosnap/vm-builder-output`;
+the dataset had `canmount` at its default,
+a local `mountpoint`,
+and encryption `aes-256-gcm` inherited from its parent.
+
+Left to a round:
+the wrapper's list of datasets left out of snapshots still names it
+(`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs`,
+read only by the wrapper's `doctor`),
+with its tests and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+
+### `zpcachyos/nosnap/libvirt-images`: "Keep it (Recommended)"
+
+The question stated that the dataset is mounted at `/var/lib/libvirt/images`,
+that mvm does not use it,
+that it is empty,
+that no system libvirt domain is defined and the system libvirtd is inactive,
+and that the folder's parent is on the root dataset,
+which is snapshotted.
+
+The options:
+
+- "Keep it (Recommended)":
+  nothing changes;
+  "it protects root's snapshots from a future VM image at no cost."
+- "Destroy it":
+  `sudo zfs destroy`,
+  then check the folder still exists for the system libvirt.
+
+The owner chose the first.
+Nothing was changed.
+
+### A rule on when a question dialog may be opened: "No rule"
+
+The question stated that a dialog opened at 23:00 on 2026-11-29,
+while the owner was away,
+stopped the session until 01:55,
+and offered a rule in three strengths:
+the whole rule (start everything ready first,
+and open a dialog only in a turn the owner's own message began),
+its first half only,
+and no rule.
+
+The owner chose "No rule" and wrote:
+"This is actually intentional.
+I trust you enough that you asking me at the risk of stalling the session is good."
+
+So no rule is added to `AGENTS.md`,
+and a question is put to the owner when it is ready,
+whether or not the owner is present.
+The session's own note of that night,
+to hold questions until the owner is present,
+is withdrawn.

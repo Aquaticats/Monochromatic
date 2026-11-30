@@ -4128,6 +4128,40 @@ which counted `main` alone and supposed the merge scans had missed a label.
   and the owner told.
   Until then the matter is open.
 
+#### The owner's four answers at about 05:22 on 2026-11-30, and what they started, written 2026-11-30T05:26:11-05:00
+
+Unapproved and non-final;
+the session wrote it.
+The answers are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Four answers of 2026-11-30 at about 05:22".
+
+- **Questions are asked when they are ready.**
+  The owner declined a rule on when a dialog may open:
+  "This is actually intentional.
+  I trust you enough that you asking me at the risk of stalling the session is good."
+  This withdraws the note of 02:06 in this page that held questions until the owner is present.
+- **The cleanup service stays off**,
+  on the same three parts,
+  now for `cargo-shadow` `0.1.5-alpha.27`
+  (published after the fix round's merge `ee4e305fcd`).
+  Its dry run on the real build folder runs in the unit `cargo-shadow-alpha-27-lean-dry-run-2026-11-30`,
+  started 05:25:31,
+  log `~/temp/agent/cargo-shadow-alpha-27-lean-dry-run-2026-11-30.log`;
+  a command waits on its end.
+  Owed:
+  a Claude Sonnet read of the release,
+  the install,
+  then the timer on when all three parts hold,
+  or the owner asked again.
+- **`zpcachyos/nosnap/vm-builder-output` is destroyed**,
+  at 05:24:32,
+  after a look that found it empty.
+  Owed:
+  a round that takes it out of the wrapper's coverage list,
+  its tests and the sanoid runbook.
+- **`zpcachyos/nosnap/libvirt-images` is kept.**
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `059db1f982` ended green at 2026-11-30T04:43:17-05:00:
