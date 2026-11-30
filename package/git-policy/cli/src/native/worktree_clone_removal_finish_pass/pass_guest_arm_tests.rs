@@ -35,7 +35,6 @@ use crate::worktree_clone_binding_record::registration_home::{
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::TheLivePlansFolder;
@@ -305,15 +304,15 @@ fn the_removal_finish_pass_guest_arms() {
         settle: &settle,
     };
     println!("FINISH step=arm-2-enter");
-    // What: the receipts folder this arm's repository has filed nothing in, which is the healthy state of a machine that
-    //       ran no forced act.
-    // Why:  the pass reads the receipts beside the plans, and a guest arm about the settle owns no receipt.
+    // What: the folder this arm's repository has filed no forced act's answer in, which is the healthy state of a
+    //       machine that ran no forced act.
+    // Why:  the pass reads the answers beside the plans, and a guest arm about the settle owns no answer.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const receipts = ReceiptsFolder.at(join(common, 'receipts-no-act-filed-in'), 0);
+    // const receipts = ForcedActTraces.home(common);
     // ```
-    let receipts: ReceiptsFolder =
+    let receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
         crate::worktree_clone_removal_finish_pass::pass_fixtures::the_folder_no_act_filed_in(
             common.as_path(),
         );
