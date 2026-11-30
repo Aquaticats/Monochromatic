@@ -1,359 +1,810 @@
-# Two forces and the holders the account cannot see: what the account can read, where the records disagree, and two questions
+# Two forces and the holders the account cannot see: what the scan names, what the records decide, and the one question left
 
 Status:
 a proposal page written by an agent,
 **unapproved and non-final**.
-This is the rebuild of the page the gate read of 2026-11-30 read,
-made on 2026-11-30.
-It changes no code and settles no question;
-the owner declares it complete and settles the two questions at its end.
+This is the third revision,
+made on 2026-11-30 from the gate read of the second revision,
+which is copied beside this page as `gate-read-of-the-2026-11-30-second-revision.md`.
+It changes no code and settles no question.
+Where a record decides a point the page adopts it and says so,
+and every adoption is marked open to a veto.
+The owner declares this page complete and settles the one question at its end.
 
-What the rebuild changed,
+What this revision changed,
 in one list,
-and each item is answered in full under "The gate read of 2026-11-30,
-finding by finding":
+and each item is answered in full under "Answering the gate read of 2026-11-30".
 
-- the second question is withdrawn,
-  because the removal cannot reach the state it asked about and the records answer it
-  (Finding 1);
-- the first question is no longer put as undecided:
-  the records disagree with each other,
-  both sides are quoted,
-  and the question asks the owner which reading stands
-  (Finding 2);
-- the measurement is made again and restated,
-  with kernel threads told from user-space tasks and with what this account can read of each
-  (Finding 3);
-- the page states a defect of the built scan that it cannot build an argument on,
-  and builds none
-  (Finding 4);
-- an example the last page put in the owner's words is put in the brief's and the records' (Finding 5);
-- the candidates are six,
-  one ranking follows each question,
-  and the shape two owner answers declined is marked declined rather than ranked
-  (Findings 6,
-  7 and 12);
-- every option says in its own text which processes it could end that the person did not name
-  (Finding 7);
-- the records on root modes,
-  privilege and delegation that bear on the questions are cited
-  (Finding 8);
-- what one force does is stated from the records
-  (Finding 9);
-- each decision's status is given as the record shows it
-  (Finding 10);
-- the root command is printed as the repository's other sentences print it,
-  marked not installed,
-  with who may run it
-  (Finding 11);
-- the one sentence that sends a person to a scan as blind as the one that missed the holder
-  is a defect this page requires mended rather than an option
-  (Findings 13 and 15);
-- what the pool answers is quoted,
-  and it is said that the pool cannot separate the classes
-  (Finding 15).
+- the scan's budget defect the second revision built on was mended on `main`,
+  so the defect section is gone,
+  and a section states what the scan names today from the source (B1);
+- the project's earlier answers on a holder nobody can read are cited where they bear,
+  and the page adopts them instead of asking about them (B2);
+- the account's own read of another task's mount table is no longer an option:
+  it is a defect the wrapper can mend,
+  and a GitHub issue asks for it (B3);
+- the stop points are the built ones,
+  and a blind read's stop is described where it happens (B4);
+- the words in quotation marks are the record's own,
+  and a design's gloss of them is marked as the design's (B5);
+- every reading of the disagreement is on the page with its record (B6);
+- the second question is not asked:
+  the design the owner accepted on 2026-11-23 already specifies what root reads:
+  a working directory,
+  an open file,
+  a mapped file,
+  a root and a bound unix socket,
+  and the page adopts that walk with the veto open (B7);
+- the order the build takes and the order the accepted design takes are stated as two facts,
+  and whether the build departs from the design is open under another round's name (B8);
+- what each capability is for is stated once from the man pages and the profile (B9);
+- what the built release ends at two forces is stated (F1);
+- no option prints a root command (F2 and F5);
+- the recorded cancellation is stated where destroying anyway is described (F3);
+- the one question that is left is written for a person who has not read the page (F4);
+- a copy and a reference are told apart (F6);
+- the kernel-thread claim is replaced by the record's own reading of the kernel (F7);
+- every count carries its moment and the program that took it (F8);
+- the ranking is one ranking,
+  with its measure named and the decision's own criterion in it (F10);
+- the records that bear are cited where they bear,
+  and the page claims nothing about the records that do not (F12);
+- the read never exercised is a defect with a control still owed,
+  and not a recommendation (F13);
+- a row that is another process's data is answered by what the act already proves (F14);
+- a mount number's own uniqueness is stated from the man page and measured (F15);
+- every citation is re-taken at this branch's `main` (F16);
+- the person's line names the namespace and the mount point,
+  and nothing here promises another account's name (M3);
+- every heading is named rather than pointed at (M4);
+- the cost of the mount-table read is stated beside it (M5).
 
-What it rests on,
-and how each part is marked:
+What it rests on:
 
-- the owner's answers of 2026-11-27 to 2026-11-28 and the design they bind,
-  read whole in this worktree;
-- the forced removal's authority record of 2026-11-22,
-  the accepted forced removal design,
-  the holder scan's record of 2026-11-23,
-  the root modes' two records,
-  and the design proposal;
+- the owner's answers of 2026-11-27 and 2026-11-28 and the designs they bind,
+  the forced removal's authority record of 2026-11-22,
+  the forced removal design the owner accepted on 2026-11-23,
+  the holder-scan record of 2026-11-23,
+  the two-forces design,
+  the design proposal and the owner-answers record of 2026-11-29,
+  all read in this worktree;
 - the code of `package/git-policy/cli` at this worktree's `main`,
   read and never run:
-  no wrapper command,
-  no build and no test of this package ran this round;
-- a read of this machine on 2026-11-30,
-  at the moments the counts name,
+  no wrapper command and no build or test of that package ran this round;
+- a read of this machine on 2026-11-30 from `15:38:19` to `15:38:48 -05:00`,
+  with the programs and their outputs beside this page,
   with no signal sent,
-  no ZFS or `zpool` verb that changes anything,
+  no ZFS or `zpool` verb,
   no mount,
   no `sudo`,
-  no unit started or stopped,
-  and no privilege used;
-- the gate read of 2026-11-30,
-  a Claude Sonnet pass which is a second pass and not an independent review,
-  copied beside this page as `gate-read-of-2026-11-30-a-second-pass-read.md`,
-  and answered finding by finding below.
+  no unit started or stopped and no privilege used;
+- the gate read of 2026-11-30 of the second revision,
+  a Claude Sonnet pass,
+  which is a second pass by the same vendor as this page's writer,
+  and not an independent review.
 
 Nothing here is exercised against a real clone,
 a real container or a real system service.
-No worktree clone stands on this machine,
-and the handler that would answer a removal is not installed,
+The handler that would answer a removal is not installed,
 so no state this page is about can be reached here yet.
-Measured at `2026-11-30T07:31:17-05:00`,
-with `zfs list -H -o name` naming no dataset that holds `worktree` or `clone`,
-and with `test -e` answering absent for `/usr/libexec/monochromatic-git-policy-cli`,
+Measured at `2026-11-30T15:37:40-05:00` with `test -e`:
+`/usr/libexec/monochromatic-git-policy-cli`,
 `/run/git-worktree-clone-mount-results`,
 `/run/git-worktree-clone-mount-readiness`,
-`/etc/systemd/system/reconcile-git-worktree-clone-mounts.service` and `/etc/apparmor.d/local/zed`.
-The measurement below is of what the account can read,
-and of nothing else.
+`/etc/systemd/system/reconcile-git-worktree-clone-mounts.service`,
+and `/etc/apparmor.d/local/zed` are all absent.
+The second revision's read of `zfs list -H -o name` at
+`2026-11-30T07:31:17-05:00` named no dataset that holds `worktree` or `clone`.
+This round did not repeat it,
+because its brief forbids a command that opens `/dev/zfs`,
+and nothing on this page rests on it.
 
-## The question, and who decided what
+## The owner's words, and who decided what
 
-The owner answered the reach of force on 2026-11-28 in two sentences,
-and the second is the one this page stands on
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`):
+The owner's words for two forces are the ones this page stands on,
+in the owner-answers record of 2026-11-28:
 
-<!-- quote: doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:243-244 -->
+<!-- quote: doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:306-307 -->
 > > Two force does everything.
 > > One force - you pick.
 
-`git worktree remove --force --force <slot>` is therefore the spelling that passes every refusal the removal has,
-and the removal's authority to end what holds a clone of a checked-out worktree is what this page is about.
-
-### Who decided each thing, and from which words
+The repository's records call the person who answers in the question tool "the project",
+and this page does the same.
+The authority record's status reads "Accepted 2026-11-22 in the question tool"
+(`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:3-4`).
+So "the project" here means the answers given in the question tool,
+recorded in the records named beside each one,
+and never an inference from a design's own words.
 
 The design those answers bind is
 `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-whose ten decisions carry three different statuses,
-and the difference matters to a question that asks about "decisions 1 and 2":
+and its ten decisions carry three different statuses:
 
-- **Decision 1,
-  another account's task:
-  text in a question the owner answered without a veto.**
-  The record says so in its own words
-  ("These are the design's first,
-  ... decisions,
-  each at its recommended option.
-  Unapproved and non-final beyond what that text said.",
-  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:814-818`),
-  so it is not the owner's sentence and it is not undecided either.
-- **Decision 2,
-  a system unit's task:
-  the owner's own choice.**
-  The record's answer is "End it too",
-  with the cost in the owner's option text
-  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:779-799`).
-- **Decision 3,
-  a locked mount namespace that is not the person's own service,
-  and decision 4,
-  a locked holder that is the person's own service,
-  and decision 6,
-  a removal the service manager started:
-  the same kind as decision 1**,
-  text in a question the owner answered without a veto
-  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:800-818`).
-- **Decision 5,
-  the detach:
-  the owner's own choice**,
-  "Detach first" (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:756-778`).
-- **Decision 7,
-  which refusals survive two forces:
-  the owner's own choice**,
-  "Keep all three" (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:820-843`).
-- **Decisions 8 to 10,
-  the three waits:
-  the session's picks with the veto open**,
-  and the record says so in its own words
-  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:844-853`).
-- **The pid 1 refusal,
-  the exclusion of the handler's own unit,
-  and the restart reading:
-  the session's picks with the veto open**
-  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1251-1280`).
+- **decision 1 covers another account's task**:
+  its text is a question the owner answered without a veto,
+  as the record says in its own words
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1108-1110`);
+- **the choices the owner made himself**:
+  "End it too",
+  "Detach first" and "Keep all three",
+  in the record's own words
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1054-1076`,
+  `:1077-1096`,
+  `:1120-1141`);
+- **the other decisions have decision 1's status**:
+  they are the same kind of answer
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:844-853`,
+  `:1251-1280`).
 
-The two decisions this page is about are therefore one unvetoed question text and one owner's choice,
-and no sentence here calls either of them the owner's request.
-
-### What one force does, so that a reader is not left to infer it
+### What one force does
 
 One `--force` is the session's pick with the veto open,
 and it refuses at a person's lock,
 at a clone it cannot prove,
 at a holder in the caller's own session or among the command's ancestors,
 and under the service manager
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:283-299`).
-The accepted channel record gives another account's task,
-and a unit's task,
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:346-362`).
+The accepted channel record gives another account's task and a unit's task
 to a single `--force` through the root handler
 (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:27-37`).
-What is built ends no process under any count,
-so what one force delivers today is the removal's own four acts and no ending at all.
-This page's questions are about two forces only.
 
-### The two holder classes, in plain words
+### What two forces end today
 
-A cloned worktree's ZFS dataset is destroyed only after the wrapper has gone looking for anything
-that still holds the clone.
-Two kinds of holder are of another account and cannot be touched from the person's own process:
+Two forces end the holders a fresh scan names in another mount namespace,
+through each holder's own pin,
+and the removal's own opening line says so:
 
-- a task of another account that holds the clone,
-  with its working directory there,
-  an open file there,
-  or a copy of the clone mounted in that account's own mount namespace;
-- a task of a system unit,
-  which may be a machine-wide service that is doing something else entirely.
+<!-- quote-block: package/git-policy/cli/src/native/worktree_copying/worktree_removal_said_before_it_runs.rs:139-139 -->
+```text
+        "Two forces ask the forced removal to end the holders a fresh all-namespace scan saw, through each holder's own pin; a scan names one task per mount namespace that keeps a copy, the lowest-numbered task of that namespace this account may read, which can be any task of the account and not the one using the clone, so what that task had not saved is lost. A holder that is this command's own session leader or one of its ancestors is ended by a child of the command's own session, and a holder that takes the clone after that act stops the destroy. A process of this command's own mount namespace that holds the clone through its working directory or an open file is named by no read of this release and is ended by no count: leaving that folder is what frees it."
+```
 
-The record's answers end both through the root handler,
-with `SIGTERM`,
-a wait and `SIGKILL`.
-Whether the wrapper can even see such a holder before it destroys anything is what this page measures,
-because the wrapper's own scan runs in the person's process.
+The act is `SIGTERM` to every blocker,
+a wait,
+and `SIGKILL` to the survivors,
+with the caller's own liveness checked before the kill
+(`package/git-policy/cli/src/native/worktree_clone_forced_removal/blocker_end.rs:1-6`).
+The call is made only when the count is two
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs:185-191`).
+At one force or at none nothing is ended.
+What is unbuilt is the root handler's ending of another account's task and of a unit's task,
+because the handler is not installed here.
+
+The second revision said "What is built ends no process under any count".
+That was wrong and is retracted:
+what is unbuilt is the named channel,
+not the ending of every holder under every count.
+Where the second revision's own sentences are quoted on this page,
+they are at its last commit,
+`2e37d4bf2e` of `2026-11-30T07:32:40-05:00`.
+
+## What the scan names today, from the source at `main`
+
+The second revision stated a defect of the scan and built its first question on it.
+The defect was real and was mended on `main` before the second revision was written:
+
+- red at `0cf1066a06`,
+  `2026-11-30T06:58:54-05:00`,
+  "a control shows a flood of refused links hides a holder the scan can read";
+- the mending commit at `52a87b823a`,
+  `2026-11-30T07:27:07-05:00`,
+  "the holder scan reads every namespace it can however many refused links",
+  and it counts them truly;
+- on `main` by the merge `967ac03535` at `2026-11-30T11:06:32-05:00`.
+
+What the code does now:
+
+- the detail budget is spent only on the findings of the namespaces the scan reads,
+  which the constant's own doc says
+  (`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:98-104`):
+
+<!-- quote-block: package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:98-104 -->
+```text
+///  The findings this bounds are the ones read from a namespace's mount table,
+///  one per namespace cause and one per mount of the clone,
+///  and never a thread's refused namespace link:
+///  those are counted and listed under `MAXIMUM_REFUSED_LINKS_LISTED`,
+///  because a machine refuses thousands of them,
+///  and they say nothing about the namespaces the scan may read.
+pub const MAXIMUM_DETAIL_LINES: usize = 1024;
+```
+
+- a refused link has a bound of its own,
+  which is `MAXIMUM_REFUSED_LINKS_LISTED`,
+  and the constant says why the number of links is never bounded while their lines are
+  (`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:106-122`);
+- the loop counts every refused link,
+  lists at most the bound,
+  and adds one `RefusedLinksPastTheBound` that names the true count,
+  so the count is never cut
+  (`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:385-414`):
+
+<!-- quote-block: package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:395-414 -->
+```text
+    let mut listed: DetailBudget = DetailBudget::new(MAXIMUM_REFUSED_LINKS_LISTED);
+    let mut refused: usize = 0;
+    for link in &listing.unreadable {
+        refused += 1;
+        if !listed.take() {
+            continue;
+        }
+        scan.incomplete
+            .push(IncompleteRead::NamespaceLinkUnreadable {
+                thread: link.thread.clone(),
+                reason: bounded_reason(link.reason.as_str()),
+            });
+    }
+    if listed.exceeded {
+        scan.incomplete
+            .push(IncompleteRead::RefusedLinksPastTheBound {
+                counted: refused,
+                bound: MAXIMUM_REFUSED_LINKS_LISTED,
+            });
+    }
+```
+
+- the namespaces are then read from the detail budget,
+  which no refused link spends
+  (`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:415-424`).
+
+The specification states the same two facts in its own words:
+
+<!-- quote: package/git-policy/cli/SPEC.md:10548-10551 -->
+> A refused thread link is not a finding of a namespace:
+> it is a thread whose namespace is unknown,
+> it is never a namespace,
+> and it spends neither the finding bound nor the reading of a namespace.
+
+<!-- quote: package/git-policy/cli/SPEC.md:10579-10580 -->
+> So a holder standing behind a flood of refused links is in the result exactly as it is without one,
+> and a scan on a machine whose account is refused thousands of links still reads every namespace it may read.
+
+The controls the second revision said did not exist do exist,
+in `package/git-policy/cli/src/native/clone_holder_scan/holder_scan_tests.rs`:
+
+- `a_flood_of_refused_links_does_not_hide_a_holder_that_stands_after_it`,
+  at `:695`;
+- `a_flood_of_refused_links_is_counted_in_full_and_listed_to_its_bound`,
+  at `:722`;
+- `a_holder_behind_a_flood_of_refused_links_is_the_one_without_it`,
+  at `:774`.
+
+The count a sentence prints is the count of reads and not of lines,
+which the mending round's own record lists sentence by sentence
+(`package/git-policy/cli/doc/release-pass-findings-2026-11-27.md:4573-4603`).
+
+So what the scan names today is this.
+It names every namespace it may group through a thread whose link it can read,
+and every mount of the clone's dataset in those namespaces,
+and for the account's own namespace its own mounts.
+It does not claim to have read a namespace whose threads' links were all refused,
+because it has no way to know which namespace such a thread stands in,
+and that is the one thing left to decide about below.
+
+The second revision also said the mending branch held no commit of its own.
+That sentence is not repeated:
+this round may not run `git reflog`,
+so it cannot say what that branch ref held at `07:31:17`,
+and it can say only that both commits are dated before that moment and both are on `main` now.
+
+### Kernel threads are not a class to leave out
+
+The second revision wrote that a kernel thread has no working directory,
+and no descriptor into a clone,
+and so could be told apart from a holder.
+Two records on `main` say otherwise,
+and the page takes theirs:
+
+<!-- quote: package/git-policy/cli/SPEC.md:10581-10590 -->
+> A kernel thread is not left out of that set:
+> the kernel creates one with no namespace of its own,
+> so it shares the namespace of the task that created it,
+> and an `io_uring` worker is created from the submitting task itself with
+> `CLONE_FS | CLONE_FILES | CLONE_VM` and no namespace flag,
+> which `kernel/fork.c` writes in `create_io_thread`,
+> so such a worker is in its submitter's mount namespace,
+> with its submitter's working directory and open files.
+> Which of those threads a scan's rights reach is therefore settled by the capability set alone,
+> and not by the kind of task.
+
+<!-- quote: package/git-policy/cli/doc/release-pass-findings-2026-11-27.md:4566-4569 -->
+> So a kernel thread can hold what the scan looks for:
+> one made by `kthreadd` holds the init task's namespace,
+> and one made by `create_io_thread` holds its submitter's namespace,
+> working directory and open files.
+
+The record's next sentence is the rule this page follows,
+"a `Kthread: 1` line therefore settles nothing about who holds a clone" (`:4570`).
+The record's io_uring example is not visible on this kernel:
+a walk of every `/proc/<pid>/comm` at `2026-11-30T15:38:48-05:00` found no `iou-*` task at all.
+The second revision's own reader measured eleven of them showing `Kthread: 0`.
+So a `Kthread: 1` thread's own file-system state is its creator's,
+and whether a refused link of such a thread counts as a namespace it did not read is open,
+in the terms the record leaves it.
 
 ## What this account can and cannot read, measured
 
-Two things are measured here,
+Two reads are measured here,
 and they are different questions:
 
 - which tasks' mount-namespace identity link this account may read,
   which is what the built scan needs before it reads a namespace's table;
 - which tasks' mount table this account may open,
-  which is all a reader needs to see a copy of the clone.
+  which is what a reader needs to see a copy of the clone in it.
 
-The commands are in the evidence folder beside this page as `measure-what-the-account-can-read.py`,
-with its output in `measure-what-the-account-can-read-2026-11-30.txt`,
-and every count below comes from that output.
-Nothing here names an account,
-a dataset or a program's command line:
-the counts are counts.
+The programs are files beside this page,
+and each count below comes from the output of one of them.
 
-### The identity links, at `2026-11-30T06:50:23-05:00`
+All of them are in the file `measure-what-the-account-can-read-2026-11-30-15-38.txt`,
+which the round wrote and the programs filled:
+
+- `measure-what-the-account-can-read.py` with four passes;
+- `measure-thread-links.py` with two passes;
+- `measure-mount-table-candidate.py` with two passes;
+- `measure-another-accounts-references.py` with two passes;
+- `measure-mount-ids-across-namespaces.py` with one pass;
+- `measure-own-refused-tasks.py` with one pass.
+
+The earlier read of the same day,
+from `06:50:23` to `07:10:00 -05:00`,
+is the other output file beside this page,
+and it prints the three programs that produced its sections.
+
+### The identity links
 
 One pass over `/proc`,
 each task's `/proc/<pid>/ns/mnt` read,
-each refusal split by the `Kthread:` line of `/proc/<pid>/status`
+and each refusal split by the `Kthread:` line of `/proc/<pid>/status`
 and by the account that owns `/proc/<pid>`,
-took 28 milliseconds and answered:
+took 44 milliseconds at `2026-11-30T15:38:19-05:00`.
+It answered:
 
-- 1,155 `/proc` entries;
-- 431 process links readable and 724 refused;
-- 675 of the 724 refusals are kernel threads,
-  which have no working directory and can hold no copy of anything;
-- 49 are user-space tasks,
-  of which 5 are this account's own and 44 are another account's.
+- 1,317 `/proc` entries;
+- 578 process links readable and 739 refused;
+- 686 of the 739 refusals are kernel threads;
+- 53 are user-space tasks,
+  of which 5 are this account's own and 48 are another account's.
 
-Three more passes inside the same minute answered 726,
-732 and 726 refusals,
-677,
-678 and 678 of them kernel threads,
-and 49,
-54 and 48 user-space tasks,
-with this account's own 5 every time.
+Four passes inside eight seconds answered 1,317,
+1,308,
+1,310 and 1,308 entries,
+and refused 739,
+737,
+741 and 738 links.
+686 of those refusals were kernel threads every time,
+and 5 were this account's own every time,
+with 48,
+46,
+50 and 47 of another account's.
 The machine churns by a few tasks between passes,
-so each count carries its own moment
-(`measure-what-the-account-can-read-2026-11-30.txt`).
+so each count carries its own moment.
 
-The same pass counted the threads rather than the processes,
-because the built scan reads a link per thread:
+The same walk counted the threads rather than the processes,
+because the built scan reads a link per thread.
+At `2026-11-30T15:38:33-05:00` it refused 1,108 thread links,
+683 of them kernel threads and 425 user-space threads,
+and a second pass of the same shape answered the same.
 
-- 4,439 thread links read and 1,090 refused,
-  689 of the refusals kernel threads and 401 user-space threads,
-  in 89 milliseconds;
-- a second pass at the same moment read 4,471 and refused 1,090,
-  with two threads that ended between the listing and the read.
-
-This is the number that matters to the built scan,
-and the reason is the defect stated under "The defect this page cannot build on".
-
-### The tables, at `2026-11-30T07:09:59-05:00`
+### The tables
 
 `/proc/<pid>/mountinfo` is a different file from the link,
-and this account may open it for every task on this machine:
+and this account may open it for nearly every task on this machine.
+At `2026-11-30T15:38:37-05:00` the pass answered:
 
-- 1,136 `/proc` entries,
-  and 1,136 tables opened;
-- a second pass at `2026-11-30T07:10:00-05:00` opened 1,137 of 1,139 entries,
-  and the two it could not open were tasks that ended between the listing and the read.
-
-The same passes counted what a reader of those tables would find:
-
-- 388 tables carry exactly the mount numbers this account's own table carries,
+- 1,317 `/proc` entries and 1,311 tables opened;
+- the six it could not open answered `No such file or directory`,
+  which is a task that ended between the listing and the read;
+- 555 tables carry exactly the mount numbers this account's own table carries,
   which is how a table of this account's own namespace is told from a table of another one;
-- 748 carry a different set,
-  53 of them this account's own tasks and 695 another account's;
-- 27 of those 748 name one of this account's own ZFS datasets at a mount number this account's table does not have.
+- 756 carry a different set,
+  46 of them this account's own tasks and 710 another account's;
+- 44 of those 756 name one of this account's own ZFS datasets,
+  at a mount number this account's table does not have.
 
 This machine has no clone on its route,
-so those 27 are the ordinary ZFS mounts of this home and other datasets,
+so those 44 are the ordinary ZFS mounts of datasets this home reaches,
 and none of them is a copy of a cloned worktree.
 What they show is the shape of the read:
 a table of another namespace,
 opened by this account without privilege,
 and a row in it whose source is one of this account's datasets at a mount number of its own.
 
-By contrast,
-`cwd`,
-`root`,
-`fd` and `ns/user` of another account's task were refused for every task tried,
-and so were the same links of this account's own five tasks whose identity link is refused.
+### Another account's working directory, root, descriptors and user namespace
+
+The second revision said `cwd`,
+`root` and `fd` were refused for every task of another account tried,
+and cited a moment whose program read none of them.
+A program that reads them is beside this page,
+and at `2026-11-30T15:38:41-05:00` and again at `15:38:42-05:00` it answered:
+
+- 728 tasks of another account tried;
+- `cwd`,
+  `root`,
+  `fd` and `ns/user` refused with `EACCES` for all 728 of them,
+  every time.
+
 That is the split the rest of this page turns on:
-the account can read a task's mount table,
-and cannot read where that task is working or what it has open.
+the account can open a task's mount table,
+and cannot read where that task is working,
+what it has open,
+or which user namespace it is in.
+
+Why is stated by the man pages and not by this machine.
+`proc_pid_cwd(5)` and `proc_pid_fd(5)` both say that permission to read them is
+"governed by a ptrace access mode PTRACE_MODE_READ_FSCREDS check",
+and the scan's own specification says the same of `ns/mnt`
+(`package/git-policy/cli/SPEC.md:10498-10508`).
 
 ### This account's own five refused tasks
 
 Five tasks of this account have their identity link refused,
 and the reason is documented rather than mysterious.
-For all five,
-`ns/user` is refused too.
-For four of them,
-`/proc/<pid>/ns` is owned by `0:0`,
-which `proc_pid(5)` gives as the sign of a task whose `dumpable` value is not 1;
-the fifth,
-the account's own user manager,
-keeps its own ownership and carries one capability in `CapEff` (`0000000800000000`)
-where three of the other four carry none (`0000000000000000`) and one carries one of its own (`0000000000800000`).
-The scan's specification names both causes in one sentence:
+At `2026-11-30T15:38:48-05:00` the reasons were these:
 
-<!-- quote: package/git-policy/cli/SPEC.md:10384-10389 -->
-> - a thread whose namespace link the scan may not read:
->   the kernel shows `ns/mnt` only to a caller that may ptrace the thread,
->   so a handler without `CAP_SYS_PTRACE` cannot see another account's threads or
->   a task with more capabilities than itself.
->   Each such thread is named with the errno,
->   so a reduced capability set cannot turn into a clear answer;
+- `systemd --user` keeps its own `ns` folder (`1000:1000`),
+  answers `ns/user` refused,
+  and carries one capability in `CapEff` (`0000000800000000`);
+- `(sd-pam)`,
+  `polkit-kde-auth` and `keepassxc` have their `ns` folder owned by `0:0`,
+  which `proc_pid(5)` gives as the sign of a task whose `dumpable` value is not 1,
+  and carry none;
+- `kwin_wayland` has `0:0` too and carries one of its own (`0000000000800000`).
 
-This page names the five by their program's own name in its own record of the read,
-and names no other account's task at all.
+The same pass saw a sixth entry,
+a wrapper process of this account whose `ns/user` was readable and whose `cwd` read
+answered `No such file or directory`,
+which is a task that ended during the read.
+The scan's specification names both long-lived causes in one sentence
+(`package/git-policy/cli/SPEC.md:10498-10508`).
+This page names the five by their program's own word and names no other account's task.
 
 ### What the counts mean, and what they do not
 
-- The blind class is not "every task of another account":
-  it is 44 to 49 user-space tasks at the moments measured,
-  and most of the 724 to 732 refused links are kernel threads that can hold no copy of anything.
-  A kernel thread is a task with no user-space memory,
-  so it has no working directory and no descriptor into a clone;
-  no reading of this page contradicts that,
-  and none of the counts below counts them as holders.
+- The blind class is not every task of another account:
+  it is 46 to 50 user-space tasks at the moments measured here,
+  and most of the 737 to 741 refused process links are kernel threads.
 - The account is not blind to other namespaces' mounts.
   It is blind to their identity links,
   to their `root` links,
   to their tasks' working directories and open files,
   and to their user-namespace links.
 - The identity of a namespace is not needed to see a copy of the clone in it:
-  a table row whose filesystem type is `zfs` and whose source is the clone's dataset name is the clone,
+  a table row is the clone when its filesystem type is `zfs`,
+  and its source is the clone's dataset name,
   which is the match the scan itself makes
   (`package/git-policy/cli/src/native/mount_namespace_scan/zfs_source_mounts.rs:1-25`).
-- A `/proc` mounted with `hidepid=1` refuses every file and subdirectory inside another account's `/proc/<pid>`,
-  so the table read above fails there as well as the link,
+- A mount's number is unique among the mounts that stand at one moment,
+  and the kernel may reuse it after an unmount,
+  as `proc_pid_mountinfo(5)` says:
+  "a unique ID for the mount (may be reused after umount(2))".
+  Two tables can therefore be compared with each other exactly,
+  and the package's own record reads it the same way
+  (`package/git-policy/cli/doc/what-proc-answers-about-a-process-that-hides-its-working-folder-2026-11-30.md:124-127`):
+
+<!-- quote: package/git-policy/cli/doc/what-proc-answers-about-a-process-that-hides-its-working-folder-2026-11-30.md:124-127 -->
+> `proc_pid_mountinfo(5)` gives a mount's number as "a unique ID for the mount (may be reused after `umount(2)`)".
+> Two mounts that stand at once therefore never share a number,
+> so two processes whose tables share no number stand in different mount namespaces,
+> and the folder at a path in one of them is not the folder at that path in the other.
+
+  Measured at `2026-11-30T15:38:42-05:00`:
+  of the 6 mount namespaces this account could read,
+  15 pairs of tables were compared,
+  and 0 pairs shared a mount number.
+  No table that differs from this account's own shares a number with it either.
+- A `/proc` mounted with `hidepid=1` refuses everything inside another account's `/proc/<pid>`,
+  both files and subdirectories,
+  so the table read fails there as well as the link,
   and `hidepid=2` hides those entries altogether
-  (`proc(5)`,
-  "hidepid=n").
+  (`proc(5)` under "hidepid=n").
   This machine's `/proc` is mounted `rw,nosuid,nodev,noexec,relatime` with no `hidepid`,
-  read at `2026-11-30T06:50:05-05:00` with `findmnt --output OPTIONS --target /proc`,
+  which `findmnt --output OPTIONS --target /proc` answered at `2026-11-30T15:37:40-05:00`,
   and that shape was not measured here.
 - The two readings were not made against a clone.
   No clone stands on this machine,
-  so what the 27 rows would be with a clone mounted is not measured,
-  and the candidate that reads them is designed with what a run would have to show.
+  so what the 44 rows would be with a clone mounted is not measured.
 
-## Where the records disagree
+## What the records decide, and this page adopts
 
-The project has three answers on file to one question:
-what a force count of two does when the removal's own scan could not read every namespace.
-They are not three shades of one answer,
-and the page the gate read took one of them without saying that it departed from another.
+The repository's rule is that a settled decision which determines one answer is adopted
+and recorded unasked,
+with the veto open (`AGENTS.md` rule `QGR`).
+Each adoption below names the record and quotes its own words,
+and says what a veto would change.
+The page keeps one distinction throughout:
+a record's words are the project's,
+and a design's sentence about them is the design's,
+which is marked wherever it appears.
 
-### The first answer: the design's list of refusals keeps the blind read
+### A holder the scan sees stops the destruction
 
-The design lists eleven refusals that survive two forces,
-and the first is the blind read:
+<!-- quote: doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:47-59 -->
+> Asked:
+> the project's earlier answer says "the scan that refuses the holders it sees stays",
+> and two designs read that sentence in opposite ways.
+> The project chose "A:
+> cancel,
+> delete nothing (Recommended)":
+> the removal stops before any snapshot is deleted,
+> attaches the clone at its slot again,
+> and reports the holder.
+> A removal that would have gone through had the holder left a moment later is cancelled and is run again by the person.
+>
+> This fixes the reading of the earlier sentence:
+> a holder the scan sees stops the destruction.
+
+Adopted here,
+open to a veto:
+a holder the scan names stops the removal,
+and the removal puts the clone back at its slot and reports the holder.
+A veto would make a seen holder something a force count passes.
+
+### When the namespace exclusion cannot be shown, the removal destroys anyway
+
+<!-- quote: doc/planning/cli-git-zfs-worktree-design-proposal.md:2868-2873 -->
+> - Removal when the namespace exclusion cannot be shown.
+>   Decided:
+>   "Destroy anyway (Recommended)":
+>   the scan that
+>   refuses the holders it sees stays,
+>   then the clone's snapshots and the head are destroyed.
+
+Adopted here,
+open to a veto:
+a read that cannot show the exclusion does not refuse the removal by itself,
+and the removal destroys the clone's own snapshots and then asks the head destroy.
+A veto would make an incomplete read a refusal,
+which is the question this page puts at its end,
+because a later record says something else about two forces.
+
+### A holder that surfaces after part of the history is gone
+
+<!-- quote: doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:198-206 -->
+> Asked:
+> a holder no scan saw can surface at the head destroy,
+> after some of the clone's own snapshots were destroyed,
+> and the removal then cancels itself.
+> The project chose "A:
+> mount again and report (Recommended)":
+> the wrapper attaches the clone at its slot again,
+> with nobody present,
+> and reports each snapshot that was destroyed.
+
+Adopted here,
+open to a veto:
+what a person is left with after destroying anyway is a clone standing at its slot again,
+a sentence naming the pool's word,
+and the list of the clone's own snapshots that no longer exist.
+The built path is the cancellation,
+which the release's command path always hands the removal
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs:62-88`,
+`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion_head_present.rs:203-217`).
+
+### The request's authority ends with the command that asked
+
+<!-- quote: doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:190-194 -->
+> The project chose "A:
+> only while the command lives (Recommended)":
+> the handler ends processes only while the very command that asked is still running,
+> checked by its process identity before every signal and every unmount.
+> Afterwards the standing request may still cause mount work that ends nothing.
+
+Adopted here,
+open to a veto:
+a handler that answers after the command stopped may unmount,
+and it ends nobody.
+No file under `package/git-policy/cli/src/native/worktree_clone_mount_handler/` sends a signal,
+and the protocol's two request kinds are `mount` and `unmount`
+(`package/git-policy/cli/src/native/worktree_clone_mount_protocol/clone_mount_intent.rs:55-63`).
+
+### Two forces end the holders a scan names, so a read changes who gets named
+
+Adopted here,
+open to a veto:
+at two forces the removal already ends the holders a fresh scan names in another mount namespace,
+which is the sentence quoted under "What two forces end today",
+and the ending stage is decided.
+So a read's question is who the sentence names and what the person learns,
+and never whether anything is ended.
+
+### Root's scan reads mount tables, and the handler's own walk reads the rest
+
+The design the owner accepted on 2026-11-23 says what a holder is:
+
+<!-- quote: doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1463-1474 -->
+> A holder is one of two things,
+> and the design treats both with one proof:
+>
+> - a task whose mount namespace holds a mount of the clone's dataset,
+>   which is what the root scan reports (F23);
+> - a task whose working directory,
+>   open file,
+>   running executable,
+>   mapped file,
+>   root,
+>   thread working directory or bound unix socket lies inside a mount of the clone,
+>   which the scan does not report and which the handler's own walk finds.
+
+and the walk is new code the design costs out:
+
+<!-- quote: doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1268-1274 -->
+> - L14.
+>   The task matcher over `cwd`,
+>   descriptors,
+>   `exe`,
+>   `map_files`,
+>   `root`,
+>   the threads' own working directories and bound unix sockets is new code over the handler's own walk;
+
+The owner accepted that design by choosing "Accept it (Recommended)".
+The same record describes what was accepted as one that
+"refuses before ending anything when it cannot enter or read a holder"
+(`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md:28-44`).
+
+Adopted here,
+open to a veto:
+root's scan of another account's working directory and open files stands as the design states it,
+bounded as that design bounds it.
+The second revision asked whether the owner had ever allowed this,
+and said the owner "has never been asked".
+That is not what the records show:
+the walk is in the design the owner accepted,
+and the acceptance is the answer.
+One thing the record does not show is that the owner was told the privacy cost in those words,
+and that is real.
+A veto here is a statement that root's reading of every account's working directory and
+descriptors was not what the acceptance covered,
+and a veto would put the walk back to mount tables only.
+
+Three facts the second revision's question needed,
+all read from files and none run:
+
+- the same capability separates every one of these reads.
+  `ns/mnt`,
+  `cwd` and `fd` are all refused without a ptrace-grade access,
+  as `proc_pid_cwd(5)` and `proc_pid_fd(5)` say for the last two,
+  and as `package/git-policy/cli/SPEC.md:10498-10508` says for the first.
+  The committed guest reading of a scan run without `CAP_SYS_PTRACE` names no holder at all
+  (`package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md:207`).
+  So "mount tables only" is not cheaper to allow than the fuller walk.
+- ending a process is not a read at all.
+  `SIGTERM` and `SIGKILL` are the ending stage's under every shape and every force count,
+  and a missing `signal` rule costs the ending and never the naming.
+- the installed profile is narrower than either question assumed.
+  `/etc/apparmor.d/zed` grants `capability sys_admin`,
+  `@{PROC}/@{pids}/mounts r` and `owner @{PROC}/@{pids}/fd/ r`,
+  and it has no `ptrace` or `signal` rule,
+  and `/etc/apparmor.d/local/zed` is absent,
+  read as files at `2026-11-30T15:37:40-05:00`.
+  Its `owner` qualifier refuses another account's descriptors in the profile,
+  as well as in the kernel,
+  and its `mounts` path is not even the `mountinfo` file the read opens.
+  Which capability AppArmor mediates at a zedlet's calls was not checked here,
+  and the owner's step-19 answer names exec,
+  `dac_read_search` and the mount rules only
+  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md:101-115`).
+
+### What a holder's line names
+
+Adopted here,
+open to a veto:
+the line names the namespace and the mount point,
+which is what the built writer prints
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/fresh_holder_scan.rs:122-140`).
+This page promises no other account's name and no command line.
+Whether a line ever carries one is on the list under "What this page does not settle".
+
+## The defect this page states, and the issue it filed
+
+A read the wrapper could make and does not is a defect we control,
+and this page says so rather than offering it as a choice.
+
+The scan needs a task's namespace identity link before it can read that task's namespace,
+and where the kernel refuses the link the scan reads no table through that thread.
+The account can open that task's own `/proc/<pid>/mountinfo`,
+which is measured under "The tables".
+So a copy of the clone in that task's mount namespace is named by no line today,
+even though the account could see it.
+
+A GitHub issue was filed for it,
+and this page names it.
+Issue 6791 asks for that read:
+the holder scan should read a refused task's own mount table,
+because that table names the copy even where the namespace link is refused.
+The search before filing found no existing issue for this read.
+`gh issue list --search` with "holder scan",
+"mount table",
+"mount namespace holder",
+"another account holder" and "namespace link refused" names no issue for it,
+and issue 6321 is about a process of this account hiding its working folder,
+which is another read.
+
+What the read would give,
+read from the code and not run:
+
+- a task's own table,
+  parsed by the parser the scan already uses,
+  and matched by the same rule,
+  which is a `zfs` type and the clone's dataset name;
+- a row at a mount number this account's own table does not carry,
+  which is a copy of the clone in another mount namespace;
+- positives and not negatives:
+  a task chrooted away from the clone renders a table without it,
+  and the `root` link that would show the chroot is refused;
+- a per-task answer,
+  so two tasks of one namespace are two rows,
+  deduplicated by mount number,
+  which is unique across two tables at one moment;
+- no namespace that holds no task and no mount detached from every namespace;
+- no holder that is only a reference,
+  because a working directory or an open file is refused to this account;
+- nothing under `hidepid=1` or `hidepid=2`;
+- a table as it is at the moment of the read,
+  so a copy mounted afterwards is missed.
+
+Its cost is measured on `main` for the same read at another place.
+One pair of mount tables read and compared costs 0.33 ms at the median,
+0.33 ms to 1.83 ms over fifteen readings,
+and the reading as a whole stays inside the spread between two scans of the same code
+(`package/git-policy/cli/doc/what-proc-answers-about-a-process-that-hides-its-working-folder-2026-11-30.md:170-183`).
+
+A row is another process's own data,
+and the act's signal does not rest on it.
+The act's pin proves a task's number and start time either side of `pidfd_open`
+(`package/git-policy/cli/src/native/worktree_clone_forced_removal/blocker_end.rs:401-425`),
+and the request's nonce and the dataset's GUID are compared before a line is used.
+The second revision rested this on the delegation record.
+That record decides only what the route's account may hold on the checkout,
+its descendants included,
+and says nothing about another account mounting a ZFS filesystem
+(`doc/decision/cli-git-zfs-delegation-forbids-allow.md`),
+so this page rests the answer on the act's own proof instead.
+
+What a run in a guest would have to show,
+before anyone may rely on the read:
+
+- a clone mounted in a second account's mount namespace,
+  a task of that namespace whose link the reading account is refused,
+  and the row found at a mount number the reading account's own table lacks;
+- the same read before the copy is made,
+  which must answer no row;
+- a task of that namespace chrooted away from the clone,
+  whose table carries no row;
+- two tasks of one namespace,
+  whose rows carry the same mount number;
+- the reading account's own copy,
+  reported as its own mount and never as another namespace's holder;
+- the read under `hidepid=1`,
+  where the table must be refused and the read must say so rather than answering clear.
+
+No run of this round rented a guest,
+and the first positive has not been seen.
+
+## The one question left: what a two-force removal does with a namespace it could not read
+
+Two things are separable here,
+and this page does not bundle them:
+
+- whether the scan reads every mount table the account can open,
+  which is the defect issue 6791 asks for and is the wrapper's to mend;
+- what a two-force removal does with the namespaces that stay unread even then,
+  which is the question below and the only thing left to ask.
+
+The question is the owner's because two records the project made say different things about it,
+and neither is a design's gloss.
+The earlier one is the "Destroy anyway" decision,
+which is adopted in this page's section on the namespace exclusion that cannot be shown.
+The later one is the answer of 2026-11-28,
+whose question's text named eight states that stay refusals under two forces.
+The record says what that answer covers:
+
+<!-- quote: doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1793-1796 -->
+> The design also lists eleven refusals that survive two forces:
+> the three guards the owner kept,
+> and eight states the same question named as ones the act cannot read or cannot finish.
+> The eight are covered by the question's text and by nothing more.
+
+and the design reads its own first refusal as one of them:
 
 <!-- quote: doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:1026-1031 -->
 > 1. **A blind read** (`ForcedRefusal::Blind`):
@@ -363,150 +814,202 @@ and the first is the blind read:
 >    Force has nothing to pass:
 >    the act does not know what stands.
 
-and the design reads the owner's "Keep all three" as having decided that list entire:
-
 <!-- quote: doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:2187-2189 -->
 > The record also says the same question listed eight states the act cannot read or cannot finish,
 > "which stay refusals because force has nothing to pass there",
 > so the eleven of "Every refusal that survives two forces" are all decided.
 
-### The second answer: the record's list of the three guards names the holder scans
+The design's reading is the design's,
+and the design's gloss of the older answer is not a quotation of the record:
 
-The record's own words for the three guards the owner kept name the holder scans among the four proof checks:
+<!-- quote: doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:1069-1071 -->
+>     and the holder scans,
+>     which still run
+>     and still refuse what they cannot prove.
 
-<!-- quote: doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:833-842 -->
-> The three:
-> a destruction plan that cannot be read while the pool no longer has the clone;
-> the four proof checks the forced removal still runs
-> (history transferred to another clone,
-> a hit on the origin side,
-> the deferred-origin checks,
-> the holder scans);
-> and a command whose control group names no unit when the service manager started it.
-> The question also listed eight states the act cannot read or cannot finish,
-> which stay refusals because force has nothing to pass there.
+The record's own words for the same guard are the four proof checks the forced removal still runs,
+and the sentence beside them says nothing about a scan that could not prove a namespace
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1132-1141`).
+So the page quotes the record and marks the gloss as the design's.
+Whether the gloss was in front of the owner the record does not show:
+the gloss entered the design on 2026-11-28 before the question was answered,
+and the record does not keep the question's full text.
 
-The round that built the removal's force count read that sentence and wrote it as its own pick with the veto open,
-which is the handover's record of it:
+What the built release does now is the earlier answer's shape:
 
-<!-- quote: doc/handover/questions-for-the-owner.md:6235-6241 -->
-> - two forces do not loosen four refusals:
->   the transferred-history refusal,
->   the origin-side hit,
->   the deferred-origin checks and the holder scans.
->   The owner's words were that force "overrides anything and delete and destroy no matter what";
->   no design says what destroying inherited history or a marked origin should do,
->   and the two-forces design asks about holders;
-
-The record itself says how narrow its own words are:
-
-<!-- quote: doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1277-1280 -->
-> The design also lists eleven refusals that survive two forces:
-> the three guards the owner kept,
-> and eight states the same question named as ones the act cannot read or cannot finish.
-> The eight are covered by the question's text and by nothing more.
-
-So on the record's own reading a blind read is one of the eight,
-covered by the question's text and by nothing more,
-and on the design's reading it is a refusal the owner decided.
-Neither document says which.
-
-### The third answer: the built release reports an incomplete read and does not refuse
-
-The specification says the opposite of the design's list,
-in one sentence:
-
-<!-- quote: package/git-policy/cli/SPEC.md:10369-10373 -->
+<!-- quote: package/git-policy/cli/SPEC.md:10488-10492 -->
 > A result whose own mounts,
 > holders and incomplete reads are all empty is the only one reported as clear.
 > An incomplete read makes the result not clear without refusing a removal by
 > itself,
 > which is the destroy-anyway decision's residual and not a second rule here.
 
-and the removal's own seam says the same thing in a module doc:
+The code that would refuse on it exists and is wired to nothing.
+`plan_the_forced_removal` is called by its own controls and by no production file
+(`package/git-policy/cli/src/native/worktree_clone_forced_removal/holder_preflight.rs:445`),
+and its only non-test mention is its re-export
+(`package/git-policy/cli/src/native/worktree_clone_forced_removal/mod.rs:473`).
 
-<!-- quote-block: package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/fresh_holder_scan.rs:19-21 -->
+### Question: under two forces, does a scan that could not read every namespace refuse the removal, or does the removal destroy anyway
+
+What follows is written for a person who has not read the rest of this page.
+
+What a two-force removal is.
+`git worktree remove --force --force <slot>` is the count the owner's words call "Two force",
+and it is the spelling that asks the wrapper to finish a removal,
+even when something else holds the clone.
+
+What the scan is.
+Before it destroys a cloned worktree's ZFS dataset,
+the wrapper reads every running task's mount namespace,
+and looks for a mount of that dataset.
+A mount namespace is a task's own view of the machine's mounted filesystems:
+a container,
+or a service with a private set of mounts,
+has one of its own,
+and a copy of the clone mounted there is invisible to a plain unmount of the person's copy.
+
+What it cannot read.
+The kernel shows a task's namespace identity only to a caller that may trace that task.
+Run as you,
+the scan is refused 1,108 thread links on this machine at `2026-11-30T15:38:33-05:00`,
+683 of them kernel threads and 425 user-space threads,
+so it cannot say which namespace those threads stand in,
+and it can never claim it read every namespace.
+It can open their mount tables and does,
+and where it finds a row that is the clone it names the namespace and the mount point.
+A namespace with no task in it,
+and a mount detached from every namespace,
+it cannot see at all.
+
+What each answer does.
+
+Option A (Recommended):
+the removal destroys anyway,
+and refuses only where the scan named a holder.
+
+How it works:
+the scan's unread links are counted and reported,
+the clone's own snapshots are destroyed,
+and the head destroy is asked.
+If the pool refuses it,
+a holder no scan saw has surfaced:
+the removal cancels itself,
+attaches the clone at its slot again,
+and reports each snapshot that was destroyed.
+This is what the release does today,
+and it is the answer the project recorded as "Destroy anyway".
+Needs installed or allowed:
+nothing.
+Changes for good:
+two forces keep finishing on a machine where some links are always refused,
+and the one thing that can happen to a person is the recorded cancellation,
+with the clone back at its slot and the lost names listed.
+Gives up:
+the clone's own snapshot history can be destroyed before anyone learns that something outside
+the scan's reach held it,
+and the person learns the pool's word rather than a task's name.
+Ends what the person did not name:
+no process beyond the ones the scan named,
+which the ending stage ends under this answer as under the other;
+what it destroys is the clone's own snapshot history,
+which is gone whichever holder stood.
+What stands between a wrong reading and an ending:
+the kernel's own refusal of the destroy at the head,
+which is a fact about the dataset and not about a process,
+so no reading of a table can end another person's process;
+and the cancellation's own records,
+which the next command settles.
+One concrete example:
+another account's rootless container holds a copy of the clone in a namespace the scan cannot name.
+The command destroys the clone's snapshots,
+the head destroy answers that the dataset is busy,
+the removal cancels itself,
+the clone stands at its slot again,
+and the sentence names the pool's word and lists what no longer exists.
+
+Option B:
+the removal refuses whenever the scan could not read every namespace.
+
+How it works:
+an unread link,
+an unreadable table,
+a namespace past the scan's bound,
+and a namespace no task holds,
+all make the scan's answer incomplete,
+and under two forces an incomplete answer stops the removal before its first destroy,
+with a count and the errnos the kernel gave.
+This is the design's first surviving refusal,
+and the design reads the owner's 2026-11-28 answer as having decided it.
+Needs installed or allowed:
+nothing for the refusal itself,
+and a way to finish for anything to be finishable.
+That way is root's scan,
+specified as a second root-owned file beside the receipt and unbuilt
+(`package/git-policy/cli/SPEC.md:10661-10664`),
+and the install the design's step 19 names,
+which is absent here.
+How a person reaches root without a password dialog is not decided by any record this page read,
+and a planning record weighs four ways to it
+(`doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`,
+"What this would prevent" and "The four ways to the same end").
+Changes for good:
+no removal ever destroys history under a scan that could not read the machine,
+and that state cannot arise silently.
+Gives up:
+two forces on every machine where any link is refused,
+this one included.
+46 to 50 user-space tasks of another account are unreadable at every moment measured,
+and none of them is a holder,
+so every two-force removal refuses and no count can pass it.
+Building the mount-table read that the issue asks for does not lift this,
+because the namespace of a refused thread is still unknown;
+that is read from the design's words and not run.
+Ends what the person did not name:
+no process;
+it refuses and destroys nothing.
+What stands between a wrong reading and an ending:
+nothing needs to,
+because there is no ending and no destroy.
+One concrete example:
+a clone no container touches meets the same refusal as one a container holds,
+and the person who wants either removal finished must reach root first.
+
+Ranking:
+A > B.
+The measure is what a person at the command gets and keeps on a machine like this one:
+whether the removal finishes at all,
+and what is left when it does not.
+A over B:
+A finishes every removal where nothing outside the scan's reach holds the clone,
+which is every ordinary removal on this machine,
+and where something does hold it the person keeps the clone itself and learns what was destroyed.
+B refuses on every removal on this machine until root's unbuilt scan answers,
+so a person who typed two forces gets a removal that never passes,
+and its one gain is that history is never destroyed under a scan that could not read the machine.
+Both facts are in the two options' own texts,
+and the ranking rests on them and on nothing else.
+
+## What is open, and under whose name
+
+### Whether the build's order departs from the accepted design
+
+The accepted design puts the read first.
+Its step list says the handler "scans before it moves anything",
+and the preflight "runs over every holder namespace before the first structural act,
+the first signal and the first unmount"
+(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1708-1710`,
+`:2132-2134`).
+It also says a blind spot refuses the removal before any act at the preflight (`:1493-1499`).
+The build unmounts first,
+writes the plan second and reads the holders third:
+
+<!-- quote-block: package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs:141-154 -->
 ```text
-//!  An incomplete read is reported and does not refuse by itself:
-//!  the destroy-anyway decision accepts that residual,
-//!  and a scan that saw no holder never proves there is none.
-```
-
-The accepted forced removal design shows that the destroy-anyway reading was a reading and not a
-decision even where it was written into a design:
-
-<!-- quote: doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1598-1603 -->
-> and `unknown` (an incomplete read).
-> Only `clear` lets the removal go on without naming anything;
-> `holders` is what the refusal and the forced report name;
-> `unknown` is reported,
-> and the proposal reads such a report as not refusing by itself (line 739),
-> which V2 marks as a reading rather than a decision.
-
-Its own V2 decision is the narrower answer,
-a refusal where the scan the removal asked for never arrived:
-
-<!-- quote: doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:3051-3057 -->
-> ### V2. What a receipt without its scan file means
->
-> Adopted:
-> a refusal of the removal at the step that needed the scan.
-> A veto makes it an `unknown` that does not refuse,
-> or a retry;
-> the ranking stays refuse > retry > unknown.
-
-### The three readings, named
-
-The three answers are three readings of one sentence,
-"the holder scans still refuse what they cannot prove",
-and a reader can tell them apart by what each does with a link it could not read:
-
-- **Reading 1,
-  the design's list.**
-  A scan that did not read every namespace is a refusal.
-  On this machine that refuses every two-force removal,
-  because 48 to 54 user-space tasks are always unreadable
-  (measured above at four moments).
-  Nothing in the release reaches it:
-  the function that decides it,
-  `plan_the_forced_removal`,
-  is called by its own tests and by no production file
-  (`package/git-policy/cli/src/native/worktree_clone_forced_removal/holder_preflight.rs:445`,
-  and the only non-test mention is its re-export at
-  `package/git-policy/cli/src/native/worktree_clone_forced_removal/mod.rs:473`).
-- **Reading 2,
-  V2's shape.**
-  A scan the removal asked for and did not receive is a refusal;
-  a scan that arrived and named an unreadable link is reported.
-  This is a refusal about a carrier and not about a link,
-  and this build has no carrier at all
-  ("How root's finding reaches the account's wrapper is step 17's and unbuilt;",
-  `package/git-policy/cli/SPEC.md:10500`).
-- **Reading 3,
-  the built release.**
-  An unreadable link is reported and never refuses,
-  which is what the specification and the seam say above,
-  and which is what `git worktree remove --force --force` does today.
-
-The page the gate read put Reading 3 as one of three options and recommended it,
-while its own heading said no record decided the matter.
-Both halves of that were wrong:
-the records decide it three ways,
-and the recommendation was one of the three.
-
-## What the records already answer about root's silence, and the question it withdraws
-
-The last page asked a second question:
-what a removal does when the installed root handler does not answer.
-The removal cannot be in that state at the point the question put it,
-because the unmount request comes first and the removal stops when it is not answered.
-
-The order is in the code,
-and the code decides it:
-
-<!-- quote-block: package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs:120-130 -->
-```text
-fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, RemovalStop> {
+fn the_ordered_removal(
+    input: &RemovalCompletion<'_>,
+    claim: &RemovalClaim,
+) -> Result<TheRemovalDone, RemovalStop> {
     let started: TheStart = start_the_removal_with_force(&TheStartingRemoval {
         entry: input.entry,
         reads: input.reads,
@@ -519,861 +1022,64 @@ fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, 
     .map_err(|stop| return at_the_unmount(input, stop))?;
 ```
 
-`start_the_removal_with_force` files the unmount request and verifies its answer,
-and the destruction plan is written only after that proof
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_entry_unmount_and_plan.rs:151-160`).
-A wait that ends with no answer is a stop and not a pass:
-
-<!-- quote: package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/unmount_request.rs:225-230 -->
-> ///  The wait is the route's own and it is bounded,
-> ///  and a deadline is not cancellation:
-> ///  the durable request stays on the clone,
-> ///  which the refusal's sentence says.
-> ///  The receipt is filed by the handler under the GUID the pool answered,
-> ///  so that is the file this wait reads and the removal names it.
-
-and the sentence a person reads names what stands:
-
-<!-- quote: package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs:286-291 -->
->             RemovalStop::UnmountFailed {
->                 step,
->                 said,
->             } => format!(
->                 "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again; a removal with one force or none ends no holder, two forces hand the holders to the forced arm, and `git worktree remove` offers no other way to ask it."
->             ),
-
-So a machine with no handler installed destroys nothing,
-and the page's two options that described a blind destroy after an unanswered request
-described a path that does not exist.
-The records that decide the wait and what follows it are these,
-and each stands as a default the owner may overturn:
-
-- the request's sentence is the last observation and the way to inspect the handler:
-  "For timeout,
-  show the last observation,
-  the matching request and how to inspect the handler with `doctor` or the journal.
-  A deadline is not cancellation:
-  the durable request may act later."
-  (`doc/planning/cli-git-zfs-worktree-design-proposal.md:1789-1792`);
-- a scan the removal asked for and did not receive is a refusal at the step that needed it,
-  adopted with the veto open (V2,
-  `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:3042-3048`);
-- four periods without movement read as a dead handler,
-  after which "the removal cancels itself and leaves the plan" (decision 9,
-  `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:2346-2351`);
-- and a request's authority outlives neither the command nor its own reach:
-  the handler ends processes only while the command that asked runs,
-  and "Afterwards the standing request may still cause mount work that ends nothing."
-  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:190-194`).
-
-What that last sentence means for a late answer here is worth one more line,
-because the withdrawn question's own text worried about it:
-no file under `package/git-policy/cli/src/native/worktree_clone_mount_handler/` sends a signal,
-and the protocol's two request kinds are `mount` and `unmount` and nothing else
-(`package/git-policy/cli/src/native/worktree_clone_mount_protocol/clone_mount_intent.rs:58-63`).
-A handler that answers after the command stopped can therefore unmount,
-and it cannot end anyone.
-
-One defect stays beside these records and is not this page's to fix:
-the specification says the act is asked "after the entry wrote the destruction plan and before the
-removal's first unmount request" (`package/git-policy/cli/SPEC.md:6936`),
-and the built order asks it after the unmount proof and after the plan,
-as the code above shows.
-The act's own file says the same wrong thing in its doc comment
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs:41`).
-Whichever sentence a later round corrects,
-the behaviour a person meets is the code's,
-and it is the behaviour this page's second section rests on.
-
-## The defect this page cannot build on
-
-A page cannot argue about what the account's scan sees while the scan has a defect that stops it
-seeing anything at all,
-and this build has one.
-It is stated here because the page the gate read quoted the very lines that show it and drew no conclusion.
-
-The scan has one budget for every finding it lists,
-and it spends that budget on unreadable links before it reads a single namespace:
-
-<!-- quote-block: package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:89-98 -->
-```text
-/// How many findings one result lists before the scan stops listing and
-/// reading.
-/// Why:
-///  Every finding is one line of the result's text,
-///  and the parse's bound is derived from this number,
-///  so a host that holds the clone ten thousand times cannot write a result
-///  its own reader refuses.
-///  A scan that stops here is not clear either,
-///  and it says so as one more incomplete read.
-pub const MAXIMUM_DETAIL_LINES: usize = 1024;
-```
-
-<!-- quote: package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:336-346 -->
->     let mut budget: DetailBudget = DetailBudget::new(MAXIMUM_DETAIL_LINES);
->     for link in &listing.unreadable {
->         if !budget.take() {
->             break;
->         }
->         scan.incomplete
->             .push(IncompleteRead::NamespaceLinkUnreadable {
->                 thread: link.thread.clone(),
->                 reason: bounded_reason(link.reason.as_str()),
->             });
->     }
-
-The listing pushes every refused thread link,
-kernel threads included
-(`package/git-policy/cli/src/native/mount_namespace_scan/mount_namespace_tasks.rs:571-577`),
-and a namespace's table is read only through the threads of a namespace the scan could group,
-so a namespace whose every link is refused is invisible however readable its table is.
-
-At `2026-11-30T06:51:38-05:00` this machine had 1,090 refused thread links
-(689 kernel threads and 401 user-space threads),
-which is past the 1,024 the budget holds.
-What follows is read and inferred,
-not run:
-the budget is empty before the first namespace,
-each namespace read then fails its own `budget.take()`
-(`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:422-425`),
-the scan keeps no holder,
-`the_holder_lines` answers nothing,
-and the act the removal asks is not asked at all
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs:69-72`).
-The trace a person meets is one finding that the details passed the bound.
-
-Two things follow,
-and neither is a reason to soften the record:
-
-- the account's scan names no holder on this machine today,
-  so nothing may rest on the phrase "the holders the account's scan can read";
-- a fix has its own control to write:
-  a fixture with more refused links than the bound and one readable holder,
-  and a run that shows the holder named while the bound is spent.
-  No control in `holder_scan_tests.rs` covers a flood of refused links;
-  the flood control that exists is about namespaces,
-  and the specification's flood case names namespaces too.
-
-The last page said a round was mending this.
-The round's branch exists in this checkout,
-`fix/git-policy-cli-the-holder-scan-reads-every-namespace-it-can-however-many-task-links-it-is-refused-and-counts-the-refused-truly`,
-and it holds no commit of its own:
-its tip is `86db907e4b`,
-a merge of `main`,
-and `git log origin/main..<that branch>` answers nothing.
-No ref under `.claude/worktrees/` holds a commit that changes `package/git-policy/cli/src/native/clone_holder_scan/` or
-`package/git-policy/cli/src/native/mount_namespace_scan/` after 2026-11-26,
-and the file's own last change on `main` is `57bf0918fc`,
-a formatting commit of that day.
-So the defect stands on `main` and in the release,
-this page says so,
-and it builds no argument on what the scan sees until a round mends it and shows the control.
-
-## The candidates
-
-Six shapes are designed here,
-each until its disqualifier shows or it stands.
-Three answer the first question and are ranked under it;
-two answer the second;
-one is marked declined and ranked nowhere,
-because two owner answers already refused it.
-
-### Reading each task's own mount table
-
-This is the read the gate read called M1,
-and it needs no privilege.
-
-How it works.
-The scan keeps its present shape.
-Where a task's identity link is refused,
-the reader opens that task's own `/proc/<pid>/mountinfo` instead,
-which this account may read for every task measured here.
-It parses the table with the parser the scan already uses,
-and keeps a row whose filesystem type is `zfs` and whose source is the clone's dataset name,
-which is the same match the scan makes today
-(`package/git-policy/cli/src/native/mount_namespace_scan/zfs_source_mounts.rs:1-25`).
-A table carrying that row at a mount number this account's own table does not carry is a copy of
-the clone in another mount namespace,
-and the reader names the task,
-the account it runs as,
-and the mount point as that task sees it.
-A table that carries no such row says nothing,
-and the reader counts it rather than reporting it clear.
-
-What it needs installed or allowed.
-Nothing.
-No handler,
-no root mode,
-no new request kind,
-no carrier,
-no AppArmor rule and no capability.
-It is the same file read the scan already makes through a thread it can see
-(`package/git-policy/cli/src/native/mount_namespace_scan/namespace_table_reads.rs:1-27`).
-
-What it changes for good.
-The removal can name a holder of another account without root,
-and the sentence a person reads can name that task and the mount point instead of a count.
-"Who holds this clone" stops being a question only privilege can answer for the mount case.
-
-What it gives up,
-and where it cannot see.
-Each limit is designed until it shows:
-
-- it gives positives and not negatives,
-  because a task chrooted away from the clone renders a table without it and the `root` link that
-  would detect this is refused;
-- it works per task and not per namespace,
-  since the identity link is refused,
-  so two tasks of one namespace are two rows and a reader must dedupe by mount number;
-- it sees a table as it is at the moment of the read,
-  so a copy mounted afterwards is missed,
-  which is the race the scan already has;
-- it names no holder that is only a working directory,
-  an open file or a mapping,
-  because `cwd` and `fd` of another account's task are refused (measured above);
-- it sees no namespace that holds no task and no mount detached from every namespace,
-  which root's own scan cannot see either;
-- it fails under `hidepid=1` or `hidepid=2`,
-  where those tables are refused or hidden;
-- a row is another process's own data,
-  so a row is not proof of a holder:
-  another account could only produce one by mounting a ZFS filesystem whose source is the clone's dataset name,
-  which the route's delegation rules leave it no way to do
-  (`doc/decision/cli-git-zfs-delegation-forbids-allow.md`,
-  read for this page as the record that decides what the account's delegation may hold).
-  A misread or forged row would therefore cost a person one refusal and one confusing line,
-  and it must never cost another account's process its life.
-
-What it could end that the person did not name.
-Nothing.
-This read opens files.
-It ends no process,
-and it is deliberately not allowed to hand a holder to the act,
-because its row is another process's data and the act's own signal must rest on a proof this read cannot make.
-A positive stops the removal and names the task;
-the ending,
-where the owner wants one,
-is decision 1's and needs root.
-
-What stands between a wrong reading and an ending.
-Everything,
-because there is no ending:
-the read stops a removal and prints a line.
-
-An example.
-Another account's rootless container holds a copy of the clone in a mount namespace of its own.
-The identity link is refused,
-the table is readable,
-and the row names the clone's dataset at a mount number the person's own table does not carry.
-The removal stops before it writes a destruction plan and says which task and which mount point,
-provided the copy is in another namespace:
-a copy in the person's own namespace reaches the removal's own unmount step first,
-which then answers busy and names no holder.
-Today the same removal destroys the clone's snapshots and then meets `dataset is busy`,
-with the holder named nowhere.
-
-Even this limit is not a reason to trust it blind:
-the read is untested against a real holder,
-and "What a run in a guest would have to show" lists what has to be shown first.
-
-### Refusing while any user-space task is unreadable
-
-This is the design's list read at its word,
-and it is the second option of the first question.
-
-How it works.
-An unreadable link of a user-space task becomes the blind refusal:
-the removal stops before its first destroy,
-naming the count and the errnos and the root command that could read them.
-
-What it needs installed or allowed.
-Root's scan answering the removal,
-which needs the carrier the accepted forced design specifies (V1) and no round has built,
-plus the mode being installed on the machine (plan step 19).
-Until then it refuses on every removal and can offer no way forward that works.
-
-What it changes for good.
-No removal destroys history under a scan that could not read the machine,
-and the state cannot degrade silently.
-
-What it gives up.
-Two forces stop working on a normal machine,
-this one included,
-because it stops at a refusal that proves nothing:
-48 to 54 user-space tasks are unreadable at every moment measured,
-and an unreadable link is not a holder.
-
-What it could end that the person did not name.
-Nothing.
-It refuses and ends no process.
-
-What stands between a wrong reading and an ending.
-Nothing needs to:
-there is no ending and no destroy.
-
-An example.
-A clone no container touches is refused with the same sentence as one a container holds,
-and a person who wants either removal finished must reach root first.
-
-### Destroying anyway, as the release does
-
-This is Reading 3 and it is the third option of the first question.
-
-How it works.
-The scan's unreadable links stay a report.
-The removal destroys the clone's own snapshots,
-asks the head destroy under the act's bound,
-and stops with the pool's word,
-naming the count of reads that could not be completed.
-
-What it needs installed or allowed.
-Nothing.
-This is what runs today,
-with the caveat that the defect above means the count a person reads is a bound and not the truth,
-and that no holder is named by any scan on this machine.
-
-What it changes for good.
-Nothing.
-
-What it gives up.
-The clone's snapshot history is destroyed before anyone learns a holder stands.
-It is the shape the project refused on 2026-11-23 as the way a person is told about a holder,
-because the pool's word carries nothing:
-
-<!-- quote: doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md:53-59 -->
-> Not chosen:
-> "B:
-> unmount answer carries them",
-> one scan right after the unmount whose answer the unmount's receipt carries;
-> and "C:
-> kernel's 'dataset is busy'",
-> which carries nothing and leaves the scan to `doctor`.
-
-What it could end that the person did not name.
-No process.
-It destroys the clone's own snapshot history,
-which is the one thing on this route a person cannot get back,
-and it happens whichever holder stood,
-including a holder of another account,
-a desktop session's or a system service's process.
-
-What stands between a wrong reading and an ending.
-The only reading is the kernel's own refusal,
-which is a fact about the dataset and not about a process,
-so no wrong reading can lead to an ending.
-That is also why it names nobody.
-
-An example.
-Another account's container holds the clone.
-The command destroys the snapshots,
-the head destroy answers `dataset is busy`,
-and the sentence a person reads says how many reads the scans left unfinished and sends them to a
-scan that sees nothing here.
-
-### Root's own scan answering the removal
-
-How it works.
-The removal writes a request the handler reads,
-and root's `holder-scan` mode answers it for the clone's dataset.
-The answer names every namespace that holds the clone,
-with the thread its table was read through,
-including the namespaces whose links this account cannot read.
-Two forces then hand those holders to the act,
-which ends them through the channel the authority record chose.
-
-What it needs installed or allowed.
-A carrier,
-which V1 specifies as a second root-owned file beside the receipt and no round has built;
-a mode that answers a scan request,
-which the protocol's two kinds (`mount` and `unmount`) do not carry today;
-a trigger that runs the mode when the request is written,
-which the boot unit's sweep,
-the ZED history event and an unshipped nudge do not provide for a scan;
-and the install of plan step 19,
-which is absent here.
-The AppArmor profile a ZED-run mode inherits is part of this:
-`/etc/apparmor.d/zed` grants `capability sys_admin` and no `sys_ptrace` or `kill`,
-and `/etc/apparmor.d/local/zed` is absent,
-so a root mode reached through ZED would need rules the owner's step-19 answer does not name
-(`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md:101-115`).
-The committed guest reading of a scan run without `CAP_SYS_PTRACE` shows what a missing capability costs:
-it named no holder at all and reported 235 unreadable links
-(`package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md:207`,
-explained at `:224-231`).
-
-What it changes for good.
-The removal can name a holder of another account and of a system unit before it destroys anything,
-and the answer is the one the records already chose for the ending.
-
-What it gives up.
-One root round trip per destroy and a wait whose length the removal must bound;
-a request grammar that moves for every reader of the protocol;
-a machine-wide install;
-and the account's scan as the only reader,
-which is what runs today.
-It also publishes what it reads:
-the accepted design files the scan's text in a root-owned `0644` file anyone can read,
-which carries other accounts' mount points and task numbers
-(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1567-1570`).
-
-What it could end that the person did not name.
-The holders decisions 1 to 3 name:
-another account's task,
-a system unit's task,
-and,
-where the copy is in a locked namespace,
-every task of that namespace,
-which for a rootless container is the container.
-
-What stands between a wrong reading and an ending.
-The request's nonce and the dataset's GUID,
-which the result's reader compares before a line is used;
-the act's pin,
-which proves a task's number and start time either side of `pidfd_open`
-(`package/git-policy/cli/src/native/worktree_clone_forced_removal/blocker_end.rs:401-425`);
-the mounting rule,
-which matches the mount's type and exact source and never a path;
-and the requester's pin,
-which stops the act when the command that asked has gone.
-What it does not deliver is a holder that is only a working directory or an open file,
-since its read is a mount table and no more.
-
-An example.
-Another account's container holds the clone.
-The removal asks,
-root's scan names the container's namespace and the task its table was read through,
-and the removal either refuses or hands that holder to the act.
-
-### Root's scan widened to a working directory and open descriptors
-
-This is the second question's subject and it is designed under it,
-because the owner has never been asked whether root may read another account's working directory
-and open files.
-
-How it works,
-in one line:
-the same mode,
-with one more read per task,
-`/proc/<pid>/cwd` and,
-if the owner allows it,
-the task's descriptors,
-each compared with the clone's own device and inode rather than with a path.
-
-Its needs,
-its changes,
-what it gives up and what it could end are under "Question 2" in that question's own words.
-
-### Root does the whole act, and the request outlives the caller
-
-Declined,
-and ranked nowhere.
-
-The removal hands the act to a root mode and lets the request outlive the command that wrote it,
-so a two-force removal finishes even when the act ended the command's own session.
-Two owner answers refuse it:
-the detach was chosen as "Detach first",
-which ends the command's own session from a child of that session and still finishes,
-and the authority record's duration rule,
-"only while the very command that asked is still running",
-is exactly what a request that outlives its writer breaks
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:756-778`;
-`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:190-194`).
-A design proposed it and did not choose it,
-for the same reason
-(`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:934-944`).
-
-It is stated here so that a reader of the last page's ranking,
-which placed it third,
-knows why this page does not rank it:
-ranking a shape two answers refused invites an owner to choose it.
-Its reach,
-if the owner ever wanted it,
-is in its own design's paragraph,
-including that the never-end set would have no live requester to read,
-so the manager,
-pid 1 and everything above the requester's unit lose their guard unless the request records them.
-
-### What a run in a guest would have to show, for the mount-table read
-
-A guest is the only place any of this can be shown,
-and no run of this round rented one.
-A run that would settle the mount-table read needs,
-at least,
-these results,
-each with a control that could fail:
-
-- a clone mounted in a second account's mount namespace,
-  a third account's task whose identity link the reading account is refused,
-  and a table row whose type and source are the clone's,
-  at a mount number the reading account's own table does not carry;
-  the control is the same read before the copy is made,
-  which must answer no row;
-- a task of that namespace chrooted away from the clone,
-  whose table carries no row,
-  which is the false-negative control the read must be shown to have;
-- a second task in the same namespace,
-  whose row carries the same mount number,
-  which is the deduplication the read must show;
-- the reading account's own copy at its own mount number,
-  which must be reported as its own mount and never as another namespace's holder;
-- the read run under `hidepid=1`,
-  where the table must be refused and the read must say so rather than answering clear;
-- and the read against a namespace a task holds with a mount of the clone and no other task,
-  whose row must come from the task that holds it,
-  if any.
-  Where none does,
-  that is the limit the read has and the run should show it rather than claim it.
-
-Nothing less shows the read names a holder without privilege,
-and nothing shows it must be relied on until a real copy of a real clone is the row it reads.
-
-## One ranking, for the first question
-
-The measure is what a person at a workstation like this one gets after typing
-`git worktree remove --force --force <slot>` on a clone another account's container holds:
-what they learn,
-and what they keep.
-
-1. **Reading each task's own mount table.**
-   The removal stops before it destroys anything and names the container's task and the mount point
-   as that container sees it,
-   so the person learns who holds the clone and keeps the snapshot history.
-   The holder is not ended,
-   which needs root and is decision 1's business.
-2. **Destroying anyway,
-   as the release does.**
-   The person learns that the pool refused after the snapshots were destroyed,
-   and learns nothing about who holds the clone.
-   It ranks above the third because it finishes the removal where no holder stands,
-   which is every ordinary removal,
-   and because it destroys nothing that a person could have kept by a read this build does not have.
-3. **Refusing while any user-space task is unreadable.**
-   The person learns that a count of tasks could not be read,
-   which proves nothing,
-   and meets it on every removal on this machine.
-   It ranks last because the second option delivers everything it delivers,
-   truthfully,
-   when the kernel has actually shown a holder.
-
-The reasons for the adjacent pairs,
-one line each:
-
-- 1 over 2:
-  the same removal where no holder stands,
-  and the holder named with its history intact where one does;
-- 2 over 3:
-  both finish where no holder stands,
-  and 3 refuses there.
-
-What the ranking does not do is price the work:
-the first shape needs a new read and a control in a guest,
-and it still ranks first,
-because the measure is what a person gets and not what a build costs.
-
-## The questions for the owner
-
-Two,
-and each is answerable by a person who has not read this page.
-
-Neither question ends a process by itself.
-The ending of a holder is decided elsewhere,
-by decisions 1 to 4,
-and each option below says what that stage can end,
-because a person answering a question about who gets named should know who can be ended.
-
-### Question 1: which reading of "the holder scans still refuse what they cannot prove"
-
-Context in plain words.
-Before `git worktree remove --force --force` destroys a cloned worktree's ZFS dataset,
-the wrapper looks for anything still holding the clone.
-Run as you,
-that look cannot read the namespace identity,
-the working directory or the open files of about 50 user-space processes on this machine
-(44 to 49 of another account,
-5 of yours),
-though it can read their mount tables.
-You kept the rule that this look "still refuses what it cannot prove" (2026-11-28,
-"Keep all three").
-Three documents read that sentence three ways:
-
-- the design lists "a scan that did not read every namespace" as a refusal that survives two forces,
-  and reads your answer as having decided that whole list;
-- the record's own list of the three guards names "the holder scans" and says the other eight states
-  "are covered by the question's text and by nothing more";
-- the shipped release reports an unreadable read and does not refuse on it,
-  and the specification says so in one sentence.
-
-Read to the letter,
-the first reading refuses every two-force removal on a machine like this one,
-because some user-space tasks are always unreadable.
-Today's release destroys the clone's snapshot history first,
-and the final destroy then fails if a holder stood.
-
-Option A (Recommended):
-refuse where the look can see a holder,
-and report the rest.
-How it works:
-for each task whose identity link it is refused,
-the look opens that task's own mount table,
-which this machine lets your account read,
-and looks for a row whose filesystem type is `zfs` and whose source is the clone's dataset,
-at a mount number your own table does not carry.
-A row that matches is a copy of the clone in another namespace:
-the removal stops before it writes a destruction plan and names the task,
-the account it runs as and the mount point as that task sees it.
-A copy in your own namespace rather than another one is not this option's case:
-the removal's own unmount step meets it first and answers busy,
-so the stop is the unmount's and names no holder.
-A table that cannot be opened,
-in number,
-is reported and not refused.
-Needs installed or allowed:
-nothing.
-No privilege,
-no root mode,
-no handler.
-Changes for good:
-"refuse what it cannot prove" becomes "refuse what it can prove",
-and the sentence names a task and a mount point instead of a count.
-Gives up:
-a holder that is only a working directory or an open file,
-a copy in a namespace no task holds,
-and a copy mounted after the look,
-each of which still reaches the pool's word;
-and a machine whose `/proc` hides other accounts' entries,
-where the look reports nothing it read.
-Ends what the person did not name:
-no process.
-It stops a removal.
-Example:
-another account's container holds a copy of the clone;
-the removal stops with the container's task and mount point and destroys nothing.
-Not exercised against a real holder:
-it needs the guest arm listed under "What a run in a guest would have to show".
-
-Option B:
-keep the rule at its word,
-and refuse while any user-space task cannot be read.
-How it works:
-an unreadable identity link of a user-space task stops the removal before its first destroy,
-with the count and the errnos,
-and the root command that could read them.
-Needs installed or allowed:
-root's scan answering the removal,
-which is step 17's carrier and step 19's install,
-neither of which is built or installed.
-Changes for good:
-no removal ever destroys history under a look that could not read the machine.
-Gives up:
-two forces on this machine:
-48 to 54 user-space tasks are unreadable at every moment measured,
-so every removal refuses until root answers.
-Ends what the person did not name:
-no process.
-Example:
-a clone no container touches is refused with the same sentence as one a container holds.
-
-Option C:
-destroy anyway,
-as the release does.
-How it works:
-an unreadable read stays a report,
-the snapshots are destroyed,
-and the head destroy decides.
-Needs installed or allowed:
-nothing.
-This is what the project refused on 2026-11-23 as the way a person is told about a holder,
-because the pool's answer carries nothing.
-Changes for good:
-nothing.
-Gives up:
-the clone's snapshot history is destroyed before anyone learns a holder stood,
-and no scan on this machine names a holder at all today
-(the defect this page states).
-Ends what the person did not name:
-no process;
-it destroys the clone's own snapshot history,
-which is gone whichever holder stood,
-including a desktop session's or a system service's.
-Example:
-the same container;
-the snapshots are gone and the destroy answers `dataset is busy`.
-
-Ranking:
-A > C > B.
-A over C:
-the same removal where no holder stands,
-and the holder named with the history kept where one stands.
-C over B:
-both finish where no holder stands,
-and B refuses there,
-on every removal of this machine.
-
-### Question 2: may root's scan read other accounts' working directories and open files
-
-Context in plain words.
-A mount table shows only what is mounted.
-A process can hold a clone with no mount of it anywhere:
-a service whose `WorkingDirectory=` is the clone,
-an editor with a file open in it,
-a backup job reading it.
-Seeing those needs a read of each task's working directory and descriptors,
-and every one of another account's is refused to your account today:
-measured at `2026-11-30T06:50:23-05:00`,
-`cwd`,
-`root` and `fd` were refused for every task of another account tried.
-So this decision is whether root reads them at all,
-which is a privacy decision about every account on the machine,
-and not only about the clone.
-
-One thing the answer must be read beside:
-a holder with a working directory in the clone and no mount of it in the same namespace makes the
-removal's own unmount answer busy,
-and the removal then stops at its unmount step before any scan runs,
-with a sentence that names the step and the handler's words and no holder
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs:286-291`).
-Any option here that is to name such a holder needs the order changed so a read happens before the unmount,
-which is a change no record has decided.
-
-Option A (Recommended):
-read working directories and open descriptors,
-bounded.
-How it works:
-root reads each task's working directory and its descriptors,
-compared with the clone's own device and inode,
-with a bound on descriptors per task and a report for what the bound leaves.
-Needs installed or allowed:
-root's scan answering the removal (step 17's carrier and step 19's install),
-and `sys_ptrace` and `kill` rules in `/etc/apparmor.d/local/zed`,
-which every ZED zedlet inherits.
-Changes for good:
-"who holds this clone" covers references and not only mounts,
-and a service with its working directory there,
-a backup job or an editor is named before the clone is destroyed.
-Gives up:
-root reads other accounts' working directories and open files,
-on every scan,
-for a holder that may be one line of backup software.
-Ends what the person did not name:
-the holder it names,
-through decision 1's mechanism:
-a backup job,
-an indexer,
-an editor,
-or a machine-wide service whose unit holds the clone,
-which restarts and may hold the next clone.
-Example:
-a system service with `WorkingDirectory=` in the clone is named and may be ended;
-the person is told which service,
-and the service restarts without that directory only if its unit says so.
-
-Option B:
-read working directories only.
-How it works:
-root reads each task's working directory against the clone's device and inode and reads no descriptor table.
-Needs installed or allowed:
-the same carrier and install,
-and the same `sys_ptrace` and `kill` rules.
-Changes for good:
-a working-directory holder is named,
-which is the example two records carry
-(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:4298`;
-`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md:3531`).
-Gives up:
-open-file holders,
-and the descriptor walk that finds them,
-whose cost this route measured once at 95.5 to 137.7 ms for 1,567 processes
-(`package/git-policy/cli/src/native/worktree/worktree_process_inside.rs:29-35`).
-Ends what the person did not name:
-the same holders as A except one that holds only a descriptor,
-which stays unnamed and reaches the pool's word.
-Example:
-the same service is named;
-an editor holding a file open in the clone is not.
-
-Option C:
-mount tables only.
-How it works:
-root's scan reads every namespace's mount table and nothing else,
-which is what the accepted holder-scan record decides.
-Needs installed or allowed:
-the carrier and the install,
-and the capability rules for reading other accounts' mount tables,
-not for their working directories.
-Changes for good:
-nothing beyond the recorded scan.
-Gives up:
-every holder that is a reference and not a mount,
-and the person meets the unmount's busy answer with no name in it.
-Ends what the person did not name:
-nobody this option can name,
-so nothing new;
-the ending stage still ends an another account's task or a system unit's task that a table names.
-Example:
-neither the service nor the editor is named,
-and the removal stops at the unmount with the holder unnamed.
-
-Ranking:
-A > B > C,
-by what each names.
-A over B:
-A also names a holder that has only a descriptor in the clone.
-B over C:
-B names a holder that stands as a working directory,
-where C names neither.
-The work,
-the memory and the privacy cost are not reasons in this ranking;
-they are in each option's own text,
-and the owner may weigh them there.
+and the entry's own doc says the plan "is written only once the unmount is proved"
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_entry_unmount_and_plan.rs:118-120`).
+The owner-answers record of 2026-11-29 names the question and its owner,
+and this page builds no argument on either answer:
+
+<!-- quote: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3918-3923 -->
+> - The page on holders the scan cannot see:
+>   neither question is asked.
+>   The scan's budget defect it builds on was mended on `main` on 2026-11-30,
+>   and the project's earlier answers decide most of its first question.
+>   Its reader also found that the accepted design scans before the first unmount while the build unmounts first;
+>   that is checked by a round of its own.
+
+### The rest
+
+- Which install moment the design's step 19 takes,
+  and whether the request grammar grows a third kind or the scan's answer arrives as the
+  second root-owned file the forced design names as V1
+  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:3042-3057`).
+- What a system unit that restarts does when it takes the next clone,
+  which the two-forces design leaves as one read after the last signal,
+  reported and not acted on,
+  with the veto open.
+- Whether a line naming an ended holder may carry that task's command line or its account.
+  This page prints neither and assumes the wrapper does not.
+- How root's scan is triggered,
+  which the boot unit's sweep,
+  the ZED history event and an unshipped nudge do not provide for a scan,
+  and which the ZED hook's own record constrains
+  (`doc/decision/cli-git-zfs-the-zed-hook-name-selects-a-root-mode-and-oomd-reads-cgroups.md`).
 
 ## What this page does not settle
 
-- What the task an ending is aimed at actually is.
+- **What the task an ending is aimed at actually is.**
   The scan groups threads by namespace and names the first thread of the group that answers a table,
   so the task a holder's line names is a thread of the namespace and not the task using the clone
-  (`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:397-430`).
-  The accepted forced design requires the pinned task's namespace to be read again and compared
-  before a signal;
-  the built act reads no namespace through the pin
+  (`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:457-500`).
+  The accepted design requires the pinned task's namespace to be read again and compared
+  before a signal,
+  and the built act reads no namespace through the pin
   (`package/git-policy/cli/src/native/worktree_clone_forced_removal/blocker_end.rs:401-425`),
-  so a namespace whose lowest-numbered thread is a bystander is a defect of the act and not
-  something this page can settle.
-- What a locked namespace costs.
+  so this is a defect of the act and not something this page settles.
+- **What a locked namespace costs a person.**
   Where a copy is in a namespace another user namespace owns,
   decision 3 ends every task of that namespace,
   which for a rootless container is the container
   (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:446-463`).
-  Whether a person reading a removal's sentence understands that is a question about the sentence,
-  not about this page.
-- Which install moment plan step 19 takes,
-  and whether the request grammar grows a third kind or the scan's answer comes as the new file kind V1 names.
-- What a system unit that restarts does when it takes the next clone.
-  The design leaves it open,
-  picked as "one read after the last signal,
-  reported and not acted on",
-  with the owner's veto open.
-- Whether the line naming an ended holder may carry that task's command line.
-  This page prints no other account's name or command line,
-  and assumes the wrapper does not either.
-- Whether the defect this page states is mended by the branch named for it,
-  and what the control on a fixture shows.
-  This page builds nothing on the scan's output until that holds.
+  Whether a person reading a removal's sentence understands that is a question about the sentence.
 
 ## What was not verified, and why
 
 - **Any live holder.**
-  No worktree clone stands on this machine,
-  so no removal here could meet a container's or a service's holder,
-  and no candidate was exercised against one.
+  No clone stands on this machine,
+  so no removal here could meet a container's or a service's holder.
 - **The mount-table read against a copy of a clone.**
-  Measured only as "this account may open another task's table" and "27 rows name one of this
-  account's datasets at a mount number of its own",
+  Measured only as "this account may open another task's table" and
+  "44 rows name one of this account's datasets at a mount number of its own",
   which is a shape and not a holder.
-- **The scan's budget defect,
-  as a run.**
-  Read from the code and inferred from 1,090 refused thread links against a bound of 1,024.
-  No wrapper command and no test ran,
-  and the control a fix needs does not exist.
 - **The handler's round trip.**
   The handler is not installed,
   and starting a service manager or a unit to test it is forbidden to a run,
@@ -1381,7 +1087,7 @@ and the owner may weigh them there.
 - **Root's scan against another account's task.**
   Running it needs root,
   which no run may take here.
-  The claim that root names such a holder rests on the kernel's ptrace rule as the scan's specification states it,
+  The claim rests on the kernel's ptrace rule as the scan's specification states it,
   on the mode's own code,
   and on the committed guest reading of a scan without `CAP_SYS_PTRACE`,
   not on a run here.
@@ -1390,507 +1096,570 @@ and the owner may weigh them there.
 - **The guest readings the design cites**,
   such as `keep/arm-other-account.log`,
   are in a scratch folder that expires.
-  This page repeats only what the design states they showed,
-  marked as the design's reading,
-  and quotes the design's own quoted lines where it uses them.
+  This page repeats only what the design states they showed.
 - **`hidepid=1` and `hidepid=2`.**
   The claim about a `/proc` that refuses or hides other accounts' entries is `proc(5)`'s,
   not a reading of this machine.
-- **The AppArmor mediation of `ptrace` and `kill`.**
+- **The AppArmor mediation of `ptrace` and `signal`.**
   The profile is read as a file.
   Which capability AppArmor mediates at a zedlet's calls was not checked.
 - **`listmount(2)` and `statmount(2)`.**
   Not probed.
   If an unprivileged account can read another namespace's mount list through them,
   the mount-table read gains a cheaper shape and its semantics change with it.
+- **The kernel-thread question.**
+  The two records above leave it as "settled by the capability set alone",
+  and no `Kthread: 1` thread holds this machine's clone,
+  because no clone stands.
+- **Any ZFS reading.**
+  This round ran no `zfs` verb,
+  because its brief forbids a command that opens `/dev/zfs`.
 
 ## What this page's writer chose, and the way not taken
 
-- **The measure of the ranking.**
-  Delivery for a person at the command,
-  ties broken by what each gives up.
+- **Adopting the records' decisions with the veto open instead of asking about them.**
   Not taken:
-  ranking by risk to the machine,
-  which would need a different ordering of the same options.
-- **Putting the mount-table read first.**
-  It delivers a named holder with the history kept,
-  where the release delivers neither.
+  the second revision's first question,
+  which asked which reading of a guard stood while the records already answer it,
+  and whose options leaned on a defect mended before it was written.
+  A cost of the way taken:
+  an adoption the owner would have refused now stands until the veto,
+  which is why each one names what a veto changes.
+- **Putting a question only where two decided records collide.**
   Not taken:
-  ranking the root's-scan shape first,
-  which delivers an ending and needs root,
-  a carrier and an install;
-  a person who answers Question 1 "A" can still have an ending,
-  and a person who answers "B" gets a refusal with nothing behind it.
-- **Keeping the two declined shapes out of the ranking.**
+  no question at all,
+  which would hide a collision only the owner can settle by choosing which record stands.
+  Also not taken:
+  asking again which reading of the guard stands,
+  which re-puts what the records decide.
+- **Filing the mount-table read as an issue rather than offering it as an option.**
   Not taken:
-  ranking them,
-  which is what the last page did.
-- **Withdrawing the second question rather than asking it narrower.**
-  The records answer the wait and what follows it.
+  the second revision's option A,
+  which asked the owner to pick a read the wrapper can simply make,
+  and which the account's own promise in `SPEC.md` already covers.
+  The cost is that the read's shape is a designer's and a reviewer's to settle in the issue,
+  not the owner's.
+- **Not asking the second question.**
   Not taken:
-  asking whether V2's refusal should stay,
-  which the gate read suggested;
-  that is a question about a carrier this build does not have,
-  and it would put an unbuilt file kind to the owner.
-- **Naming the two defects as defects.**
-  A sentence that sends a person to a scan as blind as the one that missed the holder,
-  and a scan that spends its bound before reading,
-  are both ours to fix.
+  asking whether root reads another account's working directory and open files,
+  which the design the owner accepted on 2026-11-23 specifies,
+  and which the record cannot show was put as a privacy cost.
+  The cost of the way taken is that a real privacy question rides on an acceptance the record does
+  not show was about privacy,
+  so the veto is the only door,
+  and this page says so where the walk is adopted.
+- **Ranking by what a person at the command gets and keeps.**
   Not taken:
-  offering either as an option,
-  which is what the last page's option B did.
+  ranking by risk to the machine or by what the build costs,
+  which would order the same two answers differently.
+  Also not taken:
+  leaving the ranking's criterion out,
+  which is what the second revision did when it said privacy was not a reason in it.
+- **Naming the person's line as the namespace and the mount point and nothing else.**
+  Not taken:
+  promising a task number and an account name in the line,
+  which the second revision's question promised and its own open list contradicted.
 
-## The gate read of 2026-11-30, finding by finding
+## Answering the gate read of 2026-11-30
 
-The read is copied beside this page as `gate-read-of-2026-11-30-a-second-pass-read.md`,
+The read is copied beside this page as `gate-read-of-the-2026-11-30-second-revision.md`,
 unchanged.
 It is a Claude Sonnet pass,
-the same vendor as this page's writer,
+the same vendor as this page's writer and as the earlier read,
 so it is a second pass and not an independent review.
-Its own line numbers below are its own.
+Its line numbers are its own,
+and every line number below is this branch's `main`,
+checked by `check-the-quotations.py` beside this page.
+The earlier read of the first revision is copied beside this page,
+as `gate-read-of-2026-11-30-a-second-pass-read.md`.
+Its findings were answered by the second revision.
+Where a finding below supersedes one of them the answer says so.
 
-What it did and did not read is in its own words,
-and it matters here:
-it searched lines 1330 to 1425,
-1840 to 2165,
-2446 to 2606,
-2821 to 3454 and 3658 to 4467 of the design by keyword only.
-Every citation below was opened in the file at this worktree's `main`,
-and where a finding's cited line had moved the line is given as it is now.
+### B1: the defect the options leaned on was mended on `main`
 
-### Finding 1: Question 2 asked about a state the removal cannot reach, and the records answer it
+**Held**,
+and it is the finding that decides the shape of this revision.
+The source:
+`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:106-122`,
+which gives a refused link its own bound,
+and `:385-414`,
+which counts every refused link and lists the first up to that bound,
+and `package/git-policy/cli/SPEC.md:10548-10551` and `:10579-10580`,
+and the controls at `holder_scan_tests.rs:695`,
+`:722` and `:774`,
+and the commits `0cf1066a06`,
+`52a87b823a` and the merge `967ac03535`.
+Its two further points hold too:
+`plan_the_forced_removal` is the unwired refusal this question is about,
+and the specification's wrong-order sentence is gone from `SPEC.md`.
+What the page does now:
+the defect section is deleted,
+and the section on what the scan names today states the mended behaviour,
+and the counts taken again.
+The two claims about the mending branch's own ref are dropped,
+because this round may not read the reflog.
 
-**Holds.**
-The order is the code's,
-and the code files the unmount request and verifies its answer before the plan and before the act
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs:120-130`,
-`removal_entry_unmount_and_plan.rs:151-160`).
-An answer that never arrives is a stop
-(`unmount_request.rs:225-230`),
-and the sentence a person reads says nothing was destroyed
-(`removal_stop_sentences.rs:286-291`).
-The record and design passages the finding names exist as it cites them:
-the proposal's "Waiting and refusal" at `:1789-1792`,
-V2 at `:3051-3057` of the forced design,
-and decision 9's cancel at `:2346-2351` of the design.
-A clone cannot exist on a machine with no handler installed,
-because the add's preflight needs a readiness report for this boot
-(`package/git-policy/cli/SPEC.md:5053`).
+### B2: the project's earlier answers decide most of the first question
 
-**What changed.**
-The question is withdrawn,
-and the records that answer it are stated as the defaults that stand,
-with the one thing they leave open named:
-a handler that answers after the command stopped can unmount and cannot end anyone,
-because the protocol's two kinds carry no ending.
+**Held.**
+The source:
+`doc/planning/cli-git-zfs-worktree-design-proposal.md:2868-2873`,
+which is the "Destroy anyway" answer,
+and `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:47-59`,
+which says a holder the scan sees stops the destruction,
+and `:198-206`,
+which is "mount again and report",
+and `:190-194`,
+which is the authority's duration.
+The holder-scan record's rejected option named the kernel's own "dataset is busy",
+and that option is about telling a person of a holder the scan found,
+and it says nothing about a holder no scan can show
+(`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md:53-59`),
+which the second revision conflated.
+What the page does now:
+each of the four is adopted with its words quoted,
+"what the project refused on 2026-11-23" is gone,
+and the recorded end state,
+which is the cancellation that puts the clone back and lists what was destroyed,
+is stated where destroying anyway is described.
 
-### Finding 2: Question 1 was put as undecided while the records disagree
+### B3: options A and B are complements, and A is what the records already promise
 
-**Holds**,
-and the two sides are quoted under "Where the records disagree".
-The design's list of eleven refusals puts the blind read first
-(`:1026-1031`),
-the design says the owner's "Keep all three" decided the eleven
-(`:2187-2189`),
-the record names "the holder scans" among the four proof checks the guards keep
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:833-842`),
-the record says the eight extra states "are covered by the question's text and by nothing more" (`:1277-1280`),
-and the specification says an incomplete read does not refuse by itself
-(`package/git-policy/cli/SPEC.md:10369-10373`).
-The finding's extra facts hold too:
-`plan_the_forced_removal` has no production caller
-(`holder_preflight.rs:445`,
-re-exported at `mod.rs:473`),
-and the accepted forced design marks the proposal's reading "a reading rather than a decision" (`:1598-1603`).
+**Held.**
+The source:
+`package/git-policy/cli/SPEC.md:10661-10664`,
+which promises "a scan that names every holder it can read",
+and the holder-scan record's own answer,
+and the read already built for landed worktrees
+(`package/git-policy/cli/src/native/worktree/worktree_process_mount_namespace.rs`,
+measured under "The cost" in
+`package/git-policy/cli/doc/what-proc-answers-about-a-process-that-hides-its-working-folder-2026-11-30.md`).
+What the page does now:
+the mount-table read is a defect with issue 6791 and not an option,
+and the question asks only what a removal does with what stays unread.
+So "the read and then the refusal for the remainder" is reachable by answering the one question,
+and the option set is one decision and not two.
 
-**What changed.**
-The conflict is stated as a conflict,
-each side quoted with its path and lines,
-and put to the project as the first question's subject,
-with three named readings.
-The step-17 acceptance's "refuses before ending anything when it cannot enter or read a holder"
-(`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md:30-38`) is
-cited here as an analogy about a holder already found,
-and nothing rests on it.
+### B4: option A stated a stop point that is neither the built one nor the design's
 
-### Finding 3: the measured premise misstated what the account can see
+**Held.**
+The source:
+the build unmounts,
+writes the plan and only then reads holders and asks the act
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs:141-154`
+and `:185-191`),
+the entry's doc says the plan is written only once the unmount is proved
+(`removal_entry_unmount_and_plan.rs:118-120`),
+and the design puts the scan and the preflight before the first unmount
+(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1708-1710`,
+`:2132-2134`).
+The two-force act hands a named holder to the ending
+(`removal_act_the_order_asks_for.rs:69-130`),
+which the second revision's option denied.
+What the page does now:
+the stop points are the built ones,
+the design's order is stated as the design's,
+whether the build departs from it is open under the 2026-11-29 record's "a round of its own",
+and no argument on either answer is built.
 
-**Holds,
-in all three parts.**
-The headline count was dominated by kernel threads:
-675 of 724 refused process links and 689 of 1,090 refused thread links at
-`2026-11-30T06:50:23-05:00` and `06:51:38-05:00`;
-the user-space blind class is 49 at that moment,
-5 of this account's and 44 of another's.
-The mount tables are readable where the links are refused:
-1,136 of 1,136 opened in one pass and 1,137 of 1,139 in the next.
-And the last page said "every task of another account" while its own count said two processes of
-another account were readable;
-at this round's four moments the count of readable other-account user-space links was zero,
-so the blanket sentence happened to hold at those moments and was never a measurement.
-The finding's `hidepid` point holds too,
-with `hidepid=1` refusing files and `hidepid=2` hiding entries (`proc(5)`).
+### B5: the question's attribution quoted words the owner's record does not carry
 
-**What changed.**
-The measurement is made again and restated in three splits,
-with what each class can and cannot hold,
-with the table read separated from the link read,
-with `hidepid` named by number,
-and with the count of this account's five refused tasks explained from `proc_pid(5)` and
-`CapEff` rather than from a user namespace.
+**Held.**
+The source:
+the record's option text is the one quoted under the heading on a holder the scan sees,
+and the words "still refuse what they cannot prove" are the design's own,
+about a different list
+(`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:1069-1071`).
+What the page does now:
+the record is quoted,
+the design's gloss is quoted as the design's,
+and the page says the record does not show whether the gloss was in front of the owner.
 
-### Finding 4: the scan spends its bound on refused links before it reads any namespace
+### B6: the disagreement omitted records that bear on it
 
-**Holds,
-read and inferred,
-not run.**
-`MAXIMUM_DETAIL_LINES` is 1,024 (`holder_scan.rs:98`),
-the loop over `listing.unreadable` takes the budget before any namespace is read
-(`:336-346`),
-the listing keeps every refused thread with no filter
-(`mount_namespace_tasks.rs:571-577`),
-a namespace read fails its own `budget.take()` once the budget is gone
-(`holder_scan.rs:422-425`),
-and an empty holder list asks the act nothing
-(`removal_act_the_order_asks_for.rs:69-72`).
-This machine's refused thread links are 1,090,
-past the bound,
-and no control in `holder_scan_tests.rs` covers a flood of refused links.
-The finding's last point also holds:
-the count a stop sentence prints is bounded by the same budget,
-so a sentence that promised the truth of the count would be wrong.
+**Held.**
+The source:
+the accepted design's blind-spot passage
+(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1493-1499`),
+the step-17 acceptance's wording
+(`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md:30-44`),
+the holder-scan record's answer on an unreadable namespace
+(`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md:107-110`),
+and the four decisions B2 names.
+What the page does now:
+each reading is on the page with its record,
+the project's words are separated from the design's,
+and the collision is stated as a collision between two of the project's own answers,
+which is what the one question asks about.
 
-**What changed.**
-The defect is stated under "The defect this page cannot build on",
-with the branch the last page said was mending it named and its state shown
-(a worktree and a branch name,
-and no commit of its own),
-the control the fix needs named,
-and nothing on this page resting on what the scan names today.
-The last page's option B sentence was a second defect of the same kind and is mended rather than offered.
+### B7: "the owner has never been asked" is contradicted by the design the owner accepted
 
-### Finding 5: an owner attribution with no words of the owner's
+**Held.**
+The source:
+`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1463-1474`,
+where a holder is one of two things and the second is the handler's own walk,
+and `:1268-1274`,
+where the matcher is new code,
+and `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md:28-44`,
+which is the acceptance record.
+What the page does now:
+the second question is not asked,
+the walk is adopted with the veto open,
+and the page says plainly what the record does not show:
+the owner was not told the privacy cost in those words,
+and that is where a veto comes from.
+The page adds that "mount tables only" is not the cheap option,
+which the second revision's question implied,
+because the same ptrace-grade access is needed for both.
 
-**Holds.**
-A search of `doc/`,
-`package/` and `.agents/` for "working directory in it" and for
-"container of another account" finds both only on the page itself,
-and the phrase "a system service with its working directory in it" is the brief's,
-not a record's.
-The records carry the same example twice in their own words
-(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:4298`,
-`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md:3531`),
-which is why the example stands in this page with those paths beside it.
+### B8: the headline benefit cannot happen under the built order, and "no record has decided" is false
 
-**What changed.**
-Every owner attribution now rests on a quoted line of the owner's words,
-and the two examples are attributed to this round's brief and to the records that carry them.
+**Held.**
+The source:
+the design's order at `:1708-1710`,
+`:2132-2134` and `:1493-1499`,
+the build's order at `removal_completion.rs:141-154`,
+and the built sentence that names no holder of this account's own namespace
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs:301-305`):
 
-### Finding 6: the ranking, the questions and the built order disagreed
+<!-- quote-block: package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs:301-305 -->
+```text
+            RemovalStop::UnmountFailed {
+                step,
+                said,
+            } => format!(
+                "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan and before the forced act is asked. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again. The commonest holder is a process of this command's own mount namespace whose working directory or open file is inside the clone, such as a shell standing in the slot: no read of this release names one, and no force count ends one, so leaving that folder or ending that job is what frees this unmount. Two forces end the holders a fresh all-namespace scan names in another mount namespace, and that act runs only after this step has proved the clone unmounted, so no force count reaches the holder that stopped this unmount."
+```
 
-**Holds.**
-The last page ranked five candidates,
-recommended a fourth,
-and asked two questions whose options ranked something else.
-Ranking 1's delivery claim failed in the built order:
-a holder with a working directory in the clone in the host namespace makes the removal's unmount answer busy,
-and the removal stops there before any scan runs
-(`removal_stop_sentences.rs:286-291`,
-`removal_completion.rs:130`).
-And "root does the whole act" is the shape the detach answer declined
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:756-778`)
-and the authority record's duration rule refuses
-(`:190-194`).
+What the page does now:
+the order is stated as two facts and left open under another round's name,
+and the page no longer promises that a working-directory or open-file holder is named,
+before the clone is destroyed.
 
-**What changed.**
-One ranking follows the first question and only the first,
-the declined shape is marked declined and ranked nowhere,
-and the order's limit for a working-directory holder is stated inside Question 2,
-where it can change the owner's answer.
+### B9: the "needs installed or allowed" lines misstated what separates the options
 
-### Finding 7: candidate texts hid what an ending can reach and what stands between a wrong reading and an ending
+**Held.**
+The source:
+`proc_pid_cwd(5)` and `proc_pid_fd(5)`,
+which both name PTRACE_MODE_READ_FSCREDS,
+and `package/git-policy/cli/SPEC.md:10498-10508` for `ns/mnt`,
+and `/etc/apparmor.d/zed` as installed,
+which grants `capability sys_admin`,
+`@{PROC}/@{pids}/mounts r` and `owner @{PROC}/@{pids}/fd/ r`,
+and no `ptrace` or `signal` rule.
+What the page does now:
+the capability facts are stated once where the walk is adopted,
+the `kill` need is put under the ending stage under every shape,
+the profile's real lines are quoted,
+and the page says the AppArmor mediation of `ptrace` and `signal` was not checked.
 
-**Holds**,
-in each of its parts:
+### F1: "what is built ends no process under any count" is false
 
-- the act signals the task the scan named,
-  which is the first thread of a namespace that answered a table,
-  and nothing reads the pinned task's namespace afterwards
-  (`holder_scan.rs:397-430`,
-  `blocker_end.rs:401-425`);
-- a locked namespace's whole task set is what decision 3 ends
-  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:446-463`),
-  and the record says so in its own words
-  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:808-809`);
-- the design accepted that a yes to decision 1 covers another account's task and nothing else
-  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:2912-2915`);
-- `/etc/apparmor.d/zed` grants `capability sys_admin` and no `sys_ptrace` or `kill`,
-  `/etc/apparmor.d/local/zed` is absent,
-  and the step-19 answer lists exec,
-  `dac_read_search` and the mount rules only
-  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md:101-115`);
-- the committed guest reading of a scan without `CAP_SYS_PTRACE` names zero holders
-  (`package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md:207`);
-- the accepted design publishes the scan's text in a root-owned `0644` file
-  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1567-1570`);
-- the two owner answers that declined the outliving request are the detach answer and the duration rule.
+**Held.**
+The source:
+`removal_completion.rs:185-191`,
+where the act is asked when the count is two,
+`package/git-policy/cli/src/native/worktree_copying/worktree_removal_said_before_it_runs.rs:139`,
+and `package/git-policy/cli/src/native/worktree_clone_forced_removal/blocker_end.rs:1-6`,
+which is `SIGTERM`,
+a wait and `SIGKILL`.
+What the page does now:
+"What two forces end today" states what is ended,
+what is unbuilt is the named channel and not the ending,
+and the second revision's sentence is retracted where it stood.
 
-**What changed.**
-Every option of both questions carries a paragraph naming which processes it could end that the person did not name,
-and a paragraph naming what stands between a wrong reading and an ending.
-The mount-table read is given no ending at all,
-on purpose.
-The AppArmor and capability cost is in the "needs installed or allowed" line of every option that needs root.
-How a person reaches root without a password dialog is not said by this page,
-because no record decides it:
-the ZED route needs ZED enabled and the 2026-11-26 record gives host setup to the agent,
-not a removal's follow-up
-(`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md:27-34`).
+### F2: the page contradicted itself on a root command
 
-### Finding 8: records that bear on the page and were not cited
+**Held**,
+and the earlier read's Finding 11 was made wrongly because of it.
+The source:
+`package/git-policy/cli/src/native/worktree_clone_mount/clone_slot_walk_refusals.rs:203`
+and `package/git-policy/cli/src/native/health/doctor_zfs_route/identity_checks.rs:166`,
+which print the words `as root with the replacement's device and inode`
+and `nothing on this machine starts those words today`.
+What the page does now:
+no option prints a root command,
+no root command is promised,
+and the only place a root sentence appears is the repository's own form,
+cited where the unbuilt install bears.
+This page prints no command of its own.
 
-**Holds.**
-The uncited records are cited now where they decide something:
-the step-17 acceptance,
-the accepted forced design's V1,
-V2 and its published file,
-the design proposal's waiting rule and its refuse-instead-of-falling-through rule,
-the worktree design's owner words for one force,
-the never-discarding rule,
-the authority record's cancellation sentence,
-the step-19 AppArmor answer,
-the host-setup record,
-the delegation record,
-the ZED hook name record,
-the one-program record's stated cost,
-and the polkit rule's planning record.
+### F3: the recorded cancellation is missing from the option it came from
 
-**What changed.**
-They appear in the text at the point where they bear,
-and the alpha.58 review's Findings 2,
-3,
-8 and 16 are cited where this page states what an ending reaches or how the order runs.
-This page does not cite the alpha.58 review by line,
-because that review is scratch that expires;
-it states the fact and cites the code the fact is in.
-
-### Finding 9: the page narrowed what one force does
-
-**Holds.**
-The authority record gives another account's task and a unit's task to a single `--force` through the root handler
-(`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:27-37`),
-the design's table repeats it (`:471-480`),
-and the built release ends none.
-
-**What changed.**
-"What one force does,
-so that a reader is not left to infer it" states it,
-and says both questions are about two forces only.
-
-### Finding 10: the status of each decision was blurred
-
-**Holds.**
-
-**What changed.**
-One line per decision with its status and the record's line,
-under "Who decided each thing,
-and from which words".
-
-### Finding 11: Option A's command was not the command, and who may run it was not said
-
-**Holds.**
-The grammar is `holder-scan --dataset <name> [--nonce <32 hex digits>]`
-(`package/git-policy/cli/SPEC.md:10478`),
-the owner's choice 6 keeps no short name on the account's `PATH`
-(`doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md:119-129`),
-and the repository's own sentences print the words "after the root-owned file's path,
-as root" and say "nothing on this machine starts those words today"
-(`package/git-policy/cli/src/native/worktree_clone_mount/clone_slot_walk_refusals.rs:203`,
-`package/git-policy/cli/src/native/health/doctor_zfs_route/identity_checks.rs:166`).
-
-**What changed.**
-No option of either question prints a root command at all now,
-because no option of either question needs one:
-the mount-table read needs no privilege,
-and the ending is decided by decisions 1 to 4.
-The shape that would print a root command,
-root's scan answering the removal,
-says in its own text that the mode is not installed and that the carrier is unbuilt.
-
-### Finding 12: plausible candidates the page did not design
-
-**Holds.**
-The mount-table read is designed in full under "Reading each task's own mount table",
-with its limits,
-with the guest run that must show it,
-and with an estimate of what it delivers.
-Its `hidepid` limit is stated with both numbers.
-The finding's refined Option C is what this page's third option is,
-with 49 in place of 48 at this round's first moment.
-It also corrects the finding's own sketch in one place:
-mount numbers are per namespace,
-so a row is compared with this account's own table's numbers and never across two other tables,
-and the exclusion of this account's own namespace is decided by the whole table and not by one number,
-which the measurement at `07:09:59-05:00` shows
-(388 tables carry this account's own table's numbers and 748 do not).
-
-**What changed.**
-The mount-table read is the first option of Question 1 and the first shape of the ranking,
-independent of whether the owner wants root's scan.
-
-### Finding 13: the questions bundled separable decisions, offered fixes as alternatives, and were not self-contained
-
-**Holds.**
-The last page's option A and B differed in one sentence,
-which was a sentence about a defect;
-and its second question's options differed in one printed line.
-
-**What changed.**
-Each question is one decision.
-The fixes are mended as defects and offered as nothing.
-Every term a person needs is defined in the question's own words:
-"the look",
-"the mount table",
-"the identity link",
-"a copy of the clone",
-"lock the clone".
-Every option says what it needs installed or allowed.
-Each ranking gives one reason per adjacent pair by delivery and none by work.
-
-### Finding 14: the page's "what it gives up" for the head-destroy refusal omitted the recorded cancellation
-
-**Holds.**
-The authority record's "A cancellation after part of the history is gone" chose "mount again and report" (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:196-206`),
-and the built cancellation re-attaches the clone at its slot and reports each name the plan proved destroyed
-(`package/git-policy/cli/src/native/worktree_clone_removal_cancel/the_self_cancelling_answer.rs:1-20`,
+**Held.**
+The source:
+the authority record's "mount again and report" at `:198-206`,
+and the built cancellation
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs:62-88`,
 `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion_head_present.rs:203-217`).
+What the page does now:
+option A's account of how it works and of what it changes states the cancellation,
+and so does its example:
+the clone standing at its slot again and the list of what was destroyed.
 
-**What changed.**
-Where this page describes destroying anyway,
-it says what a person is left with:
-a sentence naming the pool's word and the count of reads that could not be completed,
-and the clone standing with what the run proved about it.
-Whether the cancellation or the new stop sentence answers is the code's order,
-and the cancellation answers first where the seam is set
-(`removal_completion_head_present.rs:212-215`).
+### F4: a person who has not read the page cannot answer either question
 
-### Finding 15: the pool's answer was not stated, nor that it cannot tell the classes apart
+**Held** against the second revision.
+The source is its own question text.
+That text used "this page",
+"decisions 1 to 4",
+"step 17's carrier",
+"the head destroy",
+"identity link" and a heading of the page itself as pointers.
+What the page does now:
+the one question defines a mount namespace,
+the scan,
+two forces and what the scan cannot read in its own words,
+names no heading of this page as a thing to go and read,
+and gives each option's mechanism rather than a label.
 
-**Holds.**
-The design's own readings quote the pool's two answers
-(`:1303`,
-`:1452`),
-the committed guest evidence shows a namespace no task holds and a detached mount that root's scan names neither of
-(`package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md:214-216`),
-and `holder-scan` is a read that "mounts,
-unmounts,
-destroys and records nothing" (`package/git-policy/cli/SPEC.md:10489-10492`).
-No mode of the handler sends a signal,
-and the request kinds are `mount` and `unmount`
-(`package/git-policy/cli/src/native/worktree_clone_mount_protocol/clone_mount_intent.rs:58-63`).
+### F5: option order did not follow the ranking
 
-**What changed.**
-Destroying anyway states that the pool's word names no process and cannot separate a holder the
-account cannot see from one it can,
-root's-scan option states that it finds nothing for a working directory or an open file,
-and the fragment of the mode that exists and the parts that do not are stated in its own "needs" line.
+**Held** against the second revision.
+What the page does now:
+the question's options are in ranked order,
+A recommended and first,
+and B second.
 
-### Findings 16 to 22, which the read marks minor
+### F6: option A's own-namespace caveat conflated a copy with a reference
 
-- **16,
-  "one of those modes is the scan".**
-  Holds.
-  The owner's 2026-11-23 list names five modes and not `holder-scan`
-  (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md:63-68`).
-  This page does not repeat the claim;
-  where it names the mode it cites the holder-scan record and the specification.
-- **17,
-  "nothing else in it moves".**
-  Holds.
-  The design widens the amendment to an unenterable namespace whose tasks can be signalled,
-  as the session's reading (`:1080-1085`,
-  `:1117-1128`).
-  This page states the design's extension rather than the page's old sentence.
-- **18,
-  the cause of this account's five unreadable processes.**
-  Holds,
-  and is measured again above.
-  The five are the account's user manager,
-  the session's PAM helper,
-  the compositor,
-  the polkit agent and the password manager;
-  `ns/user` is refused for all five;
-  `/proc/<pid>/ns` is `0:0` for four of them and `1000:1000` for the user manager,
-  which carries one capability in `CapEff` where three others carry none.
-  The last page's "a separate read found those five in a user namespace this account can see and
-  does not own" is not reproduced and is not repeated.
-- **19,
-  `hidepid` wording.**
-  Holds.
-  This page writes `hidepid=1` for listed and refused and `hidepid=2` for hidden,
-  from `proc(5)`.
-- **20,
-  the cost of a `cwd` read.**
-  Holds.
-  The wrapper already reads working directories and descriptors for conversions and landed worktrees,
-  measured at 95.5 to 137.7 ms for 1,567 processes
-  (`package/git-policy/cli/src/native/worktree/worktree_process_inside.rs:29-35`),
-  unprivileged and blind to other accounts
-  (`package/git-policy/cli/src/native/process/process_use.rs:9-11`).
-  This page cites both and says "never made by the removal's own route" where it used to say "never made".
-  The committed measurement of the scan without `CAP_SYS_PTRACE` is cited in the same places.
-- **21,
-  candidate numbering.**
-  Holds.
-  This page numbers nothing by position:
-  every shape is named by its heading and every reference names the heading.
-- **22,
-  small slips.**
-  Holds:
-  the authority record's two sentences decide duration and unmount reach and not the scope of every privileged act;
-  "the 2026-11-26 record" is now cited by path;
-  and this page states that the count a sentence prints is bounded.
+**Held.**
+The source:
+the scan reports a copy of the clone in the reader's own namespace as its own mounts,
+and names no process there
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/fresh_holder_scan.rs:122-140`,
+`package/git-policy/cli/SPEC.md:10608-10612`),
+and what answers busy at the unmount is a process holding the slot's mount,
+through a working directory or an open file,
+which is a reference.
+What the page does now:
+"copy" is used only for a mount of the clone,
+and "reference" for a working directory,
+an open file or a mapping,
+and the question's text says which of the two each read can find.
+
+### F7: option B as written was the page's narrowing, not the design's wording
+
+**Held.**
+The source:
+`package/git-policy/cli/doc/release-pass-findings-2026-11-27.md:4566-4570`,
+which ends with "a `Kthread: 1` line therefore settles nothing about who holds a clone",
+and `package/git-policy/cli/SPEC.md:10581-10590`,
+which says which of those threads a scan's rights reach is settled by the capability set alone,
+and not by the kind of task.
+What the page does now:
+the second revision's claim about kernel threads is replaced by the records' reading,
+the narrowing to a user-space task is dropped,
+and the measurement that this kernel showed no `iou-*` task at `15:38:48` is stated as a
+measurement and not as a refutation of the record.
+
+### F8: the counts and moments in the question
+
+**Held.**
+The source:
+the earlier output file's four passes,
+which give 44,
+44,
+49 and 43 for another account and 5 for this account at every pass.
+What the page does now:
+every count carries its moment and the program that took it,
+and the user-space range is stated from this round's passes,
+which are 46 to 50 of another account and 5 of this account,
+at `15:38:19` to `15:38:26`.
+
+### F9: option B listed a cost under "Gives up"
+
+**Held.**
+The source:
+`package/git-policy/cli/src/native/worktree/worktree_process_inside.rs:29-35`,
+which is the 95.5 to 137.7 ms,
+and `package/git-policy/cli/src/native/process/process_use.rs:9-11`,
+which says only processes of the scanning account are reported as unreadable.
+What the page does now:
+that measurement is cited as what the account's own walk costs at another place,
+and the page says it is not a measurement of root's walk over another account's descriptors,
+because those were not read in it.
+
+### F10: the ranking left out the question's own criterion
+
+**Held** against the second revision.
+What the page does now:
+the question states the measure before the ranking,
+the ranking names both facts that decide it,
+and neither the privacy cost nor the build's work is offered as a ranking reason,
+in place of the measure.
+
+### F11: the measurement the second question cited has no committed source
+
+**Held.**
+The source is the earlier output file,
+whose only `cwd` and `ns/user` reads are of this account's own five refused tasks.
+What the page does now:
+`measure-another-accounts-references.py` is beside the page,
+with two passes in the new output file,
+and the sentence rests on 728 of 728 tasks refusing `cwd`,
+`root`,
+`fd` and `ns/user` with `EACCES`,
+at `2026-11-30T15:38:41-05:00` and `15:38:42-05:00`.
+
+### F12: the claim that every record is cited "at the point where it bears" was not true
+
+**Held** against the second revision,
+and partly not held against this page's subject.
+What the page does now:
+the blanket claim is gone.
+The four records it named are cited where they bear:
+the worktree design's never-end set where the ending is described,
+the ZED hook record where the trigger is open,
+the polkit planning record where reaching root is named,
+and the one-program design where the handler's shape is.
+This page does not claim that every record bears on it.
+A record that decides something else stays out,
+and the delegation record is the case where the second revision cited a record,
+which decides something else,
+which is answered under F14.
+
+### F13: option A was Recommended while its delivery claim was unobserved
+
+**Held.**
+The source is the second revision's own line,
+"Not exercised against a real holder",
+at `2e37d4bf2e`,
+in the option headed "Reading each task's own mount table".
+What the page does now:
+the mount-table read is not ranked at all,
+because it is a defect with an issue and not a choice;
+the page says its first positive has not been seen and lists what a guest run must show;
+and the one recommendation the page makes is for a policy answer,
+whose effect is not a claim about a read's delivery.
+
+### F14: a wrong citation and an unsupported one
+
+**Held** on both counts.
+The source:
+V1 is at `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:3042-3048`,
+and V2 at `:3051-3057`,
+and `doc/decision/cli-git-zfs-delegation-forbids-allow.md` decides only what the route's account
+may hold on the checkout and its descendants.
+What the page does now:
+V1 and V2 are cited at their own lines,
+and the forged-row answer rests on the act's pin and the request's nonce,
+with the delegation record named as deciding something else.
+
+### F15: "mount numbers are per namespace" was contradicted by the man page and a probe
+
+**Held.**
+The source:
+`proc_pid_mountinfo(5)`,
+which calls a mount's number "a unique ID for the mount (may be reused after umount(2))",
+and the package record's reading of it
+(`package/git-policy/cli/doc/what-proc-answers-about-a-process-that-hides-its-working-folder-2026-11-30.md:124-127`),
+and this round's measurement:
+6 readable namespaces,
+15 pairs compared and 0 sharing a number.
+What the page does now:
+a mount number is stated as unique among the mounts standing at one moment,
+so a row is compared with this account's own table's numbers,
+and two other tables may be compared with each other exactly.
+
+### F16: line citations had moved
+
+**Held.**
+The source is the four line ranges the read re-took,
+and every citation on the second revision that had drifted.
+What the page does now:
+every citation is re-taken at this branch's `main`,
+every quotation is a `quote` or `quote-block` marker,
+and `check-the-quotations.py` beside this page checks each one against its file.
+The question no longer cites a line,
+and quotes the record's words instead.
+
+### M1: the adjacent-pair reason was badly worded
+
+**Held** against the second revision.
+What the page does now:
+the one adjacent pair's reason says what each answer does where no holder stands,
+and what B gives up there,
+in one sentence without the contradiction.
+
+### M2: evidence files the page names were inside the one text file
+
+**Held** against the second revision.
+What the page does now:
+the programs are `.py` files beside the outputs,
+each named where its count is used,
+and the page says which output file holds which passes.
+
+### M3: the question promised the wrapper names the account
+
+**Held** against the second revision,
+whose question promised the account and whose open list assumed it is not printed.
+What the page does now:
+the question promises the namespace and the mount point,
+which is what the built writer prints,
+and the section "What this page does not settle" keeps the account name and the command line open.
+
+### M4: ordinal pointers
+
+**Held** against the second revision,
+which wrote "the second option of the first question" and "the third option",
+both at `2e37d4bf2e`.
+What the page does now:
+every reference names the heading or the answer,
+and no option is pointed at by its position.
+
+### M5: a cost the question could cite
+
+**Held** against the second revision.
+What the page does now:
+the 0.33 ms per pair of tables is cited where the mount-table read is described,
+from the package record that measured it.
 
 ## What this page ran, and what it did not
 
-Ran,
-all as reads:
+All of these were reads:
 
 - four passes over `/proc` reading each task's identity link,
   its `Kthread:` line and its owner,
   and for refused user-space tasks their mount table
-  (`measure-what-the-account-can-read.py`,
-  `measure-what-the-account-can-read-2026-11-30.txt`);
-- two passes reading thread links
-  (`measure-thread-links.log`);
-- two passes reading every task's mount table and comparing its mount numbers with this account's own table's
-  (`measure-mount-table-candidate.log`);
-- one pass reading this account's own refused tasks' program names,
+  (`measure-what-the-account-can-read.py`);
+- two passes reading thread links (`measure-thread-links.py`);
+- two passes reading every task's mount table and comparing its mount numbers with this account's
+  own table's (`measure-mount-table-candidate.py`);
+- two passes reading another account's `cwd`,
+  `root`,
+  descriptor table and `ns/user` (`measure-another-accounts-references.py`);
+- one pass comparing the mount numbers of every readable namespace with each other
+  (`measure-mount-ids-across-namespaces.py`);
+- one pass reading this account's own refused tasks' program words,
   `ns/user` links,
   the ownership of their `ns` folder and their `CapEff`
-  (`measure-own-refused-tasks.log`);
-- `findmnt --output OPTIONS --target /proc`,
-  `uname --kernel-release`,
-  `id --user`,
-  `cat /proc/sys/kernel/yama/ptrace_scope`,
-  `zfs list -H -o name` for a count of datasets that hold `worktree` or `clone`,
-  and `test -e` for the handler's five install paths;
-- `stat` and `test -e` for the handler's install paths,
-  and `grep` of `/etc/apparmor.d/zed` for its capability rules;
-- the quotation checker beside this page,
-  over every quotation in it.
+  (`measure-own-refused-tasks.py`);
+- `findmnt --output OPTIONS --target /proc`;
+- `uname --kernel-release`,
+  which answered `7.3.6-3-cachyos`;
+- `id --user`,
+  which answered `1000`;
+- `cat /proc/sys/kernel/yama/ptrace_scope`,
+  which answered `1`;
+- `test -e` for the handler's five install paths;
+- `grep` of `/etc/apparmor.d/zed` for its rules,
+  and `test -e` for `/etc/apparmor.d/local/zed`;
+- the quotation checker beside this page over every quotation in it;
+- `gh issue list --search` before filing issue 6791.
 
 Did not run:
 
 - any signal to any process,
-  any `zfs` or `zpool` verb that changes anything,
+  any `zfs` or `zpool` verb,
   any mount or unmount,
   any `sudo`,
   any `pkcheck` or `pkexec`,
   any call on the system bus,
-  any `systemctl` or `systemd-run` of a unit;
+  and any `systemctl` or `systemd-run` of a unit;
 - any wrapper command,
   any root mode,
   any test or build of this package,
   any container and any guest;
+- `git reflog`;
 - any editor.
