@@ -3238,8 +3238,13 @@ and three arms of the forced removal's driver that type
 `git worktree remove --force --force` at a clone a child of the run holds.
 The wrapper the arms exercised is `main`'s code at `012c437ae4`:
 the guest built this branch at `3ce6bdb865`,
-whose five files against that commit are all test files or their registration,
+whose five files under `package/git-policy/cli/src` against that commit are all test files or the child-start ledger,
 so no release source of the wrapper differs between the two trees.
+`main` moved after these runs,
+to `48570f009a`,
+whose round changed sixty-five release sources of the wrapper;
+this branch merged that as `dd6da1e66d`,
+and no arm here was run again against it.
 The same guest carried every run:
 an OVHcloud instance of the size every guest round names,
 Ubuntu 24.04,
