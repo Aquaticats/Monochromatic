@@ -4185,30 +4185,70 @@ and the four rounds on the `0.6.1-alpha.57` read
 release commit `f7c23421e9`,
 published 2026-11-30T00:16:10Z).
 
-Two Claude Sonnet reads,
+Both Claude Sonnet reads of the release,
 same-vendor second passes,
-were started at about 04:57:
-one of the copy and the `0.6.1-alpha.57` fixes
-(`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-copy-and-the-alpha-57-fixes-2026-11-30/keep/review.md`),
-one of the forced removal's act,
-which this release is the first to give a caller
-(`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-forced-removals-act-2026-11-30/keep/review.md`).
+came back by 05:32
+(written 2026-11-30T05:33:42-05:00).
 
-The installed wrapper is `0.6.1-alpha.57`.
-Owed:
-read both reviews and route their findings;
-then install `0.6.1-alpha.58` through `mise run toolchain:update` when neither names a loss in a state this machine can be in.
+- **The forced removal's act**
+  (`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-forced-removals-act-2026-11-30/keep/review.md`):
+  two findings it ranks High,
+  nine Medium,
+  five Low,
+  most reasoned from the code and not shown.
+  The two High:
+  no command reaches the set the design never ends,
+  nor the locked-namespace refusal,
+  nor the blind-read refusal;
+  and the act signals the scan's lowest-numbered readable thread of each holder namespace,
+  which need not be a process that uses the clone.
+  Measured on this machine at 05:30:
+  none of the pool's 13 file systems is a clone,
+  and all 25 registered worktrees are plain folders under `/home`;
+  by the review the act runs for a bound clone only,
+  so no command here reaches it today.
+- **The copy and the `0.6.1-alpha.57` fixes**
+  (`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-copy-and-the-alpha-57-fixes-2026-11-30/keep/review.md`):
+  no High,
+  four Medium,
+  five Low.
+  Seven of the eight `0.6.1-alpha.57` findings are closed and one is not answered,
+  as the record says.
+  The four Medium:
+  the stop at the ceiling removes the journal and the stage before it writes the record;
+  an ended copy is never tried again,
+  where `0.6.1-alpha.57` filled the worktree once the cause was gone,
+  and the remedy its line offers discards uncommitted work;
+  "another file system" is decided by a device number alone;
+  and printed commands hold unquoted paths.
+
+Eight rounds were started at 05:33
+(batch `eight-rounds-on-the-two-reads-of-the-wrappers-alpha-58`,
+script of the same name under `~/temp/agent/briefs-script-of-2026-11-29/`):
+on the act,
+whom it ends,
+the printed lines and records around it,
+the detached child's claim and receipt,
+the guest arm's phase 11 with a typed run against a held clone on a rented machine (prefix `zb`),
+and a planning page on holders the account cannot see;
+on the copy,
+what stands after a copy ended,
+how another file system is decided,
+and the quoting of printed commands.
+
+The installed wrapper is `0.6.1-alpha.57`,
+and `0.6.1-alpha.58` is not installed by hand:
+what it mends no longer occurs here
+(the image is moved and its dataset destroyed),
+and its second Medium is a step back from the release installed.
 The daily update's timer installs whatever release is newest at about 01:50 on 2026-12-01,
-and a tool this repository publishes is never pinned,
-so the only thing that keeps a release with a High off this machine is a newer release:
-when a read names one,
-a release that mends it,
-or one that takes the act's caller back out (a revert of merge `81e4b6ba9f`),
-is published before that hour.
+and a tool this repository publishes is never pinned.
+Owed before that hour:
+the rounds merged,
+the gate on `main`,
+and `0.6.1-alpha.59` released and read.
 The gate and the release together took 30 minutes this morning
-(04:23:34 to 04:53:47);
-how long the revert itself takes is not measured,
-and the merges after it build on the caller.
+(04:23:34 to 04:53:47).
 
 #### Releases of 2026-11-29
 
