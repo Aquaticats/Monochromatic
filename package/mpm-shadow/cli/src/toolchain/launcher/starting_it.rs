@@ -270,9 +270,10 @@ fn missing_lines(
 /// What:
 /// Runs a launcher:
 /// warns when the lock pins an older version than the one that runs,
-/// then becomes the real binary,
-/// trying that start again inside the busy file's budget while the kernel refuses it because a file is being
-/// written.
+/// then becomes the real binary.
+/// A start the kernel refuses because a file it needs is being written is tried again,
+/// inside the busy file's budget,
+/// and the message follows when that budget runs out.
 /// Why:
 /// Standard output is never written here,
 /// since the wrapped tool's own output (the git wrapper prints JSON lines) must reach the caller unchanged.

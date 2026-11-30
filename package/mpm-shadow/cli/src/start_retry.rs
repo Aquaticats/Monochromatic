@@ -11,8 +11,7 @@
 //! and a file a start needs that another process holds open for writing
 //! (`ETXTBSY`,
 //! `ErrorKind::ExecutableFileBusy`) is let go when that write ends,
-//! which a `fork` bounds at about 1 to 3 ms when the holder is a child that copied the write
-//! descriptor.
+//! which a `fork` bounds at about 1 to 3 ms when the holder is a child that copied the write descriptor.
 //! Either wait is bounded,
 //! so the tool never stalls:
 //! a refusal that outlasts its own cause's budget is reported to the caller,
@@ -66,7 +65,8 @@ use std::io::{
 /// which the line about a start that needed tries names.
 use std::path::Path;
 /// Imports the span of time,
-/// which a budget, a pause and a total are all measured in.
+/// which a budget,
+/// a pause and a total are all measured in.
 use std::time::Duration;
 
 /// How long refused starts may pause in total.
@@ -82,8 +82,7 @@ pub const START_RETRY_BUDGET: Duration = Duration::from_secs(5);
 /// about 1 to 3 ms
 /// (`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`,
 /// section "The window a single-threaded probe cannot see",
-/// where the threaded arm was refused in 5 to 12 of 20 starts and in none of 20 with the forking
-/// thread off).
+/// where the threaded arm was refused in 5 to 12 of 20 starts and in none of 20 with the forking thread off).
 /// The pauses this budget holds put the last try 15 ms after the first,
 /// five times the longest hold that record measured,
 /// so a start that meets such a holder starts without a person seeing a wait;
@@ -287,7 +286,8 @@ pub struct RetriedCauses {
 }
 
 /// What:
-/// Both causes, with each one's own terms:
+/// Both causes,
+/// with each one's own terms:
 /// the retry the shadow makes,
 /// which waits for a process shortage and for a busy file.
 /// Why:
@@ -305,7 +305,8 @@ pub const EVERY_CAUSE_RETRIED: RetriedCauses = RetriedCauses {
 };
 
 /// What:
-/// Only the busy-file cause, with its own terms:
+/// Only the busy-file cause,
+/// with its own terms:
 /// the retry a launcher makes,
 /// which replaces this process when a start works and so cannot report one that did.
 /// Why:
@@ -346,6 +347,19 @@ struct SpendingTerms {
     next_pause: Duration,
 }
 
+/// What:
+/// One cause's retry as the state the loop keeps:
+/// its terms,
+/// the tally it builds,
+/// and the pause it takes next.
+/// Why:
+/// Two causes are accounted side by side,
+/// so each needs its own record of what it has spent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The type is declared above; this block is the one method's home.
+/// ```
 impl SpendingTerms {
     /// What:
     /// `fn new(terms) -> Self` starts one cause's accounting with the first pause its terms state.

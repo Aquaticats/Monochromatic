@@ -3,11 +3,9 @@
 //! how many the tool made,
 //! and how long it says it waited.
 //! Why:
-//! A test that proves the tool really waited has to compare the wait the message states with the time
-//! the run took,
-//! and reading the figure out of the message keeps the test from typing a second copy of a shipped
-//! budget.
-//! The sentence is the one `start_retry::retried_start_note` writes,
+//! A test that proves the tool really waited has to compare the wait the message states with the time the run took,
+//! and reading the figure out of the message keeps the test from typing a second copy of a shipped budget.
+//! The sentence is the one `being_written_cause_and_remedy` adds to its cause,
 //! so a message that stops saying it fails here rather than passing on an empty wait.
 //!
 //! In TS you'd write (pseudocode):

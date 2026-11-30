@@ -207,7 +207,8 @@ fn the_systems_own_eagain_is_the_refusal_that_is_retried() {
 const LINUX_ETXTBSY: i32 = 26;
 
 /// What:
-/// The longest hold the busy-file record measured for a write descriptor a `fork` copied: 1 to 3 ms.
+/// The longest hold the busy-file record measured for a write descriptor a `fork` copied:
+/// 1 to 3 ms.
 /// Why:
 /// The busy-file budget must carry that window,
 /// and a test that compared it against a figure typed here instead of the record's would pin the test:
@@ -374,7 +375,8 @@ fn the_process_limit_retry_keeps_its_own_budget_and_pauses_beside_a_busy_refusal
 }
 
 /// A cause the caller leaves out is explained at once:
-/// no pause, no count,
+/// no pause,
+/// no count,
 /// and the error keeps its own kind.
 #[test]
 fn a_cause_left_out_is_reported_at_once_with_no_pause() {

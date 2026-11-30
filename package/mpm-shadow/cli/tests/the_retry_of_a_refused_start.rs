@@ -44,8 +44,24 @@ mod through_a_child_process;
 #[path = "held_programs/through_a_child_process.rs"]
 mod held_programs;
 
-use held_programs::hold_open_for_writing;
+use held_programs::{
+    hold_open_for_writing,
+    hold_open_until,
+};
 use through_a_child_process::write_program;
+
+/// What:
+/// How long the control's holder keeps the program open for writing.
+/// Why:
+/// The control states from this hold that the refusal came while the file was still being written:
+/// a retry that swallowed the refusal would still be inside the hold,
+/// and the holder is still running when the call answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELD_FOR_THE_CONTROL = 1_000;
+/// ```
+const HELD_FOR_THE_CONTROL: Duration = Duration::from_secs(1);
 
 /// What:
 /// One empty directory in the build output,
@@ -113,23 +129,23 @@ fn the_same_file_held_for_the_whole_call_is_refused_as_busy() {
     let root: tempfile::TempDir = fixture_root();
     let program: PathBuf = a_startable_program(root.path());
 
-    let refused: std::io::Result<ExitStatus> = {
-        // What:      The holder lives for this block only, so the file is being written for every try.
-        // Why:       Nothing else can release it early, and a panic still drops it.
-        let _held = hold_open_for_writing(&program);
-        retry_refused_start_with(
-            ONLY_BUSY_FILE_RETRIED,
-            &mut |_delay: Duration| {},
-            &mut || return start_once(&program),
-        )
-        .0
-    };
+    let mut holder = hold_open_until(&program, HELD_FOR_THE_CONTROL);
+    let refused: std::io::Result<ExitStatus> = retry_refused_start_with(
+        ONLY_BUSY_FILE_RETRIED,
+        &mut |_delay: Duration| {},
+        &mut || return start_once(&program),
+    )
+    .0;
 
     let error: std::io::Error = refused.expect_err("the file is being written for every try");
     assert_eq!(
         error.kind(),
         std::io::ErrorKind::ExecutableFileBusy,
         "{error}"
+    );
+    assert!(
+        holder.still_holding(),
+        "the retry gave up while the file was still being written instead of waiting for the holder"
     );
 }
 
