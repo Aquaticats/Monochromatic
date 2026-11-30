@@ -3510,10 +3510,12 @@ Two of those four ways do not reach the state at Git `v2.56.1`:
 - `git checkout --orphan` inside a worktree leaves `HEAD` unborn and every file staged:
   `git status --porcelain` printed `A  f`,
   and an unforced `git worktree remove` refused with status `128` and
-  "contains modified or untracked files, use --force to delete it".
+  `contains modified or untracked files, use --force to delete it`.
   `git worktree add --orphan` writes no index,
   `git status --porcelain` printed nothing there,
   and the unforced removal answered `0`.
+  So the way to the unborn state is `git checkout --orphan` and then emptying the index,
+  which is what `SPEC.md` says now and `README.md` says beside it.
   The proof's own unborn path needs an empty index,
   which is what the SPEC sentence now says.
 
@@ -3527,9 +3529,9 @@ and both orphan shapes.
 This round changed `SPEC.md`'s sentence to the ways measured,
 the index emptying included,
 and `README.md`'s passage says the same where a person reads it.
-The controls that reach those states already make a reftable repository with
-`git init --ref-format=reftable`
-(`worktree_clean_a_removals_proof_tests.rs:518` at the release),
+The states' controls already make a reftable repository,
+with `git init --ref-format=reftable`,
+which is where `worktree_clean_a_removals_proof_tests.rs:518` stood at the release,
 so the record was the only thing wrong.
 
 ### L2, held: no record said that an ignored file goes with the removal, silently
@@ -3560,8 +3562,7 @@ and removed.
 Every other control of the module stayed green against it,
 which is what the read said would happen.
 
-- The push's `simple` target compared the branch against its upstream with
-  `merge.ends_with(branch)`,
+- The push's `simple` target compared the branch with `merge.ends_with(branch)`,
   which pushes branch `main` to a tracked `release/main`.
   Against it,
   `a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed` failed with
@@ -3576,7 +3577,7 @@ which is what the read said would happen.
   which reads a written `simple` as `upstream`.
   Against it,
   `a_differently_named_upstream_under_push_default_simple_is_not_pushed` failed with the same two
-  answers,
+  answers as the control above,
   and the other 46 controls passed.
   The control writes the setting down,
   which no fixture of the release did.
@@ -3586,13 +3587,16 @@ which is what the read said would happen.
   `the_marks_outside_the_four_still_stop_the_proof` failed at its own `expect_err`,
   and the other 9 controls of the module passed.
   `REVERT_HEAD` is now one of the marks that control plants,
-  as `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `index.lock` and `sequencer` already were.
+  beside `MERGE_HEAD`,
+  `CHERRY_PICK_HEAD`,
+  `index.lock`,
+  and `sequencer`.
 - The stage's two signals were sent by number,
   `libc::kill(blocker.pid, ASK)` and `libc::kill(blocker.pid, KILL)`,
   in place of the pin's `signal`.
   Against it,
   `a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number` failed on the
-  stage's own record,
+  stage's own record of the pinned task,
   `left: …Survived` against `right: …ExitedAfterTheAsk`,
   and the other 14 controls of the module passed.
   The control runs the stage over a task that ignores the ask,
@@ -3603,15 +3607,16 @@ which is what the read said would happen.
   as `a_pinned_childs_number_is_taken` does,
   because only a namespace this account's user namespace owns lets a control choose a task's number;
   and its pinned task is one process and no shell behind it,
-  because the kernel keeps a number out of a new task's reach while a process group of that number
-  is alive,
+  because the kernel keeps a number out of a new task's reach while a group of that number lives,
   which a sleep left behind by a shell would be.
 
 ### L4, held: the detached child went on to act when its parent never read its line, and `detach` answered "refused"
 
 The release's behaviour:
 `detach` forks,
-the child starts its session, changes to `/`, ignores `SIGHUP`,
+the child starts its session,
+changes to `/`,
+ignores `SIGHUP`,
 says one line through the pipe,
 and makes the act;
 `write_all` drops a write that fails and nothing sets a parent-death signal,
@@ -3619,7 +3624,8 @@ so a parent that died before reading leaves a child that makes the act alone.
 `detach`'s `# Errors` listed that state among its refusals,
 which reads as "no act was made".
 
-The decision, from the package's records:
+The decision,
+from the package's records:
 the project's fifth answer of 2026-11-28
 ("The removal detaches itself before it ends its own session")
 has the parent exit and gives up the terminal's output and the exit status,
@@ -3633,12 +3639,12 @@ because the parent can be lost after any acknowledgement,
 and it would hold the act behind a parent the act may remove.
 
 What changed is what a caller is told:
-`detach`'s `# Errors` now separates the two answers no act follows
-(a pipe or a fork the system refused,
-and a child that said a call stopped it before it had a request to answer)
-from the two that leave the act running
-(a line this build cannot read,
-and a child that ended before it said which session it started),
+`detach`'s `# Errors` now separates the two answers no act follows,
+which are a pipe or a fork the system refused,
+and a child that said a call stopped it before it had a request to answer,
+from the two that leave the act running,
+which are a line this build cannot read,
+and a child that ended before it said which session it started,
 and says a caller settles the slot by the receipt and the plan.
 
 The control,
@@ -3650,8 +3656,8 @@ the act's marker to stand,
 and the receipt to say `Done`.
 Read against the posture it rules out,
 a child that says its line and stops there,
-it failed on
-"the act ran although the parent never read the line the child said before it",
+so it failed on the control's own line,
+`the act ran although the parent never read the line the child said before it`,
 with the other 13 controls of its module green.
 
 ### The lines that decided
@@ -3661,8 +3667,8 @@ with the other 13 controls of its module green.
   That sentence is what makes a divergence a defect at all,
   and it is why an ignored file's going with the removal is a fact to record and not a refusal to add.
 - The same passage's "Follow Git for four":
-  the owner's answer of 2026-11-29 covers four of the nine states issue 6689 measured and no state
-  beyond them,
+  the owner's answer of 2026-11-29 covers four of the nine states issue 6689 measured,
+  and no state beyond them,
   so nothing here refuses a file an ignore rule covers.
 - `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
   "The removal detaches itself before it ends its own session",
@@ -3670,8 +3676,8 @@ with the other 13 controls of its module green.
   "the child starts its own session,",
   "records itself as the requester and makes the act;",
   "the parent exits."
-  A child that stopped with its parent could not make an act whose whole purpose is to outlive the
-  session it ends,
+  A child that stopped with its parent could not make the act it was asked for,
+  because that act's purpose is to outlive the session it ends,
   so the child's going on is the answer and not a gap in it.
 
 ### The checks this round ran
@@ -3683,7 +3689,8 @@ with the other 13 controls of its module green.
   `worktree::worktree_clean_a_removals_proof` (10),
   `worktree_clone_forced_removal::blocker_end` (15),
   and `worktree_clone_forced_removal::the_detached_child` (14).
-- The same controls threaded, one module per run,
+- The same controls threaded,
+  one module per run,
   as `how-to-write-this-packages-code-and-tests.md` asks:
   `15 passed; 0 failed; 2 ignored` for `blocker_end`,
   `14 passed` for `the_detached_child`,
@@ -3711,7 +3718,8 @@ with the other 13 controls of its module green.
   "A round runs no whole container gate"),
   and one gate runs on `main` for each batch of merges.
 - The guest arms and any ZFS route:
-  nothing here opens `/dev/zfs`, mounts or changes a pool.
+  nothing here opens `/dev/zfs`,
+  mounts or changes a pool.
 - The line the detached child says under a live `detach`:
   the control runs the child's own path with the parent's read end closed instead of killing a
   parent between a fork and a read,
