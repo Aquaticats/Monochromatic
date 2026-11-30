@@ -25,48 +25,8 @@ import {
   runDailyUpdate,
   type UpdateCommand,
 } from '../dist/final/node/testing.mjs';
+import { RECORDED_CONFLICT, } from './daily-update-peer-hold-fixture.ts';
 
-//region The recorded conflict
-
-/**
- pnpm's own words for the conflict the 2026-11-30 nightly run met, quoted verbatim.
-
- Copied from the journal of the `toolchain-daily-update.service` run of 2026-11-30, the block its `mise run deps:update`
- step printed after `[ERR_PNPM_PEER_DEP_ISSUES]`: the listing `pnpm/crates/deps-inspection-peers/src/render.rs` draws in
- pnpm 12.23.0, then the two hints its `render_error` adds. The same text is quoted in
- `doc/troubleshooting/the-daily-updates-dependency-group-fails-whole-on-one-peer-conflict-luma-gl-10-against-deck-gl-9-4.md`,
- and `doc/troubleshooting`'s copy is compared with this constant by a script before either is committed.
- */
-export const RECORDED_CONFLICT: string = `[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies
-package/dependency-catalog/cli-cube
-  ✕ unmet peer @luma.gl/engine
-    Installed: 10.0.0
-    Wanted:
-      ~9.4.0:
-        @deck.gl/layers@9.4.2
-        @deck.gl/mesh-layers@9.4.2
-        @luma.gl/gltf@9.4.2
-  ✕ conflicting peer @luma.gl/core
-    Wanted:
-      ~10.0.0:
-        @luma.gl/engine@10.0.0
-        @luma.gl/graph@10.0.0
-      ~9.4.0:
-        @deck.gl/layers@9.4.2
-        @deck.gl/mesh-layers@9.4.2
-        @luma.gl/gltf@9.4.2
-  ✕ missing peer @luma.gl/shaders
-    Wanted:
-      ~10.0.0:
-        @luma.gl/engine@10.0.0
-        @luma.gl/graph@10.0.0
-hint: To auto-install peer dependencies, add the following to "pnpm-workspace.yaml" in your project root:
-  autoInstallPeers: true
-hint: To disable failing on peer dependency issues, add the following to pnpm-workspace.yaml in your project root:
-  strictPeerDependencies: false
-`;
-
-//endregion The recorded conflict
 
 //region The repository the night ran in
 
@@ -193,6 +153,78 @@ type World = {
 };
 
 /**
+ The text between the quotes that follow a key on the same line.
+
+ @param text - the text to read
+
+ @param key - the key as written, quotes included, such as `'@luma.gl/engine': '`
+
+ @returns the value, or the empty string when the key is not there
+
+ @example
+ ```ts
+ valueAfter({ text: "  'a': '1.0.0'", key: "  'a': '", }); // '1.0.0'
+ ```
+ */
+function valueAfter({
+  text,
+  key,
+}: {
+  readonly text: string;
+  readonly key: string;
+},): string {
+  /**
+   Position just past the key.
+   */
+  const at = text.indexOf(key,);
+  if (at === (-1))
+    return '';
+  /**
+   Position of the quote that closes the value.
+   */
+  const end = text.indexOf(`'`, at + key.length,);
+  return (end === (-1)) ? '' : text.slice(
+    at + key.length,
+    end,
+  );
+}
+
+/**
+ The version the lock records beside the family's `specifier:` line.
+
+ @param lockText - the lock text
+
+ @returns the version, or the empty string when the lock records none
+
+ @example
+ ```ts
+ lockVersionOf(lockText); // '9.4.2'
+ ```
+ */
+function lockVersionOf(lockText: string,): string {
+  /**
+   Position of the family's row.
+   */
+  const row = lockText.indexOf(`'@luma.gl/engine':\n      specifier: `,);
+  if (row === (-1))
+    return '';
+  /**
+   Position of the `version:` line inside the row.
+   */
+  const version = lockText.indexOf('      version: ', row,);
+  if (version === (-1))
+    return '';
+  /**
+   Where the value ends.
+   */
+  const end = lockText.indexOf('\n', version,);
+  return lockText.slice(
+    version + '      version: '.length,
+    (end === (-1)) ? lockText.length : end,
+  );
+}
+
+/**
  Whether a version satisfies the catalog value the workspace declares: an exact value, or a `>=` floor.
 
  @param range - catalog value as written
@@ -269,13 +301,14 @@ function scriptedNight({
   /**
    The catalog value the workspace declares for the family right now.
    */
-  const declaredRange = (): string => /'@luma\.gl\/engine': '(.+?)'/u.exec(textOf('pnpm-workspace.yaml',),)?.[1] ?? '';
+  const declaredRange = (): string => valueAfter({
+    text: textOf('pnpm-workspace.yaml',),
+    key: `'@luma.gl/engine': '`,
+  },);
   /**
    The version the lock records for the family, in `catalogs.default`.
    */
-  const lockedVersion = (): string => /'@luma\.gl\/engine':\n {6}specifier: '.+?'\n {6}version: (.+?)\n/u.exec(
-    textOf('pnpm-lock.yaml',),
-  )?.[1] ?? '';
+  const lockedVersion = (): string => lockVersionOf(textOf('pnpm-lock.yaml',),);
   /**
    Rewrites the family's rows of the lock to a resolved version and the declared catalog value.
    */
@@ -284,7 +317,10 @@ function scriptedNight({
       `${REPOSITORY}/pnpm-lock.yaml`,
       textOf('pnpm-lock.yaml',)
         .replace(
-          /'@luma\.gl\/engine':\n {6}specifier: '.+?'\n {6}version: .+?\n/u,
+          `'@luma.gl/engine':\n      specifier: '${valueAfter({
+            text: textOf('pnpm-lock.yaml',),
+            key: `'@luma.gl/engine':\n      specifier: '`,
+          },)}'\n      version: ${lockVersionOf(textOf('pnpm-lock.yaml',),)}\n`,
           `'@luma.gl/engine':\n      specifier: '${specifier}'\n      version: ${version}\n`,
         )
         // The two floors the night moved beside the family, which is what makes the lock differ from the one the group
@@ -339,8 +375,7 @@ function scriptedNight({
     repository: REPOSITORY,
     runCommand: (command: UpdateCommand,) => {
       world.ran.push(command.label,);
-      switch (command.label) {
-        case 'mise run toolchain:update': {
+      if (command.label === 'mise run toolchain:update') {
           world.files.set(`${REPOSITORY}/toolchain.lock.json`, 'lock-after',);
           return Promise.resolve({
             exitCode: 0,
@@ -348,8 +383,8 @@ function scriptedNight({
             outputScan: '',
             outputTail: '',
           },);
-        }
-        case 'mise run deps:update': {
+      }
+      else if (command.label === 'mise run deps:update') {
           /**
            The resolution the update asks pnpm for: the newest the declarations allow, never the lock's version.
            */
@@ -360,8 +395,8 @@ function scriptedNight({
             outputScan: resolution.output,
             outputTail: resolution.output,
           },);
-        }
-        case 'mise exec -- cargo-shadow update': {
+      }
+      else if (command.label === 'mise exec -- cargo-shadow update') {
           world.files.set(`${REPOSITORY}/package/a/Cargo.lock`, 'cargo-lock-after',);
           return Promise.resolve({
             exitCode: 0,
@@ -369,8 +404,8 @@ function scriptedNight({
             outputScan: '',
             outputTail: '',
           },);
-        }
-        case 'mise run catalog:tighten': {
+      }
+      else if (command.label === 'mise run catalog:tighten') {
           // Every floor rises to what the last resolution installed, which is what raises the family's own row once a
           // failed resolution has already linked a version the peers refuse.
           world.files.set(
@@ -386,8 +421,8 @@ function scriptedNight({
             outputScan: '',
             outputTail: '',
           },);
-        }
-        case 'mise exec -- pnpm install': {
+      }
+      else if (command.label === 'mise exec -- pnpm install') {
           /**
            The plain install: the lock's version stays when it satisfies the declarations, and the declarations are
            re-recorded next to it.
@@ -399,12 +434,15 @@ function scriptedNight({
             outputScan: resolution.output,
             outputTail: resolution.output,
           },);
-        }
-        case 'mise exec -- pnpm install --frozen-lockfile': {
+      }
+      else if (command.label === 'mise exec -- pnpm install --frozen-lockfile') {
           /**
            The catalog value the lock records.
            */
-          const recorded = /'@luma\.gl\/engine':\n {6}specifier: '(.+?)'/u.exec(textOf('pnpm-lock.yaml',),)?.[1];
+          const recorded = valueAfter({
+            text: textOf('pnpm-lock.yaml',),
+            key: `'@luma.gl/engine':\n      specifier: '`,
+          },);
           return declaredRange() === recorded
             ? Promise.resolve({
               exitCode: 0,
@@ -418,14 +456,14 @@ function scriptedNight({
               outputScan: `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH: the workspace has ${declaredRange()} and the lock has ${String(recorded,)}`,
               outputTail: 'ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',
             },);
-        }
-        default:
-          return Promise.resolve({
-            exitCode: 0,
-            timedOut: false,
-            outputScan: '',
-            outputTail: '',
-          },);
+      }
+      else {
+        return Promise.resolve({
+          exitCode: 0,
+          timedOut: false,
+          outputScan: '',
+          outputTail: '',
+        },);
       }
     },
     dirtyPaths: () => Promise.resolve([],),
@@ -532,7 +570,7 @@ await describe({
         expect(told,).toContain('~9.4.0',);
         expect(told,).toContain('@deck.gl/layers',);
         // What would end the hold.
-        expect(told,).toMatch(/ends when/u,);
+        expect(told,).toContain('It ends when ',);
         expect(told,).toContain('@luma.gl/gltf',);
         // Said once, not once per command that met the conflict.
         expect(world.notifications.length,).toBe(1,);
@@ -601,7 +639,7 @@ await describe({
         expect(told,).toContain('nothing from this group was landed',);
         expect(told,).toContain('@luma.gl/shadertoolkit',);
         // The group says what it could not do, rather than failing on a resolution with no word about a hold.
-        expect(told,).toMatch(/could not be held|cannot be held|records no/u,);
+        expect(told,).toContain('could not be held',);
       },
     },),
     it({

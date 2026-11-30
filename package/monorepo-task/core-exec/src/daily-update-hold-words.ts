@@ -63,7 +63,7 @@ export function sidesOf(conflict: PeerConflict,): readonly Side[] {
         needsByWanter.set(wanter, [need,],);
         continue;
       }
-      if (!needs.some(function alreadySaid(candidate,) {
+      if (!needs.some(function alreadySaid(candidate: Readonly<{ peer: string; range: string; }>,) {
         return (candidate.peer === need.peer) && (candidate.range === need.range);
       },))
         needs.push(need,);
@@ -77,7 +77,7 @@ export function sidesOf(conflict: PeerConflict,): readonly Side[] {
     /**
      Key of the need set, which is what makes two packages one side.
      */
-    const key = needs.map(function asKey(need,) {
+    const key = needs.map(function asKey(need: Readonly<{ peer: string; range: string; }>,) {
       return `${need.peer}\u0000${need.range}`;
     },)
       .join('\u0001',);
@@ -153,7 +153,7 @@ export function listOf(items: readonly string[],): string {
  ```
  */
 export function needsOf(side: Side,): string {
-  return listOf(side.needs.map(function saysNeed(need,) {
+  return listOf(side.needs.map(function saysNeed(need: Readonly<{ peer: string; range: string; }>,) {
     return `\`${need.peer}\` ${need.range}`;
   },),);
 }
@@ -228,8 +228,15 @@ export function keptClause(entry: HeldPackage,): string {
 /**
  The sentence a held family is said in.
 
- @param request - the group and command that met the conflict, what the hold put back, the block pnpm printed, and the
-   night the hold was first written down when an earlier night wrote it
+ @param groupName - the group whose command met the conflict
+
+ @param commandLabel - the command that met it
+
+ @param held - what the hold put back
+
+ @param conflict - the block pnpm printed
+
+ @param firstHeldAt - the night an earlier record gave this hold, when one did
 
  @returns the sentence, one paragraph per thing it says
 
@@ -255,7 +262,7 @@ export function holdSentence({
   readonly commandLabel: string;
   readonly held: readonly HeldPackage[];
   readonly conflict: PeerConflict;
-  readonly firstHeldAt: string | undefined;
+  readonly firstHeldAt?: string;
 },): string {
   /**
    The block's two sides, which say what each package needs.
@@ -282,6 +289,9 @@ export function holdSentence({
       return heldNames.includes(wanter,);
     },);
   },);
+  /**
+   The sides that refuse the held version, which are the packages a hold waits to move.
+   */
   const refusing = sides.filter(function waits(side,) {
     return !wanted.includes(side,);
   },);
@@ -314,7 +324,7 @@ export function holdSentence({
           },),)
         }; raising those packages first moves both together on the next run.`,
       ]),
-    ...(firstHeldAt === undefined ? [] : [`Held since ${firstHeldAt}.`,]),
+    ...((typeof firstHeldAt) === 'string' ? [`Held since ${firstHeldAt}.`,] : []),
     `pnpm's own words about it: ${
       conflict.issues.map(function verdict(issue,) {
         return `${issue.kind} peer \`${issue.peer}\``;

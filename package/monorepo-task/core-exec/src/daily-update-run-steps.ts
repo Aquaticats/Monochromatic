@@ -21,6 +21,7 @@ import type { HeldPackage, } from './daily-update-catalog-hold.ts';
 import type { CommandRun, } from './daily-update-peer-hold.ts';
 import { absoluteOf, restoreFiles, } from './daily-update-restore-files.ts';
 import {
+  NO_HOLD_RECORD,
   NO_HOLDS,
   holdRecordOf,
   recordText,
@@ -33,8 +34,15 @@ import { runWithHold, } from './daily-update-peer-hold.ts';
 /**
  Runs one step's commands in order.
 
- @param request - the outside world, the step, the group it belongs to, the group's snapshot and what the record says the
-   machine already held back
+ @param effects - the outside world
+
+ @param step - the step to run
+
+ @param group - the group it belongs to
+
+ @param snapshot - the text each of the group's files had before it began
+
+ @param record - what the record says the machine already held back
 
  @returns a problem text when a command failed, empty when every command succeeded, and the family a hold put back
 
@@ -122,9 +130,13 @@ async function runPlain({
 /**
  Writes down what this run held back, or takes the record away when it held nothing.
 
- @param request - the outside world, the group's hold names, the record as it stood and what the run held
+ @param effects - the outside world
 
- @returns nothing
+ @param peerHold - the group's hold names
+
+ @param record - the record as it stood
+
+ @param held - what the run held back
 
  @example
  ```ts
@@ -163,7 +175,7 @@ async function writeHoldRecord({
     held: [...unique.values(),],
     now: new Date(),
   },);
-  if (next === undefined) {
+  if (next === NO_HOLD_RECORD) {
     await effects.removeFile(absolutePath,);
     return;
   }

@@ -66,7 +66,42 @@ const RANGE_END = ':';
 
 //endregion Constants
 
+//region Constants
+
+/**
+ Answer of {@link sectionOf} for a line that starts no issue section.
+ A `unique symbol`; callers narrow with `=== NO_SECTION`.
+ */
+export const NO_SECTION: unique symbol = Symbol('the line starts no issue section',);
+
+/**
+ Answer of {@link peerConflictOf} for output that carries no peer-dependency block.
+ A `unique symbol`; callers narrow with `=== NO_PEER_CONFLICT`.
+ */
+export const NO_PEER_CONFLICT: unique symbol = Symbol('the output prints no peer-dependency block',);
+
+/**
+ Value of {@link IssueInProgress.rangeIndent} before a section's first range line is read.
+ */
+const NO_RANGE_READ = -1;
+
+//endregion Constants
+
 //region Types
+
+/**
+ The label one section header carries, and the peer it names.
+ */
+export type PeerSection = {
+  /**
+   Which of pnpm's three verdicts it carries.
+   */
+  readonly kind: PeerIssue['kind'];
+  /**
+   Name of the peer it is about.
+   */
+  readonly peer: string;
+};
 
 /**
  One range a peer is wanted at, and the packages that want it there.
@@ -143,9 +178,9 @@ type IssueInProgress = {
    */
   readonly wants: { peer: string; range: string; wanters: string[]; }[];
   /**
-   Indent of the range lines in this section, or `undefined` before the first one.
+   Indent of the range lines in this section, or {@link NO_RANGE_READ} before the first one.
    */
-  rangeIndent: number | undefined;
+  rangeIndent: number;
 };
 
 //endregion Types
@@ -160,12 +195,12 @@ type IssueInProgress = {
 
  @returns the number of leading whitespace characters
  */
-function indentOf(line: string,): number {
-  /**
-   Position of the first character that is not whitespace.
-   */
-  const first = line.search(/\S/u,);
-  return first === (-1) ? line.length : first;
+export function indentOf(line: string,): number {
+  for (let at = 0; at < line.length; at += 1) {
+    if ((line.charAt(at,) !== ' ') && (line.charAt(at,) !== '\t'))
+      return at;
+  }
+  return line.length;
 }
 
 /**
@@ -173,20 +208,20 @@ function indentOf(line: string,): number {
 
  @param line - one line, without its trailing newline
 
- @returns the kind and the peer, or `undefined` for a line that starts no section
+ @returns the kind and the peer, or {@link NO_SECTION} for a line that starts no section
 
  @example
  ```ts
  sectionOf('  ✕ unmet peer @luma.gl/engine'); // { kind: 'unmet', peer: '@luma.gl/engine' }
  ```
  */
-export function sectionOf(line: string,): { readonly kind: PeerIssue['kind']; readonly peer: string; } | undefined {
+export function sectionOf(line: string,): PeerSection | typeof NO_SECTION {
   /**
    The line without its indentation.
    */
   const trimmed = line.trim();
   if (!trimmed.startsWith(`${SECTION_MARKER} `,))
-    return undefined;
+    return NO_SECTION;
   /**
    The label and the peer name after the marker.
    */
@@ -205,7 +240,7 @@ export function sectionOf(line: string,): { readonly kind: PeerIssue['kind']; re
       };
     }
   }
-  return undefined;
+  return NO_SECTION;
 }
 
 /**
@@ -215,8 +250,6 @@ export function sectionOf(line: string,): { readonly kind: PeerIssue['kind']; re
  @param issue - the section being read, whose ranges and range indent this fills in
 
  @param line - one line of the section's body
-
- @returns nothing; the section is filled in
  */
 function readBody({
   issue,
@@ -243,7 +276,7 @@ function readBody({
    Where this line sits, which tells a range from the packages that want it.
    */
   const indent = indentOf(line,);
-  if ((issue.rangeIndent === undefined) || (indent <= issue.rangeIndent)) {
+  if ((issue.rangeIndent === NO_RANGE_READ) || (indent <= issue.rangeIndent)) {
     issue.rangeIndent = indent;
     issue.wants.push({
       peer: issue.peer,
@@ -303,7 +336,7 @@ function belongsToBlock(line: string,): boolean {
  peerConflictOf('x\n[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies\n  ✕ unmet peer a\n    Installed: 2.0.0\n');
  ```
  */
-export function peerConflictOf(output: string,): PeerConflict | undefined {
+export function peerConflictOf(output: string,): PeerConflict | typeof NO_PEER_CONFLICT {
   /**
    The output split into lines, without carriage returns.
    */
@@ -318,7 +351,7 @@ export function peerConflictOf(output: string,): PeerConflict | undefined {
     return line.trim() === BLOCK_HEADER;
   },);
   if (start === (-1))
-    return undefined;
+    return NO_PEER_CONFLICT;
   /**
    Lines of the block, which end at the first line that belongs to something else.
    */
@@ -329,48 +362,68 @@ export function peerConflictOf(output: string,): PeerConflict | undefined {
    The issues read so far, and the one the current line belongs to.
    */
   const issues: IssueInProgress[] = [];
+  /**
+   The section a line continues, kept in one place so the walk reads it without a mutable binding of its own.
+   */
   const open: IssueInProgress[] = [];
-  for (const line of lines.slice(start + 1,)) {
-    if (!belongsToBlock(line,))
-      break;
-    blockLines.push(line,);
+  /**
+   The walk itself: it stops at the first line that belongs to something else, and it reads the closing hints as text
+   only, because their indented lines are pnpm's advice rather than an issue's body.
+   */
+  (function walk(): void {
     /**
-     The section this line starts, when it starts one.
+     Whether the walk has reached the closing hints, whose indented lines are pnpm's advice rather than a body.
      */
-    const section = sectionOf(line,);
-    if (section !== undefined) {
+    let inHints = false;
+    for (const line of lines.slice(start + 1,)) {
+      if (!belongsToBlock(line,))
+        break;
+      blockLines.push(line,);
       /**
-       The section being opened.
+       The section this line starts, when it starts one.
        */
-      const issue: IssueInProgress = {
-        ...section,
-        installed: '',
-        wants: [],
-        rangeIndent: undefined,
-      };
-      issues.push(issue,);
-      open.push(issue,);
-      continue;
+      const section = sectionOf(line,);
+      if (section !== NO_SECTION) {
+        /**
+         The section being opened.
+         */
+        const issue: IssueInProgress = {
+          ...section,
+          installed: '',
+          wants: [],
+          rangeIndent: NO_RANGE_READ,
+        };
+        issues.push(issue,);
+        open.push(issue,);
+        continue;
+      }
+      // The closing hints are pnpm's advice, not part of any issue, so they end the sections and are only kept as text.
+      if (line.trim()
+        .startsWith(HINT_PREFIX,))
+        inHints = true;
+      if (inHints)
+        continue;
+      /**
+       The section this line continues, when a section is open and the line is part of its body rather than a heading.
+       */
+      const current = open.at(-1,);
+      if ((current === undefined) || (!line.startsWith(' ',)))
+        continue;
+      readBody({
+        issue: current,
+        line,
+      },);
     }
-    // The closing hints are pnpm's advice, not part of any issue, so they end the sections and are only kept as text.
-    if (line.trim()
-      .startsWith(HINT_PREFIX,))
-      continue;
-    /**
-     The section this line continues, when a section is open and the line is part of its body rather than a heading.
-     */
-    const current = open.at(-1,);
-    if ((current === undefined) || (!line.startsWith(' ',)))
-      continue;
-    readBody({
-      issue: current,
-      line,
-    },);
-  }
+  })();
   if (issues.length === 0)
-    return undefined;
+    return NO_PEER_CONFLICT;
   return {
-    issues: issues.map(function finished(issue,): PeerIssue {
+    issues: issues.map(function finished(issue: Readonly<{
+      kind: PeerIssue['kind'];
+      peer: string;
+      installed: string;
+      wants: readonly PeerWish[];
+    }>,): PeerIssue {
       return {
         kind: issue.kind,
         peer: issue.peer,
@@ -408,7 +461,7 @@ export function installedPackages(conflict: PeerConflict,): readonly { readonly 
     if ((issue.kind === 'unmet') && (issue.installed !== '') && (!versions.has(issue.peer,)))
       versions.set(issue.peer, issue.installed,);
   }
-  return [...versions,].map(function entry([name, version,],) {
+  return [...versions,].map(function entry([name, version,]: readonly [string, string],) {
     return {
       name,
       version,
@@ -463,7 +516,7 @@ export function wishes(conflict: PeerConflict,): readonly PeerWish[] {
 /**
  The packages that want one package at a range, which are the ones a hold waits for.
 
- @param wishesOfConflict - every range the block names
+ @param wishes - every range the block names
 
  @param name - the package a hold puts back
 

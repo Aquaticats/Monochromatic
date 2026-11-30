@@ -24,15 +24,21 @@ import type { FileText, } from './daily-update-file-absence.ts';
 import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
 import { absoluteOf, } from './daily-update-restore-files.ts';
 import {
+  NOT_REWRITTEN,
   planHold,
   withCatalogValue,
 } from './daily-update-catalog-hold.ts';
 import {
+  NO_PEER_CONFLICT,
   PEER_ISSUES_CODE,
   peerConflictOf,
 } from './daily-update-peer-conflict.ts';
 import { holdSentence, } from './daily-update-hold-words.ts';
-import { firstHeldAtOf, type HoldRecord, } from './daily-update-hold-record.ts';
+import {
+  firstHeldAtOf,
+  type HoldRecord,
+  NO_FIRST_HELD_AT,
+} from './daily-update-hold-record.ts';
 
 //region Types
 
@@ -150,8 +156,6 @@ function snapshotTextOf({
  @param repositoryPath - the repository-relative path
 
  @param text - the text to write
-
- @returns nothing
  */
 async function writeGroupFile({
   effects,
@@ -180,8 +184,6 @@ async function writeGroupFile({
  @param repositoryPath - the workspace file
 
  @param held - the packages whose entries to put back
-
- @returns nothing
  */
 async function liftHold({
   effects,
@@ -202,24 +204,22 @@ async function liftHold({
   /**
    The file as it stands after the retry, which another command may have rewritten.
    */
-  let text = await effects.readText(absolutePath,);
+  const text = await effects.readText(absolutePath,);
   if (text === FILE_NOT_THERE)
     return;
-  for (const { name, declared, } of held) {
-    /**
-     The text with this entry's declared value back, or the text unchanged when the entry is no longer there.
-     */
-    const restored = withCatalogValue({
-      workspaceText: text,
-      name,
-      value: declared,
-    },);
-    if (restored !== undefined)
-      text = restored;
-  }
   await effects.writeText({
     absolutePath,
-    text,
+    text: held.reduce(function declareOne(acc, entry,) {
+      /**
+       The text with this entry's declared value back, or the text unchanged when the entry is no longer there.
+       */
+      const restored = withCatalogValue({
+        workspaceText: acc,
+        name: entry.name,
+        value: entry.declared,
+      },);
+      return (restored === NOT_REWRITTEN) ? acc : restored;
+    }, text,),
   },);
 }
 
@@ -230,8 +230,15 @@ async function liftHold({
 /**
  Runs one command of a group's step, and answers with the family it held back when pnpm refused a resolution over peers.
 
- @param request - the outside world, the group that names its hold, the command, the group's snapshot and the hold the
-   record keeps from earlier nights
+ @param effects - the outside world
+
+ @param group - the group that names its hold
+
+ @param command - the command to run
+
+ @param snapshot - the text each of the group's files had before it began
+
+ @param record - what the machine held back on earlier nights
 
  @returns the problem to report and the family held back, if any
 
@@ -264,7 +271,7 @@ export async function runWithHold({
    The family a hold could name, when the command's output carries pnpm's block.
    */
   const conflict = peerConflictOf(first.outputScan,);
-  if (conflict === undefined)
+  if (conflict === NO_PEER_CONFLICT)
     return { problem: commandFailureText({ command, outcome: first, },), };
   /**
    The workspace file, the lock file and the command that re-records the declarations, all named by the group.
@@ -276,13 +283,16 @@ export async function runWithHold({
    What the conflict became, read from the lock and the workspace as the group found them.
    */
   /**
-   The lock and the declarations as the group found them, which a hold reads before it writes either.
+   The lock as the group found it, which says which version the family last resolved to.
    */
   const lockText = snapshotTextOf({
     effects,
     snapshot,
     repositoryPath: peerHold.lock,
   },);
+  /**
+   The declarations as the group found them, which say what the family's floor is.
+   */
   const workspaceText = snapshotTextOf({
     effects,
     snapshot,
@@ -298,6 +308,9 @@ export async function runWithHold({
         + 'held back, so the group fails as it did before any run held anything.',
     };
   }
+  /**
+   What the conflict became: the family to put back, or the reason none can be.
+   */
   const plan = planHold({
     conflict,
     lockText,
@@ -378,6 +391,15 @@ export async function runWithHold({
     }
   }
   /**
+   The night an earlier record gave this family, when one did.
+   */
+  const recordedFirstHeldAt = firstHeldAtOf({
+    record,
+    names: plan.held.map(function names(entry,) {
+      return entry.name;
+    },),
+  },);
+  /**
    The sentence the owner reads, which keeps the night an earlier record gave this family.
    */
   const sentence = holdSentence({
@@ -385,12 +407,7 @@ export async function runWithHold({
     commandLabel: command.label,
     held: plan.held,
     conflict,
-    firstHeldAt: firstHeldAtOf({
-      record,
-      names: plan.held.map(function names(entry,) {
-        return entry.name;
-      },),
-    },),
+    ...(recordedFirstHeldAt === NO_FIRST_HELD_AT ? {} : { firstHeldAt: recordedFirstHeldAt, }),
   },);
   effects.log(sentence,);
   return {

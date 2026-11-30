@@ -49,6 +49,18 @@ export type HoldRecord = {
 //region Constants
 
 /**
+ Answer of {@link firstHeldAtOf} for a record that names none of the packages asked about.
+ A `unique symbol`; callers narrow with `=== NO_FIRST_HELD_AT`.
+ */
+export const NO_FIRST_HELD_AT: unique symbol = Symbol('no record names this package',);
+
+/**
+ Answer of {@link withHolds} for a run that held nothing, whose record must go.
+ A `unique symbol`; callers narrow with `=== NO_HOLD_RECORD`.
+ */
+export const NO_HOLD_RECORD: unique symbol = Symbol('no family is held, so no record stands',);
+
+/**
  The record with nothing in it, which a machine that never held anything has.
  */
 export const NO_HOLDS: HoldRecord = { holds: [], };
@@ -117,7 +129,9 @@ export function holdRecordOf(text: FileText,): HoldRecord {
       holds: parsed.holds.filter(isRecordedHold,),
     };
   }
-  catch {
+  catch (error) {
+    if (!Error.isError(error,))
+      throw error;
     // A record that cannot be read holds nothing this run can act on, and the hold it meets tonight stands on its own.
     return NO_HOLDS;
   }
@@ -126,9 +140,12 @@ export function holdRecordOf(text: FileText,): HoldRecord {
 /**
  The night a family's hold was first written down, when an earlier night wrote it.
 
- @param request - the record and the packages this run held
+ @param record - the record as it stood
 
- @returns the earliest night any record naming one of these packages carries, or `undefined` when none does
+ @param names - the packages this run held
+
+ @returns the earliest night any record naming one of these packages carries, or {@link NO_FIRST_HELD_AT} when none
+   does
 
  @example
  ```ts
@@ -141,7 +158,7 @@ export function firstHeldAtOf({
 }: {
   readonly record: HoldRecord;
   readonly names: readonly string[];
-},): string | undefined {
+},): string | typeof NO_FIRST_HELD_AT {
   /**
    Every night a record naming one of these packages carries, in the record's order.
    */
@@ -153,7 +170,7 @@ export function firstHeldAtOf({
       nights.push(hold.firstHeldAt,);
   }
   return nights.toSorted()
-    .at(0,);
+    .at(0,) ?? NO_FIRST_HELD_AT;
 }
 
 //endregion Reading
@@ -180,9 +197,13 @@ export function recordText(record: HoldRecord,): string {
  The record with this run's holds in it: a family already recorded keeps the night it was first held, and a family that
  moved again is dropped.
 
- @param request - the record as it stood, what this run held, and the clock
+ @param record - the record as it stood
 
- @returns the record to write, or `undefined` when it holds nothing and the file must go
+ @param held - what this run held back
+
+ @param now - the clock this night reads
+
+ @returns the record to write, or {@link NO_HOLD_RECORD} when it holds nothing and the file must go
 
  @example
  ```ts
@@ -197,7 +218,7 @@ export function withHolds({
   readonly record: HoldRecord;
   readonly held: readonly HeldPackage[];
   readonly now: Date;
-},): HoldRecord | undefined {
+},): HoldRecord | typeof NO_HOLD_RECORD {
   /**
    The families this run held, each with the night it started.
    */
@@ -205,17 +226,24 @@ export function withHolds({
     /**
      The night an earlier record gave this family, or this night when none did.
      */
-    const firstHeldAt = firstHeldAtOf({
+    /**
+     The night an earlier record gave this family, or {@link NO_FIRST_HELD_AT} when none did.
+     */
+    const recorded = firstHeldAtOf({
       record,
       names: [entry.name,],
-    },) ?? now.toISOString();
+    },);
+    /**
+     The night this family's hold is dated from: the one an earlier record gave it, or this night.
+     */
+    const firstHeldAt = (recorded === NO_FIRST_HELD_AT) ? now.toISOString() : recorded;
     return {
       packages: [entry.name,],
       kept: { [entry.name]: entry.kept, },
       firstHeldAt,
     };
   },);
-  return written.length === 0 ? undefined : { holds: written, };
+  return written.length === 0 ? NO_HOLD_RECORD : { holds: written, };
 }
 
 //endregion Writing

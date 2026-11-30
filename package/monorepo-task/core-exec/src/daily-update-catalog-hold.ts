@@ -13,7 +13,7 @@
  */
 
 import type { PeerConflict, PeerWish, } from './daily-update-peer-conflict.ts';
-import { installedPackages, } from './daily-update-peer-conflict.ts';
+import { indentOf, installedPackages, } from './daily-update-peer-conflict.ts';
 
 //region Constants
 
@@ -39,6 +39,35 @@ const QUOTES = [
   '\'',
   '"',
 ] as const;
+
+/**
+ Answer of {@link catalogEntryOf} for a file that carries no such default-catalog entry.
+ A `unique symbol`; callers narrow with `=== NO_CATALOG_ENTRY`.
+ */
+export const NO_CATALOG_ENTRY: unique symbol = Symbol('the default catalog names no such entry',);
+
+/**
+ Answer of {@link catalogValueOf} for a file that carries no such default-catalog entry.
+ A `unique symbol`; callers narrow with `=== NO_CATALOG_VALUE`.
+ */
+export const NO_CATALOG_VALUE: unique symbol = Symbol('the default catalog declares no such value',);
+
+/**
+ Answer of {@link withCatalogValue} for a file that carries no such default-catalog entry.
+ A `unique symbol`; callers narrow with `=== NOT_REWRITTEN`.
+ */
+export const NOT_REWRITTEN: unique symbol = Symbol('the default catalog names no such entry to rewrite',);
+
+/**
+ Answer of {@link lockCatalogVersionOf} for a lock that records no such catalog version.
+ A `unique symbol`; callers narrow with `=== NO_LOCKED_VERSION`.
+ */
+export const NO_LOCKED_VERSION: unique symbol = Symbol('the lock records no such catalog version',);
+
+/**
+ Value of a depth this walk has not met yet.
+ */
+const NO_DEPTH_READ = -1;
 
 //endregion Constants
 
@@ -83,7 +112,7 @@ export function splitLine(line: string,): SplitLine {
   /**
    Position of the first character that is not whitespace.
    */
-  const indent = line.search(/\S/u,);
+  const indent = indentOf(line,);
   if ((indent === (-1)) || (line.trim()
     .startsWith('#',))) {
     return {
@@ -243,7 +272,7 @@ export type CatalogEntry = {
 
  @param name - the package name the catalog keys
 
- @returns the entry, or `undefined` when the default catalog names no such entry
+ @returns the entry, or {@link NO_CATALOG_ENTRY} when the default catalog names no such entry
 
  @example
  ```ts
@@ -256,7 +285,7 @@ export function catalogEntryOf({
 }: {
   readonly workspaceText: string;
   readonly name: string;
-},): CatalogEntry | undefined {
+},): CatalogEntry | typeof NO_CATALOG_ENTRY {
   /**
    The file's lines, walked once.
    */
@@ -264,9 +293,9 @@ export function catalogEntryOf({
   /**
    Whether the walk is inside the default catalog block, and how far that block's entries are indented.
    */
-  const state: { inside: boolean; entryIndent: number | undefined; } = {
+  const state: { inside: boolean; entryIndent: number; } = {
     inside: false,
-    entryIndent: undefined,
+    entryIndent: NO_DEPTH_READ,
   };
   for (const [lineIndex, line,] of lines.entries()) {
     /**
@@ -276,7 +305,7 @@ export function catalogEntryOf({
     if (split.indent === 0) {
       // A top-level key opens or closes the catalog block; nothing else at column zero is an entry.
       state.inside = split.key === 'catalog';
-      state.entryIndent = undefined;
+      state.entryIndent = NO_DEPTH_READ;
       continue;
     }
     if (!state.inside || (split.key === '') || (split.valueStart === (-1)))
@@ -284,7 +313,8 @@ export function catalogEntryOf({
     /**
      Indentation of the block's entries, taken from the first entry met.
      */
-    state.entryIndent ??= split.indent;
+    if (state.entryIndent === NO_DEPTH_READ)
+      state.entryIndent = split.indent;
     if ((split.indent !== state.entryIndent) || (split.key !== name))
       continue;
     return {
@@ -297,7 +327,7 @@ export function catalogEntryOf({
       valueEnd: split.valueEnd,
     };
   }
-  return undefined;
+  return NO_CATALOG_ENTRY;
 }
 
 /**
@@ -307,7 +337,7 @@ export function catalogEntryOf({
 
  @param name - the package name
 
- @returns the declared value, or `undefined` when the default catalog names no such entry
+ @returns the declared value, or {@link NO_CATALOG_VALUE} when the default catalog names no such entry
 
  @example
  ```ts
@@ -320,11 +350,15 @@ export function catalogValueOf({
 }: {
   readonly workspaceText: string;
   readonly name: string;
-},): string | undefined {
-  return catalogEntryOf({
+},): string | typeof NO_CATALOG_VALUE {
+  /**
+   The entry the default catalog carries for this name.
+   */
+  const entry = catalogEntryOf({
     workspaceText,
     name,
-  },)?.value;
+  },);
+  return (entry === NO_CATALOG_ENTRY) ? NO_CATALOG_VALUE : entry.value;
 }
 
 /**
@@ -337,7 +371,7 @@ export function catalogValueOf({
 
  @param value - the value to write
 
- @returns the rewritten file, or `undefined` when the default catalog names no such entry
+ @returns the rewritten file, or {@link NOT_REWRITTEN} when the default catalog names no such entry
 
  @example
  ```ts
@@ -352,7 +386,7 @@ export function withCatalogValue({
   readonly workspaceText: string;
   readonly name: string;
   readonly value: string;
-},): string | undefined {
+},): string | typeof NOT_REWRITTEN {
   /**
    The entry to rewrite.
    */
@@ -360,8 +394,8 @@ export function withCatalogValue({
     workspaceText,
     name,
   },);
-  if (entry === undefined)
-    return undefined;
+  if (entry === NO_CATALOG_ENTRY)
+    return NOT_REWRITTEN;
   /**
    The file's lines, with the entry's own value replaced.
    */
@@ -391,7 +425,7 @@ export function withCatalogValue({
 
  @param name - the package name
 
- @returns the recorded version, or `undefined` when the lock records no such catalog entry
+ @returns the recorded version, or {@link NO_LOCKED_VERSION} when the lock records no such catalog entry
 
  @example
  ```ts
@@ -404,7 +438,7 @@ export function lockCatalogVersionOf({
 }: {
   readonly lockText: string;
   readonly name: string;
-},): string | undefined {
+},): string | typeof NO_LOCKED_VERSION {
   /**
    The lock's lines, walked once to find the catalog section and once more inside the default block it holds.
    */
@@ -420,13 +454,17 @@ export function lockCatalogVersionOf({
     return (split.indent === 0) && (split.key === CATALOGS_KEY);
   },);
   if (catalogsAt === (-1))
-    return undefined;
+    return NO_LOCKED_VERSION;
   /**
    Indentation of the `default` block inside the section, and of the entries inside that block, each taken from the first
    line met at its depth.
    */
-  let defaultIndent: number | undefined;
-  let entryIndent: number | undefined;
+  const depths = (function freshDepths(): { defaultIndent: number; entryIndent: number; } {
+    return {
+      defaultIndent: NO_DEPTH_READ,
+      entryIndent: NO_DEPTH_READ,
+    };
+  })();
   for (let lineIndex = catalogsAt + 1; lineIndex < lines.length; lineIndex += 1) {
     /**
      This line, split.
@@ -436,17 +474,18 @@ export function lockCatalogVersionOf({
       continue;
     // A line at column zero closes the section, which is where a later top-level key begins.
     if (split.indent === 0)
-      return undefined;
-    if (defaultIndent === undefined) {
+      return NO_LOCKED_VERSION;
+    if (depths.defaultIndent === NO_DEPTH_READ) {
       if (split.key === DEFAULT_CATALOG)
-        defaultIndent = split.indent;
+        depths.defaultIndent = split.indent;
       continue;
     }
     // A line at or above the default block's own indentation leaves it.
-    if (split.indent <= defaultIndent)
-      return undefined;
-    entryIndent ??= split.indent;
-    if ((split.indent !== entryIndent) || (split.key !== name))
+    if (split.indent <= depths.defaultIndent)
+      return NO_LOCKED_VERSION;
+    if (depths.entryIndent === NO_DEPTH_READ)
+      depths.entryIndent = split.indent;
+    if ((split.indent !== depths.entryIndent) || (split.key !== name))
       continue;
     // The entry's own lines follow it, one level deeper, and `version` is the one that records what was resolved.
     for (let inside = lineIndex + 1; inside < lines.length; inside += 1) {
@@ -456,17 +495,17 @@ export function lockCatalogVersionOf({
       const line = splitLine(lines[inside] ?? '',);
       if (line.key === '')
         continue;
-      if (line.indent <= entryIndent)
-        return undefined;
+      if (line.indent <= depths.entryIndent)
+        return NO_LOCKED_VERSION;
       if ((line.key === 'version') && (line.valueStart !== (-1)))
         return (lines[inside] ?? '').slice(
           line.valueStart,
           line.valueEnd,
         );
     }
-    return undefined;
+    return NO_LOCKED_VERSION;
   }
-  return undefined;
+  return NO_LOCKED_VERSION;
 }
 
 //endregion The version the lock holds
@@ -567,7 +606,7 @@ export function planHold({
       lockText,
       name,
     },);
-    if (kept === undefined) {
+    if (kept === NO_LOCKED_VERSION) {
       return {
         cannot: `\`${name}\` stands at ${version} and the lock records no catalog version for it, so nothing here says `
           + 'which version to put back',
@@ -580,7 +619,7 @@ export function planHold({
       workspaceText,
       name,
     },);
-    if (declared === undefined) {
+    if (declared === NO_CATALOG_VALUE) {
       return {
         cannot: `\`${name}\` stands at ${version} and \`pnpm-workspace.yaml\` declares no default catalog entry for it, `
           + 'so there is no floor to put back',
@@ -600,29 +639,61 @@ export function planHold({
     },);
   }
   /**
-   The workspace with every held package put back, built one entry at a time from the text as it stands.
+   The workspace with every held package put back, or the reason one entry could not be written.
    */
-  let pinnedText = workspaceText;
-  for (const { name, kept, } of held) {
-    /**
-     The text after this entry was rewritten.
-     */
-    const rewritten = withCatalogValue({
-      workspaceText: pinnedText,
-      name,
-      value: kept,
-    },);
-    if (rewritten === undefined) {
-      return {
-        cannot: `\`pnpm-workspace.yaml\` lost its default catalog entry for \`${name}\` while the hold was written`,
-      };
-    }
-    pinnedText = rewritten;
-  }
+  const pinned = pinAll({
+    workspaceText,
+    held,
+  },);
+  if ('cannot' in pinned)
+    return pinned;
   return {
     held,
-    pinnedText,
+    pinnedText: pinned.pinnedText,
   };
+}
+
+/**
+ Puts every held package's catalog value back to the version the lock holds, one entry at a time.
+
+ @param workspaceText - the workspace as the group found it
+
+ @param held - the packages to put back
+
+ @returns the rewritten workspace, or the reason the entry of one package was no longer there
+
+ @example
+ ```ts
+ pinAll({ workspaceText, held, });
+ ```
+ */
+function pinAll({
+  workspaceText,
+  held,
+}: {
+  readonly workspaceText: string;
+  readonly held: readonly HeldPackage[];
+},): { readonly pinnedText: string; } | { readonly cannot: string; } {
+  return held.reduce<{ readonly pinnedText: string; } | { readonly cannot: string; }>(
+    function pinOne(acc, entry,) {
+      if ('cannot' in acc)
+        return acc;
+      /**
+       The text after this entry was rewritten.
+       */
+      const rewritten = withCatalogValue({
+        workspaceText: acc.pinnedText,
+        name: entry.name,
+        value: entry.kept,
+      },);
+      return (rewritten === NOT_REWRITTEN)
+        ? {
+          cannot: `\`pnpm-workspace.yaml\` lost its default catalog entry for \`${entry.name}\` while the hold was written`,
+        }
+        : { pinnedText: rewritten, };
+    },
+    { pinnedText: workspaceText, },
+  );
 }
 
 /**

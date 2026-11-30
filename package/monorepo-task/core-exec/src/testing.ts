@@ -141,7 +141,11 @@ export {
   type HeldPackage,
   type HoldPlan,
   lockCatalogVersionOf,
+  NO_CATALOG_ENTRY,
+  NO_LOCKED_VERSION,
+  NOT_REWRITTEN,
   planHold,
+  splitLine,
   withCatalogValue,
   wishesOfHeld,
 } from './daily-update-catalog-hold.ts';
@@ -153,27 +157,23 @@ export {
   type Side,
   sidesOf,
   waitsFor,
+  wanterWords,
 } from './daily-update-hold-words.ts';
 export {
   firstHeldAtOf,
   type HoldRecord,
   holdRecordOf,
+  NO_FIRST_HELD_AT,
+  NO_HOLD_RECORD,
   NO_HOLDS,
   type RecordedHold,
   recordText,
   withHolds,
 } from './daily-update-hold-record.ts';
 export {
-  type CommandRun,
-  commandFailureText,
-  runWithHold,
-} from './daily-update-peer-hold.ts';
-export {
-  type PeerConflict,
-  type PeerIssue,
-  type PeerWish,
   installedPackages,
-  PEER_ISSUES_CODE,
+  NO_PEER_CONFLICT,
+  NO_SECTION,
   peerConflictOf,
   sectionOf,
   wantersOf,
