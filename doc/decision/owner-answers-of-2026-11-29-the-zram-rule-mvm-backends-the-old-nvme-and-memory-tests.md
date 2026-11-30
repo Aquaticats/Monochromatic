@@ -1634,6 +1634,8 @@ Not tested:
 a real key press.
 Firing a binding would have opened the editor over the owner's screens or replaced the clipboard,
 so the first press of Print is the owner's.
+The owner pressed it and answered "Print opens the editor"
+at about 2026-11-29T22:04:41-05:00.
 
 ### Spectacle removed and shadowed
 

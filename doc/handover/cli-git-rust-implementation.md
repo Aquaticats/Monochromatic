@@ -3512,7 +3512,14 @@ its place is the driver package).
   and the pool's syncs are seconds again under round load
   (0.22 to 3.41 s at 21:19:27),
   so a Qt save under the home dataset waits 0.3 to 3.4 s.
-  Nothing is started on why the syncs are long;
+  A first sample of thirty seconds from 21:39:09:
+  the pool took 3251 MiB of writes,
+  89 percent of them to the build folder's dataset and 11 percent to home,
+  and gave 16322 MiB of reads,
+  76 percent of them from home;
+  its syncs took 0.5 to 3.0 s.
+  So the drive is busy with reads of home that the cache does not hold,
+  and the next step is the cache's hit rate against that read rate;
   the ZFS cache still swings between 1.9 and about 18 GiB.
 - The second merge owner stopped at its cap of ten merges;
   a third,
@@ -3521,6 +3528,30 @@ its place is the driver package).
   Refused and kept off the read list:
   the IVPN record's round (two matches of the privacy count)
   and the model-selection round (a conflict in `doc/troubleshooting/typescript.md`).
+
+#### What was started and what waits, written 2026-11-29T22:10:31-05:00
+
+- libndp `1.9-1.2` with the address family set is installed since 2026-11-29T22:08:09-05:00,
+  and NetworkManager was not restarted.
+  What waits is the reading at the next boot;
+  the record's section "Installed on this machine" says what to read.
+- The design `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md` is merged.
+  A gate read on Claude Sonnet runs since about 22:08,
+  brief and review under `~/temp/agent/gate-read-of-the-iwd-alone-design-2026-11-29/`.
+  After it:
+  a round folds its findings into the design,
+  then the design's questions go to the owner.
+- Two record rounds of the first batch were refused at their start at about 21:40,
+  because the wrapper's `--help` took more than ten seconds under load
+  (the defect the round `pi-shared-subagent-driver-a-wrapper-that-answers-slowly-under-host-pressure-is-not-refused-as-no-wrapper-at-all` is on).
+  They were started again at 22:04:57.
+- The round `git-policy-cli-a-failure-in-the-forced-acts-detached-child-is-printed-by-the-next-command-that-reads-the-slot`
+  ended on a model error with two files uncommitted;
+  it was resumed from its session at 22:05:32 with a note of what stands.
+- Three rounds run past the usual length and are working
+  (the linter's test-image round and the wrapper's two gate-container control rounds);
+  a watch waits for them and then looks for overdue rounds again.
+- The third merge owner runs since about 21:32.
 
 #### The wrapper's gate and its next release
 
