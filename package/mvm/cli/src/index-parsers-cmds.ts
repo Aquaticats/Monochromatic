@@ -159,6 +159,21 @@ const memoryOption = optional(
 
 /**
  TODO: deprecate Optique
+ Option parser for `--prefix PREFIX`, the letters one round's machines begin with.
+ */
+const prefixOption = optional(
+  option(
+    '--prefix',
+    string({ metavar: 'PREFIX', },),
+    {
+      description:
+        message`Show only the machines whose name begins this round's own prefix, as yd-, and count the machines of other rounds without naming them; a listing printed whole names machines other rounds rented`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Value parser for individual command tokens after `--`, displayed as COMMAND in help
  */
 const commandToken = string({ metavar: 'COMMAND', },);
@@ -248,17 +263,20 @@ export const shellCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
- Parser for `list` (alias `ls`)
+ Parser for `list [--prefix PREFIX]`
  */
 export const listCmd: SubcommandParser = command(
   'list',
   map(
-    object({},),
-    function toListArgs(): MvmArgs {
-      return { cmd: 'list', };
+    object({ prefix: prefixOption, },),
+    function toListArgs(v,): MvmArgs {
+      return {
+        cmd: 'list',
+        ...(v.prefix !== undefined ? { prefix: v.prefix, } : {}),
+      };
     },
   ),
-  { brief: message`Show all VMs and their state`, },
+  { brief: message`Show all VMs and their state; --prefix shows only one round's own machines and counts the others without naming them`, },
 );
 
 /**
@@ -268,9 +286,12 @@ export const listCmd: SubcommandParser = command(
 export const lsCmd: SubcommandParser = command(
   'ls',
   map(
-    object({},),
-    function toLsArgs(): MvmArgs {
-      return { cmd: 'list', };
+    object({ prefix: prefixOption, },),
+    function toLsArgs(v,): MvmArgs {
+      return {
+        cmd: 'list',
+        ...(v.prefix !== undefined ? { prefix: v.prefix, } : {}),
+      };
     },
   ),
   { hidden: true, },
