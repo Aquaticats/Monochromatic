@@ -2703,13 +2703,20 @@ and a healthy workspace keeps its tree.
 
 Over these fixtures this round removes nothing the release keeps and retires nothing it keeps:
 the trees are in `summary-t40-shapes.txt`,
-the nights are in `summary-t41-retire.txt`,
-where the release would retire eight dated nightlies and this round retires the two whose pins
-the release also cannot read
-(the glob-matched link,
-which the release drops,
-and the folder the manifest does not name,
-which is no member by either).
+the nights in `summary-t41-retire.txt`.
+The release would retire eight dated nightlies there:
+`nightly-2026-11-15` (an absolute member),
+`-11-16` (a glob match that is a link),
+`-11-17` (a character class),
+`-11-19` (a `?`),
+`-11-21` (an implicit path dependency),
+`-11-22` (a member's lock),
+`-11-23` (a member's environment record),
+and `-11-26` (a folder the manifest does not name).
+This round would retire one:
+`-11-26`,
+the folder no manifest names,
+which is no member by either reading.
 One probe tells the two apart in one line:
 `members = ["crates/**a"]` prints the removal line on the release and the manifest's name on this round.
 
