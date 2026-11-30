@@ -685,6 +685,7 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
     );
 
     // A dry run in a disposable home with nothing installed: nothing to list, nothing deleted.
+    a_global_lock_naming_nothing(&fixture);
     let empty = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
     assert_eq!(empty.status.code(), Some(0), "{}", text(&empty.stderr));
     let stdout = text(&empty.stdout);
@@ -705,6 +706,26 @@ fn global_config(fixture: &Fixture) -> PathBuf {
         .join(".config")
         .join("monochromatic-dev")
         .join("toolchain");
+}
+
+/// What:
+/// The machine-wide lock written into a fixture's own config folder,
+/// naming no tool.
+/// Why:
+/// `prune --toolchain --global` refuses a scope whose own lock is not there,
+/// because a scope with no lock says nothing about the versions it wants (F5 of the second-pass read of
+/// `0.2.7-alpha.29`),
+/// so a test of what that verb says needs a lock that is there and names nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aGlobalLockNamingNothing = (fixture: Fixture): string => { const folder = globalConfig(fixture); mkdirSync(folder, { recursive: true }); writeFileSync(join(folder, LOCK_FILE_NAME), '{\"tools\":{}}'); return folder }
+/// ```
+fn a_global_lock_naming_nothing(fixture: &Fixture) -> PathBuf {
+    let folder: PathBuf = global_config(fixture);
+    fs::create_dir_all(&folder).expect("make the machine-wide config folder");
+    fs::write(folder.join(LOCK_FILE_NAME), "{\"tools\":{}}").expect("write the machine-wide lock");
+    return folder;
 }
 
 /// The machine-global toolchain root under a fixture's disposable home,
@@ -738,6 +759,7 @@ fn the_prune_says_which_hidden_directory_it_cannot_judge_holds_a_finished_copy()
     let unfinished = tool_directory.join(".0.2.2.staging.43.100");
     fs::create_dir_all(&unfinished).expect("make the hidden directory");
 
+    a_global_lock_naming_nothing(&fixture);
     let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
     let stderr = text(&output.stderr);
@@ -824,6 +846,10 @@ fn the_prune_says_whether_the_version_stands_finished_beside_a_name_it_cannot_ju
     )
     .expect("write the hidden copy's completion marker");
 
+    // What: the machine-wide lock, which this scope's own lock has to be even when a `--lock` names another one.
+    // Why: a scope with no lock of its own refuses the verb (F5 of the second-pass read of `0.2.7-alpha.29`), and the
+    //  `--lock` file is read beside it.
+    a_global_lock_naming_nothing(&fixture);
     let output = fixture.run(&[
         "prune",
         "--toolchain",
@@ -872,6 +898,10 @@ fn the_prune_says_a_finished_copy_at_a_name_it_cannot_judge_is_the_versions_only
     )
     .expect("write the hidden copy's completion marker");
 
+    // What: the machine-wide lock, which this scope's own lock has to be even when a `--lock` names another one.
+    // Why: a scope with no lock of its own refuses the verb (F5 of the second-pass read of `0.2.7-alpha.29`), and the
+    //  `--lock` file is read beside it.
+    a_global_lock_naming_nothing(&fixture);
     let output = fixture.run(&[
         "prune",
         "--toolchain",
@@ -908,6 +938,10 @@ fn the_prune_says_a_name_it_cannot_judge_that_holds_no_finished_copy_loses_nothi
     let unfinished: PathBuf = tool_directory.join(".1.0.0.staging.42.100");
     write_program(&unfinished.join("release-folder").join("fixtool"));
 
+    // What: the machine-wide lock, which this scope's own lock has to be even when a `--lock` names another one.
+    // Why: a scope with no lock of its own refuses the verb (F5 of the second-pass read of `0.2.7-alpha.29`), and the
+    //  `--lock` file is read beside it.
+    a_global_lock_naming_nothing(&fixture);
     let output = fixture.run(&[
         "prune",
         "--toolchain",
