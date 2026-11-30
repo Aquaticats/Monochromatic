@@ -24,12 +24,17 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-fixture.ts';
 import {
   ALREADY_RUNNING_EXIT_STATUS,
   BYTES_IN_A_GIBIBYTE,
   FREE_SPACE_FLOOR_BYTES,
+  FLEX_FLOOR_ENDPOINT_VARIABLE,
+  FLEX_FLOOR_READ_MILLISECONDS_VARIABLE,
+  FLEX_LANE_MARGIN,
   LAUNCHER_ENTRY_NAMES,
   NEURALWATT_DEEPSEEK_FLEX,
+  NEURALWATT_KEY_VARIABLE,
   NEURALWATT_KIMI_FLEX,
   NEURALWATT_STANDARD,
   NO_POOL_HAS_ROOM,
@@ -94,8 +99,30 @@ type BareFolder = {
   readonly processes: string;
   readonly log: string;
   readonly freeSpaceBytes: string;
+
+  /**
+   The stand-in Neuralwatt endpoint this folder's gate reads a flex floor from, which is a server of the test's own so no test
+   reaches Neuralwatt, and the key it sends there.
+   */
+  readonly endpoint: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
+
+/**
+ The floor the stand-in endpoint publishes, which is the room the flex lane ships at plus the owner's margin: the room the table
+ gives the lane is the reading this file's counts expect, so a count of the lane reads as it did before the reading existed.
+ */
+const FLEX_FLOOR_OF_THE_SHIPPED_ROOM = NEURALWATT_DEEPSEEK_FLEX.limit + FLEX_LANE_MARGIN;
+
+/**
+ The bound this file gives a read, in milliseconds: long enough that a stall of a loaded machine is no failed read.
+ */
+const THE_BOUND_THIS_FILE_GIVES = 60_000;
+
+/**
+ The stand-in key the gate reads with, which no real account holds and which nothing may print.
+ */
+const A_STAND_IN_KEY = 'sk-stand-in-of-this-test-do-not-print';
 
 /**
  Room on the build volume of a test that lets a run start, which is above the floor.
@@ -246,6 +273,11 @@ async function makeBareFolder({
   await mkdir(bins,);
   await mkdir(runs,);
   await mkdir(processes,);
+  /**
+   The stand-in endpoint, which publishes the floor that gives the flex lane the room the table ships, so a count in this file
+   reads the lane at that room.
+   */
+  const standIn = await startAFlexFloorStandIn({ floor: FLEX_FLOOR_OF_THE_SHIPPED_ROOM, },);
   return {
     path,
     bins,
@@ -253,7 +285,9 @@ async function makeBareFolder({
     processes,
     log: join(path, 'commands.log',),
     freeSpaceBytes,
+    endpoint: standIn.url,
     async [Symbol.asyncDispose]() {
+      await standIn.close();
       await rm(path, { recursive: true, force: true, },);
     },
   };
@@ -554,6 +588,11 @@ async function runTheGate({
         FAKE_EXEC_START: '',
         PI_RUNS_PROCESS_FOLDER: folder.processes,
         PI_RUNS_FREE_SPACE_BYTES: folder.freeSpaceBytes,
+        [FLEX_FLOOR_ENDPOINT_VARIABLE]: folder.endpoint,
+        // The read's bound is widened for this file, which checks the wiring of a start: a scheduler stall of a loaded machine is
+        // the machine's and not the wiring's. The shipped bound is asserted in `flex-floor-of-a-lane.unit.test.ts`.
+        [FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]: String(THE_BOUND_THIS_FILE_GIVES,),
+        [NEURALWATT_KEY_VARIABLE]: A_STAND_IN_KEY,
         ...(poolLimits === undefined ? {} : { [POOL_LIMITS_VARIABLE]: poolLimits, }),
       },
       encoding: 'utf8',
