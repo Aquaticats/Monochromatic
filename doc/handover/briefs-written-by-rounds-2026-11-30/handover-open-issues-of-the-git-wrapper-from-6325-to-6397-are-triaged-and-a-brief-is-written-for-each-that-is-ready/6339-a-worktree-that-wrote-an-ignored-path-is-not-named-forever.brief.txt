@@ -3,7 +3,7 @@ NAME: git-policy-cli-a-worktree-that-wrote-an-ignored-path-itself-is-not-named-o
 KIND: fix
 ISSUES: 6339
 TITLE: A worktree whose own program wrote an ignored path before its owed copy finished is not named as one that never finished on every command of every session.
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/SPEC.md :: Never overwrite or remove a differing destination entry.
 QUOTE: package/git-policy/cli/src/native/worktree_copying/worktree_copy_unfilled_record.rs :: Nothing in that worktree was changed by this command, and the files it did not receive are still in {source}.
