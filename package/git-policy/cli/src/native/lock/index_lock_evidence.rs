@@ -482,6 +482,35 @@ pub fn classify_index_lock(evidence: &Evidence) -> Verdict {
 }
 
 /// What:
+///  A walk of every readable process, already made for one lock,
+///  with the file's identity that walk looked for:
+///  its device and its inode.
+/// Why:
+///   The removal of an unheld lock walks the process table on the proof it acts on,
+///  and the look that names the holder then reads that same lock,
+///  so handing the walk on costs one walk where reading the two apart cost two.
+///  The identity travels with the answer because a walk is a scan for one device and one inode,
+///  and a look that reads an earlier walk must be about the same file:
+///  a lock another program replaced under the same name is a different file,
+///  which this record refuses to answer for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HoldersWalk = { device: bigint; inode: bigint; evidence: LockHolderEvidence };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct HoldersWalk {
+    /// The device number the walk looked for,
+    ///  as the kernel reports it for an open file (a `u64`, not the `i64` a signed device identifier would be).
+    pub(crate) device: u64,
+    /// The inode number the walk looked for,
+    ///  of the same family of unsigned widths as `device`.
+    pub(crate) inode: u64,
+    /// What that walk reported.
+    pub(crate) evidence: HolderEvidence,
+}
+
+/// What:
 ///  Gather one attempt's evidence with the given start-time source and holder scan.
 /// Why:
 ///   `gatherIndexLockEvidence`;
@@ -495,6 +524,46 @@ pub fn gather_with(
     real_index: &Path,
     resolve: fn(i64) -> PidProcess,
     scan: fn(&Path, u64, u64) -> HolderEvidence,
+) -> std::io::Result<Option<Evidence>> {
+    return gather_when(real_index, resolve, scan, None);
+}
+
+/// What:
+///  `gather_with` that reads the holders out of a walk already made for the same lock.
+/// Why:
+///   The look that names a holder follows the removal that judged the same lock,
+///  and reading the walk that removal just made keeps one look to one walk of the process table.
+///  The walk answers only where its identity is the lock's identity read again here,
+///  so a lock another program replaced under the same name is walked again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function gatherAfterTheHoldersWalked(realIndexPath, resolve, scan, walked): Promise<IndexLockEvidence | typeof LOCK_ABSENT>;
+/// ```
+pub(crate) fn gather_after_the_holders_walked(
+    real_index: &Path,
+    resolve: fn(i64) -> PidProcess,
+    scan: fn(&Path, u64, u64) -> HolderEvidence,
+    walked: &HoldersWalk,
+) -> std::io::Result<Option<Evidence>> {
+    return gather_when(real_index, resolve, scan, Some(walked));
+}
+
+/// What:
+///  `gather_with` with the walk to read the holders out of, when one was already made.
+/// Why:
+///  One body reads the lock's identity, its PID file and its holders,
+///  so the entry points cannot tell a live PID-file owner from a scan differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function gatherWhen(realIndexPath, resolve, scan, walked): Promise<IndexLockEvidence | typeof LOCK_ABSENT>;
+/// ```
+fn gather_when(
+    real_index: &Path,
+    resolve: fn(i64) -> PidProcess,
+    scan: fn(&Path, u64, u64) -> HolderEvidence,
+    walked: Option<&HoldersWalk>,
 ) -> std::io::Result<Option<Evidence>> {
     let mut name: std::ffi::OsString = real_index.as_os_str().to_owned();
     name.push(".lock");
@@ -517,7 +586,20 @@ pub fn gather_with(
             holders: None,
         }));
     }
-    let holders: HolderEvidence = scan(lock_path.as_path(), lock.device, lock.inode);
+    // What: the walk this lock already had, where it was made for this very file.
+    // Why: a walk of another device or inode is another file's, and its holders say nothing about this one,
+    //  so the lock is walked again rather than answered for by an earlier walk.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holders = walked?.device === lock.device && walked.inode === lock.inode ? walked.evidence : scan(lockPath, lock.device, lock.inode);
+    // ```
+    let holders: HolderEvidence = match walked {
+        Some(walked) if walked.device == lock.device && walked.inode == lock.inode => {
+            walked.evidence.clone()
+        }
+        _ => scan(lock_path.as_path(), lock.device, lock.inode),
+    };
     return Ok(Some(Evidence {
         lock_path,
         lock,

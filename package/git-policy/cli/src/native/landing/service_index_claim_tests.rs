@@ -718,7 +718,7 @@ fn a_landing_takes_the_stale_lock_when_the_other_reclaimers_claim_is_dropped() {
             holders.borrow_mut().push(who);
         }
     };
-    crate::service_index_attempts::forget_waits_chosen();
+    crate::service_index_next_wake::forget_waits_chosen();
     let taken = acquire_placing(&platform, &index, 9, ceiling, &announce, &mut notes, None)
         .expect("the stale lock is reclaimed in the same acquisition once the claim is dropped");
     assert!(
@@ -731,7 +731,7 @@ fn a_landing_takes_the_stale_lock_when_the_other_reclaimers_claim_is_dropped() {
     );
     // The span the wait asked for, which the clock cannot say: a thread the scheduler holds makes a wait that asked for the poll
     //  pace look slow and one held just after a sleep makes a wait that asked for the notice look quick.
-    let chosen: Vec<Duration> = crate::service_index_attempts::waits_chosen_by_this_thread();
+    let chosen: Vec<Duration> = crate::service_index_next_wake::waits_chosen_by_this_thread();
     assert!(
         !chosen.is_empty(),
         "the acquisition waited for the claim instead of taking the lock at once"
@@ -765,22 +765,22 @@ fn a_wait_while_a_claim_stands_asks_for_the_poll_pace() {
     );
     // No watch can end a claim, so the wait that met one looks again at the poll pace.
     assert_eq!(
-        crate::service_index_attempts::until_next_wake(notice, ceiling, false),
+        crate::service_index_next_wake::until_next_wake(notice, ceiling, false),
         crate::service_index_watch::POLL_PAUSE
     );
     // A watched wait is the notice itself, which is what makes the cap above the figure that decides.
     assert_eq!(
-        crate::service_index_attempts::until_next_wake(notice, ceiling, true),
+        crate::service_index_next_wake::until_next_wake(notice, ceiling, true),
         notice
     );
     // The ceiling bounds both.
     let short: Duration = crate::service_index_watch::POLL_PAUSE / 2;
     assert_eq!(
-        crate::service_index_attempts::until_next_wake(notice, short, false),
+        crate::service_index_next_wake::until_next_wake(notice, short, false),
         short
     );
     assert_eq!(
-        crate::service_index_attempts::until_next_wake(notice, short, true),
+        crate::service_index_next_wake::until_next_wake(notice, short, true),
         short
     );
 }

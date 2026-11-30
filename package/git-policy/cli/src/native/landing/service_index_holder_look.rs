@@ -18,8 +18,10 @@
 //! ```
 
 use crate::index_lock_evidence::{
+    HoldersWalk,
     Verdict,
     classify_index_lock,
+    gather_after_the_holders_walked,
     gather_with,
     holder_way_out,
     host_pid_process,
@@ -135,15 +137,25 @@ pub(crate) struct Looked {
 /// so one acquisition reads one host;
 /// it is given as the platform's own scan,
 /// which keeps this file from naming the platform the caller holds.
+/// A walk the removal of this same look already made is read instead of a second one,
+/// so one look costs one walk of the process table;
+/// that walk is the removal's own,
+/// made after it opened the lock it judged,
+/// so no removal ever rests on a walk of an earlier instant than its own,
+/// and a walk of another file's identity is never used for this lock's line.
 pub(crate) fn look_at_holder(
     scan: fn(&Path, u64, u64) -> crate::index_lock_holders::HolderEvidence,
+    walked: Option<&HoldersWalk>,
     index: &Path,
     lock: &Path,
     waited: Duration,
     first: bool,
     ceiling: Duration,
 ) -> Looked {
-    let gathered = gather_with(index, host_pid_process, scan);
+    let gathered = match walked {
+        Some(walked) => gather_after_the_holders_walked(index, host_pid_process, scan, walked),
+        None => gather_with(index, host_pid_process, scan),
+    };
     let evidence = match gathered {
         Ok(Some(found)) => found,
         // The lock was released between the placement and this look.
