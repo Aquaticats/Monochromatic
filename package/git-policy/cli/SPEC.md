@@ -16363,13 +16363,26 @@ Reading it per lock was the cost a round of 2026-11-18 measured on its own branc
 against 1.45 ms (issue 6414,
 the comment of 2026-11-23).
 Measured on this page's rule (2026-11-30,
-a release build of both arms,
-`CPUQuota=100%`,
-interleaved rounds):
-the pass costs the same as this page's predecessor at 0,
+two runs of a release build of both arms,
+`CPUQuota=400%`,
+`MemoryMax=12G`,
+five interleaved rounds a cell):
+at 0,
 100 and 200 planted locks and at 0,
 200 and 1,000 folders below the Git directory,
-and the figures are in the round's report.
+a cell's median ratio to this page's predecessor fell between 0.31 and 1.39,
+and from a Git's death to the wrapper's exit between 0.68 and 1.37,
+where the ratio of one and the same cell moved from 0.31 to 1.05 between the two runs,
+and from 0.78 to 1.37,
+so the host's load moves a five-round median by more than any cell differs,
+and no cell is read as a difference.
+What the change removes is counted in reads rather than in seconds:
+with 200 planted locks and one record file per lock,
+this page's predecessor read that folder once for every lock it judged,
+which is 40,000 reads of its 200 files,
+and the pass reads it once.
+Those reads are cheap while the folder is in the page cache,
+which is why the ratio stays at one at these sizes.
 The one invocation the pass skips is the namespace's own help question,
 `git monochromatic-git-policy-cli --help` in either spelling of its word and flag:
 its whole answer is a constant that touches no lock and no repository,
