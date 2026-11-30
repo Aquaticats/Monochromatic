@@ -2691,6 +2691,10 @@ so nothing was granted for it.
   `rmdir` and `png`,
   `svg`,
   `svgz` and `xpm` files under `/usr/{,local/}share` and `/opt` were added.
+  The `//null-` name itself is a learning profile,
+  one per program path,
+  and the kernel does not release it when nothing uses it:
+  see [the learning-profile record][learning-profiles].
   The owner then connected and disconnected with WireGuard (with V2Ray) and with OpenVPN,
   with inverse split tunneling on and Firefox ESR started through it;
   complain mode logged nothing further for `ivpn-service`,
@@ -3736,6 +3740,7 @@ so it is the first file to read for this message.
 [logind-osindications-flag]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/efi-api.c#L235-L239
 [logind-osindications-open]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/basic/efivars.c#L277-L281
 [logind-osindications-bus-error]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd/sd-bus/bus-error.c#L112-L114
+[learning-profiles]: apparmor-complain-mode-leaves-a-null-learning-profile-for-every-new-program-it-starts.md
 [logind-osindications-profile]: https://github.com/roddhjav/apparmor.d/blob/5c34009a6ea104831c9a91a578f9255dbb289fe2/apparmor.d/groups/systemd/systemd-logind#L133
 [logind-osindications-profile-main]: https://github.com/roddhjav/apparmor.d/blob/53241c5c324cd545d864b0b669d83104bce51c65/apparmor.d/groups/systemd/systemd-logind#L133
 

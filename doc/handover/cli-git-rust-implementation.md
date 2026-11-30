@@ -3445,7 +3445,9 @@ Open:
   (`~/temp/agent/spectacle-slow-while-zram-writes-back-to-the-old-nvme-2026-11-29/keep/where-spectacle-waits-after-sync-disabled-on-the-cache-datasets.txt`)
   has nothing left to record and ends by itself.
   What was done:
-  section "Spectacle removed: LumineCapture for screenshots, OBS for recordings" of
+  section "Spectacle removed:
+  LumineCapture for screenshots,
+  OBS for recordings" of
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 - The record's upstream search and filing decision are not made;
   a round follows it.
@@ -3493,6 +3495,39 @@ The script now waits for each named round's unit or run folder:
 `~/temp/agent/briefs-script-of-2026-11-29/start-batches-one-after-another-each-once-the-one-before-has-its-rounds-running.sh.txt`
 (scratch;
 its place is the driver package).
+
+#### Password dialogs from a round's script, and what Spectacle's fix left, written 2026-11-29T21:36:27-05:00
+
+- A measurement round's own script ran `systemd-run systemd-run --user ...` and tried again on each refusal,
+  which put a password dialog on the owner's desktop eleven times on 2026-11-29.
+  It is stopped;
+  the record is
+  `doc/troubleshooting/a-system-manager-request-that-needs-authorization-opens-a-password-dialog-on-the-owners-desktop.md`.
+  A round builds a guard in the driver and the guardrail;
+  whether polkit itself refuses such a request without asking is the owner's and not yet put to them.
+- That round held two rented machines under one prefix.
+  It was told to end its frozen arm and destroy that arm's machine;
+  read the listing again before the turn ends.
+- `sync=disabled` on the cache datasets holds,
+  and the pool's syncs are seconds again under round load
+  (0.22 to 3.41 s at 21:19:27),
+  so a Qt save under the home dataset waits 0.3 to 3.4 s.
+  A first sample of thirty seconds from 21:39:09:
+  the pool took 3251 MiB of writes,
+  89 percent of them to the build folder's dataset and 11 percent to home,
+  and gave 16322 MiB of reads,
+  76 percent of them from home;
+  its syncs took 0.5 to 3.0 s.
+  So the drive is busy with reads of home that the cache does not hold,
+  and the next step is the cache's hit rate against that read rate;
+  the ZFS cache still swings between 1.9 and about 18 GiB.
+- The second merge owner stopped at its cap of ten merges;
+  a third,
+  a fresh agent on Claude Sonnet with the same brief,
+  runs since about 21:32.
+  Refused and kept off the read list:
+  the IVPN record's round (two matches of the privacy count)
+  and the model-selection round (a conflict in `doc/troubleshooting/typescript.md`).
 
 #### The wrapper's gate and its next release
 

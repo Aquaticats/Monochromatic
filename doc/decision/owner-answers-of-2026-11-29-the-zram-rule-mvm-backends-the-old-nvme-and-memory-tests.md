@@ -1492,11 +1492,14 @@ Two things in the question were wrong,
 found after the answer:
 
 - The question called all of the folder's files ones that can be fetched again.
-  About 8.6 GiB of it is what mvm downloads or bakes:
+  About 8.6 GiB of it,
+  as the file system stores it,
+  is what mvm downloads or bakes:
   the registry's images,
   the installer ISOs,
   the WinFsp installer and the `template-*.qcow2` files.
-  About 2.9 GiB is hand-built:
+  About 2.9 GiB as stored is hand-built
+  (its largest file is 3.9 GiB before the file system compresses it):
   `cachyos-7.3.5-1-zfs-2.4.4.qcow2`,
   its folder of pinned packages with their signatures,
   and `rawhide.qcow2`.
@@ -1549,17 +1552,21 @@ Unapproved and non-final as a record;
 the owner's words are theirs.
 
 The owner had installed `lumine-capture-bin` 0.5.0
-(LumineCapture, a Wayland screenshot tool, at `/usr/bin/lumine-capture`)
-at 2026-11-29T20:38:27-05:00,
+(LumineCapture,
+a Wayland screenshot tool,
+at `/usr/bin/lumine-capture`) at 2026-11-29T20:38:27-05:00,
 after reporting Spectacle slow to open
-(section "Spectacle slow to open: `sync=disabled` on the datasets that hold only caches" of this record).
-Then, in messages between about 21:00 and 21:14:
+(section "Spectacle slow to open:
+`sync=disabled` on the datasets that hold only caches" of this record).
+Then,
+in messages between about 21:00 and 21:14:
 
 "Replace spectacle with lumine-capture."
 
 "Delete spectacle and shadow it with a stub that says use lumine-capture or obs."
 
-"hall-monitor is paused, so we shouldn't do any actual work on it."
+"hall-monitor is paused,
+so we shouldn't do any actual work on it."
 
 ### The screenshot keys
 
@@ -1612,8 +1619,12 @@ in `kcms/keys/globalaccelmodel.cpp`),
 after Spectacle's keys were set to none.
 Each file also carries `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`,
 copied from `/usr/share/applications/lumine-capture.desktop`,
-so whichever of these files KWin finds for the `lumine-capture` executable still grants it the screenshot interface.
-A capture run after the files were in place returned the whole workspace.
+in case KWin matches the `lumine-capture` executable to one of these files when it decides who may take screenshots;
+how KWin matches was not read in its source.
+After the files were in place,
+`lumine-capture --full --nonotify --to o` still returned the whole workspace,
+`lumine-capture --window --nonotify --to o` returned the active window,
+and each command reported itself active to `org.kde.kglobalaccel` (`isActive`).
 Each key read back from `org.kde.kglobalaccel` as bound to its new command,
 and `~/.config/kglobalshortcutsrc` holds them.
 They show in System Settings under Shortcuts,
@@ -1641,9 +1652,15 @@ For screenshots use lumine-capture (run "lumine-capture --help" for its modes).
 For screen recordings use obs.
 ```
 
-`~/.local/bin` comes before `/usr/bin` in the login shell's `PATH` and in the user manager's
-(`systemctl --user show-environment`),
-so the stub also shadows a Spectacle that a later `pacman -S plasma` would bring back.
+`~/.local/bin` comes before `/usr/bin` in the `PATH` of fish as a login shell,
+of the agent shell,
+and of the user manager (`systemctl --user show-environment`),
+so a command that finds `spectacle` through `PATH` reaches the stub,
+even after a later `pacman -S plasma` would bring Spectacle back.
+Such a reinstall would still start Spectacle from its menu entry,
+its D-Bus activation and its user unit,
+because the cached package's `org.kde.spectacle.desktop`,
+both D-Bus service files and `app-org.kde.spectacle.service` name `/usr/bin/spectacle` by its full path.
 Run from an agent shell and from a `systemd-run --user` unit,
 it printed those lines and exited with status 1.
 OBS Studio `33.0.3-1.1` is installed as `/usr/bin/obs`.
