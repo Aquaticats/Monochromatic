@@ -1,0 +1,19 @@
+$ mise run //package/mvm/cli:run -- --backend ovh exec yr-b1 -- sudo --non-interactive -- sh -c 'set -eu
+mkdir --parents /opt/step22-measurement
+tar --extract --gzip --file /home/ubuntu/subject.tar.gz --directory /opt/step22-measurement
+tar --extract --gzip --file /home/ubuntu/artifacts.tar.gz --directory /opt/step22-measurement/package/git-policy/cli
+cd /opt/step22-measurement/package/git-policy/cli
+while read -r path; do test -f "$path" && sha256sum "$path"; done < /home/ubuntu/yr/artifact-paths.txt
+df --human-readable /
+free
+echo placed'
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yr-b1 -- 'sudo --non-interactive -- sh -c '\''set -eu
+1e54998de926c81342a33f28995da6de33c804f7fe8a25e00a89e4cf6fe17107  target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a11b094a9436ffc3/out/native_binary-a11b094a9436ffc3
+f77bcaa8c848ebefffd6f17d98cf4a6f3ca889ffad6833ae3c93e7365f00e3be  target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/be80d878f1b7bc69/out/native_candidates-be80d878f1b7bc69
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        48G  4.4G   44G  10% /
+               total        used        free      shared  buff/cache   available
+Mem:         7937928      566032     4109304        1020     3577264     7371896
+Swap:              0           0           0
+placed
+--- exit 0

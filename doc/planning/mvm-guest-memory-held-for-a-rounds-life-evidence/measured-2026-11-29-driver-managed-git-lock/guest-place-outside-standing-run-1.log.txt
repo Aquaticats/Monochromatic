@@ -1,0 +1,13 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yf-o1 -- sudo --non-interactive -- sh /mnt/shared/place-artifacts.sh
+== the crate path after the unpack
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/native_binary
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+== the binaries
+<file digest, 64 hexadecimal digits>  /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/native_binary
+total 49944
+32004 monochromatic-git-policy-cli
+17940 native_binary
+== the PATH this step runs with
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+cargo is not on this step PATH
+PLACE-OK

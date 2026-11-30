@@ -94,6 +94,14 @@ red,
 and is not merged.
 Nothing in this page waits for it.
 
+Note added 2026-11-30T03:45:36-05:00.
+That branch now carries the refusal as well,
+for the four names and for a `systemd-run` whose command word is one of them,
+so the guard stands in front of six links.
+What a run can still reach once it does,
+and what a rule of this page would cover,
+is weighed in `doc/planning/a-run-cannot-power-the-machine-off-or-reboot-it.md`.
+
 What a polkit rule adds to that guard,
 and what it cannot:
 

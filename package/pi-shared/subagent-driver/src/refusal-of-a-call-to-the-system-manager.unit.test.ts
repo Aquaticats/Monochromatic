@@ -15,10 +15,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  type AProgramTheGuardStandsInFor,
   type DecisionOfACallToTheSystemManager,
   decisionOfACallToTheSystemManager,
   OPTIONS_OF_SYSTEMCTL,
   OPTIONS_OF_SYSTEMD_RUN,
+  PROGRAMS_THAT_END_THE_MACHINE,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
   VERBS_OF_SYSTEMCTL_THAT_ONLY_READ,
 } from '../dist/final/node/index.mjs';
@@ -43,7 +45,7 @@ type Answer = { readonly refused: string } | { readonly runs: readonly string[] 
  ```
  */
 function answerOf({ program, words, }: {
-  readonly program: 'systemctl' | 'systemd-run';
+  readonly program: AProgramTheGuardStandsInFor;
   readonly words: readonly string[];
 },): Answer {
   /**
@@ -201,6 +203,86 @@ const CALLS_THAT_REACH_THE_SYSTEM_MANAGER: readonly {
     what: 'a letter this table cannot place',
     program: 'systemctl',
     words: ['-Z', 'status', 'a.service',],
+  },
+];
+
+/**
+ Every call whose whole purpose is to end this machine.
+
+ The four names are the links this machine has to `systemctl` (`ls -l /usr/bin/reboot`), so a typed word reaches the real tool under a
+ name no other guard of this package stood in for. A `systemd-run` whose command word is one of them asks the manager to start that
+ program, and the manager hands its own `PATH` to the unit rather than this run's.
+ */
+const CALLS_THAT_END_THE_MACHINE: readonly {
+  readonly what: string;
+  readonly program: AProgramTheGuardStandsInFor;
+  readonly words: readonly string[];
+}[] = [
+  ...PROGRAMS_THAT_END_THE_MACHINE.map(function oneBareName(program,) {
+    return {
+      what: `\`${program}\` typed on its own`,
+      program,
+      words: [],
+    };
+  },),
+  {
+    what: '`reboot` with the argument a person types',
+    program: 'reboot',
+    words: ['now',],
+  },
+  {
+    what: '`halt` with --force, which skips the manager only as root',
+    program: 'halt',
+    words: ['--force',],
+  },
+  {
+    what: '`shutdown` in the shape its own page documents',
+    program: 'shutdown',
+    words: ['--reboot', 'now',],
+  },
+  {
+    what: 'a systemd-run of reboot that says --user, whose unit gets the manager\'s PATH',
+    program: 'systemd-run',
+    words: ['--user', '--scope', 'reboot',],
+  },
+  {
+    what: 'a systemd-run service of poweroff that says --user',
+    program: 'systemd-run',
+    words: ['--user', 'poweroff',],
+  },
+  {
+    what: 'a systemd-run whose command word is an absolute path to reboot',
+    program: 'systemd-run',
+    words: ['--user', '--scope', '--', '/usr/bin/reboot',],
+  },
+];
+
+/**
+ Every `systemd-run` whose command word is a manager client of this guard: the unit is handed the manager's `PATH`, so the call
+ inside it reaches the real tool, and a `--user` in front selects which manager starts the unit rather than which `PATH` the unit gets.
+
+ Found by the control for `systemd-run --user -- systemctl suspend`, which a guard reading only the four names that end the machine let
+ through.
+ */
+const CALL_COMMAND_WORDS_A_UNIT_GETS_A_PATH_FOR: readonly {
+  readonly what: string;
+  readonly program: AProgramTheGuardStandsInFor;
+  readonly words: readonly string[];
+}[] = [
+  {
+    what: 'a systemd-run of `systemctl suspend` through the -- separator',
+    program: 'systemd-run',
+    words: ['--user', '--', 'systemctl', 'suspend',],
+  },
+  {
+    what: 'a systemd-run of an absolute path to `systemctl reboot`',
+    program: 'systemd-run',
+    words: ['--user', '--slice=agent-work.slice', '--', '/usr/bin/systemctl', 'reboot',],
+  },
+  {
+    what: 'a systemd-run service of a `systemctl` call that says --user for itself',
+    program: 'systemd-run',
+    words: ['--user', 'systemctl', '--user', 'status', 'a.service',],
   },
 ];
 
@@ -370,6 +452,94 @@ await describe({
         },),
 
         //endregion What the run is told
+
+        //region The calls that end the machine
+
+        ...CALLS_THAT_END_THE_MACHINE.map(function oneCallThatEndsIt(one,) {
+          return it({
+            name: `refuses ${one.what}`,
+            fn: async () => {
+              /**
+               What the guard answered this call with.
+               */
+              const answer = answerOf({ program: one.program, words: one.words, },);
+              expect(isRefused(answer,),).toBe(true,);
+              if (isRefused(answer,)) {
+                expect(answer.refused,).toContain('is refused',);
+                expect(answer.refused,).toContain('nothing was sent',);
+                expect(answer.refused,).toContain('power this machine off, reboot it, halt it or put it to sleep',);
+                expect(answer.refused,).toContain('not from the service manager',);
+              }
+            },
+          },);
+        },),
+        it({
+          name: 'says which program was named, and that a restart is the owner\'s to decide',
+          fn: async () => {
+            /**
+             What the guard answered a typed `reboot` with.
+             */
+            const answer = answerOf({ program: 'reboot', words: ['now',], },);
+            expect(isRefused(answer,),).toBe(true,);
+            if (isRefused(answer,)) {
+              expect(answer.refused,).toContain('`reboot now`',);
+              expect(answer.refused,).toContain('no run may power this machine off, reboot it, halt it or put it to sleep',);
+              expect(answer.refused,).toContain('the owner decides',);
+              // The reason a run may not do it is this machine's own record, so the sentence carries it rather than a rule number.
+              expect(answer.refused,).toContain('permanently unreadable',);
+            }
+          },
+        },),
+        it({
+          name: 'says the manager hands its own PATH to a unit, so a command word of reboot is not this run\'s link',
+          fn: async () => {
+            /**
+             What the guard answered a doubled call of reboot with.
+             */
+            const answer = answerOf({ program: 'systemd-run', words: ['--user', '--scope', 'reboot',], },);
+            expect(isRefused(answer,),).toBe(true,);
+            if (isRefused(answer,)) {
+              expect(answer.refused,).toContain('its command word `reboot`',);
+              expect(answer.refused,).toContain('rather than this run\'s',);
+            }
+          },
+        },),
+        it({
+          name: 'still runs a --user call of a power verb, which the tool refuses itself in user mode',
+          fn: async () => {
+            // `systemctl` answers every power verb in user mode with `Bad action for user mode.` before it opens a connection
+            // (`src/systemctl/systemctl-start-special.c` at v262, `verb_start_system_special`), so refusing the call here would
+            // only take a verb from a run that the tool never sends.
+            expect(answerOf({ program: 'systemctl', words: ['--user', 'reboot',], },),).toStrictEqual({
+              runs: ['systemctl', '--user', 'reboot',],
+            },);
+          },
+        },),
+
+        //endregion The calls that end the machine
+
+        //region A command word a unit gets the manager's PATH for
+
+        ...CALL_COMMAND_WORDS_A_UNIT_GETS_A_PATH_FOR.map(function oneUncoveredCommandWord(one,) {
+          return it({
+            name: `refuses ${one.what}`,
+            fn: async () => {
+              /**
+               What the guard answered this call with.
+               */
+              const answer = answerOf({ program: one.program, words: one.words, },);
+              expect(isRefused(answer,),).toBe(true,);
+              if (isRefused(answer,)) {
+                expect(answer.refused,).toContain('is refused',);
+                expect(answer.refused,).toContain('nothing was sent',);
+                expect(answer.refused,).toContain('rather than this run\'s',);
+                expect(answer.refused,).toContain('not which `PATH` the unit gets',);
+              }
+            },
+          },);
+        },),
+
+        //endregion A command word a unit gets the manager's PATH for
 
         //region The calls that run
 

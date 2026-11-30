@@ -31,7 +31,10 @@ import {
   errorCodeOf,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
+  STAND_IN_PROGRAMS,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
+  type AProgramTheGuardStandsInFor,
+  PROGRAMS_THAT_END_THE_MACHINE,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -119,7 +122,10 @@ async function makeTestArms(name: string,): Promise<TestArms> {
   await mkdir(home, { recursive: true, },);
   await mkdir(runFolder, { recursive: true, },);
   await mkdir(recordings, { recursive: true, },);
-  await Promise.all(['systemctl', 'systemd-run',].map(async function makeOneTool(program,) {
+  await Promise.all([
+    ...STAND_IN_PROGRAMS,
+    ...PROGRAMS_THAT_END_THE_MACHINE,
+  ].map(async function makeOneTool(program,) {
     /**
      The stand-in for one real tool: a shell script, because this is the program the guard hands a call to and nothing about it is
      under test.
@@ -159,7 +165,7 @@ async function makeTestArms(name: string,): Promise<TestArms> {
  */
 function runThroughTheLink({ arms, program, words, }: {
   readonly arms: TestArms;
-  readonly program: 'systemctl' | 'systemd-run';
+  readonly program: AProgramTheGuardStandsInFor;
   readonly words: readonly string[];
 },): { readonly printed: string; readonly status: number } {
   /**
@@ -211,7 +217,7 @@ function runThroughTheLink({ arms, program, words, }: {
  */
 async function theRecordTheToolWrote({ arms, program, }: {
   readonly arms: TestArms;
-  readonly program: 'systemctl' | 'systemd-run';
+  readonly program: AProgramTheGuardStandsInFor;
 },): Promise<string> {
   try {
     return await readFile(join(arms.recordings, `${program}.txt`,), 'utf8',);
@@ -227,7 +233,7 @@ async function theRecordTheToolWrote({ arms, program, }: {
 
 async function recordedCalls({ arms, program, }: {
   readonly arms: TestArms;
-  readonly program: 'systemctl' | 'systemd-run';
+  readonly program: AProgramTheGuardStandsInFor;
 },): Promise<readonly string[]> {
   /**
    The record the tool's stand-in wrote.
@@ -316,6 +322,68 @@ await describe({
         },),
 
         //endregion A call that reaches the system manager
+
+        //region A call that would end the machine
+
+        ...PROGRAMS_THAT_END_THE_MACHINE.map(function oneEndpoint(program,) {
+          return it({
+            name: `refuses \`${program}\` and hands nothing to the program of that name`,
+            fn: async () => {
+              await using arms = await makeTestArms(`refuses-${program}`,);
+              /**
+               What the call printed and ended with.
+               */
+              const run = runThroughTheLink({
+                arms,
+                program,
+                words: ['now',],
+              },);
+              expect(run.status,).toBe(SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,);
+              expect(run.printed,).toContain('is refused',);
+              expect(run.printed,).toContain('no run may power this machine off, reboot it, halt it or put it to sleep',);
+              // The program of that name stands in the same folder and records every call it is handed, so a record here means the
+              // guard handed the call on.
+              expect(await recordedCalls({ arms, program, },),).toStrictEqual([],);
+            },
+          },);
+        },),
+        it({
+          name: 'lets the typed name reach the program of that name when the folder of links is not in front of it',
+          fn: async () => {
+            await using arms = await makeTestArms('the-name-without-the-guard',);
+            // The arm the control above is measured against: the same word, resolved along a PATH without this guard's folder,
+            // reaches the program standing in for the real `reboot`. Nothing here runs the real tool, and no part of this test
+            // asks any manager for anything.
+            spawnSync(
+              '/bin/sh',
+              ['-c', `PATH='${arms.realTools}:/usr/bin:/bin' reboot now`,],
+              {
+                encoding: 'utf8',
+                env: { HOME: arms.home, },
+              },
+            );
+            expect(await recordedCalls({ arms, program: 'reboot', },),).toStrictEqual(['now',],);
+          },
+        },),
+        it({
+          name: 'refuses a systemd-run whose command word would end the machine, even with --user',
+          fn: async () => {
+            await using arms = await makeTestArms('refuses-a-doubled-reboot',);
+            /**
+             What the call printed and ended with.
+             */
+            const run = runThroughTheLink({
+              arms,
+              program: 'systemd-run',
+              words: ['--user', '--scope', 'reboot',],
+            },);
+            expect(run.status,).toBe(SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,);
+            expect(run.printed,).toContain('its command word `reboot`',);
+            expect(await recordedCalls({ arms, program: 'systemd-run', },),).toStrictEqual([],);
+          },
+        },),
+
+        //endregion A call that would end the machine
 
         //region A call that runs
 

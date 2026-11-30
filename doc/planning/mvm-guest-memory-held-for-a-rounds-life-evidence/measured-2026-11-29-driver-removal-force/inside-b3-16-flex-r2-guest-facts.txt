@@ -1,0 +1,6 @@
+release=Ubuntu 24.04.4 LTS
+kernel=6.8.0-136-generic
+openzfs=zfs-2.4.4-1
+memtotal=MemTotal:       15989952 kB
+vcpus=4
+processor=model name	: AMD EPYC-Milan Processor

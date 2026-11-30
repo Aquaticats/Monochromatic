@@ -1,0 +1,13 @@
+arm	run	size	jobs	step	start	end	seconds	read-from
+inside-standing	1	b3-8-flex	cargo-default	create	2026-11-29T20:23:27-05:00	2026-11-29T20:25:01-05:00	94.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	guest-facts	2026-11-29T20:25:01-05:00	2026-11-29T20:25:40-05:00	39.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	sampler-push	2026-11-29T20:25:41-05:00	2026-11-29T20:26:05-05:00	24.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	sampler-start	2026-11-29T20:26:05-05:00	2026-11-29T20:26:21-05:00	16.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	prepare	2026-11-29T20:26:21-05:00	2026-11-29T20:37:25-05:00	664.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	openzfs-version	2026-11-29T20:37:26-05:00	2026-11-29T20:37:36-05:00	10.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	build	2026-11-29T20:37:36-05:00	2026-11-29T20:53:53-05:00	977.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	arms	2026-11-29T20:53:54-05:00	2026-11-29T20:56:59-05:00	185.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	sampler-stop	2026-11-29T20:56:59-05:00	2026-11-29T20:57:14-05:00	15.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	sampler-pull	2026-11-29T20:57:14-05:00	2026-11-29T20:57:23-05:00	9.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	destroy	2026-11-29T20:57:23-05:00	2026-11-29T20:57:53-05:00	30.000	host-clock
+inside-standing	1	b3-8-flex	cargo-default	list	2026-11-29T20:57:53-05:00	2026-11-29T20:58:00-05:00	7.000	host-clock

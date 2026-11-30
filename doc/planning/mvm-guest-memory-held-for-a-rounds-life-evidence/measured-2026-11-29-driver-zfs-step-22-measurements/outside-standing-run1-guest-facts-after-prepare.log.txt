@@ -1,0 +1,20 @@
+$ mise run //package/mvm/cli:run -- --backend ovh exec yr-b1 -- sudo --non-interactive -- sh -c 'set -eu
+echo "hostname=$(hostname)"
+cat /etc/os-release | grep --extended-regexp "^(PRETTY_NAME|VERSION_ID)="
+echo "kernel=$(uname --kernel-release)"
+echo "vcpus=$(nproc)"
+grep MemTotal /proc/meminfo
+sed --quiet "s/^MemTotal:[[:space:]]*\([0-9]*\) kB/memtotal-kib=\1/p" /proc/meminfo
+cat /sys/module/zfs/version 2>/dev/null || modinfo --field=version zfs 2>/dev/null || echo "no zfs version"
+df --human-readable / | tail --lines=1'
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yr-b1 -- 'sudo --non-interactive -- sh -c '\''set -eu
+hostname=mvm-yr-b1
+PRETTY_NAME="Ubuntu 24.04.4 LTS"
+VERSION_ID="24.04"
+kernel=6.8.0-136-generic
+vcpus=2
+MemTotal:        7937928 kB
+memtotal-kib=7937928
+2.4.4-1
+/dev/sda1        48G  4.2G   44G   9% /
+--- exit 0

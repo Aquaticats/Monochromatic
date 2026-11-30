@@ -31,6 +31,7 @@ use crate::worktree_copy_error::{
 use crate::worktree_copy_journal::create_journal;
 use crate::worktree_copy_journal_encoding_and_validation::PendingJournal;
 use crate::worktree_copy_notices::{
+    another_file_system_notice,
     registration_changed,
     uncopiable_notice,
     unreadable_notice,
@@ -153,6 +154,9 @@ pub fn synchronize_created_worktree_noting(
 ) -> Result<usize, WorktreeCopyError> {
     let started: std::time::Instant = std::time::Instant::now();
     let claim: StageClaim = claim_for_the_copy(recorded, common_dir, destination_root)?;
+    // The claim's own name is what the record of a copy that ends is published under, and the claim is released once the
+    // journal names the stage, so its name is kept here.
+    let claim_name: PathBuf = claim.path.clone();
     // The registration is checked before the stage costs anything, so a worktree that was removed or replaced meanwhile
     // stops the copy before a byte is staged for it.
     if let Some(bound) = binding
@@ -173,7 +177,15 @@ pub fn synchronize_created_worktree_noting(
     ) {
         Ok(snapshot) => snapshot,
         Err(error) => {
-            // The claim and its record stay: the destination is not filled, and the next command must see that.
+            // The claim and its record stay: the destination is not filled, and the next command must see that. The record
+            //  says the copy ended, so no later command stages this source again for a reason that has not changed.
+            crate::worktree_copy_unfilled_record::remember_a_copy_that_ended(
+                common_dir,
+                claim_name.as_path(),
+                destination_root,
+                source_root,
+                error.0.as_str(),
+            )?;
             return Err(error);
         }
     };
@@ -211,8 +223,18 @@ pub fn synchronize_created_worktree_noting(
     }
     let staged_after: std::time::Duration = started.elapsed();
     // The last moment before installation: a command that finishes a copy it did not start stops here too, rather than
-    //  installing a tree that cost more than its ceiling.
+    //  installing a tree that cost more than its ceiling. The copy has ended, so its journal and its stage go now: a second
+    //  command would stage the same tree again and stop at the same ceiling, and the worktree is named with what ended it
+    //  by the caller that called this.
     if ceiling.reached() {
+        crate::worktree_copy_journal_removal::remove_pending_journal(&pending)?;
+        crate::worktree_copy_unfilled_record::remember_a_copy_that_ended(
+            common_dir,
+            claim_name.as_path(),
+            destination_root,
+            source_root,
+            ceiling.stopped_sentence().as_str(),
+        )?;
         return Err(ceiling.stopped_error());
     }
     let staged: StagedSnapshot = snapshot.clone();
@@ -240,6 +262,14 @@ pub fn synchronize_created_worktree_noting(
                 // The same writer and the same silence: a socket the copy cannot hold is named once, and the rest arrived.
                 let _written = notice.write_all(
                     uncopiable_notice(source_root, snapshot.uncopiable.as_slice()).as_bytes(),
+                );
+            }
+            if !snapshot.other_file_system.is_empty() {
+                // The same writer and the same silence: a mount point inside the checkout is named once, and nothing of
+                //  the file system behind it was read.
+                let _written = notice.write_all(
+                    another_file_system_notice(source_root, snapshot.other_file_system.as_slice())
+                        .as_bytes(),
                 );
             }
             if !snapshot.unsettled.is_empty() {
