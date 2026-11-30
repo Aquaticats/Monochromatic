@@ -14526,6 +14526,30 @@ and
   because the start that follows may be hours away:
   the service exits after three idle hours,
   and the manager starts it again from whatever the link names then.
+  Any wrapper program may point that link,
+  so a build keeps this machine committing;
+  a command whose program is not the installed wrapper says so in one line on standard error when it moves the link
+  (`service_provision_the_line_a_program_that_is_not_the_install_says.rs`),
+  once per change of the link and never for the installed wrapper:
+  it names the file it runs,
+  the file the link named before,
+  the link itself and the installed wrapper,
+  and it says that nothing is asked of the person.
+  The install is the file the toolchain's launcher record of the checkout the command runs in names
+  (`service_provision_which_program_the_install_is.rs`,
+  `package/mpm-shadow/cli/src/toolchain/launcher.rs`'s `real`),
+  compared with this program as a file rather than as a spelling;
+  a checkout whose launcher folder no install filled (a fresh clone,
+  the container gate's tree),
+  a bare repository and a Git directory a `--separate-git-dir` put elsewhere name no install,
+  and a command there says nothing,
+  because a program that cannot tell what the install is cannot say it is not it.
+  Tests:
+  `a_program_that_is_not_the_install_moves_the_link_and_says_so_once`,
+  `the_installed_wrapper_moves_the_link_back_and_says_nothing`,
+  `no_line_is_said_where_no_install_is_known`,
+  `a_path_with_a_space_and_a_line_break_lands_whole_and_escaped`,
+  and `no_install_is_known_where_no_record_of_this_tool_names_one`.
   The link the releases before this one named in every unit text they wrote
   (`service_instance.rs`,
   `EARLIER_RELEASES_PROGRAM_POINTER`,

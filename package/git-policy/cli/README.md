@@ -10345,6 +10345,19 @@ and a commit that ends there names the journal command.
   and the commit pays one read and,
   when the program moved,
   one rename.
+  Any wrapper program may move that link,
+  and a command whose program is not the installed wrapper says so in one line on standard error when it moves it
+  (`src/native/service/service_provision_the_line_a_program_that_is_not_the_install_says.rs`):
+  one line per change of the link and none for the installed wrapper,
+  naming the file it runs,
+  the file the link named before,
+  the link and the installed wrapper,
+  and saying that nothing is asked of the person.
+  The install is the file the toolchain's launcher record of this checkout names
+  (`src/native/service/service_provision_which_program_the_install_is.rs`);
+  a checkout whose launcher folder no install filled,
+  a bare repository and a Git directory elsewhere say nothing,
+  because a program that cannot tell what the install is cannot say it is not it.
   When the units,
   the link and the record of what the manager was told are right and the socket file is there it opens no connection to
   the bus at all.
