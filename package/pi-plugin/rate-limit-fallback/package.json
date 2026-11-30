@@ -14,7 +14,8 @@
       "types": "./dist/final/node/index.d.mts",
       "default": "./dist/final/node/index.mjs"
     },
-    "./ts": "./src/index.ts"
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
   },
   "pi": {
     "extensions": [

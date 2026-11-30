@@ -32,6 +32,7 @@
   "dependencies": {
     "@monochromatic-dev/agent-harness-shared-advisor": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/pi-plugin-rate-limit-fallback": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-model-selection": "workspace:*",

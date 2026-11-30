@@ -11,6 +11,7 @@
 
 import type {
   Api,
+  AssistantMessage,
   ImageContent,
   Message,
   Model,
@@ -411,6 +412,26 @@ export type AdvisorTranscript = AdvisorTranscriptSerialization & {
 };
 
 //endregion Transcript port
+
+//region Size-refusal port
+
+/**
+ Host port reading a provider answer as a refusal for the request's size.
+
+ A host that implements this owns the wordings its routes answer with. The
+ core calls it for a terminal failed response, and shortens the evidence and
+ asks the same model again when it answers `true`. A host that supplies none
+ keeps the core's own reading, which is pi-ai's overflow detector, the list pi
+ itself recovers from.
+
+ @example
+ ```typescript
+ const readsSizeRefusal = (message) => isContextOverflow(message);
+ ```
+ */
+export type AdvisorSizeRefusalReading = (message: ForeignBorrowed<AssistantMessage>,) => boolean;
+
+//endregion Size-refusal port
 
 //region Theme port
 

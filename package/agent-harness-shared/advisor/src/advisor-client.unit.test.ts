@@ -183,6 +183,7 @@ const advisorConfig: AdvisorConfig = {
 /** Fixture Advisor context. */
 const advisorContext: AdvisorContext = {
   text: 'serialized evidence',
+  serializedText: 'serialized evidence',
   maxContextChars: 1_000,
   originalChars: 19,
   finalChars: 19,

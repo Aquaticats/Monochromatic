@@ -15,6 +15,7 @@ import type { ReadonlyDeep, } from 'type-fest';
 import type { AdvisorOperationSnapshot, } from './operation-types.ts';
 import type {
   AdvisorModelResolution,
+  AdvisorSizeRefusalReading,
   AdvisorTranscript,
 } from './ports.ts';
 import type {
@@ -286,6 +287,13 @@ export type AdvisorContext = {
    */
   readonly text: string;
   /**
+   Serialized conversation before truncation.
+
+   A retry that had to shorten the evidence truncates this text again, so the
+   omission marker appears once and no cut copy of a marker reaches the model.
+   */
+  readonly serializedText: string;
+  /**
    Effective serialized-context character budget used for truncation.
    */
   readonly maxContextChars: number;
@@ -455,6 +463,14 @@ export type AdvisorRunContext = {
    Live scoped-model snapshot from the host runtime, when exposed.
    */
   readonly scopedModels?: unknown;
+  /**
+   Host's own reading of a provider answer that refused the request for its size.
+
+   Absent falls back to pi-ai's overflow detector, which reads the wordings pi
+   itself recovers from. A host whose routes answer with more wordings hands in
+   the reading its own code owns instead of restating that code's wordings here.
+   */
+  readonly readsSizeRefusal?: AdvisorSizeRefusalReading;
 };
 
 /**

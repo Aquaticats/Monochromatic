@@ -4,6 +4,36 @@
 import type { Usage, } from '@earendil-works/pi-ai';
 import type { ReadonlyDeep, } from 'type-fest';
 
+//region Dispatch metadata
+
+/**
+ One provider request's own facts, recorded before the provider is invoked.
+
+ A model asked again with shorter evidence after refusing a request for its
+ size reports each request separately, so an attempt's record holds the sizes
+ of the request it last carried.
+ */
+export type AdvisorDispatchMetadata = {
+  /**
+   Requested reasoning level, absent for non-reasoning models.
+   */
+  readonly reasoning?: string;
+  /**
+   Serialized evidence characters this request carries.
+   */
+  readonly contextChars?: number;
+  /**
+   Host estimator's count for this request.
+   */
+  readonly estimatedInputTokens?: number;
+  /**
+   Whether this request's evidence was cut to fit its budget.
+   */
+  readonly truncated?: boolean;
+};
+
+//endregion Dispatch metadata
+
 //region Records
 
 /**
