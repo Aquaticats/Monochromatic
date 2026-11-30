@@ -1688,6 +1688,9 @@ What was done and checked:
 - the duplicate,
   work-in-progress and trust-system searches,
   with their queries and dates;
+- every link opened in `agent-browser`,
+  each in a browser session of its own,
+  with the rows the fragment names found on the page and their text read back;
 - a two-arm reproduction,
   run as written,
   that an upstream reader can use without any of this repository.
