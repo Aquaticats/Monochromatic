@@ -2459,3 +2459,98 @@ The options:
 The owner chose the first.
 So a removal a read names in a fault state holds the timer as any other does,
 and the session no longer asks after each read.
+
+## Four parked questions answered on 2026-11-30 at about 06:25: two shadow tools' alphas, the merge pass's message, and two waits
+
+Recorded 2026-11-30T06:28:42-05:00 by the session.
+The questions had waited in `doc/handover/questions-for-the-owner.md`;
+a Claude Sonnet agent sorted that file on 2026-11-30 into questions ready to ask,
+and the owner answered these four in the question tool.
+Each option below is the label the owner saw,
+with the sentence that says how it works.
+
+### `pnpm-shadow` and `search-shadow`: "Release both, add them (Recommended)"
+
+The question stated that the standing answer on alphas of 2026-11-12 (item 4.9) names the wrapper,
+`cargo-shadow`,
+`mpm-shadow` and the Pi driver packages,
+and not these two;
+that both stood at `0.1.3-alpha.1` and `0.2.3-alpha.1`;
+that merge `7e215a38c2` of 2026-11-27 carried a change of the rule the four shadows share into both;
+and that a yes also says that releasing an already-merged change of theirs is not work in another package under the answer "Named packages only".
+
+- "Release both,
+  add them (Recommended)":
+  "bump to `0.1.3-alpha.2` and `0.2.3-alpha.2`,
+  publish with each package's tag prefix,
+  update the two lock rows,
+  install;
+  the standing answer then covers alphas of all four shadow tools."
+- "Release both once":
+  the same,
+  with no change to the standing answer.
+- "Leave both":
+  nothing is released.
+
+The owner chose the first.
+So alphas of all four shadow tools go out unasked from now on,
+as the standing answer of 2026-11-12 says for the others.
+
+### What a merge the word-level pass finished says in its commit: "Append the part lines (Recommended)"
+
+The question stated that a person-run merge the wrapper's word-level pass finishes is committed with Git's prepared message,
+that the pass already prints one line per merged part on standard error and writes a journal entry,
+that the auto-push reconcile merge already appends those lines to its commit message,
+and that `SPEC.md` fixes the message as "the prepared message as it is" (issue 6529's third request).
+
+- "Append the part lines (Recommended)":
+  "the pass appends its per-part lines to the merge commit's message,
+  as the reconcile merge does."
+- "One trailer line":
+  one trailer names the pass and the paths.
+- "Leave the message alone":
+  nothing changes.
+
+The owner chose the first;
+`SPEC.md` changes with it.
+
+### How long `cargo-shadow`'s stop waits for a killed unit's members: "Wait while members are stuck (Recommended)"
+
+The question stated the refusal of 2026-11-26 (issue 6528),
+that a zombie was measured not to be the cause,
+that the wait is a fixed 5 s sized on 2026-11-04 from probes of 1 ms to 5 ms on a host without that load,
+and that none of the options was measured.
+
+- "Wait while members are stuck (Recommended)":
+  "while every listed member has the kill pending and is in an uninterruptible wait,
+  the stop keeps waiting and says so every few seconds,
+  up to a ceiling sized from the worst stall measured on this machine,
+  then refuses."
+- "Raise the fixed bound":
+  the constant is sized from the next occurrence's message.
+- "Keep 5 s":
+  unchanged.
+
+The owner chose the first.
+The ceiling is measured before it is written.
+
+### Which of `mpm-shadow`'s waits get a deadline: "Bound the two rustup questions (Recommended)"
+
+The question stated that no deadline ends any wait for a program `mpm-shadow` starts,
+that a line goes to standard error when a wait passes 2 s (merge `da10506b07`),
+that the slowest honest answer measured under load on 2026-11-28 was 45.61 ms,
+and that the round that built the line recommends no deadline.
+
+- "Bound the two rustup questions (Recommended)":
+  "`rustup which` and `rustup component list --installed` end at a deadline with a failure saying the toolchain's parts could not be read;
+  the bound comes from a measurement of the slowest honest answer,
+  made first."
+- "No deadline":
+  unchanged.
+- "Bound install,
+  not list":
+  a deadline for `install`'s questions only.
+- "Bound every program":
+  a deadline per program.
+
+The owner chose the first.
