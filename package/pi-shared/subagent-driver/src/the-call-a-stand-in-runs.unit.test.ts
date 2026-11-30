@@ -28,6 +28,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
+  errorCodeOf,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
@@ -70,7 +71,10 @@ type TestArms = {
    */
   readonly realTools: string;
 
-  [Symbol.dispose]: () => void;
+  /**
+   Removes the folder however the test ends.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
 /**
@@ -82,7 +86,7 @@ type TestArms = {
 
  @example
  ```ts
- using arms = await makeTestArms('refuses-a-doubled-name');
+ await using arms = await makeTestArms('refuses-a-doubled-name');
  ```
  */
 async function makeTestArms(name: string,): Promise<TestArms> {
@@ -115,7 +119,7 @@ async function makeTestArms(name: string,): Promise<TestArms> {
   await mkdir(home, { recursive: true, },);
   await mkdir(runFolder, { recursive: true, },);
   await mkdir(recordings, { recursive: true, },);
-  for (const program of ['systemctl', 'systemd-run',]) {
+  await Promise.all(['systemctl', 'systemd-run',].map(async function makeOneTool(program,) {
     /**
      The stand-in for one real tool: a shell script, because this is the program the guard hands a call to and nothing about it is
      under test.
@@ -124,17 +128,15 @@ async function makeTestArms(name: string,): Promise<TestArms> {
     await writeFile(real, `#!/bin/sh\nprintf '%s\\n' "$*" >> '${recordings}/${program}.txt'\nexit 3\n`,);
     await chmod(real, 0o700,);
     await symlink(STAND_IN_ENTRY, join(links, program,),);
-  }
+  },),);
   return {
     home,
     links,
     recordings,
     runFolder,
     realTools,
-    [Symbol.dispose]: function removeTheFolder(): void {
-      rm(folder, { recursive: true, force: true, },).catch(function ignored() {
-        // A fixture this test could not remove is the scratch root's own cleanup, and nothing it asserts.
-      },);
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(folder, { recursive: true, force: true, },);
     },
   };
 }
@@ -159,7 +161,7 @@ function runThroughTheLink({ arms, program, words, }: {
   readonly arms: TestArms;
   readonly program: 'systemctl' | 'systemd-run';
   readonly words: readonly string[];
-},): { readonly printed: string; readonly status: number | null } {
+},): { readonly printed: string; readonly status: number } {
   /**
    What the call printed and ended with.
    */
@@ -179,7 +181,8 @@ function runThroughTheLink({ arms, program, words, }: {
   );
   return {
     printed: `${run.stdout}${run.stderr}`,
-    status: run.status,
+    // A call this test made was started, so it has a status; a null here is a bug in the test, not an answer.
+    status: run.status ?? Number.NaN,
   };
 }
 
@@ -197,6 +200,31 @@ function runThroughTheLink({ arms, program, words, }: {
  const recorded = await recordedCalls({ arms, program: 'systemctl' });
  ```
  */
+/**
+ Reads what one tool's stand-in recorded.
+
+ @param arms - the fixture's links and recordings
+
+ @param program - the tool whose record is read
+
+ @returns the calls the tool was handed, and nothing when it was never reached
+ */
+async function theRecordTheToolWrote({ arms, program, }: {
+  readonly arms: TestArms;
+  readonly program: 'systemctl' | 'systemd-run';
+},): Promise<string> {
+  try {
+    return await readFile(join(arms.recordings, `${program}.txt`,), 'utf8',);
+  }
+  catch (error) {
+    // A tool that was never reached wrote no record, which is the answer this reads; anything else stops the test.
+    if (errorCodeOf(error,) !== 'ENOENT') {
+      throw error;
+    }
+    return '';
+  }
+}
+
 async function recordedCalls({ arms, program, }: {
   readonly arms: TestArms;
   readonly program: 'systemctl' | 'systemd-run';
@@ -204,8 +232,9 @@ async function recordedCalls({ arms, program, }: {
   /**
    The record the tool's stand-in wrote.
    */
-  const written = await readFile(join(arms.recordings, `${program}.txt`,), 'utf8',).catch(function noCallYet() {
-    return '';
+  const written = await theRecordTheToolWrote({
+    arms,
+    program,
   },);
   return written.split('\n',).filter(function notEmpty(line,) {
     return line !== '';
@@ -223,7 +252,7 @@ await describe({
         it({
           name: 'refuses the doubled program name with the status of a refusal, and hands nothing to the real tool',
           fn: async () => {
-            using arms = await makeTestArms('refuses-a-doubled-name',);
+            await using arms = await makeTestArms('refuses-a-doubled-name',);
             /**
              What the call printed and ended with.
              */
@@ -241,7 +270,7 @@ await describe({
         it({
           name: 'notes the refused call in the run folder, with the words it was given',
           fn: async () => {
-            using arms = await makeTestArms('notes-a-refusal',);
+            await using arms = await makeTestArms('notes-a-refusal',);
             runThroughTheLink({ arms, program: 'systemctl', words: ['kill', '--signal=KILL', 'a.service',], },);
             /**
              The lines the run folder holds.
@@ -264,7 +293,7 @@ await describe({
         it({
           name: 'answers a refusal even when it cannot be noted, and says the note was not written',
           fn: async () => {
-            using arms = await makeTestArms('an-unwritable-note',);
+            await using arms = await makeTestArms('an-unwritable-note',);
             /**
              The call, with the refusals file named inside a folder that is not there.
              */
@@ -293,7 +322,7 @@ await describe({
         it({
           name: 'becomes the real tool for a --user call, with the words untouched and the tool\'s own status',
           fn: async () => {
-            using arms = await makeTestArms('runs-a-user-call',);
+            await using arms = await makeTestArms('runs-a-user-call',);
             /**
              What the call printed and ended with.
              */
@@ -305,7 +334,7 @@ await describe({
         it({
           name: 'hands a read of a system unit the tool, with --no-ask-password in front',
           fn: async () => {
-            using arms = await makeTestArms('reads-a-system-unit',);
+            await using arms = await makeTestArms('reads-a-system-unit',);
             runThroughTheLink({ arms, program: 'systemctl', words: ['status', 'a.service',], },);
             expect(await recordedCalls({ arms, program: 'systemctl', },),).toStrictEqual(['--no-ask-password status a.service',],);
           },
@@ -313,7 +342,7 @@ await describe({
         it({
           name: 'keeps the process number of the call it passed through, which is what keeps its signals',
           fn: async () => {
-            using arms = await makeTestArms('keeps-its-own-number',);
+            await using arms = await makeTestArms('keeps-its-own-number',);
             /**
              The stand-in tool the call reaches, which prints the number of the process it runs in.
              */
@@ -354,7 +383,7 @@ await describe({
         it({
           name: 'finds the real tool along the PATH when the driver named none, skipping its own link',
           fn: async () => {
-            using arms = await makeTestArms('finds-the-real-tool',);
+            await using arms = await makeTestArms('finds-the-real-tool',);
             /**
              The call, whose environment names no real tool at all.
              */
@@ -378,7 +407,7 @@ await describe({
         it({
           name: 'falls back to the folder a shell looks in when the PATH names no tool, and says which tool it is',
           fn: async () => {
-            using arms = await makeTestArms('falls-back-to-a-shell-folder',);
+            await using arms = await makeTestArms('falls-back-to-a-shell-folder',);
             /**
              A `PATH` holding this guard's links and nothing else of the tool's own, so the fallback has to find it.
              */

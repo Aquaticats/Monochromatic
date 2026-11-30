@@ -91,14 +91,14 @@ async function buildTheEnvironment({ repository, }: {
    */
   const toolFolder = join(repository.home, 'tools',);
   await mkdir(toolFolder, { recursive: true, },);
-  for (const program of ['systemctl', 'systemd-run',]) {
+  await Promise.all(['systemctl', 'systemd-run',].map(async function makeOneTool(program,) {
     /**
      One real tool, which no test runs: the guard only reads that it can be run.
      */
     const tool = join(toolFolder, program,);
     await writeFile(tool, '#!/bin/sh\nexit 0\n',);
     await chmod(tool, 0o700,);
-  }
+  },),);
   /**
    Every line the run's feed was given.
    */
@@ -152,7 +152,7 @@ async function buildTheEnvironment({ repository, }: {
 function runAProgramOfTheRun({ environment, wordsOfTheCall, }: {
   readonly environment: EnvironmentOfARun['environment'];
   readonly wordsOfTheCall: readonly string[];
-},): { readonly printed: string; readonly status: number | null } {
+},): { readonly printed: string; readonly status: number } {
   /**
    The program the run wrote, which asks for a call the way a script of a round did on 2026-11-29: by name, on its own `PATH`.
    */
@@ -174,7 +174,8 @@ function runAProgramOfTheRun({ environment, wordsOfTheCall, }: {
   );
   return {
     printed: `${run.stdout}${run.stderr}`,
-    status: run.status,
+    // A program this test started was started, so it has a status; a null here is a bug in the test, not an answer.
+    status: run.status ?? Number.NaN,
   };
 }
 

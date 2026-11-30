@@ -80,6 +80,15 @@ export type OutcomeOfAStandInCall =
     };
 
 /**
+ One path a program could be reached at: whether a shell could run it, and whether it is this stand-in rather than the tool.
+ */
+type ACandidateFound = {
+  readonly candidate: string;
+  readonly runnable: boolean;
+  readonly mine: boolean;
+};
+
+/**
  Where the real tool is, or that this run holds none.
  */
 type RealToolOfAStandIn =
@@ -246,7 +255,7 @@ export async function pathOfTheRealTool({
   /**
    Whether each candidate can be run, and whether it is this stand-in rather than the tool.
    */
-  const found = await Promise.all(candidates.map(async function readOne(candidate,) {
+  const found = await Promise.all(candidates.map(async function readOne(candidate,): Promise<ACandidateFound> {
     return {
       candidate,
       runnable: await isRunnable(candidate,),

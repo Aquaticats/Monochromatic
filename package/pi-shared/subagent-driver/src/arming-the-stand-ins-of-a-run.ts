@@ -78,6 +78,22 @@ export type WhereARealToolIs =
     | { readonly nowhere: true };
 
 /**
+ One path a program could be reached at, and whether a shell could run it.
+ */
+type ACandidateReached = {
+  readonly candidate: string;
+  readonly runnable: boolean;
+};
+
+/**
+ One stand-in as arming it left it: the program it answers, and where the real tool is, when arming found it.
+ */
+type AProgramArmed = {
+  readonly program: SystemManagerProgram;
+  readonly realTool: WhereARealToolIs;
+};
+
+/**
  What arming the guard of one run produced.
  */
 export type ArmingOfTheStandIns = {
@@ -191,7 +207,7 @@ export async function realToolPathOf({
   /**
    Each candidate and whether it can be run, in the order a shell would try them.
    */
-  const tried = await Promise.all(candidates.map(async function readOne(candidate,) {
+  const tried = await Promise.all(candidates.map(async function readOne(candidate,): Promise<ACandidateReached> {
     return {
       candidate,
       runnable: await isRunnable(candidate,),
@@ -279,7 +295,7 @@ export async function armingOfTheStandIns({
    The links, each named for the program it answers, and each tool's real path, which the stand-in reads instead of searching a
    `PATH` it is first on.
    */
-  const prepared = await Promise.all(STAND_IN_PROGRAMS.map(async function armOne(program,) {
+  const prepared = await Promise.all(STAND_IN_PROGRAMS.map(async function armOne(program,): Promise<AProgramArmed> {
     /**
      The link's own path.
      */

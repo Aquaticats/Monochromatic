@@ -81,6 +81,21 @@ type ReadingBeingBuilt = {
 //region The options of each tool
 
 /**
+ What a lookup of one option answered: the option, or this sentinel when this table has none of that name.
+
+ A sentinel rather than `undefined`, because this repository models absence without a nullish union and a lookup of a name that is
+ not in a table is absence travelling onward as a value.
+ */
+const NO_OPTION_OF_THIS_TABLE: unique symbol = Symbol(
+  'a word of a call named an option this table of installed options does not hold',
+);
+
+/**
+ What one lookup of an option answered.
+ */
+type LookupOfAnOption = OptionOfATool | typeof NO_OPTION_OF_THIS_TABLE;
+
+/**
  The options that send a call to a service manager that is not this account's own.
  */
 const OPTIONS_THAT_REACH_ANOTHER_MACHINE: ReadonlySet<string> = new Set([
@@ -176,7 +191,7 @@ function optionOfALongName({
 }: {
   readonly program: SystemManagerProgram;
   readonly name: string;
-},): OptionOfATool | undefined {
+},): LookupOfAnOption {
   /**
    The tool's own long options.
    */
@@ -188,6 +203,9 @@ function optionOfALongName({
   if (exact !== undefined) {
     return exact;
   }
+  /**
+   The option the word is the only prefix of, and nothing when this table has none or more than one.
+   */
   /**
    Every option the word is a prefix of.
    */
@@ -202,7 +220,7 @@ function optionOfALongName({
    The one option the word can be, which the entries above hold when there is exactly one.
    */
   const only = prefixed.at(0,);
-  return ((prefixed.length === 1) && (only !== undefined)) ? only[1] : undefined;
+  return ((prefixed.length === 1) && (only !== undefined)) ? only[1] : NO_OPTION_OF_THIS_TABLE;
 }
 
 /**
@@ -251,10 +269,10 @@ function noteTheOption({
   word,
 }: {
   readonly reading: ReadingBeingBuilt;
-  readonly option: OptionOfATool | undefined;
+  readonly option: LookupOfAnOption;
   readonly word: string;
 },): void {
-  if (option === undefined) {
+  if (option === NO_OPTION_OF_THIS_TABLE) {
     reading.unknown ??= word;
     return;
   }
@@ -331,7 +349,9 @@ function stepOverALongOption({
   /**
    Whether the value stands in the word after this one, which the tool then consumes whole.
    */
-  const valueIsTheNextWord = (option?.arity === 'required') && (equals === (-1));
+  const valueIsTheNextWord = (option !== NO_OPTION_OF_THIS_TABLE)
+    && (option.arity === 'required')
+    && (equals === (-1));
   return valueIsTheNextWord ? index + 2 : index + 1;
 }
 
@@ -368,12 +388,12 @@ function walkTheLetters({
     /**
      The letter being read.
      */
-    const letter = word[offset] as string;
+    const letter = word.charAt(offset,);
     /**
      The option this table places the letter as, or nothing when this table has no such letter.
      */
-    const option = shorts.get(letter,);
-    if (option === undefined) {
+    const option = shorts.get(letter,) ?? NO_OPTION_OF_THIS_TABLE;
+    if (option === NO_OPTION_OF_THIS_TABLE) {
       // A letter this table does not know may be one that picks a manager, so the reading says so and goes on.
       reading.unknown = `-${letter}`;
       return index + 1;
@@ -425,7 +445,7 @@ function walkTheWords({
     /**
      The word being read.
      */
-    const word = words[index] as string;
+    const word = words.at(index,) ?? '';
     if (word === '--') {
       return index + 1;
     }
@@ -434,9 +454,7 @@ function walkTheWords({
         reading.command = word;
         return index;
       }
-      if (reading.verb === undefined) {
-        reading.verb = word;
-      }
+      reading.verb ??= word;
       index += 1;
       continue;
     }

@@ -69,9 +69,20 @@ function answerOf({ program, words, }: {
  ```
  */
 function isALowercaseVerb({ verb, }: { readonly verb: string },): boolean {
-  return [...verb,].every(function letterOrDash(character,) {
-    return ((character >= 'a') && (character <= 'z')) || (character === '-');
-  },) && (verb.length > 0) && (!verb.startsWith('-',)) && (!verb.endsWith('-',));
+  if ((verb.length === 0) || verb.startsWith('-',) || verb.endsWith('-',)) {
+    return false;
+  }
+  for (let offset = 0; offset < verb.length; offset += 1) {
+    /**
+     The character being read.
+     */
+    const character = verb.charAt(offset,);
+    const isLowercaseLetter = (character >= 'a') && (character <= 'z');
+    if (!(isLowercaseLetter || (character === '-'))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
