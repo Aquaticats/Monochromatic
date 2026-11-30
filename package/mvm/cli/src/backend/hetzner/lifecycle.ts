@@ -297,7 +297,7 @@ export async function hetznerCreate(
    */
   const overrideOptions = overrideWords({
     environmentVariable: SERVER_TYPE_ENV,
-    flag: overrideFlag,
+    ...((overrideFlag === undefined) ? {} : { flag: overrideFlag, }),
   },);
   refuseSizeAndOverride({
     override: explicitType,
@@ -526,8 +526,8 @@ export async function hetznerClone(
   // Refused before the source is read, so a clone that cannot honour a size never
   // snapshots anything that would bill for it.
   refuseNamedSizeOnClone({
-    serverType,
     words: HETZNER_CLONE_OVERRIDE_OPTIONS,
+    ...((serverType === undefined) ? {} : { serverType, }),
   },);
   validateHetznerName(destination,);
   /**

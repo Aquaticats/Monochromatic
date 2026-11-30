@@ -45,8 +45,12 @@ use crate::constants::{
     USAGE_EXIT_CODE,
 };
 
-/// Imports the function that creates the shadow links.
-use crate::link::link_shadows;
+/// Imports the function that creates the shadow links and the one that answers which path of this program a link
+/// should name.
+use crate::link::{
+    link_shadows,
+    surviving_target,
+};
 
 /// What:
 /// `pub fn build_command() -> Command` declares a public function returning a `Command` description.
@@ -159,6 +163,17 @@ fn link_into(directory: &str) -> i32 {
     }
     let executable: PathBuf = executable_result.unwrap_or_default();
 
+    // What:     `surviving_target(&executable)` answers the path a link should name: the toolchain's `current` path of
+    // this program when one leads to it, and this program's own path otherwise.
+    // Why:      The program sits in a folder named for its version, and every install removes the folders that came
+    // before it, so a link naming this path dangles at the next upgrade in every other checkout (issue 6772).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const target = survivingTarget(executable);
+    // ```
+    let target: PathBuf = surviving_target(&executable);
+
     // What:     `match result { Ok(created) => ..., Err(error) => ... }` picks the branch for the success or the failure
     // case of a `Result` and names the value inside each. `println!` prints a line to standard output (a
     // macro, hence `!`).
@@ -171,10 +186,29 @@ fn link_into(directory: &str) -> i32 {
     // ```
     // `env::var("PATH").unwrap_or_default()` reads PATH, or an empty text when it is unset (then nothing is found, so nothing is linked).
     let path_variable: String = env::var("PATH").unwrap_or_default();
-    match link_shadows(Path::new(directory), &executable, &path_variable) {
+    match link_shadows(Path::new(directory), &target, &path_variable) {
         Ok(report) => {
             for link in &report.linked {
-                println!("linked {} -> {}", link.display(), executable.display());
+                println!("linked {} -> {}", link.display(), target.display());
+            }
+            // What:     `for repaired in &report.repaired` walks the links this run found dangling and rewrote; each
+            // record names the link, the path it used to name, and the path it names now.
+            // Why:      A link whose program an upgrade removed ran the next tool on PATH while it dangled, so the run
+            // that mends it has to say so rather than report a link it refreshed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const repaired of report.repaired) {
+            //   console.log(`repaired ${repaired.path}: the program it named (${repaired.targetItNamed}) is gone, so a search through it ran the next tool on PATH; it now names ${target}`);
+            // }
+            // ```
+            for repaired in &report.repaired {
+                println!(
+                    "repaired {}: the program it named ({}) is gone, so a search through it ran the next tool on PATH; it now names {}",
+                    repaired.path.display(),
+                    repaired.target_it_named.display(),
+                    target.display()
+                );
             }
             for link in &report.removed {
                 println!("removed stale {} (its real tool is gone)", link.display());
