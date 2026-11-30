@@ -710,6 +710,20 @@ not by either upstream,
 so the finding belongs in the reporter's own records.
 ~~~
 
+## The record beside this one
+
+`pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`
+records a different member failure on the same pool,
+where nothing hands a request to a larger member.
+It ends by leaving the upstream part to the round on the fallback plugin.
+This record is that round's answer for its own finding,
+and says nothing about the two that record names:
+Pi's list lacking the `Context limit exceeded` wording,
+and Synthetic refusing below the window it publishes.
+The two share no root cause:
+that one is a window and a wording,
+this one is a transport outage and a plan state.
+
 ## What this record leaves open
 
 - Which release of Pi served the three rounds.
