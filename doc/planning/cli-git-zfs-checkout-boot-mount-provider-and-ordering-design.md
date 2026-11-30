@@ -93,6 +93,13 @@ sentences follow from it.
   `/usr/bin/zfs mount`,
   replaced by the wrapper's `mount-path-descendant` mode once it exists.**
   The unit is ordered after the gate.
+  The owner destroyed that dataset on 2026-11-30,
+  so this host mounts no dataset under the checkout,
+  the mode and the unit are for a dataset somebody mounts there next,
+  and every later mention of it in this record names a dataset this machine no longer holds
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Four answers of 2026-11-30 at about 05:22",
+  its subsection on that dataset).
 - **V5:
   the gate makes the checkout's mount private as its first act.**
 - **V6:

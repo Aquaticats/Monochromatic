@@ -1,21 +1,38 @@
-# The way back run in containers on 2026-11-30: what each state was, what ran, and how each run ended
+# The way back run in containers on 2026-11-30: the second draft's runs
 
 Status:
 agent-written,
 unapproved and non-final;
 the owner declares completion.
-This is the evidence for one section of `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md`:
-that the way back this design installs runs to its end from every state the switch can be interrupted in,
-that it never leaves the machine with no network stack,
-and that it reinstalls what a link needs with no network at all.
+**Which revision these runs belong to:**
+these are the runs of the design's *second draft*
+(2026-11-30T02:43:01-05:00).
+The design has since been revised against a second gate read,
+and every list it gives was run again;
+those runs are in the folder beside this one,
+`the-lists-run-in-a-container-2026-11-30/`.
+What this folder records is kept because the first gate read's answers rest on it,
+and because the second gate read's findings 6,
+7 and 21 are about these very runs.
+
+**What this folder keeps,
+and what it does not:**
+the quoted output below is excerpts,
+with `...` where lines are cut,
+and the runs' full logs were not kept.
+The state scripts,
+the mask test,
+the passphrase read-back and the way back script that ran *are* kept,
+each as its own file in this folder.
 
 Every run below is a run of **the design's own files**,
 not of a sketch:
 the script that ran is `the-way-back-script-that-ran` in this folder,
 whose sha256 is `ce81a83bb6bdf1251b1781cec91dd20586f4ff94473f6c92db9cb67474fd1fa7`,
-and the same text is the fenced block under "Every file,
-with its whole content" in the design
-(a script that extracts that block and compares it with this file is the way to check that claim again).
+and the same text was the fenced block under "Every file,
+with its whole content" in the *second* draft.
+The third draft's way back is a different script,
+and the folder named above keeps it and its runs.
 The unit files were installed in the places the switch installs them,
 `/etc/systemd/system/`,
 the programs in `/usr/local/lib/iwd-alone/`,
@@ -217,7 +234,12 @@ brought NetworkManager up and finished,
 exit status 0.
 The copies are `networkmanager-1.58.1-3-x86_64.pkg.tar.zst` (4231256 bytes) and
 `wpa_supplicant-2:2.12-2.1-x86_64_v4.pkg.tar.zst` (3087219 bytes),
-the same two this page's design copies.
+which carry the two version strings this machine's installed packages carry.
+They are not the same bytes as this machine's cache holds:
+the machine's own `wpa_supplicant` file of that name is 3015783 bytes,
+which the second gate read's finding 21 notices and this note answers.
+The second draft's sentence "the same two this page's design copies" claimed bytes it could not show,
+and it is corrected here.
 
 ### The state where the switch was interrupted before its masks
 
@@ -444,10 +466,14 @@ on the same machine,
 succeeding for a unit no file provides and for a unit whose file is in `/usr/lib/systemd/system`.
 So the refusal is the regular file under `/etc/systemd/system`,
 and nothing else.
-`--force` not helping is a detail neither the finding nor systemd's source promised:
-`unit_file_mask` passes the force flag to `create_symlink`,
-but the run says the refusal stands,
-and the design does not rely on the flag either way.
+`--force` not helping is what systemd's source says,
+and the second gate read's finding 21 is right that this paragraph denied it:
+`create_symlink` (systemd v262.2 `src/shared/install.c` lines 573 to 627) calls `readlink` when `symlink`
+answers `EEXIST`,
+turns `EINVAL` (a regular file is there) into `EEXIST`,
+and returns that error before it ever looks at the force flag.
+So the source does promise the refusal,
+and the run agrees with it.
 
 ## The passphrase read back by iwd's own parser
 

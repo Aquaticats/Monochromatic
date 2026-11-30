@@ -2346,3 +2346,395 @@ whether or not the owner is present.
 The session's own note of that night,
 to hold questions until the owner is present,
 is withdrawn.
+
+## The home folder listings that reached the public history: "Leave history"
+
+Recorded 2026-11-30T05:45:52-05:00 by the session.
+The owner answered in the question tool at about 05:47 on 2026-11-30.
+
+What the question stated:
+two evidence files of the free-space record listed the home folder two levels deep on the public repository,
+names and sizes of 48 first-level folders that are not this project's and about 235 below them,
+among them the name `Downloads/old-drives`,
+with no file names and no contents;
+they were pushed at 04:27 and merged to `main` at 04:52;
+at 05:40 both files were reduced on `main` to this project's rows and the totals;
+the whole listings remained in 89 commits of `main`'s history,
+in 8 branch tips and under the `cargo-shadow` alpha.27 release tag;
+the repository is public with 5 forks,
+and `main`'s branch protection forbids forced pushes.
+
+The options:
+
+- "Purge at a quiet point (Recommended)":
+  a rehearsed rewrite of every commit from the one that added the files,
+  pushed when nothing else commits,
+  after the owner switches off the forced-push protection,
+  with the tag moved and a request to GitHub Support.
+- "Leave history":
+  "nothing more than what is done.
+  `main`'s tip holds only the reduced files;
+  I delete the merged branches that still hold the listings,
+  and open branches take the reduction when they next merge `main`."
+- "Purge now":
+  the same rewrite at once,
+  stopping every running round.
+
+The owner chose "Leave history".
+So `main`'s history is not rewritten,
+no tag is moved,
+and nothing is asked of GitHub Support.
+What the option covers is done as it says:
+the merged branches whose tips hold a listing are deleted from the remote,
+and the open ones take the reduction at their next merge of `main`.
+
+## Two answers of 2026-11-30 at about 06:00: which packages rounds work, and the bar for the cleanup timer
+
+Recorded 2026-11-30T06:02:23-05:00 by the session.
+The owner had asked "Can we parallelize better?"
+and answered two questions in the question tool.
+
+### Which packages rounds work: "Named packages only"
+
+The question stated that the machine had room
+(at 05:54,
+with 19 rounds and ten Rust compiles running,
+CPU pressure 2 percent,
+memory pressure near zero,
+18 GiB of memory free),
+that 86 open issues of the Git wrapper,
+the Pi driver,
+`mpm-shadow`,
+`cargo-shadow` and `mvm` were unblocked with no round briefed on them,
+and that about 660 of the tracker's 677 open issues labelled `ready-for-agent` are in other packages.
+
+The options:
+
+- "Others when queue is empty (Recommended)":
+  the named packages first,
+  and another package's `ready-for-agent` issue only when no ready work of theirs waits.
+- "Named packages only":
+  "nothing changes;
+  rounds work the wrapper,
+  the driver,
+  mpm-shadow,
+  cargo-shadow and mvm,
+  and the other 660 ready issues stay open."
+- "All ready issues now":
+  every `ready-for-agent` issue of any package gets a round.
+
+The owner chose "Named packages only",
+against the session's recommendation.
+So rounds of this session take work only in those five packages,
+and unused capacity is no reason to take another package's issue.
+
+### The cleanup timer's bar: "Keep the bar, ask less (Recommended)"
+
+The question stated that three reads in a row had each named new removals that should not happen,
+each only in a fault state;
+that the read of `cargo-shadow` `0.1.5-alpha.27` found no High,
+confirms the two states of the read before closed,
+and names two variants
+(the build dataset unmounted with a `toolchain` folder recreated on the bare mount point;
+a stray folder below a mount point),
+neither true of this machine that day;
+and that the loss in either state is a toolchain download or a rebuild.
+
+The options:
+
+- "Keep the bar,
+  ask less (Recommended)":
+  "the timer stays off.
+  Every finding goes to a fix round and a new alpha,
+  as now.
+  I turn the timer on when a release is installed,
+  its dry run lists neither tree,
+  and its read names no wrong removal in any state,
+  fault states included.
+  I stop asking after each read:
+  I ask again only if the pool passes 75% full (it is at 63%) before that day."
+- "Fault states do not block":
+  the timer goes on once a read names no wrong removal in a state the machine holds or enters in ordinary use.
+
+The owner chose the first.
+So a removal a read names in a fault state holds the timer as any other does,
+and the session no longer asks after each read.
+
+## Four parked questions answered on 2026-11-30 at about 06:25: two shadow tools' alphas, the merge pass's message, and two waits
+
+Recorded 2026-11-30T06:28:42-05:00 by the session.
+The questions had waited in `doc/handover/questions-for-the-owner.md`;
+a Claude Sonnet agent sorted that file on 2026-11-30 into questions ready to ask,
+and the owner answered these four in the question tool.
+Each option below is the label the owner saw,
+with the sentence that says how it works.
+
+### `pnpm-shadow` and `search-shadow`: "Release both, add them (Recommended)"
+
+The question stated that the standing answer on alphas of 2026-11-12 (item 4.9) names the wrapper,
+`cargo-shadow`,
+`mpm-shadow` and the Pi driver packages,
+and not these two;
+that both stood at `0.1.3-alpha.1` and `0.2.3-alpha.1`;
+that merge `7e215a38c2` of 2026-11-27 carried a change of the rule the four shadows share into both;
+and that a yes also says that releasing an already-merged change of theirs is not work in another package under the answer "Named packages only".
+
+- "Release both,
+  add them (Recommended)":
+  "bump to `0.1.3-alpha.2` and `0.2.3-alpha.2`,
+  publish with each package's tag prefix,
+  update the two lock rows,
+  install;
+  the standing answer then covers alphas of all four shadow tools."
+- "Release both once":
+  the same,
+  with no change to the standing answer.
+- "Leave both":
+  nothing is released.
+
+The owner chose the first.
+So alphas of all four shadow tools go out unasked from now on,
+as the standing answer of 2026-11-12 says for the others.
+
+### What a merge the word-level pass finished says in its commit: "Append the part lines (Recommended)"
+
+The question stated that a person-run merge the wrapper's word-level pass finishes is committed with Git's prepared message,
+that the pass already prints one line per merged part on standard error and writes a journal entry,
+that the auto-push reconcile merge already appends those lines to its commit message,
+and that `SPEC.md` fixes the message as "the prepared message as it is" (issue 6529's third request).
+
+- "Append the part lines (Recommended)":
+  "the pass appends its per-part lines to the merge commit's message,
+  as the reconcile merge does."
+- "One trailer line":
+  one trailer names the pass and the paths.
+- "Leave the message alone":
+  nothing changes.
+
+The owner chose the first;
+`SPEC.md` changes with it.
+
+### How long `cargo-shadow`'s stop waits for a killed unit's members: "Wait while members are stuck (Recommended)"
+
+The question stated the refusal of 2026-11-26 (issue 6528),
+that a zombie was measured not to be the cause,
+that the wait is a fixed 5 s sized on 2026-11-04 from probes of 1 ms to 5 ms on a host without that load,
+and that none of the options was measured.
+
+- "Wait while members are stuck (Recommended)":
+  "while every listed member has the kill pending and is in an uninterruptible wait,
+  the stop keeps waiting and says so every few seconds,
+  up to a ceiling sized from the worst stall measured on this machine,
+  then refuses."
+- "Raise the fixed bound":
+  the constant is sized from the next occurrence's message.
+- "Keep 5 s":
+  unchanged.
+
+The owner chose the first.
+The ceiling is measured before it is written.
+
+### Which of `mpm-shadow`'s waits get a deadline: "Bound the two rustup questions (Recommended)"
+
+The question stated that no deadline ends any wait for a program `mpm-shadow` starts,
+that a line goes to standard error when a wait passes 2 s (merge `da10506b07`),
+that the slowest honest answer measured under load on 2026-11-28 was 45.61 ms,
+and that the round that built the line recommends no deadline.
+
+- "Bound the two rustup questions (Recommended)":
+  "`rustup which` and `rustup component list --installed` end at a deadline with a failure saying the toolchain's parts could not be read;
+  the bound comes from a measurement of the slowest honest answer,
+  made first."
+- "No deadline":
+  unchanged.
+- "Bound install,
+  not list":
+  a deadline for `install`'s questions only.
+- "Bound every program":
+  a deadline per program.
+
+The owner chose the first.
+
+## Three answers of 2026-11-30 at about 07:25: the leftover scope, where the TypeScript checks start, and our own reserves
+
+Recorded 2026-11-30T07:29:20-05:00 by the session.
+Each question had been read at a gate by a reviewer on Claude Sonnet that morning,
+and went to the owner in the reviewer's wording,
+with its quotations and figures checked at their records first.
+Each option is the label the owner saw,
+with the sentence that says how it works.
+
+### What clears a scope a `cargo-shadow` run leaves: the deadline, the recovery and the sweep, all three
+
+The question stated the two recorded states that leave a `cargo-shadow-<random>.scope` active with no process in it
+(the shadow and its launcher both killed before the manager attached the launcher;
+the manager losing its "group is empty" notification),
+about 130 KiB of the manager's memory each,
+12 of 11,360 scope starts left in one census on this host,
+and that nothing in the package clears either.
+The owner could choose several.
+
+- "Deadline on the scope (Recommended)":
+  "the launcher adds `RuntimeMaxSec=<the call's own bound plus the stop's wait>` to the `systemd-run --user --scope` it already runs,
+  so the manager itself ends any scope still active then;
+  no `systemctl` call is made."
+  Its text also said that the property was shown ending a stuck scope only in a container's system manager,
+  "so a guest proof against a user manager comes before any release."
+- "Recovery stops journal's unit":
+  "when a later run in the same workspace reads an earlier run's open journal,
+  finds the launcher recorded as gone and the scope empty,
+  it runs `systemctl --user --no-ask-password stop <that unit>` once,
+  bounded at 5 s."
+- "Sweep when a run starts":
+  "before each run asks for its own scope it lists `cargo-shadow-*.scope` units and stops the empty ones older than a grace.
+  Nothing proves such a scope abandoned,
+  so this is an exception to "stop only what you started",
+  and the grace is a guess."
+  Its example was two shells that start in the same second,
+  where the second's sweep stops the first's still-empty scope and the first build fails.
+- "Leave it,
+  document it":
+  nothing runs.
+
+The owner chose the first three together.
+So the package gets all three,
+the sweep with the exception to "stop only what you started" that its text names.
+What the option left as a guess,
+the grace,
+is not decided by this answer:
+its value rests on a measurement written beside it.
+
+The page's other question,
+whether a run's last step also asks the manager to stop the scope it started,
+was to be asked only if this answer held neither the deadline nor the sweep.
+It holds both,
+so "No extra ask" follows,
+adopted by the session and open to a veto.
+
+### Where the wrapper package's TypeScript checks start: "Start with the gate (Recommended)"
+
+The question stated that no step of the batch's container gate runs the package's `lint:types`,
+`lint:oxlint` and `test:unit`;
+that on 2026-11-27 two unit test files and 850 lint errors were found red on `main` with nothing running them;
+that the lint was cleaned that day (issue 6581 closed) and the unit tests fail intermittently inside the suite (issue 6728 open);
+and that the session runs the checks by hand after each batch.
+
+- "Start with the gate (Recommended)":
+  "the command that starts each batch gate (`native:gate:main-tip`) also starts the three checks on the worktree it just moved to `main`'s newest commit,
+  in capped scopes of their own beside the gate;
+  the command that reads the gate's verdict prints their answer too and exits nonzero if any is red."
+  Its text said it was unbuilt and untried.
+- "Hand-run tip check":
+  the session's check after each batch,
+  written into the routine.
+- "Inside the gate":
+  a third check inside the gate's unit.
+
+The owner chose the first.
+What the gate itself runs stays as it is.
+
+### Whether our own reserves count as typed limits: "Yes, derive from the model"
+
+The question stated that the goal reviewer subtracts 16,384 tokens of output room and 256 of framing from a model's window and turns tokens into characters at four per token,
+that the advisor subtracts 32,000 and 256 the same way,
+that no provider publishes how much room a reviewer needs,
+and the two records of where the values came from.
+
+- "No,
+  cite each record (Recommended)":
+  keep the five values and write beside each the record that explains it.
+- "Yes,
+  derive from the model":
+  "take the output reserve from the candidate model's own published output cap,
+  and the token estimate from Pi's own estimator (3.5 characters per token) in place of a typed four."
+  Its text said what it gives up:
+  "evidence room by an amount nobody has measured,
+  because a model's cap is a ceiling and a reviewer's need is far smaller;
+  and the 256-token framing allowance still has no owner to read from."
+  Its example:
+  "a candidate whose output cap is 65,536 reserves 65,536 tokens of its window for a verdict."
+
+The owner chose the second,
+against the session's recommendation.
+So the reserves count under the rule of 2026-11-29:
+the output reserve is the candidate model's own published output cap,
+and the estimate of tokens is Pi's own estimator.
+The 256-token framing allowance is not decided by this answer,
+because the option named no owner for it:
+it is put to the owner with the page's remaining questions.
+
+## Three answers of 2026-11-30 at about 07:40: who points the commit service's link, a line when it moves, and two more shadow crates
+
+Recorded 2026-11-30T07:38:03-05:00 by the session.
+The first two questions went to the owner in the wording of that morning's gate read of
+`doc/planning/cli-git-provisioning-from-a-program-that-is-not-an-installed-wrapper.md`
+(a reviewer on Claude Sonnet,
+a second-pass read),
+which read the refusing options from the code and ran none of them.
+The third came from the release reads of `search-shadow` `0.2.3-alpha.2` and `pnpm-shadow` `0.1.3-alpha.2`,
+after the session had reproduced both serious findings on this machine.
+
+### Who may point the commit service's link: "Keep as it is (Recommended)"
+
+The question stated that every worktree's commit service on the account is started through one shared link in the runtime folder,
+that the link names the program that last asked for a service,
+that any wrapper program may point it at itself and is checked afterwards only by its version text,
+that tests are kept off the link,
+and that six worktrees' `git` links name hand-built `0.6.1-alpha.44` programs that no refusal would stop.
+
+- "Keep as it is (Recommended)":
+  "the running program points the link at itself before it asks the manager,
+  whatever it is;
+  its version text is compared only after the service has started."
+- "Install only,
+  others use":
+  only the installed wrapper points the link,
+  and any other program commits through a service already listening or stops.
+- "Release builds only":
+  a program without the release workflow's marker refuses.
+
+The owner chose the first.
+Nothing changes in who may point the link.
+
+### Whether a program that is not the install says so when it moves the link: "Print one line (Recommended)"
+
+- "Print one line (Recommended)":
+  "the program writes one line on its error output naming the file it runs and the file the link named before,
+  and says that it is not the installed wrapper."
+  Once per change of the link,
+  not once per commit;
+  none for the installed wrapper.
+- "Print nothing":
+  the cause stays in the manager's journal.
+
+The owner chose the first.
+
+### `pnpm-shadow` and `search-shadow` join the packages rounds work: "Add both shadow crates (Recommended)"
+
+The question stated the two serious findings of the read of `search-shadow`,
+both in every release since `0.2.3-alpha.1` of 2026-11-07 and both reproduced on this machine that morning
+(`egrep` and `fgrep` end with status 2 through the shadow;
+`rg -f - <file>` is refused where the real `rg` reads the patterns from the pipe),
+its six lesser findings,
+the four lesser findings of the read of `pnpm-shadow`,
+and that the owner's answer of about 06:00 had kept rounds to five packages that do not include these two.
+
+- "Add both shadow crates (Recommended)":
+  "`pnpm-shadow` and `search-shadow` join the packages rounds work,
+  behind the other five in the merge queue as any package is;
+  every finding of the two reads is filed as an issue and gets a round,
+  and each fix goes out as an alpha with a read,
+  as for `cargo-shadow` and `mpm-shadow`."
+- "Fix the two only":
+  one round each for the two serious findings.
+- "File issues only":
+  no round works on either crate.
+
+The owner chose the first.
+So the answer "Named packages only" of about 06:00 now names seven packages:
+the Git wrapper,
+the Pi driver,
+`mpm-shadow`,
+`cargo-shadow`,
+`mvm`,
+`pnpm-shadow` and `search-shadow`.

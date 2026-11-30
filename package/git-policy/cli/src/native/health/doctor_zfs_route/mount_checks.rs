@@ -237,7 +237,8 @@ pub fn check_checkout_propagation(facts: &MountCheckFacts) -> CheckOutcome {
 ///  Every zfs row mounted strictly under the checkout path.
 /// Why:
 ///  The inventory is by mount path rather than by dataset ancestry,
-///  so a descendant of another ZFS parent (the measured `vm-builder-output`)
+///  so a descendant of another ZFS parent (the measured `vm-builder-output`,
+///  which the owner destroyed on 2026-11-30),
 ///  is found as well as a child of the checkout dataset.
 ///
 /// In TS you'd write (pseudocode):

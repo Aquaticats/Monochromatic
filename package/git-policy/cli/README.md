@@ -7888,15 +7888,15 @@ so a checkout whose ignored files are all its own reads no table at all.
 One stderr line says which entries were left out:
 `monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than
  "/path/to/source" does: "package/vm-builder/cli/output".
-The new worktree stays on the checkout's own file system, so the bytes behind those entries are not read; they stay where they
-are, and copying one by hand from "/path/to/source" is how the new worktree gets it.`
+The new worktree stays on the checkout's own file system, so the bytes behind it are not read; that entry stays where it is,
+and copying one by hand from "/path/to/source" is how the new worktree gets it.`
 
 An entry the wrapper cannot place is left out too,
 and the line says what failed rather than calling the entry another file
 system's:
 `monochromatic-git-policy-cli: left out 1 ignored entry from "/path/to/source" because this machine's mount table could not be
 read, so the copy could not tell whether it stands on another file system than the checkout's: "cache/data".
-They stay where they are, and copying one by hand from "/path/to/source" is how the new worktree gets it.`
+It stays where it is, and copying one by hand from "/path/to/source" is how the new worktree gets it.`
 The copy clones files with a copy-on-write request,
 in parallel on a large tree,
 and trusts the clone:

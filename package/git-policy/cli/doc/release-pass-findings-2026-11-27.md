@@ -4444,20 +4444,14 @@ and each is a line or a document this round read:
   `worktree_copy_other_file_systems.rs` compared `device_of(root)` with `device_of_entry(&metadata)` in `leaves_out_another_file_system`,
   and the walk called it once per entry (`worktree_copy_manifest.rs`,
   the arm that pushes `item.relative_path` into `left_out.other_file_system`).
-
   - A nested btrfs subvolume has a device number of its own,
     and this crate says so:
-
   `subvolume/fs_beneath_identity.rs`:
-
   "The device of an open file is also how a walk tells the filesystem it started on from a nested subvolume",
   and its clone rung already answers that a clone crosses subvolumes:
-
   `worktree/worktree_clone_domain.rs` keeps two btrfs paths in one clone domain while their mounts name one source,
   and `subvolume/fs_kind.rs` says a btrfs clone shares data blocks inside one filesystem.
-
   - The kernel's overlay document says a non-directory there may report the layer's `st_dev`:
-
   "While directories will report an st_dev from the overlay-filesystem,
   non-directory objects may report an st_dev from the lower filesystem or upper filesystem that is providing the object",
   and its "Inode properties" table has "Layers not on same fs,
@@ -4538,75 +4532,50 @@ and what the rule built here makes of it:
   another mount source,
   and a `statfs` kind of zfs on both sides.
   Left out:
-
   a clone answers `EXDEV` across two datasets,
   which the record of the mount rule already measured.
-
   - A bind mount of the same file system:
     another mount id and one device.
-
   Copied,
   because the device numbers settle it before the table is read;
   a reflink crosses a bind mount.
-
   - A nested btrfs subvolume:
-
   its own device number,
   and one mount id with the checkout when nobody mounted it at a point.
   Copied.
-
   When it is mounted at a point of its own it is a second mount with one device in the table's `major:minor` column and one mount source;
-
   copied through the btrfs arm.
-
   `stx_subvol` would name the subvolume but says nothing about the clone boundary,
   so the rule does not read it.
-
   - An overlay whose layers lie on two file systems:
-
   the directories report the overlay's own device,
   the non-directories report the layer's.
-
   Copied when the entry's mount is the walk root's mount,
   which is the whole overlay.
-
   This is the arm the release lacked;
-
   `statx`'s mount id would answer it too,
   and the mount table the walk reads for its other arms answers it without a second lookup per entry.
-
   - A tmpfs mounted inside the checkout:
     another mount,
     another device,
     another source,
     kind tmpfs.
-
   Left out,
   and this is measured against a real tmpfs in a container (below).
-
   - A symbolic link that points across file systems:
-
   an entry of the directory that holds it,
   so its own device is the directory's.
-
   Copied as link text,
   unchanged from the release:
-
   `device_of_entry` reads the `lstat` metadata and no link is followed.
-
   - A mount below an ignored directory that is itself on the checkout's file system:
-
   the walk compares every child,
   so the mount is left out whole and its siblings are copied.
-
   Measured against a real tmpfs mount in a container (below). - A file system that goes away while the copy runs:
-
   an entry whose `lstat` fails after the unmount is ENOENT and leaves the manifest as a vanished entry;
-
   an entry whose mount row is gone is placed in its parent's mount,
   which is the checkout's own,
   so the walk copies an empty directory rather than naming a reason for a mount that no longer stands.
-
   Read from the code and the `proc_pid_mountinfo(5)` grammar,
   not run.
 
@@ -4614,62 +4583,44 @@ and what the rule built here makes of it:
 
 - The device number alone,
   which is the release's rule.
-
   One comparison of two numbers the metadata already holds,
   and correct for every dataset,
   tmpfs,
   disk and other file system mounted inside a checkout.
-
   Disqualified by two states it decides wrongly,
   and by the line it prints for them:
-
   a nested btrfs subvolume and an overlay's own non-directory are left out with a reason that is not true.
-
   - The mount id alone,
     from `STATX_MNT_ID` or the table's first column.
-
   One syscall per entry,
   and correct for a nested subvolume nobody mounted apart and for an overlay's own files.
-
   Disqualified by the bind mount,
   which is a mount of its own and one superblock:
-
   it would leave out files that clone cheaply,
   and this machine's `.claude/worktrees` and every container bind mount are made of them.
-
   - `STATX_ATTR_MOUNT_ROOT`:
     leave out whatever is the root of a mount.
-
   Disqualified for the same reason,
   and it cannot tell a mount of another file system from a bind mount of this one.
-
   - `STATX_SUBVOL`:
     decide by the subvolume number.
     Disqualified because a subvolume is not a clone boundary:
-
   subvolumes of one btrfs file system share extents,
   so it would leave out exactly the state that must be copied.
-
   - The attempt itself,
     a refused `FICLONE` as the answer.
     Disqualified four ways:
-
   the walk must decide before it descends,
   because a mount point can hold a whole dataset and the release's cost was reading one;
-
   a directory cannot be cloned,
   so the attempt never answers for the entry the selection usually gives;
-
   the manifest feeds the comparison walk,
   where there is no destination to clone into;
-
   and every attempt writes a file per entry,
   then removes it.
-
   - The mount table plus the file system kind,
     which is what was built,
     and which is the question the clone rung already asks (`worktree/worktree_clone_domain.rs`:
-
   one btrfs filesystem is one mount source,
   one ZFS dataset is one mount source and one device,
   and every other filesystem shares blocks only with its own device).
@@ -4716,30 +4667,22 @@ while the attribute says only that a mount begins here.
 
 - `FileSystemReads`,
   the two questions the rule asks:
-
   the mount a path is in,
   and the kind of file system behind that mount.
-
   `ThisMachinesFileSystems` answers them from `/proc/self/mountinfo` through the reader the crate already has (`fs_mount_options.rs`),
   reading the table on the first question and keeping it for the rest of the walk,
   and from `statfs` (`fs_kind.rs`).
-
   - `Verdict`,
     which is `Copy`,
     `AnotherFileSystem` or `MountTableUnreadable`.
-
   The third is new,
   and it is why the line a person reads can be true:
-
   a wrapper that could not place an entry may not say the entry is another file system's.
-
   - `leaves_out_another_file_system`,
     which answers `Copy` when either device number cannot be read or both are equal,
     and otherwise asks the two questions and decides:
-
   one mount id keeps the entry;
   two mounts keep it when both are btrfs and the table names one source;
-
   anything else is another file system;
   a side the wrapper could not read is `MountTableUnreadable`.
 
@@ -4779,55 +4722,39 @@ which expires.
 - The rule's arms,
   twelve controls,
   `12 passed` green.
-
   Their mounts are stated through a `FileSystemReads` of a planted `proc_pid_mountinfo(5)` table,
   because this machine may not have the states and the table is parsed by the reader the machine's own table is parsed by.
-
   Red:
   with the release's one comparison planted,
   five failed (`keep/02-*`);
-
   with the mount arm removed,
   the overlay control failed (`keep/03-*`);
-
   with the btrfs source arm removed,
   the subvolume mounted at a point of its own failed (`keep/04-*`);
-
   with the unreadable side answered `Copy`,
   the two arms that name an unplaced entry failed (`keep/05-*`).
-
   - The walk's own arms,
     five controls.
     Red:
-
   with the mount arm removed,
   the walk left out every entry of its own mount (`keep/07-*`:
-
   `a_walk_copies_every_entry_of_its_own_mount_though_each_answers_another_device_number` and `a_walk_leaves_out_every_entry_that_stands_on_another_file_system` failed).
-
   One of the five runs the production walk with the production reads,
   so a wiring that read no table keeps no control green.
-
   - A real mount,
     in a container:
-
   `a_walk_leaves_out_a_real_mount_below_an_ignored_directory_and_copies_its_siblings` mounts a tmpfs under `cache/mount` of its own fixture and runs the production walk over `cache`.
-
   On this host the mount is refused and the control says it did not run;
-
   in `docker.io/cachyos/cachyos-v4:latest` as that container's root with `CAP_SYS_ADMIN` and seccomp unconfined,
   given the crate's own test binary mounted read only,
   it answered `1 passed` and,
   with the last arm planted to answer `Copy`,
   `0 passed;
-
   1 failed` with the walk's manifest holding `cache/mount` and `cache/mount/data` (`keep/09-*`).
-
   - The notices,
     five controls,
     `5 passed` green.
     Red:
-
   with the line for an unplaced entry replaced by the line that calls it another file system's,
   that control failed (`keep/08-*`).
 
@@ -4852,35 +4779,26 @@ and left open:
   The image has no `mkfs.btrfs` and no `btrfs`,
   and a mount of the machine's own btrfs file system from inside a container would change this host's file system,
   which no record authorizes.
-
   What a guest round would run:
-
   `mkfs.btrfs` on a file-backed loop device,
   mount it,
   make `checkout/cache` a subvolume,
   put an ignored file in it,
   and read `st_dev` of the checkout root and of the subvolume,
   then run the exact control with the production reads.
-
   The rule's arm is already a control over stated mounts,
   so the guest arm confirms the kernel's answer.
-
   - An overlay whose layers lie on two file systems.
-
   Two tmpfs layers and a tmpfs upper were refused (`wrong fs type, bad option, bad superblock on overlay`,
   and `special device overlay does not exist` when the layers were separate mounts),
   which is the uid-mapped overlay restriction the kernel applies to a user namespace that cannot copy up into its upper.
-
   An overlay with both layers on one tmpfs mounted,
   which is the uniform state the device numbers already settle.
-
   What a guest round would run:
-
   an overlay with `lowerdir` on one file system and `upperdir` on another,
   mounted where the kernel allows it,
   then `stat` of the root and of a file of the lower layer,
   then the exact control.
-
   - A file system removed while the copy runs.
     What is said above is read from the code,
     not run.
@@ -4891,25 +4809,18 @@ and left open:
   no real btrfs,
   no real overlay,
   and no unmount mid-copy was run by this round;
-
   each state's decision is a control over stated mounts,
   and the one real mount is the tmpfs in the container.
-
   - The rule's cost:
-
   the table is read once per walk,
   and only for a checkout that holds an entry of another device number.
-
   This round did not time a copy with and without it;
-
   the walk's own instrumented log is the place that measurement would go.
-
   - The whole container gate,
     the guest arms,
     the mutation campaign and a release build:
     not run,
     as the brief says.
-
   - The unprivileged overlay restriction's exact condition is reported from the kernel's refusal,
     not read from its source.
 
@@ -4922,7 +4833,6 @@ copied as the review writes it.
 
   a copy that crosses into a dataset that cannot clone pays for every byte (`FICLONE` answers `EXDEV`,
   `copy_file_range` copies the whole file).
-
   That is true for the ZFS datasets on this machine and for any two superblocks.
 
 - The test is not that.
@@ -4930,14 +4840,11 @@ copied as the review writes it.
 
 - A Btrfs subvolume nested in a checkout has its own `st_dev`.
   The crate says so itself:
-
   `subvolume/fs_beneath_identity.rs:14`,
   "The device of an open file is also how a walk tells the filesystem it started on from a nested subvolume".
-
   The Btrfs page says reflink inside one file system works,
   across two mount points of it too from kernel 5.18,
   and this kernel is far newer.
-
   So an ignored `target/` or `node_modules/` kept as a nested subvolume (a common way to keep a cache out of snapshots) is now left out of every worktree,
   with a line that calls it "another file system",
   though the copy would have been a reflink.
@@ -4945,30 +4852,23 @@ copied as the review writes it.
 - An overlay whose layers are not on one file system,
   without `xino`,
   gives directories the overlay's `st_dev` and non-directories the `st_dev` of the layer that provides them:
-
   the kernel document's "Inode properties" table has "Layers not on same fs,
   xino=off" with "Uniform st_dev":
-
   dir Y,
   non-dir N,
   and says "non-directory objects may report an st_dev from the lower filesystem or upper filesystem that is providing the object".
-
   In a checkout on such an overlay every file from another layer compares different from the root directory and is left out,
   and the worktree gets the directory skeleton and the files from one layer only.
 
 - How sure I am:
   high for what the code compares and for what the two documents say;
   I did not run either state.
-
   A Btrfs run needs a subvolume,
   an overlay run needs a mount,
   and the brief says to make neither.
-
   The one Btrfs mount here (`/var/mnt/encrypted`) holds no nested subvolume (`evidence/g2-*`:
-
   every child has `st_dev` 84 and none has inode 256),
   so I saw no instance.
-
   This workstation's main checkout is on ZFS,
   whose nested datasets are the intended case,
   so I do not know of an instance on this machine today.
@@ -4976,8 +4876,441 @@ copied as the review writes it.
 - What would mend it:
   decide by what the rule is about,
   not by the number alone.
-
   For example ask whether the clone call between the two actually crosses a superblock that cannot clone,
   or compare the mount (`statx` is already used in `fs_beneath_identity.rs`) together with `st_dev`.
-
   Name the state in the line when it is a subvolume or an overlay.
+
+## The alpha.58 second pass: the commands a printed line tells a person to paste
+
+Round of 2026-11-30T06:39:25-05:00,
+unapproved and non-final.
+Only the owner declares work complete.
+
+This part covers one class of line:
+a line that tells a person to run a command,
+and formats a path,
+a branch name,
+a remote name or a URL into that command.
+It takes the second pass's F4 and the two of its Lows that belong to the same lines,
+and it reports the sites of that class the crate's layout rule kept it from mending.
+
+### What the read said, quoted
+
+The read of `0.6.1-alpha.58` is a scratch file that expires,
+so its sentences this part rests on are copied here.
+It calls itself "a second-pass read,
+unapproved and not final".
+
+Its finding F4 is headed "### F4,
+Medium:
+the new advice lines print the paths they tell a person to paste unquoted,
+and one of them is `rm --recursive`".
+
+Its body:
+
+> File and lines:
+> `worktree_remove_reports.rs:77` (`git worktree remove --force {target}`),
+> `:109` (`rm --recursive {admin}`),
+> `registration_removals.rs:149` (`git worktree remove --force {slot}`),
+> each with `.display()` and no quoting.
+> The sibling line of the copy round quotes (`worktree_copy_unfilled_record.rs:402`,
+> `shell_quote`),
+> and the README says of the incomplete-add line that "Every path in those commands is quoted the way a shell reads a word back".
+
+> What is wrong:
+> the line `a_submodule_repository_left_in_the_registration_report` is the one printed when the wrapper has kept a registration that holds a person's only copy of a submodule commit.
+> Its last instruction is `rm --recursive {admin}`.
+
+> With a repository path that holds a space,
+> pasting it removes a different path than the one named (for `<dir>/old repo/.git/worktrees/x`,
+> the first word `<dir>/old` if it exists),
+> and the same for `git worktree remove --force`.
+
+> Evidence:
+> the format strings and the three `.display()` calls above.
+> I could not print the line (it needs a killed removal on a Btrfs subvolume or a ZFS slot).
+> This workstation's checkout path has no space,
+> so the state is not here today for this repository;
+> I did not look for other checkouts.
+
+> What would mend it:
+> quote each path with the quoter the unfilled line already uses,
+> in all three lines.
+
+Its Low F6 holds the two word defects this part took,
+in the read's own words:
+
+> The code prints `that stand on another file system than` for every count,
+> including one entry (`worktree_copy_notices.rs:360`;
+> the binary carries the same pieces,
+> [...]);
+> the README sample reads `left out 1 ignored entry that stands on another file system than` (README 7859).
+> No test names the notice or its words (`git grep "on another file system"` finds it in no test).
+
+> README 7834 reads "A linked or bare source copies everything it ignores except its nested registered worktrees",
+> which is now false:
+> a linked or bare source also leaves out another file system (the walk is one function for every source).
+> SPEC 1225 says it for every source;
+> the README does not.
+
+> What would mend it:
+> make the code and the README say the same word for every count (and pin it with a control that names the line);
+> reword README 7834 to say a linked or bare source also leaves out another file system;
+> [...]
+
+The elisions are the read's own scratch paths,
+which have expired and are no evidence of anything now.
+
+### F4 held, and what showed it
+
+The claim holds,
+and two things show it.
+The lines that decide are the format strings the read names,
+each of which printed a `.display()` of a path inside backticks:
+
+- `worktree_remove_reports.rs`,
+  the line `a_submodule_repository_report` prints,
+  with `target = target.display()`:
+
+```console
+  git worktree remove --force {target}
+```
+
+- the line `a_submodule_repository_left_in_the_registration_report` prints,
+  with `admin = admin.display()`:
+
+```console
+  rm --recursive {admin}
+```
+
+- `worktree_clone_binding_record/registration_removals.rs`,
+  the sentence `RecipeRefusal::SubmoduleRepositoryStands::message` prints,
+  with a slot that was already a displayed path:
+
+```console
+  git worktree remove --force {slot}
+```
+
+And the controls,
+which are red against those lines and green after the change.
+`src/native/worktree/worktree_remove_reports_tests.rs` reads the command each line printed,
+parses it as a shell parses it,
+and compares its words with the path the line was given,
+for a space,
+a single quote,
+a double quote,
+a dollar sign,
+a line break,
+a leading dash,
+a semicolon,
+a glob and a path that is not UTF-8.
+Against the three lines as the release shipped them the control printed,
+in the round's log:
+
+```console
+the submodule-left line about [97, 32, 112, ...]: the command "rm --recursive a path with a space"
+reads as [[114, 109], [45, 45, 114, 101, 99, 117, 114, 115, 105, 118, 101], [97], [112, 97, 116, 104], ...],
+and the control expected [[114, 109], [45, 45, 114, 101, 99, 117, 114, 115, 105, 118, 101], [97, 32, ...]]
+```
+
+so a pasted `rm --recursive a path with a space` is two words short of the path and reaches `a`.
+
+Two of the three lines are mended:
+`a_submodule_repository_report` and `a_submodule_repository_left_in_the_registration_report` now print the worktree and the registration through `crate::shell_quote::shell_quote`,
+taken from the path's own bytes.
+
+The third is not,
+and the next part says why.
+`worktree_remove_reports_tests.rs` no longer holds a control for it,
+because the line is unchanged and its control would be red.
+
+### The quoting function, and where it already was
+
+One function decides the quoting:
+`crate::shell_quote::shell_quote(&[u8]) -> String` in `src/native/worktree/shell_quote.rs`,
+which the copy round's unfilled line already used,
+and whose module doc says what it prints for each kind of byte.
+A value whose every byte a shell reads as part of a plain word stays bare;
+anything else goes in single quotes with each single quote spelled `'\''`;
+a control character or a byte that is not UTF-8 is spelled in the `$'...'` form.
+It is the function the read itself named as the quoter to use.
+
+The crate held a second implementation of the same rules,
+`lock::stale_ref_lock_message::shell_quote(&Path)`.
+It now takes the path's bytes to `crate::shell_quote::shell_quote` and decides nothing itself,
+so one implementation decides for both names.
+Both names stay because both are published (`source_guard/items_nameable_from_outside_release.txt`),
+and a round does not unpublish a name the release carries.
+
+### The count, and the search that found the sites
+
+The search reads every release source under `src/native` (files not ending `_tests.rs`),
+takes each backtick-delimited segment whose first word is a program (`git`,
+`rm`,
+`chmod`,
+`chown`,
+`umount`,
+`btrfs`,
+`mount`,
+`mv`,
+`ls` and their siblings),
+and keeps the segments that interpolate a value:
+
+- 609 command segments are printed in the crate's release sources;
+- 212 of them interpolate a value;
+- 66 printed commands now take that value through the quoter,
+  in 34 changed source files,
+  through 75 calls to `crate::shell_quote::shell_quote`;
+- 34 printed commands that name a path still take it bare,
+  all of them in eight folders the layout rule closes (named below).
+
+The rest of the 212 are one of three things,
+and each says why it needs no quoting:
+a literal placeholder such as `<slot>` or `<guid>`,
+which is text a person replaces and no value of the crate;
+a command word such as `git {word}`;
+or a value the crate composes itself and that cannot hold a byte a shell reads as syntax,
+a commit id or one of its own reference names.
+A command the crate ran and now quotes back at a person is not a command a person pastes,
+and is left as it was.
+
+The command texts changed reach these sites:
+`worktree_remove_reports.rs` (four functions),
+`worktree_clone_link_repair/repair_report.rs`,
+`worktree/worktree_clone.rs`,
+`worktree/worktree_remove_hand_over_queue_and_wake.rs`,
+`worktree/worktree_removal_leavings_a_command_queues_again.rs`,
+`worktree/worktree_slow_route_unclean.rs`,
+`worktree_copying/a_bound_slots_removal_sentences.rs`,
+`worktree_copying/a_worktrees_cleanliness_sentence.rs`,
+`worktree_copying/worktree_copy_notices.rs`,
+`worktree_copying/worktree_copy_source_still_being_filled.rs`,
+`merge/merge_isolation_apply_findings.rs`,
+`merge/merge_isolation_apply_record.rs`,
+`merge/merge_isolation_carry_writes.rs`,
+`merge/merge_isolation_kept_copies_decisions_outcomes.rs`,
+`merge/merge_isolation_kept_copies_words.rs`,
+`merge/merge_isolation_recovery_refusals.rs`,
+`merge/merge_isolation_report.rs`,
+`push/auto_push_destination_by_push_default.rs`,
+`push/auto_push_destination_by_refspecs.rs`,
+`push/auto_push_reconcile_run.rs`,
+`push/push_failure_notice_words.rs`,
+`landing/service_messages.rs`,
+`landing/service_replay.rs`,
+`landing/service_land_without_its_scratch_reference.rs`,
+`landing/the_clause_a_commit_no_reference_proves.rs`,
+`landing/the_commit_a_side_reference_did_not_keep.rs`,
+`subvolume/subvolume_remove.rs`,
+`subvolume/subvolume_remove_walk_boundary_and_refusal.rs`,
+`invocation/entry.rs`,
+`invocation/entry_run_forwarded_actions.rs`.
+
+`merge/merge_isolation_carry_kept_path.rs` needed no command changed:
+its commands already took the quoted path,
+and its `instead_words` now names its parameter `quoted_path`,
+so a caller cannot pass the path itself without the doc saying so.
+
+### The two Lows
+
+`another_file_system_notice` printed `that stand` and `those entries stay` for every count,
+and the README's sample of the line printed `that stands` for one.
+The code now inflects both:
+`stands` and `that entry stays where it is` for one entry,
+`stand` and `those entries stay where they are` for many.
+The README's sample is the one-entry line and now matches the code word for word,
+and a control holds the two spellings:
+`worktree_copying/worktree_copy_notices_tests.rs` asserts the whole line the notice makes for one entry and for two,
+so a verb that disagrees with its count fails it.
+No control named any of that notice's words before,
+which is what the read said.
+
+The README sentence about a linked or bare source was stale.
+It now says that such a source also leaves out an ignored entry that stands on another file system than its own root,
+and `SPEC.md` says the same in the same words,
+because the read found the sentence in the README and the same false sentence stood in SPEC as well.
+
+### The eight folders the layout rule closes, which is what is left
+
+The repository's layout rule `rust/folder-uses-links` reports,
+for each of eight folders,
+both that the folder has no `uses` link to `src/native/worktree` and that the folder and `src/native/worktree` sit inside a loop the allow list tolerates today,
+of which "a tolerated loop may only lose uses".
+An allow-list line may not be added.
+The eight are `health/doctor_zfs_route`,
+`start_probe`,
+`worktree_clone_binding_record`,
+`worktree_clone_managed_lock`,
+`worktree_clone_mount_handler`,
+`worktree_clone_record_settling`,
+`worktree_clone_removal_proof_and_plan` and `worktree_clone_slot_state`.
+The round tried four routes and each met the same rule:
+a link from each folder (refused for the loop),
+a re-export of the quoter at the crate root (the use then names the root folder,
+which has its own tolerated missing links,
+and still names `worktree`),
+a new leaf folder declared in `lib.rs` (the root folder then uses the new folder and has no link for it),
+and quoting in a folder each of the eight already links to (no such folder of the eight has a lawful `worktree` link of its own).
+
+So 34 printed commands that name a path take it bare today,
+one of them the third line F4 names.
+They are,
+by file and line,
+the commands this round would have changed:
+
+- `health/doctor_zfs_route/blocked_removal_checks.rs:213`:
+  `git monochromatic-git-policy-cli cancel-worktree-removal {}` with `facts.slot`.
+- `health/doctor_zfs_route/mount_checks.rs:230`:
+  `mount --make-rprivate {path}`.
+- `health/doctor_zfs_route/registration_checks.rs:161`:
+  `git worktree repair {}` with `facts.slot`.
+- `health/doctor_zfs_route/staging_folder_checks.rs:328`:
+  `mount --make-private {path}`.
+- `start_probe/probe_configuration_refusal.rs:157`:
+  `chown root:root {}` and `chmod go-w {}` with `path`.
+- `worktree_clone_binding_record/add_state_commands.rs:376` and `:379`:
+  `git worktree remove {slot}`.
+- `worktree_clone_binding_record/registration_removals.rs:149`:
+  `git worktree remove --force {slot}`.
+- `worktree_clone_binding_record/registration_resume.rs:204`:
+  `git worktree unlock {slot}` and `git worktree remove {slot}`.
+- `worktree_clone_binding_record/registration_resume.rs:304`:
+  `git worktree remove {slot}`.
+- `worktree_clone_managed_lock/lock_state_words.rs:99`:
+  `git worktree unlock {slot}`.
+- `worktree_clone_mount_handler/sweep_configuration_refusal_words.rs:237`:
+  `chown root:root {}` and `chmod go-w {}`.
+- `worktree_clone_record_settling/settling_command.rs:281`:
+  `git worktree remove {slot}`.
+- `worktree_clone_record_settling/settling_refusal_sentences.rs:176`:
+  `git worktree remove --force {}` with `plan.slot`.
+- `worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs:62`,
+  `:78`,
+  `:86` and `:100`:
+  `git worktree remove --force {slot}`,
+  `--force --force {slot}`,
+  `git worktree unlock {slot}`,
+  and `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} ...`.
+- `worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs:241` and `:263`:
+  the settling command with `{slot}`.
+- `worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs:143` and `:178`:
+  `git worktree remove {slot}` and `git monochromatic-git-policy-cli cancel-worktree-removal {slot}`.
+- `worktree_clone_slot_state/slot_state_next_actions.rs:151`:
+  `git worktree remove {slot}`.
+- `worktree_clone_slot_state/slot_state_next_actions.rs:234` and `:238`:
+  `git worktree remove --force {}` and `git monochromatic-git-policy-cli cancel-worktree-removal {}`.
+
+What unblocks them is a decision the owner has and this round does not:
+either the eight loops are untangled so each folder may take the link,
+or the quoter moves to a module the layout rule lets every folder reach,
+which is a change to a published path or a new use the allow list must record.
+Both are design work on the crate's folder graph,
+not on these lines,
+and neither is a round's to take on its own.
+
+### What the lines print for a path that is not valid UTF-8
+
+The quoter spells such a byte,
+so at every site that holds the path,
+the command prints `$'work-\xff'`,
+and a shell reads that back as the five bytes of the path,
+which is why a person can paste it.
+The sites whose parameter is a `String`,
+such as `a_worktrees_cleanliness_sentence(slot: &str)`,
+receive a path that has already been through `Path::display()`,
+so they print the replacement character where the byte was and no shell reads that path back.
+The quoting does not cause that loss and does not mend it;
+the mend is for those callers to carry the path rather than its display,
+which is one signature per line and its callers,
+and it is open.
+The control says which case it is in:
+`worktree_remove_reports_tests.rs` compares the word with the path's bytes and so proves the exact case,
+and `a_worktrees_cleanliness_sentence_tests.rs` compares it with the text the function was given,
+so a `String` site's word is proved one word and no more.
+
+### Controls, red first
+
+Every control this round added was run against the code as the release shipped it,
+and passed after the change.
+
+- `testing/a_printed_command_and_its_words_tests.rs` holds the parser itself:
+  it reads the same words a real `bash` reads for every awkward value (`printf '%s\0' <quoted>`,
+  so the value is never run),
+  it refuses an unquoted `$(id)`,
+  a backquote,
+  `;`,
+  `|`,
+  `&` and `$`,
+  and it reads a value with a backquote in it as one word.
+- `worktree/worktree_remove_reports_tests.rs` holds the submodule report,
+  the unfinished-removal report's three commands,
+  the pruning command,
+  and it is the control the read's three lines are red against.
+- `worktree_copying/worktree_copy_notices_tests.rs` holds the notice's words for one entry and for many.
+- `worktree_copying/a_worktrees_cleanliness_sentence_tests.rs` holds every command that sentence prints,
+  over all fourteen kinds.
+
+Red,
+against the shipped lines:
+
+```console
+the unfinished-removal report about [97, 32, ...]: the command "git --git-dir=a path with a space worktree prune"
+reads as [[103, 105, 116], [45, 45, 103, 105, 116, 45, 100, 105, 114, 61, 97], [112, 97, 116, 104], ...]
+```
+
+```console
+left: "monochromatic-git-policy-cli: left out 1 ignored entry that stand on another file system than \"/src\" does: ..."
+right: "monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than \"/src\" does: ..."
+```
+
+and the whole module green after it:
+`Summary [   0.215s] 21 tests run: 21 passed, 11721 skipped`.
+
+The controls the round ran after its last change:
+`a_printed_command_and_its_words`,
+`worktree_remove_reports`,
+`worktree_copy_notices`,
+`a_worktrees_cleanliness_sentence`,
+`a_bound_slots_removal_sentences`,
+`repair_report`,
+`push_failure_notice_words`,
+`auto_push_destination`,
+`merge_isolation`,
+`subvolume_remove`,
+`stale_ref_lock`,
+`service_replay`,
+`service_messages` and `doctor_zfs_route` answered `Summary [   7.712s] 705 tests run: 705 passed, 11036 skipped`,
+with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` because this host has no btrfs fixture root,
+and each control that needs one says so and passes.
+
+### The checks, and what this round did not run
+
+`cargo check --all-targets`,
+`native:clippy` and `native:clippy:test-only-switches` were green after the last change,
+and `cargo fmt --check` printed nothing.
+The repository's linter was run on every changed file.
+It reports nothing on a line this round wrote,
+and what it reports is either the eight folders above,
+or findings that stand in files this round did not change:
+`invocation/management.rs`,
+`invocation/management_arguments.rs`,
+`invocation/wrapped_command.rs`,
+`worktree_clone_cancel_and_settle_commands/*` and `README.md` line 2945 and `SPEC.md` line 1234,
+whose `markdown/semantic-line-breaks` findings were there before this round's lines were added.
+Its `rust/avoidable-closure` step did not run at all:
+`cargo dylint` ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`,
+so that one reading is incomplete and the round says so rather than calling the run clean.
+
+Not run,
+and why:
+
+- the whole container gate,
+  which no round runs.
+- The btrfs and ZFS arms:
+  nothing here opens `/dev/zfs` or mounts anything.
+- The third F4 line printed from a real killed removal:
+  the read could not print it either,
+  and the two lines beside it stand for the class.
+
+Nothing in this part was reviewed by anyone but this round,
+so it is unapproved and not final.

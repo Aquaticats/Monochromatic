@@ -336,18 +336,52 @@ pub(crate) fn unsettled_notice(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `monochromatic-git-policy-cli: left out ${count} ignored ${count === 1 ? 'entry that stands' : 'entries that stand'} on another file system than ${source} does: ${first.join(', ')}${more}. The new worktree stays on the checkout's own file system, so the bytes behind those entries are not read; they stay where they are, and copying one by hand from ${source} is how the new worktree gets it.\n`
+/// `monochromatic-git-policy-cli: left out ${count} ignored ${noun} that ${verb} on another file system than ${source} does: ${first.join(', ')}${more}. The new worktree stays on the checkout's own file system, and ${they} ${stay} where ${theyAre}.\n`
 /// ```
 pub(crate) fn another_file_system_notice(
     source_root: &Path,
     other_file_system: &[Vec<u8>],
 ) -> String {
-    let (noun, verb): (&str, &str) = entry_that_stands(other_file_system.len());
-    let named: String = named_repository_paths(other_file_system);
+    let mut named: Vec<String> = Vec::new();
+    for path in other_file_system.iter().take(NOTICE_PATHS) {
+        named.push(quote(shown_repository_path(path.as_slice()).as_str()));
+    }
+    let rest: usize = other_file_system.len().saturating_sub(NOTICE_PATHS);
+    let more: String = if rest == 0 {
+        String::new()
+    } else {
+        format!(" and {rest} more")
+    };
+    let one: bool = other_file_system.len() == 1;
+    let noun: &str = if one { "entry" } else { "entries" };
+    // What: the verb, the pronoun and where the entry stays, so the one line reads for one entry as it does for many.
+    // Why:  `left out 1 ignored entry that stand` was the line's defect (`doc/release-pass-findings-2026-11-27.md`), and the
+    //       sentence after the colon inflects the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verb = one ? 'stands' : 'stand'; const they = one ? 'that entry' : 'those entries';
+    // ```
+    let verb: &str = if one { "stands" } else { "stand" };
+    let they: &str = if one { "that entry" } else { "those entries" };
+    let stays: &str = if one {
+        "stays where it is"
+    } else {
+        "stay where they are"
+    };
+    // What: the pronoun of the clause about the bytes behind the entries, which names them a second time.
+    // Why:  one entry's bytes are "it" and two entries' are "them", so the clause follows the count the line opens with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const them = one ? 'it' : 'them';
+    // ```
+    let them: &str = if one { "it" } else { "them" };
     return format!(
-        "monochromatic-git-policy-cli: left out {} ignored {noun} {verb} on another file system than {} does: {named}. The new worktree stays on the checkout's own file system, so the bytes behind those entries are not read; they stay where they are, and copying one by hand from {} is how the new worktree gets it.\n",
+        "monochromatic-git-policy-cli: left out {} ignored {noun} that {verb} on another file system than {} does: {}{more}. The new worktree stays on the checkout's own file system, so the bytes behind {them} are not read; {they} {stays}, and copying one by hand from {} is how the new worktree gets it.\n",
         other_file_system.len(),
         quote(source_root.to_string_lossy().as_ref()),
+        named.join(", "),
         quote(source_root.to_string_lossy().as_ref())
     );
 }
@@ -363,63 +397,44 @@ pub(crate) fn another_file_system_notice(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `monochromatic-git-policy-cli: left out ${count} ignored ${count === 1 ? 'entry' : 'entries'} from ${source} because this machine's mount table could not be read, so the copy could not tell whether ${count === 1 ? 'it stands' : 'they stand'} on another file system than the checkout's: ${first.join(', ')}${more}. They stay where they are, and copying one by hand from ${source} is how the new worktree gets it.\n`
+/// `monochromatic-git-policy-cli: left out ${count} ignored ${one ? 'entry' : 'entries'} from ${source} because this machine's mount table could not be read, so the copy could not tell whether ${one ? 'it stands' : 'they stand'} on another file system than the checkout's: ${first.join(', ')}${more}. ${one ? 'It stays where it is' : 'They stay where they are'}, and copying one by hand from ${source} is how the new worktree gets it.\n`
 /// ```
 pub(crate) fn mount_table_unreadable_notice(
     source_root: &Path,
     mount_table_unreadable: &[Vec<u8>],
 ) -> String {
-    let (noun, verb): (&str, &str) = entry_that_stands(mount_table_unreadable.len());
-    let named: String = named_repository_paths(mount_table_unreadable);
-    return format!(
-        "monochromatic-git-policy-cli: left out {} ignored {noun} from {} because this machine's mount table could not be read, so the copy could not tell whether {verb} on another file system than the checkout's: {named}. They stay where they are, and copying one by hand from {} is how the new worktree gets it.\n",
-        mount_table_unreadable.len(),
-        quote(source_root.to_string_lossy().as_ref()),
-        quote(source_root.to_string_lossy().as_ref())
-    );
-}
-
-/// What:
-///  The noun and the verb a count takes in a sentence about entries that stand on a file system.
-/// Why:
-///   One entry "stands" and two "stand",
-/// and a sentence that says "1 entry that stand" is wrong in the way a reader notices first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const entryThatStands = (count: number) => count === 1 ? ['entry', 'that stands'] : ['entries', 'that stand'];
-/// ```
-fn entry_that_stands(count: usize) -> (&'static str, &'static str) {
-    if count == 1 {
-        return ("entry", "that stands");
-    }
-    return ("entries", "that stand");
-}
-
-/// What:
-///  The first few repository paths of a list,
-///  quoted for a shell,
-///  and a count of the rest.
-/// Why:
-///   Every line that names what a copy left out names at most `NOTICE_PATHS` of them and counts the rest,
-/// so the lines stay readable on a checkout that leaves out a thousand entries.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const named = (paths) => paths.slice(0, 3).map(p => quote(shown(p))).join(', ') + (paths.length > 3 ? ` and ${paths.length - 3} more` : '');
-/// ```
-fn named_repository_paths(paths: &[Vec<u8>]) -> String {
     let mut named: Vec<String> = Vec::new();
-    for path in paths.iter().take(NOTICE_PATHS) {
+    for path in mount_table_unreadable.iter().take(NOTICE_PATHS) {
         named.push(quote(shown_repository_path(path.as_slice()).as_str()));
     }
-    let rest: usize = paths.len().saturating_sub(NOTICE_PATHS);
+    let rest: usize = mount_table_unreadable.len().saturating_sub(NOTICE_PATHS);
     let more: String = if rest == 0 {
         String::new()
     } else {
         format!(" and {rest} more")
     };
-    return format!("{}{more}", named.join(", "));
+    let one: bool = mount_table_unreadable.len() == 1;
+    let noun: &str = if one { "entry" } else { "entries" };
+    // What: the verb, the pronoun and where the entry stays, as the line about another file system inflects them.
+    // Why:  the two lines are read in the same breath, so `left out 1 ignored entry ... whether they stand` would read as a fault.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verb = one ? 'it stands' : 'they stand'; const stays = one ? 'it stays where it is' : 'they stay where they are';
+    // ```
+    let subject: &str = if one { "it stands" } else { "they stand" };
+    let stays: &str = if one {
+        "It stays where it is"
+    } else {
+        "They stay where they are"
+    };
+    return format!(
+        "monochromatic-git-policy-cli: left out {} ignored {noun} from {} because this machine's mount table could not be read, so the copy could not tell whether {subject} on another file system than the checkout's: {}{more}. {stays}, and copying one by hand from {} is how the new worktree gets it.\n",
+        mount_table_unreadable.len(),
+        quote(source_root.to_string_lossy().as_ref()),
+        named.join(", "),
+        quote(source_root.to_string_lossy().as_ref())
+    );
 }
 
 /// The line a successful `git worktree add` prints when its command line has a form whose destination is not read.
@@ -512,7 +527,7 @@ pub(crate) fn registered_by_another_notice(
     );
 }
 
-/// Notice controls stay out of the release executable.
+/// Controls for the words of these notices stay out of the release executable.
 #[cfg(test)]
 #[path = "worktree_copy_notices_tests.rs"]
 mod tests;
