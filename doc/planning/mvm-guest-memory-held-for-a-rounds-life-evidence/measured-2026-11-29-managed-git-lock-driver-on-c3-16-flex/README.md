@@ -617,4 +617,50 @@ with the way not taken and what each costs.
 
 ## The search of this branch for a billed run's traces
 
-Nothing yet.
+Three sets of text were read at commit `cb553997ee` of this branch,
+which is the one commit it held at the search:
+
+```sh
+# the added lines of everything this branch adds against origin/main
+git diff origin/main...HEAD | grep '^+' | grep -v '^+++'
+# the names of its new files
+git diff --name-only --diff-filter=A origin/main...HEAD
+# its commit messages
+git log --format=%B origin/main..HEAD
+```
+
+That is 7,534 added lines,
+123 new file names and 17 lines of commit message.
+Each of these was asked of all three,
+with `rg --count-matches` over the saved text:
+
+- an IPv4 address written as four decimal groups between dots:
+  **0**;
+- an IPv6 address written as groups between colons:
+  **0**;
+- a UUID in its five hyphenated groups:
+  **0**;
+- a string of 32 hexadecimal digits:
+  **0**;
+- a host name ending in `.ovh`:
+  **0**;
+- a `SHA256:` marker or an `AAAA`-leading run of key material:
+  **0**;
+- `ephemeral-` followed by eight hexadecimal digits:
+  **0**.
+
+Nothing was masked after the search,
+because the round's own mask had already taken each of them out of the logs before they were committed:
+the four masks the earlier rounds' copies carry,
+and one more for the project's own 32-character identifier.
+The logs were masked by one script of the round's own,
+run once per arm and run and once per outside attempt,
+and it reports its own counts of what it replaced:
+2 addresses and 3 UUIDs and 2 round-folder paths for the control's first run,
+2 addresses and 3 UUIDs and 2 round-folder paths for its second,
+2 addresses and 3 UUIDs and 2 round-folder paths for the size's inside arm's first run,
+and so on for each,
+which is the same count the search then finds of none.
+
+The commit `cb553997ee` is the round's one commit,
+and a second commit carries this section.
