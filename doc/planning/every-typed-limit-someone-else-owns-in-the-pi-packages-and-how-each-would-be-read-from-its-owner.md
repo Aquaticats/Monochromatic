@@ -6057,6 +6057,42 @@ so an answer to an over-rate poll may exist to learn from.
 No capture of one is on record,
 which is what would close it.
 
+#### What the five notes hold, and how each was checked
+
+The answer keeps the five,
+and its record is the decision's section "Five numbers copied from documents that have no machine form",
+recorded 2026-11-30T08:03:14-05:00.
+What it changed,
+file by file,
+in commit `af6cdf9c54`,
+with no value and no behaviour touched:
+
+- `package/agent-harness-shared/terminal-title/src/constants.ts`:
+  the comment beside `GHOSTTY_IGNORED_TITLE_UTF8_BYTES` names Ghostty's source at commit
+  `4344d66ff2b8c9d865bc648d5ae4f96abed3757a` and quotes its `set_title: [256]u8,` declaration
+  and the guard's log line;
+  a file in a hosted repository links the lines at that commit.
+- `package/agent-harness-shared/advisor/src/constants.ts`:
+  the comment beside `MAX_ADVISOR_TIMER_MS` quotes Node's timers page for 26.13.1,
+  and links the sentence by text fragment.
+- `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts`:
+  two comments,
+  one beside `QWEN_REQUEST_RATE_WAIT_MS` quotes the Token Plan FAQ's handling of the refusal,
+  which the FAQ's error table names `429 Requests rate limit exceeded`,
+  and one beside `BODY_DELAY_CAP_MS` quotes the `tpm_uncached` refusal body's `"max_delay_s": 60,`.
+- `package/pi-plugin/rate-limit-fallback/src/member-capacity.ts`:
+  the comment beside `QUOTA_READ_INTERVAL_MS` quotes the guide's sentence about polling,
+  and links it by text fragment.
+
+Each document was fetched on 2026-11-30 rather than recalled,
+and each quotation was checked against the fetched text by a script before the commit.
+Each of the five entries in the section on limits counted in bytes and seconds says what its own note now holds,
+and each text fragment was opened in a browser and confirmed to scroll to its sentence,
+against a fragment that matches nothing as the control.
+What the answer gives up is still what its option said:
+a document that changes its sentence leaves the copy wrong until someone re-reads it,
+and nothing in the repository fails when one does.
+
 ### The 256-token allowance, put last and answered
 
 The answer of about 07:25 left the 256-token framing allowance open,
@@ -6343,47 +6379,3 @@ Still open on this page:
 the Qwen table of Question 3,
 the router's provisional pair in `package/pi-plugin/rate-limit-fallback/src/model-pools.ts`,
 and the flex concurrency read of Question 4.
-
-#### The answer: "Yes, cited note", and the five notes it asks for
-
-The owner chose A on 2026-11-30
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"Five numbers copied from documents that have no machine form",
-recorded 2026-11-30T08:03:14-05:00).
-The five the answer keeps are Ghostty's 256-byte title buffer,
-Node's largest millisecond timer,
-Alibaba's wait of about a minute,
-Neuralwatt's cap of 60,000 ms on the delay a refusal may ask for,
-and Neuralwatt's poll interval of one second,
-and the image block this question also asked about is not one of them.
-
-What it changed,
-file by file,
-in commit `af6cdf9c54`,
-with no value and no behaviour touched:
-
-- `package/agent-harness-shared/terminal-title/src/constants.ts`:
-  the comment beside `GHOSTTY_IGNORED_TITLE_UTF8_BYTES` names Ghostty's source at commit
-  `4344d66ff2b8c9d865bc648d5ae4f96abed3757a` and quotes its `set_title: [256]u8,` declaration
-  and the guard's log line;
-  a file in a hosted repository links the lines at that commit.
-- `package/agent-harness-shared/advisor/src/constants.ts`:
-  the comment beside `MAX_ADVISOR_TIMER_MS` quotes Node's timers page for 26.13.1,
-  and links the sentence by text fragment.
-- `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts`:
-  two comments,
-  one beside `QWEN_REQUEST_RATE_WAIT_MS` quotes the Token Plan FAQ's handling of the refusal,
-  which the FAQ's error table names `429 Requests rate limit exceeded`,
-  and one beside `BODY_DELAY_CAP_MS` quotes the `tpm_uncached` refusal body's `"max_delay_s": 60,`.
-- `package/pi-plugin/rate-limit-fallback/src/member-capacity.ts`:
-  the comment beside `QUOTA_READ_INTERVAL_MS` quotes the guide's sentence about polling,
-  and links it by text fragment.
-
-Each document was fetched on 2026-11-30 rather than recalled,
-and each quotation was checked against the fetched text by a script before the commit.
-Each of the five entries in the section on limits counted in bytes and seconds says what its own note now holds,
-and each text fragment was opened in a browser and confirmed to scroll to its sentence,
-against a fragment that matches nothing as the control.
-What the answer gives up is still what Option A said:
-a document that changes its sentence leaves the copy wrong until someone re-reads it,
-and nothing in the repository fails when one does.
