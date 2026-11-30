@@ -10,7 +10,8 @@
 //! which is what the gate of 2026-11-15T06:00-05:00 made of a service that was alive throughout
 //! (`a_record_nothing_announced_is_found::an_idle_service_runs_no_work`).
 //! The answer to that was a sum over every thread the listing named,
-//! and that sum falls: the kernel keeps a thread's time in the process's own file once the thread ends,
+//! and that sum falls:
+//!  the kernel keeps a thread's time in the process's own file once the thread ends,
 //! in `sig->utime` and `sig->stime`,
 //! so no thread's file carries it any more and a sum over the threads a moment has loses it (issue 6333).
 //!
@@ -25,8 +26,7 @@
 //! The entry stops answering inside `release_task` (`kernel/exit.c:241` at v6.12,
 //! `:248` at v7.3),
 //! where `__exit_signal` (`:258` at v6.12,
-//! `:272` at v7.3)
-//! runs `__unhash_process`,
+//! `:272` at v7.3) runs `__unhash_process`,
 //! which detaches the pid (`:129` at v6.12,
 //! `:140` at v7.3);
 //! `proc_flush_pid` (`:280` at v6.12,
@@ -42,8 +42,7 @@
 //!  The same `__exit_signal` folds the thread's own time into its group's counters before that
 //! (`:197-200` at v7.3,
 //! `:189-190` at v6.12:
-//! `sig->utime += utime;`
-//! `sig->stime += stime;`).
+//! `sig->utime += utime;` and `sig->stime += stime;`).
 //! Those two are what `thread_group_cputime` adds the live threads' counters to
 //! (`kernel/sched/cputime.c:348-355` at v7.3),
 //! and `/proc/<pid>/stat` prints their sum through `thread_group_cputime_adjusted`
@@ -99,8 +98,7 @@ use std::time::{
 /// This is a ceiling,
 /// not a measured latency:
 /// it sits far under the 300 s at which nextest stops a test
-/// (`slow-timeout = { period = "60s", terminate-after = 5 }` in
-/// `package/git-policy/cli/.config/nextest.toml`).
+/// (`slow-timeout = { period = "60s", terminate-after = 5 }` in `package/git-policy/cli/.config/nextest.toml`).
 /// The removal itself is bookkeeping on the way out of the very exit that woke the join.
 const RELEASE_PATIENCE: Duration = Duration::from_secs(30);
 
@@ -118,7 +116,8 @@ const RELEASE_POLL: Duration = Duration::from_millis(1);
 /// and a second keeps the fall larger than the fraction of a tick the leaders of the two processes
 /// spend on the few system calls that end the other.
 /// At the hundred ticks a second this host answers
-/// (`getconf CLK_TCK`), one tick is ten milliseconds.
+/// (`getconf CLK_TCK`),
+/// one tick is ten milliseconds.
 const TICKS_THE_ENDING_THREAD_SPENDS: u64 = 2;
 
 /// The bytes the thread that ends adds up between two looks at its own counters.
@@ -137,18 +136,22 @@ const BYTES_ONE_WORK_TURN_ADDS_UP: usize = 64 * 1024;
 const WORK_TURNS_MAX: u32 = 20_000;
 
 /// The variable that tells the helper half of the plant from the control that starts it.
-/// Its value says nothing: being there is the whole of what it says.
+/// Its value says nothing:
+/// being there is the whole of what it says.
 const THE_CHILD_VARIABLE: &str = "CLI_GIT_TEST_ONLY_CPU_COUNTERS_CHILD";
 
 /// The one test the helper half runs,
 /// named as libtest names it in this target:
-/// the test below, whose first branch is the half and whose other branch is the control.
+/// the test below,
+/// whose first branch is the half and whose other branch is the control.
 const THE_CHILD_TEST: &str = "process_cpu_counters_guard::a_thread_that_ended_between_two_readings_leaves_the_second_reading_no_smaller";
 
-/// The first line the helper half writes: its thread has spent its ticks and waits to be let go.
+/// The first line the helper half writes:
+/// its thread has spent its ticks and waits to be let go.
 const THE_THREAD_THAT_WAITS: &str = "the ending thread waits";
 
-/// The second line the helper half writes: the kernel has released that thread's own file.
+/// The second line the helper half writes:
+/// the kernel has released that thread's own file.
 const THE_THREAD_THAT_IS_GONE: &str = "the ending thread is gone";
 
 /// What:
@@ -198,7 +201,8 @@ fn wait_until_the_thread_file_is_gone(
 /// ```
 ///
 /// # Panics
-/// When the line holds no number after `at`, which is a report this control cannot read.
+/// When the line holds no number after `at`,
+/// which is a report this control cannot read.
 fn the_number_after(
     line: &str,
     at: &str,
@@ -247,7 +251,8 @@ fn the_number_after(
 }
 
 /// What:
-///  This test binary running the helper half below, in a process of its own,
+///  This test binary running the helper half below,
+///  in a process of its own,
 ///  with a standard input the control lets go to end it.
 /// Why:
 ///   The plant reads `/proc` of a process whose threads are its own:
@@ -269,14 +274,16 @@ fn start_the_child_with_a_thread_that_ends() -> Child {
 }
 
 /// What:
-///  The helper half: a thread that spends some clock ticks and then waits,
+///  The helper half:
+///  a thread that spends some clock ticks and then waits,
 ///  a line saying it waits,
 ///  its end and the kernel's release of it,
 ///  a line saying it is gone,
 ///  and a process held open until the control ends it.
 /// Why:
 ///   The control has to hold both moments it reads:
-/// the thread alive with its ticks counted, and then the thread released so its own file is gone.
+/// the thread alive with its ticks counted,
+///  and then the thread released so its own file is gone.
 /// The ticks are spent by the thread that ends itself,
 /// which is the only way a thread's time appears in its own file,
 /// and its work stops as soon as the kernel's own count reaches the number the control names.
@@ -345,7 +352,8 @@ fn the_helper_half_ends_a_thread_and_says_when() {
 /// or reads as a huge count (issue 6333).
 /// The process-wide number keeps that thread's time,
 ///  so this plant reads the same process at the same two moments both ways:
-/// it holds one listing, shows the sum over that listing fell by the ticks of the thread that ended,
+/// it holds one listing,
+///  shows the sum over that listing fell by the ticks of the thread that ended,
 /// and shows the number the reader now answers did not fall at all.
 ///
 /// In TS you'd write (pseudocode):

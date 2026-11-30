@@ -18,9 +18,7 @@
 //! because `__exit_signal` folds a thread's time into them as it leaves
 //! (`kernel/exit.c:197-200` at v7.3,
 //! the same two additions at `:189-190` of v6.12,
-//! `sig->utime += utime;`
-//! and
-//! `sig->stime += stime;`).
+//! `sig->utime += utime;` and `sig->stime += stime;`).
 //! So an ended thread's time is in the process's own file from the moment the kernel folds it,
 //! and that number never falls while the process lives:
 //! the kernel's own adjustment of those two numbers promises it in the arm this host's build takes
@@ -58,7 +56,9 @@
 //!
 //! Limits:
 //!  The process-wide reading is the process's own time and no child's:
-//! `cutime` and `cstime`, the fourteenth and fifteenth fields, are left out,
+//! `cutime` and `cstime`,
+//!  the fourteenth and fifteenth fields,
+//!  are left out,
 //! so a service that starts Git and waits for it reads its own work alone
 //! (`binary_supervisor_proc.rs` adds those two fields to judge a tree of processes).
 //!  It is no thread's either:
@@ -112,7 +112,8 @@ fn ticks_of_a_stat_file(text: &str) -> Option<u64> {
 ///  while a thread's own file can be gone while the process that had it serves.
 ///  This is the reading a caller wants when the answer must not fall while the process lives:
 /// the kernel keeps an ended thread's time in the process's own file
-/// (`__exit_signal`, above),
+/// (`__exit_signal`,
+///  above),
 ///  and one read of it replaces a listing plus one read for each thread the listing names.
 ///
 /// In TS you'd write (pseudocode):
@@ -132,7 +133,8 @@ pub fn cpu_ticks(pid: u32) -> Option<u64> {
 ///   A caller that names one thread reads that thread's own file:
 /// it holds that thread's time and no other's,
 /// and it stops answering once the kernel detached the task
-/// (`__unhash_process`, `kernel/exit.c:211` at v7.3).
+/// (`__unhash_process`,
+///  `kernel/exit.c:211` at v7.3).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
