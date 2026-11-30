@@ -276,7 +276,12 @@ The rule is a pick with the owner's veto open
 "Veto open:
 what the hardware-error watcher shows of a process's fatal signal").
 
-Not shown yet:
-a test's abort arriving after this start and being counted without a notification.
-The wrapper's gate that started at 18:42:59 aborts such processes by the dozen,
-so the unit's journal after that gate is where it is read.
+Read at 2026-11-29T19:02:40-05:00,
+while the wrapper's gate that started at 18:42:59 ran:
+the log held 225 records,
+48 more than at the restart,
+and every one of the 48 carries `"screen":"counted"`;
+none carries `normal` or `critical`,
+and no record is hard evidence.
+The unit's journal since the restart holds 48 `SYMPTOM-COUNTED` lines and no `SYMPTOM` line,
+so nothing was handed to the notifier.

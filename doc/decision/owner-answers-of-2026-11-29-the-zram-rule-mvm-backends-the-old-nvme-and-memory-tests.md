@@ -699,7 +699,8 @@ What was read after:
   (`FragmentPath` names it),
   and the mark clears at the manager's next reload,
   which this session does not make.
-- `mise run //package/firewall/ivpn-ipv6-rule-repair:check:installed` compared the three installed files with the repository's and reported none missing.
+- `mise run //package/firewall/ivpn-ipv6-rule-repair:check:installed` exited 0 with
+  `every installed file is a regular copy of the repository's`.
 
 Not shown:
 a repair of this machine's real chains.
@@ -927,10 +928,23 @@ and on what:
   a rule of its own writing:
   "No round is started and no merge is made in the main checkout while its unit runs",
   of the daily update.
-  A search of `doc/handover`,
+  What was searched for a failure behind it:
+  the rule's own wording in `doc/handover`,
   `doc/decision`,
-  `doc/troubleshooting` and `doc/runbook` finds no failure that rule names,
-  and none of a commit or merge meeting the daily update.
+  `doc/runbook` and `doc/troubleshooting`,
+  which finds only the handover's own sentence;
+  and every line under `doc/` that names the daily update,
+  filtered for the words of a collision
+  (collide,
+  conflict,
+  clobber,
+  overwrite,
+  raced,
+  a refused merge or commit,
+  `index.lock`,
+  a merge in progress),
+  which finds none.
+  The daily update's own source was not read for what it writes while it runs.
 
 Both are dropped.
 A hold names the failure on record that it prevents,
