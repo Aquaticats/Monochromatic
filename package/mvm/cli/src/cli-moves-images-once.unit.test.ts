@@ -42,6 +42,18 @@ import {
 //region Fixtures
 
 /**
+ Stand-in for the two cloud APIs, loaded into the child process the built CLI runs
+ in so a listing there asks a world this test wrote.
+
+ It answers every request itself, so no call this file makes reaches OVHcloud or
+ Hetzner Cloud.
+ */
+const CLOUD_STAND_IN: string = join(
+  import.meta.dirname,
+  'fixture.cloud-api-stand-in.ts',
+);
+
+/**
  A name the registry downloads, so the move reads it as mvm's own file.
  */
 const DOWNLOADED_NAME = 'noble-server-cloudimg-amd64.img';
@@ -136,6 +148,54 @@ async function writeAnEarlierMvmsImages(sandbox: Sandbox,): Promise<{
     downloaded,
     persons,
   };
+}
+
+/**
+ Writes the world the cloud stand-in answers from.
+
+ @param machines - the provider's machines, keyed by backend kind
+
+ @param sandbox - sandbox whose state directory receives the world
+
+ @returns the state directory the stand-in reads
+
+ @example
+ ```ts
+ const state = await prepareCloud({ machines: { servers: [{ id: 1, name: 'mvm-dev' }] }, sandbox });
+ ```
+ */
+async function prepareCloud({
+  machines,
+  sandbox,
+}: {
+  readonly machines: {
+    readonly instances?: readonly { readonly id: string | number; readonly name: string; }[];
+    readonly servers?: readonly { readonly id: string | number; readonly name: string; }[];
+  };
+  readonly sandbox: Sandbox;
+},): Promise<string> {
+  /**
+   Directory the stand-in reads and writes.
+   */
+  const state = join(
+    sandbox.state,
+    'cloud',
+  );
+  await mkdir(
+    state,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      state,
+      'world.json',
+    ),
+    JSON.stringify({
+      instances: machines.instances ?? [],
+      servers: machines.servers ?? [],
+    },),
+  );
+  return state;
 }
 
 /**
@@ -303,19 +363,39 @@ await describe({
              The three files an earlier mvm and a person left behind.
              */
             const written = await writeAnEarlierMvmsImages(sandbox,);
+            /**
+             The state directory the cloud stand-in reads its world from.
+             */
+            const state = await prepareCloud({
+              machines: {
+                servers: [
+                  {
+                    id: 1,
+                    name: 'mvm-rented',
+                  },
+                ],
+              },
+              sandbox,
+            },);
 
-            // The listing fails for the token it was not given, which is before
-            // any request: what this case reads is the folders.
             const result = await runCli({
               args: ['list',],
               backendWords: [
                 '--backend',
                 'hetzner',
               ],
-              env: fakeVirshEnv(sandbox,),
+              env: {
+                HCLOUD_TOKEN: 'standin-token-not-a-real-token',
+                MVM_FAKE_CLOUD_API_DIR: state,
+                NODE_OPTIONS: `--import=${CLOUD_STAND_IN}`,
+              },
               sandbox,
             },);
-            expect(result.exitCode,).toBe(1,);
+            expect(result.exitCode,).toBe(0,);
+            // The listing itself worked, which is what makes this a control: a
+            // command that reaches the provider and still moves nothing. The
+            // line names the machine without the prefix mvm puts on it there.
+            expect(result.stdout,).toContain('rented',);
 
             /**
              Everything the run printed, whichever stream it used.
