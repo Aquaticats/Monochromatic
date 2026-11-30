@@ -1704,9 +1704,9 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
 runs one command in it,
 and destroys it again.
 A Ctrl+C (`SIGINT`) or a manager's stop (`SIGTERM`) during that command
-destroys the machine once and ends the process the way the signal asks,
-so the shell or the manager reports an interrupted program
-(exit status 130 for `SIGINT`, 143 for `SIGTERM`)
+destroys the machine once and ends the process the way the signal asks:
+the shell or the manager reports an interrupted program,
+with exit status 130 for `SIGINT` and 143 for `SIGTERM`,
 rather than a failure of its own.
 
 ```text
@@ -1719,14 +1719,14 @@ rather than a failure of its own.
 ^C
 ```
 
-The three timestamped lines are a capture from a run of the stand-in child the
-cases in `src/backend/ephemeral-run.unit.test.ts` start,
-whose `src/backend/fixture.ephemeral-run-interrupted-child.ts` supplies stand-in
-operations in place of a backend's,
-and the machine's name and the clock are that run's own.
+The three timestamped lines are a capture from a run of the stand-in child,
+which the cases in `src/backend/ephemeral-run.unit.test.ts` start,
+with stand-in operations in place of a backend's,
+from `src/backend/fixture.ephemeral-run-interrupted-child.ts`;
+the machine's name and the clock are that run's own.
 
-A second Ctrl+C ends the process at once instead of waiting for the destroy
-already asked for,
+A second Ctrl+C ends the process at once,
+instead of waiting for the destroy already asked for,
 which is what asking twice means;
 a destroy still in flight can then miss the provider,
 and `mvm list` followed by `mvm destroy <name>` removes a machine left behind.
