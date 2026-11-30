@@ -351,4 +351,24 @@
       },
     },
   },
+  {
+    "name": "brief-files-a-script-reads",
+    "files": [
+      "doc/handover/briefs-written-by-rounds-2026-11-30/**/*.brief.md",
+    ],
+    "rules": {
+      // A brief file is a fixed field-per-line form that the coordinating session's script parses: each
+      // `NAME:`, `KIND:`, `ISSUES:`, `TITLE:`, `CPU:`, `MEMORY:`, `QUOTE:`, `REPORT:` or `BODY:` line is
+      // one field of data, and the fields in use run to more than 120 columns, so both rules below report
+      // the header of every brief and no field layout satisfies them. The body after `BODY:` is still
+      // written at semantic boundaries by hand; these two rules cannot check it, because a block's rules
+      // apply to a whole file. Nothing else about a brief file is exempt.
+      "markdown/semantic-line-breaks": {
+        "severity": "off",
+      },
+      "markdown/semantic-line-breaks-at-no-boundary": {
+        "severity": "off",
+      },
+    },
+  },
 ]
