@@ -3,6 +3,9 @@
 //! Why:
 //! The shadow is first on PATH under the real tool's name,
 //! so a plain PATH search would find the shadow again and run itself forever.
+//! The search answers the first candidate this user may execute,
+//! which is the candidate a shell and `execvp` would run,
+//! so a file whose execute bits belong to another user never ends a search (issue 6774).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -11,9 +14,24 @@
 //! ```
 
 /// What:
+/// `use std::ffi::CString;` imports the type that holds a NUL-terminated byte buffer,
+/// which is how a C function reads a file name.
+/// Its sibling `String` refuses bytes that are not UTF-8 and keeps no terminator,
+/// and `OsString` keeps arbitrary bytes but adds none.
+/// Why:
+/// The access check below is a C function,
+/// so the path has to arrive as a buffer ending in a NUL byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: Node converts a string to a C buffer inside each call.
+/// ```
+use std::ffi::CString;
+
+/// What:
 /// `use std::fs;` brings the standard library's file-system module into scope under the name `fs`.
 /// Why:
-/// We read file metadata and resolve symlinks below.
+/// We ask whether a candidate is a regular file and resolve symlinks below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -22,20 +40,21 @@
 use std::fs;
 
 /// What:
-/// `use std::os::unix::fs::PermissionsExt;` imports a trait
+/// `use std::os::unix::ffi::OsStrExt;` imports a trait
 /// (a named bundle of methods,
 /// like a TS interface,
 /// that types can opt into).
-/// Importing it makes the `.mode()` method available on file permissions.
+/// Importing it makes `.as_bytes()` available on operating-system text,
+/// which gives the path's exact bytes.
 /// Why:
-/// The execute bits live in the Unix mode number,
-/// and without this import `.mode()` does not exist.
+/// The access check needs the path's bytes,
+/// and a conversion through `String` would mangle a name that is not valid UTF-8.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No equivalent: in TS `stats.mode` is always available.
+/// // No equivalent: a Node path is already a byte buffer.
 /// ```
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::ffi::OsStrExt;
 
 /// What:
 /// Imports `Path` (a borrowed read-only file path)
@@ -59,82 +78,75 @@ use std::path::{
 use crate::shadow_identity::shadow_behind;
 
 /// What:
-/// `const EXECUTE_BITS: u32 = 0o111;` is a constant unsigned 32-bit integer (the siblings are `i32` / `u64`).
-/// The `0o` prefix writes the number in base 8,
-/// so `0o111` is the owner,
-/// group and other execute bits.
+/// `fn may_the_caller_execute(path: &Path) -> bool` declares a private function over a borrowed read-only path
+/// that answers true when this process's effective user is allowed to execute the file.
 /// Why:
-/// A file counts as runnable if any of those three bits is set.
-/// It is `u32` because that is the type `.mode()` returns,
-/// so no cast is needed.
+/// The kernel decides that right from the whole of the file's state
+/// (the owner's bits when the caller is the owner,
+/// the group's when the caller is in the file's group,
+/// otherwise other users',
+/// and a file system mounted without execution),
+/// and no reading of the mode number alone gives the same answer:
+/// a mode of `011` sets execute bits for two classes of user the caller is not in,
+/// so a test of "any execute bit" says yes where the kernel says no.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const EXECUTE_BITS = 0o111;
+/// function mayTheCallerExecute(path: string): boolean { return accessSync(path, fs.constants.X_OK) === 0; }
 /// ```
-const EXECUTE_BITS: u32 = 0o111;
-
-/// What:
-/// `fn is_executable_file(path: &Path) -> bool` declares a private function.
-/// `&Path` means "a borrowed read-only path:
-/// I only look at it and I do not take it".
-/// `bool` is true or false.
-/// Why:
-/// The PATH search must ignore directories,
-/// missing files and files without an execute bit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isExecutableFile(path: string): boolean {
-///   if (!fs.statSync(path, { throwIfNoEntry: false })?.isFile()) return false;
-///   return (fs.statSync(path).mode & 0o111) !== 0;
-/// }
-/// ```
-fn is_executable_file(path: &Path) -> bool {
-    // What:     `path.is_file()` asks the file system whether the path names a regular file (following symlinks).
-    // `!` negates it. Missing paths answer false rather than failing.
-    // Why:      Skip directories and missing entries cheaply.
+fn may_the_caller_execute(path: &Path) -> bool {
+    // What:     `path.as_os_str().as_bytes()` reads the path's exact bytes, and `CString::new(...)` copies them into
+    // an owned buffer with a NUL byte appended. It answers `Result`: `Ok(buffer)` on success and `Err` when the
+    // bytes already hold a NUL, which no file name can.
+    // Why:      The C function below reads a NUL-terminated buffer and nothing else.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!fs.statSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+    // let buffer: Buffer;
+    // try { buffer = Buffer.from(path + '\0'); } catch { return false; }
     // ```
-    if !path.is_file() {
-        return false;
-    }
+    let nul_terminated: Result<CString, std::ffi::NulError> =
+        CString::new(path.as_os_str().as_bytes());
 
-    // What:     `if let Ok(metadata) = fs::metadata(path)` runs the block only when the call succeeded. `fs::metadata`
-    // returns a `Result` (a value that is either `Ok(data)` or `Err(error)`; Rust has no thrown exceptions
-    // for this). `Ok(metadata)` on the left unwraps the success case into the name `metadata`. `path` is
-    // passed as it is because it is already a borrow.
-    // Why:      We need the permission bits; if reading them fails we fall through to "not executable".
+    // What:     `match ... { Ok(text) => text, Err(_) => return false }` takes the buffer out of the `Result`, and
+    // leaves the function with `false` in the failure case; `Err(_)` throws the error value away unread.
+    // Why:      A path that cannot be passed to the check has no candidate behind it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let metadata;
-    // try { metadata = fs.statSync(path); } catch { metadata = undefined; }
-    // if (metadata !== undefined) { ... }
+    // let cPath: Buffer;
+    // if (nulTerminated.ok) { cPath = nulTerminated.value; } else { return false; }
     // ```
-    if let Ok(metadata) = fs::metadata(path) {
-        // What:     `metadata.permissions().mode()` reads the Unix mode number; `& EXECUTE_BITS` keeps only the
-        // execute bits; `!= 0` asks whether any is set.
-        // Why:      This is the "may it be run" test.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return (metadata.mode & EXECUTE_BITS) !== 0;
-        // ```
-        return (metadata.permissions().mode() & EXECUTE_BITS) != 0;
-    }
+    let c_call_path: CString = match nul_terminated {
+        Ok(text) => text,
+        Err(_) => return false,
+    };
 
-    // What:     `return false;` leaves the function with `false`.
-    // Why:      The metadata could not be read, so treat the file as not runnable.
+    // What:     `unsafe { ... }` is a block inside which the compiler stops checking memory safety, because it cannot
+    // see inside C code. `libc::euidaccess(c_call_path.as_ptr(), libc::X_OK)` asks the C library's `euidaccess`,
+    // which is `access(2)` with the effective user and group rather than the real ones; `libc::X_OK` is its "may
+    // this be executed" mode. It answers 0 when the caller may execute the file and -1 when it may not.
+    // Why:      This is the system's own answer to the question the kernel asks at `execve`,
+    // and no reimplementation of the mode bits gives it for a set-user-identifier file, an ACL or a file system
+    // that records no permissions.
+    // Gotcha:   `unsafe` does not mean the call is dangerous here; it means the compiler cannot prove it safe.
+    // SAFETY: the pointer is a NUL-terminated buffer this function owns, and the mode is a constant.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return false;
+    // const answer = nativeEuidAccess(cPath, X_OK);
     // ```
-    return false;
+    let answer: libc::c_int = unsafe { libc::euidaccess(c_call_path.as_ptr(), libc::X_OK) };
+
+    // What:     `answer == 0` is true when the caller may execute the file, and it is the tail expression, so it is
+    // the answer.
+    // Why:      Hand the yes-or-no form of the system's answer to the search below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return answer === 0;
+    // ```
+    return answer == 0;
 }
 
 /// What:
@@ -154,8 +166,10 @@ fn is_executable_file(path: &Path) -> bool {
 ///   for (const directory of pathVariable.split(':')) {
 ///     if (directory === '') continue;
 ///     const candidate = path.join(directory, name);
-///     if (!isExecutableFile(candidate)) continue;
+///     if (!fs.statSync(candidate, { throwIfNoEntry: false })?.isFile()) continue;
+///     if (!mayTheCallerExecute(candidate)) continue;
 ///     if (fs.realpathSync(candidate) === skip) continue;
+///     if (shadowBehind(candidate) !== undefined) continue;
 ///     return candidate;
 ///   }
 ///   return undefined;
@@ -190,8 +204,27 @@ pub fn find_in_path(
         // ```
         let candidate: PathBuf = Path::new(directory).join(name);
 
-        // `&candidate` lends the path to the check without giving it away.
-        if !is_executable_file(&candidate) {
+        // What:     `candidate.is_file()` asks the file system whether the path names a regular file (following
+        // symlinks). Missing paths answer false rather than failing.
+        // Why:      Skip directories and missing entries cheaply.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!fs.statSync(candidate, { throwIfNoEntry: false })?.isFile()) continue;
+        // ```
+        if !candidate.is_file() {
+            continue;
+        }
+
+        // What:     `&candidate` lends the path to the check without giving it away.
+        // Why:      The system's answer decides whether this caller could run it at all,
+        // which is the question a shell asks of every candidate in turn.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!mayTheCallerExecute(candidate)) continue;
+        // ```
+        if !may_the_caller_execute(&candidate) {
             continue;
         }
 
@@ -213,6 +246,7 @@ pub fn find_in_path(
 
         // A candidate that is a shadow of any version, or a launcher that leads to one, is skipped without being started:
         // what a file is does not depend on its path (`shadow_identity.rs`).
+        // A candidate whose bytes cannot be read (execute and no read right) is no verdict, so it is kept.
         if shadow_behind(&candidate).is_some() {
             continue;
         }
@@ -229,7 +263,7 @@ pub fn find_in_path(
     }
 
     // What:     `return None;` returns the "absent" case of `Option`.
-    // Why:      No directory on PATH held a runnable file of that name.
+    // Why:      No directory on PATH held a candidate this user may execute.
     //
     // In TS you'd write (pseudocode):
     // ```ts

@@ -44,8 +44,12 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   Under kyber it is accepted and ignored.
   If the kernel refuses the call,
   the tool runs at normal priority.
-  This is the crate's only `unsafe` code,
-  in `src/priority.rs`.
+  This is one of the crate's two `unsafe` calls;
+  the other asks the system whether this user may execute a candidate program,
+  in `src/real_binary.rs`.
+- Runs the first program on `PATH` that this user may execute,
+  as a shell's own search does,
+  so a file whose execute bits belong to another user is passed over (see "Which program runs").
 - Refuses the short flag `-r` for `rg` anywhere with exit code 2.
   In ripgrep `-r` is `--replace`,
   not grep's "recursive":
@@ -100,6 +104,45 @@ In Claude Code shells,
 `grep` and `find` are shell functions that run Claude's embedded `ugrep` and `bfs`.
 Functions win over PATH,
 so the links reach `rg` there but not those two.
+
+## Which program runs
+
+The lookup walks `PATH` in order and answers the first regular file this user may execute.
+It asks the system for that right with `euidaccess`,
+the form of `access(2)` that asks about the user the process runs as rather than the one that started it,
+and never reads the mode bits itself.
+A reading of the mode bits gives a different answer:
+a file with mode `011` carries execute bits for the file's group and for other users,
+the owner's slot is empty,
+so its owner may not run it,
+and a shell passes it over and runs the next program of that name.
+The shadow does the same,
+for `011`,
+for `411` and for every mode whose execute bits are not this caller's.
+
+The system's answer also carries what no mode bit says:
+a file of mode `0755` on a file system mounted without execution is one the kernel refuses,
+and the access check says so.
+A file system that records no permission bits is the other way round:
+its modes come from the mount,
+which usually gives every file execute rights,
+and the check answers about the caller's right on that file system.
+
+The identity check still wins over that answer:
+a candidate that carries the shadow identity,
+or leads to one through a launcher record,
+is passed over without being started (see "Never starts a shadow").
+A candidate whose bytes cannot be read is another matter:
+an execute-only program cannot be read to look for the identity,
+which is no verdict,
+so it is chosen,
+and the start checks it again while open.
+
+When every candidate is passed over,
+the search ends with exit code 127 and the line naming the missing tool.
+When a candidate is chosen and the system will not start it,
+which happens when its interpreter or its loader is gone,
+the search ends with exit code 126 and one line on standard error.
 
 ## Never starts a shadow
 
