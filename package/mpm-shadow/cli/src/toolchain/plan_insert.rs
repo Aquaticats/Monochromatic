@@ -17,7 +17,8 @@
 //! named for what each holds:
 //! the parser's positions and the values they belong to (`plan_insert_spans`),
 //! the place in the text one new entry goes (`plan_insert_place`),
-//! and this file, which splices the entry into it.
+//! and this file,
+//! which splices the entry into it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
