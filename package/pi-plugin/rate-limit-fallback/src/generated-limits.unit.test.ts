@@ -414,6 +414,48 @@ await describe({
       },
     },),
     it({
+      name: 'refuses when the exported class has no static create to call',
+      fn: async () => {
+        /**
+         Stand-in whose class is exported but states no factory, the shape of a moved static.
+         */
+        const standIn = await standInPackage({
+          name: 'stand-in-pi-without-create.mjs',
+          source: 'export const ModelRuntime = {};\n',
+        },);
+        const run = await runStep(['--pi-package', standIn,],);
+        expect(run.exitCode,).toBe(1,);
+        expect(run.stderr,).toContain('has no static create()',);
+        expect(run.stderr.trim()
+          .split('\n',),).toHaveLength(1,);
+        await rm(
+          standIn,
+          { force: true, },
+        );
+      },
+    },),
+    it({
+      name: 'refuses when the composed runtime has no getModel to read',
+      fn: async () => {
+        /**
+         Stand-in runtime with the shape of an object and no lookup on it.
+         */
+        const standIn = await standInPackage({
+          name: 'stand-in-pi-runtime-without-get-model.mjs',
+          source: 'export const ModelRuntime = { create() { return Promise.resolve({}); } };\n',
+        },);
+        const run = await runStep(['--pi-package', standIn,],);
+        expect(run.exitCode,).toBe(1,);
+        expect(run.stderr,).toContain('has no getModel()',);
+        expect(run.stderr.trim()
+          .split('\n',),).toHaveLength(1,);
+        await rm(
+          standIn,
+          { force: true, },
+        );
+      },
+    },),
+    it({
       name: 'refuses when the runtime composes a model with no usable pair',
       fn: async () => {
         /**
