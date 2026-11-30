@@ -47,8 +47,18 @@ use super::LISTING_BOUND;
 use super::report::{
     Listing,
     MemberListing,
-    standing_of_within,
 };
+/// What:
+/// `use super::reading::StopReading;` imports the interface the stop reads its clock and each member's record through.
+/// Why:
+/// The walk's own bound is measured on the stop's clock,
+/// and each member's state comes from the reading the stop was handed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StopReading } from './control_group_stop_reading.ts';
+/// ```
+use super::reading::StopReading;
 /// What:
 /// `use crate::control_group::ControlGroup;` imports the scope whose members are listed.
 /// Why:
@@ -109,7 +119,8 @@ use std::path::{
 /// `use std::time::Instant;` imports a point on the clock (its sibling `Duration` is a span of time).
 /// Why:
 /// The listing stops at a deadline of its own,
-/// so a scope with many threads cannot hold a refusal for as long as the reads take.
+/// so a scope with many threads cannot hold a refusal for as long as the reads take;
+/// the clock that deadline is compared with is the one the stop was handed (`StopReading`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,7 +131,7 @@ use std::time::Instant;
 /// The methods that read the members a stop left.
 impl ControlGroup {
     /// What:
-    /// `fn listings(&self) -> Listing` is every member the scope lists,
+    /// `fn listings(&self, reading: &dyn StopReading) -> Listing` is every member the scope lists,
     /// in its own group and in every group below it,
     /// with the state of its threads:
     /// or the reason the list could not be read,
@@ -138,9 +149,12 @@ impl ControlGroup {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// listings(): Listing
+    /// listings(reading: StopReading): Listing
     /// ```
-    pub(crate) fn listings(&self) -> Listing {
+    pub(crate) fn listings(
+        &self,
+        reading: &dyn StopReading,
+    ) -> Listing {
         // A test makes the listing find the scope gone: the window between the last `populated` read and the listing is too short
         // to produce from outside, because a removal before the read makes the stop report the scope empty at once.
         #[cfg(test)]
@@ -154,15 +168,15 @@ impl ControlGroup {
         if crate::failpoints::fires(crate::failpoints::Point::ContainmentListingFindsNoMember) {
             return Listing::Read(Vec::new());
         }
-        // What:     `let mut clock: ListingClock = ListingClock::starting_now();` is this listing's own clock, which holds
-        //           the point it stops reading at (a control can arm it; see `ListingClock`).
+        // What:     `let mut clock: ListingClock = ListingClock::starting_now(reading);` is this listing's own clock, which
+        //           holds the point it stops reading at (a control can arm it; see `ListingClock`).
         // Why:      Every read below asks it between reads, so one bound serves the whole walk and a control reaches it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const clock = ListingClock.startingNow();
+        // const clock = ListingClock.startingNow(reading);
         // ```
-        let mut clock: ListingClock = ListingClock::starting_now();
+        let mut clock: ListingClock = ListingClock::starting_now(reading);
         let own: Vec<i32> = match self.members() {
             Ok(found) => found,
             // What:     `Listing::Unreadable(Vec::new(), error.to_string())` says the read failed before it reached one
@@ -216,7 +230,7 @@ impl ControlGroup {
                 members.push(MemberListing {
                     pid,
                     below: below.clone(),
-                    standing: standing_of_within(pid, clock.deadline),
+                    standing: reading.standing(pid, clock.deadline),
                 });
             }
             match sub_groups(&group) {
@@ -272,20 +286,20 @@ struct ListingClock {
 /// ```
 impl ListingClock {
     /// What:
-    /// `fn starting_now() -> ListingClock` is a clock whose bound starts now,
+    /// `fn starting_now(reading: &dyn StopReading) -> ListingClock` is a clock whose bound starts now,
     /// with the count a control armed taken once.
     /// Why:
     /// Taking the arm here means one listing uses a control's clock and a later listing on the same thread does not.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static startingNow(): ListingClock {
-    ///   return new ListingClock(Date.now() + LISTING_BOUND);
+    /// static startingNow(reading: StopReading): ListingClock {
+    ///   return new ListingClock(reading.now() + LISTING_BOUND);
     /// }
     /// ```
-    fn starting_now() -> ListingClock {
+    fn starting_now(reading: &dyn StopReading) -> ListingClock {
         return ListingClock {
-            deadline: Instant::now() + LISTING_BOUND,
+            deadline: reading.now() + LISTING_BOUND,
             // What: `crate::failpoints::take_listing_clock()` takes the count a control armed, if it armed one.
             // Why:  The arm reaches this walk and no other.
             #[cfg(test)]

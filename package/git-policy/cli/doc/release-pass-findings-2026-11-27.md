@@ -11,6 +11,11 @@ which answered a second pass over that release.
 The two last parts are the round of 2026-11-30 that took the six points the two alpha.55 reads left open,
 and the round of 2026-11-29 over `0.6.1-alpha.57`,
 which answered the second pass over that release.
+The last two parts are the rounds of 2026-11-30 over `0.6.1-alpha.58`:
+one took four Mediums of that release's second pass,
+which are what the removal prints and records around the forced act,
+and the holder that blocks the unmount;
+the other took the printed lines that tell a person to paste a command.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -4408,6 +4413,431 @@ and the records now say it.
   parent between a fork and a read,
   which no control can do without a race.
   That the same drop happens under `detach` rests on the code both paths share.
+
+## The alpha.58 second pass: what the removal prints and records around the forced act, and the holder that blocks the unmount
+
+Round of 2026-11-30,
+over `0.6.1-alpha.58`,
+release commit `3d083152cc`.
+Unapproved and non-final:
+only the owner declares work complete.
+
+A second-pass read of that release,
+by a reviewer on Claude Sonnet,
+found two findings it ranks High,
+nine Medium and five Low.
+This round took four of its Mediums:
+Finding 3,
+the records that say the opposite of what the code does;
+Finding 6,
+a partly ended act that says nothing else changed and loses the lines of those it ended;
+Finding 10,
+the printed lines at the act's stops;
+and Finding 16,
+two forces not reaching the holder that blocks the unmount.
+The read wrote of itself that it "changes nothing in the repository or on this machine",
+and of its Mediums that they are "reasoned from the code" and not shown.
+So each of the four was checked against the code of this branch first,
+and only what held was mended.
+
+The read's own words this part rests on,
+each checked against its file:
+
+> ### Finding 3 (Medium): records that say the opposite of what the code does
+>
+> Each of these is a sentence a person or an agent would act on.
+> Basis:
+> reasoned from the code,
+> each line pair read.
+
+> - `SPEC.md:6935` and the same words in `README.md` and `removal_act_the_order_asks_for.rs` say the act is asked
+>   "after the entry wrote the destruction plan and before the removal's first unmount request".
+>   The entry's `unmount_and_write_the_plan` (`removal_entry_unmount_and_plan.rs:149` to `:153`) asks the unmount first
+>   and writes the plan last (`:184`);
+>   the act is asked afterwards (`removal_completion.rs:161` to `:167`).
+
+> What would mend it:
+> one edit pass of those sentences against the code once Findings 1 and 2 are decided.
+
+> ### Finding 6 (Medium): a partly ended act says nothing else changed, loses the lines of those it ended, and counts a holder that left as a failure
+
+> What would mend it:
+> collect every ending before judging any,
+> print a line per holder ended,
+> say that the clone is unmounted and the plan
+> stands,
+> and treat `Gone` as ended.
+
+> ### Finding 10 (Medium): the wrapper's printed lines at the act's stops read wrongly to a stranger
+
+> Basis:
+> reasoned from the strings.
+> What would mend it:
+> one sentence per stop that states the slot's state,
+> what was ended by name,
+> and the next command.
+
+> ### Finding 16 (Medium): two forces do not reach the holder that blocks the unmount, and the stop's sentence says they do
+
+> What would mend it:
+> find path holders before the entry's unmount (or retry the unmount after the act),
+> or make the sentence say that two forces end only holders in other namespaces that remain after the unmount.
+
+And its summary's judgement of the same three sentences,
+which this round found true:
+
+> Three things the release says it does are not so,
+> and a person reading the wrapper's own sentences would be misled:
+> the typed command does not spare the never-end set (Finding 1),
+> a detached child never files the receipt the next command is said to print and releases the slot's claim
+> while it works (Findings 4 and 5),
+> and the order's unmount comes before the act,
+> not after it (Finding 3).
+
+The read's Findings 1,
+2,
+4,
+5,
+7,
+8,
+9,
+11 to 15 are not this round's:
+rounds beside this one take whom the act ends,
+the detached child's claim and its receipt,
+and the guest arm's phase 11.
+
+### Finding 3, held: eight passages put the act before the unmount, or said no command ends a holder
+
+What the read claimed:
+`SPEC.md`,
+`README.md`,
+`removal_act_the_order_asks_for.rs` and `the_act_the_removal_asks_for.rs` put the act's call
+"after the entry wrote the destruction plan and before the removal's first unmount request",
+where the entry's unmount comes first and the plan last;
+`SPEC.md` said the act "reads the command's own unit and spares that unit's tasks",
+where nothing spares a unit's tasks;
+`SPEC.md` said "nothing of this release starts a child,
+detaches one,
+or ends a holder",
+where the act's own caller forks and the signal stage ends a holder;
+`SPEC.md` said a locked holder "still refuses `holder-locked`",
+where no command reads that refusal;
+`SPEC.md` said the order asks the act "whatever the count",
+where the act is asked at two forces alone;
+`SPEC.md` named another account's task and a system unit's task as kinds "only another account's privilege reaches",
+where the signal is the wrapper's own call;
+and eleven module documents still said the arm "makes no ending",
+"no command reaches" the stage,
+or that the table has no caller.
+
+It held.
+The lines that decide,
+read in this branch:
+
+- `removal_completion.rs:121` to `:130` starts the removal through `start_the_removal_with_force` and returns
+  `at_the_unmount(input, stop)` on its error,
+  and `:161` to `:167` asks the act inside `if input.force.is_twice()`,
+  after `TheStart::Present` has come back.
+- `removal_entry_unmount_and_plan.rs:149` makes the staging folder,
+  `:153` requests the unmount,
+  and `:184` publishes the plan,
+  so the plan is the last thing that half writes.
+- `the_acts_shapes_and_endings.rs:374` weighs each holder with `the_command_may_not_end` over the caller chain,
+  which spares the command,
+  its session leader and its ancestors,
+  and no line of the act reads `the_never_end_set.rs`.
+- `the_childs_act.rs:141` to `:172` builds the detach's line,
+  and `detach_the_act` forks.
+- `the_holders_a_force_ends.rs`'s `before_the_removal_acts` calls `make_the_act`,
+  and `blocker_end.rs`'s `end_the_holders_the_request_names` sends the signal from the wrapper's own process.
+- `holder_preflight.rs`'s `plan_the_forced_removal` and `namespace_owner.rs` answer no production caller,
+  which a search of `src/native` outside `*_tests.rs` shows for each name.
+
+What changed,
+and where:
+
+- `SPEC.md`,
+  the README's forced-arm passage,
+  `removal_act_the_order_asks_for.rs` and
+  `the_act_the_removal_asks_for.rs` now say the act is asked after the entry unmounted the clone and wrote the plan,
+  and before the first destroy,
+  with what follows for a holder that refuses that unmount.
+- The SPEC and the README say what the act spares in place:
+  the command,
+  its session leader and its ancestors,
+  and that `TheNeverEndSet` answers no caller.
+- The SPEC says the act's caller reaches the child that detaches,
+  and that the act's signal stage ends a holder.
+- The SPEC and the README say no command reads `holder-locked`,
+  because the preflight that answers it is read by nothing,
+  and a locked namespace's task is ended by the same signal stage as any other holder's.
+- The SPEC says the destroy's re-ask bound is asked by every removal and `before_the_removal_acts` at two forces alone.
+- The SPEC and the README say the signal is the wrapper's own call,
+  so another account's task and a system unit's task
+  are signalled unprivileged and a mount-namespace link this account cannot read is never named.
+- The module docs of `worktree_clone_forced_removal/` (`mod.rs`,
+  `holder_endings.rs`,
+  `blocker_end.rs`,
+  `the_holders_a_force_ends.rs`,
+  `forced_arm_numbers.rs`,
+  `the_units_tasks_ended_where_the_stop_did_not.rs`,
+  `the_refusal_sentences.rs`) and of `foundation/the_holders_a_forced_removal_hands_over.rs` say what the act does.
+- The design's own paragraph for the round that gave the act its caller carried the same wrong order,
+  and this round
+  corrected it too (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`).
+
+No control holds a sentence:
+the read's own mend for Finding 3 is an edit pass of prose,
+and the controls beside the sentences this round rewrote are listed under Findings 6,
+10 and 16.
+
+### Finding 6, held: the act stopped at the first holder it could not end and lost what it had done
+
+What the read claimed:
+`end_here` walked the stage's endings in the order the stage pushed them and returned at the first that was neither
+`ExitedAfterTheAsk` nor `Killed`,
+so a holder whose process had gone (`Gone`),
+or one that outlived `SIGKILL`,
+took the lines of every holder already ended with it,
+and the stop said "nothing further was sent and nothing else was changed" of a slot whose clone was already unmounted
+and whose plan already stood.
+
+It held.
+`the_acts_shapes_and_endings.rs` at `3d083152cc` read the endings in one loop and returned `Err` on the first `Gone`,
+`Unproven` or `Survived`,
+and both of its sentences ended "nothing else was changed".
+
+What changed:
+
+- `the_acts_shapes_and_endings.rs`'s `end_here` collects every ending before it judges any:
+  a holder that left after the ask or was killed goes to the report's lines,
+  a holder whose number named no process goes as having left on its own,
+  and one it could not end is named in the sentence that stops the removal.
+  A `Gone` holder no longer stops the act.
+- The sentence is `the_act_that_could_not_end_every_holder`:
+  it names what the act ended,
+  names each holder it did not end,
+  says the clone was already unmounted from its slot and its destruction plan stands,
+  and says the cancel command restores none of the processes the act ended.
+- The requester-gone sentence says the same,
+  and that a holder the act had already asked may have ended.
+
+The controls,
+red and green:
+
+- `the_act_the_removal_asks_for::tests::a_holder_that_left_on_its_own_is_named_as_having_left_and_the_ended_one_keeps_its_line`
+  over two children this control started,
+  one ended by the act and one killed and reaped before the act saw it.
+  Red with `Gone` put back among the failures,
+  where `end_here` answered "this removal ... could not end every holder the holder scan named",
+  and stopped;
+  green after,
+  at `2 passed` of the module's four.
+- `the_act_the_removal_asks_for::tests::a_requester_that_has_gone_stops_the_act_before_the_next_signal`
+  now also holds that the sentence names the unmounted clone and the plan,
+  and never says nothing else changed.
+- `the_act_the_removal_asks_for::tests::the_sentence_of_a_partly_ended_act_names_what_went_and_what_stayed`
+  over the sentence's own two lists.
+  Red with the clause naming the unmounted clone and the standing plan taken out,
+  green with it in.
+
+### Finding 10, held: the four lines a person reads at the act's stops
+
+What the read claimed:
+the detach line said "this command changed nothing else" after that command had unmounted the clone and written
+the plan;
+the stop a later scan reaches said the scan saw the clone "after the forced act ended the holders the scan before it
+saw",
+which is false when the act ended nothing;
+the receipt line named the step `holder-unendable` with no meaning and offered `git worktree remove <slot>`,
+which at no force ends no holder;
+and the opening line did not say that the process ended is one per namespace,
+chosen by number.
+
+It held,
+in all four.
+
+What changed,
+and where:
+
+- `the_childs_act.rs`'s `the_line_naming_a_child` (line 169) states what the command had already done
+  (the unmount and the plan),
+  what the child does,
+  where its answer is filed,
+  that the command ends `0`,
+  and the next command.
+- `removal_stop_sentences.rs:208` (`TheForcedActEndedTheHoldersFirst`) says the act was asked once before that scan,
+  names both states the scan cannot tell apart,
+  and sends the person to a removal that carries `--force --force`,
+  with what no scan names.
+- `the_failed_acts_receipt_sentence.rs:143` says what the step word means,
+  that a clone still held needs `--force --force`,
+  and that neither command restores a process the act ended.
+- `worktree_removal_said_before_it_runs.rs:139` says a scan names one task per mount namespace,
+  the lowest-numbered task of that namespace this account may read,
+  and that a task holding the clone through its working directory in the command's own namespace is named by no read
+  and ended by no count.
+
+The controls,
+red and green:
+
+- `the_childs_act::tests::the_line_says_what_this_command_already_did_and_where_the_act_goes_on`,
+  red with "and this command changed nothing else" put back,
+  green with it out.
+- `removal_stop::tests::the_stop_that_sees_a_holder_again_says_what_the_act_was_asked_and_what_ends_it`,
+  red with the old cause clause put back,
+  green with the new one.
+- `the_failed_acts_receipt_sentence::tests::the_sentence_says_what_the_step_word_means_and_what_the_commands_do_not_restore`,
+  red with the three clauses taken out,
+  green with them in.
+- `worktree_removal_said_before_it_runs::tests::each_arm_says_what_it_promises`,
+  whose list gained the two new clauses of the opening line.
+
+### Finding 16, held: the design decides a holder in the command's own namespace is ended, and no read names one
+
+What the read claimed:
+the commonest holder of a clone is a process of the command's own namespace with its working directory or an open
+file inside it;
+no production code lists processes by working directory or open file;
+the entry's unmount comes first and such a process refuses it;
+the refusal returns before the act is asked,
+whatever the count;
+and `UnmountFailed` still said "two forces hand the holders to the forced arm".
+
+It held,
+and the order control shows it:
+with the unmount refused,
+the act is asked nothing and no holder is ended
+(`removal_completion_forced_arm::an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked`,
+red with `unmount_request.rs`'s own outcome check planted out,
+where the removal went on to destroy the clone,
+green with it in).
+
+What the design decides,
+read whole:
+its holder table gives "a task of the same account in a session of its own" the blockers' end at one force and at two,
+with "the clone stays busy,
+so the removal refuses" as the cell for no force,
+which is the state a working directory in the clone makes;
+its fifth question ranks "the plan and the next command" above "unmount under them and end nothing"
+"because C passes every case by ending what holds the clone and D does not pass the caller standing in it";
+and `the_acts_shapes_and_endings.rs`'s own doc of the act puts the signal stage "after every namespace's structural
+stage and before every unmount".
+So two forces are to end that holder.
+
+What this round did not build,
+and why:
+
+- The read's first mend is "find path holders before the entry's unmount (or retry the unmount after the act)".
+  A holder of the command's own namespace is named by no namespace scan,
+  so ending it needs a read of other processes' working directories and descriptor tables.
+  On this machine almost no other process's descriptor table is this account's to read,
+  and the project's rule for this round is that no control may end a process it did not start,
+  so such a read would have no red available here and would mark nothing signalable.
+  A scan of every process's paths is also the read `how-to-write-this-packages-code-and-tests.md` bars from a host
+  test,
+  and whom the act ends is a round beside this one's.
+- Retrying the unmount after the act is not a smaller change either:
+  the act's own caller takes the plan the order wrote and hands it to the detached child,
+  which rereads it
+  (`the_childs_act.rs`),
+  and the plan's unmount nonce is the answer the handler gave
+  (`removal_entry_facts.rs`),
+  so the act cannot be asked before a plan exists,
+  and no plan can be written before an unmount is proved.
+- So this round makes the sentence say what the code does:
+  `removal_stop_sentences.rs:286` (`UnmountFailed`) now says the removal stops "before the forced act is asked",
+  that the commonest holder is a process of this command's own mount namespace whose working directory or open file
+  is inside the clone,
+  that "no read of this release names one,
+  and no force count ends one",
+  and that the act "runs only after this step has proved the clone unmounted".
+  The same fact is now in the opening line's warning,
+  in the SPEC and the README,
+  in the stop a later scan reaches,
+  and in `the_act_the_removal_asks_for.rs`'s own doc.
+
+The control of the sentence:
+`removal_stop::tests::the_unmounts_stop_says_no_force_count_ends_the_holder_that_stopped_it`,
+red with the old "two forces hand the holders to the forced arm" clause put back,
+green with the new one.
+
+### The checks this round ran
+
+Each in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
+`CPUQuota`,
+`TasksMax` of 2,048 and `IOWeight=1`:
+
+- `mise run //package/git-policy/cli:native:check` over the whole crate and its test targets,
+  after every change of this round and again after each merge of `origin/main`,
+  green every time.
+- `mise run //package/git-policy/cli:native:test:host` over the modules this round touched,
+  threaded:
+  `the_act_the_removal_asks_for::tests`,
+  `the_childs_act::tests`,
+  `removal_stop::tests`,
+  `the_failed_acts_receipt_sentence::tests`,
+  `worktree_removal_said_before_it_runs::tests` and `removal_completion_forced_arm`,
+  each with `--skip guest --skip _arm_tests`,
+  and each run's own `test result` line is in the round's report.
+- The planted reds of every control above,
+  each with the one line it guards taken out and restored.
+- The repository's linter over every file this round changed,
+  with no finding of any rule but `rust/folder-uses-links` left on a line this round wrote.
+  That one is the property of two whole folders,
+  `worktree_clone_forced_removal` and `foundation`,
+  whose tolerated loop exists on `main`:
+  the linter reports it against the folder a file uses,
+  at line 1 of the file's use list or at line 1 of the file,
+  whatever that file says.
+  That claim was measured rather than reasoned:
+  linting the twenty-one `.rs` files this round changed,
+  once in this worktree and once in the `main` checkout,
+  gave the same twelve finding messages in both,
+  so this round adds no finding of that rule and takes none away.
+  The prose lines this round wrote break where the line-break rule asks,
+  and this part was reflowed by that rule's own `--fix` in a copy,
+  whose diff against the file lay wholly inside this part.
+  A script checks the reflowed quotations against the read by their words,
+  and answers eleven blocks and none missing.
+- `pandoc --from=gfm --to=html5` once for `SPEC.md`,
+  once for `README.md` and once for this file,
+  each read back.
+- `cargo fmt --check` in the crate,
+  printing nothing.
+
+The round merged `origin/main` four times,
+the last time at the end,
+and ran every check above again after the last merge:
+`fmt`,
+`check`,
+`clippy` both ways,
+and forty-two tests of the six modules green,
+each log in the round's report folder.
+The second merge brought briefs of other rounds
+whose header lines a commit's forbidden-strings policy reads as codes it reserves,
+so that one commit,
+a merge holding another round's files unchanged,
+was made with `--no-enforce-security/forbidden-strings`;
+no line of this round is what that policy matched.
+
+### What this round did not run, and why
+
+- The whole container gate:
+  a round runs the modules it touched and the controls of every sentence it changed,
+  and one gate runs on `main` for each batch of merges.
+- Any guest arm,
+  any ZFS route and any live removal:
+  nothing here opens `/dev/zfs`,
+  mounts anything or changes a pool,
+  and no worktree on this machine is a ZFS clone,
+  so the act's orders are held by scripted seams and by the lines that decide.
+- The act's own end of a path holder,
+  because no read of this release names one;
+  Finding 16's first mend is named above and left to the round that takes whom the act ends.
+- The read's nine other findings,
+  which are other rounds'.
+
 ## The alpha.58 second pass: the commands a printed line tells a person to paste
 
 Round of 2026-11-30T06:39:25-05:00,
