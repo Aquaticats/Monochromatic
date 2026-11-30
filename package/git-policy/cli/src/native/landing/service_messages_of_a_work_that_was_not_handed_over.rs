@@ -62,7 +62,9 @@ pub(crate) fn not_handed_over(failure: ClientFailure) -> ClientFailure {
         ClientFailure::ProgramMissing(_)
         | ClientFailure::CouldNotStart(_)
         | ClientFailure::UnitInTheWay(_)
-        | ClientFailure::Unavailable => "the commit service could not be reached",
+        | ClientFailure::Unavailable {
+            ..
+        } => "the commit service could not be reached",
         _ => "the commit service could not be told about it",
     };
     return ClientFailure::WorkNotHandedOver(String::from(reason));

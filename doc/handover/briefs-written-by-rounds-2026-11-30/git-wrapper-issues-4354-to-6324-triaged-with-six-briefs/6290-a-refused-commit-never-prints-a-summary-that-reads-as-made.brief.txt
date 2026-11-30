@@ -2,7 +2,7 @@ NAME: git-policy-cli-a-refused-commit-never-prints-a-summary-that-reads-as-made
 KIND: fix
 ISSUES: 6290
 TITLE: A commit the commit service refuses prints no line that reads as a commit that was made, and its refusal says what stands
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/SPEC.md :: Consequently a commit that real Git builds prints Git's own summary (`[<branch> <name>] <subject>` and the change lines) from the scratch repository, and the wrapper prints no summary of its own for it.
 QUOTE: package/git-policy/cli/SPEC.md :: A commit that Git builds again because the branch moved prints Git's summary for each build, so the line of a build that did not land can precede the line of the commit that did.

@@ -46,6 +46,14 @@ const NO_TIMEOUT_MS = 0;
 const RESET_MS = 60_000;
 
 /**
+ Retry policy that leaves the pool no wait to take.
+
+ This suite is about the credential and the read a refusal makes, not about waiting: the window the
+ reading reports is left to the pool's own failure, so the case finishes without holding the turn.
+ */
+const NO_WAIT_SETTINGS = { retry: { maxAgentDelayMs: 0, }, } as const;
+
+/**
  Every request this suite makes, with the members each one reached.
 
  @param calls - physical attempts the fixture recorded
@@ -66,6 +74,7 @@ await describe({
         const { provider, options, } = await fixture({
           extension,
           models: SYNTHETIC_ONLY,
+          settings: NO_WAIT_SETTINGS,
           resolvedHeaders: { Authorization: HEADER_ONLY_BEARER, Cookie: 'stand-in-session-cookie', },
           play({ model, }) {
             return immediate({ model, errorMessage: rateLimitRefusal({ model, },), },);

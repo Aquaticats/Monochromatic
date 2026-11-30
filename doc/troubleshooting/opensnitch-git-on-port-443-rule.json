@@ -1,0 +1,33 @@
+{
+ "created": "2026-11-30T14:03:07-05:00",
+ "updated": "2026-11-30T14:03:07-05:00",
+ "name": "000-allow-git-on-port-443-for-its-https-helper",
+ "description": "The daemon can judge a connection that git-remote-https makes as /usr/bin/git. This lets such a connection to port 443 through ahead of reject-git. Added at the owner's choice on 2026-11-30.",
+ "action": "allow",
+ "duration": "always",
+ "operator": {
+  "type": "list",
+  "operand": "list",
+  "data": "",
+  "sensitive": false,
+  "list": [
+   {
+    "type": "simple",
+    "operand": "process.path",
+    "data": "/usr/bin/git",
+    "sensitive": true,
+    "list": []
+   },
+   {
+    "type": "simple",
+    "operand": "dest.port",
+    "data": "443",
+    "sensitive": false,
+    "list": []
+   }
+  ]
+ },
+ "enabled": true,
+ "precedence": true,
+ "nolog": false
+}

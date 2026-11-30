@@ -75,6 +75,20 @@ type ProcessEntry = {
  - `domains`: list of `{ name, state }` printed by `list --all`, and the domains
    `destroy` and `undefine` accept; a domain `define` was given is accepted too.
    Any other name fails the way libvirt answers for a domain it does not hold.
+ - `stopFailure`: standard-error text making `destroy` of a defined domain fail
+   instead of stopping it, as a domain libvirt could not end does.
+ - `undefineFailure`: standard-error text making `undefine` of a defined domain fail.
+   Unset, an `undefine` removes the definition and reports success.
+ - `undefineDropsDefinition`: when true, an `undefine` that fails with
+   `undefineFailure` still removes the definition, as libvirt does when it drops the
+   definition and then cannot delete a volume the definition named;
+   a later `list` then does not carry the name.
+   The failure texts are the test's own words: this host runs no `virsh` outside
+   `mvm`, so no real answer for a domain libvirt will not remove could be recorded.
+ - `listFailure`: standard-error text making a listing asked with `--name` fail, which
+   is a libvirt that answers the listing mvm reads with a refusal. The listing the
+   session-daemon question asks without `--name` still answers, so the refusal is
+   read as the listing's own failure rather than as a daemon that is gone.
  - `sessionDaemon`: what answers a connection. `'running'`, the default, answers
    every command. `'absent'` fails while `LIBVIRT_AUTOSTART` is `0` and no
    stand-in `systemd-run` has claimed the unit, and answers once one has.
@@ -98,6 +112,10 @@ type State = {
   readonly processes: readonly ProcessEntry[];
   readonly launches: number;
   readonly statusReads: number;
+  /**
+   Domains this stand-in's `undefine` removed the definition of.
+   */
+  readonly removedDefinitions: readonly string[];
 };
 
 /**
@@ -163,6 +181,21 @@ function isProcessEntry(value: unknown,): value is ProcessEntry {
  */
 function processEntries(value: unknown,): readonly ProcessEntry[] {
   return Array.isArray(value,) ? value.filter(isProcessEntry,) : [];
+}
+
+/**
+ Reads a list of domain names from a parsed JSON value.
+
+ @param value - Parsed JSON value
+
+ @returns The strings in `value`; empty when `value` is not a list of strings
+ */
+function nameEntries(value: unknown,): readonly string[] {
+  return Array.isArray(value,)
+    ? value.filter(function isName(entry: unknown,): entry is string {
+      return (typeof entry) === 'string';
+    },)
+    : [];
 }
 
 /**
@@ -305,6 +338,7 @@ async function readState(scenario: Scenario,): Promise<State> {
     return {
       launches: 0,
       processes: processEntries(scenario.staleEntries,),
+      removedDefinitions: [],
       statusReads: 0,
     };
   }
@@ -314,6 +348,7 @@ async function readState(scenario: Scenario,): Promise<State> {
       value: parsed.launches,
     },),
     processes: processEntries(parsed.processes,),
+    removedDefinitions: nameEntries(parsed.removedDefinitions,),
     statusReads: numberOr({
       fallback: 0,
       value: parsed.statusReads,
@@ -981,7 +1016,9 @@ async function forgetDaemonAfterDomainCall({
 
  A scenario's `domains` stand for the definitions a round was handed, and the
  XMLs `define` wrote stand for the ones it made, so a name in neither is a domain
- this libvirt does not hold. The text is a stand-in for libvirt's own answer, not
+ this libvirt does not hold. A definition this stand-in's own `undefine` removed is
+ gone too, so a `list` after it does not carry the name.
+ The text is a stand-in for libvirt's own answer, not
  a capture of it: this host runs no `virsh` outside `mvm`, so no real answer for
  a missing domain could be recorded here.
 
@@ -989,20 +1026,29 @@ async function forgetDaemonAfterDomainCall({
 
  @param scenario - Scenario for this invocation
 
+ @param state - Simulator state, which remembers the definitions `undefine` removed
+
  @returns whether a definition stands
 
  @example
  ```ts
- await domainIsDefined({ domain: 'mvm-dev', scenario: { domains: [{ name: 'mvm-dev' }] } });
+ await domainIsDefined({ domain: 'mvm-dev', scenario: { domains: [{ name: 'mvm-dev' }] }, state });
  ```
  */
 async function domainIsDefined({
   domain,
   scenario,
+  state,
 }: {
   readonly domain: string;
   readonly scenario: Scenario;
+  readonly state: State;
 },): Promise<boolean> {
+  if (state
+    .removedDefinitions
+    .includes(domain,))
+    return false;
+
   /**
    Names the scenario says libvirt holds.
    */
@@ -1029,25 +1075,175 @@ async function domainIsDefined({
 }
 
 /**
+ State the stand-in reports for a domain whose scenario names none.
+ */
+const RUNNING_STATE = 'running';
+
+/**
+ State the stand-in reports for a domain that was stopped.
+ */
+const STOPPED_STATE = 'shut off';
+
+/**
+ The state the scenario's `domains` give one machine.
+
+ @param domain - Domain name as the call named it
+
+ @param scenario - Scenario whose `domains` carry the states
+
+ @returns the declared state, or `running` when the scenario names none for it
+ */
+function declaredState({
+  domain,
+  scenario,
+}: {
+  readonly domain: string;
+  readonly scenario: Scenario;
+},): string {
+  /**
+   Entry this scenario declares for the domain, when it declares one.
+   */
+  const declared = Array.isArray(scenario.domains,)
+    ? scenario.domains
+      .filter(isRecord,)
+      .find(function named(entry,) {
+        return String(entry.name,) === domain;
+      },)
+    : undefined;
+  if (declared === undefined)
+    return RUNNING_STATE;
+  return ((typeof declared.state) === 'string') ? declared.state : RUNNING_STATE;
+}
+
+/**
+ Handles `destroy <domain>` and `undefine <domain> [--remove-all-storage]`, which
+ answer for a missing domain, a domain libvirt will not stop, and a domain it will
+ not undefine the way libvirt does.
+
+ A `destroy` of a domain that is not running fails as libvirt's does, because a
+ force-stop of a machine that is off is not an operation libvirt performs. A
+ successful `destroy` reports the domain `shut off` afterwards, and a successful
+ `undefine` leaves no definition for `list` or `domstate` to find.
+
+ The two lines this fails a shut-off domain with are a stand-in written to
+ libvirt's shape, not a capture of it: this host runs no `virsh` outside `mvm`, so
+ no real answer could be recorded. No code reads them; mvm reports the text.
+
+ @param domain - Domain name as the call named it
+
+ @param scenario - Scenario for this invocation, whose `stopFailure` and
+ `undefineFailure` make the call fail and whose `undefineDropsDefinition` says a
+ failed `undefine` still removed the definition
+
+ @param state - Simulator state, which records what this call did
+
+ @param subcommand - `destroy` or `undefine`
+ */
+async function runDomainCommand({
+  domain,
+  scenario,
+  state,
+  subcommand,
+}: {
+  readonly domain: string;
+  readonly scenario: Scenario;
+  readonly state: State;
+  readonly subcommand: string;
+},): Promise<void> {
+  /**
+   Whether a definition stands for this domain, which both commands require.
+   */
+  const defined = await domainIsDefined({
+    domain,
+    scenario,
+    state,
+  },);
+  if (!defined) {
+    fail(`error: failed to get domain '${domain}'`,);
+    return;
+  }
+
+  /**
+   Text the scenario makes this call fail with, when it asks for a failure.
+   */
+  const scripted = (subcommand === 'destroy') ? scenario.stopFailure : scenario.undefineFailure;
+  if ((typeof scripted) === 'string') {
+    if ((subcommand === 'undefine') && (scenario.undefineDropsDefinition === true)) {
+      await writeState({
+        ...state,
+        removedDefinitions: [
+          ...state.removedDefinitions,
+          domain,
+        ],
+      },);
+    }
+    fail(scripted,);
+    return;
+  }
+
+  if (subcommand === 'destroy') {
+    if (declaredState({
+      domain,
+      scenario,
+    },) === STOPPED_STATE) {
+      fail([
+        `error: Failed to destroy domain '${domain}'`,
+        'error: Requested operation is not valid: domain is not running',
+      ].join('\n',),);
+      return;
+    }
+  }
+  else {
+    await writeState({
+      ...state,
+      removedDefinitions: [
+        ...state.removedDefinitions,
+        domain,
+      ],
+    },);
+  }
+
+  process.stdout
+    .write(`Domain '${domain}' ${subcommand}d\n\n`,);
+}
+
+/**
  Handles `list --all` and `list --all --name` in virsh's output layout.
 
  @param namesOnly - Whether only names are printed, one per line
 
  @param scenario - Scenario whose `domains` are listed
+
+ @param state - Simulator state, whose removed definitions are left out
  */
 function listDomains({
   namesOnly,
   scenario,
+  state,
 }: {
   readonly namesOnly: boolean;
   readonly scenario: Scenario;
+  readonly state: State;
 },): void {
   /**
-   Domains the scenario defines; entries without a name are ignored.
+   Domains the scenario defines and this stand-in has not removed; entries without a name are ignored.
    */
   const domains = Array.isArray(scenario.domains,)
     ? scenario.domains
       .filter(isRecord,)
+      .filter(function stillDefined(domain,) {
+        /**
+         Name of the domain this row stands for.
+         */
+        const named = String(domain.name,);
+        /**
+         Whether this stand-in's `undefine` already removed that definition.
+         */
+        const removed = state
+          .removedDefinitions
+          .includes(named,);
+        return !removed;
+      },)
     : [];
   /**
    Output lines: bare names, or virsh's table with its header and separator.
@@ -1116,6 +1312,11 @@ await appendFile(
 const scenario = await readScenario();
 
 /**
+ Simulator state for this invocation, which remembers what earlier calls did.
+ */
+const state = await readState(scenario,);
+
+/**
  What answers this invocation.
  */
 const answer = await daemonAnswer(scenario,);
@@ -1127,10 +1328,20 @@ else if (answer === 'absent') {
   fail(CANNOT_CONNECT,);
 }
 else if (subcommand === 'list') {
-  listDomains({
-    namesOnly: tokens.includes('--name',),
-    scenario,
-  },);
+  /**
+   Scripted failure of the listing, when the scenario asks for one and the call is the listing mvm reads.
+   */
+  const {listFailure} = scenario;
+  if (((typeof listFailure) === 'string') && tokens.includes('--name',)) {
+    fail(listFailure,);
+  }
+  else {
+    listDomains({
+      namesOnly: tokens.includes('--name',),
+      scenario,
+      state,
+    },);
+  }
 }
 else if (subcommand === 'define') {
   await defineDomain(String(tokens[0],),);
@@ -1148,20 +1359,12 @@ else if (subcommand === 'domxml-to-native') {
   },);
 }
 else if ((subcommand === 'destroy') || (subcommand === 'undefine')) {
-  /**
-   Domain the call names.
-   */
-  const domain = String(tokens[0],);
-  if (!(await domainIsDefined({
-    domain,
+  await runDomainCommand({
+    domain: String(tokens[0],),
     scenario,
-  },))) {
-    fail(`error: failed to get domain '${domain}'`,);
-  }
-  else {
-    process.stdout
-      .write(`Domain '${domain}' ${subcommand}d\n\n`,);
-  }
+    state,
+    subcommand,
+  },);
 }
 else if (subcommand === 'qemu-agent-command') {
   await agentCommand({
@@ -1178,8 +1381,31 @@ else if (subcommand === 'domstate') {
     fail(String(domstate.failure,),);
   }
   else {
-    process.stdout
-      .write(`${((typeof domstate) === 'string') ? domstate : 'running'}\n\n`,);
+    /**
+     Domain the call names.
+     */
+    const domain = String(tokens[0],);
+    if (!(await domainIsDefined({
+      domain,
+      scenario,
+      state,
+    },))) {
+      fail(`error: failed to get domain '${domain}'`,);
+    }
+    else {
+      /**
+       State the scenario's `domains` give the machine; `running` when it names none.
+       */
+      process.stdout
+        .write(`${
+          ((typeof domstate) === 'string')
+            ? domstate
+            : declaredState({
+              domain,
+              scenario,
+            },)
+        }\n\n`,);
+    }
   }
 }
 else {
