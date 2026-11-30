@@ -1,0 +1,4 @@
+[info] [2026-11-30T09:04:22.014Z] [mvm] [ovhDestroy] destroying yn-ss-big-2 (id <instance identifier>)
+[info] [2026-11-30T09:04:22.247Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yn-ss-big-2; waiting for the project's listing to let it go
+[info] [2026-11-30T09:04:27.087Z] [mvm] [waitUntilDeleted] instance yn-ss-big-2 is DELETING
+[info] [2026-11-30T09:04:41.938Z] [mvm] [ovhDestroy] VM yn-ss-big-2 destroyed and gone from the project's listing
