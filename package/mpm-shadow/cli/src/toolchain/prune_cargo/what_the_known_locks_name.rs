@@ -255,11 +255,11 @@ fn named_copies(
         // const route = Route.parse(entry.route);
         // if (!route || !JUDGED.includes(route)) continue;
         // ```
-        let route: Option<Route> = entry
+        let declared_route: Option<Route> = entry
             .get("route")
             .and_then(Value::as_str)
             .and_then(Route::parse);
-        let Some(route) = route else {
+        let Some(route) = declared_route else {
             continue;
         };
         if !ROUTES_THAT_MAKE_A_VERSION_DIRECTORY.contains(&route) {
@@ -274,8 +274,8 @@ fn named_copies(
             )));
         };
         let mut bins: Vec<String> = Vec::new();
-        if let Some(declared) = entry.get("bins").and_then(Value::as_array) {
-            for name in declared {
+        if let Some(named_bins) = entry.get("bins").and_then(Value::as_array) {
+            for name in named_bins {
                 if let Some(text) = name.as_str() {
                     bins.push(text.to_string());
                 }
@@ -375,6 +375,15 @@ pub(crate) fn named_by_all(
         }
         for (directory_name, found) in named_copies(&text, &file.display().to_string())? {
             let slot: &mut NamedCopies = copies.entry(directory_name).or_default();
+            // What: every id this lock spells the directory name through, kept as written.
+            // Why: two ids that are not the same text can become one directory name, and a directory reached that way
+            //  is no single tool's to judge.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // slot.ids.add(...found.ids);
+            // ```
+            slot.ids.extend(found.ids);
             slot.versions.extend(found.versions);
             for bin in found.bins {
                 if !slot.bins.contains(&bin) {

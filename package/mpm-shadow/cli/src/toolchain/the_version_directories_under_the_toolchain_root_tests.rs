@@ -255,7 +255,7 @@ fn a_third_party_archive_version_no_known_lock_names_is_printed_and_removed() {
     let newest: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
     let older: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
-    list_the_worktrees(&rig, &[rig.scope.root.clone()]);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert_eq!(
@@ -285,7 +285,7 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
-    list_the_worktrees(&rig, &[rig.scope.root.clone()]);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert_eq!(
@@ -315,7 +315,7 @@ fn an_android_sdk_version_no_known_lock_names_is_printed_and_removed() {
         &[("platform-tools", "adb"), ("cmdline-tools", "sdkmanager")],
     );
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
-    list_the_worktrees(&rig, &[rig.scope.root.clone()]);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert_eq!(
@@ -350,7 +350,7 @@ fn a_version_this_scopes_own_lock_names_stays_on_every_route() {
             ("android-sdk", "android-sdk", "23.0", &["adb"]),
         ]),
     );
-    list_the_worktrees(&rig, &[rig.scope.root.clone()]);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
@@ -406,7 +406,7 @@ fn a_version_a_lock_given_on_the_command_line_names_stays_on_every_route() {
     let kept_android: PathBuf =
         write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
-    list_the_worktrees(&rig, &[rig.scope.root.clone()]);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
     let clone: PathBuf = rig._directory.path().join("clone");
     fs::create_dir_all(&clone).expect("make the clone's directory");
     let clone_lock: PathBuf = clone.join("toolchain.lock.json");
@@ -445,7 +445,7 @@ fn an_unreadable_known_lock_refuses_the_prune_before_any_route_directory_is_remo
     let android: PathBuf =
         write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
     write_the_scopes_lock(&rig, "this is not json");
-    list_the_worktrees(&rig, &[rig.scope.root.clone()]);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let error: super::error::ToolchainError = prune_toolchain(&rig.scope, &rig.runner, &[], false)
         .expect_err("the lock cannot be read");
@@ -508,7 +508,7 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
         &rig,
         &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]),
     );
-    list_the_worktrees(&rig, &[rig.scope.root.clone()]);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
@@ -525,6 +525,45 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
     assert!(a_cut_short_archive.is_dir(), "a copy with no marker and no program is not judged");
 }
 
+/// Two tool ids that are not the same text can become one directory name,
+/// so a directory whose known locks spell it through two ids could be either tool's,
+/// and nothing in it is judged.
+#[test]
+fn a_directory_name_two_different_tool_ids_share_is_not_judged() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: one copy at the directory name both ids below become, at a version neither lock names, which
+    //  `install_dir_name` builds by turning `:`, `/` and `@` into `-`.
+    // Why: it is the state the guard is for: the directory could be either tool's, and the copy in it is one no
+    //  lock names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shared = writeAnArchiveCopy(root, 'npm-scope-tool', '3.0.0', ['tool']);
+    // ```
+    let shared: PathBuf = write_an_archive_copy(&root, "npm-scope-tool", "3.0.0", &["tool"]);
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[("npm:@scope/tool", "archive", "1.0.0", &["tool"])]),
+    );
+    let other_tree: PathBuf = rig._directory.path().join("other-tree");
+    fs::create_dir_all(&other_tree).expect("make the other worktree");
+    fs::write(
+        other_tree.join("toolchain.lock.json"),
+        a_lock_naming(&[("npm:scope-tool", "archive", "2.0.0", &["tool"])]),
+    )
+    .expect("write the other worktree's lock");
+    list_the_worktrees(&rig, &[rig.scope.root.clone(), other_tree]);
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        shared.is_dir(),
+        "a directory two tool ids share is no one tool's to delete"
+    );
+}
+
 /// A tool directory that holds a `current` link is a release archive of this repository's,
 /// and the newest-finished rule is the one that judges it:
 /// a directory no known lock names as a release archive is left alone rather than emptied,
@@ -537,7 +576,7 @@ fn a_tool_directory_that_holds_a_current_link_is_not_judged_here() {
     std::os::unix::fs::symlink("0.2.7-alpha.28", root.join("mpm-shadow").join("current"))
         .expect("point current");
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
-    list_the_worktrees(&rig, &[rig.scope.root.clone()]);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
@@ -558,7 +597,7 @@ fn the_tool_directory_stays_after_its_last_version_goes() {
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
-    list_the_worktrees(&rig, &[rig.scope.root.clone()]);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
