@@ -263,11 +263,12 @@ and it stopped:
 every `egrep` and `fgrep` run through the shadow ended with status 2 and no search,
 while `grep` itself was fine.
 
-Red, from the release this branch starts at,
-in a fixture with its own `HOME`,
-`XDG_RUNTIME_DIR` and `PATH` (the fixture's shadow links first,
-then copies of `/usr/bin/egrep`,
-`/usr/bin/fgrep` and `/usr/bin/grep`):
+The red below is from the release this branch starts at.
+The fixture had its own `HOME`,
+`XDG_RUNTIME_DIR` and `PATH`,
+whose first folder held the fixture's shadow links,
+and whose second held copies of `/usr/bin/egrep`,
+`/usr/bin/fgrep` and `/usr/bin/grep`:
 
 ```text
 $ egrep needle FILE
@@ -291,14 +292,16 @@ The marker carries two more fields after the four it had:
 how many shadow starts this chain has made (the first counted as one),
 and `tool=<name>`,
 the name the starting shadow looked up.
-A shadow stops on an arrival meant for its own process or its direct parent when
-`tool` is the name it runs as,
-because looking the real tool up again would reach this very program once more;
-when `hop` has reached eight,
-because a chain that changes names never repeats one;
-and when the marker names no tool at all.
+A shadow stops on an arrival meant for its own process or its direct parent in three cases.
+The first case is that `tool` is the name it runs as,
+because looking the real tool up again would reach this very program once more.
+The second is that `hop` has reached eight,
+because a chain that changes names never repeats one.
+The third is that the marker names no tool at all.
 A name that differs below the limit is a script that runs another tool of the family,
 and that run goes on.
+`hop` counts the shadow starts of one chain,
+and the start that stops is the ninth.
 
 A shadow that a script of the family reached also leaves the version and help announcement to the shadow of the name a person typed,
 so `egrep --version` prints GNU's version and one line,

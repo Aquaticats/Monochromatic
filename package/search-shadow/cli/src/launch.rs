@@ -68,7 +68,8 @@ use crate::shadow_identity::{
 };
 
 /// What:
-/// `pub fn replace_process(program: &Path, arguments: &[OsString], tool: &str) -> io::Error` declares a public function.
+/// `pub fn replace_process(program: &Path, arguments: &[OsString], tool: &str) -> io::Error` declares a public
+/// function.
 /// It returns an `io::Error` and never returns at all when everything works.
 /// `tool` is the name this shadow was started under,
 /// which the arrival marker of the start names so the program reached can tell this tool from another.

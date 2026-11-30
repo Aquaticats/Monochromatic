@@ -12,7 +12,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const marker = 'spawn ' + process.pid + ' ' + birthOf(process.pid) + ' monochromatic-search-shadow 0.0.0 hop=1 tool=grep';
+//! const marker = 'spawn ' + process.pid + ' ' + birthOf(process.pid)
+//!   + ' monochromatic-search-shadow 0.0.0 hop=1 tool=grep';
 //! assert(runBounded(grepOf(first, [first, real], { env: { MONOCHROMATIC_SHADOW_STARTED_BY: marker } })).status === 2);
 //! ```
 
@@ -248,9 +249,9 @@ fn gnu_egrep_and_fgrep_run_their_search_through_the_shadowed_grep() {
     copy_program(Path::new(SHADOW_EXECUTABLE), &shadow.join("search-shadow"));
     link_as(&shadow, "grep");
     write_real_script(&real, "grep");
-    // GNU's `/usr/bin/egrep` and `/usr/bin/fgrep`, both four lines: they say the name is obsolescent on standard error and
-    // hand the search to `grep`, which PATH resolves to the shadow's own link (a stand-in for the installed script, written
-    // from the installed `/usr/bin/egrep` and `/usr/bin/fgrep`).
+    // GNU's `/usr/bin/egrep` and `/usr/bin/fgrep`, both four lines: they say the name is obsolescent on standard error
+    // and hand the search to `grep`, which PATH resolves to the shadow's own link (a stand-in for the installed script,
+    // written from the installed `/usr/bin/egrep` and `/usr/bin/fgrep`).
     for (name, flavour) in [("egrep", "E"), ("fgrep", "F")] {
         crate::through_a_child_process::write_program(
             real.join(name).as_path(),
@@ -293,8 +294,8 @@ fn a_ring_of_scripts_that_hands_the_search_to_another_name_ends_at_the_hop_limit
     copy_program(Path::new(SHADOW_EXECUTABLE), &shadow.join("search-shadow"));
     let first: PathBuf = link_as(&shadow, "egrep");
     link_as(&shadow, "fgrep");
-    // Two stand-in real tools that hand the search to the other name, so no start repeats the name before it: only the count
-    // of shadow starts ends this ring.
+    // Two stand-in real tools that hand the search to the other name, so no start repeats the name before it: only
+    // the count of shadow starts ends this ring.
     for (name, other) in [("egrep", "fgrep"), ("fgrep", "egrep")] {
         crate::through_a_child_process::write_program(
             real.join(name).as_path(),
@@ -338,7 +339,8 @@ fn an_egrep_version_request_adds_one_line_beside_the_real_tools_output() {
     let output = finished(run_bounded(command_for(&first, &[&shadow, &real], &["--version"])));
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
-    // The real tool's own line, then the one line of the shadow the user started: the shadow the script reached adds none.
+    // The real tool's own line, then the one line of the shadow the user started: the shadow the script reached adds
+    // none.
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         format!(

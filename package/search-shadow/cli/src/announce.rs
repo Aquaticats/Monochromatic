@@ -286,8 +286,9 @@ fn behaviour_lines(name: &str) -> String {
         "grep" => format!(
             "- refuses a recursive search with no path or a wide path (a git repository root, the home directory or /), {escape}\n",
         ),
-        // GNU installs `egrep` and `fgrep` as short scripts whose last line hands the search to `grep`, so the help a reader
-        // of this section asked for is that script's own output and the search runs through this shadow's `grep`.
+        // GNU installs `egrep` and `fgrep` as short scripts whose last line hands the search to `grep`, so the help a
+        // reader of this section asked for is that script's own output and the search runs through this shadow's
+        // `grep`.
         "egrep" | "fgrep" => format!(
             "- refuses a recursive search with no path or a wide path (a git repository root, the home directory or /), {escape}\n\
              - runs the real {name} script, whose last line is `exec grep`: the search runs through this shadow's `grep`, and {name} still answers `--version` with one line\n",

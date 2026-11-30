@@ -13,7 +13,9 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function arrivalAtThisProcess(): Arrival | undefined { /* env marker + own/parent pid and birth */ }
-//! function arrivalStop(arrival: Arrival, ownTool: string): ArrivalStop | undefined { /* the same name, or a chain too long */ }
+//! function arrivalStop(arrival: Arrival, ownTool: string): ArrivalStop | undefined {
+//!   /* the same name, or a chain too long */
+//! }
 //! ```
 /// Imports the file-system module that reads `/proc/<pid>/stat`.
 use std::fs;
@@ -95,22 +97,30 @@ pub struct Arrival {
     /// The crate name and version of the starting shadow.
     pub starter: String,
     /// What:
-    ///     `tool` is the name of the tool the starting shadow looked up (`grep`, `egrep` and so on),
-    ///     held as `Option<String>`:
-    ///     the sibling `String` alone cannot say "this marker does not name one", and `&str` would borrow text the
-    ///     environment does not keep.
+    ///     `tool` is the name of the tool the starting shadow looked up,
+    ///     such as `grep` or `egrep`,
+    ///     held as `Option<String>`.
+    ///     Its siblings are `String`,
+    ///     which cannot say "this marker does not name one",
+    ///     and `&str`,
+    ///     which would borrow text the environment does not keep.
     /// Why:
-    ///     A shadow reached under a name other than this one got there through a script that runs a different tool of
-    ///     the family (GNU's `egrep` ends in `exec grep`), which is not a loop and must run.
+    ///     A shadow reached under a name other than this one got there through a script of the family,
+    ///     as GNU's `egrep` does with its last line `exec grep`,
+    ///     and that is not a loop and must run.
     ///     `None` means the marker was written by a release before this field existed.
     pub tool: Option<String>,
     /// What:
-    ///     `hops` is how many shadow starts this chain of starts has made, the first one counted as one,
-    ///     held as `Option<u32>`:
-    ///     the sibling `u32` alone cannot say "this marker does not count", and `u64` would need a conversion for no
-    ///     reachable gain.
+    ///     `hops` is how many shadow starts this chain of starts has made,
+    ///     the first one counted as one,
+    ///     held as `Option<u32>`.
+    ///     Its siblings are `u32`,
+    ///     which cannot say "this marker does not count",
+    ///     and `u64`,
+    ///     which would need a conversion for no reachable gain.
     /// Why:
-    ///     A chain that changes its name at every start never repeats one, and only a count ends it.
+    ///     A chain that changes its name at every start never repeats one,
+    ///     and only a count ends it.
     ///     `None` means the marker was written by a release before this field existed.
     pub hops: Option<u32>,
 }
@@ -191,9 +201,9 @@ pub fn arrival_value(
 /// function newFields(text: string): [string, number, string] | undefined { /* off the end, or undefined */ }
 /// ```
 fn new_fields(text: &str) -> Option<(String, u32, String)> {
-    // What:     `text.rsplit_once(" tool=")?` cuts the text at its LAST " tool=" (rsplit_once searches from the end) and
-    // answers `Some([before, after])`, or `None` when there is no such cut; the `?` operator on an `Option` returns
-    // `None` from this function right away in that case.
+    // What:     `text.rsplit_once(" tool=")?` cuts the text at its LAST " tool=" (rsplit_once searches from the end)
+    // and answers `Some([before, after])`, or `None` when there is no such cut; the `?` operator on an `Option`
+    // returns `None` from this function right away in that case.
     // Why:      The older shape of the marker has no such cut, and this function then answers "not here" instead of
     // guessing.
     //
@@ -282,8 +292,8 @@ pub fn parse_arrival(text: &str) -> Option<Arrival> {
     };
     let pid: u32 = fields.next()?.parse().ok()?;
     let birth: String = fields.next()?.to_string();
-    // What:     `fields.next()?` takes the whole remainder of the text as one borrowed `&str` (the fourth and last piece
-    // `splitn(4, ' ')` makes), and answers `None` when the text had only three fields.
+    // What:     `fields.next()?` takes the whole remainder of the text as one borrowed `&str`, the fourth and last
+    // piece `splitn(4, ' ')` makes, and answers `None` when the text had only three fields.
     // Why:      The identity text holds a space of its own, so the remainder is one piece and the two appended fields
     // are split off it afterwards.
     //
@@ -384,7 +394,8 @@ pub fn arrival_at_this_process() -> Option<Arrival> {
 }
 
 /// What:
-/// `pub fn arrival_line(tool: &str, arrival: &Arrival, stop: ArrivalStop) -> String` is the one line printed when a shadow was started by a shadow.
+/// `pub fn arrival_line(tool: &str, arrival: &Arrival, stop: ArrivalStop) -> String` is the one line printed when a
+/// shadow was started by a shadow.
 /// Why:
 /// It names the stopped shadow,
 /// the shadow that started it,
@@ -425,7 +436,8 @@ pub fn arrival_line(
 }
 
 /// What:
-/// `pub fn mark_start(command: &mut Command, mode: StartMode, tool: &str)` adds the arrival marker to the environment of a command that starts the real program.
+/// `pub fn mark_start(command: &mut Command, mode: StartMode, tool: &str)` adds the arrival marker to the environment
+/// of a command that starts the real program.
 /// Why:
 /// Every start of a real program carries it,
 /// so a shadow among the programs reached (a launcher with no record,
@@ -448,8 +460,8 @@ pub fn mark_start(
     let mut hops_in: u32 = 0;
     // What:     `if let Some(found) = ... && let Some(hops) = found.hops` runs the block when both are present: the
     // marker names this very process, and that marker counts the starts of its chain.
-    // Why:      A marker meant for someone else was inherited by a process the shadow did not start, and its count would
-    // limit an unrelated run.
+    // Why:      A marker meant for someone else was inherited by a process the shadow did not start, and its count
+    // would limit an unrelated run.
     //
     // In TS you'd write (pseudocode):
     // ```ts

@@ -164,8 +164,9 @@ pub fn run_shim(
     name: &str,
     arguments: Vec<OsString>,
 ) -> i32 {
-    // The arrival rule comes before anything else, whatever the policies or the arguments would have said: a shadow that
-    // a shadow started is inside one chain of starts (`shadow_identity.rs`), and it either stops in one line or runs.
+    // The arrival rule comes before anything else, whatever the policies or the arguments would have said: a shadow
+    // that a shadow started is inside one chain of starts (`shadow_identity.rs`), and it either stops in one line or
+    // runs.
     // What:     `arrival_at_this_process()` answers the marker left for this very process (after a replacement) or for
     // its parent (after a child start), or nothing when no shadow started it.
     // Why:      Both the stop below and the announcement gate further down read the same answer.
@@ -177,8 +178,8 @@ pub fn run_shim(
     // ```
     let arrival: Option<Arrival> = arrival_at_this_process();
     // What:     `arrival.is_some()` asks the `Option` whether it holds a value (its sibling question is `is_none()`).
-    // Why:      A shadow that a script handed to us under another name still sits in a chain, and the announcement below
-    // belongs to the shadow the user started.
+    // Why:      A shadow that a script handed to us under another name still sits in a chain, and the announcement
+    // below belongs to the shadow the user started.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -273,9 +274,9 @@ pub fn run_shim(
     // ```
     lower_disk_priority();
 
-    // What:     `announcement_for(name, &arguments)` answers with `Some(kind)` only when the whole argument list is one
-    // version or help flag of this tool, and `!in_a_chain` keeps a shadow that a script of the family reached from adding
-    // a second line beside the one the shadow the user started prints.
+    // What:     `announcement_for(name, &arguments)` answers with `Some(kind)` only when the whole argument list is
+    // one version or help flag of this tool, and `!in_a_chain` keeps a shadow that a script of the family reached from
+    // adding a second line beside the one the shadow the user started prints.
     // Why:      Such a run starts the real tool as a child and then adds the shadow's own line or section (see
     // `announce.rs`); every other run falls through to the process replacement below.
     //
@@ -291,7 +292,8 @@ pub fn run_shim(
     }
 
     // A returned value here means the launch failed; success replaced the process. `&real` and `&arguments` lend the
-    // path and the argument list without giving them away, and `name` is the tool the arrival marker of that start names.
+    // path and the argument list without giving them away, and `name` is the tool the arrival marker of that start
+    // names.
     let error = replace_process(&real, &arguments, name);
     eprintln!("{}", describe_refused_start(&real, &error.to_string()));
     return EXEC_FAILED_EXIT_CODE;

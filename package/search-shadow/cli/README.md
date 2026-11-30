@@ -192,14 +192,17 @@ whose last line is `exec grep -E "$@"` and `exec grep -F "$@"`.
 so the `grep` the script reaches is the very process the marker names,
 and the `grep` on `PATH` is this shadow's own link.
 That arrival runs under another name of the family,
-so the shadow runs it: the search goes through the shadow's `grep`,
+so the shadow runs it.
+The search then goes through the shadow's `grep`,
 which finds the real `grep` and applies its own refusals.
 The warning the script prints on standard error,
 the match on standard output and the exit status are what a direct run of the same script gives.
-A lone `--version` or `--help` of `egrep` or `fgrep` still adds one line or one section,
-and the shadow of the name you typed adds it, not the `grep` the script reaches.
-A marker that names no tool, as one written by an older release does,
-still stops the shadow: its shape cannot be told apart from a loop.
+A lone `--version` or `--help` of `egrep` or `fgrep` still adds one line or one section.
+The shadow of the name you typed adds it,
+not the `grep` the script reaches.
+A marker that names no tool still stops the shadow,
+because its shape cannot be told apart from a loop.
+An older release writes such a marker.
 
 ## Version and help
 
