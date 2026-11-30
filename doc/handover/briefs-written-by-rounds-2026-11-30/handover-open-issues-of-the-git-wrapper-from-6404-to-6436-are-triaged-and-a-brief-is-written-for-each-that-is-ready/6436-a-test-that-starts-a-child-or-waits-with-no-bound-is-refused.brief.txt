@@ -3,7 +3,7 @@ NAME: git-policy-cli-a-test-that-starts-a-child-or-waits-with-no-bound-is-refuse
 KIND: test
 ISSUES: 6436
 TITLE: A source guard refuses a test's child start or wait with no bound, names the bounded helper, and holds the sites it cannot yet refuse in a ledger
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: doc/planning/cli-git-no-unbounded-waits.md :: nothing should ever wait forever or indefinitely
 QUOTE: doc/planning/cli-git-no-unbounded-waits.md :: Binary controls that wait on children (`command_test_support.rs:190`, `index_reset_support.rs:58`, `fixture_executable.rs:50`, `umask_child_test_support.rs:30`) have no timeout of their own;
