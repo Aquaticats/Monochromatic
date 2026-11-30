@@ -518,9 +518,9 @@ await describe({
 
             expect(reason,).toBe('',);
             expect(asked.slice(1,),).toStrictEqual([
-              { command: MISE_PROGRAM, words: ['run', STEP_OF_THE_WHOLE_BUILD,], folder: PLUGIN.folder, },
-              { command: MISE_PROGRAM, words: ['run', STEP_THAT_WRITES_THE_MODULE,], folder: PLUGIN.folder, },
-              { command: MISE_PROGRAM, words: ['run', STEP_OF_ANOTHER_PACKAGE,], folder: PLUGIN.folder, },
+              { command: MISE_PROGRAM, words: ['run', '--raw', '--quiet', STEP_OF_THE_WHOLE_BUILD,], folder: PLUGIN.folder, },
+              { command: MISE_PROGRAM, words: ['run', '--raw', '--quiet', STEP_THAT_WRITES_THE_MODULE,], folder: PLUGIN.folder, },
+              { command: MISE_PROGRAM, words: ['run', '--raw', '--quiet', STEP_OF_ANOTHER_PACKAGE,], folder: PLUGIN.folder, },
             ],);
           },
         },),

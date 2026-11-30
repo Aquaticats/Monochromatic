@@ -56,9 +56,17 @@ const TASK_LISTING_WORDS: readonly string[] = [
 ];
 
 /**
- The word that makes mise run one task, which every step this module runs is given after it.
+ The words that make mise run one task, which every step this module runs is given after them.
+
+ `--raw` gives the step's own streams to the step instead of reading them line by line and printing each with the task's name in front
+ of it, and `--quiet` drops mise's own echo of the command it runs; what is left on a step's standard error is the step's own words
+ followed by mise's one line saying the task failed, and a line carrying the step's name carries the reason the step gave for it.
  */
-const RUN_TASK_WORD = 'run';
+const RUN_TASK_WORDS: readonly string[] = [
+  'run',
+  '--raw',
+  '--quiet',
+];
 
 /**
  The task whose `run` is the bundler command the refresh repeats, so its `depends` are the steps the package says must be there first.
@@ -423,7 +431,7 @@ async function runOneDeclaredStep({
   const answered = await run({
     command: MISE_PROGRAM,
     words: [
-      RUN_TASK_WORD,
+      ...RUN_TASK_WORDS,
       step,
     ],
     folder: plugin.folder,
