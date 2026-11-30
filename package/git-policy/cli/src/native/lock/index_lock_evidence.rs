@@ -491,9 +491,10 @@ pub fn classify_index_lock(evidence: &Evidence) -> Verdict {
 ///  and the look that names the holder then reads that same lock,
 ///  so handing the walk on costs one walk where reading the two apart cost two.
 ///  The identity travels with the answer because a walk is a scan for one device and one inode,
-///  and a look that reads an earlier walk must be about the same file:
-///  a lock another program replaced under the same name is a different file,
-///  which this record refuses to answer for.
+///  and a look that reads an earlier walk must be about the same file.
+///  A lock another program replaced under the same name is walked for once its inode number differs.
+///  A replacement the kernel gave the very same inode number is told apart by nothing here,
+///  which is the pair the removal's own proof rests on as well (`same_file`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
