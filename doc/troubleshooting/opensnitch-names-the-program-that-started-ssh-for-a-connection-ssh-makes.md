@@ -12,6 +12,10 @@ Added 2026-11-30T13:58:21-05:00 by the same session:
 the daemon's source read at the installed build's commit,
 the fill of its kernel table measured,
 and the pushes the commit service had refused that day counted and compared with a reject verdict.
+Added after the owner's three answers of that day at about 14:02:
+a precedence allow for `/usr/bin/git` to port 443,
+proved,
+and a restart of the daemon when its table refuses inserts.
 Open:
 the daemon was not seen storing the earlier image,
 since it logs no verdict at its log level,
@@ -370,6 +374,77 @@ To take one back,
 delete its file from `/etc/opensnitchd/rules`;
 the daemon unloads a rule when its file is removed.
 
+### A precedence allow for `/usr/bin/git` to port 443
+
+Installed 2026-11-30T14:03:07-05:00 at the owner's choice
+("Let port 443 through (Recommended)",
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`):
+`000-allow-git-on-port-443-for-its-https-helper`,
+an allow rule with precedence for `process.path` `/usr/bin/git` and `dest.port` 443 together.
+Its name sorts before `reject-git`,
+and a matching precedence rule ends the daemon's walk (`daemon/rule/loader.go`,
+`FindFirstMatch`),
+so a connection judged as `/usr/bin/git` to port 443 is allowed and every other one still meets `reject-git`.
+The saved copy is [the port 443 rule](opensnitch-git-on-port-443-rule.json),
+SHA-256 `cb1d6d8391903b22ee423b12ba8f31751e73d5d0ace80a10bf97d898278fe4bf`.
+The daemon logged `Ruleset changed due to 000-allow-git-on-port-443-for-its-https-helper.json, reloading`
+and no line about a rule that failed to compile.
+
+Proved with calls that real `git` makes itself,
+which `git` does for a `git://` address:
+
+```sh
+# doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
+git ls-remote git://github.com:443/git/git.git HEAD
+git ls-remote git://git.kernel.org/pub/scm/git/git.git HEAD
+```
+
+- Before the rule,
+  at 14:02:57,
+  the first ended with status 128 after 12 ms and after 13 ms,
+  `errno=Software caused connection abort`.
+- After it,
+  at 14:03:22,
+  the first connected:
+  status 128 after 226 ms and after 259 ms with `fatal: Could not read from remote repository.`,
+  which is the server on port 443 not speaking the `git://` protocol.
+- After it,
+  the second,
+  to the `git://` port,
+  was still refused after 36 ms and after 20 ms with the connection abort.
+- `git ls-remote https://github.com/git/git.git HEAD` answered 10 of 10 times after it.
+
+What it gives up:
+real `git` can open a connection of its own to port 443 on any host,
+which it does only for a `git://host:443/` address someone types.
+What it does not show:
+a push that would have been refused going through,
+since the refusals could not be made on demand.
+The count of refused pushes in the commit service's journal after 14:03 is the measure.
+To take it back,
+delete its file from `/etc/opensnitchd/rules`.
+
+### A restart of the daemon when its table refuses inserts
+
+The owner's answer of 2026-11-30 to whether the daemon is restarted when the table is full:
+"Restart when full,
+and look into expanding the table or something."
+A restart empties the table.
+The watch unit `watch-opensnitch-program-table-fill-2026-11-30` starts five programs every five minutes and looks each up in the table;
+when three or more got no place on two reads in a row it runs
+`sudo --non-interactive systemctl --no-ask-password restart opensnitchd.service`,
+at most once in thirty minutes,
+and writes one line per restart to
+`~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/opensnitch-daemon-restarts.txt`.
+The thirty minutes are the session's pick,
+so that a table that fills at once cannot keep the firewall cycling.
+What it gives up:
+the firewall is down for the seconds of each restart,
+and nothing lasting is mended.
+The unit ends a day after its start;
+a session that wants the restarts kept starts it again from its script in that folder.
+No restart had been made when this was written.
+
 ## What does not work
 
 - Allowing only the program that connects.
@@ -396,15 +471,17 @@ the daemon unloads a rule when its file is removed.
   That needs its debug log,
   which prints every destination and command line,
   or a guest where the table can be filled and a table that never refuses an insert tried as the fix.
-  Neither is started:
-  the first changes the owner's firewall,
-  and rounds here work named packages,
-  of which this is none.
-  The owner is asked.
-- What becomes of `reject-git`,
-  which fits 27 refused pushes on 2026-11-30:
-  the owner's decision,
-  asked that day.
+  The owner answered "Start the round (Recommended)" on 2026-11-30:
+  one round on a rented machine,
+  with nothing changed on this workstation and nothing filed upstream.
+- Whether pushes are still refused with the port 443 rule in place:
+  count the commit service's `unable to access` lines after 2026-11-30T14:03:07-05:00.
+- "Look into expanding the table or something",
+  the owner's words:
+  the table's size is a number in the kernel program's source,
+  so a larger table means building that program again.
+  The round named in the next item looks into it,
+  and into a table that never refuses an insert.
 - Why about two thirds of the table's entries outlive their process.
 - Programs that only start connectors and hold no allow rule:
   `make`,

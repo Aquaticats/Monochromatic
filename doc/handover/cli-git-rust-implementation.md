@@ -7561,8 +7561,11 @@ in the order a session would meet it:
   the daemon's source,
   the measurements and what is still unseen are in
   `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`,
-  and what becomes of the rule is the owner's decision,
-  asked that day;
+  the owner chose a precedence allow for `/usr/bin/git` to port 443,
+  installed and proved at 14:03,
+  a round on a rented machine that shows the fault and tries a fix,
+  and a restart of the daemon when its table refuses inserts,
+  which the unit `watch-opensnitch-program-table-fill-2026-11-30` makes and logs;
   the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` holds a partition identifier of the old drive,
   which the session's own rule keeps out of records;
   whether the hardware watcher compares its first counters after a restart with the last ones it wrote.
