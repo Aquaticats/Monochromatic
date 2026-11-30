@@ -4655,8 +4655,8 @@ the session wrote it.
   `package/pi-shared/subagent-driver/src/`,
   and the coordinating session merges it and starts one round right after.
   The thirty-two folders that hold only a note are still under `~/temp/agent/pi-runs/` and expire with it.
-  The daily update leaves the install ahead of the lock whenever its pnpm step fails after installing;
-  no issue is filed for that yet.
+  Issue 6748:
+  the daily update leaves the install ahead of the lock whenever its pnpm step fails after installing.
 
 #### The wrapper's gate and its next release
 

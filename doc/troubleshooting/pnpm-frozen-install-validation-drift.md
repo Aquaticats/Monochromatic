@@ -302,7 +302,8 @@ and no unit of a round failed.
 Pi's own package (`@earendil-works/pi-coding-agent`) and the driver's nine dependencies were not among the lines that differed,
 checked before the install with a count of each name in the lock as the positive control.
 
-Open:
+Open,
+as issue 6748:
 the daily update leaves this state whenever its pnpm step fails after installing,
 so it returns at the next such failure.
 
