@@ -2662,3 +2662,79 @@ and the estimate of tokens is Pi's own estimator.
 The 256-token framing allowance is not decided by this answer,
 because the option named no owner for it:
 it is put to the owner with the page's remaining questions.
+
+## Three answers of 2026-11-30 at about 07:40: who points the commit service's link, a line when it moves, and two more shadow crates
+
+Recorded 2026-11-30T07:38:03-05:00 by the session.
+The first two questions went to the owner in the wording of that morning's gate read of
+`doc/planning/cli-git-provisioning-from-a-program-that-is-not-an-installed-wrapper.md`
+(a reviewer on Claude Sonnet,
+a second-pass read),
+which read the refusing options from the code and ran none of them.
+The third came from the release reads of `search-shadow` `0.2.3-alpha.2` and `pnpm-shadow` `0.1.3-alpha.2`,
+after the session had reproduced both serious findings on this machine.
+
+### Who may point the commit service's link: "Keep as it is (Recommended)"
+
+The question stated that every worktree's commit service on the account is started through one shared link in the runtime folder,
+that the link names the program that last asked for a service,
+that any wrapper program may point it at itself and is checked afterwards only by its version text,
+that tests are kept off the link,
+and that six worktrees' `git` links name hand-built `0.6.1-alpha.44` programs that no refusal would stop.
+
+- "Keep as it is (Recommended)":
+  "the running program points the link at itself before it asks the manager,
+  whatever it is;
+  its version text is compared only after the service has started."
+- "Install only,
+  others use":
+  only the installed wrapper points the link,
+  and any other program commits through a service already listening or stops.
+- "Release builds only":
+  a program without the release workflow's marker refuses.
+
+The owner chose the first.
+Nothing changes in who may point the link.
+
+### Whether a program that is not the install says so when it moves the link: "Print one line (Recommended)"
+
+- "Print one line (Recommended)":
+  "the program writes one line on its error output naming the file it runs and the file the link named before,
+  and says that it is not the installed wrapper."
+  Once per change of the link,
+  not once per commit;
+  none for the installed wrapper.
+- "Print nothing":
+  the cause stays in the manager's journal.
+
+The owner chose the first.
+
+### `pnpm-shadow` and `search-shadow` join the packages rounds work: "Add both shadow crates (Recommended)"
+
+The question stated the two serious findings of the read of `search-shadow`,
+both in every release since `0.2.3-alpha.1` of 2026-11-07 and both reproduced on this machine that morning
+(`egrep` and `fgrep` end with status 2 through the shadow;
+`rg -f - <file>` is refused where the real `rg` reads the patterns from the pipe),
+its six lesser findings,
+the four lesser findings of the read of `pnpm-shadow`,
+and that the owner's answer of about 06:00 had kept rounds to five packages that do not include these two.
+
+- "Add both shadow crates (Recommended)":
+  "`pnpm-shadow` and `search-shadow` join the packages rounds work,
+  behind the other five in the merge queue as any package is;
+  every finding of the two reads is filed as an issue and gets a round,
+  and each fix goes out as an alpha with a read,
+  as for `cargo-shadow` and `mpm-shadow`."
+- "Fix the two only":
+  one round each for the two serious findings.
+- "File issues only":
+  no round works on either crate.
+
+The owner chose the first.
+So the answer "Named packages only" of about 06:00 now names seven packages:
+the Git wrapper,
+the Pi driver,
+`mpm-shadow`,
+`cargo-shadow`,
+`mvm`,
+`pnpm-shadow` and `search-shadow`.
