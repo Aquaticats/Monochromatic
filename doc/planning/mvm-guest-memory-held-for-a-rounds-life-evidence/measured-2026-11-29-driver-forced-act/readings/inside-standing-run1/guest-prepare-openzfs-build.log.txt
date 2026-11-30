@@ -1,0 +1,7 @@
+prepare: no zfs or spl module is loaded; inserting the modules this recipe built (zfs 2.4.4-1, spl 2.4.4-1)
+prepare: the guest now runs the module this recipe built (zfs 2.4.4-1, spl 2.4.4-1, from /lib/modules/6.8.0-136-generic/extra/zfs.ko and /lib/modules/6.8.0-136-generic/extra/spl.ko)
+make[3]: Leaving directory '/root/zfs-2.4.4'
+make[2]: Leaving directory '/root/zfs-2.4.4'
+make[1]: Leaving directory '/root/zfs-2.4.4'
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1

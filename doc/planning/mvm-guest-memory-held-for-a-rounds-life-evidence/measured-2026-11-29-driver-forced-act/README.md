@@ -146,7 +146,7 @@ The arm's own word names no `--target`, so cargo reads `target/release/`, finds 
 scratch.
 This round showed that rather than asserted it: the `probe-the-drivers-own-arm` step ran the driver's own build word
 under a 45 second bound in the guest that held the pushed artifact, and its log is
-`logs/outside-standing-run1/guest-probe-the-drivers-own-arm.log.txt`.
+`readings/outside-standing-run1/guest-probe-the-drivers-own-arm.log.txt`.
 The step's second half lists what the pushed artifact is and confirms no `target/release/deps` folder stands.
 
 So the outside arm was started the way this project's earlier outside arms were started, and the way
@@ -162,7 +162,7 @@ That is a change to the driver's arm step, which this round did not make in any 
 The driver's arm script exports `CLI_GIT_ZFS_FORCED_ACT_GUEST=<the mvm name>`, and the arm's own
 `Fixture::from_environment` compares that with `gethostname()`.
 On OVHcloud the guest answers `mvm-<name>`, so the check refuses every run on this backend, and the first inside
-attempt shows it (`logs/inside-standing-run1a-arm-refused-the-guest-name/guest-arm-shell.log.txt`):
+attempt shows it (`readings/inside-standing-run1a-arm-refused-the-guest-name/guest-arm-shell.log.txt`):
 
 ```text
 the_forced_act_guest_arm_tests: CLI_GIT_ZFS_FORCED_ACT_GUEST names the guest `yd-i1` and this machine calls itself `mvm-yd-i1`, so the arm would reach the wrong pool
@@ -197,7 +197,7 @@ Each was read from the machine by the `machine-facts` step, and the size is what
   A step the guest timed itself has a `guest-log` line beside its `host-clock` line.
 - `summary.tsv`: one line an arm and run, with its billed window, its wall clock, the build's seconds and peak, whether
   its arms printed their markers, and the two ratios to the control run nearest to it in time.
-- `logs/<arm>-run<N>/`: the logs behind those lines, each named for what it holds.
+- `readings/<arm>-run<N>/`: the logs behind those lines, each named for what it holds.
 
 A figure in seconds is context; a finding is a ratio to a control with the range across runs.
 
@@ -223,14 +223,14 @@ The arm's own log pull is inside the `arms` window, as the driver's `run` step h
 
 - `README.md`: this file.
 - `steps.tsv`, `summary.tsv`: the two files the brief names.
-- `logs/attempt-1-create-refused-by-the-provider/`: the first create of this round, which OVHcloud answered with a
+- `readings/attempt-1-create-refused-by-the-provider/`: the first create of this round, which OVHcloud answered with a
   body `mvm` cannot read; `mvm` deleted the instance itself and nothing was billed after it.
-- `logs/inside-standing-run1a-arm-refused-the-guest-name/`: the first counted attempt, whose arm refused at its own
+- `readings/inside-standing-run1a-arm-refused-the-guest-name/`: the first counted attempt, whose arm refused at its own
   hostname check before any phase ran; the machine was taken away by the round's own destroy command, whose lines are
   `guest-destroy-by-the-round.log.txt`.
-- `logs/inside-standing-run1/`, `logs/inside-standing-run2/`: the two counted control runs.
-- `logs/outside-standing-run1/`: the outside arm, the container build's own log and the probe.
-- `logs/image-build-2026-11-29T20-19Z.log.txt`: the one image build.
+- `readings/inside-standing-run1/`, `readings/inside-standing-run2/`: the two counted control runs.
+- `readings/outside-standing-run1/`: the outside arm, the container build's own log and the probe.
+- `readings/image-build-2026-11-29T20-19Z.log.txt`: the one image build.
 
 ## What was not measured, and why
 
