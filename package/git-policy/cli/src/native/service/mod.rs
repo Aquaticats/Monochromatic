@@ -270,7 +270,12 @@
 //!   the service's own shutdown after a stop:
 //!   it tells the waiters,
 //!   waits a bounded time for the Gits and the landing in flight,
+//!   asks for the removal of the markers it made ahead within a bound of its own,
 //!   and ends the process by the signal.
+//! - `service_sweep_of_the_markers_at_the_stop.rs`:
+//!   the removal of the markers a service made ahead,
+//!   on a thread the stop starts,
+//!   asked for within `SWEEP_CEILING` and given up past it.
 //! - `service_server_work_loop_awaiting_storage_steps.rs`:
 //!   the storage steps the after-commit loop makes as jobs of the blocking pool:
 //!   the notes a restart looks at and the plan of the pushes a service owes.
@@ -580,6 +585,11 @@ pub mod service_signal;
 /// waits a bounded time for the Gits and the landing in flight,
 /// and ends the process by the signal.
 pub mod service_server_shutdown_after_a_stop;
+
+/// The removal of the markers a service made ahead,
+/// done by a thread the stop starts and asked for within a bound of its own,
+/// so a removal that does not answer cannot hold the end of the service.
+pub mod service_sweep_of_the_markers_at_the_stop;
 
 /// The plan of the pushes waiting for a new try and the repositories an earlier service was woken for,
 /// read at a service's start on a thread of its own.

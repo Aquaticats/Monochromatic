@@ -13481,3 +13481,9 @@ worktree_clone_forced_removal::the_never_end_set enum SparedBy
 #   publishes the reason a printed sentence gives for a holder of one half of the never-end set, which the two
 #   sentences about a holder take
 worktree_clone_forced_removal::the_refusal_sentences fn why_no_count_ends_it
+
+# New code of the stop-that-meets-its-bound round, published because the round's own code is, one reason per name:
+#   the round that makes a stopped service end by its own signal, whatever the step after its line does
+#   publishes the variable a control arms to hold a making inside the step the service's last sweep takes, so a
+#       control of that sweep meets a step another thread holds rather than a file system a probe may not hold here
+landing::service_index_prestage_making_control_window const PARK_VARIABLE

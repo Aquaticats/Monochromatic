@@ -7,7 +7,12 @@
 //!  of earlier batches and the index reconciliation after corrections waited the same ten minutes for the same kind of holder.
 
 use super::*;
+use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::stop_of_the_service_noticed_by_its_children::{
+    LAST_RESORT,
+    SETTLE_CEILING,
+};
 
 /// The margin every ceiling of this file keeps over its longest measurement.
 const MARGIN: u32 = 5;
@@ -213,6 +218,54 @@ fn the_standing_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise()
         );
     }
     assert_eq!(notice_after_of(None), WAITING_NOTICE_AFTER);
+}
+
+/// What:
+///  The whole of the work a shutdown does after the line that says the service ends now
+///  fits inside the grace the last-resort alarm leaves it,
+///  so the alarm stays the last resort and the service's own signal is what ends it.
+/// Why:
+///   `LAST_RESORT` is the settle bound and one more grace, and the work after the line is the removal of the markers
+///  the service made ahead:
+///  a removal that does not answer held the end of the service there and the alarm ended it
+///  (the release gate of 2026-11-15,
+///  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
+///  "Cause P").
+///  The sweep's ceiling is a quarter of the grace,
+///  so the raise of the signal keeps three quarters of it whatever the sweep does,
+///  and the step is the sweep's own call in the shutdown's file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(SWEEP_CEILING * 4).toBe(STOP_GRACE); expect(SETTLE_CEILING + SWEEP_CEILING).toBeLessThan(LAST_RESORT)
+/// ```
+#[test]
+fn the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leaves() {
+    assert_eq!(
+        SWEEP_CEILING * 4,
+        STOP_GRACE,
+        "a quarter of the grace the last-resort alarm leaves after the settle bound"
+    );
+    let after_the_line: Duration = SWEEP_CEILING;
+    assert!(
+        SETTLE_CEILING + after_the_line < LAST_RESORT,
+        "the work after the line ends before the last resort does: {after_the_line:?} of {:?}",
+        LAST_RESORT - SETTLE_CEILING
+    );
+    assert_eq!(
+        LAST_RESORT - (SETTLE_CEILING + after_the_line),
+        STOP_GRACE - SWEEP_CEILING,
+        "the raise keeps the rest of that grace"
+    );
+    let shutdown: &str = include_str!("service_server_shutdown_after_a_stop.rs");
+    assert!(
+        shutdown.contains("sweep.ask(SWEEP_CEILING)"),
+        "the shutdown asks for the sweep within this bound"
+    );
+    assert!(
+        shutdown.contains("start_the_sweep_at_the_stop()"),
+        "and the thread it asks is started at the stop, before the settle bound"
+    );
 }
 
 /// The variable the control of the standing notice sets is the one the client reads.

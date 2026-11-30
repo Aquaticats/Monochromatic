@@ -2246,6 +2246,125 @@ fn a_service_stopped_by_a_signal_removes_the_marker_it_made_ahead() {
     remove_settled(&fixture);
 }
 
+/// The words of the line a stop writes when it gives up the removal of the markers it made ahead,
+/// so every control of that give-up reads one text.
+const REMOVAL_GIVEN_UP: &str =
+    "stopped: the removal of the markers made ahead was still unfinished after";
+
+/// Wait for a file the service's own step leaves, at most `limit`.
+fn wait_for_file(
+    path: &Path,
+    what: &str,
+    limit: Duration,
+) {
+    let began: Instant = Instant::now();
+    while !path.exists() {
+        assert!(
+            began.elapsed() < limit,
+            "the service never {what} ({}): {began:?}",
+            path.display()
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// What:
+///  A stop whose last removal does not answer inside its ceiling ends the service by `SIGTERM`,
+///  before the last-resort alarm,
+///  and says which removal it gave up and who removes what it left.
+/// Why:
+///  The removal of the markers made ahead is the only step between the line that says the service ends now
+///  and the raise of the stop signal that can wait on another thread or in the kernel:
+///  it takes the step a making of a marker holds across a file's creation and its write
+///  (`landing/service_index_prestage.rs`).
+///  A removal that does not answer there left the end of the service to the alarm,
+///  which the release gate met on 2026-11-15
+///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
+///  "Cause P":
+///  two controls of `binary_service_stop_ends_its_gits` read signal 14 where they expect 15).
+///  The making is held by the service's own control point and never released,
+///  so nothing but the shutdown's ceiling can end the wait for the removal,
+///  and no memory cap is needed for the hold to be there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the making parks in the step; the stop's sweep waits for that step
+/// expect(status.signal).toBe(SIGTERM); expect(took).toBeLessThan(LAST_RESORT); expect(log).toMatch(REMOVAL_GIVEN_UP)
+/// ```
+#[test]
+fn a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service() {
+    let fixture: Fixture = fixture("timing-removal-given-up");
+    let repo: PathBuf = base_repository(&fixture);
+    let name: String = format!("timing-removal-given-up-{}", std::process::id());
+    let places: Places = places_for(&fixture, name.as_str(), &repo);
+    let instance: String = instance_argument(&repo);
+    let park: PathBuf = fixture.root.join("making-park");
+    let mut service: Held = spawn_service_with_environment(
+        fixture.root.as_path(),
+        &places,
+        SAFETY_IDLE_SECONDS,
+        &["--instance", instance.as_str()],
+        &[(
+            git_policy_cli::landing::service_index_prestage_making_control_window::PARK_VARIABLE,
+            park.to_string_lossy().into_owned(),
+        )],
+    );
+    let runtime: PathBuf = runtime_for(name.as_str());
+    let served: super::support::Observed = commit_a(&fixture, &repo, runtime.as_path());
+    assert_eq!(
+        served.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&served.stderr)
+    );
+    // The making of the next batches' markers runs beside the landing that started it, and it parks inside the step the
+    //  service's last removal takes: the control waits for the service's own file rather than for a clock.
+    let mut held: PathBuf = park.clone();
+    held.set_file_name(format!(
+        "{}.held",
+        park.file_name().unwrap_or_default().to_string_lossy()
+    ));
+    wait_for_file(held.as_path(), "held a making in the step", PATIENCE);
+    let pid: libc::pid_t = libc::pid_t::try_from(service.0.id()).expect("a process number");
+    let stopped_at: Instant = Instant::now();
+    // SAFETY: `kill` takes a process number and a signal number and touches no memory of this process.
+    assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
+    let status: std::process::ExitStatus = exit_of(&mut service, PATIENCE);
+    let took: Duration = stopped_at.elapsed();
+    let last_resort: Duration =
+        git_policy_cli::stop_of_the_service_noticed_by_its_children::LAST_RESORT;
+    let log: String = std::fs::read_to_string(&places.log).expect("service log");
+    println!("SERVICE LOG (removal given up): {log}");
+    assert_eq!(
+        status.signal(),
+        Some(libc::SIGTERM),
+        "the service's own shutdown ended it, not the last-resort alarm of signal {}: {status:?} after {took:?}",
+        libc::SIGALRM
+    );
+    assert!(
+        took < last_resort,
+        "the shutdown ended it before the last-resort alarm could: ended after {took:?}"
+    );
+    let said: Vec<String> = lines_of(&places.log, "stopped: the removal");
+    assert_eq!(
+        said.len(),
+        1,
+        "the service says which removal it gave up: {said:?}"
+    );
+    assert!(said[0].contains(REMOVAL_GIVEN_UP), "{}", said[0]);
+    assert!(
+        said[0].contains("so the service ends now and leaves them"),
+        "and says the service ends now: {}",
+        said[0]
+    );
+    assert!(
+        said[0].contains("the next command that takes this index removes them"),
+        "and what a person does about it: {}",
+        said[0]
+    );
+    remove_settled(&fixture);
+}
+
 /// A service with nothing to do exits after the idle period and says so,
 /// with an uptime at least as long as the period.
 #[test]

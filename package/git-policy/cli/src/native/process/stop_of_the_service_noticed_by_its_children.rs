@@ -452,14 +452,44 @@ pub enum Settled {
 ///  This is the service's own shutdown:
 /// the handler did nothing but record,
 /// and everything that waits is here and bounded.
+///  A caller that starts a thread of its own at the stop calls `tell_the_stop` and `wait_for_the_work` instead,
+/// so nothing about that start stands between the stop and the bound (`service_server_shutdown_after_a_stop.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await wake.read(); stopped.broadcast(); return await timeout(bound, unfinished.reachesZero()) ? 'completely' : 'at the bound';
+/// await tellTheStop(); return await waitForTheWork(bound);
 /// ```
 pub async fn tell_the_stop_and_wait_for_the_work(bound: Duration) -> Settled {
+    tell_the_stop().await;
+    return wait_for_the_work(bound).await;
+}
+
+/// What:
+///  Waits for the wake of the handler and tells every waiter that the stop came.
+/// Why:
+///  A caller that has work to start before the bound begins does it here,
+/// after every waiter was told and before the wait for them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await wake.read(); stopped.broadcast();
+/// ```
+pub(crate) async fn tell_the_stop() {
     wait_for_the_wake().await;
     told().send_replace(true);
+}
+
+/// What:
+///  Waits for the work in flight to settle for at most `bound`,
+///  and says how the wait ended.
+/// Why:
+///  The bound is the shutdown's own, and nothing else about the wait is the caller's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return await timeout(bound, unfinished.reachesZero()) ? 'completely' : 'at the bound';
+/// ```
+pub(crate) async fn wait_for_the_work(bound: Duration) -> Settled {
     return match tokio::time::timeout(bound, all_work_settled()).await {
         Ok(()) => Settled::Completely,
         Err(_elapsed) => Settled::AtTheBound,

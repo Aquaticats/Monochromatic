@@ -1268,6 +1268,40 @@ pub const WARNING_WRITE_CEILING: Duration = Duration::from_millis(250);
 ///  slowest of them.
 pub const REPORT_SCAN_CEILING: Duration = Duration::from_secs(5);
 
+/// The longest the service's own shutdown waits for the removal of the markers it made ahead
+/// before it gives that removal up and ends the process by the signal that stopped it.
+///  Why:
+///  The sweep removes the markers the service made ahead,
+///  and its work is the step a prestage making holds across a file's creation and its write,
+///  and up to `MARKERS_MADE_AHEAD` removals.
+///  It is the only step between the line `stopped: ... so the service ends now and leaves them`
+///  and the raise of the stop signal that can wait on another thread or in the kernel,
+///  so a sweep the kernel or another thread does not answer for held the end of the service there,
+///  and the last-resort alarm ended the service instead of its own shutdown
+///  (the release gate of 2026-11-15 on `0.6.1-alpha.44`,
+///  `a_stop_during_a_hung_branch_write_ends_the_service_within_the_bound_and_keeps_the_commit_on_its_side_ref`,
+///  whose service was ended by signal 14 instead of 15;
+///  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
+///  "Cause P").
+///  Measured on this host,
+///  2026-11-16,
+///  over a sweep with work in it
+///  (`commit_timing::a_service_stopped_by_a_signal_removes_the_marker_it_made_ahead` under `strace`,
+///  the round of `ae83ed65b2`):
+/// the two removals took 26 us and 36 us,
+/// and 0.79 ms passed between `alarm` at the stop and the raise that followed the removals.
+///  1250 ms is 1,600 times that whole sweep,
+///  and it is a quarter of `STOP_GRACE`,
+///  the grace the last-resort alarm leaves after the settle bound,
+///  so the raise keeps 3,750 ms of that grace whatever the sweep does.
+///  A larger ceiling would give the sweep seconds the raise may need;
+///  a smaller one would be nearer a loaded disk's own delays than anything measured here.
+///  A marker the sweep does not reach is the next acquisition's to remove,
+///  which the shutdown's last line says
+///  (`SPEC.md`,
+///  "Removing the lock and what is made durable").
+pub const SWEEP_CEILING: Duration = Duration::from_millis(1250);
+
 /// The ceilings are derived and checked as controls in the test module.
 #[cfg(test)]
 #[path = "wait_ceilings_tests.rs"]
