@@ -602,7 +602,13 @@ never one that ends by itself:
 so a control that reads one passes or fails by how fast this host woke its thread.
 Such a helper waits for its own end:
 `sleep` with a hold the control states,
-or `cat` on a pipe the control holds,
+`cat` on a pipe the control holds,
+or a child the control forked that waits on a pipe whose only writing end is the control's own
+(`start_probe/probe_processes_tests.rs`,
+`a_process_group_is_made_and_its_kill_is_a_signal`).
+The control closes that end after the call that must end the child,
+and the group's number goes to the test thread's owner,
+so a failing assertion still leaves the child ended,
 and the control kills it before it asserts on what a gone number means.
 On 2026-11-27 the record sweep control read the identity of `talk`,
 which printed its usage and exited at once,
