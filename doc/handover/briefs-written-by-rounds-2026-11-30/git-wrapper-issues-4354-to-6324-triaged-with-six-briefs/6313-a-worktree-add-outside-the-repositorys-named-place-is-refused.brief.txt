@@ -2,7 +2,7 @@ NAME: git-policy-cli-the-four-open-questions-of-a-worktrees-place-have-a-proposa
 KIND: docs
 ISSUES: 6313
 TITLE: A proposal page says how `git worktree add` learns where a worktree must go, with the questions the owner has to answer
-CPU: 400
+PROCESSOR: 400
 MEMORY: 8G
 QUOTE: AGENTS.md :: Every worktree of this repository, Git's own or a Btrfs or ZFS clone, lives under `.claude/worktrees/` in the main checkout; designs and briefs name that place.
 QUOTE: doc/decision/cli-git-zfs-worktree-design.md :: The owner then added `AGENTS.md` rule `WTU` (d507a55f0e) and the wrapper refusal for later (issue 6313)
