@@ -951,6 +951,7 @@ It labels itself a second-pass read,
 unapproved and not final.
 Each finding is answered here in its order,
 with the lines that decided it and what changed.
+The review's own line numbers point at this page as it stood before this revision.
 
 ### Finding 1: the helper's test did not match where a run's commands sit
 
