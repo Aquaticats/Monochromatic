@@ -1,0 +1,40 @@
+```text
+NAME: search-shadow-the-identity-rule-names-the-releases-it-covers
+KIND: fix
+ISSUES: 6782
+TITLE: The identity rule says which releases carry it, and the arrival stop names the program on `PATH` that leads back to a shadow
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: The lookup of the real tool skips a candidate that carries it,
+REPORT: the probe with the `0.2.2` release binary, quoted; what the stop line names before and after; each README sentence corrected, with file and line; the four crates' results; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family, the finders and the whole-tree counters. Started under one of those names it lowers its own disk priority and replaces itself with the real tool, and it must never start another shadow: two copies used to choose each other as the real tool and replace themselves without end.
+
+The rule has three parts, and `package/search-shadow/cli/README.md`'s section "Never starts a shadow" states them; read that section and its neighbours whole, plus `src/shadow_identity/elf_section.rs` and `src/shadow_identity/arrival_marker.rs`. Every shadow program carries an identity in an ELF section (`.monochromatic_shadow_identity`, `MONOCHROMATIC-SHADOW-IDENTITY/1 <crate> <version>`), and the lookup skips a candidate that carries it. Every start of a real tool sets `MONOCHROMATIC_SHADOW_STARTED_BY`, and a shadow that finds the marker left for its own process or its parent stops with one line and status 2.
+
+GitHub issue 6782 is open. The identity section exists only from `0.2.3-alpha.1`: the released `0.2.2` program, taken from its own GitHub release, answers `readelf --string-dump=.monochromatic_shadow_identity` with "the section does not exist", and its source under the tag holds no `src/shadow_identity.rs` and no arrival marker. So a `0.2.2` copy on `PATH`, ahead of the new links or behind them, is chosen as the real tool; it looks `rg` up again, finds the new shadow and starts it in the same process; the new shadow finds the marker meant for that process and stops. Every search through that `PATH` ends with status 2, while the README says a shadow "of any version" is never started, and the stop line's advice ("remove the program on PATH that leads back to a shadow") names no program a person can remove.
+
+## Your task
+
+One thing: what the README says the identity covers is true, and the stop line tells a person which program to remove.
+
+1. Show both halves red first, in a fixture with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH`: a copy of the released `0.2.2` program under the tool's name ahead of the new links and behind them, and the stop line it produces. Quote the status and the line. `gh release download monochromatic-search-shadow-v0.2.2 --pattern '*x86_64*'` in a scratch folder of your own gives the binary; verify its checksum against the release's `sha256sums` file and say so.
+2. The stop line: name the program the lookup chose, with what the person can act on, so that a reader of the line knows which file on `PATH` leads back to a shadow. The line is built by `arrival_line` in `package/search-shadow/cli/src/shadow_identity/arrival_marker.rs`, one of the nine files the four crates carry byte-identically, so a change there changes `package/cargo-shadow/cli`, `package/mpm-shadow/cli` and `package/pnpm-shadow/cli` in the same commit and every crate's test task compares the copies. Another round changes the marker's payload in the same file for the `egrep` and `fgrep` stop: when you merge `origin/main`, keep both parts whole.
+3. The README: the sentences that say a copy "of any version" is skipped say which releases carry the identity and what happens when an older copy is on `PATH`; the `link` section's claim about taking over a shadow link of any version is checked against the same fact. Four places state it today (about lines 95, 125, 260 and 267); quote each before and after.
+4. Decide and say whether `search-shadow link` should remove or take over a link that names a `0.2.2` program, and whether that is already what the code does (`is_a_shadow_link`, `link.rs`), with the lines that decide.
+
+## What the build has to meet
+
+- The red first, quoted, for both orders of the `0.2.2` copy, with its status; and the checksum you verified.
+- After the change: the stop line names the program a person can remove; a `0.2.2` copy on `PATH` behaves as the README now says it does; every sentence of the README that claims a version-independent skip has been corrected or shown true.
+- A control that goes red on today's code: in `src/shadow_identity_tests.rs` or `tests/never_start_another_shadow.rs` for the line, and a README sentence test only if the crate already holds one for a sentence you changed.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`, and, because a copied file changed, `mise run //package/cargo-shadow/cli:test`, `mise run //package/mpm-shadow/cli:test` and `mise run //package/pnpm-shadow/cli:test`.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The probe with the `0.2.2` binary in both orders, quoted, with its status and the checksum verified. The stop line before and after. Every README sentence corrected, with file and line. What the `link` command does with a link naming an older program, and the lines that decide. The four crates' test results. Whether the other round's marker change was in your merge and how you kept both parts. What you did not verify, and why.
