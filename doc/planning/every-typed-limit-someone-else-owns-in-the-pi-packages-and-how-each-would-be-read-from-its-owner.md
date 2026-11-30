@@ -366,6 +366,13 @@ a change to one is a change to the other.
 `contextWindow` to decide how much evidence fits,
 and turn the difference into characters with the third.
 
+The file's fourteenth literal in the count is a documentation one:
+`buildBudgetedGoalReviewPrompt({ evidence, contextWindow: 128000, humanInputAvailable: true })`
+in the `@example` at line 439,
+which shows an input rather than setting a default.
+It is counted because it is a number written in the tree,
+and it needs nothing done to it.
+
 The window is the candidate's,
 so the owner is whoever serves that model.
 The other three are ours:
