@@ -421,7 +421,7 @@ and what a reader should therefore not read as an absence:
 ## The list: shipping code that carries a limit someone else owns
 
 108 token-limit literals in 14 shipping files,
-the inventory's third pass in "How the list was searched,
+the inventory's second pass in "How the list was searched,
 and what the search cannot see",
 of which 106 are nonzero
 (the two zeros are the router's "no limits" sentinel and are a shape,
@@ -1318,7 +1318,10 @@ The page first printed six stand-in literals and 298 nonzero numbers,
 which was the tree before the fallback plugin's size-refusal arms landed two more.
 
 Where those are fine,
-by rule `MGN` and by the split this page picks for a stand-in's numbers:
+by rule `MGN` and by the split this page picks for a stand-in's numbers
+(the pick is in "What this page picked for itself,
+with the veto open",
+and not a rule of this repository):
 
 - A stand-in whose window exists to make a behaviour reachable:
   `package/pi-plugin/rate-limit-fallback/src/verify-stand-in-members.ts` lines 42 and 43
@@ -2042,7 +2045,7 @@ by `MGN`:
 
 - it is the input that makes the behaviour reachable and the assertion names the same constant
   (`test-fixtures.ts` line 123,
-  `verify-stand-in-members.ts` line 47);
+  `verify-stand-in-members.ts` line 51);
 - it is a boundary value chosen so it cannot be confused with a real one
   (`654_321`,
   `987_654`,
@@ -2234,8 +2237,8 @@ The record's section "The plugin hands the refusal on and remembers the size (la
 including the sentence the page needed:
 "that size and larger are not asked of it again in the session".
 `README.md` line 507 onward says the same in the package's own words,
-and it names the same limit:
-"The learned size is per session and never widens while the session lives."
+and names the same limit at line 548, "It holds for the session and never widens".
+The sentence this page quoted as the README's is the record's line 320.
 
 Changed:
 "What the session read into those words,
@@ -2327,7 +2330,7 @@ four parts about the largest typed block on the list.
 
 Held:
 yes,
-on all four.
+except the words "drift" and "no workable read", which the second gate read corrected.
 The audit the page cites measured the answer on 2026-11-11 from a session that requested those endpoints with a key:
 "`GET /models` on both Token Plan `/compatible-mode/v1` endpoints returned the same 21 bare model ids with only `id`,
 `created`,
@@ -2356,6 +2359,13 @@ Changed:
 "The Qwen Token Plan facts table" is rewritten with four subsections and the measurement that would change it,
 and the table is now Question 3;
 the same audit evidence also replaces the page's "not verified here" in "Qwen Token Plan individual".
+Read again against the second gate read,
+two of this answer's sentences did not stand and are gone:
+the pair 384,000 against 393,216 is not drift but a disagreement the 2026-11-11 decision recorded and
+settled,
+and a workable read is on disk in the installed Pi catalog,
+which reproduces twelve of the thirteen rows.
+The section above says both, with the measurement.
 
 ### Finding 6: entries have no proposed read and no question, and the budgets are never held to `LQM`
 
@@ -2553,11 +2563,21 @@ and `request-too-large.ts`,
 
 Changed:
 the preamble says which commit the page describes;
-every citation is refreshed;
+the plugin's citations are refreshed;
 "What the pool advertises,
 what the run meets,
 and what has changed since" replaces the page's pre-merge picture;
 "Option C" is the shipped behaviour.
+
+The sentence "every citation is refreshed" was false,
+which the second gate read measured:
+the stand-in limits still read lines 38 and 39 and 47 and 48 instead of 42,
+43,
+51 and 52,
+`provider-composer.js` was cited at lines 380 to 383 instead of 355 to 370,
+and the Synthetic package's row at lines 441 to 448 instead of 439 to 452.
+All three are corrected in this revision,
+and the second read's finding 9 lists the rest it found.
 
 ### Finding 13: the questions are not yet in a form an owner can answer cold
 
@@ -2688,6 +2708,508 @@ Nothing they name as blocking.
 What they do not settle is the five questions at the end,
 which are the page's own subject and not the read's,
 and the readings only the owner's session can make.
+
+## The second gate read of 2026-11-30, finding by finding
+
+The read is kept whole beside this page,
+at
+`every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/second-gate-read-of-2026-11-30-a-second-pass-read.md`,
+unchanged except for line breaks the linter asked for.
+It was made by a Claude Sonnet session that did not write the page,
+it calls itself a second pass and not an independent review,
+and it names seventeen findings:
+three it says block asking the owner,
+nine to fix first,
+and five minor.
+Its page line numbers refer to the page as committed at `c10d194074`,
+so this section names a heading of this page rather than a line.
+
+Each entry gives the finding as this page reads it in one sentence,
+whether it held when I read the lines it rests on,
+the lines that decided,
+and what changed.
+Where a detail of a finding did not hold,
+the entry says which.
+
+### Second finding 1: the second question's recommended option has the driver act on a 429, and the question states the owner's decision wider than the record
+
+The claim:
+option A of the second question would have the driver lower a pool's run count from a cap a refusal
+names, after the owner had already overturned exactly such a downgrade of this table,
+and the question quotes the 2026-11-19 decision without the condition it was made under.
+
+Held:
+yes,
+on every part.
+
+- The owner overturned a refusal-driven downgrade of this table on 2026-11-11:
+  "What is going on?
+  Why did you downgrade everything to 6 and 7?",
+  then "I've re-enabled auto-renew.
+  Treat the prev Neuralwatt 429s void."
+  (`doc/decision/pi-driver-and-provider-owner-answers-2026-11-09-to-2026-11-11.md` lines 36 to 43,
+  and the same words in `package/pi-shared/subagent-driver/src/pool-limits.ts` lines 126 to 128).
+  The refusal that downgrade followed named 6 of 6 slots in use while the subscription was in overage
+  with auto-renew off (`pool-limits.ts` lines 103 to 105),
+  which is the state the owner then declared void.
+- A rule of lowering a row by one at each such ending was withdrawn in the file itself
+  (`pool-limits.ts` lines 248 to 250),
+  and the page never mentioned either record.
+- The 2026-11-19 decision reads, in the plugin's README,
+  "If a 429 names that exception and reports a lower concurrency,
+  the cap that refusal reports governs until the period ends or a quota read confirms the exception
+  cleared" (`package/pi-plugin/rate-limit-fallback/README.md` lines 819 to 831),
+  where "that exception" is the pay-as-you-go limit during overage with auto-renew off
+  (lines 814 to 818),
+  and the same paragraph ends "The program does not hard-code the historical cap or extrapolate it to
+  another provider or lane."
+  The page quoted the middle of it as a general rule and dropped the condition, the end and the bar on
+  extrapolation.
+- A 429 is Pi's to answer rather than the driver's:
+  the driver's README says "a 429 is Pi's" and quotes the owner's 2026-11-11 words
+  (`package/pi-shared/subagent-driver/README.md` lines 2784 to 2793),
+  and the classifier's module doc says "A 429 in any form is not the driver's to answer"
+  (`src/retries-of-a-model-error.ts` line 24).
+  Those settle who retries, and they are why option A's second reader of a 429 had to be named.
+- The per-command setting the finding says is not named is `PI_RUNS_POOL_LIMITS`
+  (`pool-limits.ts` lines 354 to 362), used by `src/start-a-batch-in-its-own-unit.ts`.
+  It is now named in "The driver's pool table".
+
+What changed:
+the second question is asked about the one thing that is open,
+whether anything may lower a row because a refusal named a smaller cap at all,
+with the 2026-11-11 voiding,
+the withdrawn rule,
+the 2026-11-19 decision with its condition and end,
+and "a 429 is Pi's" all stated;
+the labels the option bundled are now a page change nobody has to decide;
+the reader of the 429 and its lifetime are stated for the option that needs them;
+which runs it touches is stated (in a writer run the router hands a 429 to the next member, so the
+cost falls on runs pinned to one provider);
+and the option that reads Neuralwatt's own numbers at launch is out of the question and under
+"Waits on a reading",
+because the reading it needs is not one this repository's tasks make.
+
+### Second finding 2: the third question's heading recommends what its ranking refuses, and the ranking waits on a call nobody made
+
+The claim:
+the heading said "recommended unless the account's key cannot call Model Studio's list" while the
+ranking made that option the answer exactly when the key cannot,
+the options were listed against the page's own best-first rule,
+and both candidate readings were unmade.
+
+Held:
+yes.
+The heading and the ranking said opposite things about the same option,
+a reader had two rankings and no way to choose,
+and the page's own "What comes next" said two readings should be made before the question was put.
+
+What changed:
+the third question is rebuilt on a read that is already on disk,
+so it has one ranking with no condition;
+the Model Studio option moved to "Waits on a reading" with what it needs and what it would settle;
+and the two candidate readings are no longer conditions of a question.
+Only one reading was made this round,
+and it is the repository's own task,
+named in "Waits on a reading".
+
+### Second finding 3: the third question rests on a "drift" the 2026-11-11 decision recorded, recommends a check that cannot see it, and says no workable read exists when one is on disk
+
+The claim:
+four parts about the Qwen facts table.
+
+Held:
+yes,
+on all four.
+
+- It is not drift.
+  The settled decision records the pair:
+  "the research report documents 393,216 max output for the `deepseek-v4.1-flash` family while pi-ai's
+  sibling catalog records 384,000;
+  the catalog row wins"
+  (`doc/planning/qwen-token-plan-individual-provider.md` lines 263 to 267),
+  and the table's own header says the same at lines 28 to 30.
+  The audit recorded Alibaba's 393216 on 2026-11-11
+  (`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` lines 324 to 332).
+- The check the page recommended cannot see the one disagreement that exists:
+  it compares with the models.dev slice, which holds 384000 for both DeepSeek V4.1 Flash rows
+  (read 2026-11-30T03:08:41-05:00),
+  and it lives in `refresh-snapshot`,
+  which throws without the account's Qwen key
+  (`package/agent-harness-shared/qwen-token-plan-individual-listing/mise.toml` lines 57 to 60),
+  rewrites `src/snapshot.ts` (line 172),
+  prints its drift and exits zero (lines 105 to 116),
+  and is called by no task and no gate (the package's `buildAndTest` is lines 34 and 35).
+- A workable read is on disk:
+  the installed `@earendil-works/pi-ai` 1.7.0 catalog,
+  which reproduces twelve of the table's thirteen rows in both numbers and has no
+  `qwen4-max-preview` row,
+  measured at 2026-11-30T04:42:53-05:00 and stated row by row in
+  "The read on disk: the installed Pi catalog reproduces twelve of the rows".
+- On 384,000 against 393,216 the reading the finding offers is right and is an inference:
+  Alibaba's own prose says "up to 384K-token maximum output" beside 393216 in its limits table,
+  and 384 times 1024 is 393,216,
+  so the two are one figure rounded two ways,
+  with which one a catalog writer used unchecked against Pi's source.
+  The page marks it an inference and does not decide it.
+- The third answer the finding says is missing is now the first option:
+  generate the twelve rows from the installed catalog,
+  which honours the 2026-11-11 decision and the rule's build-time allowance,
+  leaves one documented row typed, and needs no credential.
+  Its cost, that it defers to Pi rather than to Alibaba and couples a harness-neutral package to Pi,
+  is stated in the option.
+
+What changed:
+"The Qwen Token Plan facts table" is rewritten,
+the third question is rebuilt on the installed catalog,
+and the page says what the hand-run check can and cannot see.
+
+### Second finding 4: the fourth question does not look for the records that give each reserve's origin, and asks an owner question about a defect
+
+The claim:
+five parts about the budgets.
+
+Held:
+yes,
+on every part.
+
+- The origins are recorded:
+  the goal's three constants are copies of the advisor's calculation by decision
+  (`doc/planning/pi-goal-stop-hook.md` lines 643 to 656),
+  and the advisor's 32,000 replaced 16,384 after a Kimi K3 call ended on `stopReason: "length"`
+  because reasoning spent 15,664 of the 16,384 output tokens before any answer
+  (`doc/troubleshooting/pi-advisor-reasoning-output-exhaustion.md`,
+  "Resolution and remaining work").
+  "None of the five has one" was true of a citation beside the value and false of a record of its
+  origin.
+- The page's own working decision names reserves:
+  "no fix types a window, a margin or a reserve"
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
+  line 1728),
+  and the question did not tell the owner that.
+- The clamped request against the unclamped budget is a defect in code we own
+  (`advisor-client.ts` lines 253 to 270 clamp the request;
+  `context.ts` lines 240 to 248 subtract the configured 32,000),
+  so it is work, not a choice.
+- The five constants have three different kinds of owner and one question asked all of them,
+  while the ratio was decided separately.
+
+What changed:
+"Where each of these numbers came from" cites both records;
+the defect is stated as work for a later round;
+the ratio is inside the question rather than beside it;
+and the examples no longer use an unmeasured verdict length.
+
+### Second finding 5: the first question bundles three more decisions, settles notes as reads, and misdescribes two things
+
+The claim:
+four parts about the first question and its tail.
+
+Held:
+yes,
+on all four.
+
+- The tail carried the truncate ceilings,
+  the `opencode-go` row,
+  and Ghostty's and Node's maxima,
+  as if one answer about five copies also decided those.
+- The reach list omitted the driver's three retry copies and the Qwen image block.
+- The check that holds the pool's pair to Pi is not a unit test:
+  it runs from `src/verify-pi-session.ts` under the package's `verify:extension` task
+  (`package/pi-plugin/rate-limit-fallback/mise.toml` lines 35 to 37),
+  so "four more tests" and "the test run fails in four packages" misdescribed both the task and the
+  count:
+  the four unchecked copies sit in two packages.
+- Not every copy is held equal to Pi's in the same sense,
+  because twelve entries of the Neuralwatt snapshot publish no output cap,
+  `listing.ts` lines 476 to 483 leave `maxTokens` unset for them,
+  and `projection.ts` lines 155 and 156 serve Pi's 16,384 where the owner defines the absence.
+  On today's live list eight entries publish no cap:
+  six of the snapshot's twelve and two ids the snapshot never held,
+  measured at 2026-11-30T04:45:06-05:00.
+
+What changed:
+the first question asks about the five copies only;
+the tail's three decisions are page picks with the veto open, or are stated;
+the task that runs the check is named;
+and the models that publish no cap are a statement plus a pick of this page.
+
+### Second finding 6: the second question's third option is mischaracterised, its example conflates two numbers, and its ranking rests on fidelity and cost
+
+The claim:
+five parts about that option and the ranking.
+
+Held:
+yes,
+on every part.
+
+- The guide's own word for `flex_floor` is "the concurrency enforced for flex-lane (low-priority)
+  requests" (`https://docs.neuralwatt.com/guides/rate-limits.md`,
+  "Checking your current limit",
+  quoted in the read's own captured page),
+  and the page had cited the field list and not that sentence.
+- The sample reading of `flex_floor` 7 is another account's row,
+  while the 7 this table once carried was a cap a refusal named,
+  which is a different number from a different source.
+- "changes nothing you decided" is fidelity to the incumbent and "puts a credential in the driver" is
+  a cost; rule `RBE` says neither ranks an option.
+- The labels were a documentation change bundled into an option that also decided something else.
+
+What changed:
+the `flex_floor` sentence is quoted in "What Neuralwatt publishes, and what it guarantees";
+the example is gone with the option, which now waits on a reading;
+the labels are a page change;
+and the rebuilt question ranks its two options by what each delivers.
+The pair the finding calls complements cannot be offered together while the reading waits,
+and "Waits on a reading" says so.
+
+### Second finding 7: the page's veto-open picks are not where the owner answers, and one omits the decision it would overturn
+
+The claim:
+five picks decided the status of the two largest typed blocks,
+the stand-ins and the `opencode-go` row,
+none was among the questions,
+and the recording pick did not cite the settled decision that adopted its shape.
+
+Held:
+yes.
+The two largest blocks are the 69 Neuralwatt values and the 26 Qwen facts values,
+and a veto a reader has to find in prose is not the question tool's,
+which rules `QGR` and `UQT` ask for.
+
+What changed:
+the status of a recording is Question 6,
+which cites the adopted shape,
+"Snapshot first, bounded live fetch, zero serviceable models keeps the snapshot"
+(`doc/planning/qwen-token-plan-individual-provider.md` lines 174 to 176);
+the status of the Qwen table is Question 3;
+the picks that remain say in one line each that they are picks and not rules,
+and the body no longer uses the stand-in exemption as if it were a rule.
+
+### Second finding 8: list entries still have no proposed read and no question, and the poll interval is misread against `OLR`
+
+The claim:
+three parts about the list's dispositions.
+
+Held:
+yes.
+`QUOTA_READ_INTERVAL_MS` was called "a number read from its owner and written down, which is what `OLR`
+asks",
+while by the page's own standard a number written down from a document is a typed copy,
+because the guide's sentence has no machine form;
+the retry constants,
+the Qwen image block,
+the two 60,000 waits and the hold had neither a read nor a question;
+and Ghostty and Node were settled by a note the page decided.
+The third retry constant copies `retry.maxAgentDelayMs`,
+which `@earendil-works/pi-ai/utils/retry` exports as `DEFAULT_MAX_AGENT_RETRY_DELAY_MS`,
+and the page had cited `provider.maxRetryDelayMs`, another setting.
+
+What changed:
+one disposition per entry,
+in "What this page picked for itself, with the veto open" or in the entry's own paragraph:
+a check against Pi's export for the truncate ceilings and the retry max delay,
+a cited note where no machine form exists (Ghostty,
+Node's timer,
+the two provider waits,
+the Codex window labels),
+and a check that reads the installed settings defaults for the two retry constants Pi does not
+export.
+None of those is a read,
+and each says so.
+
+### Second finding 9: citations in owner-facing text are wrong, and the revision said every citation was refreshed
+
+The claim:
+five citations and one date,
+against the page's claim that every citation was refreshed.
+
+Held:
+yes,
+on all six.
+
+- The installed `provider-composer.js` lines 380 to 383 are the body of `streamWith`;
+  the order the page says they prove is lines 355 to 370.
+- The stand-in limits are at lines 42, 43, 51 and 52,
+  not 38, 39, 47 and 48,
+  which the page's own first-read finding 12 already gave.
+- The sentence "The learned size is per session and never widens while the session lives" is the
+  troubleshooting record's line 320;
+  the README's own words are "It holds for the session and never widens" (line 548).
+- `41e87033c7` is the earlier commit and reached `main` later,
+  with merge `e0dbf4d325` (2026-11-30T02:43:19-05:00), after `d4d72a0c5a` (02:10:41).
+- The Synthetic package's fallback row is lines 439 to 452, the window at 450 and the cap at 451,
+  not 441 to 448.
+- The page's stated revision time, 2026-11-30T03:11:36-05:00, was earlier than reads the page itself
+  cites at 03:14 and 03:17:42-05:00 and earlier than its last commit at 03:30:33-05:00.
+
+What changed:
+each citation is re-pinned against the file at the commit named in the preamble;
+the commit's landing is stated as it happened;
+the revision time is the time of this revision;
+and the first-read answer that claimed every citation refreshed says which were not.
+
+### Second finding 10: the third question's Model Studio option omits what the read needs
+
+The claim:
+the option asked only whether "the account's key" can call Model Studio's list,
+while the audit records a per-region host carrying a workspace id and a key from the Model Studio
+console,
+and that Token Plan and pay-as-you-go keys are not interchangeable.
+
+Held:
+yes.
+The audit says the request URL is per region and carries a workspace id
+(`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` lines 61 to 67),
+that it authenticates with a key from the Model Studio console,
+and that the two key kinds "are separate and cannot be used interchangeably"
+(lines 186 to 191),
+with a Token Plan `sk-sp-` key's right to call it unknown.
+
+What changed:
+the Model Studio read is not an option any more;
+it is under "Waits on a reading",
+where the workspace id, the region and the key kind are named,
+with what it would settle and which question waits on it.
+
+### Second finding 11: the fifth question asserts the owner's own act, and uses the wrong lines
+
+The claim:
+"these are your own hand edits" was asserted rather than shown,
+the count of overrides was an inference from a key,
+and the composer lines were wrong.
+
+Held:
+yes.
+Nothing in this repository writes the account's file;
+the model-retirement package writes overrides only into a disposable host.
+The count of lines naming `contextWindow` is measurable,
+and calling them overrides is an inference from the key.
+
+What changed:
+the question says which lines match and that they look like overrides,
+and leaves the owner to confirm they are hand edits;
+the composer lines are 355 to 370.
+
+### Second finding 12: the recommended answers keep typed numbers in four of five questions, and the reasons lean on cost
+
+The claim:
+a pattern rather than one defect,
+with lenient readings recommended and strict readings second,
+and several ranking reasons about cost or disruption.
+
+Held:
+yes as a pattern,
+with one correction of emphasis.
+Some of the recommended options do keep a typed number,
+and that is deliberate where the number's owner is the owner answering the question:
+the pool rows are the owner's own scheduling numbers,
+the account's overrides are the owner's own acts,
+and the reserves are ours with a record of origin behind each.
+The correction is that the page's first revision also ranked on cost,
+and the new set states cost as a cost and ranks by what each option delivers.
+
+What changed:
+the rebuilt questions' rankings give a delivery reason for each adjacent pair;
+two lenient recommendations are left (the account's overrides and the recording), and both say what
+they give up in what the owner loses, not in what the work costs.
+
+### Second finding 13: one README line number is off
+
+The claim:
+the page said "the paragraph at line 501 onward" in one place and 507 elsewhere.
+
+Held:
+yes.
+README line 507 starts "What is kept is a size a member itself refused".
+
+What changed:
+the one place says 507.
+
+### Second finding 14: Synthetic's fallback row and its documentation host
+
+The claim:
+the fallback row is at lines 439 to 452,
+and the documentation host `docs.synthetic.new` does not resolve from this machine.
+
+Held:
+yes on the lines.
+On the host,
+the page already says it read that page through a search engine's copy rather than fetching it,
+and this round did not fetch it either;
+the review's own attempt failed with curl exit 6.
+
+What changed:
+the lines are corrected;
+the Evidence section keeps saying the page was read through a search-engine copy,
+and now says the second read could not reach the host either,
+so a later round should fetch the quotas page's sibling directly.
+
+### Second finding 15: wording and headings
+
+The claim:
+the heading over the Pi defaults said two packages where the text says three,
+the inventory's pass was numbered wrong,
+the endpoint re-read count was wrong,
+and the counting script was deleted so the counts cannot be re-run.
+
+Held:
+yes,
+on all four.
+
+What changed:
+the heading says three packages,
+the pass number is corrected,
+the count of endpoints read again is three,
+and "The counts, measured" carries the exact identifier list the inventory searches,
+so a reader re-runs the count from the page rather than from a deleted script.
+
+### Second finding 16: the code comment the page corrected is still wrong in the code
+
+The claim:
+`pool-limits.ts` still says five "stays as a number inside what the largest tier is recommended",
+and five is below the tier's 6 to 8.
+
+Held:
+yes.
+The comment stands at `pool-limits.ts` line 247.
+
+What changed:
+"The driver's pool table" says the code's sentence is wrong and that the round which next changes the
+driver fixes it;
+this page changes no code.
+
+### Second finding 17: quoted-line coverage
+
+The claim:
+the words "Synthetic's member belongs to no pool of this table" stand at line 312 only,
+while the page cited lines 301, 312 and 333 for them.
+
+Held:
+yes.
+Lines 301 and 333 say the same in other words.
+
+What changed:
+the quotation is cited to line 312 and the other two are described as saying the same.
+
+### What the second read's seventeen findings leave open
+
+Nothing it names as blocking, once these changes are made.
+It does not settle the questions at the end,
+which are the page's own subject,
+and it could not make the two readings the page wanted before asking,
+which is why one of them is now a question's missing input rather than a condition on a question.
+
+The read's own "What is sound" and its three checks were weighed too,
+and this page keeps the distinctions it found right:
+runs against requests in flight,
+the zero as a closure,
+Synthetic having no row,
+Neuralwatt guaranteeing a floor and not a ceiling,
+and the plan's 5 sitting between tiers.
+Its "The seventeen first findings" list is answered where it disagrees with the first read:
+first findings 5 and 12 do not stand as worded,
+and the first-read answers say why.
 
 ## Questions withdrawn, and what answers them
 
