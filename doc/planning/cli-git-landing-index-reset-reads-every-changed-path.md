@@ -322,10 +322,9 @@ which reads and hashes a path only when the file can prove the bytes.
 
 Git's comparison reads the entry's recorded fields and the file's,
 and trusts them where they agree
-(`read-cache.c`,
+(`statinfo.c`,
 `match_stat_data`,
-and `statinfo.c`,
-the same function's stat fields).
+which `ie_match_stat` in `read-cache.c` calls).
 Two settings widen or narrow what that comparison reads:
 
 - `core.trustctime` (true by default) makes the change time a field the comparison reads;
