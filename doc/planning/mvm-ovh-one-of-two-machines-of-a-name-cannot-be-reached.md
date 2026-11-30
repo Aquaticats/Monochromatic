@@ -17,6 +17,10 @@ and the round built the refusal alone,
 which is what the triage of that issue asked for
 (`doc/handover/briefs-written-by-rounds-2026-11-30/mvm-issues-4635-to-6729-triaged-and-briefed/triage.md`,
 under the heading that triages issue 6662).
+The owner answered the page's questions on 2026-11-30,
+and a round built the answers in commit `c2a11e98a5`;
+see the section at the end of this page,
+which is what stands where the lines above say nothing is built.
 
 Every claim below about a command is read from the code of this branch,
 by its path and its function,
@@ -93,7 +97,7 @@ so that this way comes with B or with C as its companion:
 
 ```sh
 mvm --backend ovh list
-mvm --backend ovh destroy --id 9f2b1c4e-...
+mvm --backend ovh destroy --id <identifier>
 ```
 
 What it changes for good:
@@ -156,7 +160,7 @@ so every command that finds by name says which two machines are there,
 in the shape this page proposes and no build writes yet:
 
 ```text
-ambiguous: 2 mvm-managed OVHcloud instances named dev (9f2b1c4e-... as ACTIVE, 4d7e0a11-... as SHUTOFF)
+ambiguous: 2 mvm-managed OVHcloud instances named dev (<identifier> as ACTIVE, <identifier> as SHUTOFF)
 ```
 
 What a person types:
@@ -229,13 +233,13 @@ Rule `ASK` of `AGENTS.md` puts a destructive authorisation with the owner.
 How it works:
 the existing word stays one word,
 and it is read as an identifier when it has the shape of one,
-so that `destroy 9f2b1c4e-...` reaches the machine,
+so that `destroy <identifier>` reaches the machine,
 and `destroy dev` keeps its meaning.
 
 What a person types:
 
 ```sh
-mvm --backend ovh destroy 9f2b1c4e-...
+mvm --backend ovh destroy <identifier>
 ```
 
 with no new option to learn.
@@ -399,3 +403,92 @@ because a machine a person meant to keep can hold work,
 and that work is copied nowhere else.
 
 Nothing in this page authorises any of it.
+
+## What was decided, and what was built
+
+Recorded 2026-11-30T16:06:51-05:00
+(`date --iso-8601=seconds`),
+by the round that built it,
+in commit `c2a11e98a5` and the commit that carries this section.
+Unapproved and non-final:
+the owner declares this work complete.
+
+The owner answered the three questions on 2026-11-30.
+The answers are recorded whole in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+in the section on rented machines that share a name.
+They were:
+one word for the machine,
+with the reading said in a `--by id|name` flag rather than folded into the word's shape;
+"The refusal names them,
+list always shows them",
+narrowed the same day to an identifier on a row whose name another row holds;
+and "Yes,
+always" to whether `destroy <name>` may end more than one machine.
+
+What that comes to,
+as the page's ways go:
+
+- A survives as the reach and not as the option:
+  a destroy ends one machine by its identifier,
+  but that identifier is the command's one word under `--by id`,
+  so it stands where the page's `--id <identifier>` stood;
+- E survives as the reading a word with no `--by` takes,
+  without its guessing:
+  a word that fits one reading is read that way,
+  and a word that is both is refused with the two commands printed;
+- B survives narrowed:
+  `mvm list` prints an identifier at the end of a row whose name another row holds,
+  and on no other row,
+  so a listing of one machine a row keeps the shape it always had;
+- C survives as written:
+  the `ambiguous` sentence names each machine's identifier and the status the listing gave it,
+  and it now also names the two commands that end one or all of them;
+- D survives as `--by name`,
+  and as the meaning of a name with no `--by`:
+  a name ends every machine the project's listing holds under it;
+- F and G are not built:
+  no rename asks OVHcloud for an update call this repository has never read,
+  and no prefix filter narrows a sweep,
+  because a shared name has one prefix for both machines;
+- the page's `--id` option is not built,
+  and with it goes the page's "one more option to keep true on three backends":
+  the reading is one word and a flag that says how to read it.
+
+What was built,
+file by file:
+
+- `package/mvm/cli/src/backend/ovh/destroy-target.ts` reads the one word against one read of the project's listing,
+  and owns the two refusals;
+- `package/mvm/cli/src/backend/ovh/destroy-and-list.ts` deletes what it resolved,
+  waits for the listing to let every machine go,
+  and removes this host's folder for the name only when that listing holds no machine of the name;
+- `package/mvm/cli/src/backend/ovh/delete-wait.ts` answers the listing that let the machines go,
+  so the folder check costs no second read;
+- `package/mvm/cli/src/index-parsers-destroy.ts` and `package/mvm/cli/src/destroy-command.ts` hold the grammar and the dispatch;
+- `package/mvm/cli/src/backend/ovh/instances.ts` carries the identifiers and statuses in the `ambiguous` sentence,
+  and the two commands in the create's refusal of a held name;
+- `package/mvm/cli/src/backend/ovh/destroy-and-list.ts` (`ovhList`) and `package/mvm/cli/src/cli.ts` fill and print the identifier of a shared name's rows;
+- `package/mvm/cli/src/backend/hetzner/destroy-and-list.ts` and `package/mvm/cli/src/destroy.ts` refuse `--by id` in their own words;
+- `package/mcp/mvm/src/tools-lifecycle-mutate.ts` keeps `destroy_vm`'s `name` or `all` union,
+  and passes the name as the one word,
+  so an OVHcloud caller follows the same rule.
+
+The tests that hold it:
+`package/mvm/cli/src/backend/ovh/destroy-target.unit.test.ts` for every reading of the word,
+`package/mvm/cli/src/destroy-reads-a-name-or-an-identifier.unit.test.ts` for the built command against the cloud stand-in,
+and `package/mvm/cli/src/list-shows-a-shared-names-identifier.unit.test.ts` for the printed rows.
+
+Two facts from the page's second read bear on the build.
+The create still makes a pair,
+because the create's name check and the create itself are two calls with nothing claiming the name between them,
+so the state this page is about can still arise by that road.
+And the boundary an identifier is looked up in is the project the credentials name,
+narrowed by mvm's `mvm-` prefix:
+an identifier of another instance of the same project is refused,
+never deleted.
+
+What this section does not claim:
+no pair was made on purpose,
+because the create refuses a name a listed machine holds,
+so a name two machines hold is held in the package's stand-in and nowhere else in this round's evidence.

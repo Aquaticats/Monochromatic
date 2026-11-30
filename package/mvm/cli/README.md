@@ -1346,7 +1346,7 @@ ls ~/.local/share/mvm/vms/fm-s1/shared
 mvm --backend ovh destroy fm-s1
 ```
 
-`mvm destroy <name>` is the command that ends one name's remains,
+`mvm destroy [--by id|name] <name>` is the command that ends one name's remains,
 on the backend whose machine it was:
 
 - On `libvirt` a name libvirt no longer defines still has its folder removed,
@@ -1356,6 +1356,10 @@ on the backend whose machine it was:
   and a folder that holds a local machine's records is refused,
   naming `mvm --backend libvirt destroy <name>`,
   because that definition still points at the disk inside it;
+- On `ovh` the folder belongs to the name and not to one machine of it,
+  so `destroy --by id` of one of two machines of a name keeps the folder,
+  and says so,
+  and the folder goes once the listing that let the deletes go holds no machine of that name;
 - `destroy --all` removes the folder of every machine it destroys,
   and on a cloud backend the folders no instance or server carries any more.
   It never removes a folder that holds another backend's machine.
@@ -1562,6 +1566,11 @@ and a branch of a few thousand files answers in a second or two.
   a label of a round's own shape,
   the state `mvm list` prints,
   and either the size the machine was given or the place it stands in.
+  An identifier at the end of a row,
+  which `mvm list` prints where another row holds the same name,
+  does not change that shape:
+  the state still follows the label,
+  and the size or the place still follows the state.
   A label's own shape is two lowercase letters,
   a hyphen,
   and a body of lowercase letters,
@@ -2143,6 +2152,13 @@ mise run //package/mvm/cli:run -- --backend ovh destroy dev-01
 mise run //package/mvm/cli:run -- --backend ovh list
 mise run //package/mvm/cli:run -- --backend ovh destroy --all
 
+# End one machine of two that carry one name, by the identifier the listing
+# prints at the end of each of those two rows
+mise run //package/mvm/cli:run -- --backend ovh destroy --by id <identifier>
+
+# End every machine the listing holds under a name, and say that is the reading
+mise run //package/mvm/cli:run -- --backend ovh destroy --by name dev-01
+
 # Ask for at least two vCPUs and 4 GiB of memory; the cheapest size that fits wins
 mise run //package/mvm/cli:run -- --backend ovh create --vcpus 2 --memory 4 build-box
 
@@ -2216,15 +2232,48 @@ Only an instance the listing calls `DELETED` holds nothing,
 because it runs nowhere,
 so a create or a clone takes a name only such an instance has.
 
-A name more than one machine already holds,
-which a build older than this one made,
-is a state no command here reaches by name:
-every command that finds a machine by name refuses such a name,
-and `mvm --backend ovh destroy --all` ends them,
-by ending every machine of the project.
-No command of this build takes one machine's OVHcloud identifier,
-and the designs for one are with the owner,
-ranked in `doc/planning/mvm-ovh-one-of-two-machines-of-a-name-cannot-be-reached.md`.
+A name more than one machine holds is a state this build reaches.
+`mvm --backend ovh destroy <name>` ends every machine the project's listing holds under that name,
+so a name two machines carry ends both of them,
+and `mvm --backend ovh destroy --by name <name>` says that reading outright.
+`mvm --backend ovh destroy --by id <identifier>` ends one machine,
+the one OVHcloud numbers that way,
+and refuses an identifier of an instance whose name carries no `mvm-` prefix,
+because mvm never deletes a machine it does not own.
+The decision is the owner's of 2026-11-30,
+recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+under the heading on rented machines that share a name.
+
+A destroy takes one word and says how to read it.
+With no `--by`,
+a word that names a machine is read as a name,
+and a word that names no machine and matches one machine's identifier is read as that identifier,
+so `destroy dev` and `destroy <identifier>` both work as typed.
+A word that is both a machine's name and another machine's identifier ends nothing:
+the refusal prints the two commands that settle it,
+`mvm --backend ovh destroy --by name <word>`,
+and `mvm --backend ovh destroy --by id <word>`.
+`--by` takes `id` or `name`,
+once,
+and cannot stand beside `--all`,
+which has no one word to read.
+Names stay free:
+no name shape is refused at create,
+so a machine may carry a name that looks like an identifier,
+which is why the two readings are separate words rather than one guessed shape.
+
+Every other command that finds a machine by name still refuses a name two machines hold,
+and its sentence names each machine's identifier,
+the status the listing gave it,
+and the two commands that end one or all of them.
+
+`mvm --backend ovh list` prints an identifier at the end of a row,
+where another row of the same listing holds that name,
+and on no other row,
+which is where a person reads the identifier that `--by id` takes.
+A listing cut down with `--prefix` holds one round's rows only,
+so a row whose twin the prefix left out prints no identifier,
+and the count on standard error says how many rows were left out.
 
 ### A read that fails while a create or a clone waits
 
