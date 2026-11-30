@@ -25,7 +25,10 @@ import {
   readAtRefusal,
 } from './member-capacity.ts';
 import type { Member, } from './model-pools.ts';
-import type { PoolObservations, } from './pool-observations.ts';
+import {
+  noteAdmission,
+  type PoolObservations,
+} from './pool-observations.ts';
 import { policyStopMessage, } from './policy-stop-message.ts';
 import {
   NO_SERVER_ERROR_STATUS,
@@ -169,17 +172,14 @@ export async function* attemptOf({
     memberWindow: physical.contextWindow,
     requestTokens,
   },);
-  if (admission.deferMember) {
-    deferred.push(member,);
+  if (!noteAdmission({
+    admission,
+    observations,
+    deferred,
+    member,
+    label,
+  },))
     return false;
-  }
-  if (admission.stop !== '') {
-    observations.admissionStops
-      .push(admission.stop,);
-    if (!admission.tooLarge)
-      observations.everyStopTooLarge = false;
-    return false;
-  }
   rl.debug(`${poolId}: dispatching to ${label}`,);
   /**
    Caller options stripped of credentials and scoped to the physical model.
