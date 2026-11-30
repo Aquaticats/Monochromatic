@@ -197,9 +197,11 @@ pub fn record_push_skip(
 ///  Leaves the record of one push that went to an address no try can reach,
 ///  naming that address beside the branch and the commit.
 /// Why:
-///   The plan of that branch ends at once, so this record is the only thing that carries the failure to the person,
+///   The plan of that branch ends at once,
+/// so this record is the only thing that carries the failure to the person,
 /// and the address is half of what they need to act on:
-/// the other half is Git's own words, which the record carries below it.
+/// the other half is Git's own words,
+/// which the record carries below it.
 /// The name is the failure record's,
 /// so a later successful push of the branch removes it with the failures.
 /// The record is replaced in one rename,
@@ -209,7 +211,7 @@ pub fn record_push_skip(
 /// ```ts
 /// await recordNoRemoteAtTheAddress(gitDir, { branchRef, commit, address, said })
 /// ```
-pub fn record_no_remote_at_the_address(
+pub(crate) fn record_no_remote_at_the_address(
     git_dir: &Path,
     branch_ref: &str,
     commit: &str,

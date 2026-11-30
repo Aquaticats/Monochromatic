@@ -1597,29 +1597,3 @@ fn the_address_is_read_back_from_the_kind_that_keeps_one() {
     assert_eq!(addresses, vec![String::new(), String::from("DISABLED")]);
     remove(root.as_path());
 }
-
-/// TEMPORARY probe for this round's report: prints the notice a person reads for a push whose address holds no
-/// repository, and the notice the same failure leaves without the reading. Deleted before the round's last commit.
-#[test]
-fn temporary_probe_prints_the_notice_a_person_reads() {
-    const SAID: &str = "fatal: 'DISABLED' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n";
-    const THE_RETRY_IT_PROMISED: &str = "monochromatic-git-policy-cli: the commit service tries this push again by itself in 80 seconds (try 5), and keeps trying with longer pauses until the push lands or a conflict needs you.";
-    let root: PathBuf = fixture("notice-probe-prints");
-    record_no_remote_at_the_address(root.as_path(), BRANCH, COMMIT, "DISABLED", SAID)
-        .expect("recorded");
-    for notice in take_push_failures(root.as_path()) {
-        println!("----NO-REMOTE-AT-THE-ADDRESS----\n{notice}\n----END----");
-    }
-    record_push_failure(
-        root.as_path(),
-        BRANCH,
-        COMMIT,
-        PushOutcome::Unfinished,
-        format!("{THE_RETRY_IT_PROMISED}\n{SAID}").as_str(),
-    )
-    .expect("recorded");
-    for notice in take_push_failures(root.as_path()) {
-        println!("----WITHOUT-THE-READING----\n{notice}\n----END----");
-    }
-    remove(root.as_path());
-}

@@ -5,17 +5,21 @@
 //!  which says whether a machine or a drive could answer it later.
 //! Why:
 //!  A clone whose push address was set to a word that is not an address
-//! (`git remote set-url --push origin DISABLED`, the way rule `APQ` of `AGENTS.md` keeps a throwaway clone from pushing)
+//! (`git remote set-url --push origin DISABLED`,
+//! the way rule `APQ` of `AGENTS.md` keeps a throwaway clone from pushing)
 //!  fails every try the same way,
 //! and a service that keeps planning tries spends one every pause for as long as the clone lives.
 //! The owner's decision of 2026-11-13 is that such a plan ends on the first refusal with one line,
 //! while an address that might come back
-//! (an unmounted drive, a host that is down)
+//! (an unmounted drive,
+//! a host that is down)
 //!  keeps its retries
 //! (`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`,
 //! "What happens to a push whose address cannot be a remote at all").
-//!  Two facts answer that question, and neither is a guess:
-//! Git's own refusal, which names the address it could not read a repository at,
+//!  Two facts answer that question,
+//! and neither is a guess:
+//! Git's own refusal,
+//! which names the address it could not read a repository at,
 //! and the shape of that address as the repository's own configuration gives it.
 //! A name below the worktree is on the filesystem the worktree is on,
 //! so no drive being mounted and no host coming back can put a repository there,
@@ -35,7 +39,8 @@ use crate::auto_push_destination::{
     NamedPush,
     named_push_awaiting,
 };
-/// The service's Git, and the one bounded query this reading asks it.
+/// The service's Git,
+/// and the one bounded query this reading asks it.
 use crate::auto_push_single_flight::{
     PushGit,
     run_query_awaiting,
@@ -56,12 +61,15 @@ use std::path::Path;
 /// Why:
 ///   This is the one thing Git says that proves the push was refused because nothing at all was at its address,
 /// which is the failure this reading is about;
-/// a stall, a login, a held lock and a server's answer each fail a push with words of their own.
+/// a stall,
+/// a login,
+/// a held lock and a server's answer each fail a push with words of their own.
 /// Citation:
 ///  measured on Git 2.56.1 at 2026-11-30T09:06:21-05:00 in a clone whose push address was planted three ways
 /// (`arm-a-bare-word-that-is-not-an-address.log` of this run's kept report):
 /// `fatal: 'DISABLED' does not appear to be a git repository`,
-/// `fatal: 'not-a-remote' does not appear to be a git repository`, and
+/// `fatal: 'not-a-remote' does not appear to be a git repository`,
+/// and
 /// `fatal: 'sub/dir/backup.git' does not appear to be a git repository`;
 /// the format string `'%s' does not appear to be a git repository` is the one the installed
 /// `/usr/lib/git-core/git` holds.
@@ -92,7 +100,8 @@ pub(crate) const NO_REPOSITORY_AT_THE_ADDRESS: &str = "' does not appear to be a
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum AddressShape {
-    /// An address with a scheme, or the `host:path` form Git reads the same way,
+    /// An address with a scheme,
+    /// or the `host:path` form Git reads the same way,
     /// so a computer is asked for it and may answer later.
     OverATransport,
     /// A path from the root of the filesystem,
@@ -111,7 +120,8 @@ pub(crate) enum AddressShape {
 ///  The shape of one push address.
 /// Why:
 ///   A `:` before the first `/` is how Git itself tells an address a program answers
-/// (a scheme, or `user@host:path`)
+/// (a scheme,
+/// or `user@host:path`)
 ///  from a path (`url.c`,
 /// `is_url`);
 /// an address that begins at `/` or `~` is read from the root of the filesystem,
@@ -162,7 +172,9 @@ pub(crate) fn shape_of(address: &str) -> AddressShape {
 ///  Whether a push's own output says that the address named in it holds no repository.
 /// Why:
 ///   The reading needs the failure to be about this address and about nothing being at it,
-/// and not a stall, a login, a lock or a server's refusal that may say something different on the next try;
+/// and not a stall,
+/// a login,
+/// a lock or a server's refusal that may say something different on the next try;
 /// the address is looked for in Git's own quotes,
 ///  so a line about another address cannot answer for this one.
 ///
@@ -237,7 +249,8 @@ impl CannotBeARemote {
 ///  A plan that ends without a line leaves the service's quiet unexplained,
 /// and a person reading the journal has to tell an address that cannot be a remote
 /// from a repository that is gone and from a retry that is still running;
-/// the words end with the failure's own `cause`, as every other retry line's do.
+/// the words end with the failure's own `cause`,
+/// as every other retry line's do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -11789,24 +11789,30 @@ and a service retried it from try 5 to 600 s with no end while each later comman
 again for a commit already on the remote (issue 6320).
 The owner's decision of 2026-11-13 is that such a plan ends on the first refusal with one line,
 while an address that might come back keeps its retries:
-"End the plan at once, say so once (Recommended)",
-"an address that might come back (an unmounted drive, a host that is down) keeps its retries"
+"End the plan at once,
+say so once (Recommended)",
+"an address that might come back (an unmounted drive,
+a host that is down) keeps its retries"
 (`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
-Two facts are asked, and both come from the repository:
+Two facts are asked,
+and both come from the repository:
 the one address the push went to,
 which `git remote get-url --push --all <remote>` answers exactly as Git's own push reads it,
 and Git's own refusal naming that address,
 `'<address>' does not appear to be a git repository`.
 The address's own shape then says whether a later try could reach it:
 a URL or a `host:path` is a computer that may answer later and a path from the root of the filesystem is where a drive
-may be mounted, so both keep their retries,
+may be mounted,
+so both keep their retries,
 while a name below the worktree lives on the filesystem the worktree itself is on and no mount and no host can put a
 repository there.
 A push to two addresses proves nothing this way,
 because the working one may have taken the commit,
 and neither does a failure whose words do not name this address,
-which is how a stall, a login, a lock and a server's answer keep the schedule they have.
-Git's words are pinned to the release they were measured on (Git 2.56.1, 2026-11-30),
+which is how a stall,
+a login,
+a lock and a server's answer keep the schedule they have.
+Git's words are pinned to the release they were measured on (Git 2.56.1 of 2026-11-30),
 and a release that words the refusal differently ends no plan:
 the reading answers nothing and the push keeps the retry it has today.
 The plan of a branch whose try failed this way ends,
