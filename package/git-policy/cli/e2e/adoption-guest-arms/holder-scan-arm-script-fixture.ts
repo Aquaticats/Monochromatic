@@ -2,19 +2,22 @@
  The guest script plan step 9's holder-scan arm runs, kept where a unit test holds its text without a guest.
 
  `holder-scan-arm.ts` runs this script and judges the log it leaves; what the script says is here, so a test can read the
- step that takes down a previous run's mounts before the arm removes the folder they stand on.
+ step that takes down a previous run's mounts before the arm removes the folder they stand on. The backend is handed to
+ the builder rather than read as the module loads, so the unit test that holds this text loads and passes with no
+ backend named in its environment.
 
  @example
  ```ts
- const script = holderScanScript({ chosen, log: 'holder-scan-arm.log' });
+ const script = holderScanScript({ chosen, log: 'holder-scan-arm.log', backend });
  ```
  */
 
-import { guestBackend, } from '../../bin/mvm-guest-backend.ts';
+import {
+  type GuestBackend,
+  guestBackend,
+} from '../../bin/mvm-guest-backend.ts';
 import { shellQuote, } from '../../bin/mvm-guest-command-line.ts';
 import type { GuestFacts, } from '../../bin/mvm-guest-guest-facts.ts';
-
-
 
 import {
   crateDirectory,
@@ -26,11 +29,6 @@ import {
   storePool,
 } from './adoption-fixture.ts';
 /**
- The backend this run drives, read from the one place every guest step reads it from.
- */
-const backend = guestBackend();
-
-/**
  The script the holder-scan arm runs inside the guest: its own layout, one nextest run of plan step 9's arms, and the
  lines the driver reads back.
 
@@ -38,19 +36,24 @@ const backend = guestBackend();
 
  @param log - the log's name inside the guest's shared folder, which the script writes and the driver pulls
 
+ @param backend - the backend the guest lives on, which decides the hostname the script exports; a caller that reads no
+ backend at all hands one in, which is what a unit test holding this text without a guest does
+
  @returns the whole shell script, one line per step
 
  @example
  ```ts
- const script = holderScanScript({ chosen, log: 'holder-scan-arm.log' });
+ const script = holderScanScript({ chosen, log: 'holder-scan-arm.log', backend });
  ```
  */
 export function holderScanScript({
   chosen,
   log,
+  backend = guestBackend(),
 }: {
   readonly chosen: GuestFacts;
   readonly log: string;
+  readonly backend?: GuestBackend;
 },): string {
   return [
     'set -eu',
