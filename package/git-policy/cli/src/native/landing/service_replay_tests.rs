@@ -862,6 +862,278 @@ fn a_configured_attribute_tree_is_not_overridden() {
     );
     remove(attributed_world.root.as_path());
 }
+/// What:
+///  A work tree with a bare Git directory beside it,
+///  the kind of repository a command line names rather than one Git finds by itself.
+/// Why:
+///   A Git directory beside its work tree has no `.git` inside the work tree to discover,
+///  so every Git a commit's steps start must be handed the selection the caller's own command line made,
+///  and a selection read again from a directory Git discovered names no repository at all.
+struct HolderBesideWorkTree {
+    root: PathBuf,
+    /// The directory the command runs in,
+    /// which holds the two places the command line names.
+    holder: PathBuf,
+    git_dir: PathBuf,
+    work_tree: PathBuf,
+    context: GitContext,
+    /// The commit the captured change is made against.
+    base: String,
+}
+
+/// What:
+///  The options that name `git_dir` and `work_tree` by absolute paths,
+///  as a fixture's own commands write them.
+/// Why:
+///   The commands the fixture makes its commits with are not the command line under test:
+///  they name both places absolutely, so the fixture's own history cannot depend on a directory Git
+///  would discover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const named = (gitDir, workTree) => [`--git-dir=${gitDir}`, `--work-tree=${workTree}`];
+/// ```
+fn named_absolutely(
+    git_dir: &Path,
+    work_tree: &Path,
+) -> Vec<String> {
+    return vec![
+        format!("--git-dir={}", git_dir.display()),
+        format!("--work-tree={}", work_tree.display()),
+    ];
+}
+
+/// What:
+///  A fixture command's arguments: the two places named absolutely, then the command's own words.
+/// Why:
+///   Every command the fixture runs in that layout needs the pair,
+///  and writing it once keeps the fixture's history out of the selection under test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const named = (gitDir, workTree, words) => [...namedAbs(ditDir, workTree), ...words];
+/// ```
+fn in_the_named_repository(
+    git_dir: &Path,
+    work_tree: &Path,
+    words: &[&str],
+) -> Vec<String> {
+    let mut full: Vec<String> = named_absolutely(git_dir, work_tree);
+    full.extend(words.iter().map(|word| {
+        return (*word).to_string();
+    }));
+    return full;
+}
+
+/// What:
+///  A corpus input committed in a work tree whose bare Git directory sits beside it,
+///  with the branch left on it.
+/// Why:
+///   The word pass is given the repository the caller named, and this layout is the one where a selection
+///  read from the wrong directory finds nothing:
+///  the work tree holds no `.git`, so only the named pair reaches the repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const world = besideCorpusWorld(name, input, path); // { holder, gitDir, workTree, base }
+/// ```
+fn beside_corpus_world(
+    name: &str,
+    input: &str,
+    path: &str,
+) -> HolderBesideWorkTree {
+    let root: PathBuf = fixture(name);
+    let holder: PathBuf = root.join("holder");
+    std::fs::create_dir(holder.as_path()).expect("the holder");
+    // The bare Git directory and the work tree beside it, which is the pair the command line names.
+    let git_dir: PathBuf = holder.join("cfg.git");
+    let work_tree: PathBuf = holder.join("wt");
+    std::fs::create_dir(work_tree.as_path()).expect("the work tree");
+    // A bare repository is made first, and its one branch is the unborn `main` the first commit will create.
+    git(
+        holder.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            git_dir.to_str().expect("a text path"),
+        ],
+    );
+    std::fs::create_dir_all(work_tree.join(path).parent().expect("a parent"))
+        .expect("directories");
+    std::fs::write(work_tree.join(path), corpus(input, "base")).expect("file");
+    // The fixture's own staging and commit name both places absolutely, so its history never depends on a discovery
+    //  the command line under test makes.
+    for words in [
+        &["add", "--all"][..],
+        &["commit", "--quiet", "--message=base"][..],
+    ] {
+        git(
+            work_tree.as_path(),
+            in_the_named_repository(git_dir.as_path(), work_tree.as_path(), words).as_slice(),
+        );
+    }
+    let base: String = git_text(
+        work_tree.as_path(),
+        in_the_named_repository(
+            git_dir.as_path(),
+            work_tree.as_path(),
+            &["rev-parse", "HEAD"],
+        )
+        .as_slice(),
+    );
+    std::fs::create_dir(root.join("scratch")).expect("scratch");
+    return HolderBesideWorkTree {
+        root,
+        holder,
+        git_dir,
+        work_tree,
+        context: git_context(),
+        base,
+    };
+}
+
+/// What:
+///  The captured tree of a side branch that holds the corpus input's `theirs` text,
+///  and the landed commit with its `ours` text,
+///  in that fixture's layout.
+/// Why:
+///   Both sides change one line the other changed,
+///  so Git's line merge leaves the file conflicted and the word pass is what decides it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const captured = besideCorpusSides(world, input, path);
+/// ```
+fn beside_corpus_sides(
+    world: &HolderBesideWorkTree,
+    input: &str,
+    path: &str,
+) -> Captured {
+    let git_dir: &Path = world.git_dir.as_path();
+    let work_tree: &Path = world.work_tree.as_path();
+    // The side branch of the captured change, whose tree is what a reply replays.
+    git(
+        work_tree,
+        in_the_named_repository(
+            git_dir,
+            work_tree,
+            &["checkout", "--quiet", "-b", "mine", world.base.as_str()],
+        )
+        .as_slice(),
+    );
+    std::fs::write(work_tree.join(path), corpus(input, "theirs")).expect("captured text");
+    git(
+        work_tree,
+        in_the_named_repository(git_dir, work_tree, &["commit", "--quiet", "--all", "--message=mine"])
+            .as_slice(),
+    );
+    let tree: String = git_text(
+        work_tree,
+        in_the_named_repository(git_dir, work_tree, &["rev-parse", "HEAD^{tree}"]).as_slice(),
+    );
+    // The landed side, which is what the captured change is merged onto.
+    git(
+        work_tree,
+        in_the_named_repository(git_dir, work_tree, &["checkout", "--quiet", "main"]).as_slice(),
+    );
+    std::fs::write(work_tree.join(path), corpus(input, "ours")).expect("landed text");
+    git(
+        work_tree,
+        in_the_named_repository(
+            git_dir,
+            work_tree,
+            &["commit", "--quiet", "--all", "--message=landed"],
+        )
+        .as_slice(),
+    );
+    return Captured {
+        base: world.base.clone(),
+        unborn: false,
+        tree,
+        captured: 0,
+        landed: Vec::new(),
+        conclusion: None,
+    };
+}
+
+/// What:
+///  The word pass reads the repository the command line named,
+///  with the selection read from the directory the command ran in.
+/// Why:
+///   Git resolves a relative `--git-dir` after the caller's last `-C`,
+///  so a selection resolved again from the top of the work tree Git printed reads `<top>/wt/../cfg.git`,
+///  which is no repository at all:
+///  every Git the word pass starts then fails, nothing is merged by word,
+///  and the file the pass exists for is reported as a conflict the person must settle by hand.
+///  The command line is the one a person writes from the holder:
+///  `git -C wt --git-dir=../cfg.git --work-tree=. merge ...`.
+#[test]
+fn the_word_pass_reads_the_repository_the_command_line_named() {
+    let world: HolderBesideWorkTree =
+        beside_corpus_world("replay-word-named-repository", "md1b", "notes.md");
+    let path: &str = "notes.md";
+    let mine: Captured = beside_corpus_sides(&world, "md1b", path);
+    let git_dir: &Path = world.git_dir.as_path();
+    let work_tree: &Path = world.work_tree.as_path();
+    // The caller's own chain, spelled as a person writes it: `-C wt` reaches the work tree, where `../cfg.git` is the Git
+    //  directory beside it. Read a second time from the work tree, that option reaches `wt/cfg.git`, which is nothing.
+    let mut context: GitContext = world.context.clone();
+    context.global_prefix = ["-C", "wt", "--git-dir=../cfg.git", "--work-tree=."]
+        .iter()
+        .map(|option| {
+            return std::ffi::OsString::from(option);
+        })
+        .collect();
+    let tip: String = git_text(
+        work_tree,
+        in_the_named_repository(git_dir, work_tree, &["rev-parse", "HEAD"]).as_slice(),
+    );
+    let objects: PathBuf = world.git_dir.join("objects");
+    let scratch: PathBuf = world.root.join("scratch");
+    let site: MergeSite<'_> = MergeSite {
+        context: &context,
+        cwd: world.holder.as_path(),
+        common_dir: git_dir,
+        object_directory: objects.as_path(),
+        scratch: scratch.as_path(),
+    };
+    let merged: Merged = merge_captured(&site, &mine, tip.as_str(), 1).expect("the merge runs");
+    let (tree, files) = match merged {
+        Merged::Combined {
+            tree,
+            files,
+        } => (tree, files),
+        Merged::Conflict(paths) => {
+            let named: Vec<String> = paths
+                .iter()
+                .map(|path| {
+                    return crate::path_bytes::path_message_text(path.as_slice());
+                })
+                .collect();
+            panic!(
+                "the words of the file are combined and the merge lands, and it is reported as a conflict instead: {named:?}"
+            );
+        }
+        Merged::Tree(unchanged) => {
+            panic!("the conflicted file is decided by the word pass, and the tree stands as it was: {unchanged}")
+        }
+    };
+    assert_eq!(files.len(), 1, "the one file the word pass merged is reported");
+    assert_eq!(files[0].path, path.as_bytes().to_vec());
+    let mut showing: Vec<String> = named_absolutely(git_dir, work_tree);
+    showing.push(String::from("show"));
+    showing.push(format!("{tree}:{path}"));
+    let blob: Vec<u8> = git(work_tree, showing.as_slice()).stdout;
+    assert_eq!(
+        blob,
+        corpus("md1b", "word.out"),
+        "the merged file holds the words both sides wrote"
+    );
+    remove(world.root.as_path());
+}
+
 //endregion
 
 /// What:
