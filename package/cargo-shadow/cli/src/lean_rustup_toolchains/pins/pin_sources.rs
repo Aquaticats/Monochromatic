@@ -125,7 +125,20 @@ use toml_edit::DocumentMut;
 /// ```
 mod workspace_members;
 /// Imports the pin reading of a workspace's member directories.
-use self::workspace_members::pins_in_member_directories;
+/// What:
+/// `pub(crate) use self::workspace_members::pins_in_member_directories;` re-exports the member reading,
+/// so `pins.rs` reads the member directories of a registered checkout too.
+/// Why:
+/// A registered checkout's own root is read for its four pin files,
+/// and a build of one of its members runs in the member's directory,
+/// which the pass reached only when a keyed folder's ledger named the checkout
+/// (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { pinsInMemberDirectories } from './workspace_members.ts'
+/// ```
+pub(crate) use self::workspace_members::pins_in_member_directories;
 
 /// What:
 /// `fn pins_in(checkout: &Path, pins: &mut Pins)` adds the toolchain names a checkout pins,
@@ -339,7 +352,8 @@ pub(super) fn pins_in_workspaces_of(
 /// ```ts
 /// function pinsInDirectory(directory: string, pins: Pins): void
 /// ```
-fn pins_in_directory(    directory: &Path,
+fn pins_in_directory(
+    directory: &Path,
     pins: &mut Pins,
 ) {
     for (name, form) in [

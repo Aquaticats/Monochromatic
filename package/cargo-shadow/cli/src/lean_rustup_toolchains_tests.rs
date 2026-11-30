@@ -1341,3 +1341,117 @@ fn the_line_that_keeps_a_nightly_names_the_file_that_wrote_it() {
     );
     assert!(pins.named_by("nightly-2026-11-99").is_empty());
 }
+
+#[test]
+fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: a workspace whose members are `crates/*`, and in one member both records a build in that directory has: a
+    // `toolchain.lock.json` and a `.cache/toolchain.env.json`.
+    // Why: a registered checkout's root is read for four pin files and a member directory only for the two `rust-toolchain` names, so a
+    // nightly a member's own record named was retired and its tree removed (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ws = join(root.path(), 'workspace'); mkdirSync(join(ws, 'crates', 'm'), { recursive: true }); writeFileSync(join(ws, 'Cargo.toml'), '[workspace]\nmembers = ["crates/*"]\n');
+    // ```
+    let workspace: PathBuf = root.path().join("workspace");
+    let member: PathBuf = workspace.join("crates").join("m");
+    fs::create_dir_all(member.join(".cache")).expect("the member");
+    fs::write(
+        workspace.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"crates/*\"]\n",
+    )
+    .expect("the manifest");
+    fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n").expect("the member's manifest");
+    let lock: PathBuf = member.join("toolchain.lock.json");
+    fs::write(
+        &lock,
+        format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED}\"}}}}}}"),
+    )
+    .expect("the member's lock");
+    let record: PathBuf = member.join(".cache").join("toolchain.env.json");
+    fs::write(
+        &record,
+        format!("{{\"RUSTUP_TOOLCHAIN\":\"{FROM_ENVIRONMENT}\"}}"),
+    )
+    .expect("the member's environment record");
+    keyed_for(&base, "nightly-2026-11-65", &workspace, Some(&workspace.display().to_string()));
+    let pins: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    assert!(
+        pins.names.contains(LOCKED),
+        "a member's own lock names its nightly: {:?}",
+        pins.names
+    );
+    assert_eq!(pins.named_by(LOCKED), vec![lock], "the line names the member's lock");
+    assert!(
+        pins.names.contains(FROM_ENVIRONMENT),
+        "a member's own environment record names its nightly: {:?}",
+        pins.names
+    );
+    assert_eq!(
+        pins.named_by(FROM_ENVIRONMENT),
+        vec![record],
+        "the line names the member's environment record"
+    );
+}
+
+#[test]
+fn a_registered_checkouts_member_directory_is_read_without_a_keyed_folder() {
+    let root = scratch();
+    // What: a registered checkout whose manifest lists `crates/m`, with the pin in the member's directory and no keyed folder anywhere.
+    // Why: the member reading ran only for a workspace a keyed folder's ledger named, so a checkout built nowhere through this Cargo home
+    // had its member's pin unread and its nightly retired (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const checkout = join(root.path(), 'checkout'); mkdirSync(join(checkout, 'crates', 'm'), { recursive: true }); writeFileSync(join(checkout, 'Cargo.toml'), '[workspace]\nmembers = ["crates/m"]\n')
+    // ```
+    let checkout: PathBuf = root.path().join("checkout");
+    let member: PathBuf = checkout.join("crates").join("m");
+    fs::create_dir_all(&member).expect("the member");
+    fs::write(
+        checkout.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"crates/m\"]\n",
+    )
+    .expect("the manifest");
+    fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n").expect("the member's manifest");
+    let pin: PathBuf = member.join("rust-toolchain.toml");
+    fs::write(&pin, format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n")).expect("the pin file");
+    let pins: Pins = pinned_by(
+        std::slice::from_ref(&checkout),
+        &root.path().join("no-settings.toml"),
+        None,
+        &no_fallback(root.path()),
+    );
+    assert!(
+        pins.names.contains(FROM_FILE),
+        "a registered checkout's member directory is read: {:?}",
+        pins.names
+    );
+    assert_eq!(pins.named_by(FROM_FILE), vec![pin], "the line names the member's pin file");
+    // The control: the same checkout, with the pin in a folder its manifest does not name.
+    let outside: PathBuf = checkout.join("vendor").join("x");
+    fs::create_dir_all(&outside).expect("the folder outside the members");
+    fs::write(
+        outside.join("rust-toolchain.toml"),
+        format!("[toolchain]\nchannel = \"{OUTSIDE_THE_MEMBERS}\"\n"),
+    )
+    .expect("the pin file outside the members");
+    let second: Pins = pinned_by(
+        &[checkout],
+        &root.path().join("no-settings.toml"),
+        None,
+        &no_fallback(root.path()),
+    );
+    assert!(
+        !second.names.contains(OUTSIDE_THE_MEMBERS),
+        "a folder the manifest does not name is not read: {:?}",
+        second.names
+    );
+}
