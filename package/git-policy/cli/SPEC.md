@@ -7034,8 +7034,7 @@ The arm's table has one caller of its own,
 `src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`,
 whose `before_the_removal_acts` asks the act's own caller:
 the act weighs each holder by the account its task runs as,
-ends the ones the table ends by ending their blockers
-through their own pins,
+ends the ones the table ends by ending their blockers through their own pins,
 and answers with the lines of what it ended or with the sentence naming what it could not.
 It does not end a holder and then stop for a table row that owes an arm:
 the table has no row that refuses a kind.

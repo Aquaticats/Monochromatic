@@ -10,8 +10,7 @@
 //!  and round 7 built the detached child;
 //!  this file is where the removal's order asks them,
 //!  once,
-//!  after the entry unmounted the clone and wrote
-//!  the plan,
+//!  after the entry unmounted the clone and wrote the plan,
 //!  and before this removal's first destroy.
 //!  The order may not name the forced folder,
 //!  so the ask and its answer travel by the seam in `foundation`

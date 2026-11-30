@@ -11,6 +11,10 @@ which answered a second pass over that release.
 The two last parts are the round of 2026-11-30 that took the six points the two alpha.55 reads left open,
 and the round of 2026-11-29 over `0.6.1-alpha.57`,
 which answered the second pass over that release.
+The last part is the round of 2026-11-30 over `0.6.1-alpha.58`,
+which took four Mediums of that release's second pass:
+what the removal prints and records around the forced act,
+and the holder that blocks the unmount.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -4725,8 +4729,7 @@ and why:
 
 - The read's first mend is "find path holders before the entry's unmount (or retry the unmount after the act)".
   A holder of the command's own namespace is named by no namespace scan,
-  so ending it needs a read of other
-  processes' working directories and descriptor tables.
+  so ending it needs a read of other processes' working directories and descriptor tables.
   On this machine almost no other process's descriptor table is this account's to read,
   and the project's rule for this round is that no control may end a process it did not start,
   so such a read would have no red available here and would mark nothing signalable.
@@ -4740,8 +4743,7 @@ and why:
   and the plan's unmount nonce is the answer the handler gave
   (`removal_entry_facts.rs`),
   so the act cannot be asked before a plan exists,
-  and no plan can be written before an
-  unmount is proved.
+  and no plan can be written before an unmount is proved.
 - So this round makes the sentence say what the code does:
   `removal_stop_sentences.rs:286` (`UnmountFailed`) now says the removal stops "before the forced act is asked",
   that the commonest holder is a process of this command's own mount namespace whose working directory or open file
@@ -4775,16 +4777,29 @@ Each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
   `the_childs_act::tests`,
   `removal_stop::tests`,
   `the_failed_acts_receipt_sentence::tests`,
-  `worktree_removal_said_before_it_runs::tests` and
-  `removal_completion_forced_arm`,
+  `worktree_removal_said_before_it_runs::tests` and `removal_completion_forced_arm`,
   each with `--skip guest --skip _arm_tests`,
   and each run's own `test result` line is in the round's report.
 - The planted reds of every control above,
   each with the one line it guards taken out and restored.
 - The repository's linter over every file this round changed,
-  and `pandoc --from=gfm --to=html5` once per Markdown
-  file it changed,
-  in the round's report.
+  with no finding of any rule but `rust/folder-uses-links` left on a line this round wrote.
+  That one is the property of two whole folders,
+  `worktree_clone_forced_removal` and `foundation`,
+  whose tolerated loop exists on `main`:
+  the linter reports it against the folder a file uses,
+  at line 1 of the file's use list or at line 1 of the file,
+  whatever that file says.
+  The prose lines this round wrote break where the line-break rule asks,
+  and this part was reflowed by that rule's own `--fix` in a copy,
+  whose diff against the file lay wholly inside this part.
+  A script checks the reflowed quotations against the read by their words,
+  and answers eleven blocks and none missing.
+- `pandoc --from=gfm --to=html5` once for `SPEC.md`,
+  once for `README.md` and once for this file,
+  each read back.
+- `cargo fmt --check` in the crate,
+  printing nothing.
 
 ### What this round did not run, and why
 
