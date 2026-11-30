@@ -5546,11 +5546,25 @@ on the branch `refactor/flac-profiler-keeps-the-rust-one`.
 
 `main`'s tip is checked after a batch of merges and not by each merge:
 the merge routine runs `git merge-tree` and compiles nothing.
-That check never ran the package's TypeScript side,
-and it does from now on,
-until the owner chooses where those checks run (issue 6584):
-`mise run //package/git-policy/cli:native:ts-checks` runs them each in a capped scope,
-and `lint:oxlint` is run beside it.
+The batch's own gate carries the package's TypeScript side since the owner's answer of 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Where the wrapper package's TypeScript checks start"):
+`mise run //package/git-policy/cli:native:gate:main-tip` moves the gate worktree to `main`'s newest commit,
+starts the gate there,
+and starts `test:unit`,
+`lint:types`,
+and `lint:oxlint` on that same worktree,
+each in a capped scope of its own beside the gate.
+`mise run //package/git-policy/cli:native:gate:verdict -- <log path> <deadline seconds>` prints the gate's verdict
+and then each check's answer:
+passed,
+failed with the check's own lines,
+still running,
+or that the run ended without an answer for it.
+Its exit status is nonzero when any check is not green,
+and a gate started by hand has no checks beside it and is named as that.
+`mise run //package/git-policy/cli:native:ts-checks` still runs the same three checks alone,
+which is what a person reaching for one answer by hand uses.
 A tip check that a merge lands under is void and is run again.
 
 A package-launched round has ended when `pi-runs/<round>-<n>/summary.json` exists,
