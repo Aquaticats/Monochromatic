@@ -56,7 +56,7 @@ pub mod policy_grep;
 /// The refusal rule for a `find` or `bfs` walk from those places without a small `-maxdepth`.
 pub mod policy_find;
 
-/// The one `unsafe` call:
+/// One of the two `unsafe` calls:
 /// lowering the process's disk priority.
 pub mod priority;
 
