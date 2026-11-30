@@ -643,6 +643,112 @@ fn a_branch_whose_upstream_has_its_own_name_is_pushed_as_before() {
     remove(&root);
 }
 
+/// The same refusal is what a person gets who writes `push.default=simple` down,
+/// so Git's default and the setting written out loud are one answer here and not two.
+/// Why a control of its own:
+///  a branch that read `simple` written down as `upstream` would keep every control green whose fixture
+///  leaves the setting out,
+///  because Git's default is read from the same unset value.
+#[test]
+fn a_differently_named_upstream_under_push_default_simple_is_not_pushed() {
+    let root = fixture("ap-renamed-upstream-simple");
+    let (repo, remote, default) = repo_with_differently_named_upstream(&root);
+    git(&repo, &["config", "push.default", "simple"]);
+    let tracked_before = remote_tip(&remote, default.as_str());
+    commit_change(&repo, "feature work\n");
+    let landed = head_oid(&repo);
+    let before = remote_refs(&remote);
+    let (attempted, err) = run(&repo, &landed);
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(
+        remote_refs(&remote),
+        before,
+        "nothing reached the remote, the tracked branch least of all"
+    );
+    assert_eq!(
+        remote_tip(&remote, default.as_str()),
+        tracked_before,
+        "the branch the tracked one started from did not move"
+    );
+    for needle in [
+        "`push.default` is `simple`",
+        &format!("`git push origin HEAD:{default}`"),
+        "`git push origin HEAD`",
+    ] {
+        assert!(
+            result.shown.contains(needle),
+            "the note names {needle}: {}",
+            result.shown
+        );
+    }
+    remove(&root);
+}
+
+/// A branch whose own name is the last segment of the branch it tracks is not pushed either,
+/// because Git compares the two refs whole and not their last segments.
+/// Why a control of its own:
+///  the branch and its upstream differ by more than one path segment here,
+///  and `main` against `release/main` is the shape a comparison of last segments would push,
+///  so an edit that compared those would keep every control green whose fixture differs by one name only.
+#[test]
+fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed() {
+    let root = fixture("ap-upstream-ends-with-the-branch");
+    let repo = root.join("repo");
+    let remote = root.join("remote.git");
+    bare_remote_with_hook(&remote);
+    init_repo_with_commit(&repo);
+    git(
+        &repo,
+        &["remote", "add", "origin", remote.to_str().expect("utf-8")],
+    );
+    git(
+        &repo,
+        &["push", "--quiet", "--set-upstream", "origin", "HEAD"],
+    );
+    // A second branch on the remote whose last segment is the name of the local branch made below.
+    git(
+        &repo,
+        &["push", "--quiet", "origin", "HEAD:refs/heads/release/main"],
+    );
+    git(&repo, &["fetch", "--quiet", "origin"]);
+    git(
+        &repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            "main",
+            "--track",
+            "origin/release/main",
+        ],
+    );
+    let before = remote_refs(&remote);
+    commit_change(&repo, "work on a branch named main\n");
+    let landed = head_oid(&repo);
+    let (attempted, err) = run(&repo, &landed);
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(
+        remote_refs(&remote),
+        before,
+        "nothing reached the remote, `release/main` least of all"
+    );
+    for needle in [
+        "main",
+        "release/main",
+        &String::from("`git push origin HEAD:release/main`"),
+        "`git push origin HEAD`",
+    ] {
+        assert!(
+            result.shown.contains(needle),
+            "the note names {needle}: {}",
+            result.shown
+        );
+    }
+    remove(&root);
+}
+
 /// A branch made with no tracked upstream,
 /// as `git switch --create <name> --no-track <start>` makes one,
 /// still gets what `SPEC.md` says it gets:

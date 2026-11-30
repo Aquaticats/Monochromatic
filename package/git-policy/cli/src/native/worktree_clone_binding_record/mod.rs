@@ -79,9 +79,13 @@
 //! - `registration_removals.rs`:
 //!   the removals below held descriptors,
 //!   the names one run works from,
-//!   and why a run stopped.
+//!   why a run stopped,
+//!   and the `modules` folder a submodule's own repository stands in,
+//!   which a run with no force keeps.
 //! - `registration_recipe.rs`:
-//!   the eight steps in their order and the one lock completion.
+//!   the eight steps in their order,
+//!   the one lock completion,
+//!   and the question the folder above asks before the first step.
 //! - `registration_resume.rs`:
 //!   what the resume does with each row and with a listing that holds none.
 //!

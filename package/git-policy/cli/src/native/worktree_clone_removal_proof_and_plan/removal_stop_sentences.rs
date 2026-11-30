@@ -202,6 +202,17 @@ impl RemovalStop {
             RemovalStop::TheForcedArmMadeNoEnding {
                 said,
             } => String::from(said.as_str()),
+            RemovalStop::TheActWentToAChildOfItsOwnSession {
+                said,
+            } => String::from(said.as_str()),
+            RemovalStop::TheForcedActEndedTheHoldersFirst {
+                holders,
+                incomplete,
+            } => format!(
+                "a fresh all-namespace scan sees this clone held again, in {} namespace(s), after the forced act ended the holders the scan before it saw:\n{}\n{incomplete} further read(s) could not be completed. Nothing further was ended and nothing was destroyed, the plan keeps every line it had, and the clone stays unmounted. Ways forward: run the removal again, and release what took the clone after the act ended its holders.",
+                holders.len(),
+                holders.join("\n")
+            ),
             RemovalStop::TheSnapshotsRemain {
                 names,
             } => format!(

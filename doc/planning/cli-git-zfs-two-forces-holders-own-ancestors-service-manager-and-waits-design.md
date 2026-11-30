@@ -4147,6 +4147,16 @@ round 9's.
 A progress file that cannot be written leaves the receipt as the act's only trace and the act goes
 on,
 because both live in the same folder and a child that stopped there would answer nothing.
+A child whose parent never read the session line makes the act too,
+rather than stopping there or waiting for a handshake,
+because the answer this round builds on ends the session the command was started in,
+so a child held to its parent's read would not make the act the command asked for;
+the cost is that an act can run with nobody left to print which session it started,
+which the receipt and the progress file are for,
+and that two answers `detach` gives are "the act may be running" and never refusals
+(`the_detached_child_tests.rs`,
+`a_child_whose_parent_never_reads_its_line_still_makes_the_act`,
+and the `# Errors` of `detach` itself).
 The new names stay published to the crate and not to another crate,
 under a `dead_code` reason the round that wires the act deletes with its first caller,
 rather than about forty lines of the published-name list for a surface nothing outside reads.
@@ -4474,8 +4484,206 @@ none;
 its evidence is this machine's own control-group lines and the controls over
 them.
 
+### The round the list does not number: the act gets its caller
+
+Built.
+Unapproved and non-final.
+
+What stood,
+in the three built rounds' own words.
+Round 4: "the round that would ask the request from the removal's order is named by none of them."
+Round 3: "the act's own caller comes with the round that wires the removal's order."
+Round 7: "no round of this list calls the act from there",
+and "`removal_command_path.rs` records where the fork belongs".
+A search of `src/native` for each of the four pieces found each one called by its own tests and by nothing else:
+`plan_the_forced_removal` is called by `holder_preflight_tests.rs` alone,
+`read_the_requesters_unit` by `the_requesters_unit_tests.rs` and the two tests of `the_unit_a_two_force_removal_reads.rs` this round adds,
+`end_the_holders_the_request_names` by `blocker_end_tests.rs` and the guest arms,
+and `detach` by `the_detached_child_tests.rs`.
+
+What this round built,
+and what its controls hold.
+`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs` is the act's own caller.
+The removal's order asks it once, through
+`TheHoldersAForceEnds::before_the_removal_acts`,
+after the entry wrote the plan and before its first unmount request, holder scan or destroy
+(`src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`).
+It reads the requester's own unit,
+refuses by round 3's sentence where the account's service manager started the command and its line names no unit,
+records the requester's own identity and walks its chain,
+weighs every holder the scan named,
+and refuses the whole act when a record cannot be read or a kind's ending is not the blockers' end.
+Otherwise it sends `SIGTERM` through each holder's own pin,
+waits `T_wait`,
+and sends `SIGKILL` to a survivor,
+with the requester's pin read before every signal.
+A holder that is the command's own session leader or one of its ancestors is ended by a child of the
+command's own session instead
+(`the_childs_act.rs`):
+the command forks,
+the child starts a session and a group of its own,
+changes to `/`,
+ignores `SIGHUP`,
+rereads the plan the order wrote through the order's own reader,
+ends those holders,
+makes the rest of the removal through `TheRestOfTheRemoval`,
+and files its receipt,
+and the command stops with the line that names the child and the receipt's file and ends `0`.
+The fresh scan before each destroy still refuses a holder it sees after that act,
+with its own sentence,
+so no destroy is sent under a holder that took the clone afterwards.
+
+The order of the act,
+step by step,
+and who does each.
+The plan is the entry's (`removal_entry.rs`, `enter_the_removal_with_force`);
+the request is the act's own,
+made from the requester's record and the scan's holders;
+the fork happens where the protected set holds,
+in `the_childs_act.rs`, and nowhere else;
+the child's session, its directory and its ignored hang-up are `the_detached_child.rs`'s;
+the caller property is `caller_property.rs`'s, written by the child with its own identity;
+the plan reread is the order's reader,
+handed through the seam as `ThePlanToReread` and `TheRestOfTheRemoval`;
+the preflight's decision (`plan_the_forced_removal`) is still reached by no release call,
+because the reads it decides over (every holder's mount table, its lock, its route) have no
+production reader either,
+and this round's read is the endability, kind and protected-set read the request needs;
+the structural stage (`make_the_way_ready`) and the unmount stage (`take_the_copy_out`) are
+rounds beside this one's to reach;
+and the destroy is the removal's own, reached only after the act and the fresh scan.
+
+Where the call lives,
+and why.
+The seam's shapes live in `foundation`
+(`foundation/the_holders_a_forced_removal_hands_over.rs`),
+as round 2 threaded the arm down from the crate root for the same reason:
+the removal's folder may not name the forced folder,
+because the two folders sit in one loop the folder-uses rule tolerates and lets a round remove a use and
+never add one.
+The seven `dead_code` reasons round 7 left for the child and the two files it uses are deleted with the
+pin that listed them (`source_guard/lint_attribute_tests.rs`),
+because the act reaches them.
+A file loop this round would have closed,
+between the act and the child that makes it,
+is untangled by moving the shapes and the endings both use into
+`the_acts_shapes_and_endings.rs`,
+which sits before both.
+
+The requester's unit.
+Decision 6 names the requester by its own unit and refuses a line that names none,
+and the answers record keeps that guard for "a command whose control group names no unit when the
+service manager started it".
+The record's condition is what decides a command inside the gate's container:
+read for this round,
+`podman run ... cat /proc/self/cgroup` in the gate's own image printed `0::/` alone,
+and `0::/` names no component at all,
+so an unconditional guard would refuse every forced removal the gate's controls run.
+What such a command is answered is therefore the record's: it keeps its removal,
+spares no unit,
+and its ancestor set stands,
+which is the pick "Keeping the ancestor half beside the unit's tasks" that nobody has made,
+and what the never-end-set round beside this one replaces.
+No release rule is weakened for a test:
+the two switches a control uses are compiled out of a release build,
+and every control states its own reason for what it reads.
+
+Two answers no round wrote,
+and what this round chose.
+What a person sees: the command ends `0` with one line naming the child and the receipt's file,
+and the removal's own lines are in the receipt and the plan,
+which is the owner's answer read whole.
+What the detach gives up:
+the terminal's output and the exit status,
+which that answer names,
+and a plan that stands while the child works,
+which the next command resumes.
+
+What stays refused.
+A request carrying a kind the table refuses is refused whole,
+which the locked holder is today and stays in this round;
+the three guards the owner kept still refuse,
+the eight states the act cannot read or finish still refuse,
+and each is held by a control that fails when its guard is taken out
+(`blocker_end_tests.rs`, `holder_preflight_tests.rs` and this round's own tests).
+
+What a command reaches after this round,
+as `SPEC.md` says it.
+A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the act once,
+ends the holders it names through their pins,
+sends a command whose protected set holds to a child of its own session,
+and goes on to its own destroy.
+What stops it is a blind read,
+a kind the table refuses,
+a holder that outlived `SIGKILL`,
+a requester that went,
+a holder that takes the clone after the act,
+and every refusal the record keeps.
+
+What rounds 8, 9 and 10 can stand on.
+Round 8 stands on an act that has already ended the holders before the destroy,
+so its bounded re-ask has a holder-still-holds state to answer.
+Round 9 stands on the act's whole set of sentences,
+including the one this round adds for the detach and the `holder-unendable` word a failed child files,
+which it sharpens.
+Round 10 stands on an act that a typed command reaches,
+so its guest arms run the act rather than a value a control drives.
+
+Touches of this round as built:
+`foundation/the_holders_a_forced_removal_hands_over.rs`,
+`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`,
+`the_act_the_removal_asks_for_tests.rs`,
+`the_acts_shapes_and_endings.rs`,
+`the_childs_act.rs`,
+`the_unit_a_two_force_removal_reads.rs`,
+`the_unit_a_two_force_removal_reads_tests.rs`,
+`the_holders_a_force_ends.rs`,
+`the_holders_a_force_ends_tests.rs`,
+`mod.rs`,
+`caller_property.rs`,
+`removal_progress_file.rs`,
+`the_recorded_set_a_forced_act_may_end.rs`,
+`the_refusal_sentences.rs`,
+`blocker_end.rs`,
+`holder_endings.rs`,
+`forced_arm_numbers.rs`,
+`src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`,
+`removal_completion.rs`,
+`removal_completion_holder_scan.rs`,
+`removal_completion_head_present.rs`,
+`removal_forced_acts.rs`,
+`removal_stop.rs`,
+`removal_stop_sentences.rs`,
+`removal_command_path.rs`,
+`plan_publication.rs`,
+`mod.rs`,
+`removal_completion_forced_arm_tests.rs`,
+`removal_completion_fixtures_tests.rs`,
+`src/native/testing/an_arm_that_ends_nothing.rs`,
+`src/native/worktree_copying/worktree_removal_said_before_it_runs.rs`,
+`worktree_removal_said_before_it_runs_tests.rs`,
+`src/native/lib.rs`,
+the source guard's name list and its pin of the seven `dead_code` reasons,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
+
+Waits for:
+rounds 2, 3, 4 and 7,
+all on `main`.
+It meets no fix round.
+
 ## Revisions
 
+- The round that gave the forced act its caller
+  (`d87262453c`, `60d615bf84`, `7b5179e175` and `168507d865`):
+  the paragraph above,
+  written from its touches to what was built,
+  the searches that showed each of the four pieces had no caller,
+  the record's narrowing of the unit guard and the gate's own `0::/` line read for it,
+  the act's order step by step with the item that does each,
+  the file loop it untangled and the seven excuses it deleted,
+  and the picks it made with their costs.
 - The round that wrote the first text:
   the structure,
   the four questions and the guest arms of 2026-11-28.

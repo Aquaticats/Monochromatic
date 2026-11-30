@@ -3704,13 +3704,14 @@ The decision record of 2026-11-29 has the list,
 the checks and the way back
 (section "Every outdated Pi plugin is rebuilt in the main checkout").
 
-Until the round `pi-plugin-a-merged-change-to-a-pi-plugin-is-what-the-next-pi-run-loads` lands a way that needs nobody,
-**after every merge that touches `package/pi-plugin/<name>/src`,
-run `mise run //package/pi-plugin/<name>:build` in the main checkout**,
-and the same for a plugin that bundles a changed package.
-A merge owner runs no builds,
-so this is the coordinating session's step:
-read each merge owner's list of merges for plugin paths when it returns.
+That round landed as `9e41664fe0` at about 03:10 on 2026-11-30.
+By its report the driver now brings every plugin's built file up to date when a run starts,
+and `mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` does the same by hand.
+What a person's own Pi session loads between a merge and the next run's start is one of its two questions for the owner.
+Not yet seen at work:
+at the next merge that touches `package/pi-plugin/`,
+read after the next run's start that the built file changed,
+and until that has been seen once keep the hand command in mind.
 
 The fix in the driver for the same refusal
 (a run goes on after Pi's compaction)
@@ -3771,6 +3772,132 @@ Rented machines:
 each prefix with a running round that owns it,
 by the merge owner's count;
 the session's own watch for a prefix without a running round has run since 02:12.
+
+#### What was found and started between 02:50 and 03:00 on 2026-11-30, written 2026-11-30T02:57:14-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- **Where the free space went.**
+  The round on it ended at 02:50:27 and names the wrapper's ignored-state copy:
+  48 copies of a 3.97 GB VM image into new worktrees between 19:00 and 23:00,
+  177.3 GiB,
+  61.7 percent of what the pool lost,
+  by its report.
+  The session moved the image into the VM builder's cache folder at 02:54:48
+  (decision record of 2026-11-29,
+  "The old VM image is moved out of the checkout",
+  the session's pick with the veto open).
+  The round's record and proposal are unmerged;
+  its three questions for the owner wait for a gate read.
+- **The wrapper's copy.**
+  The round `git-policy-cli-an-ignored-state-copy-that-cannot-finish-stops-costing-and-never-takes-what-another-file-system-holds` was started at 02:55.
+- **A run can power the machine off.**
+  The gate read of the polkit proposal found that `reboot`,
+  `poweroff`,
+  `halt` and `shutdown` are links to `systemctl`,
+  that the driver's guard stands in for `systemctl` and `systemd-run` only,
+  and that the login manager's policy answers yes with no dialog to a power-off or reboot from the active session.
+  The session read the same in the guard's source.
+  Nothing shows a run has done it.
+  The round `pi-shared-subagent-driver-a-run-cannot-power-the-machine-off-reboot-it-or-put-it-to-sleep` was started at 02:55;
+  merge it ahead of other work when it ends.
+- **The polkit proposal is not ready for the owner.**
+  Its gate read
+  (`~/temp/agent/gate-read-of-the-polkit-rule-proposal-2026-11-30/keep/review.md`)
+  has sixteen findings,
+  five of which block:
+  the helper's test would not have matched the requester of the 2026-11-29 incident,
+  the helper cannot start under polkitd's AppArmor profile as read,
+  and the rehearsal cannot pass as written.
+  A round to revise the page is owed.
+- **The daily update of 2026-11-30 ended `failed` at 02:49:01.**
+  The repository toolchain group landed (`25d45433e1`).
+  The dependency locks group committed nothing:
+  `pnpm install` stopped on a peer conflict,
+  luma.gl 10 against deck.gl 9.4.
+  Of 268 package checks,
+  26 failed before the update and the same 26 after;
+  the day before it was 41 and 43 of 266.
+  The round `monorepo-task-the-daily-updates-dependency-group-lands-what-can-move-when-one-family-of-packages-cannot` was started at 02:55.
+  The journal is at `~/temp/agent/daily-update-of-2026-11-30-journal.txt`.
+- **The sixth merge owner** made ten merges between 02:28 and 02:49,
+  the driver's fix for a refusal for size among them (`e0dbf4d325`),
+  and named no plugin to rebuild.
+  A seventh was started at about 02:52,
+  with the cargo-shadow round first because the next alpha waits on it.
+  Three rounds whose branches conflict with `main` were resumed at 02:50.
+- Rented machines:
+  12 stood at 02:45:01,
+  each prefix with a running round that owns it.
+
+#### What the seventh merge owner merged, the rulings, and what was started by 03:40, written 2026-11-30T03:28:52-05:00
+
+Unapproved and non-final;
+the session wrote it.
+Every check on a merged round is as that round reported it.
+
+Ten merges between 02:55 and 03:21 on 2026-11-30:
+the cargo-shadow fix for a path on a file system that is not mounted (`9730180a81`),
+the two rounds resumed after a refusal for size (`59f463c545`,
+`81e4b6ba9f`),
+the record and proposal on where the pool's free space went (`b0dcc80a57`),
+the plugin built-files round (`9e41664fe0`),
+the iwd design as revised against its gate read (`126958ce93`),
+the alpha-57 four-lows round (`a5a7852e1a`),
+the nested-namespace lock control (`b184ebed83`),
+the driver round that ends a worktree add on silence (`2248224eab`),
+and one record (`59957f9788`).
+No merge touched a plugin's folder.
+The session ran the driver's type check over `main` at 03:26,
+because two of those merges edit the launcher,
+and it ended with status 0.
+
+Rulings the session gave,
+written into the merge owners' digest:
+
+- A guest round's branch may carry the labels of machines that round destroyed,
+  as the label rule already says;
+  a scan finding of that class alone does not refuse a merge when a fresh scan names no machine that is alive.
+  A test's own made-up constant does not refuse either.
+  Seven guest-build measurement rounds and the removal-resume guest arm,
+  refused on such findings,
+  go to the next merge owner again.
+- The OVHcloud record's merge (`54145189ac`) stands.
+
+Started since:
+
+- An eighth merge owner at about 03:35.
+- Forced-act rounds 6 and 8 and the alpha-57 branch-pushed round,
+  resumed at 03:27 to merge `main` again;
+  each conflicted with merges made after its round ended.
+- The release of `cargo-shadow` `0.1.5-alpha.26`,
+  which the owner's answer on the cleanup service waits on:
+  its dry run on GitHub was dispatched at about 03:30
+  (`mise run //package/cargo-shadow/cli:release -- --dry-run 0.1.5-alpha.25 0.1.5-alpha.26 <note>`;
+  the note is bounded at 200 characters,
+  which the first try exceeded).
+  After the dry run:
+  the same command without `--dry-run`,
+  then `release:wait`,
+  then the dry run of `lean run` on the real build folder in its own unit,
+  then a second-pass read on Claude Sonnet.
+- Gate reads on Claude Sonnet of the revised iwd design
+  (`~/temp/agent/second-gate-read-of-the-iwd-alone-design-2026-11-30/keep/review.md`)
+  and of the free-space record and proposal
+  (`~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/keep/review.md`),
+  the second with the question of whether the image copies were real space or shared blocks put first.
+- Two rounds revising the typed-limits page and the polkit proposal against their gate reads,
+  running since 03:05.
+
+Owed and not started:
+a gate read of the plugin round's two questions;
+the comparison of the daily update's 26 failing checks with the open issues;
+routing the merge owners' ready-to-hand lists.
+
+Rented machines:
+11 stood at 03:17:56,
+each prefix with a running round that owns it.
 
 #### The wrapper's gate and its next release
 
