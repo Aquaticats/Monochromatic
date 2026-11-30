@@ -117,7 +117,10 @@ fn a_pass_that_saw_nothing_new_leaves_the_record_as_it_was() {
     let root = scratch();
     let folder: PathBuf = root.path().join("mounted-now");
     fs::create_dir_all(&folder).expect("a folder");
-    assert_eq!(remember(Some(root.path()), &[folder.clone()]), Vec::<String>::new());
+    assert_eq!(
+        remember(Some(root.path()), std::slice::from_ref(&folder)),
+        Vec::<String>::new()
+    );
     let written: fs::Metadata = fs::metadata(the_record(root.path())).expect("the record");
     let mtime: std::time::SystemTime = written.modified().expect("its time");
     assert_eq!(remember(Some(root.path()), &[folder]), Vec::<String>::new());

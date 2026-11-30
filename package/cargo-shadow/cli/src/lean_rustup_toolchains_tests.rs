@@ -1836,7 +1836,7 @@ fn a_checkout_that_is_not_confirmed_gone_keeps_every_dated_nightly_with_a_line_t
     fs::create_dir_all(&empty).expect("an empty folder");
     let hidden: PathBuf = empty.join("a-checkout");
     let pins: Pins = pinned_by(
-        &[hidden.clone()],
+        std::slice::from_ref(&hidden),
         &root.path().join("no-settings.toml"),
         None,
         &no_fallback(root.path()),

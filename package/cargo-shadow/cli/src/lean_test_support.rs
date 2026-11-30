@@ -505,25 +505,3 @@ pub fn no_mount_named() -> crate::lean_mounts::MountTable {
     let none: crate::lean_mounts::DeclaredMounts = crate::lean_mounts::DeclaredMounts::Names(Vec::new());
     return crate::lean_mounts::MountTable::from_parts(none.clone(), none.clone(), none);
 }
-
-/// What:
-/// `pub fn a_mount_point_a_pass_saw() -> MountTable` is a table where no file system is mounted now and no register names one,
-/// but a pass of this tool saw one mounted at every folder it is asked about.
-/// Why:
-/// That is the state a record of an earlier pass makes,
-/// and it is the one fact that keeps a folder that holds strays from being
-/// read as a folder its workspace was deleted from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const aMountPointAPassSaw = (points: string[]): MountTable => fromParts(names([]), names([]), names(points));
-/// ```
-pub fn a_mount_point_a_pass_saw(points: &[&std::path::Path]) -> crate::lean_mounts::MountTable {
-    return crate::lean_mounts::MountTable::from_parts(
-        crate::lean_mounts::DeclaredMounts::Names(Vec::new()),
-        crate::lean_mounts::DeclaredMounts::Names(Vec::new()),
-        crate::lean_mounts::DeclaredMounts::Names(points.iter().map(|point| {
-            return (*point).to_path_buf();
-        }).collect()),
-    );
-}

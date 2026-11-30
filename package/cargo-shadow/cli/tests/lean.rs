@@ -675,24 +675,24 @@ fn a_build_base_whose_file_system_is_not_mounted_retires_no_nightly_and_the_line
         &world.repository,
         &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
     );
-    let printed: String = everything(&unmounted);
-    assert_eq!(unmounted.status.code(), Some(0), "{printed}");
+    let after: String = everything(&unmounted);
+    assert_eq!(unmounted.status.code(), Some(0), "{after}");
     assert!(
-        printed.contains("would retire 0"),
-        "no nightly is retired while the base may be a file system that is not mounted: {printed}"
+        after.contains("would retire 0"),
+        "no nightly is retired while the base may be a file system that is not mounted: {after}"
     );
     assert!(
-        printed.contains("no dated nightly is retired"),
-        "one line says that the nightlies are kept for a folder the pass could not read: {printed}"
+        after.contains("no dated nightly is retired"),
+        "one line says that the nightlies are kept for a folder the pass could not read: {after}"
     );
     assert!(
-        printed.contains(&format!("{}", base_of(&world).display())),
-        "the line names the folder that could not be read: {printed}"
+        after.contains(&format!("{}", base_of(&world).display())),
+        "the line names the folder that could not be read: {after}"
     );
     assert!(
-        printed.contains("mount it and run again")
-            || printed.contains("a file system that is not mounted there answers as this does"),
-        "the line says what a person does about it: {printed}"
+        after.contains("mount it and run again")
+            || after.contains("a file system that is not mounted there answers as this does"),
+        "the line says what a person does about it: {after}"
     );
     assert!(nightly.exists(), "the nightly is still installed after the dry run");
     assert!(
@@ -725,11 +725,11 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
         &world.repository,
         &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
     );
-    let printed: String = everything(&unreported);
-    assert_eq!(unreported.status.code(), Some(0), "{printed}");
+    let unreported_printed: String = everything(&unreported);
+    assert_eq!(unreported.status.code(), Some(0), "{unreported_printed}");
     assert!(
-        printed.contains("1 of 1 trees judged; would remove 1"),
-        "with no record of a mount, a folder that holds a stray file is a folder the workspace was deleted from: {printed}"
+        unreported_printed.contains("1 of 1 trees judged; would remove 1"),
+        "with no record of a mount, a folder that holds a stray file is a folder the workspace was deleted from: {unreported_printed}"
     );
     // What: a pass saw a file system mounted at that folder, which is what the record is.
     // Why: this is the one fact that tells an unmounted dataset that holds strays from a folder a workspace was deleted from.
@@ -745,19 +745,19 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
         &world.repository,
         &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
     );
-    let printed: String = everything(&recorded);
-    assert_eq!(recorded.status.code(), Some(0), "{printed}");
+    let mounting: String = everything(&recorded);
+    assert_eq!(recorded.status.code(), Some(0), "{mounting}");
     assert!(
-        printed.contains("1 of 1 trees judged; would remove 0"),
-        "the tree whose workspace the state hides is kept: {printed}"
+        mounting.contains("1 of 1 trees judged; would remove 0"),
+        "the tree whose workspace the state hides is kept: {mounting}"
     );
     assert!(
-        printed.contains(&format!("{}", mount_point.display())),
-        "the line names the folder it could not read: {printed}"
+        mounting.contains(&format!("{}", mount_point.display())),
+        "the line names the folder it could not read: {mounting}"
     );
     assert!(
-        printed.contains("saw a file system mounted at"),
-        "the line says that a pass saw a file system mounted there: {printed}"
+        mounting.contains("saw a file system mounted at"),
+        "the line says that a pass saw a file system mounted there: {mounting}"
     );
     assert!(tree.exists(), "the tree is still there after the dry run");
     // What: the record keeps the line a person wrote and adds the mount points this pass itself saw.
@@ -778,11 +778,11 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
         &world.repository,
         &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
     );
-    let printed: String = everything(&empty);
-    assert_eq!(empty.status.code(), Some(0), "{printed}");
+    let without: String = everything(&empty);
+    assert_eq!(empty.status.code(), Some(0), "{without}");
     assert!(
-        printed.contains("1 of 1 trees judged; would remove 0"),
-        "an empty folder that is no mount point of a mounted file system keeps the tree, as it did: {printed}"
+        without.contains("1 of 1 trees judged; would remove 0"),
+        "an empty folder that is no mount point of a mounted file system keeps the tree, as it did: {without}"
     );
     assert!(tree.exists());
 }

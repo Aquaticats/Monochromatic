@@ -1784,7 +1784,7 @@ fn a_record_that_guards_a_workspace_that_is_not_confirmed_gone_stays_a_guard() {
     assert!(
         outcomes
             .iter()
-            .any(|outcome| outcome.tree == outer),
+            .any(|outcome| return outcome.tree == outer),
         "the control the guard is read against: the other tree is judged too: {outcomes:?}"
     );
 }
