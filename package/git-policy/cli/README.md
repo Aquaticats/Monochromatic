@@ -3969,7 +3969,8 @@ for as long as the service has not run the record,
 The record is kept in the repository's work directory,
  so a service that was not running when you added the worktree relinks it the next time it runs for that repository.
 When no service can be reached at all (a session with no user service manager,
- such as a container),
+ such as a container,
+ or a service program that cannot load under the limit on open files it is given),
  the add relinks the worktree itself,
  which is what every release before this one did.
 
@@ -5962,6 +5963,15 @@ none is waited out or retried on the moved head yet:
   "Where the service listens").
   An account without user services is still told `loginctl enable-linger`,
   which is also what a session bus with no user manager behind it says.
+  A session that names a runtime directory and a program,
+  where nothing listened and no manager answered,
+  is not told that:
+  the program a service manager would start can be one that cannot load under the limit on open files it is given,
+  and that refusal leaves an address nothing listens at and no answer about any unit.
+  That message names the program,
+  says that a program which cannot open the files it needs to load never starts,
+  names `ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service,
+  and keeps `loginctl enable-linger` among the ways forward.
   The commit service remains the only writer of a commit,
   so a command that cannot reach it changes nothing and stops.
 - The service does not answer within `ANSWER_CEILING` (20 minutes,
@@ -10477,7 +10487,8 @@ and a commit that ends there names the journal command.
   so a service that is running and has stopped inside itself reads as one that took the connection and said nothing,
   and not as one that answers.
 - When the service cannot be set up (no session bus,
-  no user service manager),
+  no user service manager,
+  or a program the manager starts that cannot load under the limit on open files it is given),
   the commit stops with a plain message that
   says what to do,
   and changes nothing:

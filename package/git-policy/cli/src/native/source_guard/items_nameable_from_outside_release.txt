@@ -13487,3 +13487,10 @@ worktree_clone_forced_removal::the_never_end_set enum SparedBy
 #   publishes the reason a printed sentence gives for a holder of one half of the never-end set, which the two
 #   sentences about a holder take
 worktree_clone_forced_removal::the_refusal_sentences fn why_no_count_ends_it
+
+# New code of the round that stopped calling an account without user services where a program could not load, published
+# because the round's own code is, one reason for the name:
+#   fdecbd65e3 fix(git-policy-cli): a session that names a place and a program is not told its account has no user service manager
+#   publishes the command that reads the number of open files the user's service manager gives a program it starts,
+#       which the binary control of that sentence reads beside `LINGER_COMMAND` and the words the sentence itself writes
+landing::service_messages_what_a_failure_gives_a_person const DEFAULT_OPEN_FILES_COMMAND
