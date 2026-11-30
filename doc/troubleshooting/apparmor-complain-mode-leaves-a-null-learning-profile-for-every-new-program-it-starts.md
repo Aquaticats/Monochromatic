@@ -533,6 +533,23 @@ no exec was attempted,
 and the probe was not repeated,
 because entering an enforce-mode profile is not this round's work.
 
+### The learning profiles this round left
+
+The one change this round makes to the machine is these three,
+and they stay until a removal or a restart clears them.
+`<home>` stands for the account's home directory and `...` for the round's scratch folder,
+the way the rest of this record writes them:
+
+```text
+avahi-browse//null-/home/<home>/temp/agent/.../harness/print-label-a
+avahi-browse//null-/home/<home>/temp/agent/.../harness/print-label-b
+avahi-browse//null-/home/<home>/temp/agent/.../harness/print-label-a//null-/home/<home>/temp/agent/.../harness/print-label-b
+```
+
+No other run of the harness made one:
+entering a profile with `aa-exec` and printing a label makes none,
+and the probes in "What fails" only read names that already existed.
+
 ### What holding hundreds costs, from the source, and what was not measured
 
 - Each learning profile is one `aa_profile` allocation plus its name string and one entry in the namespace's
