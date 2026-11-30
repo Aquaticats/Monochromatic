@@ -3702,13 +3702,26 @@ with the other 13 controls of its module green.
 - `mise run //package/git-policy/cli:native:clippy`,
   `:native:clippy:test-only-switches` and `cargo fmt --check`:
   no finding and no diff.
-- The repository's linter over every changed file:
-  no finding on a line this round wrote.
-  It reports the same 2,123 and then 2,123 `markdown/semantic-line-breaks-at-no-boundary`
-  findings on this repository's existing files as it did before the change,
-  and the twelve `rust/folder-uses-links` errors and one linter failure it reports belong to files
-  this round did not touch.
+- The repository's linter over the nine files this round changed:
+  no finding on any of the 724 lines it wrote
+  (checked by walking the diff and the linter's own line numbers).
+  The 2,498 findings that run reports stand on lines that were there before this round:
+  2,483 `markdown/semantic-line-breaks-at-no-boundary`,
+  two `markdown/semantic-line-breaks` in this package's records of earlier rounds,
+  twelve `rust/folder-uses-links` errors in three files this round did not open,
+  and one linter failure on `package/git-policy/cli/Cargo.toml`,
+  which is the `rust/avoidable-closure` step's `dylint` build:
+  a build script there reads `RUSTUP_TOOLCHAIN`,
+  and that variable is empty in this round's environment.
 - Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5` and read back.
+
+No line of the release code changed.
+Outside the test files this round touched one file of the release tree,
+`worktree_clone_forced_removal/the_detached_child.rs`,
+where `detach`'s own doc and its `# Errors` say what its answers mean,
+and the code they describe is the code the release shipped.
+So what the binary does after this round is what it did at `f7c23421e9`,
+and the records now say it.
 
 ### What this round did not run, and why
 
