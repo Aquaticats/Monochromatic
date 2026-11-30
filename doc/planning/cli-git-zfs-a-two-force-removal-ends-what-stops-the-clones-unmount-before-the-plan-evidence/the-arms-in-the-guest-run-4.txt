@@ -1,0 +1,132 @@
+started=2026-11-30T22:55:27+0000
+kernel=7.0.0-28-generic
+probe=/home/ubuntu/holders_probe.py
+pool_reused=zkpool
+dataset_reused=zkpool/clone
+dataset_mount_status=0
+dataset_mount_output=
+kernel=7.0.0-28-generic
+zfs_version=zfs-2.4.1-1ubuntu5.1 / zfs-kmod-2.4.1-1ubuntu5
+arm=cwd control_unmount_errno=0
+arm=cwd control_unmount_message=ok
+arm=cwd holder_pid_class=a child of this probe, reaped by it
+arm=cwd held_unmount_errno=16
+arm=cwd held_unmount_is_EBUSY=True
+arm=cwd held_unmount_message=Device or resource busy
+arm=cwd unmount_after_the_holder_was_ended_errno=0
+arm=cwd unmount_after_the_holder_was_ended_message=ok
+arm=open control_unmount_errno=0
+arm=open control_unmount_message=ok
+arm=open holder_pid_class=a child of this probe, reaped by it
+arm=open held_unmount_errno=16
+arm=open held_unmount_is_EBUSY=True
+arm=open held_unmount_message=Device or resource busy
+arm=open unmount_after_the_holder_was_ended_errno=0
+arm=open unmount_after_the_holder_was_ended_message=ok
+arm=open-unlinked control_unmount_errno=0
+arm=open-unlinked control_unmount_message=ok
+arm=open-unlinked holder_pid_class=a child of this probe, reaped by it
+arm=open-unlinked held_unmount_errno=16
+arm=open-unlinked held_unmount_is_EBUSY=True
+arm=open-unlinked held_unmount_message=Device or resource busy
+arm=open-unlinked unmount_after_the_holder_was_ended_errno=0
+arm=open-unlinked unmount_after_the_holder_was_ended_message=ok
+arm=mmap-shared control_unmount_errno=0
+arm=mmap-shared control_unmount_message=ok
+arm=mmap-shared holder_pid_class=a child of this probe, reaped by it
+arm=mmap-shared held_unmount_errno=16
+arm=mmap-shared held_unmount_is_EBUSY=True
+arm=mmap-shared held_unmount_message=Device or resource busy
+arm=mmap-shared unmount_after_the_holder_was_ended_errno=0
+arm=mmap-shared unmount_after_the_holder_was_ended_message=ok
+arm=mmap-private control_unmount_errno=0
+arm=mmap-private control_unmount_message=ok
+arm=mmap-private holder_pid_class=a child of this probe, reaped by it
+arm=mmap-private held_unmount_errno=16
+arm=mmap-private held_unmount_is_EBUSY=True
+arm=mmap-private held_unmount_message=Device or resource busy
+arm=mmap-private unmount_after_the_holder_was_ended_errno=0
+arm=mmap-private unmount_after_the_holder_was_ended_message=ok
+arm=root-chroot control_unmount_errno=0
+arm=root-chroot control_unmount_message=ok
+arm=root-chroot holder_pid_class=a child of this probe, reaped by it
+arm=root-chroot held_unmount_errno=16
+arm=root-chroot held_unmount_is_EBUSY=True
+arm=root-chroot held_unmount_message=Device or resource busy
+arm=root-chroot unmount_after_the_holder_was_ended_errno=0
+arm=root-chroot unmount_after_the_holder_was_ended_message=ok
+arm=exe control_unmount_errno=0
+arm=exe holder_exe=/measure/bind-exe/sleep
+arm=exe held_unmount_errno=16
+arm=exe held_unmount_is_EBUSY=True
+arm=exe held_unmount_message=Device or resource busy
+arm=exe unmount_after_the_holder_was_ended_errno=0
+arm=stopped stopped_holder_unmount_errno=16
+arm=stopped stopped_holder_unmount_is_EBUSY=True
+arm=stopped stopped_holder_unmount_message=Device or resource busy
+arm=stopped unmount_after_SIGCONT_and_end_errno=0
+arm=zombie control_unmount_errno_before=0
+arm=zombie held_unmount_errno=16
+arm=zombie held_unmount_is_EBUSY=True
+arm=zombie holder_state_after_SIGKILL=Z
+arm=zombie holder_still_in_proc=True
+arm=zombie unmount_with_the_holder_a_zombie_errno=0
+arm=zombie unmount_with_the_holder_a_zombie_message=ok
+arm=lazy-bind control_plain_unmount_errno=16
+arm=lazy-bind control_plain_unmount_is_EBUSY=True
+arm=lazy-bind lazy_unmount_errno=0
+arm=lazy-bind lazy_unmount_accepted=True
+arm=lazy-bind mountinfo_row_after_lazy=None
+arm=lazy-bind the_path_after_lazy_names_a_folder_whose_rows_are=[]
+arm=lazy-bind the_holder_reads_through_its_cwd_after_lazy=cwd=/ rows=['payload', 'sleep']
+arm=lazy-bind a_new_mount_at_the_point_after_lazy=297
+arm=lazy-bind the_new_mount_unmounts_errno=0
+arm=lazy-bind holder_state_after_the_end=False
+arm=zfs-control-destroy destroy_with_no_holder_status=0
+arm=zfs-control-destroy destroy_with_no_holder_output=
+before_dataset_row=zkpool/clone	yes	/slot
+arm=zfs-plain control_zfs_unmount_status=0
+arm=zfs-plain control_zfs_unmount_output=
+arm=zfs-plain held_zfs_unmount_status=1
+arm=zfs-plain held_zfs_unmount_output=cannot unmount '/slot': pool or dataset is busy
+arm=zfs-plain held_umount_errno=16
+arm=zfs-plain held_umount_is_EBUSY=True
+arm=zfs-plain held_umount_message=Device or resource busy
+arm=zfs-plain zfs_unmount_after_the_end_status=0
+arm=zfs-plain zfs_unmount_after_the_end_output=
+arm=zfs-lazy-destroy control_plain_unmount_errno=16
+arm=zfs-lazy-destroy control_plain_unmount_is_EBUSY=True
+arm=zfs-lazy-destroy lazy_unmount_errno=0
+arm=zfs-lazy-destroy lazy_unmount_accepted=True
+arm=zfs-lazy-destroy mountinfo_row_after_lazy=None
+after_lazy_dataset_row=zkpool/clone	no	/slot
+arm=zfs-lazy-destroy destroy_while_the_detached_copy_is_held_status=1
+arm=zfs-lazy-destroy destroy_while_the_detached_copy_is_held_output=cannot destroy 'zkpool/clone': dataset is busy
+arm=zfs-lazy-destroy mount_again_while_the_detached_copy_is_held_status=0
+arm=zfs-lazy-destroy mount_again_while_the_detached_copy_is_held_output=
+arm=zfs-lazy-destroy mountinfo_row_after_mounting_again=289
+arm=zfs-lazy-destroy unmount_after_mounting_again_status=0
+arm=zfs-lazy-destroy unmount_after_mounting_again_output=
+arm=zfs-lazy-destroy destroy_after_the_end_succeeded_on_attempt=1
+arm=zfs-lazy-destroy destroy_after_the_end_status=0
+arm=zfs-lazy-destroy destroy_after_the_end_output=
+arm=zfs-unmount-force held_zfs_unmount_force_status=1
+arm=zfs-unmount-force held_zfs_unmount_force_output=cannot unmount '/slot': pool or dataset is busy
+arm=zfs-unmount-force mountinfo_row_after_force=288
+after_force_dataset_row=zkpool/clone	yes	/slot
+arm=zfs-unmount-force destroy_after_force_status=1
+arm=zfs-unmount-force destroy_after_force_output=cannot unmount '/slot': pool or dataset is busy
+arm=sighup-default script_status=137
+arm=sighup-default child_wrote=False
+arm=sighup-default child_survived=False
+arm=sighup-default script_output=
+arm=sighup-ignore script_status=137
+arm=sighup-ignore child_wrote=True
+arm=sighup-ignore child_survived=True
+arm=sighup-ignore script_output=
+arm=sighup-own-session script_status=137
+arm=sighup-own-session child_wrote=True
+arm=sighup-own-session child_survived=True
+arm=sighup-own-session script_output=
+failures=0
+finished=2026-11-30T22:55:40+0000
