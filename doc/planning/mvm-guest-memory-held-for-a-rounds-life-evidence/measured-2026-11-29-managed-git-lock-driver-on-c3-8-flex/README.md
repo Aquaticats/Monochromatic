@@ -427,12 +427,12 @@ wall 1,280.091;
 - the create 88.106,
 the preparation 449.298,
 the source push 10.656,
-the build 561.955 (the machine\'s own clock 539.308),
+the build 561.955 (the machine's own clock 539.308),
 the pool 8.338,
 the arm 16.407,
 the pulls 26.452,
 the destroy 29.905;
-- the build\'s peak `AnonPages` 2,957,728 kB (2.82 GiB),
+- the build's peak `AnonPages` 2,957,728 kB (2.82 GiB),
 the lowest `MemAvailable` 4,457,068 kB;
 - arm passed:
 fifteen `LOCK` lines,
@@ -448,7 +448,7 @@ The two runs spread 88.4 s of billed window and 124.0 s of build,
 which is 28.3 percent of the smaller build,
 and 10,596 kB of peak.
 
-An earlier attempt at this arm\'s second run made a machine,
+An earlier attempt at this arm's second run made a machine,
 lost its SSH connection during the preparation (`client_loop: send disconnect: Broken pipe`,
 exit 255) and was destroyed by its name five minutes later;
 it is in no table because it ran no step of the arm.
@@ -510,8 +510,8 @@ the pool 11.458,
 the arm 19.699,
 the pulls 28.533,
 the destroy 33.425;
-- the container\'s own `memory.peak` 4,872,683,520 bytes (4.54 GiB),
-and the machine\'s own `AnonPages` never above 49,076 kB;
+- the container's own `memory.peak` 4,872,683,520 bytes (4.54 GiB),
+and the machine's own `AnonPages` never above 49,076 kB;
 - the same two executables as the first run,
 byte for byte:
 the wrapper 32,770,344 bytes and the test binary 18,367,424 bytes,
@@ -527,7 +527,7 @@ the meter window 0.330,
 the build 0.566.
 
 The two runs spread 96.7 s of billed window,
-93.3 s of container build and 458,464 kB of peak,
+93.3 s of container build and 344,464 kB of peak,
 and their waits for a slot spread 2,334.863 s.
 
 ### The four facts of each machine, as each machine answered
@@ -554,29 +554,29 @@ and the extra cores cost exactly what the provider's line says and nothing in me
 
 ### What the two run-to-run spreads say
 
-- the control\'s billed window:
+- the control's billed window:
 2,119.176 and 1,870.607,
 a spread of 248.569 s,
 13.3 percent of the smaller;
-- the control\'s build:
+- the control's build:
 876.539 and 876.000,
 a spread of 0.539 s;
-- the control\'s peak:
+- the control's peak:
 2,666,148 and 2,646,008 kB,
 a spread of 0.8 percent;
-- `inside`\'s billed window:
+- `inside`'s billed window:
 1,218.468 and 1,306.890,
 a spread of 88.422 s,
 7.3 percent of the smaller;
-- `inside`\'s build:
+- `inside`'s build:
 437.980 and 561.955,
 a spread of 123.975 s,
 28.3 percent of the smaller;
-- `outside`\'s billed window:
+- `outside`'s billed window:
 796.323 and 682.722,
 a spread of 113.601 s,
 16.6 percent of the smaller;
-- `outside`\'s container build:
+- `outside`'s container build:
 588.937 and 495.653,
 a spread of 93.284 s,
 18.8 percent of the smaller.
@@ -618,12 +618,12 @@ and its build to between five and two thirds of the control's build.**
 
 The two things that shrink are the two the cores do:
 the preparation and the build.
-The preparation falls by 29.2 and 32.3 percent,
+The preparation falls by 44.2 and 32.3 percent,
 the build by 50.0 and 35.9 percent,
 and every other step stays where it was:
-the create 82.147 and 88.106 s against 82.147 and 67.925 s,
-the pushes 10.656 to 29.999 s in every arm,
-the arm under a second on the machine's own clock in every arm,
+the create 150.919 and 88.106 s against 82.147 and 67.925 s,
+the pushes 8.805 to 29.999 s in every arm,
+the arm about a second on the machine's own clock in every arm,
 and the destroy 29.905 to 42.686 s in every arm.
 
 ### The build outside, on `c3-8-flex`, at four jobs
@@ -1027,7 +1027,7 @@ which the section below states.
 
 ## The search of this branch for a billed run's traces
 
-Run after the folder was committed,
+Run at `0228a1b5ab`, the branch's head when the search ran,
 against `origin/main`,
 over the 59 files the branch adds,
 the 20,583 added lines and the 49 lines of its commit messages,
