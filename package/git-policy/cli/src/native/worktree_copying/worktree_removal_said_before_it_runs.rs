@@ -127,14 +127,16 @@ pub(crate) fn the_opening_line(line: &TheRemovalsOpeningLine<'_>) -> String {
     };
     // What: what this command's force count does with a holder the removal meets.
     // Why:  one force and no force end no holder, and two forces ask the forced act to end the holders a fresh
-    //       scan saw, through each holder's own pin, before the removal's first destroy.
+    //       scan saw, through each holder's own pin, before the removal's first destroy; the line also says which
+    //       process a scan names and which holder no read of this release names, because this is the one place a
+    //       person is warned before anything is ended (the alpha.58 read's Finding 10).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const holders = forces >= THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE ? handsItToTheForcedArm : endsNoHolder;
     // ```
     let holders: &'static str = if line.forces >= THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE {
-        "Two forces ask the forced removal to end the holders a fresh all-namespace scan saw, through each holder's own pin; a holder that is this command's own session leader or one of its ancestors is ended by a child of the command's own session, and a holder that takes the clone after that act stops the destroy."
+        "Two forces ask the forced removal to end the holders a fresh all-namespace scan saw, through each holder's own pin; a scan names one task per mount namespace that keeps a copy, the lowest-numbered task of that namespace this account may read, which can be any task of the account and not the one using the clone, so what that task had not saved is lost. A holder that is this command's own session leader or one of its ancestors is ended by a child of the command's own session, and a holder that takes the clone after that act stops the destroy. A process of this command's own mount namespace that holds the clone through its working directory or an open file is named by no read of this release and is ended by no count: leaving that folder is what frees it."
     } else {
         "This removal ends no holder, because fewer than two forces were given: a holder a fresh all-namespace scan sees stops the removal."
     };

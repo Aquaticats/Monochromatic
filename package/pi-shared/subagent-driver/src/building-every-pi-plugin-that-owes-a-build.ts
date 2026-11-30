@@ -168,17 +168,88 @@ export async function buildOne({
   /**
    Why this build failed, which is empty when it did not.
    */
-  const reason = answered.status === 0
-    ? (answered.problem ?? before.problem
-      ?? after.problem
-      ?? '')
-    : `${String(answered.status,)}${(complaint === undefined) || (complaint.length === 0) ? '' : `: ${complaint}`}`;
+  const reason = reasonOfABuild({
+    plugin,
+    before,
+    after,
+    answered,
+    complaint,
+  },);
   return {
     plugin,
     before: before.fingerprint,
     after: after.fingerprint,
     reason,
   };
+}
+
+/**
+ What one built file held at a moment: its hash, and why it could not be read when it could not.
+ */
+type BuiltFileFingerprint = {
+  /**
+   The hash of what the file holds, which is empty when no file is there.
+   */
+  readonly fingerprint: string;
+
+  /**
+   What the reader answered when the file is there and cannot be read, absent when it could be read or is not there.
+   */
+  readonly problem?: string;
+};
+
+/**
+ Reads what one build answered as the reason a start names, which is empty when the build left the file the plugin's sources produce.
+
+ A build that never ran to an exit is one the runner already names: its own bound ended it, or no process could be started. A build that
+ exited 0 and left no file is a failure too, because Pi loads a folder's entry only when the file exists and otherwise drops the plugin
+ with no line of its own (`resolveExtensionEntries` in the installed `@earendil-works/pi-coding-agent`).
+
+ @param plugin - the plugin whose file this build was asked for
+
+ @param before - what the built file held before the build
+
+ @param after - what it held after the build, which is empty when no file is there
+
+ @param answered - what the bundler answered
+
+ @param complaint - what the bundler said, taken from both ends of its standard error
+
+ @returns why the build failed, or nothing when it left a file
+
+ @example
+ ```ts
+ const reason = reasonOfABuild({ plugin, before, after, answered, complaint: '' },);
+ ```
+ */
+function reasonOfABuild({
+  plugin,
+  before,
+  after,
+  answered,
+  complaint,
+}: {
+  readonly plugin: PiPluginBuiltFile;
+  readonly before: BuiltFileFingerprint;
+  readonly after: BuiltFileFingerprint;
+  readonly answered: {
+    readonly status: number;
+    readonly problem?: string;
+  };
+  readonly complaint: string;
+},): string {
+  if (answered.problem !== undefined) {
+    return answered.problem;
+  }
+  if (answered.status !== 0) {
+    return `${String(answered.status,)}${complaint.length === 0 ? '' : `: ${complaint}`}`;
+  }
+  if (after.fingerprint === '') {
+    return `the build exited 0 and left no file at ${plugin.builtFile}`;
+  }
+  return before.problem
+    ?? after.problem
+    ?? '';
 }
 
 /**
@@ -355,7 +426,10 @@ function namesOf({ answers, }: { readonly answers: readonly BuildAnswer[] },): r
 
  @param head - the commit the files are brought to
 
- @param plugins - the plugins that owe a build
+ @param plugins - every plugin of the checkout, which is what the record names and what the line counts
+
+ @param build - the plugins this refresh builds, which is all of them after a move and the ones whose file the record does not match
+ when a file changed behind it
 
  @param unreadable - the lines naming the records and manifests no reader could read
 
@@ -363,7 +437,7 @@ function namesOf({ answers, }: { readonly answers: readonly BuildAnswer[] },): r
 
  @example
  ```ts
- const answer = await refreshWithTheClaimHeld({ mainCheckout: '/repo', run, head, plugins, unreadable: [], },);
+ const answer = await refreshWithTheClaimHeld({ mainCheckout: '/repo', run, head, plugins, build: plugins, unreadable: [], },);
  ```
  */
 export async function refreshWithTheClaimHeld({
@@ -371,18 +445,21 @@ export async function refreshWithTheClaimHeld({
   run,
   head,
   plugins,
+  build,
   unreadable,
 }: {
   readonly mainCheckout: string;
   readonly run: RunCommand;
   readonly head: string;
   readonly plugins: readonly PiPluginBuiltFile[];
+  readonly build: readonly PiPluginBuiltFile[];
   readonly unreadable: readonly string[];
 },): Promise<PiPluginsRefresh> {
   /**
-   What every build answered, which runs them all at once because a merge is one event however many starts meet it.
+   What every build this refresh makes answered, which runs them all at once because a merge is one event however many starts meet
+   it.
    */
-  const answers = await Promise.all(plugins.map(async function buildPlugin(plugin: PiPluginBuiltFile,) {
+  const answers = await Promise.all(build.map(async function buildPlugin(plugin: PiPluginBuiltFile,) {
     return await buildOne({
       mainCheckout,
       plugin,
@@ -414,9 +491,32 @@ export async function refreshWithTheClaimHeld({
    */
   const failedNames = namesOf({ answers: failed, },);
   /**
+   The plugins this refresh did not build, whose files the record still names.
+   */
+  const builtNames: ReadonlySet<string> = new Set<string>(answers.map(function nameOf(answer: BuildAnswer,): string {
+    return answer.plugin
+      .name;
+  },),);
+  /**
+   What each file this refresh did not build holds, which the record carries forward so a later start compares it with the disk.
+   */
+  const untouched = await Promise.all(plugins
+    .filter(function wasNotBuilt(plugin: PiPluginBuiltFile,): boolean {
+      return !builtNames.has(plugin.name,);
+    },)
+    .map(async function printOf(plugin: PiPluginBuiltFile,) {
+      return {
+        name: plugin.name,
+        fingerprint: (await fingerprintOf({ path: plugin.builtFile, },)).fingerprint,
+      };
+    },),);
+  /**
    What each plugin's file holds now, which the next start reads instead of rebuilding.
    */
   const files: Record<string, string> = {};
+  for (const print of untouched) {
+    files[print.name] = print.fingerprint;
+  }
   for (const answer of answers) {
     files[answer.plugin
       .name] = answer.after;
@@ -449,8 +549,7 @@ export async function refreshWithTheClaimHeld({
       ...failed.map(function lineOf(answer: BuildAnswer,): string {
         return lineOfAFailedRebuild({
           mainCheckout,
-          name: answer.plugin
-            .name,
+          plugin: answer.plugin,
           head,
           reason: answer.reason,
         },);
