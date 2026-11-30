@@ -49,6 +49,11 @@ const REFUSING_503 = 'refuse-503';
 const REFUSING_523 = 'refuse-523';
 
 /**
+ Behaviour whose head member answers the recorded 500 before any output.
+ */
+const REFUSING_500 = 'refuse-500';
+
+/**
  Behaviour whose every member refuses with the recorded size refusal once a request outgrows what it
  holds.
 
@@ -76,6 +81,7 @@ const REFUSING_UNRECOGNIZED = 'refuse-unrecognized';
 const BEHAVIOURS: ReadonlySet<string> = new Set([
   ANSWERING,
   REFUSING_429,
+  REFUSING_500,
   REFUSING_503,
   REFUSING_523,
   REFUSING_SIZE_EVERYWHERE,
@@ -119,6 +125,13 @@ const UNAVAILABLE_REFUSAL = `${UNAVAILABLE_STATUS}: {"error":{"message":"Service
  Cloudflare's status for an origin it cannot reach.
  */
 const UNREACHABLE_STATUS = 523;
+
+/**
+ The 500 one member answered 404 times in three rounds on 2026-11-30, in the quoted form.
+
+ Capture: 61 characters, `doc/captures.md` under "A member's server error, quoted form".
+ */
+const SERVER_ERROR_500_QUOTED = '500 "Error from inference backend: 500 Internal server error"';
 
 /**
  Cloudflare 523, as that error page heads it.
@@ -458,6 +471,8 @@ function standInModel(target: MemberIdentity,): Model<Api> {
 function headRefusal(behaviour: string,): string {
   if (behaviour === REFUSING_429)
     return OVERAGE_REFUSAL;
+  if (behaviour === REFUSING_500)
+    return SERVER_ERROR_500_QUOTED;
   if (behaviour === REFUSING_503)
     return UNAVAILABLE_REFUSAL;
   if (behaviour === REFUSING_523)
