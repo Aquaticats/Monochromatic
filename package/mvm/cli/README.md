@@ -1372,15 +1372,15 @@ what is certainly still there and what is not known,
 and the command to run next,
 and it exits with status 1.
 What libvirt or the operating system answered comes after those lines,
-indented under a label naming the call,
-because that text names the volume or the permission a person still has to deal
-with, and a first line holding only a command line says nothing about what is
-left.
+indented under a label naming the call.
+Those words name the volume or the permission a person still has to deal with,
+and a first line holding only a command line would say nothing about what is left.
 
 ### The force-stop
 
 The force-stop switches the machine off.
-A failure leaves the guest up, with its libvirt definition and its disk,
+A failure leaves the guest up,
+with its libvirt definition and its disk,
 whenever libvirt reports the domain in any state but `shut off` or `crashed`,
 and the folder `~/.local/share/mvm/vms/<name>/` is untouched.
 The sentence names the state libvirt reported and the disk's path.
@@ -1396,18 +1396,22 @@ the disk at `~/.local/share/mvm/vms/<name>/disk.qcow2`,
 and the folder,
 and says nothing of the machine was removed.
 
-Libvirt can also drop the definition and then fail to delete a volume the
-definition named, as it does when a volume is in use.
-Nothing points at the folder any more, so mvm still removes it,
+Libvirt can also drop the definition,
+then fail to delete a volume it names,
+as it does when a volume is in use.
+Nothing points at the folder any more,
+so mvm still removes it,
 and the destroy exits with status 1,
 naming the volume that may be left and the path libvirt's own line gives,
 because the machine's storage was not all removed.
 
 ### The listing after a failed undefine
 
-When the undefine fails, mvm asks libvirt which machines it still defines,
+When the undefine fails,
+mvm asks libvirt which machines it still defines,
 and that listing decides whether the folder may go.
-When the listing fails too, nothing on this host says what is left,
+When the listing fails too,
+nothing on this host says what is left,
 so the sentence says so,
 names both calls,
 and `mvm --backend libvirt list` is the next command.
