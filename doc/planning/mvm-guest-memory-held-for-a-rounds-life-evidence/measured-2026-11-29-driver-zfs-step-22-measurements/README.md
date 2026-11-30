@@ -39,6 +39,11 @@ which is the first commit of this folder:
 no source file,
 no driver and no `mise` task changed under this round while it ran,
 and the driver's own files last changed at `685ec074f4` (2026-11-28T08:11:44-05:00).
+The branch then merged `origin/main` at `f0947624ad`,
+and that merge changed neither `e2e/zfs-step-22-measurements-guest.ts`,
+nor `e2e/step-22-arms/`,
+nor the recipe's `run-fixture.ts` or `create-the-machine-step.ts`,
+so the figures here are figures of the tree at `3a3daf5323` whatever else the merge moved.
 
 The six runs,
 each window by this host's clock (`date --iso-8601=seconds`),
