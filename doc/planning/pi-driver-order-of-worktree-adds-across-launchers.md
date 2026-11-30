@@ -1685,6 +1685,9 @@ and the other three are smaller and separate:
 - a control with a stand-in `git` that takes longer when more are in flight.
   No such control exists,
   and it would prove a bound only once a bound exists.
+  The add has one since `f5b16c52ba` (2026-11-29T22:45:28-05:00),
+  and `package/pi-shared/subagent-driver/src/an-add-watched-while-it-runs.unit.test.ts`
+  drives it with the stand-in at `package/pi-shared/subagent-driver/src/stand-in-git-add-plays-fixture.ts`.
   A control could equally show the opposite,
   which is what this round's figures do:
   an add lengthens with what the machine is doing,
