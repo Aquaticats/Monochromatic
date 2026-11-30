@@ -244,7 +244,10 @@ fn the_places_of_a_repository_run_are_local_bin_the_global_farm_and_every_checko
 }
 
 #[test]
-fn a_worktree_git_lists_but_cannot_be_found_is_unseen_unless_git_marks_it_prunable() {
+fn a_worktree_git_lists_but_cannot_be_found_is_unseen_whether_or_not_git_marks_it_prunable() {
+    // F7 of the second-pass read of 0.2.7-alpha.29: a worktree git marks prunable whose directory is missing was
+    // passed over in silence, so a link in it to an old copy of this repository's own tool was unseen and the copy was
+    // removed after the visible links moved. The lock reader keeps that same state, so this cleanup keeps it too.
     let rig = Rig::new();
     let gone = rig._directory.path().join("gone");
     let gone_text = gone.display().to_string();
@@ -256,16 +259,41 @@ fn a_worktree_git_lists_but_cannot_be_found_is_unseen_unless_git_marks_it_prunab
 
     let marked_rig = Rig::new();
     let gone_marked = marked_rig._directory.path().join("gone");
+    let marked_text = gone_marked.display().to_string();
     marked_rig.runner.answer(
         "git -C",
         &format!(
-            "worktree {}\nHEAD 0000\nprunable gitdir file points to non-existent location\n\n",
-            gone_marked.display()
+            "worktree {marked_text}\nHEAD 0000\nprunable gitdir file points to non-existent location\n\n"
         ),
         0,
     );
     let marked = known_places(&marked_rig.scope, &marked_rig.env, &marked_rig.runner);
-    assert!(marked.incomplete.is_empty(), "{marked:?}");
+    assert_eq!(
+        marked.incomplete.len(),
+        1,
+        "a worktree git marks prunable whose directory is missing is a place this run could not search: {marked:?}"
+    );
+    assert!(
+        marked.incomplete[0].contains(&marked_text) && marked.incomplete[0].contains("prunable"),
+        "the line names the worktree and git's own mark: {marked:?}"
+    );
+    // The control: the same entry with its directory there is a checkout this run searches, so nothing is incomplete.
+    let there_rig = Rig::new();
+    let there = there_rig._directory.path().join("there");
+    fs::create_dir_all(&there).expect("make the worktree's directory");
+    there_rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD 0000\nprunable gitdir file points to non-existent location\n\n",
+            there.display()
+        ),
+        0,
+    );
+    let there_places = known_places(&there_rig.scope, &there_rig.env, &there_rig.runner);
+    assert!(
+        there_places.incomplete.is_empty(),
+        "a directory that is there is searched: {there_places:?}"
+    );
 }
 
 #[test]

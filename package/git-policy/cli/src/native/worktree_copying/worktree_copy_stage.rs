@@ -329,6 +329,19 @@ fn stage_into(
             .as_str(),
         );
     }
+    if !left_out.mount_table_unreadable.is_empty() {
+        // An entry the walk could not place is said once, and said as one it could not tell about rather than as foreign.
+        debug(
+            "worktreeCopyStage",
+            format!(
+                "{} ignored entries are left out of the copy from {} because the mount table could not be read: {}",
+                left_out.mount_table_unreadable.len(),
+                source_root.display(),
+                shown_unreadable(left_out.mount_table_unreadable.as_slice())
+            )
+            .as_str(),
+        );
+    }
     let walked: std::time::Duration = started.elapsed();
     let copied_manifest: CopiedManifest =
         copy_manifest_entries_with(source_root, stage_root, entries.as_slice(), clone, ceiling)?;
@@ -378,6 +391,7 @@ fn stage_into(
         uncopiable,
         unsettled: settled.unsettled,
         other_file_system: left_out.other_file_system,
+        mount_table_unreadable: left_out.mount_table_unreadable,
     });
 }
 

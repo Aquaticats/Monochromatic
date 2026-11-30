@@ -3,7 +3,7 @@ NAME: git-policy-cli-a-killed-gits-lock-is-cleared-where-both-births-are-equal
 KIND: fix
 ISSUES: 6414
 TITLE: A lock a killed Git left is cleared by a record where the lock and its PID file carry the same birth stamp, at a cost a Git start does not grow
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/src/native/lock/stale_ref_lock_judge.rs :: an equal time is never read as "later", and a missing one is never read as "earlier"
 QUOTE: package/git-policy/cli/src/native/lock/stale_ref_lock_judge.rs :: a review of `d189162e3e` found the equal case removing a live Git's editor-phase lock, which this file measured at one tick of this volume's clock
