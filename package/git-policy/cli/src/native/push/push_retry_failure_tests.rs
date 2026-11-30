@@ -49,7 +49,8 @@ const A_DECLINE_WITH_NO_REMOTE_LINE: &str = "To /srv/remote.git\n ! [remote reje
 /// and Git prints the refusal of the reference below them.
 /// Citation:
 ///  `doc/troubleshooting/github-lfs-integrity-rejection.md`,
-///  the section "A refused push of `main` on 2026-11-27T17:43:56-05:00, cleared by a push by hand",
+///  the section "A refused push of `main` on 2026-11-27T17:43:56-05:00,
+///  cleared by a push by hand",
 ///  whose record holds these three lines for
 ///  `0f69dbfe932f8c95605e5f523538ee80253b7e2b`,
 ///  and the same lines for the thirteen refusals of `2026-11-27T01:26:26-05:00`.
@@ -375,7 +376,8 @@ fn a_server_hook_decline_is_not_tried_again() {
 ///  unclassified refusal already gets,
 /// while every other hook decline stays final
 /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-/// "A push GitHub refuses with GH009: keep trying";
+/// "A push GitHub refuses with GH009:
+/// keep trying";
 /// option C of
 /// `doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`).
 ///   The words it is matched on are GitHub's own code and sentence for it:
