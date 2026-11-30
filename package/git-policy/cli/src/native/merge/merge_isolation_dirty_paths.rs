@@ -31,6 +31,8 @@ use crate::merge_isolation_ignored_paths::ignored_untracked_among;
 use crate::merge_isolation_run_types::Bail;
 /// What a Git start wrote.
 use crate::transaction_git::GitOutput;
+/// Owned operating-system text (sibling `&OsStr` borrows it), which a Git start's arguments are.
+use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
