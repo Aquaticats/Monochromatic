@@ -237,29 +237,17 @@ not a built entry point.
   It inherits the caller's environment with any `extraEnv` overrides;
   `readerEnvironment` does not change this.
 
-Every tool call is bounded by a window of silence and a ceiling,
-both counted with the time its output takes to close.
-The window is 60 seconds: a call whose tool prints nothing,
-and is found waiting for neither a processor nor the disk,
-for that long is stopped,
-so a working tool that is merely slow under host load is not failed by it.
-It is sized where the fixture's users run it,
-the subagent driver's unit suite at the caps a test run gets:
-five whole-suite runs on 2026-11-30,
-three at a `CPUQuota` of 300 percent of one processor where the slowest call was
-1618, 3405 and 2998 ms,
-one at 1000 percent where it was 6509 ms,
-and one control run at 3200 percent where it was 264 ms.
-Sixty seconds is four times the 15,000 ms a working call of that suite has already
-passed,
-which is the bound this window replaced.
-The ceiling is twice the window:
-a tool that keeps printing past the window is stopped there,
+Every tool call is bounded by a window of silence and a ceiling.
+The window is 60 seconds and the ceiling is twice it.
+A call whose tool prints nothing is stopped after the window.
+A look that finds the tool waiting for a processor or the disk keeps it alive.
+A working tool that is merely slow under host load is therefore not failed.
+A tool that keeps printing past its window is stopped at the ceiling,
 so no test waits forever behind one.
-A hang therefore costs a minute,
-and a tool that prints without end two.
-Tests can override either with `runCommand`'s `quietMilliseconds` and
-`ceilingMilliseconds` options.
+A hang costs a minute.
+A tool that prints without end costs two.
+The reason beside each figure is the comment above `FIXTURE_COMMAND_QUIET_MS` in `src/fixture.ts`.
+Tests can override either with `runCommand`'s `quietMilliseconds` and `ceilingMilliseconds` options.
 On expiry the runner closes its ends of the output streams and signals the tool's whole process group.
 The tool runs in a group of its own,
 so a helper it left behind is stopped with it;
