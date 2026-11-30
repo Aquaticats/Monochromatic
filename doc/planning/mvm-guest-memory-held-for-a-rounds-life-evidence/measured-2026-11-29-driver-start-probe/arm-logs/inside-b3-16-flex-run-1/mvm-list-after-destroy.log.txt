@@ -1,0 +1,12 @@
+yn-ss-inside-1b          active  (2 vCPUs, 8 GiB)  in <region>
+yg-big-1                 active  (4 vCPUs, 16 GiB)  in <region>
+ya-cs-big-2              active  (4 vCPUs, 16 GiB)  in <region>
+yf-o1                    active  (2 vCPUs, 8 GiB)  in <region>
+yb-doc-o4                active  (2 vCPUs, 8 GiB)  in <region>
+yz-t1                    active  (2 vCPUs, 8 GiB)  in <region>
+yr-c1                    active  (4 vCPUs, 16 GiB)  in <region>
+ym-in1                   active  (2 vCPUs, 8 GiB)  in <region>
+yq-ins-r1                active  (2 vCPUs, 8 GiB)  in <region>
+yc-is2                   active  (2 vCPUs, 8 GiB)  in <region>
+yz-b1                    active  (8 vCPUs, 16 GiB)  in <region>
+qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in <region>

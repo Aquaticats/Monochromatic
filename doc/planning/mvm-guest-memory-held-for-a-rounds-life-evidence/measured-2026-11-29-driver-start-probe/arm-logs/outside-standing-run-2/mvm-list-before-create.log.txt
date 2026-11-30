@@ -1,0 +1,8 @@
+yr-c2                    active  (4 vCPUs, 16 GiB)  in <region>
+ye-outside-standing-2    active  (2 vCPUs, 8 GiB)  in <region>
+yz-c2                    active  (2 vCPUs, 8 GiB)  in <region>
+yg-inside-2              active  (2 vCPUs, 8 GiB)  in <region>
+yk-l1                    active  (4 vCPUs, 16 GiB)  in <region>
+yi-inside-standing-2     active  (2 vCPUs, 8 GiB)  in <region>
+yj-rlp-l1                active  (4 vCPUs, 16 GiB)  in <region>
+ys-inside-r2             active  (4 vCPUs, 8 GiB)  in <region>

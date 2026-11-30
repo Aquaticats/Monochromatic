@@ -47,7 +47,7 @@ every arm still ran inside the same hours as a control run of `inside-standing`.
 
 The clock of each step is in `steps.tsv`,
 read from this host with `date --iso-8601=seconds`,
-and the arm logs behind every line are in `logs/`,
+and the arm logs behind every line are in `arm-logs/`,
 one folder a round.
 
 ## The three arms as commands a reader can repeat
@@ -91,10 +91,10 @@ because it was not given `--no-build`,
 and the build is the one step of the driver that this round could not time from the outside:
 `green` pushes the source and runs the two `cargo build` lines itself,
 so the build's own line in `steps.tsv` is the whole of `green`'s work before the arm.
-That is why the two inside arms' build figures are read from the guest's own log (`logs/<arm>-run-<n>/guest-crate-build.log.txt`,
+That is why the two inside arms' build figures are read from the guest's own log (`arm-logs/<arm>-run-<n>/guest-crate-build.log.txt`,
 whose two `Finished` lines are cargo's own),
 and why the `build` line in `steps.tsv` is `green`'s whole work before its arm.
-`logs/<arm>-run-<n>/guest-build-times.log.txt` is the guest's `stat` on its two build logs and on the two binaries they made,
+`arm-logs/<arm>-run-<n>/guest-build-times.log.txt` is the guest's `stat` on its two build logs and on the two binaries they made,
 written to cross-check the build's clock against this host's;
 its times of day are the one reading this round's own mask destroyed (see "What each file is"),
 so no figure here rests on it.
@@ -176,14 +176,14 @@ and no arm changed.
 
 The `inside-b3-16-flex` arm is the same guest steps with the driver's own build words run from this round's script,
 and only the job count added (`--jobs 4`).
-The script is the arm's `logs/<arm>-run-<n>/guest-crate-build.log.step.sh`,
+The script is the arm's `arm-logs/<arm>-run-<n>/guest-crate-build.log.step.sh`,
 and its two `cargo build` lines are the driver's own two,
 copied from `e2e/start-probe-arms/crate-build.ts`,
 with `--jobs 4` and two clock lines added.
 
 ## The four facts of each machine
 
-Every machine answered these before its preparation was trusted (`logs/<arm>-run-<n>/guest-facts.log.txt`):
+Every machine answered these before its preparation was trusted (`arm-logs/<arm>-run-<n>/guest-facts.log.txt`):
 
 - the image release:
   `Ubuntu 24.04.4 LTS`,
@@ -195,15 +195,15 @@ Every machine answered these before its preparation was trusted (`logs/<arm>-run
 - the OpenZFS version:
   the reading taken before the preparation says `zfs-kernel-module=absent` and `openzfs-userspace=absent`,
   because the preparation is what installs OpenZFS 2.4.4;
-  the preparation's own log is `logs/<arm>-run-<n>/guest-prepare.log.txt` and the toolchain's is `logs/<arm>-run-<n>/guest-toolchain.log.txt`;
+  the preparation's own log is `arm-logs/<arm>-run-<n>/guest-prepare.log.txt` and the toolchain's is `arm-logs/<arm>-run-<n>/guest-toolchain.log.txt`;
   this round did not read the loaded module's version line after the preparation,
   which is the one gap in these four;
 - the size as the create's own line printed it:
   `b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour` and `b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.179685 CAD per hour`,
-  whole lines in `logs/<arm>-run-<n>/mvm-create.log.txt`.
+  whole lines in `arm-logs/<arm>-run-<n>/mvm-create.log.txt`.
 
 Every machine was destroyed by its own name,
-and the listing after each destroy is counted in `logs/<arm>-run-<n>/mvm-list-after-destroy.log.txt.counts`,
+and the listing after each destroy is counted in `arm-logs/<arm>-run-<n>/mvm-list-after-destroy.log.txt.counts`,
 whose `lines-beginning-yo-` is zero on all six.
 
 ## What the driver's arms start, and how a binary built outside is started that way
@@ -223,7 +223,7 @@ with the words that select its root mode:
 
 So a binary built outside is started the way the arm starts it by putting its bytes at that path and that name,
 and the arm script then starts them with no change.
-`logs/outside-standing-run-1/guest-place.log.txt` is the guest's own answer that it holds them there:
+`arm-logs/outside-standing-run-1/guest-place.log.txt` is the guest's own answer that it holds them there:
 
 ```text
 # the guest, after the push: the two files at the paths the arms start
@@ -234,7 +234,7 @@ triple-folder=absent
 ```
 
 and the arms passed from those bytes with all their marker lines:
-`logs/outside-standing-run-1/guest-green.log.txt` holds the 14 `PROBE`/`GREEN` markers and `logs/outside-standing-run-1/guest-no-configuration.log.txt` the 6 `NO-CONFIGURATION` markers.
+`arm-logs/outside-standing-run-1/guest-green.log.txt` holds the 14 `PROBE`/`GREEN` markers and `arm-logs/outside-standing-run-1/guest-no-configuration.log.txt` the 6 `NO-CONFIGURATION` markers.
 
 What stops the driver as it stands from doing that itself,
 and what this round's own step did in its place:
@@ -261,7 +261,7 @@ and the outside arm ran `probe-dataset` with `--no-build` before its arms and pa
 None.
 No create of this round was refused for room.
 Three creates met a region whose quota could not hold a machine and moved on inside the same create:
-the first read of `mvm-create.log.txt` in `logs/inside-b3-16-flex-run-1/` and in `logs/outside-standing-run-2/` names the region that had no room and the one the machine was made in.
+the first read of `mvm-create.log.txt` in `arm-logs/inside-b3-16-flex-run-1/` and in `arm-logs/outside-standing-run-2/` names the region that had no room and the one the machine was made in.
 Those are the provider's own words in the create's log,
 not a wait,
 and a create that moves on costs the seconds its log shows,
@@ -344,7 +344,7 @@ with `base-devel`,
 `zig` 0.17.1 and `cargo-zigbuild` 0.24.1,
 and the recipe's pinned Rust 1.100.0 from its own `rustup-init` archive,
 which is the shape the page's part "The CachyOS build this revision made" states;
-`logs/outside-standing-run-1/container-build.log.txt` starts with the `cargo --version` the build ran with.
+`arm-logs/outside-standing-run-1/container-build.log.txt` starts with the `cargo --version` the build ran with.
 
 Measured,
 in run 1 and in the failed attempt of run 2:
@@ -370,11 +370,11 @@ in run 1 and in the failed attempt of run 2:
 - the load and the free memory of this machine when the build was issued:
   load average 13.43,
   15.9 GiB of `MemAvailable` (run 1,
-  `logs/outside-standing-run-1/host-load-at-build.txt`),
+  `arm-logs/outside-standing-run-1/host-load-at-build.txt`),
   and load average 14.27 with 19.0 GiB free (run 2,
-  `logs/outside-standing-run-2/host-load-at-build.txt`),
+  `arm-logs/outside-standing-run-2/host-load-at-build.txt`),
   and load average 6.95 with 35.0 GiB free (run 2's first attempt,
-  `logs/outside-standing-run-2-first-attempt-stopped-at-the-preparation/host-load-at-build.txt`),
+  `arm-logs/outside-standing-run-2-first-attempt-stopped-at-the-preparation/host-load-at-build.txt`),
   on a host that holds 32 processors and 61.7 GiB.
 
 What the slot cost:
@@ -541,7 +541,7 @@ today's route:
   so it holds the slot wait;
   `build-peak-kib` is the guest's `AnonPages` peak inside the build's window for the inside arms and the container's `memory.peak` for the outside arms,
   and the two are not one quantity.
-- `logs/<arm>-run-<n>/`:
+- `arm-logs/<arm>-run-<n>/`:
   every log of that round,
   named for what it holds.
   The driver's own are `guest-prepare.log.txt`,
@@ -564,7 +564,7 @@ today's route:
   `host-package.log.txt`,
   `mvm-list-before-create.log.txt.counts` and `mvm-list-after-destroy.log.txt.counts`.
 - Two folders are a stopped attempt rather than a run:
-  `logs/inside-standing-run-2-first-attempt-stopped-by-a-provider-500/` and `logs/outside-standing-run-2-first-attempt-stopped-at-the-preparation/`.
+  `arm-logs/inside-standing-run-2-first-attempt-stopped-by-a-provider-500/` and `arm-logs/outside-standing-run-2-first-attempt-stopped-at-the-preparation/`.
   The first holds the provider's `500` that answered the by-name lookup two steps after its create;
   the second holds the ssh stream that timed out in the middle of the guest's toolchain download.
   Their `create` lines stay in `steps.tsv`,
