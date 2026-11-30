@@ -1431,6 +1431,8 @@ chmod --recursive u+rwX -- '<the folder>'
 rm --recursive --force -- '<the folder>'
 ```
 
+A folder whose mode the operating system refuses to change is left as it is,
+and the line names the mode it kept and what was answered.
 A folder the launcher may not read at all is kept whole,
 with what the operating system answered.
 Its bits are not given back either when it is not the run's own folder:
