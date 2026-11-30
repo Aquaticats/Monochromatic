@@ -8,6 +8,8 @@ QUOTE: doc/handover/questions-for-the-owner.md :: remove them. The record keeps 
 QUOTE: doc/planning/cli-git-fence-size-read-beside-source-check.md :: So both arms of the control run one behaviour, and a run of it says the two arms agreed without having compared two behaviours.
 QUOTE: doc/planning/cli-git-fence-size-read-beside-source-check.md :: The two harnesses are therefore kept for their shape and not for a figure: every number this document states still rests on the row files under "Where the numbers are", which no run of today can reproduce.
 QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: two readers of this package list a folder recursively and each follows a link it meets,
+QUOTE: doc/planning/cli-git-fence-size-read-beside-source-check.md :: The harness after 2026-11-27
+QUOTE: doc/planning/cli-git-fence-size-read-beside-source-check.md :: Where the numbers are
 REPORT: each file removed, with the search that showed nothing else reads it; each file kept and why; what the package's guide now says and what it said before; that the record's five row files are byte for byte as they were; each task you ran with its own last line; what you did not verify, and why
 BODY:
 ## What this is
