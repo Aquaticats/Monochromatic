@@ -104,7 +104,10 @@ await describe({
               'vm-builder-image-there-',
             ),);
             await writeAt(fixture.path, FIXTURE_QCOW2_SEGMENTS, 'disk image',);
-            expect(await rejectionOf(requireBuiltImage({
+            /**
+             What the check answered, which the case expects to be nothing.
+             */
+            const refusal = await rejectionOf(requireBuiltImage({
               builtQcow2Path: join(
                 fixture.path,
                 ...FIXTURE_QCOW2_SEGMENTS,
@@ -113,7 +116,8 @@ await describe({
                 fixture.path,
                 ...RETIRED_QCOW2_SEGMENTS,
               ),
-            },),),).toBeUndefined();
+            },),);
+            expect(refusal,).toBeUndefined();
           },
         },),
         it({
@@ -197,13 +201,17 @@ await describe({
               ...FIXTURE_QCOW2_SEGMENTS,
             );
             await mkdir(builtQcow2Path, { recursive: true, },);
-            expect(await rejectionOf(requireBuiltImage({
+            /**
+             Why the check refused, when a directory stands where the image should be.
+             */
+            const caught = await rejectionOf(requireBuiltImage({
               builtQcow2Path,
               retiredQcow2Path: join(
                 fixture.path,
                 ...RETIRED_QCOW2_SEGMENTS,
               ),
-            },),),).toBeInstanceOf(NoBuiltImageError,);
+            },),);
+            expect(caught,).toBeInstanceOf(NoBuiltImageError,);
           },
         },),
       ],

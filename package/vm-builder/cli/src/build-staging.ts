@@ -30,6 +30,39 @@ import {
 import { l, } from './logger.ts';
 import { handBackCacheFolder, } from './output-ownership.ts';
 
+//region Absence
+
+/**
+ Filesystem code node puts on the error of a path nothing stands at.
+ */
+const MISSING_PATH_CODE = 'ENOENT';
+
+/**
+ Reports whether a caught value is the filesystem's answer for a path nothing stands at.
+
+ The code is read without a type assertion, so a value that is not an object carrying a `code` answers `false` instead
+ of a guess.
+
+ @param error - value a filesystem call raised
+
+ @returns Whether the raised value carries {@link MISSING_PATH_CODE}
+ */
+function isMissingPath({ error, }: { readonly error: unknown; },): boolean {
+  if ((typeof error) !== 'object')
+    return false;
+  if (error === null)
+    return false;
+  if (!('code' in error))
+    return false;
+  /**
+   The code the raised value carries, which a filesystem answer spells as a string.
+   */
+  const code: unknown = error.code;
+  return ((typeof code) === 'string') && (code === MISSING_PATH_CODE);
+}
+
+//endregion Absence
+
 //region Failures
 
 /**
@@ -169,7 +202,7 @@ export async function promoteBuiltImage(
     );
   }
   catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+    if (isMissingPath({ error, },))
       throw new StagedImageMissingError({ stagedQcow2Path, },);
     throw error;
   }
@@ -183,7 +216,14 @@ export async function promoteBuiltImage(
     );
   }
   catch (error) {
-    rl.debug(`no manifest to promote from ${stagingDirectory}: ${caughtValueText(error,)}`,);
+    if (isMissingPath({ error, },)) {
+      rl.debug(`the converter left no manifest in ${stagingDirectory}`,);
+    }
+    else {
+      console.warn(
+        `[vm-builder] could not promote the manifest from ${stagingDirectory} to ${outputDirectory}, so the image is there without the manifest ${BUILDER_MANIFEST_FILE_NAME} a converter usually leaves beside it: ${caughtValueText(error,)}`,
+      );
+    }
   }
   await rm(
     stagingDirectory,

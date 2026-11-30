@@ -23,9 +23,13 @@ const VIRT_MANAGER_FLATPAK_ID = 'org.virt_manager.virt-manager';
 
 /**
  Suffixes `flatpak override --filesystem` accepts on a path, which a comparison of granted paths drops
- (`flatpak-override(1)`).
+ (`flatpak-override(1)`, `--filesystem`: "The optional :ro suffix", `:rw` and `:create`).
  */
-const FILESYSTEM_SUFFIX = /:(?:ro|rw|create)$/;
+const FILESYSTEM_SUFFIXES: readonly string[] = [
+  ':ro',
+  ':rw',
+  ':create',
+];
 
 /**
  Copies the built qcow2 where QEMU may open it, then hands the copy to the user running the pipeline.
@@ -267,24 +271,52 @@ export function grantedFileSystemPaths({ overrides, }: { readonly overrides: str
   const granted: string[] = [];
   for (const line of overrides.split('\n',)) {
     /**
-     Entry list of one `filesystems` line, or the whole line when it is another key.
+     The line without the indentation an override file may hold.
      */
     const trimmed = line.trim();
-    const separator = trimmed.indexOf('=',);
-    if (separator === -1) {
+    /**
+     Where the line's key ends, or one past its length when it sets no key at all.
+     */
+    if (!trimmed.includes('=',)) {
       continue;
     }
-    if (trimmed.slice(0, separator,).trim().toLowerCase() !== 'filesystems') {
+    /**
+     Where the line's key ends.
+     */
+    const keyEnds = trimmed.indexOf('=',);
+    /**
+     Name of the key this line sets, compared without its case.
+     */
+    const key = trimmed.slice(
+      0,
+      keyEnds,
+    );
+    /**
+     The key without the spacing and the case an override file may spell it in.
+     */
+    const keyName = key.trim()
+      .toLowerCase();
+    if (keyName !== 'filesystems') {
       continue;
     }
-    for (const entry of trimmed.slice(separator + 1,)
-      .split(';',)) {
+    /**
+     The entries this line's list holds.
+     */
+    const entries = trimmed
+      .slice(keyEnds + 1,)
+      .split(';',);
+    for (const entry of entries) {
       /**
-       Path of one entry, with the suffix `--filesystem` accepts dropped.
+       Path the entry names, without the whitespace around it or its access suffix.
        */
-      const path = entry.trim()
-        .replace(FILESYSTEM_SUFFIX, '',);
-      if ((path === '') || path.startsWith('!',) || path.startsWith('#',)) {
+      const path = grantedPathOf({ entry, },);
+      if (path === '') {
+        continue;
+      }
+      if (path.startsWith('!',)) {
+        continue;
+      }
+      if (path.startsWith('#',)) {
         continue;
       }
       granted.push(path,);
@@ -294,10 +326,82 @@ export function grantedFileSystemPaths({ overrides, }: { readonly overrides: str
 }
 
 /**
- Removes the grant older versions of this package made for a checkout's `output` folder, when one is there.
+ Drops one suffix `--filesystem` accepts from a granted entry.
 
- A read that fails is reported and the grant is left alone: an override file this code cannot read is not evidence
- that the grant is absent, so the warning names the two commands a person runs to look and to remove it.
+ An index scan rather than a pattern, so an entry holding a colon of its own is compared as it stands.
+
+ @param entry - one entry of a `filesystems` list
+
+ @returns The path the entry names, without its access suffix
+
+ @example
+ ```ts
+ grantedPathOf({ entry: '/repo/output:ro' }); // '/repo/output'
+ ```
+ */
+function grantedPathOf({ entry, }: { readonly entry: string; },): string {
+  /**
+   The entry without the whitespace a hand-written override file may leave around it.
+   */
+  const trimmed = entry.trim();
+  for (const suffix of FILESYSTEM_SUFFIXES) {
+    if (trimmed.endsWith(suffix,)) {
+      return trimmed.slice(
+        0,
+        trimmed.length - suffix.length,
+      );
+    }
+  }
+  return trimmed;
+}
+
+/**
+ Reports whether the per-application override file names a grant for the retired folder.
+
+ A read that fails is reported and answers that no grant is listed, because an override file this code cannot read is
+ not evidence that the grant is absent: the warning names the two commands a person runs to look and to remove it.
+
+ @param retiredOutputDirectory - checkout folder an older version of this package granted
+
+ @param runner - Command runner; tests pass one that records the calls
+
+ @returns Whether the override file names the retired folder
+ */
+async function retiredGrantIsListed(
+  {
+    retiredOutputDirectory,
+    runner,
+  }: {
+    readonly retiredOutputDirectory: string;
+    readonly runner: CommandRunner;
+  },
+): Promise<boolean> {
+  try {
+    /**
+     The override file as `flatpak override --user --show` prints it.
+     */
+    const overrides = await runner({
+      cmd: 'flatpak',
+      args: [
+        'override',
+        '--user',
+        '--show',
+        VIRT_MANAGER_FLATPAK_ID,
+      ],
+    },);
+    return grantedFileSystemPaths({ overrides, },)
+      .includes(retiredOutputDirectory,);
+  }
+  catch (error) {
+    console.warn(
+      `[vm-builder] could not read the virt-manager Flatpak overrides, so a grant older versions made for ${retiredOutputDirectory} is left as it is; check it with: flatpak override --user --show ${VIRT_MANAGER_FLATPAK_ID}, and remove it with: flatpak override --user --nofilesystem=${retiredOutputDirectory} ${VIRT_MANAGER_FLATPAK_ID} (${caughtValueText(error,)})`,
+    );
+    return false;
+  }
+}
+
+/**
+ Removes the grant older versions of this package made for a checkout's `output` folder, when one is there.
 
  @param outputDirectory - directory granted now, which is never retired
 
@@ -322,28 +426,13 @@ async function retireGrantForRetiredOutputDirectory(
     return;
   }
   /**
-   The override file as `flatpak override --show` prints it, or the reason it could not be read.
+   Whether the override file this run read names the retired folder.
    */
-  let overrides: string;
-  try {
-    overrides = await runner({
-      cmd: 'flatpak',
-      args: [
-        'override',
-        '--user',
-        '--show',
-        VIRT_MANAGER_FLATPAK_ID,
-      ],
-    },);
-  }
-  catch (error) {
-    console.warn(
-      `[vm-builder] could not read the virt-manager Flatpak overrides, so a grant older versions made for ${retiredOutputDirectory} is left as it is; check it with: flatpak override --user --show ${VIRT_MANAGER_FLATPAK_ID}, and remove it with: flatpak override --user --nofilesystem=${retiredOutputDirectory} ${VIRT_MANAGER_FLATPAK_ID} (${caughtValueText(error,)})`,
-    );
-    return;
-  }
-  if (!grantedFileSystemPaths({ overrides, },)
-    .includes(retiredOutputDirectory,)) {
+  const listed = await retiredGrantIsListed({
+    retiredOutputDirectory,
+    runner,
+  },);
+  if (!listed) {
     return;
   }
   console.log(`[vm-builder] removing the virt-manager Flatpak grant older versions made for ${retiredOutputDirectory}...`,);

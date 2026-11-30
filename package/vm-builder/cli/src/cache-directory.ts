@@ -72,7 +72,7 @@ export function resolveCacheHome(
   /**
    Declared cache home, empty when the variable is unset, which the specification treats as unset.
    */
-  const declared = env['XDG_CACHE_HOME'] ?? '';
+  const declared = env.XDG_CACHE_HOME ?? '';
   if ((declared !== '') && isAbsolute(declared,))
     return declared;
   return join(

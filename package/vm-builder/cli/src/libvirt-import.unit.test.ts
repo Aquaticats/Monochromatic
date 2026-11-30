@@ -45,10 +45,10 @@ type RecordedCommand = {
 function recordCommands(
   {
     failOn,
-    stdout = () => undefined,
+    stdout,
   }: {
     readonly failOn?: (command: RecordedCommand,) => boolean;
-    readonly stdout?: (command: RecordedCommand,) => string | undefined;
+    readonly stdout?: (command: RecordedCommand,) => string;
   } = {},
 ): {
   readonly commands: RecordedCommand[];
@@ -64,7 +64,9 @@ function recordCommands(
     if (failOn?.(command,) === true) {
       throw new Error(`${cmd} refused by the recording runner`,);
     }
-    return stdout(command,) ?? '';
+    return stdout === undefined
+      ? ''
+      : stdout(command,);
   };
   return {
     commands,
@@ -132,7 +134,7 @@ const FIXTURE_GRANT = {
 
  @returns The text the command prints for an application with those entries
  */
-function overridesShowing(...entries: readonly string[]): string {
+function overridesShowing({ entries, }: { readonly entries: readonly string[]; },): string {
   return entries.length === 0
     ? ''
     : `[Context]\nfilesystems=${entries.join(';',)};\n`;
@@ -347,8 +349,8 @@ await describe({
           fn: async () => {
             const { commands, runner, } = recordCommands({
               stdout: (command,) => command.args.includes('--show',)
-                ? overridesShowing(FIXTURE_GRANT.retiredOutputDirectory,)
-                : undefined,
+                ? overridesShowing({ entries: [FIXTURE_GRANT.retiredOutputDirectory,], },)
+                : '',
             },);
             await grantFlatpakAccess({
               ...FIXTURE_GRANT,
@@ -371,8 +373,8 @@ await describe({
           fn: async () => {
             const { commands, runner, } = recordCommands({
               stdout: (command,) => command.args.includes('--show',)
-                ? overridesShowing('/somewhere/else',)
-                : undefined,
+                ? overridesShowing({ entries: ['/somewhere/else',], },)
+                : '',
             },);
             await grantFlatpakAccess({
               ...FIXTURE_GRANT,
@@ -386,8 +388,8 @@ await describe({
           fn: async () => {
             const { commands, runner, } = recordCommands({
               stdout: (command,) => command.args.includes('--show',)
-                ? overridesShowing(`!${FIXTURE_GRANT.retiredOutputDirectory}`,)
-                : undefined,
+                ? overridesShowing({ entries: [`!${FIXTURE_GRANT.retiredOutputDirectory}`,], },)
+                : '',
             },);
             await grantFlatpakAccess({
               ...FIXTURE_GRANT,
@@ -469,8 +471,8 @@ await describe({
           fn: async () => {
             const { runner, } = recordCommands({
               stdout: (command,) => command.args.includes('--show',)
-                ? overridesShowing(FIXTURE_GRANT.retiredOutputDirectory,)
-                : undefined,
+                ? overridesShowing({ entries: [FIXTURE_GRANT.retiredOutputDirectory,], },)
+                : '',
               failOn: (command,) => command.args.some((argument,) => argument.startsWith('--nofilesystem=',),),
             },);
             const error = await rejectionOf(grantFlatpakAccess({
@@ -488,21 +490,21 @@ await describe({
         it({
           name: 'reads every path a filesystems line grants',
           fn: async () => {
-            expect(grantedFileSystemPaths({ overrides: overridesShowing('/one', '/two',), },),)
+            expect(grantedFileSystemPaths({ overrides: overridesShowing({ entries: ['/one', '/two',], },), },),)
               .toStrictEqual(['/one', '/two',],);
           },
         },),
         it({
           name: 'drops the read-only and create suffixes flatpak accepts on a path',
           fn: async () => {
-            expect(grantedFileSystemPaths({ overrides: overridesShowing('/one:ro', '/two:create', '/three:rw',), },),)
+            expect(grantedFileSystemPaths({ overrides: overridesShowing({ entries: ['/one:ro', '/two:create', '/three:rw',], },), },),)
               .toStrictEqual(['/one', '/two', '/three',],);
           },
         },),
         it({
           name: 'leaves out negated entries, which grant nothing',
           fn: async () => {
-            expect(grantedFileSystemPaths({ overrides: overridesShowing('!/one', '/two',), },),)
+            expect(grantedFileSystemPaths({ overrides: overridesShowing({ entries: ['!/one', '/two',], },), },),)
               .toStrictEqual(['/two',],);
           },
         },),

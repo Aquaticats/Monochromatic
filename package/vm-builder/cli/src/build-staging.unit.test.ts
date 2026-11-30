@@ -3,6 +3,7 @@
  commit of the rename and the removal of the staging directory are both exercised.
  */
 
+import { existsSync, } from 'node:fs';
 import {
   chmod,
   mkdir,
@@ -134,26 +135,26 @@ async function stagedBuild(
 
  @returns Whether the path resolved
  */
-async function pathIsThere(path: string,): Promise<boolean> {
-  try {
-    await stat(path,);
-    return true;
-  }
-  catch {
-    return false;
-  }
+function pathIsThere(path: string,): boolean {
+  return existsSync(path,);
 }
 
 /**
  Reads a promoted file.
 
- @param outputDirectory - directory the promotion wrote into
-
- @param segments - path of the file below that directory
+ @param options - directory the promotion wrote into, and the path of the file below it
 
  @returns The file's text
  */
-async function promotedText(outputDirectory: string, ...segments: readonly string[]): Promise<string> {
+async function promotedText(
+  {
+    outputDirectory,
+    segments,
+  }: {
+    readonly outputDirectory: string;
+    readonly segments: readonly string[];
+  },
+): Promise<string> {
   return await readFile(
     join(
       outputDirectory,
@@ -161,6 +162,40 @@ async function promotedText(outputDirectory: string, ...segments: readonly strin
     ),
     'utf8',
   );
+}
+
+/**
+ Changes a directory's mode for the enclosing `await using` scope and puts the earlier mode back after it.
+
+ @param options - directory whose mode the case changes, and the mode it needs
+
+ @returns Disposable that restores the mode the directory had
+ */
+async function directoryMode(
+  {
+    path,
+    mode,
+  }: {
+    readonly path: string;
+    readonly mode: number;
+  },
+): Promise<{ readonly [Symbol.asyncDispose]: () => Promise<void>; }> {
+  /**
+   Mode the directory had, which the scope puts back.
+   */
+  const earlier = (await stat(path,)).mode & 0o777;
+  await chmod(
+    path,
+    mode,
+  );
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await chmod(
+        path,
+        earlier,
+      );
+    },
+  };
 }
 
 //endregion Fixtures
@@ -189,7 +224,7 @@ await describe({
              Directory the case asked for.
              */
             const stagingDirectory = await createStagingDirectory({ stagingParentDirectory, },);
-            expect(await pathIsThere(stagingDirectory,),).toBe(true,);
+            expect(pathIsThere(stagingDirectory,),).toBe(true,);
             expect(await readdir(stagingParentDirectory,),).toStrictEqual([stagingDirectory.split('/',)
               .at(-1,),],);
           },
@@ -241,12 +276,17 @@ await describe({
               stagingDirectory,
               outputDirectory,
             },);
-            expect(await promotedText(
+            expect(await promotedText({
               outputDirectory,
-              'qcow2',
-              'disk.qcow2',
-            ),).toBe('promoted disk image',);
-            expect(await promotedText(outputDirectory, 'manifest-qcow2.json',),)
+              segments: [
+                'qcow2',
+                'disk.qcow2',
+              ],
+            },),).toBe('promoted disk image',);
+            expect(await promotedText({
+              outputDirectory,
+              segments: ['manifest-qcow2.json',],
+            },),)
               .toBe('{"name":"manifest-qcow2.json"}',);
           },
         },),
@@ -268,11 +308,15 @@ await describe({
                 'output',
               ),
             },);
-            expect(await pathIsThere(stagingDirectory,),).toBe(false,);
-            expect(await readdir(join(
+            expect(pathIsThere(stagingDirectory,),).toBe(false,);
+            /**
+             What the building folder holds once the staging directory has moved.
+             */
+            const leftOver = await readdir(join(
               fixture.path,
               'building',
-            ),),).toStrictEqual([],);
+            ),);
+            expect(leftOver,).toStrictEqual([],);
           },
         },),
         it({
@@ -303,11 +347,13 @@ await describe({
               },),
               outputDirectory,
             },);
-            expect(await promotedText(
+            expect(await promotedText({
               outputDirectory,
-              'qcow2',
-              'disk.qcow2',
-            ),).toBe('later build',);
+              segments: [
+                'qcow2',
+                'disk.qcow2',
+              ],
+            },),).toBe('later build',);
           },
         },),
         it({
@@ -328,15 +374,23 @@ await describe({
               stagingDirectory: await stagedBuild({ fixtureDirectory: fixture.path, },),
               outputDirectory,
             },);
-            expect(await pathIsThere(join(
+            /**
+             Whether the image and the manifest stand where the promotion puts them.
+             */
+            const imageIsThere = pathIsThere(join(
               outputDirectory,
               'qcow2',
               'disk.qcow2',
-            ),),).toBe(true,);
-            expect(await pathIsThere(join(
+            ),);
+            /**
+             Whether a manifest a converter never wrote was invented by the promotion.
+             */
+            const manifestIsThere = pathIsThere(join(
               outputDirectory,
               'manifest-qcow2.json',
-            ),),).toBe(false,);
+            ),);
+            expect(imageIsThere,).toBe(true,);
+            expect(manifestIsThere,).toBe(false,);
           },
         },),
         it({
@@ -381,11 +435,15 @@ await describe({
               'qcow2',
               'disk.qcow2',
             ),);
-            expect(await pathIsThere(join(
+            /**
+             Whether a promotion that refused left an image at the output path.
+             */
+            const promotedImageIsThere = pathIsThere(join(
               outputDirectory,
               'qcow2',
               'disk.qcow2',
-            ),),).toBe(false,);
+            ),);
+            expect(promotedImageIsThere,).toBe(false,);
           },
         },),
       ],
@@ -425,10 +483,14 @@ await describe({
                 ],
               },
             ],);
-            expect(await readdir(join(
+            /**
+             What the building folder holds once the failed build gave up its staging directory.
+             */
+            const leftOver = await readdir(join(
               cacheDirectory,
               'building',
-            ),),).toStrictEqual([],);
+            ),);
+            expect(leftOver,).toStrictEqual([],);
           },
         },),
         it({
@@ -463,10 +525,14 @@ await describe({
             const warning = String(warn.firstCall.args[0],);
             expect(warning,).toContain(`sudo chown --recursive fixture-user:fixture-user ${cacheDirectory}`,);
             expect(warning,).toContain('refused by the recording runner',);
-            expect(await readdir(join(
+            /**
+             What the building folder holds once the failed build gave up its staging directory.
+             */
+            const leftOver = await readdir(join(
               cacheDirectory,
               'building',
-            ),),).toStrictEqual([],);
+            ),);
+            expect(leftOver,).toStrictEqual([],);
           },
         },),
         it({
@@ -500,25 +566,17 @@ await describe({
               cacheDirectory,
               'building',
             );
-            await chmod(
-              stagingParentDirectory,
-              0o500,
-            );
-            try {
-              const { runner, } = recordCommands();
-              await discardFailedBuild({
-                stagingDirectory,
-                cacheDirectory,
-                owner: 'fixture-user',
-                runner,
-              },);
-            }
-            finally {
-              await chmod(
-                stagingParentDirectory,
-                0o700,
-              );
-            }
+            await using mode = await directoryMode({
+              path: stagingParentDirectory,
+              mode: 0o500,
+            },);
+            const { runner, } = recordCommands();
+            await discardFailedBuild({
+              stagingDirectory,
+              cacheDirectory,
+              owner: 'fixture-user',
+              runner,
+            },);
             expect(warn.calledOnce,).toBe(true,);
             expect(String(warn.firstCall.args[0],),).toContain(`rm --recursive --force ${stagingDirectory}`,);
           },
