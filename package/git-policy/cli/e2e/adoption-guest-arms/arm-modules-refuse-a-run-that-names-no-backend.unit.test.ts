@@ -26,6 +26,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  GUEST_BACKENDS,
   GUEST_BACKEND_ENV_VAR,
   resolveGuestBackend,
 } from '../../bin/mvm-guest-backend.ts';
@@ -171,7 +172,7 @@ const VARIABLES_A_REFUSED_RUN_NAMES_NONE: ReadonlySet<string> = new Set([
 
  @example
  ```ts
- environmentNaming({ backend: 'libvirt' });
+ environmentNaming({ backend: GUEST_BACKENDS.libvirt.kind });
  ```
  */
 function environmentNaming({ backend, }: { readonly backend?: string; },): NodeJS.ProcessEnv {
@@ -274,7 +275,7 @@ await describe({
              */
             const started = spawnSync(process.execPath, [join(THIS_FOLDER, program,),], {
               encoding: 'utf8',
-              env: environmentNaming({ backend: 'libvirt', },),
+              env: environmentNaming({ backend: GUEST_BACKENDS.libvirt.kind, },),
               stdio: ['ignore', 'pipe', 'pipe',],
             },);
             expect(started.stdout,).toBe('',);

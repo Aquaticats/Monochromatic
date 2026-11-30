@@ -8,7 +8,7 @@
 
  @example
  ```ts
- const script = holderScanScript({ chosen, log: 'holder-scan-arm.log' });
+ const script = holderScanScript({ chosen, log: 'holder-scan-arm.log', backend });
  ```
  */
 
@@ -43,7 +43,7 @@ import {
 
  @example
  ```ts
- const script = holderScanScript({ chosen, log: 'holder-scan-arm.log' });
+ const script = holderScanScript({ chosen, log: 'holder-scan-arm.log', backend });
  ```
  */
 export function holderScanScript({
