@@ -29,16 +29,6 @@ use crate::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::worktree_clone_forced_removal::the_acts_journal_lines::{
-    ABlockersEnd,
-    TheActsJournal,
-};
-use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
-use crate::worktree_clone_forced_removal::the_refusal_sentences::why_no_count_ends_it;
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
-    AHolderNamespacesTasks,
-    HowItHolds,
-};
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     EndResult,
@@ -50,6 +40,16 @@ use crate::worktree_clone_forced_removal::blocker_end::{
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
+use crate::worktree_clone_forced_removal::the_acts_journal_lines::{
+    ABlockersEnd,
+    TheActsJournal,
+};
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::why_no_count_ends_it;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
+    AHolderNamespacesTasks,
+    HowItHolds,
+};
 use std::path::Path;
 
 /// What:
@@ -189,16 +189,16 @@ pub(super) fn end_here(
             // ```
             if !(detached && half == SparedBy::RequesterUnit) {
                 return Err(AHolderItCannotEnd {
-                said: format!(
-                    "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended and nothing else was changed",
-                    holder.proved.pid,
-                    shown_so_it_cannot_rewrite_the_line(
-                        holder.command.as_str(),
-                        TheWrappingAroundTheName::Parentheses,
-                    ),
-                    holder.namespace,
-                    the_points(holder),
-                    holder.how.said(),
+                    said: format!(
+                        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended and nothing else was changed",
+                        holder.proved.pid,
+                        shown_so_it_cannot_rewrite_the_line(
+                            holder.command.as_str(),
+                            TheWrappingAroundTheName::Parentheses,
+                        ),
+                        holder.namespace,
+                        the_points(holder),
+                        holder.how.said(),
                         why_no_count_ends_it(half, holder.spared_by_group.as_str())
                     ),
                 });
@@ -519,7 +519,6 @@ pub(super) fn the_act_that_could_not_end_every_holder(
         dataset = request.dataset
     );
 }
-
 
 /// Controls stay out of the release executable.
 #[cfg(test)]

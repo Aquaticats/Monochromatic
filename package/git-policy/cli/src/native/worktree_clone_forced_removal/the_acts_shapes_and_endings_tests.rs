@@ -18,6 +18,10 @@
 //! ```
 
 use super::end_here;
+use super::{
+    AHolderTheActWeighed,
+    TheActTheArmMakes,
+};
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderItCannotEnd,
@@ -44,10 +48,6 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
     TaskHolds,
-};
-use super::{
-    AHolderTheActWeighed,
-    TheActTheArmMakes,
 };
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::path::{

@@ -177,7 +177,8 @@ impl crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHo
 }
 
 /// One read a control hands the act.
-pub(crate) static A_READ_THIS_MODULE_NEVER_ASKS: AReadThisModuleNeverAsks = AReadThisModuleNeverAsks;
+pub(crate) static A_READ_THIS_MODULE_NEVER_ASKS: AReadThisModuleNeverAsks =
+    AReadThisModuleNeverAsks;
 
 /// A reader that proves a plan a control planted.
 fn a_plan_that_stands(_place: &ThePlanToReread<'_>) -> Result<(), String> {
@@ -473,8 +474,8 @@ fn a_blind_read_refuses_the_act_before_any_signal() {
     )];
     let mut act: TheActTheArmMakes<'_> = the_act(common.as_path());
     act.blind = blind.as_slice();
-    let refused = super::make_the_act(&act)
-        .expect_err("a blind read refuses the act before any signal");
+    let refused =
+        super::make_the_act(&act).expect_err("a blind read refuses the act before any signal");
     for part in [
         "could not read every namespace it meant to",
         "table-unreadable in mnt:[4026532001]",
