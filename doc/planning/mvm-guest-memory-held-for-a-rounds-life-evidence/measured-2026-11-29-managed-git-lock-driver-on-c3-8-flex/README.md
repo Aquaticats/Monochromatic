@@ -1027,7 +1027,8 @@ which the section below states.
 
 ## The search of this branch for a billed run's traces
 
-Run at `0228a1b5ab`, the branch's head when the search ran,
+Run at `0228a1b5ab`,
+the branch's head when the search ran,
 against `origin/main`,
 over the 59 files the branch adds,
 the 20,583 added lines and the 49 lines of its commit messages,
