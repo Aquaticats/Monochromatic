@@ -750,6 +750,106 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
 }
 
 /// What:
+///  A pass that resumes a removal an earlier command cut short destroys nothing while
+///  the registration holds a submodule's own repository and the command carried no force.
+/// Why:
+///  A pass that resumes its own earlier work makes no cleanliness proof at all,
+///  because its first run read the worktree,
+///  so the folder's own question is what keeps the worktree from being destroyed for a
+///  state Git refuses to touch.
+///  The record a cut-short pass leaves and the entries missing from the tree are the
+///  state that pass is read from, and the file this control leaves standing is what
+///  proves nothing of the tree was deleted.
+#[test]
+fn a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands() {
+    let root: PathBuf = fixture("remove-guard-submodule-repository-resumed");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    std::fs::write(repo.join("keep.txt"), b"a file this control leaves standing\n")
+        .expect("the file writes");
+    git(repo.as_path(), &["add", "keep.txt"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=keep"],
+    );
+    let library: PathBuf = repository_with_file(root.as_path(), "library");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let admin: PathBuf = admin_of(repo.as_path(), "wt");
+    git(
+        worktree.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            library.to_str().expect("UTF-8"),
+            "sub",
+        ],
+    );
+    git(
+        worktree.as_path(),
+        &["commit", "--quiet", "--message=submodule"],
+    );
+    git(
+        worktree.as_path(),
+        &["reset", "--quiet", "--hard", "HEAD~1"],
+    );
+    if worktree.join("sub").exists() {
+        std::fs::remove_dir_all(worktree.join("sub").as_path()).expect("the leftover folder goes");
+    }
+    let submodule: PathBuf = admin.join("modules/sub");
+    assert!(
+        submodule.join("HEAD").is_file(),
+        "the submodule's own repository stands below the registration"
+    );
+    // The record a pass leaves before its first entry goes, and one entry missing from the tree, which is what the next
+    // command reads as this program's own work.
+    let admin_identity = crate::fs_beneath::identity_of(
+        &std::fs::File::open(admin.as_path()).expect("the registration opens"),
+    )
+    .expect("the registration's identity");
+    let worktree_identity = crate::fs_beneath::identity_of(
+        &std::fs::File::open(worktree.as_path()).expect("the worktree opens"),
+    )
+    .expect("the worktree's identity");
+    crate::worktree_removal_around_begun::record_around_begun(
+        common.as_path(),
+        crate::worktree_removal_around_begun::WhichRemoval {
+            id: std::ffi::OsStr::new("wt"),
+            admin: admin_identity,
+            worktree: worktree_identity,
+            target: worktree.as_path(),
+        },
+    )
+    .expect("the record of a pass that began");
+    std::fs::remove_file(worktree.join("tracked.txt").as_path()).expect("the deletion a pass leaves");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let refused: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    match &refused {
+        RemoveOutcome::Refused(report) => assert!(
+            report.contains("modules") && report.contains("--force"),
+            "the refusal names the folder and the force that takes it: {report}"
+        ),
+        other => panic!("a resumed pass of this state is refused, and it answered {other:?}"),
+    }
+    assert!(
+        worktree.join("keep.txt").is_file(),
+        "the pass deleted no file of the worktree"
+    );
+    assert!(
+        submodule.join("HEAD").is_file(),
+        "the submodule's own repository is untouched"
+    );
+    assert!(admin.join("HEAD").is_file(), "the registration is untouched");
+    remove(root.as_path());
+}
+
+/// What:
 ///  The snapshots the wrapper made ahead of an add are gone before the worktree's subvolume is destroyed.
 /// Why:
 ///   The destroy is the irreversible step,
