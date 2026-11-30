@@ -1295,6 +1295,12 @@ Read-only commands,
    command:
      only the cheap checks (no followed links,
      identities compared on opening) guard against it.
+     The installation proves the directory it fills is still the worktree the copy was made for before every batch of
+   entries it writes,
+     so a removal of that worktree that lands between two of them stops the copy there instead of writing entries into
+     a directory that stands at the path afterwards;
+     a copy that stops this way rolls nothing back,
+     because the names it would remove were made in the directory that is gone.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
@@ -1372,6 +1378,17 @@ Read-only commands,
      Without such a record the report says what the command itself did,
      names `--force`,
      and says that moving a volume out cannot finish a tree whose tracked entries are gone.
+     A removal reports success only for a folder that is gone.
+     A program of this wrapper writes into a new worktree after its add returned,
+     and a write whose own directories are made again puts the folder back at the name a destroy or Git's own walk
+     freed,
+     so the removal looks at that name once more through the descriptor of the directory that holds it,
+     takes what stands there with the same walk the trash uses,
+     and a folder that stays makes the command answer with one line instead of success:
+     the line names the folder,
+     what it holds,
+     the record of the writer when the wrapper keeps one,
+     and the command that takes it once nothing writes there.
      A worktree whose stat fields prove nothing yet,
      because its files and its index were written in the same whole second just after the add,
      is proven by its files instead:
