@@ -677,11 +677,16 @@ and what it changes:
 What is still other rounds' work,
 as the owner's answer says:
 
-- the five plugin bundles that are written in place rather than renamed into place,
-  which a Pi can read while a rebuild writes them;
 - the `.path` unit that rebuilds at each move of `main`;
 - installing the entry into the account's settings,
   which the briefing session runs after this branch merges.
+
+One thing this page once counted there is done:
+the plugin bundles that were written in place are renamed into place,
+for both of the shared rolldown config's families,
+on `main` since its merge of 2026-11-30
+(`package/config/rolldown/src/atomic-output-dir.ts`),
+so a Pi that loads a plugin while a refresh writes it reads one whole file.
 
 Evidence:
 `a-pi-session-started-by-hand-loads-the-merged-plugins.evidence/` beside this page,
