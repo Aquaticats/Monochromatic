@@ -28,6 +28,9 @@ Running… (3m 36s · timeout 58m)
 
 `doc/planning/claude-code-bash-caller-timeout-cap.md` measured how often that happened here
 and records why this repository's hook now clamps such timeouts.
+In Code Mode the clamp reaches every REPL `$` command too;
+what that does to how a session waits is in
+`doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`.
 
 ## Root cause
 

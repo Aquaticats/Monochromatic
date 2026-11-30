@@ -204,6 +204,12 @@ Infrastructure:
 
 Implementation notes discovered during build:
 
+- the builder writes its artifacts under `$XDG_CACHE_HOME/monochromatic-dev/vm-builder/output`
+  from any checkout or worktree,
+  and only the copy QEMU boots is written to `/var/lib/libvirt/images/`
+  (the owner's answer of 2026-11-29,
+   [`owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md),
+  "The VM builder's output")
 - qcow2 must be copied to `/var/lib/libvirt/images/` for SELinux `virt_image_t` context
   (files in `$HOME` have `user_home_t` which QEMU's `svirt_t` domain cannot read)
 - `getenforce` returns "Disabled" inside the Claude Code sandbox but SELinux is actually enforcing on the host
