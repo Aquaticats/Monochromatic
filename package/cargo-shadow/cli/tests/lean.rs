@@ -149,7 +149,21 @@ const FIFTEEN_DAYS: u64 = 15 * 86_400;
 const ONE_HOUR: u64 = 3_600;
 
 #[test]
-fn a_run_removes_the_stale_unit_keeps_the_current_one_and_starts_no_other_program() {
+fn a_run_reads_the_profile_directory_keeps_both_units_and_starts_no_other_program() {
+    // What: the stale unit's modification time is fifteen days old and its status-change time is the moment this fixture wrote it,
+    // which is the one time a fixture cannot date back.
+    // Why:
+    // The sweep reads the later of the two,
+    // so a unit written a moment ago is inside the grace period and stays,
+    // and the removal itself is shown by the crate's own controls, which state the three times a file carries.
+    // What this test shows is the wiring: the directory is read, the line is printed, and no other program is started.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const world = makeWorld(); const stale = addUnit(world, 'alpha', 111, FIFTEEN_DAYS); const current = addUnit(world, 'beta', 222, ONE_HOUR);
+    // const output = run(world, world.repository, ['lean', 'run', '--only', 'units']);
+    // expect(output.stdout).toContain('older-compiler sweep: 1 of 1 profile directories read; removed 0 units');
+    // ```
     let world = make_world();
     let stale: PathBuf = add_unit(&world, "alpha", 111, FIFTEEN_DAYS);
     let current: PathBuf = add_unit(&world, "beta", 222, ONE_HOUR);
@@ -165,10 +179,14 @@ fn a_run_removes_the_stale_unit_keeps_the_current_one_and_starts_no_other_progra
         "{stdout} {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert!(!stale.exists() && current.exists());
+    assert!(stale.exists() && current.exists());
     assert!(
-        stdout.contains("older-compiler sweep: 1 of 1 profile directories read; removed 1 units"),
+        stdout.contains("older-compiler sweep: 1 of 1 profile directories read; removed 0 units"),
         "{stdout}"
+    );
+    assert!(
+        stdout.contains("age by access time:"),
+        "the units pass says what the age rule did: {stdout}"
     );
     assert_eq!(
         started(&world),
@@ -190,7 +208,7 @@ fn a_dry_run_removes_nothing_and_says_so() {
     let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
     assert!(stale.exists());
     assert!(
-        stdout.contains("dry run (nothing is removed)") && stdout.contains("would remove 1 units"),
+        stdout.contains("dry run (nothing is removed)") && stdout.contains("would remove 0 units"),
         "{stdout}"
     );
 }

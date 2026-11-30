@@ -21,6 +21,21 @@
 //!  so a refused write is dropped and the removal runs all the same
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 16).
+//!  Nor is a terminal that stopped reading:
+//!  a write into a pipe nobody drains waits in the kernel until a reader resumes,
+//!  so the release hands this call the crate's own stream of standard error,
+//!  which writes each line on a thread of its own,
+//!  waits for it no longer than the notice ceiling of `foundation`'s queue,
+//!  and answers an error when the reader took none of it
+//!  (`foundation/standard_error_off_the_calling_thread.rs`,
+//!  issue 6421).
+//!  A line the reader took is out before the removal starts,
+//!  and both a refused line and one a stopped reader took nothing of are dropped.
+//!  That stream writes this process's standard error descriptor and never
+//!  `std::io::stderr()`,
+//!  whose one lock a write left behind at the ceiling would hold for every later
+//!  line of the process
+//!  (`foundation/standard_error_descriptor.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -160,7 +175,7 @@ pub(crate) struct TheRemovalSaidBeforeItRuns<'a> {
     /// and the slot's own report.
     pub said: &'a str,
     /// Where the line goes,
-    /// which is this process's standard error in the release.
+    /// which is the crate's own stream of this process's standard error in the release.
     pub said_to: &'a mut dyn Write,
     /// The removal the line announces.
     pub the_removal: &'a dyn Fn() -> TheRemovalAnswer,
@@ -174,16 +189,33 @@ pub(crate) struct TheRemovalSaidBeforeItRuns<'a> {
 ///  The removal's own answer is what the command ends with,
 ///  and the line is said before it starts rather than after it ends,
 ///  so this is the one place the two are ordered.
+///  The stream this crate says a notice through answers once its reader has the line,
+///  and gives up at its own ceiling,
+///  so a reader that stopped draining the terminal costs the person that line and
+///  never the removal,
+///  and a reader that takes it has it out before the removal starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// saidTo.write(said); saidTo.flush(); return theRemoval();
+/// try { saidTo.write(said); saidTo.flush(); } catch { debug(...) } return theRemoval();
 /// ```
 pub(crate) fn say_then_run_the_removal(said: TheRemovalSaidBeforeItRuns<'_>) -> TheRemovalAnswer {
-    // A closed terminal is not a reason to keep a removal the person asked for from running, so neither the write
-    //  nor the flush can fail this call.
-    let _written = said.said_to.write_all(said.said.as_bytes());
-    let _flushed = said.said_to.flush();
+    // A closed terminal, and a terminal this process's own notice queue gave up on, are not reasons to keep a removal
+    //  the person asked for from running: the line is a notice and the removal is the work.
+    let written = said.said_to.write_all(said.said.as_bytes());
+    if let Err(error) = written {
+        crate::diagnostic_log::debug(
+            "sayThenRunTheRemoval",
+            format!("the line before the removal was not written: {error}").as_str(),
+        );
+    }
+    let flushed = said.said_to.flush();
+    if let Err(error) = flushed {
+        crate::diagnostic_log::debug(
+            "sayThenRunTheRemoval",
+            format!("the line before the removal was not flushed: {error}").as_str(),
+        );
+    }
     return (said.the_removal)();
 }
 

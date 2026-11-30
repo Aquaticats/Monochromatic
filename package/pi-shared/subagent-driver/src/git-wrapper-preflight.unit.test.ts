@@ -29,8 +29,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
-  GIT_WRAPPER_PREFLIGHT_TIMEOUT_MILLISECONDS,
+  GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS,
+  GIT_WRAPPER_PREFLIGHT_SILENCE_MILLISECONDS,
   GitWrapperPreflightError,
+  GitWrapperPreflightUnansweredError,
   NO_SUCH_PROGRAM,
   WRAPPER_COMMAND,
   programOnAPath,
@@ -43,6 +45,39 @@ import {
  which ignored its bound would still be waiting when the test's own deadline passed.
  */
 const SHORT_BOUND_MILLISECONDS = 400;
+
+/**
+ The silence a test allows before the wait says it is still waiting, in milliseconds. It is short enough that a stand-in which
+ answers in four hundred milliseconds is still slow for this question, so the line is said while a wait is really under way.
+ */
+const SHORT_SILENCE_MILLISECONDS = 100;
+
+/**
+ How long a test that has already shown its stand-in is slow lets one answer take, in milliseconds. It is many times the
+ stand-in's own pause, so a red run shows the late answer taken rather than the bound again.
+ */
+const PATIENT_BOUND_MILLISECONDS = 30_000;
+
+/**
+ How many milliseconds a control's stand-in waits before it prints the wrapper's own first help line.
+ */
+const LATE_ANSWER_MILLISECONDS = 400;
+
+/**
+ What a stand-in prints as the wrapper's help: the first line of `git monochromatic-git-policy-cli --help`, copied from a real
+ answer of the wrapper in this checkout on 2026-11-29 (exit 0).
+ */
+const STAND_IN_HELP = 'Usage: git monochromatic-git-policy-cli <command> [options]';
+
+/**
+ How many times a bound a control gives one answer its stand-in sleeps past.
+
+ A stand-in that takes a bound to-the-millisecond is one whose kill can land while the shell is still starting, which a busy
+ host stretches past the bound itself: measured 2026-11-30 in one full run of this package's tests, one answer reported status
+ zero with no output at all, which reads as a wrong program rather than as a wait that ran out. Sleeping well past the bound
+ puts the kill inside the sleep, where the stand-in's own marker is already written.
+ */
+const SLOW_ANSWER_MULTIPLE = 8;
 
 /**
  How long a check that passed its bound may take before the test calls it a wait that never ended, in milliseconds.
@@ -514,7 +549,48 @@ await describe({
           },
         },),
         it({
-          name: 'refuses within its bound when the git it found never answers, and names the bound',
+          name: 'takes a wrapper that answers after the silence has passed, and says while it waits that it is still waiting',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             The folder of the session's own search path.
+             */
+            const bin = join(
+              folder.path,
+              'bin',
+            );
+            /**
+             A git that is the wrapper in everything this preflight reads except that it answers late, which is what a busy
+             disk makes of the real one. The sleep is named by its own path because the search path this question is asked
+             under holds the stand-in alone.
+             */
+            const git = await writeProgram({
+              folder: bin,
+              name: 'git',
+              body: `/usr/bin/sleep ${String(LATE_ANSWER_MILLISECONDS / 1_000,)}; printf '%s\\n' '${STAND_IN_HELP}'; exit 0\n`,
+            },);
+            /**
+             Every line the wait said while it waited.
+             */
+            const said: string[] = [];
+            expect(await refuseUnlessTheWrapperAnswersGit({
+              run: runCommandWithChildProcess,
+              sessionPath: bin,
+              workingFolder: folder.path,
+              silenceMilliseconds: SHORT_SILENCE_MILLISECONDS,
+              answerMilliseconds: PATIENT_BOUND_MILLISECONDS,
+              announce: function keepTheLine(line,) {
+                said.push(line,);
+              },
+            },),).toBe(git,);
+            expect(said.length,).toBe(1,);
+            expect(said[0],).toContain(git,);
+            expect(said[0],).toContain(`had not answered \`${WRAPPER_COMMAND} --help\``,);
+            expect(said[0],).toContain('still waiting',);
+          },
+        },),
+        it({
+          name: 'ends the question as unanswered, rather than as a wrong git, when the wrapper never answers, and names the way to wait longer',
           fn: async () => {
             await using folder = await makeFolder();
             /**
@@ -547,12 +623,107 @@ await describe({
                 '/usr/bin',
               ].join(delimiter,),
               workingFolder: folder.path,
-              timeoutMilliseconds: SHORT_BOUND_MILLISECONDS,
+              answerMilliseconds: SHORT_BOUND_MILLISECONDS,
             },),);
             expect(Date.now() - started,).toBeLessThan(PATIENCE_MILLISECONDS,);
-            expect(refusal,).toBeInstanceOf(GitWrapperPreflightError,);
+            expect(refusal,).toBeInstanceOf(GitWrapperPreflightUnansweredError,);
             expect(refusal.message,).toContain(git,);
-            expect(refusal.message,).toContain(`did not answer within ${String(SHORT_BOUND_MILLISECONDS,)} milliseconds`,);
+            expect(refusal.message,).toContain(`had not answered after ${String(SHORT_BOUND_MILLISECONDS,)} milliseconds`,);
+            // The sentence must not read as a verdict about which program this is: a reader who took it that way would go and fix a
+            // PATH that is right, so it says a slow wrapper is not a wrong one and names the way to wait.
+            expect(refusal.message,).toContain('A wrapper that answers slowly is not a wrong one',);
+            expect(refusal.message,).toContain('--wait-for-the-git-wrapper',);
+            expect(refusal.message,).not.toContain('Only this repository\'s Git policy wrapper answers that question',);
+          },
+        },),
+        it({
+          name: 'asks again when the caller waits for an answer, and takes the answer of the second ask',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             The folder of the session's own search path.
+             */
+            const bin = join(
+              folder.path,
+              'bin',
+            );
+            /**
+             Where the stand-in records how many times it was asked.
+             */
+            const asked = join(
+              folder.path,
+              'asked.log',
+            );
+            /**
+             A git that is slow the first time it is asked and answers at once after that, which is the shape a wait that asks
+             again is for: the first answer is lost to the bound and the second one is the wrapper's. Its marker file is how the
+             stand-in tells the first ask from the later ones without a second program.
+             */
+            const git = await writeProgram({
+              folder: bin,
+              name: 'git',
+              body: `if [ -e '${asked}' ]; then printf '%s\\n' '${STAND_IN_HELP}'; exit 0; fi\n`
+                + `: > '${asked}'\n`
+                + `/usr/bin/sleep ${String(LATE_ANSWER_MILLISECONDS * SLOW_ANSWER_MULTIPLE / 1_000,)}; `
+                + `printf '%s\\n' '${STAND_IN_HELP}'\nexit 0\n`,
+            },);
+            /**
+             Every line the wait said.
+             */
+            const said: string[] = [];
+            expect(await refuseUnlessTheWrapperAnswersGit({
+              run: runCommandWithChildProcess,
+              sessionPath: bin,
+              workingFolder: folder.path,
+              silenceMilliseconds: SHORT_SILENCE_MILLISECONDS,
+              answerMilliseconds: LATE_ANSWER_MILLISECONDS,
+              waitForAnAnswer: true,
+              announce: function keepTheLine(line,) {
+                said.push(line,);
+              },
+            },),).toBe(git,);
+            // The line that matters is the one asking again, because that is what the switch does: how many lines the wait
+            // said before it depends on whether the silence threshold passed inside the first answer, which is the host's to
+            // decide, so the count is only asked to be more than none.
+            expect(said.length,).toBeGreaterThan(0,);
+            expect(said.join('\n',),).toContain('asking again',);
+          },
+        },),
+        it({
+          name: 'refuses a git that cannot be run at all, naming what the operating system said rather than a bound',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             The folder of the session's own search path.
+             */
+            const bin = join(
+              folder.path,
+              'bin',
+            );
+            /**
+             A git whose interpreter is not there, so the kernel refuses the start rather than the program answering.
+             */
+            const program = join(
+              bin,
+              'git',
+            );
+            await mkdir(
+              bin,
+              { recursive: true, },
+            );
+            await writeFile(program, '#!/nonexistent-interpreter\nexit 0\n',);
+            await chmod(program, 0o700,);
+            /**
+             What the check refused with.
+             */
+            const refusal = await refusalOf(async () => await refuseUnlessTheWrapperAnswersGit({
+              run: runCommandWithChildProcess,
+              sessionPath: bin,
+              workingFolder: folder.path,
+              answerMilliseconds: SHORT_BOUND_MILLISECONDS,
+            },),);
+            expect(refusal,).toBeInstanceOf(GitWrapperPreflightError,);
+            expect(refusal.message,).toContain('could not be run',);
           },
         },),
         it({
@@ -648,10 +819,15 @@ await describe({
           },
         },),
         it({
-          name: 'checks the wrapper within the time this repository ships, so a silent git cannot hold a launch forever',
+          name: 'waits for a slow answer this repository ships, and says while it waits that it is still waiting',
           fn: async () => {
-            expect(GIT_WRAPPER_PREFLIGHT_TIMEOUT_MILLISECONDS,).toBeGreaterThan(0,);
-            expect(GIT_WRAPPER_PREFLIGHT_TIMEOUT_MILLISECONDS,).toBeLessThan(60_000,);
+            // Both bounds are the ones a launcher uses, and the silence is shorter than the wait for an answer by design: the line
+            // at the silence threshold is what a reader meets while a start is still waiting.
+            expect(GIT_WRAPPER_PREFLIGHT_SILENCE_MILLISECONDS,).toBeGreaterThan(0,);
+            expect(GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS,).toBeGreaterThan(GIT_WRAPPER_PREFLIGHT_SILENCE_MILLISECONDS,);
+            // Three minutes is a measurement's bound rather than a guess: the slowest real answer measured on this machine was
+            // 1163.3 ms on 2026-11-29, so a bound below that would refuse the wrapper for being the wrapper on a busy disk.
+            expect(GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS,).toBeGreaterThan(10 * 1_163,);
           },
         },),
       ],

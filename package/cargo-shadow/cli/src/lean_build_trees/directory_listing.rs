@@ -162,7 +162,7 @@ pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
 /// ```ts
 /// const directoriesRead = (directory: string): string[] => entriesOf(directory).filter((e) => e.isDirectory()).map((e) => join(directory, e.name)).sort();
 /// ```
-pub(super) fn directories_read(directory: &Path) -> Result<Vec<PathBuf>, NotRead> {
+pub fn directories_read(directory: &Path) -> Result<Vec<PathBuf>, NotRead> {
     let mut found: Vec<PathBuf> = Vec::new();
     for entry in entries_of(directory)? {
         if is_directory(&entry) {

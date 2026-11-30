@@ -40,6 +40,12 @@
 #       below take their lines. No release code changed with them, so nothing here was published that a build of
 #       0.6.1-alpha.51 did not already publish.
 #
+# What changed on 2026-11-29, in the never-end set's round: three names left this list and two joined it. The
+#       caller's session and its ancestors are no longer the processes a forced removal never ends
+#       (`CallerChain::spares` and `CallerChain::why_spared` went with them), and the set is now
+#       `worktree_clone_forced_removal::the_never_end_set`, whose enum and constant take their lines under their own
+#       reasons in the section at the end of this file.
+#
 # What changed on 2026-11-29, in the forced act's round 7: two names joined the list and none left it, because the
 #       preflight now says whether the read is the detached child's own (`PreflightReads::detached`) and hands the
 #       holder that answer makes the act's (`ForcedPlan::protected_holder`). Neither is narrowed to `pub(crate)`,
@@ -5041,6 +5047,11 @@ lock::stopped_git_locks struct LockLedger
 # The machine's ZFS route facts, gathered once from the live system: the binary test target's guest arm calls
 # the one entry and reads the value it answers, and the round that prints the report calls the same entry
 # (`machine_route_facts`, 2026-11-27).
+# Another crate can call the entry too, because the binary test target reaches it through the root's `pub mod`
+# chain. What that costs is stated where a person reads it: on a machine with `/dev/zfs` the call opens the
+# device and answers facts about this machine's pool, and no shipped command calls it yet (README.md, "`doctor`").
+# Whether it stays published that way or is narrowed behind a gate the guest arm needs is a decision no record
+# holds; `doc/release-pass-findings-2026-11-27.md`, "The points of the two alpha.55 reads", names it.
 machine_route_facts::the_machines_route_facts field MachineFactsRefusal::why
 machine_route_facts::the_machines_route_facts field MachineRouteFacts::route
 machine_route_facts::the_machines_route_facts field MachineRouteFacts::unread
@@ -10022,11 +10033,8 @@ worktree_clone_forced_removal::blocker_end struct Blocker
 worktree_clone_forced_removal::blocker_end struct SignalStage
 worktree_clone_forced_removal::caller_chain_walk const MOST_ANCESTORS_ASKED_FOR
 worktree_clone_forced_removal::caller_chain_walk enum ChainRefusal
-worktree_clone_forced_removal::caller_chain_walk enum SparedBy
 worktree_clone_forced_removal::caller_chain_walk field CallerChain::ancestors
 worktree_clone_forced_removal::caller_chain_walk field CallerChain::caller
-worktree_clone_forced_removal::caller_chain_walk fn CallerChain::spares
-worktree_clone_forced_removal::caller_chain_walk fn CallerChain::why_spared
 worktree_clone_forced_removal::caller_chain_walk fn walk_the_caller_chain
 worktree_clone_forced_removal::caller_chain_walk struct CallerChain
 worktree_clone_forced_removal::caller_property const BOOT_ID_BYTES
@@ -13263,6 +13271,32 @@ worktree_clone_forced_removal::blocker_end struct TheRequestThisCannotServe
 #   publishes the one mechanism that ends a task of another account and a task of a unit
 worktree_clone_forced_removal::blocker_end fn end_the_holders_the_request_names
 
+# New code of the forced act's round 5, published because the round's own code is, one reason per name:
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the locked namespace the act ends the tasks of, whose namespace its copy goes with
+worktree_clone_forced_removal::holder_preflight struct ALockedNamespaceTheActEnds
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the namespace a locked read names, which the refusal and the act's own line both print
+worktree_clone_forced_removal::holder_preflight field ALockedNamespaceTheActEnds::namespace
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the process or unit a locked read names, which the refusal prints
+worktree_clone_forced_removal::holder_preflight field ALockedNamespaceTheActEnds::holder
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the tasks of that namespace the endability read proved, which the signal stage ends
+worktree_clone_forced_removal::holder_preflight field ALockedNamespaceTheActEnds::tasks
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the locked reads a caller hands the decision, each with the namespace and its proved tasks
+worktree_clone_forced_removal::holder_preflight field PreflightReads::locked
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the locked namespaces whose tasks the plan ends, which the act's own line names
+worktree_clone_forced_removal::holder_preflight field ForcedPlan::locked_namespaces_the_act_ends
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the evidence the row for a locked namespace that is no unit of ours carries, which a control reads
+worktree_clone_forced_removal::holder_endings const LOCKED_NO_UNITS_TASKS_SHOWN_BY
+#   365c92ca20 feat(git-policy-cli): a locked namespace that is not this account's own unit is ended
+#   publishes the arm that row still owes, which a control of that row reads
+worktree_clone_forced_removal::holder_endings const LOCKED_NO_UNITS_TASKS_OWED
+
 # The crate split's sixth round (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`) moved names
 #       between files and published some under paths of its own, and took no line for any of them, so the control
 #       beside this list was red on `main` from its merge until this round wrote the lines. One reason per name: the
@@ -13303,3 +13337,16 @@ push::push_progress fn push_patience
 #   publishes the ceiling a repair tool is ended at, which the program's wait-ceiling control compares a repair
 #       notice bound against (`95c46239e7` published it at `service::wait_ceilings`)
 repair::package_repair_request const REPAIR_TOOL_CEILING
+
+# New code of the forced act's never-end set round, published because the round's own code is, one reason per name:
+#   4bd046541a refactor(git-policy-cli): the removal's never-end set is the requester's own unit's tasks, not the ancestors
+#   publishes the number the machine's first process keeps, which the set names by a number where every other process
+#   is named by a number and a start time, because the kernel never reaps this one
+worktree_clone_forced_removal::the_never_end_set const FIRST_PROCESS_NUMBER
+#   4bd046541a refactor(git-policy-cli): the removal's never-end set is the requester's own unit's tasks, not the ancestors
+#   publishes the half of the never-end set that spared a holder, which the preflight's refusal and its plan carry
+worktree_clone_forced_removal::the_never_end_set enum SparedBy
+#   4bd046541a refactor(git-policy-cli): the removal's never-end set is the requester's own unit's tasks, not the ancestors
+#   publishes the reason a printed sentence gives for a holder of one half of the never-end set, which the two
+#   sentences about a holder take
+worktree_clone_forced_removal::the_refusal_sentences fn why_no_count_ends_it

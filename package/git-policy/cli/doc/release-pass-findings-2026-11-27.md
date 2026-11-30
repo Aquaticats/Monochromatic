@@ -5,9 +5,12 @@ The part about the alpha.52 second pass is the round of 2026-11-28
 over `0.6.1-alpha.52`.
 The part about the removal no real pool could finish is the round of 2026-11-28
 over `0.6.1-alpha.53` and `0.6.1-alpha.54`.
-The part before the last is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
-The last part is the round of 2026-11-29 over `0.6.1-alpha.56`,
+The part before that is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
+The part before the last is the round of 2026-11-29 over `0.6.1-alpha.56`,
 which answered a second pass over that release.
+The two last parts are the round of 2026-11-30 that took the six points the two alpha.55 reads left open,
+and the round of 2026-11-29 over `0.6.1-alpha.57`,
+which answered the second pass over that release.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -3168,52 +3171,145 @@ and a control cannot make a directory of another uid without root.
 
 ### The points of the two alpha.55 reads, one line each
 
-The read of this release counted the points of the two alpha.55 reads that its predecessor,
-`4c12613fd1`,
-had called half closed,
+The read of `0.6.1-alpha.55` counted the points of the two alpha.55 reads that `4c12613fd1` had called half
+closed,
 open or not re-examined.
-Each line below says whether a round is on it today.
-The lines keep the alpha.55 read's own finding numbers,
-and their state is what `1a5a5db0a8` printed.
+The round of 2026-11-30 took the six that no round had taken.
+Each line below gives the finding's own words,
+says what is true of `main` now,
+and names the commit that made it
+so;
+where a point still stands,
+the line says what a person meets and which decision it waits on.
+The state each line had before this round is what `1a5a5db0a8` printed,
+and it is quoted where the line answers it.
 
-- The alpha.55 read's L3,
-  two forces delete a person's lock before steps that can still stop and no stop says so,
-  was half closed:
-  a round is on it today,
-  this one,
-  which made the words say what each step did before it stopped and holds both sides with a control.
 - The alpha.55 read's L7,
-  a trailing separator naming the slot where Git refuses it,
-  was not re-examined:
-  it needs a round,
-  and this one did not take it up.
-- The alpha.55 read's "no change" M2,
-  the linked linter's Markdown change that no merge owns,
-  was half closed:
-  it needs a round,
-  and this one answered only where a release's contents are recorded,
-  which is Medium 2 above.
-- The alpha.55 read's "no change" L1,
-  Linux-only modules named without a gate,
-  was not re-examined:
-  it needs a round,
-  and this one did not take it up.
-- The alpha.55 read's "no change" L2,
-  the published surface,
-  was not re-examined:
-  it needs a round,
-  and this one did not take it up.
-- The alpha.55 read's "no change" L8,
-  the allow list's reasons,
-  was not re-examined:
-  it needs a round,
-  and this one did not take it up,
-  and its lint runs added no entry to `layout-allow-list/`.
-- The alpha.55 read's "no change" L7,
-  a blocking write of the opening line before the removal,
-  was open and unchanged at `worktree_removal_said_before_it_runs.rs:186`:
-  it needs a round,
-  and this one did not take it up.
+  "a trailing separator names the slot where Git refuses it":
+  closed,
+  by `67a82d23da`.
+  The read measured that alpha.55 answered `git worktree remove <slot>/` with its own record refusal where real Git
+  answers "is not a working tree" once the slot's folder is gone,
+  and that the shipped records said nothing of it.
+  Measured again on 2026-11-30 against real Git 2.56.1:
+  with the folder standing Git removes the worktree for that spelling and exits 0,
+  and with the folder moved aside the same spelling exits 128 and removes nothing while the
+  bare name removes the registration.
+  `SPEC.md` says the wrapper serves a removal only where real Git would remove the same directory,
+  so the reading is Git's own now:
+  a separator written after the last name is one more component to Git,
+  and a path whose last component is missing answers nothing for that spelling.
+  Two controls hold it,
+  `worktree::path_git_resolves_an_operand_to::tests::a_trailing_separator_names_the_folder_only_while_it_stands`
+  and `worktree::worktree_remove_registry::tests::a_trailing_separator_over_a_folder_that_is_gone_names_no_worktree`,
+  and both failed on `main` on the same assertion.
+- The alpha.55 "no change" read's M2,
+  "the release carries a linked dependency whose Markdown fix changed,
+  and no merge owns it":
+  closed by `7aea1d2586`,
+  and the round named in its answer is `d802b69b75`.
+  The read's cause was that a release carried the linter's `markdown_semantic_breaks` change while the wrapper's
+  release message named only the ZFS removal.
+  `README.md` now holds the answer where the person writing a note meets it:
+  a release note is one line of at most 200 characters,
+  the record of a release's contents is the commits between the release before it and the commit being released,
+  and the linter row the release links is read from this crate's own `Cargo.toml`.
+  The behaviour itself is pinned where it is written,
+  in `package/linter/monochromatic-lint`'s own gate
+  (`markdown_fragment_joins_tests.rs`),
+  and the wrapper's gate holds its own Markdown policy on nine controls
+  (`markdown::policy_markdown`).
+  What the read called unowned is therefore recorded and tested,
+  and no sentence of either shipped record now claims that a note names the linter release it carries.
+- The alpha.55 "no change" read's L1,
+  "the new module names Linux-only modules with no gate of its own":
+  closed for the module the read named,
+  by `1cc260484a`.
+  `pub mod machine_route_facts;` carries `#[cfg(target_os = "linux")]` now,
+  as the guide asks of a new `mod` line,
+  because every file of that folder names modules this crate compiles only on Linux.
+  The class the read called older than the module is not closed:
+  a reading of the module tree from the `mod` lines found 144 ungated declarations that name a Linux-gated module
+  before this change and 124 after it,
+  of which the library root itself writes two before and one after,
+  and the one left is `testing`,
+  which is `#[cfg(test)]`.
+  The read's own example,
+  `worktree_copying/worktree_copy_forward.rs` naming `worktree_clone_removal_proof_and_plan` ungated,
+  stands at both ends of this round.
+  No cross-target build ran to show any of it:
+  this host has no `x86_64-pc-windows-gnu` target installed,
+  so `native:clippy:windows`,
+  the one task that compiles another target,
+  cannot run here.
+- The alpha.55 "no change" read's L2,
+  "the library's published surface grows by a module that the executable does not reach":
+  open,
+  and narrowed to one decision,
+  by `2b8ff220eb`.
+  The read's cause stands:
+  the library publishes `gather_the_machine_route_facts`,
+  `MachineRouteFacts` and `MachineFactsRefusal` with three of their fields,
+  because the binary test target's guest arm is a crate of its
+  own and the root's `pub mod` chain publishes what it reaches,
+  and an outside crate that calls the entry opens `/dev/zfs` on a machine that has it.
+  What the read found missing is written now:
+  `README.md`'s `doctor` passage and `SPEC.md`'s gather passage say that the library publishes the entry and what a
+  call does,
+  and the published-name list's reason says another crate can reach it.
+  What is left is a decision no record holds:
+  whether the entry stays published as it is,
+  or is published only for a build that turns a gate on for the guest arm,
+  or the guest arm reaches the gather another way.
+  The first keeps the surface and the sentence above and costs a callable entry that opens the device;
+  the second narrows the shipped surface and costs a build of the guest arm that differs from the release;
+  the third takes the guest arm off the published entry and costs the public path the gather has today.
+  The owner's answer decides it,
+  and the code stays as it is until then.
+- The alpha.55 "no change" read's L8,
+  "two allow-list reasons say less than their entries":
+  closed,
+  by `2154b865e2` and this round's `05876064c2`.
+  The read said of the two step-21 lines:
+  "That says why the arm cannot be proved on the host,
+  not why the start is unowned,
+  which the other two new lines do say."
+  `2154b865e2` gave each line what the arm does with its child,
+  but the clause it added,
+  "the binary target holds no `spawn_owned`",
+  is false:
+  the binary target's own `support` re-exports that helper and seven of the target's files start a child with it,
+  so six lines claimed a helper their folder holds.
+  Six lines carried that clause in all,
+  and eighteen more said only that a guest run is needed.
+  Every one of the 24 lines now names the folder's own reason first and keeps the true half it had,
+  and no line was added or removed,
+  so each site is still one line.
+  `source_guard::test_children` ran 7 tests,
+  7 passed.
+- The alpha.55 "no change" read's L7,
+  "the opening line of a bound slot's removal is a blocking write before the work":
+  closed,
+  by `949e4fb596` and `170a7e3496`:
+  the first wrote the line on a thread of its own at a ceiling of its own,
+  and the second gave that job to the crate's own stream of standard error,
+  because this folder may not name the service folder that holds the ceiling.
+  The read's own words:
+  "An error is dropped,
+  but a standard error whose reader has stopped reading (a full pipe) can block `write_all`
+  before the unmount,
+  where the same text was returned and written after the work before this release."
+  The release hands the call the crate's own stream of this process's standard error
+  (`foundation/standard_error_off_the_calling_thread.rs`),
+  which writes each line on a thread of its own,
+  waits for it no longer than that queue's notice ceiling,
+  and answers an error when the reader took none of it,
+  so a reader that takes none of it costs the person that line and never the removal.
+  That stream writes this process's standard error descriptor and never `std::io::stderr()`,
+  whose one lock a write left behind at that ceiling would hold for every later line of the process.
+  `worktree_copying::worktree_removal_said_before_it_runs::tests::a_reader_that_stopped_draining_keeps_no_removal_from_running`
+  holds it,
+  and it failed on `main` at its child's deadline because the write never returned.
 
 ### The checks this round ran
 
@@ -3277,3 +3373,281 @@ and the sentence each one failed on is quoted above.
   it needs a service manager in a guest.
 - The real stage folders on this machine:
   the read was told not to touch them and this round did not either.
+
+## The round of 2026-11-30 that took the six points the two alpha.55 reads left open
+
+Started 2026-11-29T19:39:50-05:00,
+the time of its first commit `67a82d23da`.
+Unapproved and non-final;
+the owner declares completion.
+
+The six points are the ones the section "The points of the two alpha.55 reads,
+one line each" lists,
+and each line there carries its verdict,
+the commit that made it,
+or the decision it waits on.
+This section is what the round changed and what it checked.
+
+### The records and the code this round changed
+
+- `worktree/path_git_resolves_an_operand_to.rs` and its controls:
+  a separator written after the last name is one more component to Git,
+  so a path whose last component is missing answers nothing for that spelling.
+  Measured against real Git 2.56.1,
+  whose `git worktree remove ../wt1/` removes a worktree whose folder stands and exits 0,
+  and answers `fatal: '../wt2/' is not a working tree` and exits 128 once the folder is moved aside.
+- `worktree/worktree_remove_registry_tests.rs`:
+  the level a person meets answers the same thing,
+  which is what leaves that spelling to Git.
+- `SPEC.md`'s operand passage and `README.md`'s list of what goes to Git,
+  both of which say the separator resolves only while the folder stands.
+- `lib.rs`:
+  `pub mod machine_route_facts;` carries `#[cfg(target_os = "linux")]`,
+  because every file of that folder names modules this crate compiles only on Linux.
+- `README.md`'s `doctor` passage,
+  `SPEC.md`'s gather passage and the published-name list:
+  the records say that the library publishes `gather_the_machine_route_facts` and what a call does.
+- `worktree_copying/worktree_removal_said_before_it_runs.rs`,
+  its controls and the call site in `worktree_removal_of_a_bound_clone.rs`:
+  the opening line goes to the crate's own stream of standard error,
+  which writes it on a thread of its own and answers an error when the reader took none of it,
+  and that stream writes this process's standard error descriptor rather than `std::io::stderr()`.
+- `SPEC.md`'s and `README.md`'s sentences about that line say both of those.
+- `source_guard/test_children_not_yet_owned.txt`:
+  six lines said "the binary target holds no `spawn_owned`",
+  which is false,
+  because that target's own `support` re-exports it and seven of its files start a child with it;
+  eighteen more said only that a guest run is needed.
+  Every one of the 24 lines names its folder's own reason first now,
+  and no line was added or removed.
+
+One commit of the round does not say everything it holds:
+`67a82d23da` names the separator fix and also carries `SPEC.md`'s and `README.md`'s sentences about the opening line,
+whose code landed in `949e4fb596`.
+The message is left as it was rather than amended,
+and this line is the correction (`AGENTS.md` rule `GCA`).
+
+### The checks this round ran
+
+- Each red,
+  before its fix,
+  in a scope of its own:
+  `worktree::path_git_resolves_an_operand_to::tests::a_trailing_separator_names_the_folder_only_while_it_stands`
+  and `worktree::worktree_remove_registry::tests::a_trailing_separator_over_a_folder_that_is_gone_names_no_worktree`
+  both failed on the assertion that the gone folder's separator names nothing,
+  and
+  `worktree_copying::worktree_removal_said_before_it_runs::tests::a_reader_that_stopped_draining_keeps_no_removal_from_running`
+  failed at its child's ten-second deadline because the write never returned.
+- The modules of every control that reads a sentence this round changed:
+  `worktree::path_git_resolves_an_operand_to` and `worktree::worktree_remove_registry` ran 14 tests,
+  14 passed;
+  `worktree_copying::worktree_removal_said_before_it_runs` and
+  `worktree_copying::worktree_removal_of_a_bound_clone` ran 29 tests,
+  29 passed;
+  `source_guard::test_children` ran 7 tests,
+  7 passed;
+  `markdown::policy_markdown`,
+  the module of the Markdown policy the "no change" read's Medium 2 asked about,
+  ran 9 tests,
+  9 passed.
+- The whole `source_guard` module and `native:clippy`,
+  run before the report.
+- The repository's linter over every file this round changed,
+  from the worktree's root,
+  with no finding on a line this round wrote.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5`.
+
+### What this round did not run, and why
+
+- Any build or check for another target:
+  this host has no `x86_64-pc-windows-gnu` target installed,
+  so `native:clippy:windows`,
+  the one task that compiles another target,
+  cannot run here,
+  and the Linux gate this round added is argued from the source and from the reading of the module tree.
+- Any ZFS route and any guest arm:
+  no command that changes a pool and nothing that opens `/dev/zfs`.
+  The separator controls read a fixture repository and the registry's own records,
+  and the opening line's control reads a pipe and a scripted removal.
+- The whole container gate:
+  a round runs the modules it touched and the controls of every sentence it changed
+  (`doc/how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate").
+
+## The alpha.57 second pass: the notice a command whose standard error goes nowhere took
+
+Round of 2026-11-29,
+unapproved and non-final.
+The read was written 2026-11-29T20:44:21-05:00 by the clock,
+over release `f7c23421e9` (`0.6.1-alpha.57`).
+Its own report is not in this repository;
+what follows is what this round measured and decided,
+in this file's words.
+
+### Medium 1, as the read stated it
+
+The read's Medium 1 says the commit prints nothing of a refused push;
+that the only word is a notice shown once to the next command;
+and that a command whose standard error nobody reads uses it up.
+What it ran:
+the next command shows the notice once on standard error and exits 0 (`log` and `status`);
+`rev-parse HEAD` does not show it and leaves it for the next;
+`status --short --branch 2>/dev/null` shows nothing and uses the notice up;
+and the plain `status` after it prints nothing.
+
+### The finding held, in the control this round added
+
+The round's own binary control commits through a service of its own;
+the remote's `pre-receive` hook refuses every push;
+the service leaves one notice record in the worktree's own Git directory;
+and a `status --short --branch` whose standard error is `/dev/null` then takes that record.
+The control reads the record count before and after:
+`left: 0` and `right: 1`,
+on the build as this round found it,
+which is what the read's transcript shows on its own build.
+
+### Where the word belongs, from the records
+
+The records decide that the word belongs at the next command a person reads,
+and not at the commit.
+
+- The `SPEC.md` section "Auto-push" holds the rule:
+  "A failed push never fails the commit:
+  the service leaves a notice that the next command in the repository shows."
+- `doc/planning/cli-git-resident-service.md`:
+  "What the person sees:
+  the commit returns without waiting for the network."
+  and "the next wrapped command that is not machine-read prints it once and removes it".
+- The planning record's section "After-commit work" holds the same rule:
+  "What the client sees:
+  the acknowledgement as soon as the branch and index are updated;
+  push and review outcomes are reported later,
+  at the next wrapper command that prints notices".
+
+So nothing is printed at the commit itself.
+The push runs in the service after the command returned,
+and a commit that waited for its push is what the planning record rules out.
+What this round changed is the second half of the rule:
+which command may take the notice.
+
+### What this round changed
+
+- The new file `foundation/standard_error_a_reader_can_read.rs` answers
+  whether the stream a command says its words on can carry them to a reader.
+  The answer is the device number the kernel reports,
+  compared with `/dev/null`'s,
+  and never the name of the file.
+  The null device carries nothing;
+  a stream whose kind cannot be read is answered as able to carry the words.
+  A pipe nobody drains is not this file's subject:
+  the thread that writes the line answers that the line did not reach the stream,
+  and the record stays already.
+  The `SPEC.md` section "Auto-push" says so.
+- The file `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` has the step:
+  it is silent for a command whose standard error is the null device,
+  as it is for a command whose output a program reads.
+  Such a command takes no record.
+- The `SPEC.md` section "Auto-push" now says the rule above,
+  and what a command can tell apart.
+- The `README.md` bullet about the backup push says the same rule,
+  where a person meets it.
+
+### The fixture of this round, and its first fault
+
+The round's own fixture is one repository tracking a bare remote,
+a home and a runtime directory of the fixture's own,
+and a notice record written in the grammar the service's writer uses
+(`record_push_failure` in `push/push_failure_notice.rs`).
+With the fix in place the two calls behave as the rule says.
+The record still stands after the call whose standard error is the null device.
+The next command then prints the refusal and takes the record with it,
+and the words name the branch,
+the abbreviated commit,
+Git's own words and both remedies.
+
+The fixture's first run proved nothing,
+and the reason is worth a reader's time.
+Every wrapped command of it ran with `GIT_CONFIG_GLOBAL=/dev/null`,
+and the layout reader declines such a value:
+`known_git_dir()` answered nothing,
+and `show_push_failures` returned before it read any record at all.
+A global configuration path that is not there,
+which is what the binary controls' own environment gives,
+answered the Git directory and showed the record.
+That is a limit of this wrapper which this round did not change:
+a command whose layout the reader declines shows no notice whatsoever.
+
+### Each control, red and green
+
+- `push_failure::a_command_whose_standard_error_goes_nowhere_leaves_the_notice_for_the_next_one`
+  in `src/native/binary/binary_push_failure_tests.rs`:
+  red with the guarded clause taken out,
+  which is the behaviour of the build as this round found it;
+  the assertion that fails is the record count,
+  `left: 0` and `right: 1`;
+  and green with the clause in place (`1 test run: 1 passed`).
+  The guarded clause is one line,
+  `|| !standard_error_carries_its_words()`,
+  so taking it out is the removal that proves the control guards it.
+- The module `foundation::standard_error_a_reader_can_read::tests` holds two controls.
+  The first says the null device carries no word,
+  while a pipe and a plain file and a pseudo-terminal of the control's own carry them;
+  and the null device is the device the kernel reports,
+  so `/dev/zero` beside it is not.
+  These two are green and cannot be red:
+  they read the new function,
+  which the build as it was found does not hold.
+  What proves the guard is the binary control above.
+
+### What the round left, and why
+
+- The commit still prints nothing,
+  which the records above decide.
+- A command whose standard error is a pipe still shows the notice and takes it,
+  even when a program at the other end discards what it reads.
+  A prompt's own status call is usually such a pipe,
+  so a rule that took a notice only at a terminal would leave every agent's standard error
+  and every harness's standard error without a notice.
+  What the round took instead is the null device,
+  which is the one stream a command can prove carries nothing.
+- The wrapper's notices of other kinds,
+  a kept worktree and a removal that went around a volume,
+  are kept by the same step,
+  and they are kept the same way by this rule.
+- The planning record still says a notice is shown by "the next wrapped command that is not machine-read".
+  `SPEC.md` and `README.md` now say which command that may be,
+  and the planning record stands as the record of the plan it was.
+
+### The checks this round ran
+
+- Each module of a file or a sentence this round changed ran threaded on this host:
+  `push::push_failure_notice` (36 passed);
+  `invocation::wrapped_command` (17 passed);
+  `worktree::worktree_kept_notices` (12 passed);
+  `worktree::worktree_removal_goes_around_a_foreign_volume` (13 passed);
+  `foundation::standard_error` (12 passed);
+  and the whole `source_guard` module (238 passed).
+  Two more modules name btrfs fixtures,
+  `worktree::worktree_landed_removal` and `worktree::worktree_remove_hand_over`,
+  so on this host they pass only with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`;
+  with it they passed 43 and 29.
+- The binary control above,
+  red and green,
+  under `native:test:binary:host`.
+- `cargo fmt --check` printed nothing.
+- `native:clippy` and `native:clippy:test-only-switches` each finished with no finding.
+- The repository linter found nothing on a line this round wrote.
+- Each changed Markdown file was rendered once with `pandoc --from=gfm --to=html5`,
+  and the part this round added was read back from the rendering.
+
+### What this round did not run, and why
+
+- The container gate did not run,
+  and neither did any ZFS route,
+  any btrfs route or any guest.
+  A round runs the modules it touched and the controls of every sentence it changed,
+  and the guide's section "A round runs no whole container gate" says the rest.
+- The whole library on this host,
+  which hangs in a module this package's guide names.
+- No shell prompt of this machine and no editor's own integration was read,
+  so which other commands of this machine hand the wrapper a standard error that is a pipe is not measured here.

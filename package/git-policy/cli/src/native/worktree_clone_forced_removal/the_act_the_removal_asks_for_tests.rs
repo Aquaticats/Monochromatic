@@ -185,7 +185,7 @@ fn a_request_naming_a_kind_the_table_refuses_ends_nothing() {
         &[AHolderTheActWeighed {
             at: "namespace mnt:[1] holds it at /srv/holder",
             proved: AHolderProvedEndable {
-                kind: HolderKind::LockedHolder,
+                kind: HolderKind::TasklessNamespace,
                 ..proved
             },
             protected: false,
@@ -195,7 +195,7 @@ fn a_request_naming_a_kind_the_table_refuses_ends_nothing() {
     )
     .expect_err("a kind the table does not end by ending blockers refuses the whole request");
     assert!(
-        refused.said.contains("locked-holder"),
+        refused.said.contains("taskless-namespace"),
         "the sentence names the kind: {}",
         refused.said
     );
