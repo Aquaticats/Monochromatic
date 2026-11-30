@@ -120,3 +120,43 @@ moved verbatim on 2026-11-23:
 
 - `hall-monitor/daemon` and its lint rule:
   **"Move hall-monitor to package-paused altogether."**
+## Carried from the questions file on 2026-11-30: the line breaks of `doc/research`, `doc/handover` and `doc/runbook`
+
+The heading `The `doc/research`, `doc/handover` and `doc/runbook` records' line breaks, cleared form only`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this record's answer on the fixer's `>` marker is what its one question waited on.
+
+Round:
+`semantic-line-breaks-cleared-in-doc-research-handover-and-runbook-form-only-every-file-renders-as-it-did`,
+branch `style/doc-semantic-line-breaks-cleared-in-doc-research-handover-and-runbook-form-only-every-file-renders-as-it-did`,
+merge into `main` `4bc5a13a58`.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The second and third derivations ignore this run's own branch.
+  Way not taken:
+  derive without an exclusion and discard the run's own branch by hand,
+  which costs a wrong answer that looks right,
+  and a reader cannot tell which rows came from it.
+- The scripts live in that round's folder and not in the repository.
+  Cost:
+  they expire with the folder a day after its last change,
+  so a later round rewriting them pays for them again.
+- The runbook's one file is its own commit rather than folded into the `doc` family's.
+  The brief allows one family or one package a commit;
+  three commits cost one more commit and read one folder further.
+- Four positive controls,
+  where the brief asks for one per comparison.
+  The extra three cost four small copies in the scratch folder,
+  and cover the shapes a single changed word would not:
+  a mid-line `>` and a second rule's finding.
+
+What it left,
+which the round named for whoever takes it:
+
+- `doc/planning/repository-linter-stays-at-zero.md` listed round 5 as work to come,
+  `312` findings in `11` files;
+  those eleven were cleared on that branch and the two held files were not.
+- The rule's `4` findings in the two held files join that scope's round when
+  `docs/prose-rules-issues-1749-1748-1717-1715-1693-1686` lands or is deleted.

@@ -1408,6 +1408,94 @@ each at the proposal's recommended option:
 What the proposal says each leaves undecided stays undecided,
 and the round that builds them says what it met.
 
+### Carried from the questions file on 2026-11-30: the round that revised the crate split's round 4 proposal
+
+The heading `The crate split's round 4 proposal, revised a third time with one mechanism per option`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because this section's seven answers are what that revision put forward.
+
+Round:
+`crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`,
+branch `docs/planning-crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`,
+merge into `main` `2a3834a849`.
+The proposal it revised is `doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- Which drawing to compile:
+  option C of question 4.
+  Way not taken:
+  strike the claim and offer the placement undrawn,
+  which leaves the option now ranked first resting on a read alone,
+  with the two uses the other options add as the only measured difference.
+- Whether the newly drawn option may be ranked first:
+  C is recommended for question 4.
+  Way not taken:
+  keep A first and add C as a third option,
+  which recommends an option that must merge red or untangle when a placement that adds no finding exists.
+- Question 6's recommendation:
+  B,
+  by delivery,
+  though the read suggested A.
+  Way not taken:
+  A,
+  on the ground that the plan records no signature for it.
+  Cost:
+  the round is larger than the plan's five changes,
+  and that file becomes the change's only record,
+  which the option text and the ranking state.
+- The proposal's numbering:
+  seven questions,
+  sections 1 to 7,
+  and section 8 with no question,
+  so one numbering holds throughout.
+  Way not taken:
+  five questions with the exit code as a sub-item of question 1.
+  Cost:
+  every cross-reference in the file had to be rewritten,
+  and the third read's own wording no longer matches the numbers.
+- Option A's answer at the base context:
+  the base answers `nothing()`,
+  and each of the 19 inheriting sites on the landing path answers by hand.
+  Way not taken:
+  let the base answer "a landing" and bound the upkeep some other way.
+  Cost:
+  an unbounded `git maintenance run --auto` in work nobody waits for,
+  which is the owner's rule against waiting for good.
+- Where the step record's type lives:
+  `current_step_record` in `how_long_the_program_waits_for_git_steps`,
+  for both options.
+  Way not taken:
+  beside `GitContext` in `starting_git_and_describing_a_run`.
+  Cost:
+  a two-folder loop the linter refuses.
+- The committed copy of the new file carries doc comments the package's linter requires on every `use`,
+  `impl` and function.
+  Way not taken:
+  commit it exactly as it compiled.
+  Cost:
+  the copy is not byte-identical to the tree that compiled,
+  and the folder's README says so.
+- The proposal's own prose:
+  the repository linter's `--fix` applied the semantic line breaks it demands,
+  and three numbered summary lines were then rewritten by hand,
+  because `+1,` and `-1.` at a line's start would parse as list markers.
+  Way not taken:
+  hand-splitting fifty paragraphs.
+  Cost:
+  a few quoted phrases are split across lines,
+  which renders as one phrase.
+- Reverting the drawing:
+  `git restore --no-enforce-worktree` after saving the patch,
+  which is the wrapper's own documented hatch,
+  because `git checkout --` was refused while the tree held changes.
+  Way not taken:
+  leave the tree dirty and revert by hand.
+  Cost:
+  none beyond the patch copy,
+  which is committed.
+
 ### The two-forces design's five open states
 
 From `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`
@@ -1773,6 +1861,62 @@ The session takes each as the proposal's round proposed it:
 - One finding is printed for each break.
   The round that builds the class measures the size of a whole run's output first,
   and a cap or one finding for each file comes back as a question if that size is not usable.
+
+### Carried from the questions file on 2026-11-30: the round that revised the line-break proposal
+
+The heading `The line-break proposal takes the owner's answers and says what is built next`
+left `doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because the answers this record and the two sections before it hold are the ones that round carried.
+
+Round:
+`monochromatic-lint-line-break-proposal-takes-the-owners-answers-and-says-what-is-built-next`,
+branch `docs/planning-monochromatic-lint-line-break-proposal-takes-the-owners-answers-and-says-what-is-built-next`,
+merge into `main` `72f6fb08b5`.
+The proposal it revised is
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+whose seven decisions those answers settled.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- The record's option texts are quoted in fenced `text` blocks rather than blockquotes.
+  Way not taken:
+  a blockquote,
+  which reads better,
+  but the linter's own rule reports a break point followed by prose on the same line,
+  and the 31-word list and the dash bullet have several such lines,
+  so a blockquote would ship findings.
+  Cost:
+  the record's own `>` markers show in the code block,
+  and the page says they are the record's.
+- Every line it wrote breaks at a clause boundary,
+  as the page's existing text does,
+  because that is the only shape the existing rule leaves unreported.
+  Way not taken:
+  ordinary wrapping,
+  which would add findings to a page about findings.
+- Decision 5's taken text names "a fix that joins them" and no option by name.
+  It read that as the page's first option,
+  the removal fix,
+  because the route joins only a break a new wrap cut.
+  Way not taken:
+  leaving it as "a fix",
+  which a builder could not tell from "both".
+- The page's revision time is the clock's when the status block was written,
+  2026-11-28T18:17:12-05:00,
+  while the round's commits run from 18:15:02 to 18:22:00.
+  Way not taken:
+  rewrite the timestamp at each later edit,
+  which would need one more commit after every change and would still trail the last one.
+- It reused the kept quotation checker instead of writing or extending code.
+  Way not taken:
+  teaching it blockquotes,
+  a code change the brief forbids.
+  Cost:
+  a quotation must live in a fenced block to be checked.
+- The seven picks above are proposals in the page,
+  not decisions,
+  and the coordinating session adopts or asks.
 
 ### Three answers on what the restore left
 

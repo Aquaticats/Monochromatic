@@ -7612,6 +7612,14 @@ none.
 
 ### The forced removal, shown against a real pool in a guest
 
+One of the two questions here is answered,
+and the other is not:
+the pick in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+under "One force",
+has one `--force` go through a destruction plan it cannot read.
+The cleanliness question has no record yet,
+so it and the round's own report stay here.
+
 Round:
 `zfs-removal-that-reads-force-guest-arms-against-a-real-pool`.
 Branch:
@@ -7912,120 +7920,6 @@ What it chose that its brief did not decide:
   Cost:
   the sentence has to assume the record was not moved by another run in between,
   which is what a dry run's own silence makes true.
-
-What it asks the owner:
-nothing.
-
-What it leaves for a later round or the coordinating session:
-nothing the report says is owed to one.
-
-Kept files a file in this repository cites by path:
-none.
-
-### The crate split's round 4 proposal, revised a third time with one mechanism per option
-
-Round:
-`crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`.
-Branch:
-`docs/planning-crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`.
-Merge into `main`:
-`2a3834a849`.
-The proposal it revised:
-`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
-whose seven numbered questions stay in the proposal,
-with what a yes leaves undecided beside each there.
-
-What it chose that its brief did not decide:
-
-- **Which drawing to compile.**
-  The brief allowed one drawing.
-  Taking:
-  option C of question 4.
-  Way not taken:
-  strike the claim and offer the placement undrawn.
-  Cost of the way not taken:
-  the option now ranked first would rest on a read alone,
-  and the two uses the other options add would be the only measured difference.
-- **Whether the newly drawn option may be ranked first.**
-  Taking:
-  C is recommended for question 4.
-  Way not taken:
-  keep A first and add C as a third option.
-  Cost:
-  recommending an option that must merge red or untangle
-  when a placement that adds no finding exists.
-- **Question 6's recommendation.**
-  The read suggested adopting A (leave it).
-  Taking:
-  B,
-  by delivery.
-  Way not taken:
-  A,
-  on the ground that the plan records no signature for it.
-  Cost:
-  the round is larger than the plan's five changes,
-  and this file becomes the change's only record,
-  which the option text and the ranking state.
-- **The proposal's numbering.**
-  Taking:
-  seven questions,
-  sections 1 to 7,
-  and section 8 with no question,
-  so one numbering holds throughout.
-  Way not taken:
-  five questions with the exit code as a sub-item of question 1.
-  Cost:
-  every cross-reference in the file had to be rewritten,
-  and the third read's own wording ("question 2" for after-stop) no longer matches the numbers.
-  This report keeps the read's numbering when naming its findings.
-- **Option A's answer at the base context.**
-  Taking:
-  the base answers `nothing()`,
-  and each of the 19 inheriting sites on the landing path answers by hand.
-  Way not taken:
-  let the base answer "a landing" and bound the upkeep some other way.
-  Cost:
-  an unbounded `git maintenance run --auto` in work nobody waits for,
-  which is the owner's rule against waiting for good.
-- **Where the step record's type lives.**
-  Taking:
-  `current_step_record` in `how_long_the_program_waits_for_git_steps`,
-  for both options.
-  Way not taken:
-  beside `GitContext` in `starting_git_and_describing_a_run`.
-  Cost:
-  a two-folder loop the linter refuses
-  (`starting_git_and_describing_a_run` would use `landing_commits`).
-- **The committed copy of the new file.**
-  Taking:
-  it carries doc comments the package's linter requires on every `use`,
-  `impl` and function.
-  Way not taken:
-  commit it exactly as it compiled.
-  Cost:
-  the copy is not byte-identical to the tree that compiled,
-  and the folder's README says so.
-- **The proposal's own prose.**
-  Taking:
-  the repository linter's `--fix` applied the semantic line breaks it demands,
-  and I then rewrote three numbered summary lines by hand
-  because `+1,` and `−1.` at a line's start would parse as list markers.
-  Way not taken:
-  hand-splitting fifty paragraphs.
-  Cost:
-  a few quoted phrases are split across lines ("What is told,"
-  / "not asked"),
-  which renders as one phrase.
-- **Reverting the drawing.**
-  Taking:
-  `git restore --no-enforce-worktree` after saving the patch,
-  which is the wrapper's own documented hatch,
-  because `git checkout --` was refused while the tree held changes.
-  Way not taken:
-  leave the tree dirty and revert by hand.
-  Cost:
-  none beyond the patch copy,
-  which is committed.
 
 What it asks the owner:
 nothing.
@@ -8697,64 +8591,6 @@ nothing the report says is owed to one.
 Kept files a file in this repository cites by path:
 none.
 
-### The line-break proposal takes the owner's answers and says what is built next
-
-Round:
-`monochromatic-lint-line-break-proposal-takes-the-owners-answers-and-says-what-is-built-next`.
-Branch:
-`docs/planning-monochromatic-lint-line-break-proposal-takes-the-owners-answers-and-says-what-is-built-next`.
-Merge into `main`:
-`72f6fb08b5`.
-The proposal it revised:
-`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
-whose seven decisions the round's answers settled,
-each with its ways and the pick.
-
-What it chose that its brief did not decide:
-
-- The record's option texts are quoted in fenced `text` blocks rather than blockquotes.
-  The way not taken is a blockquote,
-  which reads better,
-  but the linter's own rule reports a break point followed by prose on the same line,
-  and the 31-word list and the dash bullet have several such lines,
-  so a blockquote would ship findings.
-  The cost is that the record's own `>` markers show in the code block;
-  the page says they are the record's.
-- Every line I wrote breaks at a clause boundary,
-  as the page's existing text does,
-  because that is the only shape the existing rule leaves unreported.
-  The way not taken is ordinary wrapping,
-  which would add findings to a page about findings.
-- Decision 5's taken text names "a fix that joins them" and no option by name.
-  I read it as the page's first option,
-  the removal fix,
-  and say so,
-  because the route joins only a break a new wrap cut.
-  The way not taken is leaving it as "a fix",
-  which a builder could not tell from "both".
-- The page's revision time is the clock's when I wrote the status block,
-  2026-11-28T18:17:12-05:00,
-  while the round's commits run from 18:15:02 to 18:22:00.
-  The way not taken is rewriting the timestamp at each later edit,
-  which would need one more commit
-  after every change and would still trail the last one.
-- I reused the kept quotation checker instead of writing or extending code.
-  The way not taken is teaching it blockquotes,
-  a code change the brief forbids.
-  The cost is that a quotation must live in a fenced block to be checked.
-- The seven picks above are proposals in the page,
-  not decisions;
-  the coordinating session adopts or asks.
-
-What it asks the owner:
-nothing.
-
-What it leaves for a later round or the coordinating session:
-nothing the report says is owed to one.
-
-Kept files a file in this repository cites by path:
-none.
-
 ### The line-break fixer's three recorded defects, each with a control
 
 Round:
@@ -9308,49 +9144,6 @@ What it leaves for a later round or the coordinating session:
 - Cost of the way taken:
   nothing of this round survives a day in `~/temp`
   unless the coordinating session moves these figures into the repository.
-
-Kept files a file in this repository cites by path:
-none.
-
-### The `doc/research`, `doc/handover` and `doc/runbook` records' line breaks, cleared form only
-
-Round:
-`semantic-line-breaks-cleared-in-doc-research-handover-and-runbook-form-only-every-file-renders-as-it-did`.
-Branch:
-`style/doc-semantic-line-breaks-cleared-in-doc-research-handover-and-runbook-form-only-every-file-renders-as-it-did`.
-Merge into `main`:
-`4bc5a13a58`.
-
-What it chose that its brief did not decide:
-
-- The second and third derivations ignore this run's own branch.
-  The way not taken is to derive without an exclusion and discard the run's own branch by hand;
-  it costs a wrong answer that looks right,
-  and a reader cannot tell which rows came from it.
-- The scripts live in this folder and not in the repository.
-  The cost is that these scripts expire with this folder a day after its last change,
-  so a later round rewriting them pays for them again.
-- The runbook's one file is its own commit rather than folded into the `doc` family's.
-  The brief allows one family or one package a commit;
-  three commits cost one more commit and read one folder further.
-- Four positive controls,
-  where the brief asks for one per comparison.
-  The extra three cost four small copies in the scratch folder and cover the shapes a single changed word would not:
-  a mid-line `>` and a second rule's finding.
-
-What it asks the owner:
-
-- Whether the fixer's added `>` marker is the right form is still unanswered,
-  and this population did not exercise it:
-  no marker was written here.
-
-What it leaves for a later round or the coordinating session:
-
-- `doc/planning/repository-linter-stays-at-zero.md` still lists round 5 as work to come,
-  `312` findings in `11` files;
-  those eleven are cleared on this branch and the two held files are not.
-- The rule's `4` findings in the two held files join this scope's round when
-  `docs/prose-rules-issues-1749-1748-1717-1715-1693-1686` lands or is deleted.
 
 Kept files a file in this repository cites by path:
 none.
