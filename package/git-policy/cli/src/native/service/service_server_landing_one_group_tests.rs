@@ -166,8 +166,8 @@ fn a_request() -> CommitRequest {
 fn error_lines(entries: &[crate::service_timing::capture::Captured]) -> Vec<String> {
     return entries
         .iter()
-        .filter(|entry| entry.priority == Priority::Error)
-        .map(|entry| entry.message.clone())
+        .filter(|entry| return entry.priority == Priority::Error)
+        .map(|entry| return entry.message.clone())
         .collect();
 }
 
@@ -189,10 +189,12 @@ fn without_the_moment(message: &str) -> &str {
 }
 
 /// What:
-///  The control: a group of one request whose decision record cannot be written.
+///  The control:
+///  a group of one request whose decision record cannot be written.
 /// Why:
-///  The record's folder takes no new file, the write fails as it does on a full or refused file system,
-///  and the line the group writes must name the request,
+///  The record's folder takes no new file,
+///  and the write fails as it does on a full or refused file system,
+///  so the line the group writes must name the request,
 ///  the file,
 ///  and the operating system's own answer.
 ///
