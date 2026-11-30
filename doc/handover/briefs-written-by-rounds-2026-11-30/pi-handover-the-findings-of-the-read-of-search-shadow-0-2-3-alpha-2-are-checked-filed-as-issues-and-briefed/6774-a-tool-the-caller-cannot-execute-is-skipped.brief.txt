@@ -1,0 +1,41 @@
+```text
+NAME: search-shadow-a-tool-the-caller-cannot-execute-is-skipped-like-a-shell-skips-it
+KIND: fix
+ISSUES: 6774
+TITLE: The lookup of the real tool skips a candidate the caller may not execute, as a shell and `execvp` do, and runs the tool behind it
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: and replaces itself with the real tool, which keeps the priority
+REPORT: the red with a candidate of mode 011 and a good tool behind it, quoted; what the lookup now tests and why it is the caller's right rather than any bit; the interpreter and loader cases with what each does now; each control red and green; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family, the finders and the whole-tree counters. Started under one of those names it lowers its own disk priority and replaces itself with the real tool it finds on `PATH`, so a search through it behaves as the real tool does.
+
+The lookup is `find_in_path` in `package/search-shadow/cli/src/real_binary.rs`: it walks the entries of `PATH`, asks `is_executable_file` about each candidate, and skips the shadow's own links. Read `package/search-shadow/cli/src/real_binary.rs` and `package/search-shadow/cli/src/shim.rs` whole, and the README's "Never starts a shadow" and "Exit codes" sections.
+
+GitHub issue 6774 is open. `is_executable_file` answers `(metadata.permissions().mode() & EXECUTE_BITS) != 0`: any execute bit at all. A shell, and `execvp`, test whether the effective user may execute the file, so with a copy of `grep` whose mode is `011` ahead of the real one, `bash -c 'grep needle a.txt'` and `env grep needle a.txt` both print the match and exit 0, and the shadow commits to that file, fails to start it, and ends with `search-shadow: could not start <path>: Permission denied (os error 13)` and status 126. The same first-candidate commitment applies to a candidate whose interpreter or loader is missing, which is a related issue's state; that issue corrects what the line says, and this one decides which candidate the lookup chooses.
+
+## Your task
+
+One thing: the lookup chooses and starts a tool the way a shell does, and a candidate the caller cannot use does not end the search while a usable one stands behind it.
+
+1. Show it red first, in a fixture with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH` (the shadow's links first, then a folder holding the bad candidate, then the real tools): a candidate of mode `011`, one of mode `411`, and one of mode `111`. Quote each message and status, with `bash -c` and `env` beside it for each.
+2. Decide the test the lookup makes, and say why: the effective user's right to execute the file, by the access check the system offers for it, rather than any bit of the mode. Say what your test does for a file on a file system that does not record permission bits, and for a file the caller may execute but not read, which the crate needs to read to check the identity.
+3. The interpreter and loader cases: a candidate the caller may execute whose interpreter or loader is missing is, for a shell, a file it moves on from. Say what the lookup does now for that candidate, and align it with the shell or record why it does not. Another round owns what the line for a failed start says; leave its words to it and keep the two changes apart in your report.
+4. The identity check stays: a candidate that is a shadow, or leads to one, is still skipped without being started, and a candidate whose identity cannot be read is still no verdict.
+5. The README says what the lookup does when a candidate cannot be used, if that is a state a person can meet. Quote the sentence before and after.
+
+## What the build has to meet
+
+- The red first, quoted, for the three modes, with the controls beside them.
+- After the change: with a candidate the caller cannot execute and a real tool behind it on `PATH`, the search runs through the shadow with the match and the real tool's status, compared byte for byte with a direct run; with a candidate the caller may execute, the lookup still chooses that one and does not skip to the next; a candidate that is a shadow is still skipped.
+- A control in `package/search-shadow/cli/src/real_binary_tests.rs` (or beside it) goes red on today's code; the fixture's `HOME`, `XDG_RUNTIME_DIR` and `PATH` are its own.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red for the three modes, quoted, with `bash` and `env` beside each. The test the lookup now makes, what disqualified any other, and what it does for an unreadable candidate and for a file system that records no permissions. What the interpreter and loader cases do before and after. The README sentence before and after, if any. Each control's red and green. What you did not verify, and why.

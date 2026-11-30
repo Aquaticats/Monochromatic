@@ -1,0 +1,41 @@
+```text
+NAME: search-shadow-links-survive-an-upgrade-of-the-crate
+KIND: fix
+ISSUES: 6772
+TITLE: A worktree's shadow links keep resolving after the crate is upgraded and the older version folder is removed
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: Run it again after installing or removing a tool.
+REPORT: the red with a second version installed and removed, quoted; what the link now names and why; what a worktree whose links an older release wrote does at its next search; whether the repair is this crate's or the toolchain manager's, and the lines that decide; each control red and green; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family, the finders and the whole-tree counters. `search-shadow link DIR` writes a symbolic link in `DIR` for every shadowed tool whose real program is on `PATH`, and `.config/mise/conf.d/20-env.toml` puts the worktree's `.cache/search-shadow-bin` first on `PATH`, so a search in a worktree runs through the shadow. Read `package/search-shadow/cli/README.md` whole first, especially "Use" and "Never starts a shadow", and `package/search-shadow/cli/src/link.rs` and `src/cli.rs` whole.
+
+The toolchain plan installs the crate into a folder named for its version (`~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-search-shadow/<version>/`) with a `current` link beside it, runs `search-shadow link .cache/search-shadow-bin` as that entry's postinstall, and removes the older version folder at the next install. The links the postinstall writes name the versioned folder, because `src/cli.rs:155` takes `env::current_exe()` and `src/link.rs:220` writes that path. So an upgrade dangles every link written before it, in every worktree but the one whose install ran.
+
+GitHub issue 6772 is open. Measured on this machine on 2026-11-30: of the 52 worktrees under `.claude/worktrees` that hold a `.cache/search-shadow-bin` folder, 128 of 416 links dangle, all of them naming a `0.2.3-alpha.1` folder that is gone; a worktree whose `rg` link dangles resolves `rg` to `.cache/toolchain-bin/rg` and runs ripgrep 16 unshadowed, at normal disk priority, with none of the refusals and no message. The `.launch` record the toolchain writes for the same program names `.../current/search-shadow`, a path that survives an upgrade.
+
+## Your task
+
+One thing: a link `search-shadow link` writes keeps resolving after the crate is upgraded and the older version folder is removed.
+
+1. Show it red first, with no install of your own: make a fixture under your scratch folder that holds two versioned folders of a copy of the installed program, a `current` link beside them, and a `.cache/search-shadow-bin` written by today's `link`; then remove the older folder as an upgrade does, and show what the link resolves to and what a search through it runs. Quote the line and the resolution.
+2. Design the ways to make a link survive, until a disqualifying problem shows for each, and build the one whose result is best for a person whose worktrees were installed by an older release. The review's suggestions, which are suggestions and not decisions of the project: link to the `current` path (which means `link` accepts a target or the toolchain's postinstall passes one), or keep the previous version folder while a link names it. Another way you find is welcome. Say what each gives up: a `current` link that a removal leaves pointing at nothing, a versioned path that a removal takes away, a repair that only runs for the worktree whose install ran.
+3. Repair what an upgrade already broke, at the point a person meets it: the next `search-shadow link` in that folder, a `link` that notices a dangling link of its own and rewrites it, or a line a search through a dangling link prints. `link` already owns its own links and takes over a dangling one that points at a `search-shadow` program; say how far that reaches and what it does not.
+4. The boundary: whether the fix belongs in this crate or in the toolchain manager's install step is a decision this crate does not hold. Build what this crate can do, name what the toolchain side would have to do with the file and line that would change, and put it to the owner as a question in your report with each option's mechanism and what it changes for good.
+5. `package/search-shadow/cli/README.md`'s "Use" section says what a person has to do after an install or an upgrade, and what happens to links an older release wrote. Quote each sentence before and after.
+
+## What the build has to meet
+
+- The red first, quoted, from step 1.
+- After the change, in the same fixture: the link resolves and a search through it runs the shadow after the older version folder is removed; a link a person made by hand, or one that points at another program, is still left alone and named on standard error; `link` still removes a shadow link whose real tool has gone, and still takes over a dangling link to a `search-shadow` program.
+- A control that goes red on today's code, in `package/search-shadow/cli/src/link_tests.rs` or `tests/shim.rs`; the fixture's `HOME`, `XDG_RUNTIME_DIR` and `PATH` are its own, and nothing of the machine's installed toolchain is written or removed.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red, quoted, and what the link resolved to before and after. What the link now names, and what disqualified each way you did not take. What a worktree whose links an older release wrote does at its next search, and what repairs it. Whether the repair is this crate's or the toolchain manager's, with the lines that decide, and the question you leave, word for word. Each control's red and green. What you did not verify, and why.

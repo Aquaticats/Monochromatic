@@ -1,0 +1,41 @@
+```text
+NAME: search-shadow-reads-path-as-the-shell-reads-it
+KIND: fix
+ISSUES: 6775
+TITLE: A `PATH` that holds an entry not valid as text still finds the real tool, and a `PATH` that is unset gets a line that says so
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: Passes arguments through byte for byte, including ones that are not valid UTF-8.
+REPORT: the red with a `PATH` entry holding byte 0xFF, quoted, with `bash` beside it; what the lookup now reads and how a value that is not text is handled; what an unset `PATH` prints and why; each control red and green; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family, the finders and the whole-tree counters. Started under one of those names it lowers its own disk priority, looks for the real tool on `PATH`, and replaces itself with it. `search-shadow link DIR` looks for the real tools on `PATH` the same way. Read `package/search-shadow/cli/README.md` whole first, especially "What it does" and "Use", then `src/shim.rs`, `src/cli.rs` and `src/real_binary.rs` whole.
+
+The lookup reads the value of `PATH` with `env::var("PATH").unwrap_or_default()` in two places, `package/search-shadow/cli/src/shim.rs:179` and `package/search-shadow/cli/src/cli.rs:173`, and splits it with `split(':')` in `package/search-shadow/cli/src/real_binary.rs`. `env::var` fails on a value that is not valid UTF-8 and the code turns that failure into the empty text, which reads as an empty `PATH`.
+
+GitHub issue 6775 is open. With an entry holding byte `0xFF` first on `PATH` and the shadow's links after it, `bash -c 'grep needle a.txt'` skips the unusable entry and runs the real tool (the match, status 0), and the shadow ends with `search-shadow: no real `grep` found on PATH (the shadow links themselves are skipped). Install `grep` or fix PATH.` and status 127. A `PATH` with no variable at all is the same shape and a weaker case: `env -i ... grep needle a.txt` finds `rg` through the default path `execvp` uses, while the shadow says none is installed; a shell with the variable unset finds nothing either, so the round's job there is the line, not the search.
+
+## Your task
+
+One thing: `PATH` is read the way a shell reads it, and a `PATH` entry or variable the shadow cannot use is reported as what it is.
+
+1. Show it red first, in a fixture with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH`. An entry whose name holds byte `0xFF` needs no directory on disk: the entry can name a directory that does not exist, since the lookup skips a missing entry anyway. Quote the shadow's line and status with `bash -c` beside it, and the same for a `PATH` unset (`env -i` with the shadow started by absolute path) against `env` started the same way.
+2. Read the value as the system offers it: the variable as operating-system text, split by the platform's own path-list rule, so an entry that is not valid UTF-8 is an entry like any other and a missing or empty variable is told apart from a value that is there.
+3. Make the line say which state it is in: no real tool on a `PATH` that was read, or no `PATH` at all, or a `PATH` whose entries the shadow could not use. Say which status each ends with, and why that is the status a shell's own failure would give.
+4. `search-shadow link` reads the same value with the same line; it links from such a `PATH`, or says why it cannot.
+5. The README's "Passes arguments through byte for byte, including ones that are not valid UTF-8" is about arguments; if the crates' own docs claim anything about `PATH`, they say what the code now does. Quote each sentence before and after.
+
+## What the build has to meet
+
+- The red first, quoted, for the entry holding byte `0xFF` and for the unset variable, each with the shell's answer beside it.
+- After the change: the search runs through the shadow with the real tool's standard output, standard error and status, compared byte for byte with a direct run, when an unusable entry stands before the real tool; a `PATH` unset prints a line that says the variable is missing and ends with the status the round shows a shell gives; `link` links from a `PATH` holding an unusable entry.
+- A control in `package/search-shadow/cli/src/real_binary_tests.rs` and one in `tests/shim.rs`, each with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH`, goes red on today's code.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red for the unusable entry and the unset variable, quoted, with `bash` and `env` beside each. What the lookup now reads and how each state is told apart. Each line before and after, with its status. What `link` does from such a `PATH`. Each control's red and green. What you did not verify (a file name that is not valid UTF-8 cannot be created on this machine's home file system, so say what your fixture could and could not build), and why.

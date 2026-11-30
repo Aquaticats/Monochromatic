@@ -1,0 +1,45 @@
+```text
+NAME: search-shadow-a-failed-start-says-its-cause-and-what-to-check
+KIND: fix
+ISSUES: 6773, 6781
+TITLE: A start the shadow cannot make ends with the crate's own line, the status 126 the README names, and a sentence that says which cause it was and what to check
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: the real tool was found but could not be started
+REPORT: the red for a corrupt program, a program with a missing interpreter and a program the caller may not execute, quoted; what the exec path does now and why the shell no longer appears; each line before and after, with the status; each control red and green; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family, the finders and the whole-tree counters. Started under one of those names it lowers its own disk priority, then starts the real program it found on `PATH`: for a normal search by replacing itself (`src/launch.rs`), and for a lone version or help flag by starting a child and adding one line after the real tool's output (`src/announce.rs`). Read `package/search-shadow/cli/README.md` whole first, especially "Exit codes" and "Never starts a shadow", then `src/launch.rs`, `src/shim.rs`, `src/refused_start.rs` and `src/shadow_identity/vetted_program.rs` whole.
+
+A chosen program is opened once and checked while open, and a compiled one is started through that open file, `/proc/self/fd/<n>`. What the crate prints when the start fails is `search-shadow: could not start <path>: <the system's own words>`, and it exits 126.
+
+Two GitHub issues are open, and they are the two ends of one path.
+
+Issue 6773: when the kernel refuses the chosen file with `ENOEXEC` (an ELF whose header or contents are damaged, a binary for another machine), `execvp` retries it as a shell script and runs `/bin/sh /proc/self/fd/<n>`; the descriptor is close-on-exec, so the shell finds it closed and prints `/bin/sh: /proc/self/fd/3: No such file or directory` and the process exits 127. A person sees a message that names no tool, in place of the crate's line, with the status of "command not found". The spawn path of the same crate says `could not start <path>: Exec format error (os error 8)` and exits 126, so the two paths disagree.
+
+Issue 6781: a program that exists whose interpreter or loader is missing ends as `could not start <path>: No such file or directory (os error 2)`, which blames the file a person can see, and no refused-start line says what to check for `Permission denied`, `Exec format error` or a missing interpreter, nor which tool the person typed rather than which program the lookup chose.
+
+## Your task
+
+One thing: a start the crate cannot make ends with the crate's own line, the status the README names, and a sentence that says which cause it was and what to check.
+
+1. Show it red first, in a fixture with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH` (the shadow's links first, then a folder holding the bad program, then the real tools): a file whose first four bytes are the ELF magic followed by garbage; a script whose interpreter does not exist; a copy of a real program whose loader is missing; a file the caller may execute but cannot read; and a program that is gone between the lookup and the open, if you can build that race without weakening the fixture. Quote each message and status, with the direct run through `bash` beside it.
+2. Make the exec path end with the crate's own line and 126 for a file the kernel refuses, and say how: the review's suggestion is to start the vetted descriptor with `execve` directly, so no shell takes over, and to map `ENOEXEC` to the same line the spawn path prints; another way you find is welcome. Whatever you build, the shell must not appear in the message and 127 must not stand for this fault.
+3. Make each line say what happened and what to check, for the causes this crate can tell apart: the program is gone; the program is there and its interpreter or loader is missing (a `stat` of the path at that moment, and what the race makes of it); the caller may not execute it; the kernel refuses the file; and a chosen file that turned out to be a shadow. Each line names the tool the person typed and the program the lookup chose, and no line blames the file for a fault it does not have.
+4. The comment in `src/refused_start_tests.rs` that calls a vanished program the commonest refusal says what the lookup actually makes of it; correct it, or correct the code, whichever is true after your change.
+5. The spawn path and the exec path give the same line for the same fault, and the README's exit-code list stays true.
+
+## What the build has to meet
+
+- The red first, quoted, for every fixture in step 1, with the status each ends with today.
+- After the change: the corrupt program ends with the crate's line and status 126; the missing interpreter ends with a line that says the program is there and what is missing; `Permission denied` and `Exec format error` each get a sentence that says what to check and what to type; the exit status is 126 wherever the README says 126, and 127 only when no real tool was found.
+- A control in `package/search-shadow/cli/tests/shim.rs` that runs the search through the shadow in exec mode, and one in `src/refused_start_tests.rs` for the line's text; each goes red on today's code.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red for a corrupt program, a program with a missing interpreter, one with a missing loader, and one the caller may not execute, each quoted with its status, and what `bash` and the spawn path printed for the same file. What the exec path does now, and why no shell can appear. Each line before and after, with the status. Whether exec and spawn now agree, and where the code makes them. Each control's red and green. What you did not verify, and why.
