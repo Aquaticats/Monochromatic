@@ -3,7 +3,7 @@ NAME: git-policy-cli-the-clock-ticks-a-service-used-never-go-down-when-a-thread-
 KIND: test
 ISSUES: 6333
 TITLE: The processor time a running process used never falls while it runs, and the idle-service control subtracts only from a sum that cannot fall.
-CPU: 400
+PROCESSOR: 400
 MEMORY: 24G
 QUOTE: package/git-policy/cli/src/native/binary/binary_support_process_cpu_counters.rs :: so a thread a listing names can be gone before its own file is read,
 QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail: commit it, remove the guard, rebuild, run, restore; restoring discards uncommitted work on that file.
