@@ -4,13 +4,18 @@
 //!  the file the record's write was refused at,
 //!  and the operating system's own answer to that write.
 //! Why:
-//!  The record settles one race (a request its client withdrew while the landing thread was stuck in a write is not
-//!  landed),
+//!  The record settles one race:
+//!  a request its client withdrew while the landing thread was stuck in a write is not landed,
 //!  so a request whose record cannot be written is answered with a failure and not landed,
-//!  and until this control that answer's line said only that, with no cause:
-//!  on 2026-11-12 the disk under the wrapper's state folder was full while the file system the repository lives on
-//!  had 559 GiB free, and the person had to work the cause out from the source and from `df`.
-//!  A full file system, a permission, a read-only mount, a quota and a missing folder are five different repairs,
+//!  and until this control that answer's line said only that,
+//!  with no cause.
+//!  On 2026-11-12 the disk under the wrapper's state folder was full
+//!  while the file system the repository lives on had 559 GiB free,
+//!  and the person had to work the cause out from the source and from `df`.
+//!  A full file system,
+//!  a permission,
+//!  a read-only mount,
+//!  a quota and a missing folder are five different repairs,
 //!  and the operating system's own answer is what tells them apart.
 //!
 //! In TS you'd write (pseudocode):
@@ -147,6 +152,17 @@ fn a_request() -> CommitRequest {
 /// ```ts
 /// const theLinesOf = (entries: Captured[]): string[] => entries.filter((e) => e.priority === 'err').map((e) => e.message);
 /// ```
+/// What:
+///  The one entry of the err priority a group's admission wrote,
+///  as the words a person reads in the journal.
+/// Why:
+///  The control is about that line and nothing else,
+///  so an entry of another priority is not an input here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const errorLines = (entries: Captured[]): string[] => entries.filter((e) => e.priority === 'err').map((e) => e.message);
+/// ```
 fn error_lines(entries: &[crate::service_timing::capture::Captured]) -> Vec<String> {
     return entries
         .iter()
@@ -172,6 +188,18 @@ fn without_the_moment(message: &str) -> &str {
     };
 }
 
+/// What:
+///  The control: a group of one request whose decision record cannot be written.
+/// Why:
+///  The record's folder takes no new file, the write fails as it does on a full or refused file system,
+///  and the line the group writes must name the request,
+///  the file,
+///  and the operating system's own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the line names the operating system answer', () => { /* chmod, landTheGroup, read entries, compare the line */ });
+/// ```
 #[test]
 fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_systems_answer() {
     // What: `fixture` makes a folder of this thread's own (its name carries the process number and a counter), so
@@ -274,40 +302,28 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     )
     .expect("let the fixture be emptied again");
     let lines: Vec<String> = error_lines(entries.as_slice());
-    // The group's own summary line is not this control's subject, and what the request's line adds is the cause.
-    let named_the_record: Vec<&String> = lines
-        .iter()
-        .filter(|line| line.contains(record.display().to_string().as_str()))
-        .collect();
     println!("the lines: {lines:?}");
     assert_eq!(
-        named_the_record.len(),
+        lines.len(),
         1,
-        "one line of the admission names the decision file the write was refused at: {lines:?}"
+        "the admission of this one request writes one line: {lines:?}"
     );
-    let line: &str = named_the_record[0].as_str();
+    let line: &str = lines[0].as_str();
     // What: the sentence the line must be, built from the request, the record's path and the operating system's own
     //       answer.
     // Why:  the control checks the whole line a person reads and not a word of it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const expected = `the record of the landing thread could not be written for the request ${THE_REQUEST} at ${record}: ${met}; the error's kind is ${met.kind()}. The request is answered with a failure and not landed`;
+    // const expected = `the request ${THE_REQUEST} could not be admitted to its group (the record of the landing thread cannot be written at ${record}: ${met}, whose kind is ${met.kind()}), so it is answered with a failure and not landed`;
     // ```
     let expected: String = format!(
-        "the record of the landing thread could not be written for the request {THE_REQUEST} at {path}: {met}; the error's kind is {kind:?}. The request is answered with a failure and not landed",
+        "the request {THE_REQUEST} could not be admitted to its group (the record of the landing thread cannot be written at {path}: {met}, whose kind is {kind:?}), so it is answered with a failure and not landed",
         path = record.display(),
         kind = met.kind(),
     );
     println!("the line: {line}");
     assert_eq!(without_the_moment(line), expected, "{line}");
-    assert!(
-        lines.iter().any(
-            |summary| summary.contains("could not be admitted to its group")
-                && summary.contains("answered with a failure and not landed")
-        ),
-        "the group's summary line still says the request is answered with a failure and not landed: {lines:?}"
-    );
     // The client is told the failure the line says it is told, and nothing of its request landed.
     let answer: ServiceMessage = answers.try_recv().expect("the client is answered");
     assert!(
