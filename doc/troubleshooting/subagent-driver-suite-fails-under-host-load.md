@@ -1263,8 +1263,8 @@ This section changes nothing of 6651's subject.
 
 ## The wait for the work a run left behind, decided on a control group, 2026-11-30
 
-Recorded 2026-11-30T09:26:56-05:00,
-the commit time of `7717fcd57c`,
+Recorded 2026-11-30T10:04:27-05:00,
+the commit time of `7e08bb5d62`,
 which is the change this section is about.
 It is unapproved and non-final:
 the owner declares completion.
@@ -1448,13 +1448,13 @@ against the state evidence,
 two runs of the same file after the change:
 
 ```text
-[info] [2026-11-30T14:27:24.111Z] [waitForTheProcessToEnd] [PASS] keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent, reads a state of Z as a process that ended, though its control group record still answers, reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH (275ms)
-Finished in 14.92s
+[info] [2026-11-30T15:17:23.110Z] [waitForTheProcessToEnd] [PASS] keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent, reads a state of Z as a process that ended, though its control group record still answers, reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH (348ms)
+Finished in 144.20s
 ```
 
 ```text
-[info] [2026-11-30T14:27:48.193Z] [waitForTheProcessToEnd] [PASS] keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent, reads a state of Z as a process that ended, though its control group record still answers, reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH (307ms)
-Finished in 15.53s
+[info] [2026-11-30T15:20:52.809Z] [waitForTheProcessToEnd] [PASS] keeps waiting while the state says the process runs, though the folder answers no control group, and names the state it read when the bound is spent, reads a state of Z as a process that ended, though its control group record still answers, reads a folder that no longer holds the entry as a process that ended, whether the kernel answers ENOENT or ESRCH (321ms)
+Finished in 198.63s
 ```
 
 Every other suite of the file passed in both green runs,
@@ -1485,9 +1485,22 @@ from two failed children to none.
   at `CPUQuota=200%` and `MemoryMax=8G`;
   the whole suite is the owner's to run against a merged `main`,
   where this file is one of 82.
-- A finding of the package's `lint:oxlint`.
+- That the package's `lint:oxlint` is clean.
   That task is red on `main` for findings in other files (issue 6726),
-  and no line of the task's log names this round's file.
+  and its log names five findings in this round's file:
+  one warning and four errors at constructs this round did not write,
+  which are the unfinished `.catch` in `waitForAChildRunning`,
+  its `let lastFound`,
+  the bare `catch` in `startAShellWhoseChildWorks`,
+  and `statShownByMachine`'s return type.
+  A copy of the file at `main`,
+  linted alone through the repository's own oxlint wrapper,
+  shows one warning and four errors at those same constructs.
+  The round's own first draft showed two more,
+  on the returned state letter and on one line's indent,
+  and both were mended.
+  One run of the task after the change crashed inside its own output augmentation,
+  so this rests on a second run that finished.
 
 ## A wall clock sized from another run's moment, seen in the suite on 2026-11-16 and measured on 2026-11-29
 
