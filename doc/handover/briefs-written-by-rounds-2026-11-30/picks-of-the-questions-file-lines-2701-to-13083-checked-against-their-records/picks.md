@@ -139,7 +139,7 @@ The launcher computes `agentScratchFolder`
 (`package/pi-shared/subagent-driver/src/start-pi-run-in-a-worktree.ts:122`) and clears the folder in `finishTheRun`
 (`package/pi-shared/subagent-driver/src/finish-a-run.ts:352`),
 while every brief still names the folder to its run
-(`package/pi-shared/subagent-driver/README.md:1268`).
+(`package/pi-shared/subagent-driver/README.md:1300`).
 So B makes the record's sentence true as written,
 and A leaves it half true.
 
@@ -166,7 +166,7 @@ A keeps a killed run's `keep/` until a coordinator runs the sweep.
 B lets the daily expiry take the folder with everything in it,
 `keep/` included,
 which is today's behaviour in the driver's own words
-(`package/pi-shared/subagent-driver/README.md:1344`):
+(`package/pi-shared/subagent-driver/README.md:1376`):
 "A launcher killed before its unit ends clears nothing,
 so that run's scratch folder stays whole until `~/temp` expires it,
 a day after its last write."
@@ -174,7 +174,7 @@ A also gives the folder a second owner,
 where `AGENTS.md:1201` rule `NLK` reads "Concurrency is lock-free first (atomic rename,
 `O_EXCL`,
 one owner per item);".
-`package/pi-shared/subagent-driver/README.md:1712` records today's side as a design statement:
+`package/pi-shared/subagent-driver/README.md:1744` records today's side as a design statement:
 "A run's scratch folder is not this command's to remove:
 the launcher clears it when the run ends".
 That is a decision about what the sweep is for,
@@ -197,7 +197,7 @@ The record answers it the other way,
 and there is no question to ask and no brief.
 
 The sentence that decides is the package's record of the owner's answer of 2026-11-10T08:04:14-05:00,
-`package/git-policy/cli/README.md:10837`:
+`package/git-policy/cli/README.md:10838`:
 "However spelled (Recommended)":
 "Any spelling that selects everything is refused,
 and the message says how many files it selected."
@@ -251,7 +251,7 @@ whose sentence carries the cause in parentheses,
 and that is what `main` prints.
 `package/git-policy/cli/src/native/worktree_clone_managed_lock/lock_state_words.rs:41` maps
 `TheWordsCause::TheReadRefused` to the parenthetical,
-`package/git-policy/cli/src/native/health/doctor_zfs_route/managed_lock_checks.rs:121`
+`package/git-policy/cli/src/native/health/doctor_zfs_route/managed_lock_checks.rs:129`
 answers `NotTheAddsWords` with `finding("lock", words)`,
 and the classification reads the refused read as that cause in
 `package/git-policy/cli/src/native/worktree_clone_managed_lock/lock_classification.rs:111`.
@@ -276,7 +276,7 @@ The design's own doctor section is built on the proposal's sentence,
 known drift and unreadable or unsupported checks;".
 A cut-short lock and a missing lock are known drift,
 so both are findings,
-which is what `managed_lock_checks.rs:121` answers for `CutShort` and `NoLock`.
+which is what `managed_lock_checks.rs:129` answers for `CutShort` and `NoLock`.
 The alternative,
 printing them as notes,
 has no state to print from.
@@ -498,7 +498,7 @@ and keeps a `keep/` subfolder for its report,
 logs and measurements.
 When a run ends,
 its launcher deletes everything in that folder beside `keep/`
-(`package/pi-shared/subagent-driver/README.md:1266`,
+(`package/pi-shared/subagent-driver/README.md:1298`,
 and the owner's "At run end,
 all but keep/" of 2026-11-13).
 A launcher that is killed before its unit ends deletes nothing,
@@ -515,7 +515,7 @@ Today `remove-finished-worktrees`,
 the sweep that removes the worktree of every finished run,
 reads every fact the clearing needs and removes no scratch folder,
 and the driver's README says that is not its job
-(`package/pi-shared/subagent-driver/README.md:1712`).
+(`package/pi-shared/subagent-driver/README.md:1744`).
 Should that sweep also clear a scratch folder whose launcher never reached its end-of-run step?
 Ranking:
 close it at the sweep > let the expiry take it,

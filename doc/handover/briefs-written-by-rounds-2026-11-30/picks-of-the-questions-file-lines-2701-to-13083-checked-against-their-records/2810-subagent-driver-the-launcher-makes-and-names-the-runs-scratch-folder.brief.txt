@@ -38,7 +38,7 @@ What the launcher does today, on `main`:
 - after the unit ends, `finishTheRun` calls `clearScratchFolderOfARun`
   (`src/finish-a-run.ts:352`) and prints one line saying what became of the folder;
 - it never makes the folder, and it never tells the run its path. Every brief names the folder to its run instead,
-  which is what `package/pi-shared/subagent-driver/README.md:1268` says.
+  which is what `package/pi-shared/subagent-driver/README.md:1300` says.
 
 So a run whose brief names the folder wrongly, or names none, writes somewhere the clearing will not look,
 and the launcher, which is the process that knows the folder it will clear, says nothing about it.
