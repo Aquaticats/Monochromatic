@@ -13,6 +13,11 @@ then merged `origin/main` at `56eca3df91`
 (`git rev-parse HEAD`,
 2026-11-30T06:16:33-05:00),
 and every reading below is against `56eca3df91`.
+The branch merged `origin/main` again at `b4e0fd4af0` before it ended,
+and every line this page cites and every sentence its briefs quote was checked again against that tree:
+47 cited file-and-line pairs and 46 quoted sentences,
+two scripts,
+no mismatch.
 
 The evidence is code and records read in this worktree,
 with the command named beside each verdict.
@@ -283,7 +288,7 @@ so that the fix is done and not only attempted:
   line 512,
   and the `LineBound` it returns at line 518),
   and its module doc states the rule the issue was missing,
-  at lines 18 to 22:
+  at lines 18 to 24:
   a death by `SIGKILL` in a line of this harness's bounded form is
   the bound's once that line's own bound has been reached by this wait's clock.
 - the control the issue was filed about exists,

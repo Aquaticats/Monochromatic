@@ -39,7 +39,7 @@ What `main` holds today about the two writers the issue's guess points at:
   service can be reached: "The record is kept in the repository's work directory, so a service that was not running when you
   added the worktree relinks it the next time it runs for that repository." and "When no service can be reached at all (a
   session with no user service manager, such as a container), the add relinks the worktree itself, which is what every
-  release before this one did." (`README.md:3932` to `3934`).
+  release before this one did." (`README.md:3931` to `3935`).
 - The removal finishes a tree it left, but only from a record its own pass writes, which is the removal's own interruption
   and not a writer filling the folder: "A tree whose only trouble is entries missing from it is the shape a removal left: the
   wrapper writes a record of the worktree, its registration and its path before it deletes the first entry, and the same
@@ -48,7 +48,7 @@ What `main` holds today about the two writers the issue's guess points at:
 - The one sentence on `main` about another process writing into a worktree while the wrapper works on it is the copy's own,
   and it accepts the risk: "Another process that replaces or relinks directories of the new worktree while this runs is a
   risk the person accepts by using the command: only the cheap checks (no followed links, identities compared on opening)
-  guard against it." (`README.md:1294`).
+  guard against it." (`README.md:1293`).
 
 That last sentence is about the copy's own run; the removal's promise is the issue's. Two fix branches from 2026-11-11 and
 2026-11-12 exist for it (`fix/git-policy-cli-worktree-removal-finishes-while-its-dependencies-are-being-linked`, tip
