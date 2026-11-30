@@ -1,0 +1,1 @@
+pushed /home/user/temp/agent/guest-build-measurement-the-deferred-origin-check-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/logs/inside-standing-r2/subject.tar.gz -> /mnt/shared/subject.tar.gz in VM yb-doc-i2
