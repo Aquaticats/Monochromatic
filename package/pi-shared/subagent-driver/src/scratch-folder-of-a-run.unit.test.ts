@@ -1,6 +1,7 @@
 /**
- The scratch folder one run's agent leaves under `${HOME}/temp/agent`, and what clearing it does: everything beside `keep/` goes,
- `keep/` and what it holds stay, and a folder that some work still touches is left with the reason.
+ The scratch folder one run's agent writes in under `${HOME}/temp/agent`: the name a start makes it by, what making it answers, and
+ what clearing it does, which is everything beside `keep/` going, `keep/` and what it holds staying, and a folder that some work still
+ touches being left with the reason.
 
  Every home here is a folder of this test's own under the harness's scratch root, so no test reads or changes `${HOME}/temp/agent`.
 
@@ -30,8 +31,12 @@ import {
   KEPT_FOLDER_NAME,
   SCRATCH_FOLDER_NAME_END,
   type ScratchFolderOutcome,
+  ScratchFolderNotMadeError,
+  ScratchFolderNotNamedError,
   clearScratchFolderOfARun,
   isThere,
+  makeScratchFolderOfARun,
+  namedScratchFolderOfARun,
   scratchFolderOfARun,
 } from '../dist/final/node/index.mjs';
 
@@ -1079,6 +1084,268 @@ await describe({
         },);
         expect(refusalOf(named,),).toContain('/home/a/temp/agent',);
         expect(named,).not.toHaveProperty('folder',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: namedScratchFolderOfARun.name,
+  children: [
+    it({
+      name: 'answers the folder a run writes in, which is the one scratchFolderOfARun names',
+      fn: async () => {
+        expect(namedScratchFolderOfARun({
+          agentScratchFolder: '/home/a/temp/agent',
+          runName: 'copy-route',
+        },),).toBe(`/home/a/temp/agent/copy-route${SCRATCH_FOLDER_NAME_END}`,);
+      },
+    },),
+    ...[
+      {
+        name: 'a home that is not an absolute path',
+        agentScratchFolder: 'a-home/temp/agent',
+        runName: 'copy-route',
+      },
+      {
+        name: 'a run name holding a path separator',
+        agentScratchFolder: '/home/a/temp/agent',
+        runName: '../somebody-else',
+      },
+      {
+        name: 'the empty run name',
+        agentScratchFolder: '/home/a/temp/agent',
+        runName: '',
+      },
+    ].map(function refusesOne(fixture,) {
+      return it({
+        name: `refuses ${fixture.name} with the sentence scratchFolderOfARun answers, so a start prints one wording`,
+        fn: async () => {
+          /**
+           What the naming answered for this fixture.
+           */
+          let caught: unknown;
+          try {
+            namedScratchFolderOfARun({
+              agentScratchFolder: fixture.agentScratchFolder,
+              runName: fixture.runName,
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(ScratchFolderNotNamedError,);
+          expect((caught as ScratchFolderNotNamedError).refusal,)
+            .toBe(refusalOf(scratchFolderOfARun({
+              agentScratchFolder: fixture.agentScratchFolder,
+              runName: fixture.runName,
+            },),),);
+        },
+      },);
+    },),
+  ],
+},);
+
+await describe({
+  name: makeScratchFolderOfARun.name,
+  children: [
+    it({
+      name: 'makes the folder the run writes in, and says it made it',
+      fn: async () => {
+        await using home = await makeHome();
+        /**
+         The folder the launcher is to make.
+         */
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        /**
+         What making it answered.
+         */
+        const made = await makeScratchFolderOfARun({
+          agentScratchFolder: home.agentScratchFolder,
+          runName: 'copy-route',
+        },);
+        expect(made,).toEqual({
+          folder,
+          action: 'made',
+          line: `scratch folder: ${folder} was made, and the run reads its path in its first prompt`,
+        },);
+        expect((await lstat(folder,)).isDirectory(),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'leaves a folder that is already there, and everything in it, exactly as it was',
+      fn: async () => {
+        await using home = await makeHome();
+        /**
+         The folder a run of this name left before this start, with the report the reader of that run needs.
+         */
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await mkdir(join(
+          folder,
+          KEPT_FOLDER_NAME,
+        ), { recursive: true, },);
+        await writeFile(join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), 'the report',);
+        await writeFile(join(
+          folder,
+          'keepsake',
+        ), 'a file that only starts with keep',);
+        /**
+         What making the folder answered.
+         */
+        const made = await makeScratchFolderOfARun({
+          agentScratchFolder: home.agentScratchFolder,
+          runName: 'copy-route',
+        },);
+        expect(made.action,).toBe('already-there',);
+        expect(made.line,).toBe(`scratch folder: ${folder} was already there, and is left as it is`,);
+        expect((await readdir(folder,)).toSorted(),).toEqual([
+          KEPT_FOLDER_NAME,
+          'keepsake',
+        ],);
+        expect(await readFile(join(
+          folder,
+          KEPT_FOLDER_NAME,
+          'report.md',
+        ), 'utf8',),).toBe('the report',);
+      },
+    },),
+    it({
+      name: 'makes the folders above it as well, the way a runs folder that is not there yet is made',
+      fn: async () => {
+        await using home = await makeHome();
+        /**
+         A home whose `temp/agent` no start has made yet, which is what the first run of a fresh home meets.
+         */
+        const fresh = join(
+          home.home,
+          'a-second-home',
+        );
+        /**
+         What making the folder answered.
+         */
+        const made = await makeScratchFolderOfARun({
+          agentScratchFolder: join(
+            fresh,
+            ...AGENT_SCRATCH_FOLDER_PARTS,
+          ),
+          runName: 'copy-route',
+        },);
+        expect(made.action,).toBe('made',);
+        expect((await lstat(made.folder,)).isDirectory(),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'refuses a symbolic link under the folder\'s name, because the clearing that follows the run never follows one',
+      fn: async () => {
+        await using home = await makeHome();
+        /**
+         A folder of somebody else's, which the link under this run's name points at.
+         */
+        const elsewhere = join(
+          home.home,
+          'somebody-elses-folder',
+        );
+        await mkdir(elsewhere, { recursive: true, },);
+        /**
+         The run's scratch folder's name, taken by a link.
+         */
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await symlink(
+          elsewhere,
+          folder,
+          'dir',
+        );
+        /**
+         What making the folder answered.
+         */
+        let caught: unknown;
+        try {
+          await makeScratchFolderOfARun({
+            agentScratchFolder: home.agentScratchFolder,
+            runName: 'copy-route',
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(ScratchFolderNotMadeError,);
+        expect((caught as ScratchFolderNotMadeError).folder,).toBe(folder,);
+        expect((caught as Error).message,).toContain('symbolic link',);
+        // Nothing was written through the link: the folder it names is as empty as it was.
+        expect(await readdir(elsewhere,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'refuses a path that is not a folder under the name, since what is there is not this run\'s',
+      fn: async () => {
+        await using home = await makeHome();
+        /**
+         The run's scratch folder's name, taken by a file.
+         */
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFile(folder, 'a file somebody else left',);
+        /**
+         What making the folder answered.
+         */
+        let caught: unknown;
+        try {
+          await makeScratchFolderOfARun({
+            agentScratchFolder: home.agentScratchFolder,
+            runName: 'copy-route',
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(ScratchFolderNotMadeError,);
+        expect((caught as Error).message,).toContain('is not a folder',);
+        expect(await readFile(folder, 'utf8',),).toBe('a file somebody else left',);
+      },
+    },),
+    it({
+      name: 'makes nothing when no folder may be named, with the sentence a start prints',
+      fn: async () => {
+        await using home = await makeHome();
+        /**
+         What making the folder answered for a name that would land outside the folder every run's scratch lives in.
+         */
+        let caught: unknown;
+        try {
+          await makeScratchFolderOfARun({
+            agentScratchFolder: home.agentScratchFolder,
+            runName: 'a/b',
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(ScratchFolderNotNamedError,);
+        /**
+         Where a folder named by the separator would have landed, which is beside the folder every run's scratch lives in.
+         */
+        const outside = join(
+          home.agentScratchFolder,
+          '..',
+          'b-scratch',
+        );
+        // The name would have put the folder there rather than under it, so nothing was made either.
+        await expect(lstat(outside,),).rejects.toThrow('ENOENT',);
       },
     },),
   ],

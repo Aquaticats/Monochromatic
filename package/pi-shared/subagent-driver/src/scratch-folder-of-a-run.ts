@@ -1,12 +1,15 @@
 /**
- One run's scratch folder under `${HOME}/temp/agent`, and clearing it once its run has ended: everything beside a `keep/`
- subfolder goes, and `keep/` stays whole.
+ One run's scratch folder under `${HOME}/temp/agent`: what it is named, and clearing it once its run has ended, everything beside a
+ `keep/` subfolder going while `keep/` stays whole. `./making-the-scratch-folder-of-a-run.ts` makes the folder this module names.
 
- The owner on 2026-11-13: "At run end, all but keep/" (`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`).
- Every brief names one scratch folder to its run (`doc/rules-every-pi-brief-carries.md`, rule `ATH`), and until issue 6618 nothing
- removed one: 346 folders named `*-scratch` stood under `~/temp/agent` on 2026-11-27, the oldest holding the build folders and
- checkouts of runs that ended days before, and the daily expiry of `~/temp` took `keep/` with the rest a day after a run's last
- write.
+ The owner on 2026-11-13: "So the launcher gives each run one scratch folder and deletes it when the run ends, except a `keep/`
+ subfolder for its report, logs and measurements; a subagent's brief names one folder the same way and its starter deletes it on
+ return;" (`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`). `AGENTS.md`
+ carries it as rule `1SF`. Until issue 6618 nothing removed one: 346 folders named `*-scratch` stood under `~/temp/agent` on
+ 2026-11-27, the oldest holding the build folders and checkouts of runs that ended days before, and the daily expiry of `~/temp` took
+ `keep/` with the rest a day after a run's last write. Issue 6618 built the clearing half, and the making half followed: a folder that
+ only a brief named was a folder the launcher cleared without ever having made it, so a brief that named it wrongly, or named none,
+ left the run writing where the clearing never looked.
 
  The launcher clears it, not the command that removes finished worktrees: the launcher is the thing that started the run and it is
  still there when the unit ends, so the folder goes at the run's end rather than at the next sweep a coordinator runs by hand. The
@@ -58,9 +61,10 @@ export const AGENT_SCRATCH_FOLDER_PARTS: readonly string[] = [
 ];
 
 /**
- The code the operating system gives a path that is not there.
+ The code the operating system gives a path that is not there, which both halves of a run's scratch folder read: one to clear a folder
+ that is gone, and the making beside it to make one that is not there yet.
  */
-const MISSING_PATH_CODE = 'ENOENT';
+export const MISSING_PATH_CODE = 'ENOENT';
 
 /**
  Names the scratch folder one run's agent writes in, or says why no folder may be named.
@@ -102,6 +106,76 @@ export function scratchFolderOfARun({
     agentScratchFolder,
     `${runName}${SCRATCH_FOLDER_NAME_END}`,
   ), };
+}
+
+/**
+ A start that may not name a scratch folder for its run, which is a start that makes nothing.
+ */
+export class ScratchFolderNotNamedError extends Error {
+  /**
+   The name printed with the message.
+   */
+  override readonly name = 'ScratchFolderNotNamedError';
+
+  /**
+   What stopped the folder from being named, in the words a coordinator acts on.
+   */
+  readonly refusal: string;
+
+  /**
+   Builds the failure.
+
+   @param refusal - what `scratchFolderOfARun` answered instead of a folder
+
+   @example
+   ```ts
+   throw new ScratchFolderNotNamedError({ refusal: 'the run has no name, so no scratch folder of its own may be named', },);
+   ```
+   */
+  constructor({ refusal, }: { readonly refusal: string },) {
+    super(refusal,);
+    this.refusal = refusal;
+  }
+}
+
+/**
+ Names the scratch folder one run's agent writes in, for a caller that cannot go on without it.
+
+ The refusals are `scratchFolderOfARun`'s own, so a start that asks this after its checks passed answers the same sentence it would
+ have refused the start with.
+
+ @param agentScratchFolder - the folder every run's scratch lives in, which is absolute
+
+ @param runName - the run's name, which the folder's name starts with
+
+ @returns the folder
+
+ @throws ScratchFolderNotNamedError when no folder may be named: a home that is not absolute, an empty name, or a name holding a
+ path separator
+
+ @example
+ ```ts
+ const folder = namedScratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
+ ```
+ */
+export function namedScratchFolderOfARun({
+  agentScratchFolder,
+  runName,
+}: {
+  readonly agentScratchFolder: string;
+  readonly runName: string;
+},): string {
+  /**
+   The folder this run's agent writes in, or why none may be named.
+   */
+  const named = scratchFolderOfARun({
+    agentScratchFolder,
+    runName,
+  },);
+  if (!('folder' in named)) {
+    throw new ScratchFolderNotNamedError({ refusal: named.refusal, },);
+  }
+  return named.folder;
 }
 
 //endregion The folder
