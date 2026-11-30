@@ -14,8 +14,20 @@
 export {
   type ArmingOfTheStandIns,
   armingOfTheStandIns,
+  FOLDERS_THE_REAL_TOOLS_ARE_IN,
+  type TheCommitAGuardsCopyWasMadeFrom,
   realToolPathOf,
-} from './arming-the-stand-ins-of-a-run.ts';
+} from './arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts';
+
+export {
+  ARMED_FROM_FILE_NAME,
+  FILES_THE_GUARDS_COPY_HOLDS,
+  GUARD_ENTRY_FILE_NAME,
+  PACKAGES_THE_GUARDS_COPY_HOLDS,
+  THE_GUARDS_SOURCE_FOLDER_NAME,
+} from './names-of-a-runs-own-guard.ts';
+
+export { guardsSourceFolderOf, } from './the-folder-a-runs-guard-is-read-from.ts';
 
 export {
   CALLS_REFUSED_FILE_NAME,
