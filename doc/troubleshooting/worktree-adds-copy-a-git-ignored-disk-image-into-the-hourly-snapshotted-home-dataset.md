@@ -424,11 +424,14 @@ from the `du` of the place inside the 19:00 and 20:00 snapshots and the names of
 Which rounds wrote into scratch,
 and how much:
 
-- no round's scratch grew by more than 0.23 GiB in any hour of the window
-  (the largest was `pi-runs`,
-  0.23 GiB from 19:00 to 20:00,
-  and `guest-build-measurement-the-doctor-zfs-route-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`
-  at 0.23 GiB from 22:00 to 23:00);
+- one round's scratch grew 2.07 GiB in an hour,
+  and no other round passed 0.23 GiB:
+  `guest-build-measurement-the-sanoid-coverage-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`
+  grew 2.07 GiB from 21:00 to 22:00,
+  and that is the hour its four `container-out-*` folders appear in;
+  next are `pi-runs` and
+  `guest-build-measurement-the-doctor-zfs-route-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`
+  at 0.23 GiB each;
 - the whole scratch place grew 4.37 GiB over the four hours,
   spread over 3,237 to 3,335 folders;
 - the largest standing scratch folders are rounds of earlier days
