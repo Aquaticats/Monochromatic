@@ -664,7 +664,7 @@ await describe({
               name: 'git',
               body: `if [ -e '${asked}' ]; then printf '%s\\n' '${STAND_IN_HELP}'; exit 0; fi\n`
                 + `: > '${asked}'\n`
-                + `/usr/bin/sleep ${String(LATE_ANSWER_MILLISECONDS * SLOW_ANSWER_MULTIPLE / 1_000,)}; `
+                + `/usr/bin/sleep ${String((LATE_ANSWER_MILLISECONDS * SLOW_ANSWER_MULTIPLE) / 1_000,)}; `
                 + `printf '%s\\n' '${STAND_IN_HELP}'\nexit 0\n`,
             },);
             /**

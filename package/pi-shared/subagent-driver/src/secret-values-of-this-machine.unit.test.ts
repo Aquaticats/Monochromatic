@@ -463,8 +463,8 @@ await describe({
           home: home.path,
           checkoutFolder: home.path,
         },);
-        await using release = await aPipeThatReleases({ path: join(agentFolder, 'auth.json',), },);
-        void release;
+        // The writer this arm holds named the pipe open, so the read of it ends rather than waits for a writer.
+        await using _aWriterToThePipe = await aPipeThatReleases({ path: join(agentFolder, 'auth.json',), },);
         /**
          What the read gave before this test's bound: its refusal, or nothing when it was still waiting. A read that waits for a
          writer shows as a failure here rather than holding the suite open.

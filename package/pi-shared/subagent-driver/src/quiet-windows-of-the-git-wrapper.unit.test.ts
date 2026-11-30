@@ -83,7 +83,10 @@ async function fromTheWrapper(path: string,): Promise<string> {
 
  @param name - the constant's name, which the wrapper's own code uses
 
- @returns the seconds, or nothing when the file gives that constant none
+ @returns the seconds
+
+ @throws Error when the file declares no such constant, or gives it no whole number of seconds, which is a wrapper this control
+ cannot read
 
  @example
  ```ts
@@ -96,7 +99,7 @@ function secondsOf({
 }: {
   readonly source: string;
   readonly name: string;
-},): number | undefined {
+},): number {
   /**
    The words before the figure of that constant's own declaration.
    */
@@ -106,26 +109,47 @@ function secondsOf({
    */
   const at = source.indexOf(head,);
   if (at === (-1)) {
-    return undefined;
+    throw new Error(`the wrapper's own source declares no ${name} constant`,);
   }
   /**
    The figure the declaration holds, with the `);` that closes it.
    */
   const declared = source.slice(at + head.length,);
   /**
-   Where the figure ends.
+   How many digits the figure has, counted so the figure can be sliced out of the declaration.
    */
-  let end = 0;
-  while ((end < declared.length) && ((declared[end] ?? '') >= '0') && ((declared[end] ?? '') <= '9')) {
-    end += 1;
-  }
-  if ((end === 0) || (!declared.startsWith(');', end))) {
-    return undefined;
-  }
-  return Number(declared.slice(
+  const digits = declared.slice(
     0,
-    end,
-  ),);
+    countOfLeadingDigits({ text: declared, },),
+  );
+  if ((digits === '') || (!declared.startsWith(');', digits.length,))) {
+    throw new Error(`the wrapper's own ${name} constant holds no whole number of seconds`,);
+  }
+  return Number(digits,);
+}
+
+/**
+ Counts the digits a text starts with.
+
+ @param text - the text to read
+
+ @returns how many digits it starts with, which is none when it starts with anything else
+
+ @example
+ ```ts
+ const digits = countOfLeadingDigits({ text: '600);' });
+ ```
+ */
+function countOfLeadingDigits({ text, }: { readonly text: string },): number {
+  for (let end = 0;; end += 1) {
+    /**
+     The character at that place, which is empty text once the text has ended.
+     */
+    const character = text[end] ?? '';
+    if ((character < '0') || (character > '9')) {
+      return end;
+    }
+  }
 }
 
 /**
@@ -135,7 +159,9 @@ function secondsOf({
 
  @param name - the constant's name
 
- @returns the subcommands, or nothing when the file holds no such array
+ @returns the subcommands
+
+ @throws Error when the file declares no such array, which is a wrapper this control cannot read
 
  @example
  ```ts
@@ -148,18 +174,22 @@ function namesOf({
 }: {
   readonly source: string;
   readonly name: string;
-},): readonly string[] | undefined {
+},): readonly string[] {
   /**
-   Where the array of that constant begins.
+   The array's own text, which is the declaration searched for followed by the names it holds.
    */
-  const at = source.indexOf(`pub const ${name}: &[&str] = &[`,);
+  const head = `pub const ${name}: &[&str] = &[`;
+  /**
+   Where that array begins.
+   */
+  const at = source.indexOf(head,);
   if (at === (-1)) {
-    return undefined;
+    throw new Error(`the wrapper's own source declares no ${name} array`,);
   }
   /**
    The array's own text, up to the `];` that closes it.
    */
-  const body = source.slice(at,)
+  const body = source.slice(at + head.length,)
     .split('];',)[0] ?? '';
   /**
    The names between the quotes the array writes them in.
@@ -246,10 +276,10 @@ await describe({
              The wrapper's own definition file.
              */
             const source = await fromTheWrapper(CHILD_CLASS_FILE,);
-            expect([...(namesOf({
+            expect([...namesOf({
               source,
               name: 'PLUMBING_SUBCOMMANDS',
-            },) ?? []),].toSorted(),).toEqual([...QUICK_STEP_SUBCOMMANDS,].toSorted(),);
+            },),].toSorted(),).toEqual([...QUICK_STEP_SUBCOMMANDS,].toSorted(),);
           },
         },),
         it({

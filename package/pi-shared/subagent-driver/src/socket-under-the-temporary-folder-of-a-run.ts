@@ -100,7 +100,7 @@ function probeFolderRemoved({
   readonly folder: string;
 },): AsyncDisposable {
   return {
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       // A server that never listened has nothing to close, and closing one that did ends when the socket is gone, so the folder is
       // removed after the close rather than beside it.
       if (server.listening) {

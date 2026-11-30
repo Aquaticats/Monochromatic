@@ -113,6 +113,11 @@ export type QuietWindows = {
 };
 
 /**
+ A value the wrapper's variable carries that names no window, as a symbol so no figure can be mistaken for it.
+ */
+export const NO_WINDOW_SECONDS: unique symbol = Symbol('this account may name no quiet window in seconds',);
+
+/**
  Reads a whole number of seconds from a value the wrapper's variable carries.
 
  The wrapper keeps its default for a missing, zero, negative, fractional or malformed value
@@ -121,20 +126,20 @@ export type QuietWindows = {
 
  @param value - what the variable carries, or nothing when it is not set
 
- @returns the seconds it names, or nothing when it names no positive whole number of them
+ @returns the seconds it names, or {@link NO_WINDOW_SECONDS} when it names no positive whole number of them
 
  @example
  ```ts
  const seconds = positiveSecondsIn({ value: '600', });
  ```
  */
-function positiveSecondsIn({ value, }: { readonly value?: string },): number | undefined {
+function positiveSecondsIn({ value, }: { readonly value?: string },): number | typeof NO_WINDOW_SECONDS {
   if ((value === undefined) || (value === '')) {
-    return undefined;
+    return NO_WINDOW_SECONDS;
   }
   for (const character of value) {
     if ((character < FIRST_DIGIT) || (character > LAST_DIGIT)) {
-      return undefined;
+      return NO_WINDOW_SECONDS;
     }
   }
   /**
@@ -143,7 +148,7 @@ function positiveSecondsIn({ value, }: { readonly value?: string },): number | u
   const seconds = Number(value,);
   // Zero is not a window the wrapper takes, and a figure past what a clock holds is no figure this bound can use either.
   if ((seconds <= 0) || (!Number.isSafeInteger(seconds,))) {
-    return undefined;
+    return NO_WINDOW_SECONDS;
   }
   return seconds;
 }
@@ -219,10 +224,10 @@ export function quietWindowsOf({
    */
   const carried = environment[QUIET_WINDOW_VARIABLE];
   /**
-   The seconds it names, when it names any.
+   The seconds it names, which are {@link NO_WINDOW_SECONDS} when it names any and nothing when it carries nothing.
    */
-  const named = (carried === undefined) ? undefined : positiveSecondsIn({ value: carried, },);
-  if (named !== undefined) {
+  const named = (carried === undefined) ? NO_WINDOW_SECONDS : positiveSecondsIn({ value: carried, },);
+  if ((typeof named) === 'number') {
     /**
      The one window given to both kinds of step, which is what the wrapper does with the variable.
      */

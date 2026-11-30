@@ -5,7 +5,10 @@
  */
 
 import { FEED_PREVIEW_CHARACTERS, } from './driver-constants.ts';
-import type { PiRecord, } from './driver-types.ts';
+import type {
+  EventObservation,
+  PiRecord,
+} from './driver-types.ts';
 import {
   PROCESS_TOOL_NAME,
   PROCESSES_RECORD_KIND,
@@ -86,16 +89,16 @@ export function startRunTallies({
    */
   const dialogs: PiRecord[] = [];
   return {
-    toolHistogram: function toolHistogramOfRun() {
+    toolHistogram: function toolHistogramOfRun(): Readonly<Record<string, number>> {
       return Object.fromEntries(toolHistogram,);
     },
-    toolErrors: function toolErrorsOfRun() {
+    toolErrors: function toolErrorsOfRun(): readonly PiRecord[] {
       return toolErrors;
     },
-    dialogs: function dialogsOfRun() {
+    dialogs: function dialogsOfRun(): readonly PiRecord[] {
       return dialogs;
     },
-    countToolStart: function countToolStart(event,) {
+    countToolStart: function countToolStart(event,): void {
       /**
        The tool's name.
        */
@@ -122,7 +125,7 @@ export function startRunTallies({
         ...('path' in namedPath ? { path: namedPath.path, } : {}),
       },);
     },
-    noteToolEnd: function noteToolEnd(event,) {
+    noteToolEnd: function noteToolEnd(event,): void {
       /**
        Whether the tool failed.
        */
@@ -168,7 +171,7 @@ export function startRunTallies({
     declineDialog: function declineDialog({
       event,
       declineDialog: decline,
-    },) {
+    }: EventObservation,): void {
       /**
        The interface method asked for.
        */

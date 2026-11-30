@@ -200,7 +200,7 @@ function answerAnAskNobodyShouldMake(id: unknown,): void {
 export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<string, (id: unknown,) => void>([
   [
     'model-error',
-    function endInError(id,) {
+    function endInError(id,): void {
       answer({ id, },);
       finishRunInError(MODEL_ERROR_TEXT,);
     },
@@ -278,7 +278,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     'handled-retry',
-    function handleTheRetry(id,) {
+    function handleTheRetry(id,): void {
       // The first attempt fails, and every retry after it is a prompt Pi consumes without starting a run or replying.
       if (seen.prompts === 1) {
         answer({ id, },);
@@ -295,7 +295,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     'busy-after-inbox',
-    function startARunAndRefuseTheNextPrompt(id,) {
+    function startARunAndRefuseTheNextPrompt(id,): void {
       if (seen.prompts <= FAILING_ATTEMPTS_BEFORE_A_LONG_RUN) {
         answer({ id, },);
         finishRunInError(TRANSIENT_ERROR_TEXT,);
@@ -317,7 +317,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     'exits-after-error',
-    function endInErrorThenLeave(id,) {
+    function endInErrorThenLeave(id,): void {
       answer({ id, },);
       finishRunInError(TRANSIENT_ERROR_TEXT,);
       void leaveAfter(LEAVE_AFTER_FAILURE_MILLISECONDS,);
@@ -325,7 +325,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     'spent-retries-then-inbox',
-    function failTheAttemptsThenAnswerTheInbox(id,) {
+    function failTheAttemptsThenAnswerTheInbox(id,): void {
       if (seen.prompts < PROMPT_ANSWERED_AFTER_A_FEW_LOOKS) {
         answer({ id, },);
         finishRunInError(TRANSIENT_ERROR_TEXT,);
@@ -340,7 +340,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     'recovers-then-fails',
-    function replyThenFailInOneRead(id,) {
+    function replyThenFailInOneRead(id,): void {
       if (seen.prompts === 1) {
         answer({ id, },);
         finishRunInError(TRANSIENT_ERROR_TEXT,);
@@ -366,7 +366,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     'recovered-error',
-    function retryAfterError(id,) {
+    function retryAfterError(id,): void {
       answer({ id, },);
       // The retry answers the error before Pi settles on it, which is what a recovering retry is: a settle in between would
       // leave the run's failure standing until the retry's reply cleared it, and a watch looking in that gap would end the run.
@@ -377,7 +377,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     RETRY_MEETS_ITS_OWN_TURN_SCENARIO,
-    function startATurnThatRecoversTheError(id,) {
+    function startATurnThatRecoversTheError(id,): void {
       if (seen.prompts === 1) {
         answer({ id, },);
         finishRunInError(TRANSIENT_ERROR_TEXT,);
@@ -391,7 +391,7 @@ export const modelErrorPlays: ReadonlyMap<string, (id: unknown,) => void> = new 
   ],
   [
     RETRY_MEETS_A_TURN_THAT_FAILED_AGAIN_SCENARIO,
-    function startATurnThatFailsTheSameWayAgain(id,) {
+    function startATurnThatFailsTheSameWayAgain(id,): void {
       if (seen.prompts === 1) {
         answer({ id, },);
         finishRunInError(TRANSIENT_ERROR_TEXT,);

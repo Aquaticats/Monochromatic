@@ -87,7 +87,7 @@ const NO_FIGURE: unique symbol = Symbol('the line holds no such figure',);
 /**
  A line that is no timer notice, as a symbol so no notice can be mistaken for one.
  */
-const NOT_A_TIMER_NOTICE: unique symbol = Symbol('the line is no notice the wrapper prints from a clock',);
+const NOT_A_TIMER_NOTICE: unique symbol = Symbol('this line is not a timer notice from the wrapper clock',);
 
 /**
  What a notice says happened, when the line is one of the two the wrapper prints from a clock.
@@ -140,11 +140,7 @@ function digitsAtTheStart({ text, }: { readonly text: string },): {
   /**
    Where the digits end.
    */
-  let end = 0;
-  while ((end < text.length) && ((text[end] ?? '') >= FIRST_DIGIT)
-    && ((text[end] ?? '') <= LAST_DIGIT)) {
-    end += 1;
-  }
+  const end = countOfLeadingDigits({ text, },);
   if (end === 0) {
     return NO_FIGURE;
   }
@@ -155,6 +151,30 @@ function digitsAtTheStart({ text, }: { readonly text: string },): {
     ),),
     end,
   };
+}
+
+/**
+ Counts the digits a text starts with.
+
+ @param text - the text to read
+
+ @returns how many digits it starts with, which is none when it starts with anything else
+
+ @example
+ ```ts
+ const digits = countOfLeadingDigits({ text: '300 seconds' });
+ ```
+ */
+function countOfLeadingDigits({ text, }: { readonly text: string },): number {
+  for (let end = 0;; end += 1) {
+    /**
+     The character at that place, which is empty text once the text has ended.
+     */
+    const character = text[end] ?? '';
+    if ((character < FIRST_DIGIT) || (character > LAST_DIGIT)) {
+      return end;
+    }
+  }
 }
 
 /**

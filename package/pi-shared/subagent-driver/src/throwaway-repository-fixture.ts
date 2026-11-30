@@ -243,7 +243,7 @@ export async function makeThrowawayRepository(): Promise<ThrowawayRepository> {
     sibling,
     scratchFolder,
     processFolder,
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         home,
         {

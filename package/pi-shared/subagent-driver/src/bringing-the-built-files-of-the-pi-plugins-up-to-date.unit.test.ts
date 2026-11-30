@@ -140,9 +140,11 @@ type Fixture = {
  await using fixture = await makeFixture();
  ```
  */
-async function makeFixture({ holdsAPluginFolder = true, }: { readonly holdsAPluginFolder?: boolean } = {},): Promise<
-  Fixture & AsyncDisposable
-> {
+async function makeFixture({
+  holdsAPluginFolder = true,
+}: {
+  readonly holdsAPluginFolder?: boolean
+} = {},): Promise<Fixture & AsyncDisposable> {
   await mkdir(SCRATCH_ROOT, { recursive: true, },);
   /**
    The checkout this test reads and writes, made fresh so no earlier case's record or claim reaches it.
@@ -175,6 +177,35 @@ async function makeFixture({ holdsAPluginFolder = true, }: { readonly holdsAPlug
        */
       const folder = checkout.path;
       await rm(folder, { recursive: true, force: true, },);
+    },
+  };
+}
+
+/**
+ Gives a folder a mode for as long as the caller's scope lasts, and its own mode back when that scope ends.
+
+ A folder this account may not read is a state a case needs, and the test's own removal of the checkout above it reaches what is
+ inside the folder only once the folder is readable again, so the mode is given back before that removal rather than after it.
+
+ @param folder - the folder whose mode changes
+
+ @param mode - the mode the folder holds while the scope lasts
+
+ @returns the object whose disposal gives the folder 0o700 back
+
+ @example
+ ```ts
+ await using unreadable = await aFolderWhoseModeIsGivenBack({ folder: '/x/checkout/package/pi-plugin', mode: 0o000, },);
+ ```
+ */
+async function aFolderWhoseModeIsGivenBack({ folder, mode, }: {
+  readonly folder: string;
+  readonly mode: number
+},): Promise<AsyncDisposable> {
+  await chmod(folder, mode,);
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await chmod(folder, 0o700,);
     },
   };
 }
@@ -696,28 +727,26 @@ await describe({
               'package',
               'pi-plugin',
             );
-            await chmod(packagesFolder, 0o000,);
-            try {
-              const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
-                mainCheckout: fixture.mainCheckout,
-                run: runnerFor({ fixture, },),
-              },);
+            // The folder is given back its mode first, so this test's own removal of the checkout reaches what is inside it.
+            await using _theFolderCannotBeRead = await aFolderWhoseModeIsGivenBack({
+              folder: packagesFolder,
+              mode: 0o000,
+            },);
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
 
-              expect(linesOf({ refresh, },),).toContain('stopped',);
-              // The line names the folder the operating system refused, which is where a reader mends it.
-              expect(linesOf({ refresh, },),).toContain('pi-plugin',);
-              expect(refresh.current,).toBe(false,);
-              expect(buildCountOf({ fixture, },),).toBe(0,);
-              /**
-               What the checkout's record says, which a refresh that read nothing must not have written.
-               */
-              const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
-              expect(record.stamp,).toBeUndefined();
-            }
-            finally {
-              // The folder is given back its mode first, so this test's own removal of the checkout reaches what is inside it.
-              await chmod(packagesFolder, 0o700,);
-            }
+            expect(linesOf({ refresh, },),).toContain('stopped',);
+            // The line names the folder the operating system refused, which is where a reader mends it.
+            expect(linesOf({ refresh, },),).toContain('pi-plugin',);
+            expect(refresh.current,).toBe(false,);
+            expect(buildCountOf({ fixture, },),).toBe(0,);
+            /**
+             What the checkout's record says, which a refresh that read nothing must not have written.
+             */
+            const record = await stampIn({ mainCheckout: fixture.mainCheckout, },);
+            expect(record.stamp,).toBeUndefined();
           },
         },),
         it({

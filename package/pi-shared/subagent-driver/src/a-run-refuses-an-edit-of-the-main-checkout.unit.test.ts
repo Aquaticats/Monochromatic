@@ -117,6 +117,8 @@ type TextOfAFile =
  @param path - the file
 
  @returns its text, or that nothing is there
+
+ @throws whatever the read failed with other than the file being absent, which is no answer to a test about a refused write
  */
 async function textOfAFile(path: string,): Promise<TextOfAFile> {
   try {
@@ -126,8 +128,14 @@ async function textOfAFile(path: string,): Promise<TextOfAFile> {
     ), };
   }
   catch (error) {
-    // A file that is not there is exactly what a test about a refused write asks about.
-    void error;
+    /**
+     The code the operating system answered with.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    // A file that is not there is exactly what a test about a refused write asks about; any other failure is not this answer.
+    if (code !== 'ENOENT') {
+      throw error;
+    }
     return { absent: true, };
   }
 }

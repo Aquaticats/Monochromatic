@@ -113,6 +113,11 @@ const WRAPPER_FIX = 'The wrapper is the `git` link in `.cache/monochromatic-git-
 const WHAT_A_SESSION_LOSES = 'a session started with that git commits past every repository policy, past the guards against '
   + 'discarding work, and without the automatic push after each commit';
 
+/**
+ Where a wait like this one is measured, named with the backticks a reader of the refusal needs to find it.
+ */
+const WAIT_MEASURED_IN = '`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`';
+
 //endregion Constants
 
 //region Refusals
@@ -180,14 +185,22 @@ function answerOf({ answer, }: { readonly answer: CommandOutput },): string {
 
  @param elapsedMilliseconds - how long the answer has been outstanding
 
+ @param wrapperPath - the program the question was asked of, which a reader needs to know which `git` is the slow one
+
  @returns the line, without its newline
 
  @example
  ```ts
- const line = stillWaitingLine(5_000, '/repo/.cache/monochromatic-git-policy-cli-bin/git',);
+ const line = stillWaitingLine({ elapsedMilliseconds: 5_000, wrapperPath: '/repo/.cache/monochromatic-git-policy-cli-bin/git', },);
  ```
  */
-function stillWaitingLine(elapsedMilliseconds: number, wrapperPath: string,): string {
+function stillWaitingLine({
+  elapsedMilliseconds,
+  wrapperPath,
+}: {
+  readonly elapsedMilliseconds: number;
+  readonly wrapperPath: string
+},): string {
   return `${wrapperPath} had not answered \`${WRAPPER_COMMAND} --help\` after ${String(
     elapsedMilliseconds,
   )} milliseconds, and it is the wrapper this session's \`git\` resolves to; still waiting, because a slow answer is not a wrong `
@@ -196,12 +209,63 @@ function stillWaitingLine(elapsedMilliseconds: number, wrapperPath: string,): st
 
 //endregion Refusals
 
+//region The folder the session would work in
+
+/**
+ Whether a folder is there, which is the premise of every question about a session that would work in it.
+
+ A folder the operating system says is not there is an answer; any other failure of the look is one this module does not own, and
+ it is thrown rather than read as an absence.
+
+ @param folder - the folder to look at
+
+ @returns whether that folder is there
+
+ @throws whatever the look failed with, other than `ENOENT`
+
+ @example
+ ```ts
+ const there = await folderIsThere({ folder: '/repo', },);
+ ```
+ */
+async function folderIsThere({ folder, }: { readonly folder: string },): Promise<boolean> {
+  try {
+    return (await stat(folder,)).isDirectory();
+  }
+  catch (error) {
+    /**
+     Why the folder could not be looked at.
+     */
+    const code = errorCodeOf(error,);
+    // A folder that is not there is the refusal itself; anything else about it is a failure this module does not own and lets
+    // through.
+    if (code !== 'ENOENT') {
+      throw error;
+    }
+    return false;
+  }
+}
+
+//endregion The folder the session would work in
+
 //region Asking
 
 /**
  Asks the question and says once that it is still waiting, so a wait that lasts is visible while it lasts.
 
- @param request - the program, the words, where they run, and the two bounds
+ @param run - how one command is run, which a test replaces
+
+ @param wrapperPath - the program the question is asked of
+
+ @param workingFolder - the folder the question is asked in
+
+ @param sessionPath - the `PATH` the session would get, which the question's own process is given
+
+ @param silenceMilliseconds - after this much silence the wait says it is still waiting
+
+ @param answerMilliseconds - how long one answer may take
+
+ @param announce - where the line goes, or nothing when the caller names no place
 
  @returns what the program answered, which is an answer that never came when the bound ended it
 
@@ -225,7 +289,7 @@ async function askWhileSayingStillWaiting({
   readonly sessionPath: string;
   readonly silenceMilliseconds: number;
   readonly answerMilliseconds: number;
-  readonly announce: (line: string,) => void;
+  readonly announce?: (line: string,) => void;
 },): Promise<CommandOutput> {
   /**
    The question, which is one command's whole answer.
@@ -245,22 +309,25 @@ async function askWhileSayingStillWaiting({
    */
   const saying = setTimeout(
     function sayItIsStillWaiting() {
-      announce(stillWaitingLine(
-        silenceMilliseconds,
+      announce?.(stillWaitingLine({
+        elapsedMilliseconds: silenceMilliseconds,
         wrapperPath,
-      ),);
+      },),);
     },
     silenceMilliseconds,
   );
   // A timer of this process must not be the reason a launcher stays alive: the answer is what the caller waits for, and the
   // line is only worth saying while that answer is still owed.
   saying.unref();
-  try {
-    return await asking;
-  }
-  finally {
-    clearTimeout(saying,);
-  }
+  /**
+   The timer, cleared however the answer ends, which this binding's own scope is what does.
+   */
+  using _theTimerIsCleared = {
+    [Symbol.dispose](): void {
+      clearTimeout(saying,);
+    },
+  };
+  return await asking;
 }
 
 //endregion Asking
@@ -322,23 +389,8 @@ export async function refuseUnlessTheWrapperAnswersGit({
   /**
    Whether the folder the session would work in is there, which is the premise of every question about it.
    */
-  let folderIsThere = true;
-  try {
-    folderIsThere = (await stat(workingFolder,)).isDirectory();
-  }
-  catch (error) {
-    /**
-     Why the folder could not be looked at.
-     */
-    const code = errorCodeOf(error,);
-    // A folder that is not there is the refusal itself; anything else about it is a failure this function does not own and lets
-    // through.
-    if (code !== 'ENOENT') {
-      throw error;
-    }
-    folderIsThere = false;
-  }
-  if (!folderIsThere) {
+  const theFolderIsThere = await folderIsThere({ folder: workingFolder, },);
+  if (!theFolderIsThere) {
     throw new GitWrapperPreflightError(
       `The session was not started: ${workingFolder} is the folder it would work in, and that is not a folder that is there. ${WRAPPER_FIX}`,
     );
@@ -362,21 +414,13 @@ export async function refuseUnlessTheWrapperAnswersGit({
       `The session was not started: no folder of the PATH it would get holds a git this user may run. That PATH was ${searched}. Only this repository's Git policy wrapper answers for git here: ${WHAT_A_SESSION_LOSES}. ${WRAPPER_FIX}`,
     );
   }
-  /**
-   Where a line of progress goes, which is nowhere when the caller names no place: a library function does not choose a stream.
-   */
-  const say: (line: string,) => void = announce ?? function nowhereToSayIt() {
-    // A caller that names no place gets no line. The launcher names its standard error, which is where an operator reads it.
-  };
-  /**
-   How many answers this question has waited for, which is what the line that asks again counts.
-   */
-  let answersWaitedFor = 0;
-  for (;;) {
-    answersWaitedFor += 1;
+  for (let answersWaitedFor = 1;; answersWaitedFor += 1) {
     /**
      What that program answered when asked for the policy namespace help.
      */
+    // The question is asked again only once the answer to the last one is known, so the waits cannot overlap; see
+    // doc/lint/sequential-awaits.md.
+    /* oxlint-disable-next-line eslint/no-await-in-loop -- one answer, then the next question, because whether to ask again is what that answer says */
     const answer = await askWhileSayingStillWaiting({
       run,
       wrapperPath: resolvedPath,
@@ -384,7 +428,7 @@ export async function refuseUnlessTheWrapperAnswersGit({
       sessionPath,
       silenceMilliseconds,
       answerMilliseconds,
-      announce: say,
+      ...(announce === undefined ? {} : { announce, }),
     },);
     /**
      Whether that answer is the policy namespace help, which only the wrapper prints.
@@ -410,7 +454,7 @@ export async function refuseUnlessTheWrapperAnswersGit({
       );
     }
     if (waitForAnAnswer) {
-      say(
+      announce?.(
         `${resolvedPath} had still not answered \`${WRAPPER_COMMAND} --help\` after ${String(
           answerMilliseconds,
         )} milliseconds in answer ${String(
@@ -422,7 +466,7 @@ export async function refuseUnlessTheWrapperAnswersGit({
     throw new GitWrapperPreflightUnansweredError(
       `The session was not started: ${resolvedPath} is the git it would run in ${workingFolder}, and \`${WRAPPER_COMMAND} --help\` had not answered after ${String(
         answerMilliseconds,
-      )} milliseconds. A wrapper that answers slowly is not a wrong one, and this question cannot tell a slow wrapper from a program that never answers, so no session was started on the guess that it is either. Start the round again with --wait-for-the-git-wrapper to wait as long as the machine needs, and read ${'`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`'}, which is where a wait like this is measured: the answer this question owes is one line the wrapper prints, so a machine that cannot give it in three minutes has something other than the wrapper to answer for. ${WRAPPER_FIX} The PATH searched was: ${sessionPath}`,
+      )} milliseconds. A wrapper that answers slowly is not a wrong one, and this question cannot tell a slow wrapper from a program that never answers, so no session was started on the guess that it is either. Start the round again with --wait-for-the-git-wrapper to wait as long as the machine needs, and read ${WAIT_MEASURED_IN}, which is where a wait like this is measured: the answer this question owes is one line the wrapper prints, so a machine that cannot give it in three minutes has something other than the wrapper to answer for. ${WRAPPER_FIX} The PATH searched was: ${sessionPath}`,
     );
   }
 }

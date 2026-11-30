@@ -39,10 +39,10 @@ export function tailKeeper({ characters, }: { readonly characters: number },): T
    */
   const state: { tail: string } = { tail: '', };
   return {
-    keep: function keep(chunk,) {
+    keep: function keep(chunk,): void {
       state.tail = `${state.tail}${chunk.toString()}`.slice(-characters,);
     },
-    text: function text() {
+    text: function text(): string {
       return state.tail;
     },
   };

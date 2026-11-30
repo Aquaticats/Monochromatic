@@ -535,8 +535,7 @@ await describe({
         },);
         const recording = armRecording({ piOutputFolder: folder.path, },);
         // The folder refuses a new file for as long as this line's scope lasts, and takes its own mode back when it ends.
-        await using writable = await refuseNewFiles({ folder: folder.path, },);
-        void writable;
+        await using _refusingNewFiles = await refuseNewFiles({ folder: folder.path, },);
         await maskOneResult(
           recording,
           bashResultOf({
@@ -570,8 +569,8 @@ await describe({
         );
         expect(made.status,).toBe(0,);
         const recording = armRecording({ piOutputFolder: folder.path, },);
-        await using release = await aPipeThatReleases({ path, },);
-        void release;
+        // The writer this arm holds named the pipe open, so this test's own read of it ends rather than waits.
+        await using _aWriterToThePipe = await aPipeThatReleases({ path, },);
         /**
          The answer of the hook, which must come without waiting for a writer that never comes.
          */

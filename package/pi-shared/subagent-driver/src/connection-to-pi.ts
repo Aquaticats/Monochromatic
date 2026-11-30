@@ -465,10 +465,10 @@ export function startConnectionToPi(
   );
 
   return {
-    hasExited: function hasExited() {
+    hasExited: function hasExited(): boolean {
       return state.exit !== undefined;
     },
-    exitDetails: function exitDetails() {
+    exitDetails: function exitDetails(): PiExit {
       return state.exit ?? {};
     },
     write: records.write,

@@ -86,7 +86,7 @@ const START_TICK_FIELD_AFTER_THE_NAME = 19;
 /**
  A record this account may not read, as a symbol so no record's text can be mistaken for it.
  */
-export const NO_RECORD: unique symbol = Symbol('no record of this process can be read here',);
+export const NO_RECORD: unique symbol = Symbol('a process record under /proc that this account may not read',);
 
 /**
  A figure a record does not hold, as a symbol so no figure can be mistaken for it.
@@ -454,14 +454,9 @@ export function movedSinceTheLookBefore({
   readonly tree: TreeOfAnAdd;
 } {
   /**
-   What this look has seen, which replaces the look before it: a process that is gone is not counted again by its number.
-   */
-  const seen = new Map<number, SeenProcess>();
-  /**
    Whether any process of this look moved a byte since it was last seen.
    */
-  let moved = false;
-  for (const process of processes) {
+  const moved = processes.some(function isMoved(process,): boolean {
     /**
      What the look before had of this process, which is nothing for a process that is new or that the kernel started again at
      the same number.
@@ -472,19 +467,25 @@ export function movedSinceTheLookBefore({
      Whether that entry is about this process rather than an earlier one the kernel gave the number to.
      */
     const theSameProcess = (before !== undefined) && (before.started === process.started);
-    if ((!theSameProcess) || (process.bytes > before.bytes)) {
-      // A process first seen counts everything it has moved, as the wrapper counts a new member of a tree: its work is work, and
-      // a tree read late would otherwise look still.
-      moved = true;
-    }
-    seen.set(
+    // A process first seen counts everything it has moved, as the wrapper counts a new member of a tree: its work is work, and
+    // a tree read late would otherwise look still.
+    return (!theSameProcess) || (process.bytes > before.bytes);
+  },);
+  /**
+   What this look has seen, which replaces the look before it: a process that is gone is not counted again by its number.
+   */
+  const seen = new Map<number, SeenProcess>(processes.map(function entryOf(process,): readonly [
+    number,
+    SeenProcess
+  ] {
+    return [
       process.pid,
       {
         started: process.started,
         bytes: process.bytes,
       },
-    );
-  }
+    ];
+  },),);
   return {
     moved,
     tree: { seen, },

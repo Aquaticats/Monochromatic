@@ -105,7 +105,7 @@ export const MESSAGE_BEFORE_SETTLE = 'follow up before ending';
 const waitingPromptPlays: ReadonlyMap<string, (id: unknown,) => Promise<void>> = new Map<string, (id: unknown,) => Promise<void>>([
   [
     'inbox-before-settle',
-    async function finishWithAMessageWaiting(id,) {
+    async function finishWithAMessageWaiting(id,): Promise<void> {
       if (seen.prompts === 1) {
         /**
          Inbox entry in the run folder the driver has already prepared.
@@ -126,7 +126,7 @@ const waitingPromptPlays: ReadonlyMap<string, (id: unknown,) => Promise<void>> =
   ],
   [
     'split-record',
-    async function splitRecord(id,) {
+    async function splitRecord(id,): Promise<void> {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       await emitFinalReplyInTwoPieces(`café line${LINE_SEPARATOR}separator`,);

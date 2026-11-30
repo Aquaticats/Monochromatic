@@ -176,13 +176,13 @@ export async function standInRunsFolder({
   },));
   return {
     path,
-    entryPathOf: function entryPathOf(name,) {
+    entryPathOf: function entryPathOf(name,): string {
       return join(
         path,
         name,
       );
     },
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         path,
         {
