@@ -702,7 +702,7 @@ all IPv4 addresses,
   every UUID,
   every run of 32 hexadecimal digits,
 any name with `.ovh` in it,
-  `SHA256:` fingerprints,
+  SSH-fingerprint markers,
   SSH key material and `ephemeral-` names.
 The branch was then searched,
   and the report holds the commands and their counts.
