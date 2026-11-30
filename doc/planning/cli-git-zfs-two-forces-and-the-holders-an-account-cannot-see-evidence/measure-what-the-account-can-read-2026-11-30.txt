@@ -1,0 +1,445 @@
+# What this account can and cannot read, measured on 2026-11-30
+
+Every section below is the output of one read of `/proc`,
+run from this worktree's scratch folder under
+`systemd-run --user --scope --slice=agent-work.slice`
+with `MemoryMax`,
+`CPUQuota`,
+`TasksMax` and `IOWeight` set,
+with no signal sent,
+no privilege used and no unit touched.
+Counts only:
+no account name,
+no dataset name and no command line,
+except the program names the last section prints,
+which are the first word of a command line.
+
+## Pass 1: identity links, processes and their mount tables, 2026-11-30T06:50:23-05:00
+
+```text
+moment=2026-11-30T06:50:23-0500
+account_uid=1000
+entries=1155
+process_links_readable=431
+process_links_refused=724
+refused_kernel_threads=675
+refused_userspace=49
+refused_userspace_own=5
+refused_userspace_other=44
+readable_kernel_threads=0
+readable_userspace_own=431
+readable_userspace_other=0
+mountinfo_readable=47
+mountinfo_empty=1
+mountinfo_refused=1
+mountinfo_zfs_rows_total=756
+distinct_namespaces_readable=5
+refused_userspace_detail=pid,group,mountinfo,rows,zfs_rows
+  1,other,readable,50,18
+  1323152,other,readable,50,18
+  1344,other,readable,57,18
+  1836,other,readable,68,18
+  1971,other,readable,52,18
+  1973,other,readable,68,19
+  1993157,other,readable,50,18
+  1993175,other,readable,50,18
+  1993176,other,readable,50,18
+  2300,other,readable,64,18
+  2378,other,readable,50,18
+  2409,other,readable,51,21
+  2410,other,readable,51,21
+  2411,other,readable,40,7
+  2413,other,empty,0,0
+  2414,other,readable,53,7
+  2416,other,readable,50,18
+  2418,other,readable,50,18
+  2419,other,readable,50,18
+  2422,other,readable,58,21
+  2424,other,readable,50,18
+  2426,other,readable,51,7
+  2442,other,readable,53,6
+  2562,other,readable,50,18
+  2574,other,readable,50,18
+  2575,other,readable,50,18
+  2576,other,readable,50,18
+  2588,own,readable,50,18
+  2599,other,readable,50,18
+  2610,own,readable,50,18
+  2877429,other,readable,50,18
+  3197473,other,readable,50,18
+  3982321,other,readable,50,18
+  5011,own,readable,50,18
+  513297,other,readable,57,18
+  5141,other,readable,55,5
+  518153,other,readable,57,18
+  518154,other,readable,57,18
+  5210,own,readable,50,18
+  5290,other,readable,37,6
+  543271,other,refused:No such file or directory,0,0
+  5436,other,readable,50,18
+  5675,own,readable,50,18
+  5715,other,readable,50,18
+  5745,other,readable,3,0
+  6517,other,readable,50,18
+  6518,other,readable,50,18
+  6519,other,readable,39,6
+  724809,other,readable,50,18
+elapsed_seconds=0.028
+```
+
+## Passes 2, 3 and 4: the same read again inside the same minute
+
+```text
+moment=2026-11-30T06:50:41-0500
+entries=1163
+process_links_readable=437
+process_links_refused=726
+refused_kernel_threads=677
+refused_userspace=49
+refused_userspace_own=5
+refused_userspace_other=44
+readable_kernel_threads=0
+readable_userspace_own=437
+readable_userspace_other=0
+mountinfo_readable=47
+mountinfo_empty=1
+mountinfo_refused=1
+mountinfo_zfs_rows_total=756
+distinct_namespaces_readable=5
+refused_userspace_detail=pid,group,mountinfo,rows,zfs_rows
+elapsed_seconds=0.029
+===
+moment=2026-11-30T06:50:41-0500
+entries=1170
+process_links_readable=438
+process_links_refused=732
+refused_kernel_threads=678
+refused_userspace=54
+refused_userspace_own=5
+refused_userspace_other=49
+readable_kernel_threads=0
+readable_userspace_own=438
+readable_userspace_other=0
+mountinfo_readable=47
+mountinfo_empty=1
+mountinfo_refused=6
+mountinfo_zfs_rows_total=756
+distinct_namespaces_readable=5
+refused_userspace_detail=pid,group,mountinfo,rows,zfs_rows
+elapsed_seconds=0.027
+===
+moment=2026-11-30T06:50:41-0500
+entries=1167
+process_links_readable=441
+process_links_refused=726
+refused_kernel_threads=678
+refused_userspace=48
+refused_userspace_own=5
+refused_userspace_other=43
+readable_kernel_threads=0
+readable_userspace_own=441
+readable_userspace_other=0
+mountinfo_readable=47
+mountinfo_empty=1
+mountinfo_refused=0
+mountinfo_zfs_rows_total=756
+distinct_namespaces_readable=5
+refused_userspace_detail=pid,group,mountinfo,rows,zfs_rows
+elapsed_seconds=0.028
+===
+```
+
+## Thread links, 2026-11-30T06:51:38-05:00
+
+```text
+moment=2026-11-30T06:51:38-0500
+thread_links_read=4439
+thread_links_refused=1090
+thread_links_ended_during_read=0
+refused_kernel_thread_links=689
+refused_userspace_thread_links=401
+detail_budget=1024 exceeded_by_refused=True
+elapsed_seconds=0.089
+===
+moment=2026-11-30T06:51:38-0500
+thread_links_read=4471
+thread_links_refused=1090
+thread_links_ended_during_read=2
+refused_kernel_thread_links=689
+refused_userspace_thread_links=401
+detail_budget=1024 exceeded_by_refused=True
+elapsed_seconds=0.045
+===
+```
+
+## Every task's mount table against this account's own, 2026-11-30T07:09:59-05:00
+
+```text
+moment=2026-11-30T07:09:59-0500
+own_rows=50 own_distinct_ids=50 own_zfs_sources=18
+proc_entries=1136
+mountinfo_readable=1136
+mountinfo_unreadable=0
+tables_with_our_exact_id_set=388
+tables_with_a_different_id_set=748
+  of_those_this_account=53
+  of_those_another_account=695
+tables_sharing_our_ids_but_naming_our_dataset_at_another_id=0
+tables_differing_and_naming_our_dataset_at_an_id_we_lack=27
+elapsed_seconds=0.087
+===
+moment=2026-11-30T07:10:00-0500
+own_rows=50 own_distinct_ids=50 own_zfs_sources=18
+proc_entries=1139
+mountinfo_readable=1137
+mountinfo_unreadable=2
+tables_with_our_exact_id_set=389
+tables_with_a_different_id_set=748
+  of_those_this_account=53
+  of_those_another_account=695
+tables_sharing_our_ids_but_naming_our_dataset_at_another_id=0
+tables_differing_and_naming_our_dataset_at_an_id_we_lack=27
+elapsed_seconds=0.066
+===
+```
+
+## This account's own tasks whose identity link is refused, 2026-11-30T07:00:31-05:00
+
+```text
+moment=2026-11-30T07:00:31-0500
+own_tasks_with_refused_mount_link=5
+program,ns_user_link,ns_directory_owner,cap_eff,cwd_link
+  systemd,refused:Permission denied,1000:1000,0000000800000000,refused:Permission denied
+  (sd-pam),refused:Permission denied,0:0,0000000000000000,refused:Permission denied
+  kwin_wayland,refused:Permission denied,0:0,0000000000800000,refused:Permission denied
+  polkit-kde-auth,refused:Permission denied,0:0,0000000000000000,refused:Permission denied
+  keepassxc,refused:Permission denied,0:0,0000000000000000,refused:Permission denied
+elapsed_seconds=0.034
+```
+
+## The programs that produced those sections
+
+`measure-what-the-account-can-read.py` is beside this file.
+The other three are their own programs, printed here so a reader needs no scratch folder:
+
+### measure-thread-links.py
+
+```python
+#!/usr/bin/env python3
+"""Count thread-level ns/mnt links this account is refused, and split kernel threads out."""
+import os, sys, time
+
+def is_kthread(pid):
+    try:
+        with open(f"/proc/{pid}/status", encoding="utf-8", errors="replace") as h:
+            for line in h:
+                if line.startswith("Kthread:"):
+                    return line.split(":", 1)[1].strip() == "1"
+    except OSError:
+        return None
+    return None
+
+started = time.time()
+read = refused = refused_kthread = refused_userspace = 0
+ended = 0
+for pid in (n for n in os.listdir("/proc") if n.isdigit()):
+    kthread = is_kthread(pid)
+    try:
+        tids = os.listdir(f"/proc/{pid}/task")
+    except OSError:
+        continue
+    for tid in tids:
+        try:
+            os.readlink(f"/proc/{pid}/task/{tid}/ns/mnt")
+            read += 1
+        except OSError as e:
+            if e.errno in (2, 3, 22):
+                ended += 1
+            else:
+                refused += 1
+                if kthread:
+                    refused_kthread += 1
+                else:
+                    refused_userspace += 1
+print(f"moment={time.strftime('%Y-%m-%dT%H:%M:%S%z')}")
+print(f"thread_links_read={read}")
+print(f"thread_links_refused={refused}")
+print(f"thread_links_ended_during_read={ended}")
+print(f"refused_kernel_thread_links={refused_kthread}")
+print(f"refused_userspace_thread_links={refused_userspace}")
+print(f"detail_budget=1024 exceeded_by_refused={refused > 1024}")
+print(f"elapsed_seconds={time.time()-started:.3f}")
+```
+
+### measure-mount-table-candidate.py
+
+```python
+#!/usr/bin/env python3
+"""Test the mount-table candidate's two kernel facts, counts only.
+
+1. Whether a task's own /proc/<pid>/mountinfo is readable by this account.
+2. Whether a table whose rows are this account's own table's rows is the same
+   mount namespace (identical mount ids), and whether a table that differs is
+   detectable by mount id alone.
+
+Prints counts only: no path, no dataset name, no account name, no program name.
+"""
+
+import os
+import time
+
+MY_UID = os.getuid()
+
+
+def table(pid):
+    """Rows of one task's mountinfo: (mount id, source, filesystem type)."""
+    try:
+        with open(f"/proc/{pid}/mountinfo", encoding="utf-8", errors="replace") as handle:
+            rows = []
+            for line in handle:
+                fields = line.split()
+                if len(fields) < 7:
+                    continue
+                mount_id = fields[0]
+                separator = fields.index("-") if "-" in fields else None
+                if separator is None or len(fields) < separator + 3:
+                    continue
+                file_system = fields[separator + 1]
+                source = fields[separator + 2]
+                rows.append((mount_id, source, file_system))
+            return rows
+    except OSError:
+        return None
+
+
+def main():
+    started = time.time()
+    print(f"moment={time.strftime('%Y-%m-%dT%H:%M:%S%z')}")
+    own = table(os.getpid())
+    own_ids = {row[0] for row in own}
+    own_zfs = {row[1] for row in own if row[2] == "zfs"}
+    print(f"own_rows={len(own)} own_distinct_ids={len(own_ids)} own_zfs_sources={len(own_zfs)}")
+
+    entries = [name for name in os.listdir("/proc") if name.isdigit()]
+    readable = 0
+    unreadable = 0
+    same_ids = 0
+    different_ids = 0
+    different_with_a_zfs_source_of_ours = 0
+    same_ids_but_zfs_source_of_ours_at_another_id = 0
+    different_own_account = 0
+    different_other_account = 0
+    for pid in entries:
+        rows = table(pid)
+        if rows is None:
+            unreadable += 1
+            continue
+        readable += 1
+        ids = {row[0] for row in rows}
+        if ids == own_ids:
+            same_ids += 1
+            # A shared namespace: a mount of one of our datasets must be at our id.
+            for mount_id, source, file_system in rows:
+                if file_system == "zfs" and source in own_zfs and mount_id not in own_ids:
+                    same_ids_but_zfs_source_of_ours_at_another_id += 1
+                    break
+            continue
+        different_ids += 1
+        try:
+            owner = os.stat(f"/proc/{pid}").st_uid
+        except OSError:
+            owner = None
+        if owner == MY_UID:
+            different_own_account += 1
+        else:
+            different_other_account += 1
+        for mount_id, source, file_system in rows:
+            if file_system == "zfs" and source in own_zfs and mount_id not in own_ids:
+                different_with_a_zfs_source_of_ours += 1
+                break
+    print(f"proc_entries={len(entries)}")
+    print(f"mountinfo_readable={readable}")
+    print(f"mountinfo_unreadable={unreadable}")
+    print(f"tables_with_our_exact_id_set={same_ids}")
+    print(f"tables_with_a_different_id_set={different_ids}")
+    print(f"  of_those_this_account={different_own_account}")
+    print(f"  of_those_another_account={different_other_account}")
+    print(f"tables_sharing_our_ids_but_naming_our_dataset_at_another_id={same_ids_but_zfs_source_of_ours_at_another_id}")
+    print(f"tables_differing_and_naming_our_dataset_at_an_id_we_lack={different_with_a_zfs_source_of_ours}")
+    print(f"elapsed_seconds={time.time() - started:.3f}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### measure-own-refused-tasks.py
+
+```python
+#!/usr/bin/env python3
+"""Why this account's own tasks' ns/mnt links are refused: counts and per-task checks.
+
+Names each task by its program name only (the first word of the command line),
+never by its arguments.
+"""
+import os, stat, sys, time
+
+MY_UID = os.getuid()
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as h:
+            return h.read()
+    except OSError:
+        return None
+
+def link_ok(path):
+    try:
+        os.readlink(path)
+        return "readable"
+    except OSError as e:
+        return f"refused:{e.strerror}"
+
+def cap_eff(pid):
+    text = read(f"/proc/{pid}/status")
+    if not text:
+        return None
+    for line in text.splitlines():
+        if line.startswith("CapEff:"):
+            return line.split(":", 1)[1].strip()
+    return None
+
+started = time.time()
+print(f"moment={time.strftime('%Y-%m-%dT%H:%M:%S%z')}")
+own = 0
+rows = []
+for pid in (n for n in os.listdir("/proc") if n.isdigit()):
+    try:
+        if os.stat(f"/proc/{pid}").st_uid != MY_UID:
+            continue
+    except OSError:
+        continue
+    if link_ok(f"/proc/{pid}/ns/mnt") == "readable":
+        continue
+    own += 1
+    try:
+        ns_stat = os.stat(f"/proc/{pid}/ns")
+        ns_owner = f"{ns_stat.st_uid}:{ns_stat.st_gid}"
+    except OSError as e:
+        ns_owner = f"unreadable:{e.strerror}"
+    program = read(f"/proc/{pid}/comm")
+    rows.append(
+        (
+            program.strip() if program else "unknown",
+            link_ok(f"/proc/{pid}/ns/user"),
+            ns_owner,
+            cap_eff(pid),
+            link_ok(f"/proc/{pid}/cwd"),
+        )
+    )
+print(f"own_tasks_with_refused_mount_link={own}")
+print("program,ns_user_link,ns_directory_owner,cap_eff,cwd_link")
+for row in rows:
+    print("  " + ",".join(str(cell) for cell in row))
+print(f"elapsed_seconds={time.time()-started:.3f}")
+```

@@ -1,0 +1,110 @@
+NAME: subagent-driver-a-batch-entrys-session-of-is-a-name-or-refused-in-one-line
+KIND: fix
+ISSUES: 6658
+TITLE: A `sessionOf` value names a finished run's folder, as its name or as a path inside the runs folder, and any other value is refused in one line naming the entry and the value.
+  CPU: 400
+MEMORY: 12G
+QUOTE: package/pi-shared/subagent-driver/README.md :: a finished run's folder, whose session this run resumes.
+QUOTE: package/pi-shared/subagent-driver/README.md :: An entry that names a field this command does not read refuses the whole list, with a message naming the field and the entry, so a field is never dropped silently.
+QUOTE: package/pi-shared/subagent-driver/README.md :: A limits setting or a unit listing this launcher cannot read refuses the run that could have taken such a pool, naming the setting or the fault and starting nothing, because a run started on a guessed count could take a pool that is full.
+REPORT: what a batch entry with a path answered before and after, the rule you built for the value, the line each refused value gets, each control red and then green, the README sentences corrected, and what you did not verify
+BODY:
+## What this is
+
+`package/pi-shared/subagent-driver` starts and supervises Pi runs.
+`start-pi-runs-from-a-batch-list` starts a list of runs, one entry at a time,
+from a JSON array of entries (`src/batch-list.ts`, `src/start-pi-runs-from-a-batch-list.ts`),
+and an entry may name `sessionOf`, the finished run whose session the new run resumes.
+The pool gate (`src/start-pi-run-when-a-pool-has-room.ts`) takes it as `--session-of`
+and passes it to `sessionFileOfRun` (`src/session-file-of-a-run.ts:98-102`),
+which joins it under the runs folder to find that run's `summary.json`.
+
+The issue reports what a path does there:
+
+> On 2026-11-28 a batch of three entries resumed three ended runs, each with `sessionOf` set to the whole path of the finished run's folder. Every start ended with status 1 and a Node stack trace, and nothing was resumed.
+
+and where it ends: `ENOENT` on `<runs folder>/<runs folder>/<run name>-1/summary.json`,
+thrown from `sessionFileOfRun`, reached from `gateOutcomeOf` (`src/pool-gate.ts:365`).
+"The value is read under the runs folder, so the folder's name (`<run name>-1`) works and its path does not.
+The same batch with the three names started all three."
+
+What the documentation says today is neither spelling's opposite:
+`README.md:865-867` calls the option "a finished run's folder, whose session this run resumes",
+and the batch section lists `sessionOf` among an entry's fields (`README.md:1395`)
+without saying which form is read.
+
+## Your task
+
+One thing: a `sessionOf` value names a run folder of the runs folder,
+as its name or as a path inside the runs folder,
+and any other value is refused in one line that names the entry, the value and the form wanted,
+before anything is started.
+
+The issue allows either of two answers:
+take a path that lies inside the runs folder as that folder,
+or refuse every path in one line.
+What this brief asks for is the pair,
+which is one rule rather than two:
+both spellings of the same folder work,
+and anything that names no folder under the runs folder,
+a path outside it, a name with a separator in it, an empty value,
+is refused before a run is made.
+If the two halves cannot be told apart in the code without guessing
+(say, a relative path that could be either), refuse rather than guess, and say why in your report.
+
+1. Where the value is read, so that one place decides:
+   `src/batch-list.ts:332` builds `--session-of=<value>`,
+   `src/parse-pool-gate-options.ts:56` and `:251` take it,
+   and `src/pool-gate.ts:365` is where it reaches the file.
+   The refusal belongs before anything is made,
+   in the shape the package already uses for a setting it cannot read
+   (`README.md:983-985`, and the launcher's own refusals beside it).
+2. The line a person reads names the entry (its name),
+   the value it got, the form the field wants,
+   and that nothing was started.
+   A batch entry's line in the batch's own output names that reason,
+   as a failed entry already does for the faults it reports today.
+3. A path that lies inside the runs folder is taken as the folder it names,
+   whether it is absolute or relative to the checkout,
+   and whether it ends with a separator or not;
+   say in your report which of those you made work and which you refused,
+   and why each refusal is right rather than merely easier.
+4. `README.md` says which forms are read, at the option's own bullet (`:853-855`)
+   and at the batch section's field list (`:1389-1399`),
+   and says that anything else is refused in one line.
+
+## What the work has to meet
+
+Every control is shown red first, against the code as it stands:
+a batch entry whose value is the finished run's folder path (the start dies with a stack trace today),
+one whose value is that folder's name (the check that it still works),
+one whose value is a path outside the runs folder,
+one whose value is a name with a separator in it,
+and one whose value is empty.
+Each names the entry and the value, starts nothing, and exits with the batch's own failure status,
+except the two that name a real folder, which start the run they name.
+A control that starts a run must be shown to start the run the value names,
+by the `--session-of` the launcher is handed, and not only by the absence of an error.
+
+How this package's code and tests are written: `.agents/skills/testing-practices/SKILL.md`.
+Read it before the first change.
+
+Once after the last change:
+
+- `mise run //package/pi-shared/subagent-driver:test:unit -- src/retry-start-and-the-batch.unit.test.ts src/pool-counts-and-the-pool-gate.unit.test.ts src/run-settings-of-one-run.unit.test.ts`
+  (and the file of every module you touched);
+- `mise run //package/pi-shared/subagent-driver:lint:types`;
+- `mise run //package/pi-shared/subagent-driver:lint:oxlint`.
+  That task is red on `main` for findings that are not this task's (issue 6726),
+  so run it and say whether your files add a finding,
+  and mend the ones in the lines you write.
+
+## What your report must say
+
+What the batch answered for each of the five values before the change, with the stack trace for the path;
+the rule you built, and how the two halves are told apart;
+the line each refused value gets, quoted whole;
+which spellings of a real folder you made work and which you refused, with the reason;
+each control red and then green;
+the README sentences before and after;
+and what you did not verify, and why.

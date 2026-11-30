@@ -1269,12 +1269,58 @@ and an HTTP 429 is retried after its `Retry-After`.
   install and update then stop with the lockfiles
   neither rolled back nor accepted and the journal kept,
   and the command is not run.
+  Past that bound the stop keeps waiting while every member it lists has the stop pending and is in an
+  uninterruptible disk wait,
+  and refuses at a ceiling instead (the owner's answer of 2026-11-29;
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "How long `cargo-shadow`'s stop waits for a killed unit's members").
+  The two facts are read from the kernel's own record of each member and of each of its threads:
+  the state letter of `stat` (`D` is an uninterruptible disk wait),
+  and the pending-signal masks of `status`,
+  `SigPnd` for the thread and `ShdPnd` for the process,
+  both of which carry `SIGKILL` (signal 9,
+  bit `0x100`) while a stop has arrived and has nowhere to act
+  (`proc_pid_stat(5)`,
+  `proc_pid_status(5)`;
+  `src/control_group_stop_report_members.rs`).
+  A member in any other state ends the longer wait,
+  and the run is refused at the bound it already had:
+  a member that is running,
+  sleeping where a signal wakes it,
+  or stopped can act on the stop,
+  and one that has exited can write nothing.
+  A member whose record cannot be read is its own case and is never read as either held or gone:
+  a member that went away between the listing and the read is proved ended by its descriptor and read as one that can
+  write nothing,
+  the account's own `EACCES`,
+  a `/proc` entry another pid namespace or a mount hides,
+  a descriptor that cannot be opened,
+  and a listing bound that passed mid-read are all a record nobody read,
+  so the stop refuses at its bound instead of waiting on a guess,
+  and the refusal says the record could not be read and why.
+  The ceiling is `STALL_CEILING`,
+  five minutes,
+  sized from what this machine's records hold:
+  the kernel's own detector reported two tasks "blocked for more than 123 seconds" on 2026-11-22,
+  a `linkat` on this pool waited 31.1 s on 2026-11-29,
+  and two steps `git-policy` waits for were held for 37.153 s and 47.978 s on 2026-11-11
+  (`src/bounded_run.rs`,
+  where the derivation is written beside the constant).
+  While it waits,
+  the stop says one line on standard error every few seconds
+  (`STALL_NOTICE_INTERVAL`) that names the stop,
+  the time it has waited,
+  the reason,
+  the ceiling,
+  and every member with its state;
+  the refusal at the ceiling carries the same members and states and the whole time it waited.
   That refusal says how long the stop waited for `populated 0` and what it was waiting for:
   every process the scope and the groups below it still listed,
   with the group below the scope a member stands in and the state of its threads,
   so a reader can tell a member that has exited and only waits to be reaped (it can write nothing)
   from one that is alive,
-  and from a leader that exited behind a live thread (which can still write).
+  from a leader that exited behind a live thread (which can still write),
+  and from one the kernel is holding with the stop pending.
   The members are named in one order,
   which the walk gives and the file system does not:
   the scope's own group first,
