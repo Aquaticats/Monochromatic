@@ -1457,3 +1457,95 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A push record a merge left while its own command still lives is told as waiting for that command's programs,
+///  and never as a push no service has looked at;
+///  once that command is proven gone the same record is the queued line again.
+/// Why:
+///   A round leaves such a record on purpose (`push_record_waiting_for_its_programs.rs`),
+///  so a command that said no service had looked would be saying something the queue does not show,
+///  and a wake would ask for a look that cannot change the answer while that command lives.
+///  The record outlives the command:
+///  once it is gone the push is queued like any other and the service is woken for it.
+#[test]
+fn a_push_record_waiting_for_its_commands_programs_is_named_as_waiting_and_not_as_queued() {
+    let root: std::path::PathBuf = fixture("handoff-waiting-for-programs");
+    let handoff: ServiceHandoff = handoff(
+        root.as_path(),
+        Activation::Unsupported(Platform::LinuxWithoutUserServices),
+    );
+    let work: std::path::PathBuf = work_directory(handoff.git_dir.as_path());
+    let item: WorkItem = push_item(
+        &handoff,
+        OID,
+        handoff
+            .reference
+            .text()
+            .expect("a branch name that is text"),
+    );
+    // The command that wrote it is this test process, which lives for the whole control.
+    let here: String = crate::push_record_waiting_for_its_programs::this_process();
+    crate::work_item::enqueue_waiting_for_its_programs(work.as_path(), &item, here.as_str())
+        .expect("the record is queued as a merge queues it");
+    let waited: std::time::SystemTime =
+        std::time::SystemTime::now() + PUSH_QUEUED_AFTER + Duration::from_secs(1);
+    age_the_pending_record(work.as_path(), &item, std::time::SystemTime::now());
+    let said: Vec<String> = queued_push_notices(
+        handoff.git_dir.as_path(),
+        waited,
+        &TheRemoteHolds(false),
+        &the_service_is_not_woken(),
+    );
+    assert_eq!(said.len(), 1, "one line: {said:?}");
+    assert!(
+        said[0].contains("waits for the programs of the command that asked for it"),
+        "the line says the record waits: {}",
+        said[0]
+    );
+    assert!(
+        said[0].contains(std::process::id().to_string().as_str()),
+        "and names the command whose programs are coming: {}",
+        said[0]
+    );
+    assert!(
+        !said[0].contains("no service has looked"),
+        "it never claims a service did not look, because a look is what left the record: {}",
+        said[0]
+    );
+    // The same record, its command proven gone: the queued line, and the wake the command is not there to send.
+    let birth: String = crate::process_identity::current_birth_identity().expect("an identity");
+    let gone: String = format!(
+        "an-earlier-boot/{}/{birth}",
+        std::process::id()
+    );
+    let named_after_a_dead_command: String =
+        crate::push_record_waiting_for_its_programs::with_programs_from(
+            item.encode().as_str(),
+            gone.as_str(),
+        );
+    std::fs::write(
+        state_directory(work.as_path(), PENDING)
+            .join(item.id())
+            .as_path(),
+        named_after_a_dead_command.as_bytes(),
+    )
+    .expect("the record is written again with a command that is gone");
+    let after: Vec<String> = queued_push_notices(
+        handoff.git_dir.as_path(),
+        waited,
+        &TheRemoteHolds(false),
+        &the_service_is_not_woken(),
+    );
+    assert_eq!(
+        after.len(),
+        1,
+        "the oldest waiting push is named once: {after:?}"
+    );
+    assert!(
+        after[0].contains("is queued for its push from refs/heads/main"),
+        "a record whose command is gone is queued like any other: {}",
+        after[0]
+    );
+    remove(root.as_path());
+}

@@ -210,7 +210,7 @@ await describe({
         // cx23 is too small, so cx33 and cx43 fit; cx33 is both cheapest and
         // smallest, so the mark is on the first row.
         expect(answer.lines,).toHaveLength(3,);
-        expect(answer.lines[1],).toMatch(/^\* cx33 /,);
+        expect(answer.lines[1]?.startsWith('* cx33 ',),).toBe(true,);
         expect(answer.lines[1],).toContain('0.0151 EUR per hour gross',);
         expect(answer.lines[1],).toContain('excludes the public IPv4 address',);
         expect(answer.lines[2],).toContain('cx43',);
@@ -343,7 +343,7 @@ await describe({
         /**
          The refusal's message, which a person reads.
          */
-        const message = (caught as Error).message;
+        const {message} = (caught as Error);
         expect(message,).toContain('nothing in fsn1 on Hetzner can be made with at least 16 vCPUs',);
         expect(message,).toContain('cx43 (8 cores, 16 GB of memory, 160 GB of disk)',);
         expect(message,).toContain('8 fewer cores than asked',);

@@ -4,6 +4,7 @@
 //!  a slot another handler holds is left to it,
 //!  a busy mount is kept and names its holder,
 //!  a busy mount whose scan could not be made says so,
+//!  a busy mount whose scan refused more links is counted by links,
 //!  any other kernel refusal leaves the mount,
 //!  a mount whose checks refuse makes no kernel call at all,
 //!  and the claim is released however the turn ends.
@@ -26,16 +27,23 @@
 //! reached.ending; // { kind: 'unmounted', mountId } | { kind: 'held' } | { kind: 'left' }
 //! ```
 
+use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
 use crate::fs_mount_options::MountFacts;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount::slot_identity_store::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
 use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
+use crate::worktree_clone_mount_protocol::clone_mount_readiness_file_withdraw::{
+    RecordStood,
+    Withdrawal,
+};
 use crate::worktree_clone_shutdown_unmount_pass::one_mounts_unmount::unmount_one;
 use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_answer::{
     Holder,
+    Holdings,
     MountEnding,
+    PassOutcome,
     ReachedMount,
 };
 use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_doubles::{
@@ -59,6 +67,7 @@ use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_fixt
     mount_row,
     refusal,
     scan_finding_one_holder,
+    scan_with_more_refused_links_than_a_result_names,
     scan_with_one_incomplete_read,
 };
 use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_places::ShutdownUnmountPlaces;
@@ -434,6 +443,40 @@ fn a_scan_that_read_part_of_the_tree_carries_its_count() {
         ),
         other => panic!("a busy mount is held, and this one is {other:?}"),
     }
+}
+
+/// A scan whose refused links were more than one result names carries the
+/// count of links and not the count of its lines,
+/// and the line a person reads prints it.
+#[test]
+fn a_flood_of_refused_links_is_counted_in_the_held_mounts_line() {
+    let mut world: World = world("unmount-busy-refused-counted");
+    world.calls.unmount = Err(busy());
+    world.holders.answer = Ok(Box::new(scan_with_more_refused_links_than_a_result_names()));
+    let reached: ReachedMount = turn(&world);
+    let counted: usize = MAXIMUM_REFUSED_LINKS_LISTED + 63;
+    let found: Holdings = match &reached.ending {
+        MountEnding::Held {
+            holdings,
+            ..
+        } => holdings.as_ref().expect("the scan was made").clone(),
+        other => panic!("a busy mount is held, and this one is {other:?}"),
+    };
+    assert_eq!(found.incomplete_reads, counted, "the count of links");
+    let outcome: PassOutcome = PassOutcome {
+        boot: String::from("0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b"),
+        withdrawal: Withdrawal {
+            stood: RecordStood::Nothing,
+            path: PathBuf::from("/run/git-worktree-clone-mount-readiness/result"),
+        },
+        verified_nothing: None,
+        reached: vec![reached],
+    };
+    let line: String = outcome.lines()[1].clone();
+    assert!(
+        line.contains(format!("{counted} read(s) it could not complete").as_str()),
+        "the line a person reads carries the count of links, and this one says {line}"
+    );
 }
 
 /// Any other kernel refusal leaves the mount where it was.

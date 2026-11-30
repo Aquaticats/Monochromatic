@@ -95,7 +95,7 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
 Alphabetical, so the list reads the same in every process and ranks none of the kinds.
  */
 const BACKEND_KIND_LIST: string = Object.keys(BACKENDS,)
-  .sort()
+  .toSorted()
   .join(', ',);
 
 //endregion Registry

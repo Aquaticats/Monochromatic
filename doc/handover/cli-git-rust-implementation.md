@@ -997,7 +997,9 @@ Unapproved and non-final.
 - Every live round that runs guest arms was told at 07:34 to stop using its local guest,
   and at 07:44 how to run its arms on OVHcloud:
   through its driver's own mise task with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16` in front,
-  a create only when the project lists fewer than six machines,
+  a create only when the project lists fewer than six machines
+  (that bound was replaced on 2026-11-29 by the provider's quota in each region,
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
   its own machine destroyed by name.
   The note as sent is in `~/temp/agent/all-guest-work-moves-to-ovhcloud-2026-11-28/keep/`,
   scratch that expires a day after its last change.
@@ -7472,3 +7474,98 @@ or that is no issue:
   2026-11-26),
   and the owner picks the moment of the migration and of any reboot.
   Old drives stay read-only and unwiped until the ZFS route is released.
+
+## Builds of the wrapper crate move to rented machines, and paused rounds resume by search: state at 2026-11-30T13:39:46-05:00
+
+The owner's words and answers of 2026-11-30 from 12:34 to 13:32 are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "Demanding work goes to rented machines,
+the firewall is opened beforehand,
+and paused rounds resume by search".
+What stands open,
+in the order a session would meet it:
+
+- **The 39 rounds that compile Rust on the workstation were frozen at 13:10:26**,
+  with the unit freezer and not stopped,
+  so each resumes where it was.
+  The unit `bisect-up-the-wrapper-rounds-this-machine-carries-2026-11-30` resumes them:
+  the 13 rounds of the small crates at 13:33:18,
+  then the 26 that build the wrapper crate by the search of `doc/handover/agents-at-once-on-this-machine.md`
+  (four,
+  double while a level is healthy,
+  then halve the gap),
+  a level held an hour.
+  At 2026-11-30T13:39:46-05:00 it had resumed 4 wrapper rounds and 22 were still paused.
+  Its script,
+  its log (`keep/bisect-up.log`) and the lists of units are in
+  `~/temp/agent/rust-rounds-paused-until-their-builds-run-on-rented-machines-2026-11-30/`.
+  A frozen round's unit reads as active:
+  it is not hung,
+  and `systemctl --user thaw <unit>` resumes it.
+  To end the search and resume everything,
+  stop that unit and thaw every unit of `keep/frozen-units.txt`.
+- **The command that sends a round's builds to its rented machine does not exist yet.**
+  The round `git-policy-cli-a-rounds-check-clippy-and-tests-of-the-crate-run-on-a-rented-machine-with-one-command-each`
+  was handed out at 13:38:27 (machine prefix `zh-`).
+  When it has merged:
+  give each round that builds the wrapper crate a machine prefix of its own,
+  written into a prompt file of the round so the watch on rented machines can find its owner;
+  tell each by inbox note to run its check,
+  clippy and tests there;
+  add the same to `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`;
+  then stop the search unit.
+- **The provider's quota**,
+  read with `mvm --backend ovh update` at 13:32:37 after the owner raised it:
+  10 machines,
+  34 cores and 430,080 MB in each of nine regions,
+  none in use.
+  The size picked for a round's build machine is `c3-16-flex`,
+  the session's pick under the owner's "fewest total minutes",
+  open to a veto.
+- **The firewall.**
+  Two allow rules were added to OpenSnitch at 12:58:09 (`scp`,
+  `sftp` and `rsync`;
+  `cargo` inside a container image),
+  with the account in `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`,
+  which is incomplete:
+  the daemon's source is not read.
+  The script that hands out rounds now runs a check first and starts nothing when a program rounds connect with has no allow rule
+  (`~/temp/agent/briefs-script-of-2026-11-29/check-the-firewall-has-a-rule-for-every-program-rounds-connect-with.sh.txt`,
+  scratch);
+  issue 6787 asks `wg/cli-quicker` for the same check as a command.
+  Rules `GPW`,
+  `OSW` and `OSQ` of `AGENTS.md` are new that day.
+- **Four watches run as user units and write to disk**,
+  so they outlive a restart of Claude Code,
+  which happened that day between 12:17 and 12:34:
+  `watch-opensnitch-deny-answers-2026-11-30`,
+  `watch-rented-machines-without-a-running-round-2026-11-30`,
+  `watch-hardware-first-attested-line-2026-11-30` and `watch-pool-reaches-75-percent-2026-11-30`,
+  each writing under `~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/`.
+  A session reads those files;
+  a file that is empty or absent means nothing was seen.
+- **No round starts a guest on the workstation.**
+  One did,
+  six times between 09:46 and 10:13,
+  and was told to stop;
+  its branch waits for a resumed run that takes addresses out of its new doc.
+- **The merge owner merges a branch that changes the driver's source itself**,
+  after a build,
+  one run of the unit tests and the type check in a worktree of its own,
+  and with a fifteen-minute watch for a failed start afterwards;
+  a full run that is red is settled by the red files alone,
+  beside the same files on `main`.
+- **Small and open**:
+  the owner's `reject-git` rule fits 27 pushes the commit service had refused that day between 09:22 and 13:15,
+  each failing within 61 ms,
+  11 of them while another repository's push went through;
+  the daemon's source,
+  the measurements and what is still unseen are in
+  `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`,
+  the owner chose a precedence allow for `/usr/bin/git` to port 443,
+  installed and proved at 14:03,
+  a round on a rented machine that shows the fault and tries a fix,
+  and a restart of the daemon when its table refuses inserts,
+  which the unit `watch-opensnitch-program-table-fill-2026-11-30` makes and logs;
+  the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` holds a partition identifier of the old drive,
+  which the session's own rule keeps out of records;
+  whether the hardware watcher compares its first counters after a restart with the last ones it wrote.
