@@ -445,7 +445,7 @@ const recipeSteps = {
 const steps: ReadonlyMap<string, (chosen: GuestDriverOptions,) => Promise<void>> = new Map([
   [
     'create',
-    async function createStep(chosen: GuestDriverOptions,) {
+    async function createStep(chosen: GuestDriverOptions,): Promise<void> {
       await recipeSteps.create({
         chosen,
       },);
@@ -453,7 +453,7 @@ const steps: ReadonlyMap<string, (chosen: GuestDriverOptions,) => Promise<void>>
   ],
   [
     'prepare',
-    async function prepareStep(chosen: GuestDriverOptions,) {
+    async function prepareStep(chosen: GuestDriverOptions,): Promise<void> {
       await recipeSteps.prepare({
         chosen,
       },);
@@ -461,7 +461,7 @@ const steps: ReadonlyMap<string, (chosen: GuestDriverOptions,) => Promise<void>>
   ],
   [
     'run',
-    async function runStep(chosen: GuestDriverOptions,) {
+    async function runStep(chosen: GuestDriverOptions,): Promise<void> {
       await run({
         chosen,
       },);
@@ -469,7 +469,7 @@ const steps: ReadonlyMap<string, (chosen: GuestDriverOptions,) => Promise<void>>
   ],
   [
     'destroy',
-    async function destroyStep(chosen: GuestDriverOptions,) {
+    async function destroyStep(chosen: GuestDriverOptions,): Promise<void> {
       await recipeSteps.destroy({
         chosen,
       },);
@@ -477,7 +477,7 @@ const steps: ReadonlyMap<string, (chosen: GuestDriverOptions,) => Promise<void>>
   ],
   [
     'all',
-    async function allStep(chosen: GuestDriverOptions,) {
+    async function allStep(chosen: GuestDriverOptions,): Promise<void> {
       await all({
         chosen,
       },);
