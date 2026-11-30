@@ -1341,9 +1341,13 @@ except a `keep/` subfolder for its report,
 logs and measurements;"
 (`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`).
 `AGENTS.md` carries it as rule `1SF`,
-and the launcher does both halves in `src/scratch-folder-of-a-run.ts`:
-`makeScratchFolderOfARun` makes the folder before the unit starts,
-and `clearScratchFolderOfARun` clears it once the run has ended.
+and the launcher does both halves:
+`makeScratchFolderOfARun`,
+in `src/making-the-scratch-folder-of-a-run.ts`,
+makes the folder before the unit starts,
+and `clearScratchFolderOfARun`,
+in `src/scratch-folder-of-a-run.ts`,
+names the folder too and clears it once the run has ended.
 
 The folder a run writes in is therefore the folder its launcher clears,
 because the launcher is the process that knows which folder that is.
