@@ -744,8 +744,8 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
         "the line names the folder it could not read: {printed}"
     );
     assert!(
-        printed.contains("was mounted"),
-        "the line says that a file system was mounted there before: {printed}"
+        printed.contains("saw a file system mounted at"),
+        "the line says that a pass saw a file system mounted there: {printed}"
     );
     assert!(tree.exists(), "the tree is still there after the dry run");
     // What: the record keeps the line a person wrote and adds the mount points this pass itself saw.

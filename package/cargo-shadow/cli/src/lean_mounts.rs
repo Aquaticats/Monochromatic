@@ -5,26 +5,31 @@
 //! and every path below it answers `NotFound`,
 //! so a workspace a ledger names,
 //! a source a dependency file lists,
-//! and a registered checkout on that file system all read as confirmed gone
+//! a registered checkout on that file system,
+//! and the build base itself all read as confirmed gone
 //! and their trees went at the seven-day bar while the nightly their lock pins was retired
-//! (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
+//! (Medium 2 of the second-pass read of `0.1.5-alpha.25`,
+//! and Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`).
 //! The rule a pass can keep is a rule about what it can tell apart:
-//! a path whose nearest existing folder is an empty directory is not confirmed gone,
-//! because a file system that is not mounted there answers exactly as a deleted path does;
-//! a path whose folder is one of a file system that is mounted now is gone,
-//! because nothing is missing at that mount point;
-//! and a path whose folder holds anything at all is gone,
-//! because the file system that holds that folder is mounted.
-//! It is written in a file of its own,
-//! with the two files it reads in `src/lean_mounts/declared_and_mounted.rs`,
-//! because `src/lean_identity.rs` has no code line left to hold it (`rust/max-lines`,
+//! an entry is there;
+//! the deepest folder above it is a mount point of a file system mounted now, so what is missing below it is missing;
+//! a register of mounts names that folder, so a file system is meant to be there;
+//! a pass of this tool saw a file system mounted there, so one was and is not now;
+//! or the folder holds nothing, so a file system that is not mounted there answers exactly as the folder does.
+//! The rule is written in `src/lean_mounts/absence.rs`,
+//! the two files a host declares and mounts its file systems through in `src/lean_mounts/declared_and_mounted.rs`,
+//! and this tool's own record of the mount points it has seen in `src/lean_mounts/remembered_mount_points.rs`,
+//! because `src/lean_identity.rs` has no code line left to hold them (`rust/max-lines`,
 //! 300).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type Absence = { kind: 'present' } | { kind: 'gone' } | { kind: 'maybe-not-mounted'; folder: string; declared: boolean };
+//! export type Absence = { kind: 'present' } | { kind: 'gone' } | { kind: 'maybe-not-mounted'; folder: string; why: WhyNotConfirmed };
+//! export const table = (): MountTable
 //! export const absenceOf = (path: string): Absence
 //! export const confirmedGone = (path: string): boolean
+//! export const readingNotes = (): string[]
+//! export const rememberWhatIsMounted = (state: string | undefined): string[]
 //! ```
 
 /// What:
@@ -40,7 +45,7 @@
 /// ```
 use std::sync::OnceLock;
 /// What:
-/// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types a mount point and a missing path are.
+/// `use std::path::Path;` imports the borrowed path type a missing path is.
 /// Why:
 /// Both the question and the answer name a directory.
 ///
@@ -50,31 +55,28 @@ use std::sync::OnceLock;
 /// ```
 use std::path::Path;
 
-/// The reading of the two files that say what is mounted and what is declared.
+/// The rule, the three answers it gives, and the two questions it asks of the folder above a missing path.
 mod absence;
 /// The file systems that are declared and those that are mounted.
 mod declared_and_mounted;
-/// Imports the three answers a path's absence has.
+/// This tool's own record of the mount points a pass has seen a file system mounted at.
+mod remembered_mount_points;
+/// Imports the three answers a path's absence has,
+/// and the rule itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Absence } from './lean_mounts/absence.ts'
+/// import { Absence, WhyNotConfirmed, absenceOfThePath } from './lean_mounts/absence.ts'
 /// ```
-pub use self::absence::Absence;
-/// Imports the two questions about the folder above a missing path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { holdsNothing, nearestExistingDirectory } from './lean_mounts/absence.ts'
-/// ```
-use self::absence::{
-    holds_nothing,
-    nearest_existing_directory,
+pub use self::absence::{
+    Absence,
+    WhyNotConfirmed,
 };
+use self::absence::absence_of_the_path;
 /// Imports the two answers those files give,
 /// and re-exports what a caller outside this module hands in.
 /// Why:
-/// A table built from two readings is the one thing a test constructs,
+/// A table built from three readings is the one thing a test constructs,
 /// so the kind of a reading is part of this module's own surface.
 ///
 /// In TS you'd write (pseudocode):
@@ -95,23 +97,22 @@ use self::declared_and_mounted::{
     declared_mounts,
     mounted_mount_points,
 };
-/// Imports the answer the operating system gives about a path,
-/// which is where every question here starts.
-use crate::lean_identity::missing;
 
 /// What:
 /// `pub struct MountTable` is the file systems this process sees mounted,
-/// and what a register says is declared there,
+/// what a register says is declared there,
+/// and the mount points an earlier pass of this tool saw,
 /// read once.
 /// Why:
-/// The two files are the only evidence a pass has about whether something is missing above a path,
-/// and they are read together because one question needs both:
+/// The three readings are the only evidence a pass has about whether something is missing above a path,
+/// and they are read together because one question needs all three:
 /// the table says a folder is a mount point now,
-/// and the register says a folder was meant to be one.
+/// the register says a folder was meant to be one,
+/// and the record says one was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MountTable = { mounted: Set<string>; declared: DeclaredMounts };
+/// type MountTable = { mounted: DeclaredMounts; declared: DeclaredMounts; remembered: DeclaredMounts };
 /// ```
 #[derive(Clone, Debug)]
 pub struct MountTable {
@@ -122,26 +123,32 @@ pub struct MountTable {
     /// The mount points a register declares,
     /// or the reason it could not be read.
     declared: DeclaredMounts,
+    /// The mount points a pass of this tool saw a file system mounted at,
+    /// or the reason the record could not be read.
+    remembered: DeclaredMounts,
 }
 
 /// What:
-/// `impl MountTable` reads the two files and answers the one question a pass asks of them.
+/// `impl MountTable` reads the three files and answers the one question a pass asks of them.
 /// Why:
 /// The reading and the rule are here,
 /// so a test can hand in the answers a host without a writable `/etc/fstab` or a mount namespace cannot build.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const real = (): MountTable => ({ mounted: new Set(readMounted(readFile('/proc/self/mountinfo')) ), declared: readDeclared(readFile('/etc/fstab')) });
+/// const real = (): MountTable => ({ mounted: readMounted('/proc/self/mountinfo'), declared: readDeclared('/etc/fstab'), remembered: readRecord(stateDirectory()) });
 /// ```
 impl MountTable {
     /// What:
-    /// `pub fn real() -> MountTable` reads this process's mount table and the register at `/etc/fstab`.
+    /// `pub fn real() -> MountTable` reads this process's mount table,
+    /// the register at `/etc/fstab`,
+    /// and this tool's record of the mount points it has seen.
     /// Why:
     /// The mount table is the one file that says what is mounted,
     /// and it never says what is missing;
-    /// `/etc/fstab` is the register a boot on this kind of machine reads,
-    /// and a mount point it names and the table does not is a file system that is not mounted.
+    /// `/etc/fstab` is the register a boot of this kind of machine reads,
+    /// and a mount point it names and the table does not is a file system that is not mounted;
+    /// the record is the only witness a file system that no register names leaves.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -149,58 +156,33 @@ impl MountTable {
     /// ```
     pub fn real() -> MountTable {
         return MountTable::from_parts(
-            match std::fs::read_to_string(MOUNT_TABLE) {
-                Ok(text) => mounted_mount_points(&text),
-                Err(error) => DeclaredMounts::NotRead(format!("{MOUNT_TABLE}: {error}")),
-            },
-            match std::fs::read_to_string(REGISTER) {
-                Ok(text) => declared_mounts(&text),
-                Err(error) => DeclaredMounts::NotRead(format!("{REGISTER}: {error}")),
-            },
+            read_mounted(),
+            read_declared(),
+            read_remembered(),
         );
     }
 
     /// What:
-    /// `pub fn from_parts(mounted: DeclaredMounts, declared: DeclaredMounts) -> MountTable` is the table two readings give.
+    /// `pub fn from_parts(mounted: DeclaredMounts, declared: DeclaredMounts, remembered: DeclaredMounts) -> MountTable` is the
+    /// table three readings give.
     /// Why:
     /// It is the one constructor a test uses,
     /// so a host without a writable register and a mount namespace of its own can build every state of this rule.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const fromParts = (mounted: DeclaredMounts, declared: DeclaredMounts): MountTable => ({ mounted: new Set(mounted.names ?? []), declared });
+    /// const fromParts = (mounted: DeclaredMounts, declared: DeclaredMounts, remembered: DeclaredMounts): MountTable => ({ mounted, declared, remembered });
     /// ```
     pub fn from_parts(
         mounted: DeclaredMounts,
         declared: DeclaredMounts,
+        remembered: DeclaredMounts,
     ) -> MountTable {
         return MountTable {
             mounted,
             declared,
+            remembered,
         };
-    }
-
-    /// What:
-    /// `pub fn unread_reason(&self) -> Option<&str>` is why no mount is read as confirmed gone on a path whose folder is empty,
-    /// when a file the answer rests on could not be read.
-    /// Why:
-    /// A register that could not be read is a silence,
-    /// and a silence reads as though the pass had looked.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const unreadReason = (t: MountTable): string | undefined => [t.mountedReading, t.declared].find((r) => r.kind === 'not-read')?.why;
-    /// ```
-    pub fn unread_reason(&self) -> Option<&str> {
-        for reading in [
-            &self.mounted,
-            &self.declared,
-        ] {
-            if let DeclaredMounts::NotRead(why) = reading {
-                return Some(why);
-            }
-        }
-        return None;
     }
 
     /// What:
@@ -211,50 +193,59 @@ impl MountTable {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const absenceOf = (t: MountTable, path: string): Absence => { if (!missing(path)) return present; const folder = nearestExistingDirectory(path); if (folder === undefined) return gone; if (!holdsNothing(folder)) return gone; if (t.mounted.has(folder)) return gone; return maybeNotMounted(folder, t.declaredHas(folder)); };
+    /// const absenceOf = (t: MountTable, path: string): Absence => absenceOfThePath(t.mounted, t.declared, t.remembered, path);
     /// ```
     pub fn absence_of(
         &self,
         path: &Path,
     ) -> Absence {
-        if !missing(path) {
-            return Absence::Present;
+        return absence_of_the_path(
+            &self.mounted,
+            &self.declared,
+            &self.remembered,
+            path,
+        );
+    }
+
+    /// What:
+    /// `pub fn reading_notes(&self) -> Vec<String>` is one line per reading this pass could not make,
+    /// saying what that costs the pass.
+    /// Why:
+    /// A file that could not be read is a silence,
+    /// and a silence reads as though the pass had looked:
+    /// an unreadable register hid every file system a boot mounts,
+    /// and one line says which file it was and what the pass did without it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const readingNotes = (t: MountTable): string[] => { const notes = []; if (t.mounted.kind === 'not-read') notes.push(`mount table: ${t.mounted.why}, so no absence ...`); if (t.declared.kind === 'not-read') notes.push(`mount register: ${t.declared.why}, so no line names ...`); if (t.remembered.kind === 'not-read') notes.push(`mount record: ${t.remembered.why}, so no folder ...`); return notes; };
+    /// ```
+    pub fn reading_notes(&self) -> Vec<String> {
+        let mut notes: Vec<String> = Vec::new();
+        for (what, reading, cost) in [
+            (
+                "mount table",
+                &self.mounted,
+                "so no absence is read as gone, and nothing is removed or retired on one",
+            ),
+            (
+                "mount register",
+                &self.declared,
+                "so no line names a file system a register declares and no file system is mounted at",
+            ),
+            (
+                "mount record",
+                &self.remembered,
+                "so no folder is read as one a file system was mounted at, and a folder that holds what was written into an unmounted mount point reads as a folder a workspace was deleted from",
+            ),
+        ] {
+            if let DeclaredMounts::NotRead(why) = reading {
+                notes.push(format!(
+                    "{what}: {why}, {cost}: run the pass again where that file can be read"
+                ));
+            }
         }
-        // What: `nearest_existing_directory(path)` is the deepest folder above the path that is there, which is the folder a file
-        // system that is not mounted would have to be mounted at.
-        // Why: everything below such a mount point answers `NotFound`, and the mount point itself is an ordinary directory.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const folder = nearestExistingDirectory(path); if (folder === undefined) return { kind: 'gone' };
-        // ```
-        let Some(folder) = nearest_existing_directory(path) else {
-            return Absence::Gone;
-        };
-        if !holds_nothing(&folder) {
-            return Absence::Gone;
-        }
-        // What: a folder that is a mount point of a file system mounted now is a file system that is there, so an absence below it
-        // is an absence.
-        // Why: a file system that is mounted and empty answers the same as one that is not mounted, and only the table tells the
-        // two apart.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (t.mounted.kind === 'names' && t.mounted.names.includes(folder)) return { kind: 'gone' };
-        // ```
-        if let DeclaredMounts::Names(names) = &self.mounted
-            && names.contains(&folder)
-        {
-            return Absence::Gone;
-        }
-        return Absence::MaybeNotMounted {
-            declared: match &self.declared {
-                DeclaredMounts::Names(names) => names.contains(&folder),
-                DeclaredMounts::NotRead(_) => false,
-            },
-            folder,
-        };
+        return notes;
     }
 }
 
@@ -263,6 +254,63 @@ const MOUNT_TABLE: &str = "/proc/self/mountinfo";
 /// The register a machine of this kind mounts what it boots from,
 /// and a mount point it names that the table does not is a file system that is not mounted.
 const REGISTER: &str = "/etc/fstab";
+
+/// What:
+/// `fn read_mounted() -> DeclaredMounts` is this process's mount table,
+/// or the reason it could not be read.
+/// Why:
+/// It is read twice in one pass,
+/// once to keep the mount points this pass saw and once by the table every question is asked of,
+/// so the reading is written once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readMounted = (): DeclaredMounts => { try { return mountedMountPoints(readFileSync(MOUNT_TABLE, 'utf8')); } catch (error) { return { kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }; } };
+/// ```
+fn read_mounted() -> DeclaredMounts {
+    return match std::fs::read_to_string(MOUNT_TABLE) {
+        Ok(text) => mounted_mount_points(&text),
+        Err(error) => DeclaredMounts::NotRead(format!("{MOUNT_TABLE}: {error}")),
+    };
+}
+
+/// What:
+/// `fn read_declared() -> DeclaredMounts` is what the register at `/etc/fstab` names,
+/// or the reason it could not be read.
+/// Why:
+/// A register that could not be read is a silence,
+/// and a pass that read it as a register naming nothing would report a mount as confirmed absent on no evidence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readDeclared = (): DeclaredMounts => { try { return declaredMounts(readFileSync(REGISTER, 'utf8')); } catch (error) { return { kind: 'not-read', why: `${REGISTER}: ${error}` }; } };
+/// ```
+fn read_declared() -> DeclaredMounts {
+    return match std::fs::read_to_string(REGISTER) {
+        Ok(text) => declared_mounts(&text),
+        Err(error) => DeclaredMounts::NotRead(format!("{REGISTER}: {error}")),
+    };
+}
+
+/// What:
+/// `fn read_remembered() -> DeclaredMounts` is the mount points an earlier pass of this tool saw a file system mounted at,
+/// or the reason the record could not be read.
+/// Why:
+/// The record is one line a mount point,
+/// and a record that is not there is a first pass that saw nothing rather than a file this pass failed to read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readRemembered = (): DeclaredMounts => { const [points, unread] = readApart(stateDirectory()); return unread === undefined ? { kind: 'names', names: [...points] } : { kind: 'not-read', why: unread }; };
+/// ```
+fn read_remembered() -> DeclaredMounts {
+    let (points, unread): (std::collections::BTreeSet<std::path::PathBuf>, Option<String>) =
+        remembered_mount_points::read_apart(crate::lean_progress::state_directory().as_deref());
+    return match unread {
+        Some(why) => DeclaredMounts::NotRead(why),
+        None => DeclaredMounts::Names(points.into_iter().collect()),
+    };
+}
 
 /// What:
 /// `static TABLE: OnceLock<MountTable>` is the one table this process reads.
@@ -279,7 +327,7 @@ static TABLE: OnceLock<MountTable> = OnceLock::new();
 /// What:
 /// `pub fn table() -> &'static MountTable` is the mount table every absence in this process is read with.
 /// Why:
-/// Reading `/proc/self/mountinfo` and `/etc/fstab` once is the difference between a pass that stays cheap and one that does not,
+/// Reading the three files once is the difference between a pass that stays cheap and one that does not,
 /// and one place holds the reading so no caller reads its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -323,6 +371,46 @@ pub fn confirmed_gone(path: &Path) -> bool {
 }
 
 /// What:
+/// `pub fn reading_notes() -> Vec<String>` is one line per file the mount table of this process could not read.
+/// Why:
+/// The pass prints them before any mechanism asks about a path,
+/// so a pass that keeps everything because it could not read the mount table says which file it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readingNotes = (): string[] => table().readingNotes();
+/// ```
+pub fn reading_notes() -> Vec<String> {
+    return table().reading_notes();
+}
+
+/// What:
+/// `pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String>` adds the mount points mounted now to this tool's
+/// record of the mount points it has seen,
+/// and answers the lines a person needs when that could not be done.
+/// Why:
+/// A pass that reads the mount table is the one chance to keep a mount point for the pass that runs while that file system
+/// is away,
+/// and a file system that no register names is known no other way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rememberWhatIsMounted = (state: string | undefined): string[] => { const mounted = readMounted(); if (mounted.kind !== 'names') return [`mount table: ${mounted.why}, so the mount points this pass saw were not kept`]; return remember(state, mounted.names); };
+/// ```
+pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
+    let mounted: DeclaredMounts = read_mounted();
+    let DeclaredMounts::Names(points) = mounted else {
+        return match mounted {
+            DeclaredMounts::NotRead(why) => vec![format!(
+                "mount table: {why}, so the mount points this pass saw were not kept, and a file system unmounted from now on is a folder this tool will not know"
+            )],
+            DeclaredMounts::Names(_) => Vec::new(),
+        };
+    };
+    return remembered_mount_points::remember(state, &points);
+}
+
+/// What:
 /// `pub fn install(found: MountTable)` makes `found` the table this process reads,
 /// for a test that builds a state a host cannot.
 /// Why:
@@ -343,7 +431,7 @@ pub fn install(found: MountTable) {
     );
 }
 
-/// The tests of the rule and of the two files it reads.
+/// The tests of the rule and of the three files it reads.
 /// `#[path]` keeps its file beside this one and named for what it holds,
 /// so each module declares its own controls and the crate root's list stays a list of subjects.
 #[cfg(test)]
