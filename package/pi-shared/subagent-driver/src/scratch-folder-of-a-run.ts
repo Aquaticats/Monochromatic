@@ -494,15 +494,11 @@ async function clearBesideTheKeptFolder({
     },);
   }
   /**
-   The entries that go, which are every entry but the one named `keep`: a folder named `keepsake` is no `keep/`, and goes with the
-   rest.
-   */
-  /**
    Every entry of the folder.
    */
   const { entries, } = listed;
   /**
-   The entries that go, which is every entry but the one named `keep`.
+   The entries that go, which is every entry but the one named `keep`: a folder named `keepsake` is no `keep/`, and goes with the rest.
    */
   const going = entries.filter(function isNotTheKeptFolder(entry,) {
     return entry !== KEPT_FOLDER_NAME;
