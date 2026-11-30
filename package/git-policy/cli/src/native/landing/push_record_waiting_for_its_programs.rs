@@ -22,7 +22,9 @@
 //!  and a command that is gone never will,
 //!  which is the case the record is claimed in as it always was.
 //!  The field holds a process identity and no value of any environment,
-//!  so the owner's decision of 2026-11-12T11:58:45-05:00, "Memory only", stands:
+//!  so the owner's decision of 2026-11-12T11:58:45-05:00,
+//!  "Memory only",
+//!  stands:
 //!  nothing a push searches or speaks through reaches a file.
 //!  It is not the `holder` a held push record carries:
 //!  a `holder` names the command that will decide a landed commit's post-commit checks
@@ -39,10 +41,11 @@ use crate::held_push_holder_and_verdict::{
     pid_of,
     proven_gone,
 };
-use crate::work_item::{
+use crate::work_item_kinds_and_their_names::WorkKind;
+use crate::work_item_record::WorkItem;
+use crate::work_item_state_directories_and_claim_names::{
     PENDING,
-    WorkItem,
-    WorkKind,
+    entries_oldest_first,
     state_directory,
 };
 use serde_json::{
@@ -134,9 +137,7 @@ pub fn programs_from_in(text: &str) -> Option<String> {
     let command: String = String::from(value.get(PROGRAMS_FROM_FIELD)?.as_str()?);
     // The identity is `<boot>/<pid>/<birth>`, and every part is needed: the boot says whether the process can still run,
     //  the number names it, and the birth tells a reused number from the command.
-    if pid_of(command.as_str()).is_none() {
-        return None;
-    }
+    let _named: i64 = pid_of(command.as_str())?;
     let mut parts = command.split('/');
     let boot: Option<&str> = parts.next();
     let birth: Option<&str> = parts.nth(1);
@@ -221,7 +222,7 @@ pub struct Reading {
 /// ```
 pub fn waiting_records(work_dir: &Path) -> Vec<Reading> {
     let mut waiting: Vec<Reading> = Vec::new();
-    for (name, _queued) in crate::work_item::entries_oldest_first(work_dir, PENDING) {
+    for (name, _queued) in entries_oldest_first(work_dir, PENDING) {
         if !name.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
             continue;
         }
@@ -275,7 +276,8 @@ pub fn waiting_push_line(reading: &Reading) -> String {
 ///   A record nothing claimed is a push nobody has run,
 ///  so the journal says why it waits and which command owes it the programs,
 ///  in the words a reader of the journal has instead of the person's terminal.
-///  Nothing of the programs themselves is said: their names and the process are all that may be written
+///  Nothing of the programs themselves is said:
+///  their names and the process are all that may be written
 ///  (`service_push_programs_held_in_memory`).
 ///
 /// In TS you'd write (pseudocode):

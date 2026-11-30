@@ -156,7 +156,8 @@ pub fn claim_next_of(
 ///  so the record waits for one that command still owes it,
 /// and the look that left it says when the caller must come back
 ///  rather than waiting for a wake nothing sends (`service_work_drain_look_again.rs`).
-///  It is not a claim, so nothing is settled and no lease runs out.
+///  It is not a claim,
+/// so nothing is settled and no lease runs out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,9 +165,11 @@ pub fn claim_next_of(
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ClaimsOfALook {
-    /// The records this look claimed, in the order it claimed them.
+    /// The records this look claimed,
+    /// in the order it claimed them.
     pub claimed: Vec<Claimed>,
-    /// The push records it left waiting, each one with the command whose programs it waits for.
+    /// The push records it left waiting,
+    /// each one with the command whose programs it waits for.
     pub waiting_for_programs: Vec<Reading>,
 }
 
@@ -206,11 +209,12 @@ pub fn claim_all_of(
         // Why:  Those programs reach this service's memory with the wake that follows the record, and a round that took the
         //  record in between ran the push with the service's own list. A record whose command is gone waits no longer, and
         //  this same look takes it.
-        if claims_pushes && id.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
-            if let Some(reading) = waiting_push_record(work_dir, id.as_str()) {
-                waiting_for_programs.push(reading);
-                continue;
-            }
+        if claims_pushes
+            && id.starts_with(format!("{}-", WorkKind::Push.name()).as_str())
+            && let Some(reading) = waiting_push_record(work_dir, id.as_str())
+        {
+            waiting_for_programs.push(reading);
+            continue;
         }
         // Each claim carries the reading of the moment it is taken, not of the start of the round, which a long round makes
         //  most of a lease old.

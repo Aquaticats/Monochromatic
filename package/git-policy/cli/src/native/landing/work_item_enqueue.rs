@@ -160,9 +160,9 @@ pub fn enqueue_waiting_for_its_programs(
     let answers: Vec<Enqueued> = write_the_round(
         work_dir,
         std::slice::from_ref(item),
-        &|item: &WorkItem| {
+        &|waiting: &WorkItem| {
             return crate::push_record_waiting_for_its_programs::with_programs_from(
-                item.encode().as_str(),
+                waiting.encode().as_str(),
                 named.as_str(),
             );
         },
