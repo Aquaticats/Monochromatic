@@ -39,7 +39,7 @@ import {
   safeDeleteUploadedKey,
 } from './discarding.ts';
 import {
-  assertNameIsNotDeleting,
+  assertNameIsFree,
   instanceImageUser,
   instanceLoginUser,
   publicIpv4,
@@ -130,7 +130,7 @@ export async function provisionInstance({
    Full instance name including the mvm- prefix.
    */
   const fullName = `${VM_PREFIX}${name}`;
-  await assertNameIsNotDeleting({ name, },);
+  await assertNameIsFree({ name, },);
   /**
    Regions the walk found no room in, and regions whose create OVHcloud refused
    for the quota, in the order the walk met them, for the refusal when no region

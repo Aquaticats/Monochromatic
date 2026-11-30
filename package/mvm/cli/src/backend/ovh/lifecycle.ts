@@ -73,7 +73,7 @@ import {
   describeTwinClause,
 } from './size-words.ts';
 import {
-  assertNameIsNotDeleting,
+  assertNameIsFree,
   findMvmInstance,
   waitForSnapshotReady,
 } from './instances.ts';
@@ -419,7 +419,7 @@ export async function ovhClone({
     tag: ovhClone.name,
     l,
   },);
-  await assertNameIsNotDeleting({ name: destination, },);
+  await assertNameIsFree({ name: destination, },);
   /**
    Source instance, resolved prefix-scoped and exact so a foreign instance is never snapshotted.
    */
