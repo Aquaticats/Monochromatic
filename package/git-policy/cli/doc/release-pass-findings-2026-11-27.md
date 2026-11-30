@@ -3374,6 +3374,334 @@ and the sentence each one failed on is quoted above.
 - The real stage folders on this machine:
   the read was told not to touch them and this round did not either.
 
+## The alpha.57 second pass: a new branch and a gone upstream go where Git's settings send them
+
+Round of 2026-11-29,
+over `0.6.1-alpha.57`,
+unapproved and non-final.
+
+A reader of the same vendor as the coordinating session read that release on 2026-11-29,
+so this is a second pass and not an independent review
+(`doc/agent/self-review.md`).
+Its report stood in a scratch folder that expires a day after its last change,
+and the finding this round took up is carried here in its own words so that it outlasts it.
+It found one High,
+three Mediums and four Lows;
+this round took its Medium 2 and nothing else,
+and every other finding keeps the state the alpha.56 section above records.
+
+### Medium 2, the read's words
+
+The read's Medium 2 says a new branch,
+or one whose upstream is gone,
+"is pushed to a hard-coded `origin` under its own name,
+against the person's `remote.pushDefault`,
+`branch.<name>.pushRemote` and upstream,
+and its config is rewritten".
+Its evidence was the cells `E-no-upstream-pushDefault-fork`,
+`E-no-upstream-pushRemote-fork`,
+`M-gone-upstream-*`,
+`F-upstream-gone-other-name` and `K-merge-short-name`,
+each run three ways (real Git's own push,
+alpha.56 and alpha.57),
+in which real Git sent a new branch to `fork` while both releases sent it to `origin`,
+and in which a tracked branch whose remote-tracking ref was gone was read as a branch with no upstream.
+
+What held,
+and what did not:
+
+- Held,
+  for a branch with no upstream:
+  with `remote.pushDefault=fork`,
+  alpha.57 pushed `origin` `refs/heads/feature` where Git's own `git push` goes to `fork`,
+  and it left `branch.feature.remote` at `origin`.
+- Held,
+  for an upstream whose remote-tracking ref is gone:
+  with `branch.feature.remote=other` and `branch.feature.merge=refs/heads/gone-branch`,
+  alpha.57 pushed `origin` `refs/heads/feature` where Git refuses
+  ("The upstream branch of your current branch does not match"),
+  and it rewrote `branch.feature.remote` to `origin` and `branch.feature.merge` to the branch's own name.
+- Held in part:
+  the read's sentence says the destination ignores the person's upstream too.
+  The upstream was read,
+  by `git rev-parse --abbrev-ref --symbolic-full-name <branch>@{upstream}`,
+  which reads the settings right and answers nothing once the ref that upstream names is absent.
+  A tracked branch whose ref a fetch or a prune removed therefore went where a branch with none goes.
+- Not held as a separate defect:
+  the read's remark that a branch with no upstream and no `origin` is skipped without a word.
+  That silence is recorded and kept,
+  and the record's words are the ones the code prints
+  (`SPEC.md`,
+  `A branch with no upstream in a repository that names no remote is skipped silently.`),
+  because a repository that was never connected to a remote should not print a note on every commit;
+  Git's own answer there is `fatal: No configured push destination.`
+
+The read asked for a decision,
+and the decision is on record.
+The owner answered on 2026-11-16 that a branch with no upstream is **pushed**,
+not declined (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`,
+"A merge on a branch with no upstream",
+quoting it:
+"such a merge,
+in a repository that has `origin`,
+is pushed to origin under the branch's own name and the upstream is set").
+That decision rules out the read's implied choice of declining the push,
+so the round kept the push and changed only what the decision never named:
+the remote is now Git's own order rather than the word `origin` written in code,
+and in the repository that answer was asked about,
+whose only remote `origin` was,
+the answer is unchanged.
+
+### What Git 2.56.1 answers, asked in fixtures of this round
+
+Each cell was built in a bare remote of its own,
+with `origin`,
+`fork` and `other` beside it,
+`feature` made by `git switch --create feature --no-track`,
+and one unpushed commit on it,
+and asked with `git push --dry-run --porcelain` (no remote named),
+so Git chooses the remote and the ref exactly as it would for a plain `git push`:
+
+- no upstream,
+  `remote.pushDefault=fork`:
+  `To .../fork.git`,
+  `refs/heads/feature:refs/heads/feature`.
+- no upstream,
+  `branch.feature.pushRemote=fork`:
+  the same,
+  to `fork`.
+- no upstream,
+  `push.default=current`:
+  the same,
+  to `origin`.
+- no upstream,
+  nothing set:
+  refused,
+  "fatal:
+  The current branch feature has no upstream branch."
+- no upstream,
+  `push.default=upstream`:
+  refused,
+  the same sentence.
+- no upstream,
+  `push.default=nothing`:
+  refused,
+  `fatal: You didn't specify any refspecs to push, and push.default is "nothing".`
+- no upstream,
+  `push.default=matching`:
+  exit 0,
+  "Everything up-to-date",
+  nothing sent.
+- no upstream,
+  nothing set,
+  `push.autoSetupRemote=true`:
+  `origin` or `fork` per the push remote,
+  `refs/heads/feature`,
+  and Git prints `branch 'topic' set up to track 'fork/topic'.`,
+  that cell's branch being `topic` as the probe's was.
+- tracks `other/gone-branch`,
+  whose ref `other` does not have:
+  refused,
+  `fatal: The upstream branch of your current branch does not match`.
+- tracks `origin/feature`,
+  whose ref is gone:
+  `To .../origin.git`,
+  `refs/heads/feature:refs/heads/feature`.
+- tracks `origin/gone-branch` with `remote.pushDefault=fork`:
+  `To .../fork.git`,
+  the branch's own name.
+- tracks `other/gone-branch` with `push.default=upstream`:
+  `To .../other.git`,
+  `refs/heads/feature:refs/heads/gone-branch`.
+- `branch.feature.merge=main` (a short name):
+  refused,
+  `fatal: The upstream branch of your current branch does not match`.
+- `branch.feature.remote=.` with a merge:
+  refused under `simple`,
+  naming `git push . HEAD:main`.
+
+One more answer,
+from Git's own words,
+used by the note this round adds:
+`push.default=upstream` on a branch with no upstream prints `fatal: The current branch feature has no upstream branch.`
+and then `git push --set-upstream origin feature`.
+
+### What the code does now
+
+- The plan of a push reads one listing of the configuration and takes both the upstream and the destination from it.
+  The upstream is the pair `branch.<name>.remote` and `branch.<name>.merge`
+  (`PushSettings::names_an_upstream`,
+  `upstream_of`),
+  never the remote-tracking ref.
+  The remote is Git's own order,
+  `branch.<name>.pushRemote`,
+  then `remote.pushDefault`,
+  then `branch.<name>.remote`,
+  then `origin`,
+  the last read from the listing's own `remote.origin.url`.
+- `PushSettings` no longer hides a branch whose settings name no remote:
+  `push_remote` is empty there,
+  or `.` for a branch tracked on a local branch,
+  and one question (`names_a_remote`) tells every caller which state it has.
+  The plan's silence for a repository with no remote at all is unchanged.
+- `by_mode` decides a branch whose settings name no upstream before it looks at the mode:
+  `simple` and the setting left unset send it to its own name under `--set-upstream`
+  (the owner's choice,
+  and Git's own answer with `push.autoSetupRemote`),
+  `upstream`,
+  `tracking` and `nothing` are skips with a note,
+  and `matching` runs the plain push and lets Git match.
+  Before this round all four pushed it to `origin`.
+- `destination_of` names no destination for a branch with no upstream,
+  because a reconcile needs a remote-tracking ref to merge into and such a branch has none.
+
+### The controls, red and green
+
+Three controls were added to `src/native/push/auto_push_semantics_tests.rs`,
+the file whose subject is that the service never pushes where a plain `git push` would not.
+Each builds its own fixture and asks real Git's own `git push --dry-run --porcelain` beside the service's push,
+so no cell rests on a remembered answer.
+
+- `a_branch_with_no_upstream_goes_where_a_plain_push_goes`,
+  three cells (`remote.pushDefault=fork`,
+  `branch.feature.pushRemote=fork`,
+  `push.default=current`):
+  Git's own plan and the service's push must name the same remote and ref,
+  every other remote must be unchanged,
+  and the branch must take the remote it was sent to as its upstream.
+  Red before the fix,
+  on the first cell:
+  "aps-no-upstream-push-default-fork:
+  origin changed by {"refs/heads/feature":
+  "a8b74e62..."}",
+  where the control expected `origin` untouched and `fork` to receive it.
+- `a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name`,
+  five cells (a tracked name of its own that is gone,
+  a tracked name of another that is gone,
+  the same in a triangle,
+  the same under `push.default=upstream`,
+  and a short `merge` name):
+  `branch.<name>.remote` and `branch.<name>.merge` must come out as the person wrote them,
+  and the refs that change must be exactly the ones Git's own plan names,
+  or none where Git refuses.
+  Red before the fix,
+  on the cell whose upstream is `other/gone-branch`:
+  `the remote the person set is left as it was ()` with `left: "origin"` against `"other"`.
+- `a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_says`,
+  the control that keeps the owner's answer:
+  Git refuses that branch,
+  and the service pushes it to `origin` under its own name and sets the upstream.
+  It passed before the fix and after it,
+  and it is the control that would fail if this round had declined the push.
+
+Each control was then shown red by removing what it guards,
+one removal at a time,
+with the file restored from its committed state after each:
+
+- with the push remote retyped as `origin` in `push_settings_of`,
+  `a_branch_with_no_upstream_goes_where_a_plain_push_goes` failed on the same first cell.
+- with the upstream asked of `git rev-parse <branch>@{upstream}` again in the plan,
+  `a_branch_whose_upstream_is_gone_...` failed on the cell with `remote.pushDefault=fork`,
+  where the service rewrote `branch.feature.remote` to `fork`.
+- with `origin`'s fallback taken out of the settings,
+  `a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_says` failed
+  with `left: Skipped` against `right: Pushed`.
+
+### The records this round changed
+
+- `SPEC.md`,
+  the destination's passage:
+  the upstream is the settings' pair and never the remote-tracking ref,
+  the push remote follows Git's order and then `origin`,
+  and a branch whose settings name no upstream is pushed to its own name,
+  a skip under `upstream` and `nothing`,
+  and left to `matching` otherwise.
+  The owner's answer of 2026-11-16 is named there,
+  with which part of its words this round read as the repository of that question.
+- `README.md`,
+  the passage after a landed commit:
+  the same facts in the words a person reads,
+  and that the upstream a push follows survives a removed remote-tracking ref.
+- This section.
+
+### The checks this round ran
+
+- The red:
+  `2 tests run: 0 passed, 2 failed` for the two new controls that answer the finding,
+  on the code as it stood (`e24157f290`).
+- `push::`:
+  `609 tests run: 609 passed (1 slow)` after the fix and its two repairs (`2a92b2680a`).
+  It includes the three new controls,
+  the module every name in `push/` uses,
+  and `push::auto_push::semantics_tests`,
+  whose subject is this one.
+- `landing::service_work`,
+  `landing::held_push_commit_on_the_remote` and `source_guard`:
+  `394 tests run: 394 passed`,
+  run because the plan's answer reaches the landing round's push and because the round
+  changed Rust under `src/native/`.
+- After the merge of `origin/main`,
+  the same four filters:
+  `1009 tests run: 1008 passed (1 slow)` and then,
+  in the second run,
+  `1009 passed (1 slow)`.
+  The first run's one failure was
+  `push::push_progress::tests::a_write_of_the_root_is_progress_and_an_idle_tree_is_not`,
+  at `meter.moved() > idle` after the write had been seen.
+  It passed alone twice (`1 test run: 1 passed` each) and in the second full run,
+  this round changed no line of `push_progress`,
+  and that control's own doc records the same failure once in a run of 1,183 tests
+  (`src/native/push/push_progress_tests.rs`).
+  So the measurement is a race in that control under load and not a defect this change made.
+- `native:clippy` and `native:clippy:test-only-switches`,
+  each with no warning,
+  because the lines changed sit in a build the plain Clippy step compiles and in one only the
+  test-only switches compile.
+- `cargo fmt`,
+  then `cargo fmt --check` printing nothing.
+- The repository linter,
+  run from the worktree's root over every file this round changed:
+  no finding on a line this round wrote,
+  and no entry added to `layout-allow-list/`.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5`,
+  and the part this round added read back from the rendering.
+
+### What this round did not run, and why
+
+- The container gate:
+  a round runs the modules it touched and the controls of every sentence it changed
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+- No guest and no ZFS route,
+  because no part of this change reaches either.
+- This account's own `remote.pushDefault` and `branch.<name>.pushRemote`:
+  the read was not allowed to list Git's configuration and this round did not either.
+  The round's own repository names neither,
+  which is why its commits still go to `origin` by Git's fallback.
+
+### What this round left, and why
+
+- The failed push's note still says "auto-push to origin failed" (`PUSH_FAILED_NOTE`).
+  It names the outcome and the command to run,
+  and it does not claim where the push went;
+  a round that renames it changes words several binary controls pin,
+  and nothing this round measured says the wording misled anyone.
+- The trigger route,
+  which hands a merge over to the service,
+  still declines a branch whose settings name no upstream and one whose tracking ref is absent
+  (`SPEC.md`,
+  the trigger's reason words `upstream-no-branch-name` and `upstream-tracking-ref-missing`).
+  A merge made by real Git in such a worktree is therefore not handed over;
+  the route's own record is where that would change,
+  and this round's task was the destination the plan names,
+  not which commands reach a plan at all.
+- A branch whose `branch.<name>.remote` is `.` stays a skip even under `push.default=upstream`,
+  where Git would push to the same repository.
+  The record says so (`SPEC.md`,
+  the destination's passage),
+  and no fixture of this round needed that state.
+
 ## The alpha.57 second pass: a registration that holds a submodule's own repository
 
 Round of 2026-11-29,

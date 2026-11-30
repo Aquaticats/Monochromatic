@@ -14733,21 +14733,56 @@ and `match_push_refs` in `remote.c`).
 A setting under which Git refuses,
 or pushes the branch nowhere,
 is a skip,
-never a push:
+never a push,
+except for a branch whose settings name no upstream at all,
+which is pushed to its own name on the push remote unless `push.default` sends it nowhere (both below):
 the push result is `Skipped` with exit code `0`,
 and its `shown` text is a note that names the branch,
 the setting and the way forward,
 printed to the same stream and starting with `monochromatic-git-policy-cli: auto-push: `.
 One read of the configuration (`config --list -z --show-scope`,
 answered without starting Git where the
-in-process reader can) gives every value of the multi-valued keys.
+in-process reader can) gives every value of the multi-valued keys,
+and the upstream a push follows comes from that one read.
 
-- A branch without an upstream is pushed to `origin` with `--set-upstream` when that remote exists,
-  and skipped silently when it does not.
+- A branch whose `branch.<name>.remote` and `branch.<name>.merge` name no upstream at all
+  is pushed to its own name on the push remote with `--set-upstream`,
+  so the commit is backed up and the branch takes that remote branch as its upstream.
+  This is the one place the service sends a branch Git itself refuses
+  ("The current branch <name> has no upstream branch"),
+  and Git sends the same branch when `push.autoSetupRemote` is set.
+  The owner answered on 2026-11-16 that such a branch is pushed and not declined
+  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`,
+  "A merge on a branch with no upstream"),
+  and that answer keeps what it decided:
+  the branch is pushed under its own name and its upstream is set.
+  The answer's own words name `origin`;
+  the remote follows Git's order below,
+  which is `origin` in the repository that answer was asked about,
+  whose only remote it was.
+  Under `push.default=upstream` or `nothing` it is a skip instead,
+  because those settings push a branch only to the branch it tracks;
+  under `matching` the plain push of the push remote runs and Git matches.
+  A branch with no upstream in a repository that names no remote is skipped silently.
+- The upstream a push follows is the pair `branch.<name>.remote` and `branch.<name>.merge`,
+  and never the remote-tracking ref:
+  `git rev-parse <branch>@{upstream}` answers nothing once a fetch or a prune removed that ref,
+  while the settings still name the upstream,
+  so a branch whose ref is gone goes where a plain `git push` of it goes
+  and is never sent to a remote its person did not name.
+  Measured with Git 2.56.1:
+  a tracked branch of the same name is created on the tracked remote,
+  one of another name under `simple` or the setting left unset is refused,
+  the same branch in a triangle goes to its own name on the push remote,
+  `upstream` recreates the tracked branch,
+  and a `merge` value that is not a full ref name is refused.
 - The push remote follows Git's order
   (`branch.<name>.pushRemote`,
   then `remote.pushDefault`,
-  then `branch.<name>.remote`).
+  then `branch.<name>.remote`),
+  and then `origin`,
+  which is the remote Git's own fallback names for a branch whose settings name none.
+  A repository that holds no `origin` and names no remote has nowhere to push and is skipped silently.
   The remote `.` (a branch that tracks a local branch) has nowhere to push and is a skip.
 - A push remote with `remote.<name>.mirror` true is a skip:
   Git refuses a branch pushed by name to a mirror,
