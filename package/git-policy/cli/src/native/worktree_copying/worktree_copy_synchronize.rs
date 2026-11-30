@@ -64,8 +64,7 @@ use std::path::{
 ///   The record is what tells every other command that this worktree is being filled.
 /// A claim that recorded no destination
 ///  would hide a copy that is staging behind nothing,
-/// so another command could stage its source's half-filled
-///  ignored state and never be told.
+/// so another command could stage its source's half-filled ignored state and never be told.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,14 +118,12 @@ pub fn synchronize_created_worktree(
 /// What:
 ///  Stages one source's ignored state,
 /// installs it into one created worktree,
-/// and writes a notice naming the
-///  entries the user could not read.
+/// and writes a notice naming the entries the user could not read.
 /// Why:
 ///   The notice goes to the writer the lifecycle holds for the person;
 /// the count of copied entries is the result.
 /// A `recorded` claim is the record the creating command wrote before real Git ran,
-/// which names the stage
-///  this copy fills;
+/// which names the stage this copy fills;
 /// without one the claim is made here,
 /// after Git,
 /// so an interruption before it is unrecorded.

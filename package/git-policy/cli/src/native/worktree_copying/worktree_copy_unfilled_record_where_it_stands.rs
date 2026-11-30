@@ -116,8 +116,7 @@ pub(crate) fn standing_at(
 ///  whichever path it stands at now.
 /// Why:
 ///   A record whose worktree is gone or was replaced describes nothing that stands,
-/// so it holds no copy back and its
-///  own command settles it;
+/// so it holds no copy back and its own command settles it;
 /// the object the record captured is what the caller's worktree is compared with,
 /// so the worktree Git moved is the one the record names.
 ///

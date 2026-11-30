@@ -40,10 +40,9 @@ use std::path::Path;
 /// rather than the same line again.
 ///
 /// In TS you'd write (pseudocode):
-/// ```ts `monochromatic-git-policy-cli:
-/// ${shown} holds less than ${source} ignores:
-/// the ignored-state copy ended before it finished (${reason}).
-/// ...` ```
+/// ```ts
+/// unfilledNotice({ copy }); // `monochromatic-git-policy-cli: ${shown} holds less than ${source} ignores: the ignored-state copy ended before it finished (${reason}).`
+/// ```
 pub(crate) fn unfilled_notice(
     copy: &UnfilledCopy,
     worktree: &Path,
