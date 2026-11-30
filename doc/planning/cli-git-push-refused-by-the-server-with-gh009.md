@@ -542,7 +542,7 @@ and question 1 no longer hides its count or its last-try rule.
 - L6,
   "the person's next commit" is not the only trigger.
   Held.
-  The page says "a commit or another command that moves the tip",
+  The page says that a commit or another command moving the tip makes a new push,
   and names the commands the wrapper hands a push after.
 
 ## The figures this page uses, and whether they can be taken again
@@ -2408,13 +2408,15 @@ Their counts at `d264250d21`:
   with whitespace collapsed,
   and reports each as found or not found.
   It read `15` quoted blocks and found all `15`.
-  It also read `24` double-quoted spans of prose:
+  It also read `23` double-quoted spans of prose:
   `12` are in a cited record and were found,
-  and the other `12` are not quotations of a record at all,
-  being the first read's own headings,
-  this page's headings,
-  the issue's words,
-  and the two external documents;
+  and the other `11` are not quotations of a record at all.
+  Six of those are the second read's own finding headings,
+  one is a phrase of the previous revision of this page quoted while it is corrected,
+  one is the issue's words,
+  and two are the external documents.
+  The eleventh is a hint line of the `git-lfs` client's own source,
+  read in the round's scratch folder at `commands/uploader.go:289` and named there;
 - the second reads every `path:line` this page writes,
   against the file in the worktree it was written in,
   and prints the line's text.
