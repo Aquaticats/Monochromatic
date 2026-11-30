@@ -30,11 +30,9 @@ import {
   runGoalReviewerAttempt,
   runGoalReviewerPool,
   TRUNCATION_MARKER,
-} from '../dist/final/node/index.mjs';
-import type {
-  BudgetedGoalReviewPrompt,
-  GoalReviewerCandidate,
-  PromptedReviewer,
+  type BudgetedGoalReviewPrompt,
+  type GoalReviewerCandidate,
+  type PromptedReviewer,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -619,7 +617,7 @@ const OLDEST_ENTRY_LABEL = 'oldest finalized tool result';
  */
 const SHORTENED_EVIDENCE_CHUNKS = [
   `Finalized tool result bash:\n${OLDEST_ENTRY_LABEL}\n${'old '.repeat(220,)}`,
-  'Finalized tool result bash:\nmiddle finalized tool result\n' + 'mid '.repeat(220,),
+  `Finalized tool result bash:\nmiddle finalized tool result\n${'mid '.repeat(220,)}`,
   'Assistant:\nnewest finalized answer',
 ] as const;
 
@@ -682,14 +680,24 @@ function approvedVerdictStream(): AsyncIterable<AssistantMessageEvent> {
 
  @example
  ```ts
- recordedInputTokens(transport.requests[0]);
+ recordedInputTokens({ requests: transport.requests, index: 0 });
  ```
  */
 function recordedInputTokens(
-  request: ScriptedStructuredReviewTransport['requests'][number] | undefined,
+  {
+    requests,
+    index,
+  }: {
+    readonly requests: ScriptedStructuredReviewTransport['requests'];
+    readonly index: number;
+  },
 ): number {
+  /**
+   Request the control recorded at that position.
+   */
+  const request = requests[index];
   if (request === undefined)
-    throw new Error('the refusal control recorded no request',);
+    throw new Error(`the refusal control recorded no request at index ${String(index,)}`,);
   return estimateTextTokens(
     `${request.context.systemPrompt}${request.context.messages[0]?.content ?? ''}`,
   );
@@ -726,7 +734,7 @@ await describe({
       name: 'asks again with one shorter request that fits the figures a refusal names',
       fn: async () => {
         const { model, prompt, } = refusalFixture({
-          chunks: ['Assistant:\n' + 'x'.repeat(OVERSIZED_EVIDENCE_CHARACTERS,),],
+          chunks: [`Assistant:\n${'x'.repeat(OVERSIZED_EVIDENCE_CHARACTERS,)}`,],
         },);
         /**
          Ceiling the made-up refusal states, below the size the plugin counted it sent.
@@ -746,19 +754,29 @@ await describe({
           },
           testTransport: transport,
         },);
+        /**
+         Input tokens of the request the provider refused.
+         */
+        const refusedTokens = recordedInputTokens({
+          requests: transport.requests,
+          index: 0,
+        },);
+        /**
+         Input tokens of the request the shortening asked again with.
+         */
+        const shorterTokens = recordedInputTokens({
+          requests: transport.requests,
+          index: 1,
+        },);
         expect(review.verdict.approved,).toBe(true,);
         expect(transport.requests,).toHaveLength(2,);
         // The second request fits the ceiling the refusal itself stated.
-        expect(recordedInputTokens(transport.requests[1],),).toBeLessThanOrEqual(ceilingTokens,);
+        expect(shorterTokens,).toBeLessThanOrEqual(ceilingTokens,);
         // And it is shorter than the one refused, so asking again made progress.
-        expect(recordedInputTokens(transport.requests[1],),).toBeLessThan(
-          recordedInputTokens(transport.requests[0],),
-        );
+        expect(shorterTokens,).toBeLessThan(refusedTokens,);
         // The figures, not the oldest entry, are what shrank it: the shorter request still
         // carries evidence beside the framing, where dropping the only entry would not.
-        expect(recordedInputTokens(transport.requests[1],),).toBeGreaterThan(
-          prompt.framingTokens + prompt.maxOutputTokens,
-        );
+        expect(shorterTokens,).toBeGreaterThan(prompt.framingTokens + prompt.maxOutputTokens,);
       },
     },),
 
@@ -792,9 +810,21 @@ await describe({
           OLDEST_ENTRY_LABEL,
         );
         expect(transport.requests[1]?.context.messages[0]?.content,).toContain(TRUNCATION_MARKER,);
-        expect(recordedInputTokens(transport.requests[1],),).toBeLessThan(
-          recordedInputTokens(transport.requests[0],),
-        );
+        /**
+         Input tokens of the request the provider refused.
+         */
+        const refusedTokens = recordedInputTokens({
+          requests: transport.requests,
+          index: 0,
+        },);
+        /**
+         Input tokens of the request the shortening asked again with.
+         */
+        const shorterTokens = recordedInputTokens({
+          requests: transport.requests,
+          index: 1,
+        },);
+        expect(shorterTokens,).toBeLessThan(refusedTokens,);
       },
     },),
 

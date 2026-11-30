@@ -31,9 +31,9 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 - extract a balanced JSON object from explanatory text
 - enforce one timeout across the complete attempt
 
-The caller supplies a `StructuredReviewContract<TVerdict>` with the tool
-strict parser,
-and direct-JSON retry prompt builder.
+The caller supplies a `StructuredReviewContract<TVerdict>`,
+which carries the tool and its strict parser,
+and the direct-JSON retry prompt builder.
 Unexpected tools,
 malformed JSON,
 contract failures,

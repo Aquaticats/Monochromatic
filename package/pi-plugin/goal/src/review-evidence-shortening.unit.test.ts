@@ -19,6 +19,7 @@ import {
   readEvidenceTokensFromRefusal,
   shorterEvidenceRooms,
   type GoalReviewerEvidenceRoom,
+  type RefusalCeiling,
 } from '../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -66,14 +67,14 @@ function controlRoom(chunks: readonly string[],): GoalReviewerEvidenceRoom {
 
  @param figures - counts the refusal named
 
- @returns evidence tokens those figures allow
+ @returns evidence tokens those figures allow, and whether they name any
 
  @example
  ```ts
  controlCeiling([CONTROL_SENT_TOKENS + 250, CONTROL_SENT_TOKENS - 5_000]);
  ```
  */
-function controlCeiling(figures: readonly number[],): number | undefined {
+function controlCeiling(figures: readonly number[],): RefusalCeiling {
   return readEvidenceTokensFromRefusal({
     figures,
     sentTokens: CONTROL_SENT_TOKENS,
@@ -94,13 +95,12 @@ await describe({
         const providerSize = CONTROL_SENT_TOKENS + 250;
         /** Ceiling the refusal states, far below the size it counted. */
         const providerCeiling = CONTROL_SENT_TOKENS - 5_000;
-        expect(controlCeiling([providerSize, providerCeiling,],),).toBe(
-          Math.floor(providerCeiling
-            * CONTROL_SENT_TOKENS
-            / providerSize,)
+        expect(controlCeiling([providerSize, providerCeiling,],),).toEqual({
+          named: true,
+          evidenceTokens: Math.floor((providerCeiling * CONTROL_SENT_TOKENS) / providerSize,)
             - CONTROL_MAX_OUTPUT_TOKENS
             - CONTROL_FRAMING_TOKENS,
-        );
+        },);
       },
     },),
     it({
@@ -110,26 +110,27 @@ await describe({
         const providerCeiling = CONTROL_SENT_TOKENS + 250;
         /** Size the refusal counted, above the ceiling and above this plugin's own count. */
         const providerSize = CONTROL_SENT_TOKENS + 5_000;
-        expect(controlCeiling([providerSize, providerCeiling,],),).toBe(
-          Math.floor(providerCeiling
-            * CONTROL_SENT_TOKENS
-            / providerSize,)
+        expect(controlCeiling([providerSize, providerCeiling,],),).toEqual({
+          named: true,
+          evidenceTokens: Math.floor((providerCeiling * CONTROL_SENT_TOKENS) / providerSize,)
             - CONTROL_MAX_OUTPUT_TOKENS
             - CONTROL_FRAMING_TOKENS,
-        );
+        },);
       },
     },),
     it({
       name: 'names no ceiling when a refusal gives one figure or none',
       fn: async () => {
-        expect(controlCeiling([],),).toBeUndefined();
-        expect(controlCeiling([CONTROL_SENT_TOKENS - 5_000,],),).toBeUndefined();
+        expect(controlCeiling([],),).toEqual({ named: false, },);
+        expect(controlCeiling([CONTROL_SENT_TOKENS - 5_000,],),).toEqual({ named: false, },);
       },
     },),
     it({
       name: 'names no ceiling when the two figures do not stand apart',
       fn: async () => {
-        expect(controlCeiling([CONTROL_SENT_TOKENS, CONTROL_SENT_TOKENS,],),).toBeUndefined();
+        expect(controlCeiling([CONTROL_SENT_TOKENS, CONTROL_SENT_TOKENS,],),).toEqual({
+          named: false,
+        },);
       },
     },),
     it({
@@ -138,7 +139,7 @@ await describe({
         expect(controlCeiling([
           CONTROL_SENT_TOKENS + 250,
           CONTROL_MAX_OUTPUT_TOKENS + CONTROL_FRAMING_TOKENS,
-        ],),).toBeUndefined();
+        ],),).toEqual({ named: false, },);
       },
     },),
   ],

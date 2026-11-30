@@ -14,10 +14,7 @@ import type {
   GoalReviewEvidence,
   GoalReviewVerdict,
 } from './completion-types.ts';
-import {
-  evidenceTextAfterOmission,
-  truncateTranscript,
-} from './review-evidence-omission.ts';
+import { evidenceTextAfterOmission, } from './review-evidence-omission.ts';
 import {
   type GoalReviewerEvidenceRoom,
   shorterEvidenceRooms,
@@ -625,8 +622,4 @@ export {
   parseGoalReviewVerdict,
   remainingWorkDescribesReview,
   resolveReviewOutputReserve,
-  ReviewerContextTooLargeError,
-  ReviewerOutputCapacityError,
-  truncateTranscript,
 };
-export type { BudgetedGoalReviewPrompt, GoalReviewerEvidenceRoom, };

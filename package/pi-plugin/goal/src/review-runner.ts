@@ -32,8 +32,8 @@ import {
   GOAL_REVIEW_TOOL,
   GOAL_REVIEW_TOOL_NAME,
   parseGoalReviewVerdict,
-  ReviewerContextTooLargeError,
 } from './review-contract.ts';
+import { ReviewerContextTooLargeError, } from './reviewer-budget-errors.ts';
 import type { BudgetedGoalReviewPrompt, } from './review-prompt-types.ts';
 import { nextPromptAfterRefusal, } from './review-refusal-shortening.ts';
 import {
@@ -117,18 +117,22 @@ async function requestShorterReviewedVerdict(
     if (!(error instanceof StructuredReviewProviderError))
       throw error;
     /**
+     Candidate's own model record, which names the provider that answered.
+     */
+    const { model, } = candidate;
+    /**
      What this refusal leaves worth asking again with.
      */
     const shortened = nextPromptAfterRefusal({
       prompt,
-      provider: candidate.model.provider,
+      provider: model.provider,
       error,
     },);
     if (shortened.kind === 'not-a-size-refusal')
       throw error;
     if (shortened.kind === 'cannot-shorten') {
       throw new ReviewerContextTooLargeError(
-        `Reviewer ${canonicalSlug(candidate.model,)} left the evidence no shorter after the provider refused the request for its size, and the provider answered: ${shortened.providerAnswer}`,
+        `Reviewer ${canonicalSlug(model,)} left the evidence no shorter after the provider refused the request for its size, and the provider answered: ${shortened.providerAnswer}`,
       );
     }
     return await requestShorterReviewedVerdict({

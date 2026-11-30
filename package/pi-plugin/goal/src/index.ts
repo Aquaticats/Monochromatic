@@ -56,7 +56,7 @@ export * from './review-context.ts';
 export * from './review-contract.ts';
 export * from './review-evidence-omission.ts';
 export * from './review-evidence-shortening.ts';
-export * from './review-prompt-types.ts';
+export type * from './review-prompt-types.ts';
 export * from './review-refusal-shortening.ts';
 export * from './review-runner.ts';
 export * from './review-selection.ts';

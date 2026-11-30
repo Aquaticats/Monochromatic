@@ -22,12 +22,12 @@ import type {
   GoalReviewEvidence,
   GoalReviewerCandidate,
 } from './completion-types.ts';
+import { buildBudgetedGoalReviewPrompt, } from './review-contract.ts';
+import type { BudgetedGoalReviewPrompt, } from './review-prompt-types.ts';
 import {
-  buildBudgetedGoalReviewPrompt,
   ReviewerContextTooLargeError,
   ReviewerOutputCapacityError,
-} from './review-contract.ts';
-import type { BudgetedGoalReviewPrompt, } from './review-prompt-types.ts';
+} from './reviewer-budget-errors.ts';
 
 //region Pool contracts
 
@@ -222,13 +222,21 @@ function rankPromptedReviewers(
    Each candidate's expected call cost, priced at its own output reserve.
    */
   const scores: ModelCostScore[] = prompted.map(function scoreCandidate(candidate,) {
+    /**
+     Candidate's own model record, priced at the prompt it would send.
+     */
+    const { model, } = candidate;
+    /**
+     Prompt the candidate would send, and so the request it is priced for.
+     */
+    const { prompt, } = candidate;
     return scoreModel({
       entry: {
-        model: candidate.model,
+        model,
         canonicalSlug: candidate.canonicalSlug,
       },
-      estimatedInputTokens: candidate.prompt.estimatedInputTokens,
-      maxOutputTokens: candidate.prompt.maxOutputTokens,
+      estimatedInputTokens: prompt.estimatedInputTokens,
+      maxOutputTokens: prompt.maxOutputTokens,
     },);
   },);
   return scores

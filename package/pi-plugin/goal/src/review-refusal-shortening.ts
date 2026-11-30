@@ -25,32 +25,38 @@ import type { BudgetedGoalReviewPrompt, } from './review-prompt-types.ts';
 //region What one refusal leaves to ask again with
 
 /**
+ The provider did not refuse this request for its size, so this path asks nothing again.
+ */
+type NotASizeRefusal = {
+  readonly kind: 'not-a-size-refusal';
+};
+
+/**
+ A smaller request carrying less evidence.
+ */
+type ShortenedRefusal = {
+  readonly kind: 'shortened';
+  readonly prompt: BudgetedGoalReviewPrompt;
+};
+
+/**
+ The refusal is for size, and the evidence can be made no shorter.
+ */
+type UnshortenableRefusal = {
+  readonly kind: 'cannot-shorten';
+  /**
+   What the provider answered, as it wrote it.
+   */
+  readonly providerAnswer: string;
+};
+
+/**
  One refusal's outcome for the request it refused.
  */
 type RefusalShortening =
-  /**
-   The provider did not refuse the request for its size, so this path asks nothing again.
-   */
-  | {
-    readonly kind: 'not-a-size-refusal';
-  }
-    /**
-     A smaller request carrying less evidence.
-     */
-  | {
-    readonly kind: 'shortened';
-    readonly prompt: BudgetedGoalReviewPrompt;
-  }
-    /**
-     The refusal is for size and the evidence can be made no shorter.
-     */
-  | {
-    readonly kind: 'cannot-shorten';
-    /**
-     What the provider answered, as it wrote it.
-     */
-    readonly providerAnswer: string;
-  };
+  | NotASizeRefusal
+    | ShortenedRefusal
+    | UnshortenableRefusal;
 
 //endregion What one refusal leaves to ask again with
 
@@ -138,5 +144,13 @@ function nextPromptAfterRefusal(
 
 //endregion One shorter request
 
-export { nextPromptAfterRefusal, providerAnswer, };
-export type { RefusalShortening, };
+export {
+  nextPromptAfterRefusal,
+  providerAnswer,
+};
+export type {
+  NotASizeRefusal,
+  RefusalShortening,
+  ShortenedRefusal,
+  UnshortenableRefusal,
+};

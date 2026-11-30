@@ -41,6 +41,28 @@ type GoalReviewerEvidenceRoom = {
 //region Reading a refusal's figures
 
 /**
+ The figures named no ceiling this plugin can use.
+ */
+type UnnamedCeiling = {
+  readonly named: false;
+};
+
+/**
+ The figures named a ceiling, which leaves this many tokens for evidence.
+ */
+type NamedCeiling = {
+  readonly named: true;
+  readonly evidenceTokens: number;
+};
+
+/**
+ What a refusal's own figures say about the ceiling it will take.
+ */
+type RefusalCeiling =
+  | NamedCeiling
+    | UnnamedCeiling;
+
+/**
  Figures a refusal must name to settle the ceiling it will take.
 
  A refusal for size exists because the size it counted stood above the ceiling, so a
@@ -77,7 +99,7 @@ const ROOM_FOR_ONE_EVIDENCE_TOKEN = 1;
 
  @param framingTokens - tokens the fixed framing already spends of the ceiling
 
- @returns evidence tokens the figures allow, or `undefined` when they name none
+ @returns evidence tokens the figures allow, and whether they name any
 
  @example
  ```ts
@@ -101,40 +123,55 @@ function readEvidenceTokensFromRefusal(
     readonly maxOutputTokens: number;
     readonly framingTokens: number;
   },
-): number | undefined {
+): RefusalCeiling {
   if (figures.length < FIGURES_NAMING_A_CEILING)
-    return undefined;
+    return { named: false, };
   /**
    Size the provider counted for the request it refused, which it puts above the ceiling.
    */
-  const providerSize = figures.reduce(function largestCounted(best, figure,) {
-    return figure > best ? figure : best;
-  }, NO_TOKEN_CEILING,);
+  const providerSize = figures.reduce(
+    function largestCounted(
+      best,
+      figure,
+    ) {
+      return figure > best ? figure : best;
+    },
+    NO_TOKEN_CEILING,
+  );
   /**
    Ceiling the refusal states, which the size it counted exceeds.
    */
-  const providerCeiling = figures.reduce(function smallestCounted(best, figure,) {
-    return figure < best ? figure : best;
-  }, providerSize,);
+  const providerCeiling = figures.reduce(
+    function smallestCounted(
+      best,
+      figure,
+    ) {
+      return figure < best ? figure : best;
+    },
+    providerSize,
+  );
   if ((providerCeiling === NO_TOKEN_CEILING)
     || (providerSize <= providerCeiling)
     || (!Number.isFinite(sentTokens,))
     || (sentTokens < 1)) {
-    return undefined;
+    return { named: false, };
   }
   /**
    The ceiling in this plugin's own units, at the ratio the refusal counted the request.
    */
-  const requestTokens = Math.floor(providerCeiling
-    * sentTokens
-    / providerSize,);
+  const requestTokens = Math.floor((providerCeiling * sentTokens) / providerSize,);
   /**
    Tokens that budget leaves for evidence once the verdict and the framing are set aside.
    */
   const evidenceTokens = requestTokens
     - maxOutputTokens
     - framingTokens;
-  return evidenceTokens >= ROOM_FOR_ONE_EVIDENCE_TOKEN ? evidenceTokens : undefined;
+  return evidenceTokens >= ROOM_FOR_ONE_EVIDENCE_TOKEN
+    ? {
+      named: true,
+      evidenceTokens,
+    }
+    : { named: false, };
 }
 
 //endregion Reading a refusal's figures
@@ -194,9 +231,9 @@ function shorterEvidenceRooms(
   },
 ): readonly GoalReviewerEvidenceRoom[] {
   /**
-   Evidence tokens the refusal's own figures allow.
+   Evidence tokens the refusal's own figures allow, and whether they name any.
    */
-  const namedTokens = readEvidenceTokensFromRefusal({
+  const ceiling = readEvidenceTokensFromRefusal({
     figures,
     sentTokens,
     maxOutputTokens,
@@ -205,28 +242,40 @@ function shorterEvidenceRooms(
   /**
    Oldest entry the room still carries, absent once every entry is left out.
    */
-  const oldestEntry = room.chunks.at(0,);
+  const oldestEntry = room.chunks
+    .at(0,);
+  /**
+   Room the refusal's own figures allow, absent when they name no ceiling.
+   */
+  const figuresRoom = ceiling.named
+    ? [{
+      ...room,
+      evidenceCharacters: maximumTextCharactersForTokens({
+        estimateTokens,
+        tokens: ceiling.evidenceTokens,
+      },),
+    },]
+    : [];
+  /**
+   Room that leaves the oldest entry out, absent when no entry is left to leave out.
+   */
+  const oldestEntryRoom = oldestEntry === undefined
+    ? []
+    : [{
+      ...room,
+      chunks: room.chunks
+        .slice(1,),
+      evidenceCharacters: Math.max(
+        room.evidenceCharacters
+          - oldestEntry.length
+          - EVIDENCE_SEPARATOR.length,
+        0,
+      ),
+      olderEntriesDropped: true,
+    },];
   return [
-    ...(namedTokens === undefined
-      ? []
-      : [{
-        ...room,
-        evidenceCharacters: maximumTextCharactersForTokens({
-          estimateTokens,
-          tokens: namedTokens,
-        },),
-      },]),
-    ...(oldestEntry === undefined
-      ? []
-      : [{
-        ...room,
-        chunks: room.chunks.slice(1,),
-        evidenceCharacters: Math.max(
-          room.evidenceCharacters - oldestEntry.length - EVIDENCE_SEPARATOR.length,
-          0,
-        ),
-        olderEntriesDropped: true,
-      },]),
+    ...figuresRoom,
+    ...oldestEntryRoom,
   ];
 }
 
@@ -236,4 +285,9 @@ export {
   readEvidenceTokensFromRefusal,
   shorterEvidenceRooms,
 };
-export type { GoalReviewerEvidenceRoom, };
+export type {
+  GoalReviewerEvidenceRoom,
+  NamedCeiling,
+  RefusalCeiling,
+  UnnamedCeiling,
+};
