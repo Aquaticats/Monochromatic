@@ -14,7 +14,7 @@ never on a running system.
 ## Symptom
 
 A person who wants a package to stay off a machine writes its name into `IgnorePkg` in `/etc/pacman.conf`,
-which is the only package list the manual offers for that purpose.
+which is the package list the manual offers for that purpose.
 Three things then happen,
 all measured on a throwaway repository (the harness under "Verification";
 its package names are its own).
@@ -289,7 +289,7 @@ and what each does:
   satisfies a dependency check and stops nothing
   ([`doc/pacman.8.asciidoc` lines 229 to 233][assume-installed]).
 
-The one construct that refuses a transaction is a pre-transaction hook,
+The construct that refuses a transaction by package name is a pre-transaction hook,
 which is a `HookDir` entry rather than a list,
 and which is measured under "Verified workarounds".
 
